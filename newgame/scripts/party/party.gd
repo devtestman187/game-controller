@@ -42,6 +42,9 @@ var players: Array[Player] = []
 var card_ms := 0
 ## What the latest game gave, by player number.
 var gains: Dictionary[int, int] = {}
+## The latest game's result, for its places; null when the latest game gave none. Not saved: a restored party opens on
+## the board, which shows points only.
+var last_result: Result
 var _rng: RandomNumberGenerator
 
 
@@ -73,6 +76,11 @@ func join(seat: int, number: int) -> Player:
 	joiner.here = true
 	joiner.away_ms = 0
 	return joiner
+
+
+## One of 0 to count - 1 by the party's chance, for what is drawn beside the party's own rules.
+func chance(count: int) -> int:
+	return _rng.randi_range(0, count - 1)
 
 
 func player(number: int) -> Player:
@@ -161,6 +169,7 @@ func game_done(result: Result) -> bool:
 	if phase != Phase.GAME or paused:
 		return false
 	gains = Points.award(players, result, games_played == length - 1)
+	last_result = result
 	games_played += 1
 	_enter(Phase.RESULTS)
 	save_due.emit()
@@ -169,7 +178,7 @@ func game_done(result: Result) -> bool:
 
 ## The game is over for the party: it counts as played and gives nothing.
 func skip() -> void:
-	gains.clear()
+	_forget_last_game()
 	games_played += 1
 	_enter(Phase.END if games_played >= length else Phase.BOARD)
 	save_due.emit()
@@ -224,9 +233,14 @@ func _enter(next: Phase) -> void:
 
 func _clear_points() -> void:
 	games_played = 0
-	gains.clear()
+	_forget_last_game()
 	for candidate in players:
 		candidate.points = 0
+
+
+func _forget_last_game() -> void:
+	gains.clear()
+	last_result = null
 
 
 func _remove_away(at_least_ms: int) -> void:

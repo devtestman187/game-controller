@@ -1,0 +1,109 @@
+## What one player's phone is told, read from the party field by field: no message is made to find out whether
+## anything changed. `who` is the plain name here; party_phones puts it into its wire form. Rules only.
+extends RefCounted
+
+const Party := preload("res://scripts/party/party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const Message := preload("res://scripts/join/message.gd")
+
+
+## The value of one field of a party message (Codec.FIELDS) for this player.
+static func value(field: String, party: Party, player: Player) -> Variant:
+	match field:
+		"turn":
+			return party.turn
+		"phase":
+			return Message.PARTY_PHASES[party.phase]
+		"paused":
+			return party.paused
+		"lead":
+			return party.leader() == player.number
+		"game":
+			return _game(party)
+		"games":
+			return party.length
+		"kind":
+			return _kind(party)
+		"place":
+			return _place(party, player)
+		"points":
+			return player.points
+		"gain":
+			return party.gains.get(player.number, 0) if party.phase == Party.Phase.RESULTS else 0
+		"who":
+			return _who(party)
+	return null
+
+
+## The number of the running game on the card and in the game, else of the last one played.
+static func _game(party: Party) -> int:
+	match party.phase:
+		Party.Phase.LOBBY:
+			return 0
+		Party.Phase.CARD, Party.Phase.GAME:
+			return party.games_played + 1
+	return party.games_played
+
+
+## The kind on the card or being played, just played on the results, next on the board.
+static func _kind(party: Party) -> String:
+	if party.phase == Party.Phase.LOBBY or party.phase == Party.Phase.END:
+		return ""
+	var kind := party.kind()
+	if party.phase == Party.Phase.RESULTS:
+		kind = party.kinds[(party.games_played - 1) % party.kinds.size()]
+	# KINDS starts with the empty word, and then follows Result.Game.
+	return Message.KINDS[kind + 1]
+
+
+static func _place(party: Party, player: Player) -> int:
+	if party.phase == Party.Phase.RESULTS:
+		return _place_in_game(party.last_result, player.number)
+	if party.phase != Party.Phase.BOARD and party.phase != Party.Phase.END:
+		return 0
+	# Equal points share the better place.
+	var place := 1
+	for other in party.players:
+		if other.points > player.points:
+			place += 1
+	return place
+
+
+## Counted as the points are: who was away has no place, and whoever came after them moves up. 0 for no place.
+static func _place_in_game(result: Result, number: int) -> int:
+	var place := 0
+	if result == null:
+		return 0
+	for placed in result.places:
+		if not result.away.has(placed):
+			place += 1
+			if placed == number:
+				return place
+	return 0
+
+
+static func _who(party: Party) -> String:
+	if party.paused:
+		return _name_of(party, party.paused_by)
+	if party.phase == Party.Phase.RESULTS:
+		return _winner(party)
+	if party.phase != Party.Phase.END:
+		return ""
+	var champions := party.champions()
+	return _name_of(party, champions[0]) if champions.size() == 1 else ""
+
+
+static func _winner(party: Party) -> String:
+	if party.last_result == null:
+		return ""
+	for placed in party.last_result.places:
+		if not party.last_result.away.has(placed):
+			return _name_of(party, placed)
+	return ""
+
+
+## "" for a number that is no player: a computer car, the big screen or nobody.
+static func _name_of(party: Party, number: int) -> String:
+	var player := party.player(number)
+	return "" if player == null else player.name

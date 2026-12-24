@@ -1,0 +1,143 @@
+## The party's side of the phones: who came and went, the names they say and what they ask, and what each is told.
+## No sockets and no clock: the host passes on what it heard and the time of each picture.
+extends RefCounted
+
+const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
+const Names := preload("res://scripts/party/party_names.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const Phone := preload("res://scripts/party/party_phone.gd")
+const Told := preload("res://scripts/party/party_told.gd")
+const Codec := preload("res://scripts/join/codec.gd")
+const Message := preload("res://scripts/join/message.gd")
+
+## At most 10 messages a second to a phone.
+const GAP_MS := 100
+
+## How many messages were made, so a test can tell that none is made when nothing changed.
+var made := 0
+
+var _party: Party
+## Takes (player: int, message: Message) and returns false when the link took nothing.
+var _send: Callable
+## By player number.
+var _phones: Dictionary[int, Phone] = {}
+var _now_ms := 0
+
+
+func _init(party: Party, send: Callable) -> void:
+	_party = party
+	_send = send
+
+
+## A phone was welcomed: in the lobby its player joins or is back, during a party a known player is back.
+func came(seat: int, number: int) -> void:
+	if _party.phase == Party.Phase.LOBBY:
+		_party.join(seat, number)
+	else:
+		_party.set_here(number, true)
+	var player := _party.player(number)
+	if player == null:
+		return
+	if player.name == "":
+		player.name = _free_name()
+	var phone: Phone = _phones.get(number)
+	if phone == null:
+		phone = Phone.new()
+		phone.tried_ms = _now_ms - GAP_MS
+		_phones[number] = phone
+	phone.seat = seat
+	phone.connected = true
+	phone.sent = null
+
+
+func gone(seat: int) -> void:
+	for number: int in _phones:
+		var phone := _phones[number]
+		if phone.connected and phone.seat == seat:
+			phone.connected = false
+			_party.set_here(number, false)
+
+
+## In the lobby only. A refused name, and one with no free number left, keeps the old one.
+func named(number: int, name: String) -> void:
+	var player := _party.player(number)
+	if player == null or _party.phase != Party.Phase.LOBBY:
+		return
+	var cleaned := Names.clean(name)
+	if cleaned == "":
+		return
+	var free := Names.unique(cleaned, _other_names(player))
+	if free != "":
+		player.name = free
+
+
+## A request only: the party's rules judge it. An unknown word does nothing, and neither does a number below 1, which
+## would stand for the big screen.
+func asked(number: int, what: String, turn: int) -> void:
+	# The words are in the order of Asks.What.
+	var at := Message.WHATS.find(what)
+	if number < 1 or at < 0:
+		return
+	Asks.take(_party, number, at as Asks.What, turn)
+
+
+## One picture: every phone whose news changed is told, at most once in GAP_MS.
+func step(delta_ms: int) -> void:
+	_now_ms += delta_ms
+	for number: int in _phones:
+		var phone := _phones[number]
+		var player := _party.player(number)
+		if phone.connected and player != null and _now_ms - phone.tried_ms >= GAP_MS:
+			_tell(player, phone)
+
+
+# Nothing is queued: a message the link did not take is made anew from the party as it then stands.
+func _tell(player: Player, phone: Phone) -> void:
+	if _says_the_same(player, phone):
+		return
+	var message := _message_for(player)
+	phone.tried_ms = _now_ms
+	if _send.call(player.number, message):
+		phone.sent = message
+		phone.sent_who = Told.value("who", _party, player)
+
+
+# Field by field: this is asked in every picture, and a message is made only of what is to be sent.
+func _says_the_same(player: Player, phone: Phone) -> bool:
+	if phone.sent == null:
+		return false
+	for field: String in Codec.FIELDS[Message.PARTY]:
+		var sent: Variant = phone.sent_who if field == "who" else phone.sent.get(field)
+		if Told.value(field, _party, player) != sent:
+			return false
+	return true
+
+
+func _message_for(player: Player) -> Message:
+	made += 1
+	var message := Message.party()
+	for field: String in Codec.FIELDS[Message.PARTY]:
+		var value: Variant = Told.value(field, _party, player)
+		if field == "who":
+			var name: String = value
+			value = Names.to_wire(name)
+		message.set(field, value)
+	return message
+
+
+func _other_names(player: Player) -> Array[String]:
+	var names: Array[String] = []
+	for other in _party.players:
+		if other != player:
+			names.append(other.name)
+	return names
+
+
+# There are more names to pick from than a party has players, so one is always free.
+func _free_name() -> String:
+	var taken: Array[String] = []
+	for player in _party.players:
+		taken.append(player.name.to_lower())
+	var free := Names.PICKS.filter(func(pick: String) -> bool: return not taken.has(pick.to_lower()))
+	return free[_party.chance(free.size())]
