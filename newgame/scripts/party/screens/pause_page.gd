@@ -22,9 +22,10 @@ const PAUSED_BY := "%s paused"
 const QUESTION := "End this party?"
 ## How much of the game behind the shade takes away, so that the card stands out.
 const SHADE_ALPHA := 0.55
-## The card: its width as a share of the safe width, its top and foot as shares of the safe height.
+## The card: its width as a share of the safe width; its foot, and the room above the first thing on it, as shares of
+## the safe height.
 const CARD_WIDE := 0.6
-const CARD_TOP := 0.02
+const CARD_PAD := 0.03
 const CARD_FOOT := 0.97
 ## Tops, heights and text sizes as shares of the safe height. The second and third buttons stand above the main one.
 const FACE_TOP := 0.05
@@ -95,23 +96,16 @@ func lay_out(area: Rect2) -> void:
 		return
 	_area = area
 	var high := area.size.y
-	var wide := area.size.x * CARD_WIDE
-	card.position = Vector2(area.get_center().x - wide / 2.0, area.position.y + high * CARD_TOP)
-	card.size = Vector2(wide, high * (CARD_FOOT - CARD_TOP))
 	card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	var side := high * FACE_HIGH
-	face.position = Vector2(area.get_center().x - side / 2.0, area.position.y + high * FACE_TOP)
 	face.size = Vector2(side, side)
-	# The longest name of wide letters has to fit inside the card.
-	var longest := PAUSED_BY % "W".repeat(PartyNames.MAX_CHARS)
-	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide))
-	Parts.place_line(title, area, TITLE_TOP, px, CARD_WIDE)
 	Parts.place(keep, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(no, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(skip, _side_rect(area, UPPER_TOP), SIDE_TEXT, area)
 	Parts.place(yes, _side_rect(area, UPPER_TOP), SIDE_TEXT, area)
 	# Under "Yes", so that a second tap on "End party" does not answer the question.
 	Parts.place(end, _side_rect(area, LOWER_TOP), SIDE_TEXT, area)
+	_fit_card()
 
 
 func refresh() -> void:
@@ -158,6 +152,24 @@ func _show() -> void:
 	if _relink:
 		_relink = false
 		_link_focus()
+		_fit_card()
+
+
+## The card begins just above what it holds. Where "Skip this game" is not there, the face and the title move down to
+## "End party", which stays under the question's "Yes".
+func _fit_card() -> void:
+	var high := _area.size.y
+	var drop := 0.0 if _asking or skip.visible else LOWER_TOP - UPPER_TOP
+	face.position = Vector2(_area.get_center().x - face.size.x / 2.0, _area.position.y + high * (FACE_TOP + drop))
+	var wide := _area.size.x * CARD_WIDE
+	# The longest name of wide letters has to fit inside the card.
+	var longest := PAUSED_BY % "W".repeat(PartyNames.MAX_CHARS)
+	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide))
+	Parts.place_line(title, _area, TITLE_TOP + drop, px, CARD_WIDE)
+	var first := face.position.y if face.visible else title.position.y
+	var top := first - high * CARD_PAD
+	card.position = Vector2(_area.get_center().x - wide / 2.0, top)
+	card.size = Vector2(wide, _area.position.y + high * CARD_FOOT - top)
 
 
 func _paint_face(head: Texture2D) -> void:

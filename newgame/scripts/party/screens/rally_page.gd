@@ -34,11 +34,13 @@ var corner := Parts.button("PauseRace", "Pause")
 ## The 3-2-1 after going on, large over the race.
 var count_chip := Panel.new()
 var count_line := Parts.line("ResumeNumber", "")
-## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once.
+## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once. The corner
+## button goes, as its own corner would stick out from under the card.
 var covered := false:
 	set(value):
 		if covered != value:
 			covered = value
+			corner.visible = finger and not covered
 			_draw_picture()
 
 var _picture := Picture.new(self)

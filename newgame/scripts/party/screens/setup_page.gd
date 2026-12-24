@@ -24,9 +24,10 @@ const CARDS_ABOVE_MAIN := 0.05
 const CARD_WIDE := 0.27
 const CARD_GAP := 0.04
 const CARD_TEXT := 0.075
-## A card's dots: their height in the card, the largest size as a share of the card's height, the room of the longest
-## row as a share of the card's width, and the gap as a share of a dot.
-const DOTS_AT := 0.76
+## A card's dots: the gap under the words as a share of a dot (over one dot, so that they read apart from the words),
+## the largest size as a share of the card's height, the room of the longest row as a share of the card's width, and
+## the gap between dots as a share of a dot.
+const DOTS_UNDER := 1.2
 const DOT_HIGH := 0.1
 const DOTS_WIDE := 0.8
 const DOT_GAP := 0.6
@@ -128,6 +129,22 @@ func _mark_cards() -> void:
 		return
 	for i in _cards.size():
 		Parts.mark(_cards[i], Party.LENGTHS[i] == _length, high)
+		_make_dot_room(_cards[i])
+
+
+## A Button writes its words in the middle of what its frame's margins leave: the foot's margin keeps the dots' room,
+## so that words and dots stand in the middle as one group.
+func _make_dot_room(card: Button) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := card.get_theme_stylebox(state)
+		box.content_margin_top = 0.0
+		box.content_margin_bottom = _dot_px(card) * (DOTS_UNDER + 1.0)
+
+
+func _dot_px(card: Button) -> float:
+	var longest: int = Party.LENGTHS.max()
+	var fits := card.size.x * DOTS_WIDE / (longest + (longest - 1) * DOT_GAP)
+	return floorf(minf(fits, card.size.y * DOT_HIGH))
 
 
 func _lay_out_title() -> void:
@@ -150,9 +167,11 @@ func _lay_out_cards() -> void:
 
 ## One row under the words; every card's dots have the size that fits the longest row.
 func _lay_out_dots(card: Button, games: int) -> void:
-	var longest: int = Party.LENGTHS.max()
-	var fits := card.size.x * DOTS_WIDE / (longest + (longest - 1) * DOT_GAP)
-	var dot := floorf(minf(fits, card.size.y * DOT_HIGH))
+	var dot := _dot_px(card)
+	var font := card.get_theme_font("font")
+	var words_high := font.get_height(card.get_theme_font_size("font_size"))
+	var under := dot * DOTS_UNDER
+	var top := (card.size.y - words_high - under - dot) / 2.0 + words_high + under
 	var step := dot * (1.0 + DOT_GAP)
 	var left := (card.size.x - (step * games - dot * DOT_GAP)) / 2.0
 	var box := StyleBoxFlat.new()
@@ -161,7 +180,7 @@ func _lay_out_dots(card: Button, games: int) -> void:
 	for i in games:
 		var panel: Panel = card.get_node("Dot%d" % i)
 		panel.add_theme_stylebox_override("panel", box)
-		panel.position = Vector2(left + step * i, card.size.y * DOTS_AT - dot / 2.0)
+		panel.position = Vector2(left + step * i, top)
 		panel.size = Vector2(dot, dot)
 
 

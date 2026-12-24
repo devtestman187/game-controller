@@ -106,11 +106,7 @@ func lay_out(area: Rect2, under: float) -> void:
 	_title.add_theme_font_size_override("font_size", px)
 	_title.position = Vector2(pad, pad)
 	_title.size = Vector2(wide - pad * 2.0, high * TITLE_HIGH)
-	var below := pad + high * TITLE_HIGH
-	var row := Vector2(wide - pad * 4.0, (_card.size.y - below - pad) / ROWS)
-	for i in ROWS:
-		_rows[i].position = Vector2(pad * 2.0, below + row.y * i)
-		_rows[i].lay_out(row, high)
+	_lay_rows()
 
 
 func refresh() -> void:
@@ -165,9 +161,21 @@ func _show_row(at: int, place: String, number: int, car: String, party: Party) -
 	_rows[at].show_row(place, _faces.get(car), "" if player == null else player.name, gain)
 
 
+## The rows share the card's height under the headline, and all of it where a computer car won and there is none.
+func _lay_rows() -> void:
+	var high := _area.size.y
+	var pad := high * PAD
+	var below := pad if _title.text == "" else pad + high * TITLE_HIGH
+	var row := Vector2(_card.size.x - pad * 4.0, (_card.size.y - below - pad) / ROWS)
+	for i in ROWS:
+		_rows[i].position = Vector2(pad * 2.0, below + row.y * i)
+		_rows[i].lay_out(row, high)
+
+
 func _show_title(words: String) -> void:
 	if _title.text == words:
 		return
 	_title.text = words
 	_title.visible = words != ""
+	_lay_rows()
 	_writes += 1
