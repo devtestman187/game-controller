@@ -1,10 +1,9 @@
 ## The look the owner approved is Compatibility's (TV and tablet); the iPhone's mobile renderer has to show the same.
-extends "res://tests/case.gd"
+extends "res://tests/looks_case.gd"
 
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
-## The brief's limit for a part of the picture, in steps of 255 per channel, at any moment but 2.2 s.
-const MOST_STEPS := 12
+const Look := preload("res://tests/measure_look.gd")
 ## The board alone, computed: half the limit, as the toy and the bursts add their own differences.
 const MOST_BOARD_STEPS := 6
 ## The board's cream and how high the sun stands over it, as in test_shape_evening.gd.
@@ -56,45 +55,14 @@ func test_the_evening_shows_the_same_board_in_one_linear_sum_as_in_two_passes() 
 	check(lift < 0.5, "the toy's lift %.1f steps from Compatibility's" % lift)
 
 
-## The two renderers' pictures of one moment, part by part.
+## The two renderers' pictures of one moment each, part by part.
 func test_the_mobile_renderer_shows_the_windmill_as_compatibility_does() -> void:
-	if OS.get_name() == "Linux" and OS.get_environment("DISPLAY") + OS.get_environment("WAYLAND_DISPLAY") == "":
-		print("SKIP test_shape_looks: no screen, the two renderers were not compared")
-		check(true, "no screen")
-		return
-	var compat := _measure("gl_compatibility")
-	var mobile := _measure("mobile")
-	if compat.is_empty() or mobile.is_empty():
-		return
-	if mobile["renderer"] != "mobile":
-		print("SKIP test_shape_looks: no mobile renderer here, the two renderers were not compared")
-		return
-	for part: String in compat:
-		if part == "renderer":
-			continue
-		var want: PackedStringArray = str(compat[part]).split(",")
-		var got: PackedStringArray = str(mobile[part]).split(",")
-		var most := 0
-		for i in 3:
-			most = maxi(most, absi(got[i].to_int() - want[i].to_int()))
-		check(most <= MOST_STEPS, "%s: mobile %s, Compatibility %s" % [part, mobile[part], compat[part]])
+	compare_renderers("measure_look.gd", Look.WINDMILL)
 
 
-## The parts' mean colors in a window run of that renderer, by name; "renderer" is the one that really ran.
-func _measure(method: String) -> Dictionary:
-	var out := []
-	var code := OS.execute(OS.get_executable_path(), ["--path", ProjectSettings.globalize_path("res://"),
-		"--rendering-method", method, "--script", "res://tests/measure_look.gd"], out, true)
-	var found := RegEx.create_from_string("MEASURE_LOOK ([^\\r\\n]+)").search("\n".join(PackedStringArray(out)))
-	eq(code, 0, "%s window run exit code" % method)
-	check(found != null, "%s window run printed its colors" % method)
-	var parts := {}
-	if found == null:
-		return parts
-	print(found.get_string(0))
-	for pair in found.get_string(1).split(" "):
-		parts[pair.get_slice("=", 0)] = pair.get_slice("=", 1)
-	return parts
+func test_the_mobile_renderer_shows_the_boat_as_compatibility_does() -> void:
+	compare_renderers("measure_look.gd", Look.BOAT)
+
 
 
 func test_a_light_with_nothing_in_it_is_written_as_off() -> void:

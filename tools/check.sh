@@ -19,8 +19,8 @@
 # unset or empty (the default) adds nothing.
 # -j N (or -jN, --jobs N, CHECK_JOBS=N): the suites run N at a time, in tools/check-par.sh; format,
 # analyze and newgame still run first, serially. The lines print in check order after the run; 1 (the default) is serial.
-# GODOT: the Godot console program for the newgame check; without it the line says "skipped: no Godot program"
-# (SKIPPED, never PASS), the summary says it was not run, and nothing is cached.
+# GODOT: the Godot console program for the newgame check; without it: FAIL if newgame/ differs from its last pass,
+# else "skipped: no Godot program" (SKIPPED, never PASS), the summary says it was not run, and nothing is cached.
 # CHECK_SKIP="tools" (names separated by a space or a comma): each named check prints
 # "SKIPPED <name> (CHECK_SKIP)" and does not run; it is not a failure. The runner sets it
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.
@@ -36,7 +36,7 @@
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
 # The tools suite runs the shell self-tests outside tools/tests/runner-suite.txt (SELFTEST_SUITE=rest); the runner
 # suite runs the ones listed there (SELFTEST_SUITE=runner). Its cache key covers tools/ and the check files only.
-# Checks: format analyze newgame waits protocol connection metrics kit look arena puzzle host phone tv tools runner
+# Checks: format analyze newgame iospack waits protocol connection metrics kit look arena puzzle rally host phone tv godot tools runner
 # Exit code: 0 if every check passed, 1 if any failed, 2 for bad arguments
 # or a missing tool. Works in Git Bash on Windows and bash on macOS/Linux.
 set -u
@@ -74,6 +74,7 @@ checks=(
   "format|.|bash tools/fmt-check.sh|code formatting (120 columns, from analysis_options.yaml)"
   "analyze|.|dart analyze --fatal-infos ${CHECK_ANALYZE_PKGS:-}|static analysis of the whole workspace (infos fail, as on CI); CHECK_ANALYZE_PKGS limits it to some folders"
   "newgame|.|bash tools/newgame-tests.sh|the new game's Godot tests (newgame/tests; GODOT names the Godot console program)"
+  "iospack|.|bash tools/tests/ios-pack-test.sh|the committed iPhone pack is the one made from newgame/"
   "waits|.|bash tools/test-waits-lint.sh|real-time waits in Dart tests, counted per file against tools/test-waits-baseline.txt"
   "protocol|packages/protocol|dart test|messages and codec"
   "connection|packages/connection|dart test|server, client, game host (real sockets on localhost)"
@@ -87,7 +88,7 @@ checks=(
   "phone|controller_app|flutter test|the phone app's widget tests"
   "tv|tv_test_app|flutter test|the TV app's widget tests"
   "godot|packages/godot_host|flutter test|the Godot host package (gate, channel, fallback)"
-  "tools|.|SELFTEST_LOCK_WAIT=1800 SELFTEST_SUITE=rest bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh) outside the runner list, four at once"
+  "tools|.|SELFTEST_LOCK_WAIT=1800 SELFTEST_SUITE=rest SELFTEST_SKIP=ios-pack-test.sh bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh) outside the runner list and iospack, four at once"
   "runner|.|SELFTEST_LOCK_WAIT=1800 SELFTEST_SUITE=runner bash tools/selftest.sh -j 4|frozen-runner script self-tests (tools/tests/runner-suite.txt)"
 )
 
@@ -239,7 +240,7 @@ if [ "$jobs" -gt 1 ]; then
   . "$root/tools/check-par.sh"
 fi
 
-if [ "$cache" = 1 ] && [ -f "$root/tools/check-cache.sh" ]; then . "$root/tools/check-cache.sh"; else cache=0; fi
+if [ "$cache" = 1 ] && [ -f "$root/tools/check-cache.sh" ]; then . "$root/tools/check-cache.sh"; else cache=0; unset SELFTEST_PASSES; fi
 
 # Every name asked for must exist.
 for w in ${wanted[@]+"${wanted[@]}"}; do
@@ -347,16 +348,15 @@ if [ -f "$root/tools/proc-lib.sh" ]; then
   guard_script check.sh "${CHECK_MAX_S:-$((GUARD_MAX_MIN * 60))}"
 fi
 
-# The lines worth showing from a failed run: test names that failed, the
-# expectation lines, compile and analyzer errors, files that need formatting.
-# The FAIL lines of a failed shell suite (tools/selftest.sh prints "FAIL  <script>" and "  FAIL <case>")
-# are kept, so the failing script and case show here and in STOP.md.
+# The lines worth showing from a failed run: test names that failed, the expectation lines, compile and analyzer
+# errors, files that need formatting. The FAIL lines of a failed shell suite (tools/selftest.sh prints
+# "FAIL  <script>" and "  FAIL <case>") are kept, so the failing script and case show here and in STOP.md.
 interesting='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]|^ *TIMEOUT[ :]'
 
 # merge_due: 0 when one full run would execute both the tools and the runner suite (no check names given, neither
 # skipped, no cache hit for either; --no-cache counts as no hit). Then one selftest over every script runs under the
 # tools name (SELFTEST_SUITE unset): two pools one after the other lose the tail of each. Sets runner_key.
-merged_cmd="env -u SELFTEST_SUITE SELFTEST_LOCK_WAIT=1800 bash tools/selftest.sh -j 4"
+merged_cmd="env -u SELFTEST_SUITE SELFTEST_LOCK_WAIT=1800 SELFTEST_SKIP=ios-pack-test.sh bash tools/selftest.sh -j 4"
 runner_key=""
 merge=0
 merge_due() {

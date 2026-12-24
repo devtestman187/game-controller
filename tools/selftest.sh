@@ -14,7 +14,8 @@
 # SELFTEST_TIMEOUTS: per-script limits as basename=seconds pairs, comma separated
 # (default run-wire-test.sh=240,run-wire2-test.sh=240: their runner cases are the slow ones;
 # check-cache-keys-test.sh=240,check-cache-par-test.sh=240: near the 120 s cap under a full check's load (check-load, Dec 9);
-# affected-test.sh=240: 48 s alone but 118-120 s under a full check, 2 timeouts in 6 checks (Dec 14)).
+# affected-test.sh=240: 48 s alone but 118-120 s under a full check, 2 timeouts in 6 checks (Dec 14);
+# selftest-remember-test.sh=240: about 60 s alone).
 # A script not named there gets SELFTEST_TIMEOUT.
 # SELFTEST_ONLY: comma-separated test file names (e.g. a-test.sh,b-test.sh); when set, only those scripts
 # run. The runner's combined check sets it for the wave's changed tools/ files; a direct check runs them all.
@@ -27,6 +28,8 @@
 # (exit 3); a stale lock (its pid no longer alive) is replaced.
 # SELFTEST_LOCK_WAIT: seconds a second copy waits (polling every second) for a live lock before it refuses
 # as above. Unset or 0 refuses at once. tools/check.sh sets it so its two suites run one after the other.
+# SELFTEST_PASSES: the file of remembered passes, set by a cached check.sh (tools/selftest-remember.sh): a tools/tests
+# script that passed and whose inputs have not changed is not run again. Unset (--no-cache, a direct run), all run.
 #
 # Output: one PASS|FAIL|TIMEOUT <script> (<n>s) line per script, the failing
 # script's FAIL lines indented under it, and a RESULT line last.
@@ -56,7 +59,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -92,7 +95,7 @@ esac
 
 # The per-script limits: basename=seconds pairs, comma separated. A script the
 # list doesn't name runs under SELFTEST_TIMEOUT.
-timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240,check-cache-keys-test.sh=240,check-cache-par-test.sh=240,affected-test.sh=240}"
+timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240,check-cache-keys-test.sh=240,check-cache-par-test.sh=240,affected-test.sh=240,selftest-remember-test.sh=240}"
 IFS=',' read -ra limits <<< "$timeouts"
 for entry in "${limits[@]}"; do
   case "$entry" in
@@ -129,6 +132,8 @@ suite="${SELFTEST_SUITE:-}"
 # The filters and the lock wait are this run's own: unset them so the test scripts (and any selftest.sh they start)
 # don't inherit them. SELFTEST_LOCK_WAIT is read at the lock below, before it is unset after that read.
 unset SELFTEST_ONLY SELFTEST_SKIP SELFTEST_SUITE
+passes="${SELFTEST_PASSES:-}" # the file of remembered passes (check-cache.sh); unset, every script runs
+unset SELFTEST_PASSES
 suite_names=","
 case "$suite" in
   '' | rest) ;;
@@ -227,18 +232,33 @@ trap cleanup EXIT
 trap 'trap "" INT TERM; exit 130' INT
 trap 'trap "" INT TERM; exit 143' TERM
 
-# start_script <k>: runs scripts[k] in the background under its limit.
+# remembered[k]: how long ago scripts[k] passed with the same inputs; such a script is not run.
+remembered=()
+record_pass() { :; }
+if [ -n "$passes" ] && [ "$dir" = tools/tests ] && [ "${BASH_VERSINFO[0]}" -ge 4 ] && [ -f tools/selftest-remember.sh ]; then
+  . tools/selftest-remember.sh
+fi
+
+# start_script <k>: runs scripts[k] in the background under its limit (a remembered one is done at once).
 start_script() {
   local base
+  if [ -n "${remembered[$1]:-}" ]; then
+    par_rc[$1]=0
+    par_secs[$1]=0
+    par_done=$((par_done + 1))
+    return 0
+  fi
   base="$(basename "${scripts[$1]}")"
   timeout "$(limit_for "$base")" bash "${scripts[$1]}" > "$tmp/$base.log" 2>&1 &
   par_pid[$1]=$!
   par_began[$1]=$(date +%s)
 }
 
-# reap_finished <started>: records each started script that has ended since the last call.
+# reap_finished <started>: records each started script that has ended since the last call; fresh lists those that
+# passed.
 reap_finished() {
   local k
+  fresh=()
   for ((k = 0; k < $1; k++)); do
     [ -n "${par_pid[k]+x}" ] || continue
     kill -0 "${par_pid[k]}" 2> /dev/null && continue
@@ -247,14 +267,19 @@ reap_finished() {
     par_secs[k]=$(($(date +%s) - par_began[k]))
     unset "par_pid[$k]"
     par_done=$((par_done + 1))
+    [ "${par_rc[k]}" != 0 ] || fresh+=("$k")
   done
 }
 
-# show_result <script> <rc> <secs>: prints the script's line (and its FAIL lines), counts it.
+# show_result <k> <rc> <secs>: prints scripts[k]'s line (and its FAIL lines), counts it.
 show_result() {
-  local script="$1" rc="$2" secs="$3" base
+  local script="${scripts[$1]}" rc="$2" secs="$3" base
   base="$(basename "$script")"
-  if [ "$rc" = 0 ]; then
+  if [ -n "${remembered[$1]:-}" ]; then
+    printf 'PASS  %s (passed %s)\n' "$script" "${remembered[$1]}"
+    passed=$((passed + 1))
+    kept=$((kept + 1))
+  elif [ "$rc" = 0 ]; then
     printf 'PASS  %s (%ss)\n' "$script" "$secs"
     passed=$((passed + 1))
   elif [ "$rc" = 124 ]; then
@@ -275,15 +300,17 @@ show_result() {
 # run_parallel: keeps up to $jobs scripts running, and prints each script's result
 # once every script before it has finished, so the output is in list order.
 run_parallel() {
-  local count=${#scripts[@]} started=0 printed=0
+  local count=${#scripts[@]} started=0 printed=0 k
   while [ "$printed" -lt "$count" ]; do
     while [ $((started - par_done)) -lt "$jobs" ] && [ "$started" -lt "$count" ]; do
       start_script "$started"
       started=$((started + 1))
     done
     reap_finished "$started"
+    # Recorded as each finishes, so a run that is killed keeps the passes it earned.
+    for k in ${fresh[@]+"${fresh[@]}"}; do record_pass "$k"; done
     while [ "$printed" -lt "$count" ] && [ -n "${par_rc[printed]+x}" ]; do
-      show_result "${scripts[$printed]}" "${par_rc[printed]}" "${par_secs[printed]}"
+      show_result "$printed" "${par_rc[printed]}" "${par_secs[printed]}"
       printed=$((printed + 1))
     done
     sleep 0.1
@@ -294,12 +321,18 @@ start_all=$(date +%s)
 passed=0
 failed=0
 timed_out=0
+kept=0 # passes remembered, not run
 if [ "$jobs" -gt 1 ]; then
   run_parallel
 else
   # The child runs in the background so the traps above run at once, not after
   # a hung script finishes.
-  for script in "${scripts[@]}"; do
+  for k in "${!scripts[@]}"; do
+    if [ -n "${remembered[k]:-}" ]; then
+      show_result "$k" 0 0
+      continue
+    fi
+    script="${scripts[$k]}"
     log="$tmp/$(basename "$script").log"
     script_limit="$(limit_for "$(basename "$script")")"
     start=$(date +%s)
@@ -309,34 +342,22 @@ else
     rc=$?
     child=""
     secs=$(($(date +%s) - start))
-    if [ "$rc" = 0 ]; then
-      printf 'PASS  %s (%ss)\n' "$script" "$secs"
-      passed=$((passed + 1))
-    elif [ "$rc" = 124 ]; then
-      printf 'TIMEOUT %s (%ss)\n' "$script" "$secs"
-      echo "TIMEOUT: $script exceeded ${script_limit}s"
-      timed_out=$((timed_out + 1))
-    else
-      printf 'FAIL  %s (%ss)\n' "$script" "$secs"
-      failed=$((failed + 1))
-      if grep -q '^FAIL' "$log"; then
-        grep '^FAIL' "$log" | sed 's/^/  /'
-      else
-        echo "  (exit $rc, no FAIL line)"
-      fi
-    fi
+    [ "$rc" != 0 ] || record_pass "$k"
+    show_result "$k" "$rc" "$secs"
   done
 fi
 
 total=$(($(date +%s) - start_all))
 count=${#scripts[@]}
+note=""
+[ "$kept" = 0 ] || note=", $kept remembered"
 if [ "$timed_out" -gt 0 ]; then
-  echo "RESULT: TIMEOUT: $timed_out of $count script(s) exceeded their limit ($passed passed, $failed failed, ${total}s)"
+  echo "RESULT: TIMEOUT: $timed_out of $count script(s) exceeded their limit ($passed passed, $failed failed, ${total}s$note)"
   exit 2
 fi
 if [ "$failed" -gt 0 ]; then
-  echo "RESULT: FAILED: $failed of $count script(s) failed ($passed passed, ${total}s)"
+  echo "RESULT: FAILED: $failed of $count script(s) failed ($passed passed, ${total}s$note)"
   exit 1
 fi
-echo "RESULT: ok: $count script(s) passed (${total}s)"
+echo "RESULT: ok: $count script(s) passed (${total}s$note)"
 exit 0

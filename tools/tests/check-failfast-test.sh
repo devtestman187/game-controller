@@ -131,8 +131,8 @@ run --list
 cp "$out" "$tmp/list-default.txt"
 run --fail-fast --list
 if [ "$rc" = 0 ] && cmp -s "$tmp/list-default.txt" "$out" &&
-  [ "$(grep -c . "$out")" = 18 ] && [ ! -s "$STUB_LOG" ]; then r=0; else r=1; fi
-report "--list prints the same 18 rows with or without --fail-fast and runs no check" "$r"
+  [ "$(grep -c . "$out")" = 19 ] && [ ! -s "$STUB_LOG" ]; then r=0; else r=1; fi
+report "--list prints the same 19 rows with or without --fail-fast and runs no check" "$r"
 
 set_env CHECK_DART="$tmp/no-such-dart"
 run format

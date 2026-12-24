@@ -12,6 +12,8 @@ const TICK_MS := 5
 ## One picture at 60 a second, the most often a page sends.
 const PICTURE_MS := 17
 const MAX_TICKS := 400
+## Numbers tried for udp_holder(); another program holds few of the thousands there are.
+const HOLDER_TRIES := 16
 
 
 ## A raw player's end of the line. Packets are read after every poll: the engine drops unread ones on close.
@@ -117,3 +119,16 @@ func port_is_free(port: int) -> bool:
 	var error := probe.listen(port, LOOPBACK)
 	probe.stop()
 	return error == OK
+
+
+## Holds a number for UDP only, so that a host can still listen on it. `first_try` 0 takes any.
+func udp_holder(first_try := 0) -> PacketPeerUDP:
+	var holder := PacketPeerUDP.new()
+	for i in HOLDER_TRIES:
+		# The system picks a UDP number without looking at TCP, where another program may hold it.
+		var wanted := first_try if i == 0 else 0
+		if holder.bind(wanted, LOOPBACK) == OK and port_is_free(holder.get_local_port()):
+			return holder
+		holder.close()
+	check(false, "no number free for both UDP and TCP")
+	return holder

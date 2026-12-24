@@ -201,8 +201,7 @@ func test_joining_a_host_prints_the_try_once() -> void:
 
 ## Someone else holds the host's port number for UDP, so the answerer cannot open. ERR_UNAVAILABLE is 2.
 func test_a_host_that_cannot_answer_questions_hosts_on_and_says_so_once() -> void:
-	var holder := PacketPeerUDP.new()
-	eq(holder.bind(0, LOOPBACK), OK, "the port taken")
+	var holder := udp_holder()
 	OS.add_logger(printed)
 	await open_host(Vector2i(1280, 800), [MADE_UP], holder.get_local_port())
 	host.picture(100)
