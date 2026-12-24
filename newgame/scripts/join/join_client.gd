@@ -6,22 +6,14 @@ extends Node
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Link := preload("res://scripts/join/host_link.gd")
+const JoinSocket := preload("res://scripts/join/join_socket.gd")
+const JoinClaim := preload("res://scripts/join/join_claim.gd")
+const JoinRetries := preload("res://scripts/join/join_retries.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED }
 
 ## problem() after the last retry; every other problem is one of the host's Message.REASONS.
 const LOST := "lost"
-## A host that sends nothing for longer than this is gone; it answers every ping. Also how long one attempt may take.
-const SILENCE_MS := 4000
-## Well inside the host's own 4000 ms limit.
-const PING_MS := 1000
-## The waits of today's app. Each try past the list waits as long as the last one.
-const RETRY_DELAYS_MS: Array[int] = [250, 500, 1000, 2000, 3000]
-## About half a minute of trying, then the player is told.
-const MAX_RETRIES := 8
-## Room for the states that pile up while the game stalls; a longer message than this ends the connection.
-const INBOUND_BYTES := 4096
-const QUEUED_PACKETS := 64
 const MAX_PORT := 65535
 ## After one of these the host still waits for a code; any other refusal is final.
 const ASK_AGAIN: Array[String] = [
@@ -33,22 +25,19 @@ signal state_received(seq: int, ack: int)
 ## The host's word on the party race, while seated.
 signal race_received(message: Message)
 
-var _socket: WebSocketPeer
+var _socket: JoinSocket
+var _claim := JoinClaim.new()
+var _retries := JoinRetries.new()
 var _state := State.IDLE
-var _url := ""
-var _code := ""
-## Kept in memory only, and only for the host that gave it.
-var _secret := ""
 var _seat := 0
 var _problem := ""
-var _quiet_ms := 0
-var _ping_ms := 0
 var _ping_id := 0
-var _wait_ms := 0
-var _retries := 0
 var _input_seq := 0
 var _state_seq := 0
-var _opened := false
+## The claim's secret under the client's own name: a test reads it, to prove it is never printed.
+var _secret: String:
+	get:
+		return _claim.secret
 ## In the background, from pause() to resume().
 var _away := false
 var _stale_time := false
@@ -74,10 +63,10 @@ func start(address: String, port: int, code := "") -> Error:
 	if not _is_target(address, port):
 		return ERR_INVALID_PARAMETER
 	close()
-	_point_at(address, port)
-	_code = code
+	_claim.point_at(address, port)
+	_claim.code = code
 	_problem = ""
-	_retries = 0
+	_retries.reset()
 	_open()
 	return OK
 
@@ -87,7 +76,7 @@ func start(address: String, port: int, code := "") -> Error:
 func redirect(address: String, port: int) -> bool:
 	if _state != State.RECONNECTING or not _is_target(address, port):
 		return false
-	_point_at(address, port)
+	_claim.point_at(address, port)
 	return true
 
 
@@ -95,26 +84,17 @@ static func _is_target(address: String, port: int) -> bool:
 	return address.is_valid_ip_address() and port >= 1 and port <= MAX_PORT
 
 
-## A secret goes only to the host that gave it.
-func _point_at(address: String, port: int) -> void:
-	var url := "ws://%s:%d" % ["[%s]" % address if address.contains(":") else address, port]
-	if url != _url:
-		_secret = ""
-	_url = url
-
-
 ## The code the player typed. False when it is not a code, or none is wanted now.
 func submit_code(code: String) -> bool:
 	var packet := Codec.encode(Message.join_with_code(code)).to_utf8_buffer()
 	if Codec.decode(packet).message == null or _state in [State.IDLE, State.JOINING, State.PLAYING]:
 		return false
-	_code = code
-	_secret = ""
+	_claim.type_code(code)
 	_problem = ""
-	_retries = 0
+	_retries.reset()
 	if _socket == null:
 		_open()
-	elif _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	elif _socket.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_join()
 	else:
 		_set_state(State.CONNECTING)
@@ -137,19 +117,18 @@ func step(delta_ms: int) -> void:
 		_stale_time = false
 		delta_ms = 0
 	if _state == State.RECONNECTING:
-		_wait_ms -= delta_ms
-		if _wait_ms <= 0:
+		if _retries.pass_time(delta_ms):
 			_open()
 		return
 	if _socket == null:
 		return
-	_quiet_ms += delta_ms
+	_socket.pass_time(delta_ms)
 	_poll()
 	if _socket == null:
 		return
-	if _quiet_ms > SILENCE_MS:
+	if _socket.is_silent():
 		_drop()
-	elif _opened:
+	elif _socket.opened:
 		_keep_alive(delta_ms)
 
 
@@ -179,14 +158,14 @@ func retry() -> void:
 func _start_over() -> void:
 	_hang_up()
 	_problem = ""
-	_retries = 0
+	_retries.reset()
 	_open()
 
 
 ## Leaves the host. The secret stays, so starting on the same host again gets the same seat.
 func close() -> void:
 	_hang_up()
-	_code = ""
+	_claim.code = ""
 	_set_state(State.IDLE)
 
 
@@ -195,14 +174,8 @@ func _exit_tree() -> void:
 
 
 func _open() -> void:
-	_socket = WebSocketPeer.new()
-	_socket.inbound_buffer_size = INBOUND_BYTES
-	_socket.outbound_buffer_size = Link.OUTBOUND_BYTES
-	_socket.max_queued_packets = QUEUED_PACKETS
-	_opened = false
-	_quiet_ms = 0
-	_ping_ms = 0
-	if _socket.connect_to_url(_url) != OK:
+	_socket = JoinSocket.new()
+	if _socket.peer.connect_to_url(_claim.url) != OK:
 		_drop()
 		return
 	_set_state(State.CONNECTING)
@@ -211,21 +184,22 @@ func _open() -> void:
 ## Packets are read after every poll, the last one too: the engine drops unread ones on close.
 func _poll() -> void:
 	var socket := _socket
-	socket.poll()
-	var ready := socket.get_ready_state()
-	if ready == WebSocketPeer.STATE_OPEN and not _opened:
+	var peer := socket.peer
+	peer.poll()
+	var ready := peer.get_ready_state()
+	if ready == WebSocketPeer.STATE_OPEN and not socket.opened:
 		_on_open()
 	# A message or a signal's receiver may end this socket.
-	while _socket == socket and socket.get_available_packet_count() > 0:
-		var packet := socket.get_packet()
-		if socket.was_string_packet():
+	while _socket == socket and peer.get_available_packet_count() > 0:
+		var packet := peer.get_packet()
+		if peer.was_string_packet():
 			_receive(packet)
 		else:
 			_fail(Message.BAD_MESSAGE)
 	if _socket != socket or ready != WebSocketPeer.STATE_CLOSED:
 		return
 	# A message read together with the close is lost, so the host names the reason in the close too.
-	var reason := socket.get_close_reason()
+	var reason := peer.get_close_reason()
 	if Message.REASONS.has(reason):
 		_refused(reason)
 	else:
@@ -233,23 +207,20 @@ func _poll() -> void:
 
 
 func _on_open() -> void:
-	_opened = true
-	_quiet_ms = 0
-	_socket.set_no_delay(true)
-	if _secret != "" or _code != "":
+	_socket.opened_now()
+	if _claim.has_join():
 		_join()
 	else:
 		_set_state(State.NEEDS_CODE)
 
 
 func _join() -> void:
-	var by_secret := _secret != ""
-	_send(Message.join_with_secret(_secret) if by_secret else Message.join_with_code(_code))
+	_send(_claim.join())
 	_set_state(State.JOINING)
 
 
 func _receive(packet: PackedByteArray) -> void:
-	_quiet_ms = 0
+	_socket.heard()
 	var decoded := Codec.decode(packet)
 	if decoded.message == null:
 		_fail(Message.WRONG_VERSION if decoded.bad_field == "v" else Message.BAD_MESSAGE)
@@ -278,10 +249,9 @@ func _receive(packet: PackedByteArray) -> void:
 
 func _welcome(message: Message) -> void:
 	_seat = message.seat
-	_secret = message.secret
-	_code = ""
+	_claim.welcomed(message.secret)
 	_problem = ""
-	_retries = 0
+	_retries.reset()
 	_state_seq = 0
 	_set_state(State.PLAYING)
 
@@ -291,20 +261,18 @@ func _refused(reason: String) -> void:
 		_fail(reason)
 		return
 	_problem = reason
-	_code = ""
+	_claim.code = ""
 	if reason == Message.UNKNOWN_SECRET:
 		# The host keeps this connection open for the code.
-		_secret = ""
+		_claim.secret = ""
 	else:
 		_hang_up()
 	_set_state(State.NEEDS_CODE)
 
 
 func _keep_alive(delta_ms: int) -> void:
-	_ping_ms += delta_ms
-	if _ping_ms < PING_MS:
+	if not _socket.ping_due(delta_ms):
 		return
-	_ping_ms = 0
 	_ping_id = (_ping_id + 1) % Codec.MAX_COUNT
 	_send(Message.ping(_ping_id, false))
 
@@ -312,12 +280,10 @@ func _keep_alive(delta_ms: int) -> void:
 ## The connection is lost: try again after a wait, a bounded number of times.
 func _drop() -> void:
 	_hang_up()
-	if _retries >= MAX_RETRIES:
+	if not _retries.take():
 		_problem = LOST
 		_set_state(State.FAILED)
 		return
-	_wait_ms = RETRY_DELAYS_MS[mini(_retries, RETRY_DELAYS_MS.size() - 1)]
-	_retries += 1
 	_set_state(State.RECONNECTING)
 
 
@@ -330,18 +296,12 @@ func _fail(reason: String) -> void:
 func _hang_up() -> void:
 	if _socket == null:
 		return
-	_socket.close(Link.CLOSE_NORMAL)
-	_socket.poll()
+	_socket.hang_up()
 	_socket = null
 
 
 func _send(message: Message) -> bool:
-	if _socket == null or _socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
-		return false
-	# A newer input replaces an older one, so none is added behind a backlog.
-	if _socket.get_current_outbound_buffered_amount() >= Link.BACKLOG_BYTES:
-		return false
-	return _socket.send_text(Codec.encode(message)) == OK
+	return _socket != null and _socket.send(message)
 
 
 static func _axis(value: float) -> float:
