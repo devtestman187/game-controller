@@ -166,7 +166,7 @@ func _build_board(track: RallyTrack) -> void:
 	add_child(_board)
 	_scenery = Scenery.new(_kit, track)
 	ramps = _scenery.build(_board)
-	_pieces = Pieces.new(_kit, track, _board)
+	_pieces = Pieces.new(_kit, track, _board, true)
 	bolts = _pieces.bolts
 	rabbit = _pieces.rabbit
 	sign_post = _pieces.sign_post

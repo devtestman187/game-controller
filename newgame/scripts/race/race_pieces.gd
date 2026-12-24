@@ -23,6 +23,10 @@ const SIGN_BEFORE_TILES := 1.0
 ## past a car at the wall as the bend swings it out, and inside the big screen's picture.
 const SIGN_BEHIND_WALL_TILES := 2.0
 const SIGN_BEHIND_WALL_BEFORE_TILES := 3.0
+## The race for one on a phone has its own spot there, beside the left straight just before the crossing, behind the
+## hedge: its cameras follow the car, so the big screen's spot is cut at the bottom edge and passed before the warning.
+const SIGN_ALONE_TILES := 2.1
+const SIGN_ALONE_BEFORE_TILES := 0.9
 ## loop_b's board: a red triangle of these half width and half height, its middle this high on the post. It leans back
 ## and turns to the lower right, toward the cars that come and every camera, with its upright along the big screen's.
 const BOARD_HALF_WIDE_UNITS := 1.0
@@ -57,9 +61,12 @@ var rabbit: MeshInstance3D
 var sign_post: MeshInstance3D
 # The taken list the bolts' visibility was set from.
 var _shown_taken: Array[int] = []
+var _alone: bool
 
 
-func _init(kit: Kit, track: RallyTrack, parent: Node) -> void:
+## `alone` is true for the race for one on a phone, which has its own place for the sign where the road has edges.
+func _init(kit: Kit, track: RallyTrack, parent: Node, alone := false) -> void:
+	_alone = alone
 	var mesh := Props.bolt_mesh(kit)
 	for i in track.items.size():
 		var item := track.items[i]
@@ -113,8 +120,9 @@ func _place_rabbit(sim: RallySim, time: float) -> void:
 		sign_post.transform = Transform3D(turn, Map.on_road(sim.track, at - SIGN_BEFORE_TILES, -way * WAIT_TILES, 0.0))
 		return
 	# Its board is turned in the mesh, so the post stands as built.
-	sign_post.transform = Transform3D(Basis.IDENTITY,
-		Map.on_road(sim.track, at - SIGN_BEHIND_WALL_BEFORE_TILES, -SIGN_BEHIND_WALL_TILES, 0.0))
+	var before := SIGN_ALONE_BEFORE_TILES if _alone else SIGN_BEHIND_WALL_BEFORE_TILES
+	var out := SIGN_ALONE_TILES if _alone else SIGN_BEHIND_WALL_TILES
+	sign_post.transform = Transform3D(Basis.IDENTITY, Map.on_road(sim.track, at - before, -out, 0.0))
 
 
 # The board's own axes in the world: x along its foot, y up the sign, z out of its face.

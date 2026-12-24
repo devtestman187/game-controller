@@ -273,7 +273,7 @@ func test_nothing_stands_between_the_camera_and_a_car() -> void:
 	var boxes := _boxes()
 	check(boxes.size() >= 150, "only %d things and hedge pieces stand" % boxes.size())
 	# The rabbit's sign too, which stands among them while it warns.
-	var post := _sign(0)
+	var post := _sign(0, true)
 	var drawn := PackedVector3Array()
 	for p: Vector3 in post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		drawn.append(p)
@@ -364,10 +364,10 @@ func test_the_rabbit_sign_is_full_size_and_nothing_of_the_town_is_in_its_outline
 
 
 # The sign as it stands for crossing k of loop_b.
-func _sign(k: int) -> MeshInstance3D:
+func _sign(k: int, alone := false) -> MeshInstance3D:
 	var sim := _session("loop_b").sim
 	var parent := Node3D.new()
-	var pieces := Pieces.new(Kit.new(), _track(), parent)
+	var pieces := Pieces.new(Kit.new(), _track(), parent, alone)
 	sim.world.rabbit.come_back(-INF)
 	pieces.place(sim, "", sim.world.rabbit.start_of(k) - 0.5 * Rules.RABBIT_WARN_S)
 	check(pieces.sign_post.visible, "no sign before crossing %d" % k)
