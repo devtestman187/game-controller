@@ -60,24 +60,83 @@ func test_the_built_model_is_the_one_shown() -> void:
 	check(player.scene.celebration.job.ready_arrays() != null, "from the task")
 
 
-func test_the_count_draws_the_model_and_the_fireworks_under_the_board() -> void:
+## Every warm-up node is there, is drawn by the scene's camera and lies under where the board is.
+func _drawn_under_the_board(scene: Scene, board: Rect2, what: String) -> void:
+	var warm := scene.celebration.warm
+	eq(warm.map(func(node: Node3D) -> String: return node.name),
+		["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp"], what + ": all")
+	for node in warm:
+		check(node.is_visible_in_tree() and node.get_world_3d() == scene.view.camera.get_world_3d(), what + ": drawn")
+		var at := node.global_position
+		# The board's plate is at height 0 and the camera looks straight down, so below it is covered.
+		check(at.y < 0.0 and at.y > 100.0 - scene.view.camera.far, what + ": under, not past the far plane: %s" % at)
+		check(board.has_point(Vector2(at.x, at.z)), what + ": within the board's plate: %s" % at)
+		var on_screen := scene.view.camera.unproject_position(at)
+		check(Rect2(0, 0, 956, 440).has_point(on_screen), what + ": in the camera's view: %s" % on_screen)
+
+
+func _opened() -> Scene:
 	var scene: Scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
 	await mount(scene, Vector2i(956, 440))
 	scene.set_process(false)
+	await settle()
+	return scene
+
+
+func _none_left(scene: Scene, what: String) -> void:
+	eq(scene.celebration.warm.size(), 0, what + ": none listed")
+	eq(scene.find_children("*WarmUp*", "Node3D", true, false).size(), 0, what + ": no node left")
+
+
+func test_the_count_draws_them_under_the_board() -> void:
+	var scene := await _opened()
 	scene.pick("windmill")
 	await settle()
-	var warm := scene.celebration.warm
-	eq(warm.map(func(node: Node3D) -> String: return node.name), ["WarmUp", "FireworksWarmUp", "GlowWarmUp"], "all")
-	for node in warm:
-		check(node.is_visible_in_tree() and node.get_world_3d() == scene.view.camera.get_world_3d(), "drawn")
-		var at := node.global_position
-		# The board's plate is at height 0 and the camera looks straight down, so below it is covered.
-		check(at.y < 0.0 and at.y > 100.0 - scene.view.camera.far, "under the board, not past the far plane: %s" % at)
-		check(scene.fit.board_frame.has_point(Vector2(at.x, at.z)), "within the board's plate: %s" % at)
-		var on_screen := scene.view.camera.unproject_position(at)
-		check(Rect2(0, 0, 956, 440).has_point(on_screen), "in the camera's view: %s" % on_screen)
+	_drawn_under_the_board(scene, scene.fit.board_frame, "count")
 	Player.new(scene).wait(48)
 	await settle()
 	eq(scene.flow.screen, Flow.Screen.PLAY, "playing")
-	eq(scene.celebration.warm.size(), 0, "gone in play")
-	eq(scene.find_children("*WarmUp", "Node3D", true, false).size(), 0, "no node left")
+	_none_left(scene, "play")
+
+
+## What the renderer has not seen is compiled while it draws, so the first draw is put behind the choice page,
+## before the count.
+func test_the_choice_page_draws_them_under_its_paper() -> void:
+	var scene := await _opened()
+	eq(scene.flow.screen, Flow.Screen.CHOOSE, "on the choice")
+	_drawn_under_the_board(scene, Constants.BOARD, "choice")
+	var paper := scene.choice.get_child(0) as ColorRect
+	check(paper.is_visible_in_tree() and paper.color.a == 1.0, "an opaque paper")
+	check(paper.get_global_rect().encloses(Rect2(0, 0, 956, 440)), "over the whole screen: %s" % paper.get_global_rect())
+
+
+func test_the_other_pages_hold_none_and_the_choice_has_them_again() -> void:
+	var scene := await _opened()
+	scene.choice.tune.pressed.emit()
+	await settle()
+	eq(scene.flow.screen, Flow.Screen.TUNE, "settings")
+	_none_left(scene, "settings")
+	scene.go_back()
+	await settle()
+	_drawn_under_the_board(scene, Constants.BOARD, "back from settings")
+
+
+## The warm-up node of that name has the material settings and the shadow choice of the mark it stands for.
+func _same_kind(scene: Scene, warm_name: String, mark: MeshInstance3D) -> void:
+	var warm := scene.find_child(warm_name, true, false) as MeshInstance3D
+	check(warm != null, warm_name + ": there")
+	if warm == null:
+		return
+	var its := warm.mesh.surface_get_material(0) as StandardMaterial3D
+	var real := mark.mesh.surface_get_material(0) as StandardMaterial3D
+	eq([its.shading_mode, its.vertex_color_use_as_albedo, its.vertex_color_is_srgb, its.specular_mode],
+		[real.shading_mode, real.vertex_color_use_as_albedo, real.vertex_color_is_srgb, real.specular_mode],
+		warm_name + ": the material")
+	eq(warm.cast_shadow, mark.cast_shadow, warm_name + ": the shadow")
+
+
+## The ring is unlit and the head is lit, both without a shadow; no other mesh of the choice page is either.
+func test_the_marks_warm_ups_are_of_the_marks_kinds() -> void:
+	var scene := await _opened()
+	_same_kind(scene, "MarksWarmUp", scene.marks.ring)
+	_same_kind(scene, "HeadWarmUp", scene.marks.head)

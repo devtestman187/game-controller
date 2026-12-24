@@ -47,8 +47,7 @@ var _hint_from: Array = []
 
 
 func _init() -> void:
-	_flat = _kit.material.duplicate() as StandardMaterial3D
-	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flat = _unlit(_kit)
 	for node: MeshInstance3D in [ring, head, signs, hint]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -56,6 +55,29 @@ func _init() -> void:
 	head.mesh = Cars.new(_kit).driver_mesh(Kit.COLORS[PLAYER], Cars.HATS[PLAYER])
 	# Tipped back, so that the camera above sees the face, with the hat at the top of the screen.
 	head.basis = Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * HEAD_SCALE)
+
+
+## One shape of each of the marks' two kinds, for a first draw before the count: unlit as the ring and lit as the
+## head, both without a shadow. The caller owns the nodes.
+static func warm_up_nodes() -> Array[Node3D]:
+	var kit := Kit.new()
+	return [_warm_up_box("MarksWarmUp", _unlit(kit)), _warm_up_box("HeadWarmUp", kit.material)]
+
+
+static func _warm_up_box(node_name: String, material: Material) -> MeshInstance3D:
+	var mesher := Models.Mesher.new()
+	mesher.box(Vector3.ZERO, Vector3.ONE, Kit.INK)
+	var out := MeshInstance3D.new()
+	out.name = node_name
+	out.mesh = mesher.mesh(material)
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
+static func _unlit(kit: Kit) -> StandardMaterial3D:
+	var out := kit.material.duplicate() as StandardMaterial3D
+	out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return out
 
 
 func show_round(game: Round, time_s: float) -> void:

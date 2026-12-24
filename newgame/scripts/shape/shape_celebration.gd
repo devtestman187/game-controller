@@ -1,6 +1,6 @@
-## The ending's picture in the game. It has the model built during the round, draws the shaders once during the count,
-## and from a finished picture on it owns the board: the reveal shows in the pieces' place until the board is left, on
-## the end card too. The scene says when; shape_finale.gd times the ending and its skip.
+## The ending's picture in the game. It has the model built during the round, draws what needs a first draw before the
+## play, and from a finished picture on it owns the board: the reveal shows in the pieces' place until the board is
+## left, on the end card too. The scene says when; shape_finale.gd times the ending and its skip.
 extends Node
 
 const Done := preload("res://scripts/shape/shape_done.gd")
@@ -14,6 +14,7 @@ const ModelJob := preload("res://scripts/shape/shape_model_job.gd")
 const Windmill := preload("res://scripts/shape/models/windmill.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
+const Marks := preload("res://scripts/shape/shape_marks.gd")
 
 ## How far under the board's surface the warm-up lies: covered by the plate, and well inside the camera's reach.
 const WARM_DEPTH := 5.0
@@ -21,7 +22,7 @@ const WARM_DEPTH := 5.0
 var job := ModelJob.new()
 ## The ending's picture, from the start of the ending until the board is left; else null.
 var reveal: Reveal
-## The nodes drawn once under the board during the count.
+## The nodes drawn under the board on the choice page and during the count.
 var warm: Array[Node3D] = []
 
 ## The reveal's own clock, which runs on over the end card.
@@ -29,8 +30,8 @@ var _t_s := 0.0
 var _view: View
 var _screen_size: Vector2
 var _layout: Layout
-## A field point of the board that the screen shows.
-var _warm_at: Vector2
+## A field point of the board that the screen shows; before the first round, the whole board's middle.
+var _warm_at := Constants.BOARD.get_center()
 
 
 ## A new round: the last one's picture goes, and this puzzle's model is built beside the play.
@@ -54,7 +55,7 @@ func owns_board() -> bool:
 func show_screen(screen: Flow.Screen) -> void:
 	if screen != Flow.Screen.ENDING and screen != Flow.Screen.END:
 		_drop()
-	_warm_up(screen == Flow.Screen.COUNT)
+	_warm_up(screen == Flow.Screen.CHOOSE or screen == Flow.Screen.COUNT)
 
 
 ## A model that is not built by now is not waited for: the thick pieces do the ending.
@@ -116,18 +117,21 @@ func _drop() -> void:
 			piece.visible = true
 
 
-## A shader is compiled at its first draw, so the model's and the fireworks' are drawn under the board in the count.
+## A first draw can wait for the graphics card to get ready for a kind of mesh, which froze a new install at the
+## count. So one of each kind is drawn under the choice page, and again under the board in the count.
 func _warm_up(on: bool) -> void:
 	if not on:
 		for node in warm:
 			node.queue_free()
 		warm.clear()
 		return
-	if not warm.is_empty():
-		return
-	warm = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
-	# The fireworks' stage is flat on the board, as in the reveal.
-	warm[1].rotation.x = -PI / 2.0
+	if warm.is_empty():
+		warm = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
+		warm.append_array(Marks.warm_up_nodes())
+		# The fireworks' stage is flat on the board, as in the reveal.
+		warm[1].rotation.x = -PI / 2.0
+		for node in warm:
+			add_child(node)
+	# Placed again each time: the count's board is this round's.
 	for node in warm:
 		node.position = View.world_at(_warm_at, -WARM_DEPTH)
-		add_child(node)
