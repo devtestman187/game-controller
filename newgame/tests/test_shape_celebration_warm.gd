@@ -79,8 +79,14 @@ func _opened() -> Scene:
 	var scene: Scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
 	await mount(scene, Vector2i(956, 440))
 	scene.set_process(false)
-	await settle()
+	await _warmed()
 	return scene
+
+
+## The choice page takes two frames alone and then one for each of the five.
+func _warmed() -> void:
+	for i in 8:
+		await tree.process_frame
 
 
 func _none_left(scene: Scene, what: String) -> void:
@@ -117,7 +123,7 @@ func test_the_other_pages_hold_none_and_the_choice_has_them_again() -> void:
 	eq(scene.flow.screen, Flow.Screen.TUNE, "settings")
 	_none_left(scene, "settings")
 	scene.go_back()
-	await settle()
+	await _warmed()
 	_drawn_under_the_board(scene, Constants.BOARD, "back from settings")
 
 

@@ -15,15 +15,25 @@ const Windmill := preload("res://scripts/shape/models/windmill.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
+const DrawLog := preload("res://scripts/shape/shape_draw_log.gd")
 
 ## How far under the board's surface the warm-up lies: covered by the plate, and well inside the camera's reach.
 const WARM_DEPTH := 5.0
+## The choice page is drawn this many frames by itself before the first warm-up node joins it, so that a wait for a
+## first draw cannot make the tap that opened the game look dead.
+const PAGE_ALONE_FRAMES := 2
 
 var job := ModelJob.new()
 ## The ending's picture, from the start of the ending until the board is left; else null.
 var reveal: Reveal
-## The nodes drawn under the board on the choice page and during the count.
+## The warm-up nodes in the tree, drawn under the board on the choice page and during the count.
 var warm: Array[Node3D] = []
+
+## Warm-up nodes made and not yet in the tree.
+var _waiting: Array[Node3D] = []
+## The process frame in which the choice page was opened; below 0 on every other screen.
+var _chosen_at := -1
+var _draws := DrawLog.new()
 
 ## The reveal's own clock, which runs on over the end card.
 var _t_s := 0.0
@@ -55,7 +65,25 @@ func owns_board() -> bool:
 func show_screen(screen: Flow.Screen) -> void:
 	if screen != Flow.Screen.ENDING and screen != Flow.Screen.END:
 		_drop()
-	_warm_up(screen == Flow.Screen.CHOOSE or screen == Flow.Screen.COUNT)
+	_chosen_at = -1
+	if screen == Flow.Screen.COUNT:
+		_warm_up_all()
+		_draws.mark("count")
+		return
+	_cool()
+	if screen == Flow.Screen.CHOOSE:
+		_chosen_at = Engine.get_process_frames()
+		_draws.mark("choice")
+
+
+## On the choice page, one more warm-up node a frame once the page has been drawn by itself.
+func _process(_delta: float) -> void:
+	_draws.tick()
+	if _chosen_at >= 0 and Engine.get_process_frames() >= _chosen_at + PAGE_ALONE_FRAMES:
+		if warm.is_empty() and _waiting.is_empty():
+			_make_warm_up()
+		if not _waiting.is_empty():
+			_add_warm_up()
 
 
 ## A model that is not built by now is not waited for: the thick pieces do the ending.
@@ -100,7 +128,7 @@ func skip() -> void:
 
 func _exit_tree() -> void:
 	_drop()
-	_warm_up(false)
+	_cool()
 	join()
 
 
@@ -118,20 +146,40 @@ func _drop() -> void:
 
 
 ## A first draw can wait for the graphics card to get ready for a kind of mesh, which froze a new install at the
-## count. So one of each kind is drawn under the choice page, and again under the board in the count.
-func _warm_up(on: bool) -> void:
-	if not on:
-		for node in warm:
-			node.queue_free()
-		warm.clear()
-		return
-	if warm.is_empty():
-		warm = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
-		warm.append_array(Marks.warm_up_nodes())
-		# The fireworks' stage is flat on the board, as in the reveal.
-		warm[1].rotation.x = -PI / 2.0
-		for node in warm:
-			add_child(node)
+## count. So one of each kind is drawn under the choice page, and again under the board in the count, which takes
+## whatever is still missing at once.
+func _warm_up_all() -> void:
+	if warm.is_empty() and _waiting.is_empty():
+		_make_warm_up()
+	while not _waiting.is_empty():
+		_add_warm_up()
 	# Placed again each time: the count's board is this round's.
 	for node in warm:
 		node.position = View.world_at(_warm_at, -WARM_DEPTH)
+
+
+func _make_warm_up() -> void:
+	_waiting = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
+	_waiting.append_array(Marks.warm_up_nodes())
+	# The fireworks' stage is flat on the board, as in the reveal.
+	_waiting[1].rotation.x = -PI / 2.0
+
+
+func _add_warm_up() -> void:
+	var node: Node3D = _waiting.pop_front()
+	node.position = View.world_at(_warm_at, -WARM_DEPTH)
+	add_child(node)
+	warm.append(node)
+	_draws.mark(node.name)
+
+
+## Frees every warm-up node, in the tree or waiting. Those in the tree leave it at once, so that new ones can take
+## their names in the same frame.
+func _cool() -> void:
+	for node in warm:
+		remove_child(node)
+		node.queue_free()
+	for node in _waiting:
+		node.free()
+	warm.clear()
+	_waiting.clear()
