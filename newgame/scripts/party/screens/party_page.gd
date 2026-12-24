@@ -18,6 +18,9 @@ const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Setup := preload("res://scripts/party/screens/setup_page.gd")
 const Party := preload("res://scripts/party/party.gd")
+const More := preload("res://scripts/party/screens/more_page.gd")
+const RaceFile := preload("res://scripts/race/race_file.gd")
+const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -38,6 +41,10 @@ var host: HostPage
 var lobby: Lobby
 ## The page before a party starts, over the lobby; null unless open.
 var setup: Setup
+## Setup's More, over it; null unless open.
+var more: More
+## Where More keeps the race's choices; set before adding to the tree to replace it (tests).
+var race_file: RaceFile = RaceFile.new()
 
 var _paper := Parts.paper()
 
@@ -72,6 +79,9 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return false
+	if more != null:
+		_close_more()
+		return true
 	if setup != null:
 		_close_setup()
 		return true
@@ -118,6 +128,7 @@ func _on_start(_turn: int) -> void:
 	setup.back_chosen.connect(_close_setup)
 	setup.length_chosen.connect(_on_length)
 	setup.start_chosen.connect(_on_setup_start)
+	setup.more_chosen.connect(_open_more)
 	add_child(setup)
 	_layout()
 	setup.show_host(host)
@@ -140,7 +151,30 @@ func _follow_phase() -> void:
 		_close_setup()
 
 
+## Setup's More, for a party with phones: no puzzle rows.
+func _open_more() -> void:
+	setup.visible = false
+	more = More.new()
+	more.race_file = race_file
+	more.setup_file = SetupFile.new()
+	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	more.back_chosen.connect(_close_more)
+	add_child(more)
+	_layout()
+	more.show_page()
+
+
+func _close_more() -> void:
+	remove_child(more)
+	more.queue_free()
+	more = null
+	setup.visible = true
+	setup.focus_more()
+
+
 func _close_setup() -> void:
+	if more != null:
+		_close_more()
 	host.stepped.disconnect(_follow_phase)
 	remove_child(setup)
 	setup.queue_free()
@@ -158,3 +192,5 @@ func _layout() -> void:
 		lobby.lay_out(area)
 	if setup != null:
 		setup.lay_out(area)
+	if more != null:
+		more.lay_out(area)

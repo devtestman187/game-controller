@@ -34,6 +34,8 @@ const EDGE_SHARE := 0.005
 const FOCUS_SHARE := 0.021
 const CHOSEN_SHARE := 0.018
 const RADIUS_SHARE := 0.03
+## The chosen card or choice: a warm fill and a thick edge, so it is told apart without the color too.
+const CHOSEN_FILL := Color("ffe08a")
 ## Marks a button as its page's main one.
 const MAIN_META := &"main"
 const POINTS_TEXT := 0.09
@@ -102,6 +104,14 @@ static func frame(b: Button, high: float) -> void:
 
 static func _focus_color(off: bool) -> Color:
 	return Style.DISABLED_INK if off else Style.ACCENT
+
+
+## Marks a placed button as the chosen one of its set, or takes the mark off.
+static func mark(b: Button, chosen: bool, high: float) -> void:
+	var edge := roundi(high * CHOSEN_SHARE) if chosen else edge_px(high)
+	var shape := box(CHOSEN_FILL if chosen else Style.CARD, Style.INK, edge, high)
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, shape)
 
 
 ## The font size at which these words take NAME_WIDE of this width.

@@ -30,8 +30,6 @@ const DOTS_AT := 0.76
 const DOT_HIGH := 0.1
 const DOTS_WIDE := 0.8
 const DOT_GAP := 0.6
-## The chosen card: a warm fill and a thick edge, so it is told apart without the color too.
-const CHOSEN_FILL := Color("ffe08a")
 
 var refreshes := 0
 ## Changes made to what is on screen.
@@ -102,6 +100,11 @@ func refresh() -> void:
 		writes += 1
 
 
+## Back from More: the focus is where it was.
+func focus_more() -> void:
+	_more.grab_focus()
+
+
 func _chosen() -> Button:
 	return _cards[Party.LENGTHS.find(_length)]
 
@@ -124,11 +127,7 @@ func _mark_cards() -> void:
 	if high <= 0.0 or _length == 0:
 		return
 	for i in _cards.size():
-		var chosen := Party.LENGTHS[i] == _length
-		var edge := roundi(high * Parts.CHOSEN_SHARE) if chosen else Parts.edge_px(high)
-		var box := Parts.box(CHOSEN_FILL if chosen else Style.CARD, Style.INK, edge, high)
-		for state: String in ["normal", "hover", "pressed"]:
-			_cards[i].add_theme_stylebox_override(state, box)
+		Parts.mark(_cards[i], Party.LENGTHS[i] == _length, high)
 
 
 func _lay_out_title() -> void:
