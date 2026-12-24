@@ -21,6 +21,8 @@ const Party := preload("res://scripts/party/party.gd")
 const More := preload("res://scripts/party/screens/more_page.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
+const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -45,6 +47,12 @@ var setup: Setup
 var more: More
 ## Where More keeps the race's choices; set before adding to the tree to replace it (tests).
 var race_file: RaceFile = RaceFile.new()
+## The race, in place of the pages; null unless one is on the screen.
+var rally: RallyPage
+## The picture choices of the race; start.gd sets the game's own.
+var graphics: Graphics
+## Whether this big screen has a touch screen; a test replaces it.
+var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 
 var _paper := Parts.paper()
 
@@ -79,6 +87,10 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return false
+	# In the race Back asks for Pause, as the corner button does; it never leaves the party from there.
+	if rally != null:
+		rally.pause.emit()
+		return true
 	if more != null:
 		_close_more()
 		return true
@@ -107,6 +119,45 @@ func _on_asked(choice: StringName) -> void:
 	if host.start():
 		host.open_party()
 	_open_lobby()
+	host.stepped.connect(_follow_race)
+
+
+## The race takes the pages' place in the game and stays under the results; hidden pages are not refreshed.
+func _follow_race() -> void:
+	var phase: Party.Phase = host.party_host.party.phase
+	var racing := host.party_host.race.session != null \
+		and (phase == Party.Phase.GAME or (rally != null and phase == Party.Phase.RESULTS))
+	if racing == (rally != null):
+		return
+	if racing:
+		_open_race()
+	else:
+		_close_race()
+
+
+func _open_race() -> void:
+	if setup != null:
+		_close_setup()
+	lobby.visible = false
+	_paper.visible = false
+	if graphics == null:
+		graphics = Graphics.new()
+	rally = RallyPage.new()
+	rally.graphics = graphics
+	rally.finger = kind != Kind.TV and has_touch.call()
+	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(rally)
+	_layout()
+	rally.show_host(host)
+
+
+func _close_race() -> void:
+	remove_child(rally)
+	rally.queue_free()
+	rally = null
+	_paper.visible = true
+	lobby.visible = true
+	lobby.focus_start()
 
 
 func _open_lobby() -> void:
@@ -147,7 +198,7 @@ func _on_setup_start(turn: int) -> void:
 
 ## A party that left the lobby, from here or by a phone, has no use for setup.
 func _follow_phase() -> void:
-	if host.party_host.party.phase != Party.Phase.LOBBY:
+	if setup != null and host.party_host.party.phase != Party.Phase.LOBBY:
 		_close_setup()
 
 
@@ -194,3 +245,5 @@ func _layout() -> void:
 		setup.lay_out(area)
 	if more != null:
 		more.lay_out(area)
+	if rally != null:
+		rally.lay_out(area)

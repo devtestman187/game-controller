@@ -43,6 +43,8 @@ var ranking := Ranking.new()
 var count_chip := Chip.new()
 var call_chip := Chip.new()
 var card := Places.new()
+## False where the page says itself who won: the finished race then keeps its ranking and no card comes.
+var places_card := true
 
 var _safe := Rect2()
 # The fonts of the clock and the count, each with the room above and under its digits trimmed.
@@ -120,12 +122,14 @@ func show_moods(view: PartyView) -> void:
 func refresh(session: RaceSession, delta_s: float) -> void:
 	if session != _session:
 		_start_over(session)
-	if session.race_over():
+	var over := session.race_over()
+	if over and places_card:
 		_show_card(session)
 	else:
 		_show_count(session.countdown_left_s(), delta_s)
 		ranking.refresh(session, delta_s)
-		_show_call(session.last_call_left_s())
+		# A finished race has no last call left to make, even when every car was home before its end.
+		_show_call(0.0 if over else session.last_call_left_s())
 	var middle := not card.visible and not count_chip.visible
 	# The clock takes the lap's place: it starts when the leader is home, so the lap has nothing left to tell.
 	ranking.lap.visible = middle and not call_chip.visible

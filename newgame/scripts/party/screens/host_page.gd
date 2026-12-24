@@ -28,6 +28,8 @@ var rng := RandomNumberGenerator.new()
 var server := HostServer.new()
 ## Null until start() has succeeded.
 var party_host: PartyHost
+## The race time of the last picture, for a page that draws the race.
+var passed_s := 0.0
 
 var _problem := ""
 ## Frame time not yet handed on, under 1 ms.
@@ -108,6 +110,7 @@ func take_ms(delta_s: float) -> int:
 ## whole milliseconds.
 func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	party_host.step(delta_ms, exact_s)
+	passed_s = HostRace.seconds_of(delta_ms, exact_s)
 	stepped.emit()
 
 

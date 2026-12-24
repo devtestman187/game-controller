@@ -11,7 +11,7 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
-const RaceHud := preload("res://scripts/race/race_hud.gd")
+const Picture := preload("res://scripts/race/race_party_picture.gd")
 const Style := preload("res://scripts/style.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const Device := preload("res://scripts/device.gd")
@@ -47,8 +47,12 @@ var race_file := RaceFile.new():
 		race_file = value
 		laps.use_file(value)
 ## The race screen's two parts; null while the Host page shows.
-var view: PartyView
-var hud: Hud
+var view: PartyView:
+	get:
+		return _picture.view
+var hud: Hud:
+	get:
+		return _picture.hud
 ## The race's Back for a finger, in the corner of the race screen; null while the Host page shows.
 var corner: Button
 ## True with --timers: the race screen then has a speed timer. Set before a race starts.
@@ -60,6 +64,7 @@ var clock: Callable = Time.get_ticks_usec
 
 var _server: HostServer
 var _page_view: HostView
+var _picture := Picture.new(self)
 ## The seats that have their phone.
 var _seats: Dictionary[int, bool] = {}
 var _safe := Rect2()
@@ -106,10 +111,7 @@ func start() -> void:
 	var opening := not racing()
 	if opening:
 		_open_screen()
-	view.show_session(race.session)
-	hud.refresh(race.session, 0.0)
-	# A new race starts solid or faded as it stands, with nothing to slide from.
-	hud.give_way(view.car_boxes, INF)
+	_picture.show_session(race.session)
 	_show_corner()
 	_offer_again()
 	if opening:
@@ -132,12 +134,7 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 	if racing():
 		if speed != null:
 			speed.done(RaceTimers.Part.RULES)
-		var passed_s := HostRace.seconds_of(delta_ms, exact_s)
-		view.keep_off = hud.ranking.covered()
-		view.update(passed_s)
-		hud.refresh(race.session, passed_s)
-		hud.show_moods(view)
-		hud.give_way(view.car_boxes, passed_s)
+		_picture.draw(race.session, HostRace.seconds_of(delta_ms, exact_s))
 		if speed != null:
 			speed.done(RaceTimers.Part.RANKING)
 		_show_corner()
@@ -177,14 +174,10 @@ func choose(back: Button) -> void:
 func _open_screen() -> void:
 	_page_view.visible = false
 	graphics.apply(get_viewport())
-	view = PartyView.new()
+	_picture.open(_safe)
 	if timers:
 		speed = RaceTimers.new(get_viewport(), clock)
 		view.speed = speed
-	add_child(view)
-	hud = Hud.new()
-	add_child(hud)
-	hud.lay_out(_safe)
 	hud.again_pressed.connect(start)
 	hud.back_pressed.connect(_leave)
 	corner = Style.button("Back")
@@ -202,21 +195,15 @@ func _close_screen() -> void:
 	if speed != null:
 		speed.close()
 		speed = null
-	for part: Node in [view, hud, corner]:
-		if part != null:
-			remove_child(part)
-			part.queue_free()
-	view = null
-	hud = null
+	_picture.close()
+	if corner != null:
+		remove_child(corner)
+		corner.queue_free()
 	corner = null
 
 
 func _place_corner() -> void:
-	var rect := Hud.back_rect(_safe, race.session.sim.track)
-	corner.add_theme_font_size_override("font_size", roundi(_safe.size.y * RaceHud.TEXT_HIGH))
-	corner.position = rect.position
-	corner.size = rect.size
-	hud.keep_clear(rect if not is_tv.call() and has_touch.call() else Rect2())
+	_picture.place_corner(corner, _safe, race.session, not is_tv.call() and has_touch.call())
 
 
 # A TV has no finger to press it, and the places card has its own Back.
