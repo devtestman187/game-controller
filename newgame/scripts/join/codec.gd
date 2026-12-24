@@ -43,7 +43,12 @@ const FIELDS: Dictionary[String, Array] = {
 }
 
 
+## How many messages were made into text, so a test can tell that none is made only to be thrown away.
+static var encodings := 0
+
+
 static func encode(message: Message) -> String:
+	encodings += 1
 	var data := {"v": VERSION, "t": message.type}
 	for field: String in _fields(message.type, message.secret != ""):
 		data[field] = message.get(field)

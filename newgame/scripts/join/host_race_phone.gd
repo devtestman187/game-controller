@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Steer := preload("res://scripts/rally/steer.gd")
+const Message := preload("res://scripts/join/message.gd")
 
 ## A time so long ago that whatever it stamps counts as old.
 const NEVER_MS := -1000000
@@ -18,7 +19,7 @@ var held := Steer.Kind.NONE
 var heard_ms := NEVER_MS
 var fresh := false
 ## The last race message the link took, when it took it, and when one was last offered.
-var sent_text := ""
+var sent: Message
 var sent_ms := NEVER_MS
 var tried_ms := NEVER_MS
 
@@ -28,5 +29,5 @@ func forget_link() -> void:
 	held = Steer.Kind.NONE
 	heard_ms = NEVER_MS
 	fresh = false
-	sent_text = ""
+	sent = null
 	tried_ms = NEVER_MS

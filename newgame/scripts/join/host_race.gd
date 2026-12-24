@@ -158,13 +158,22 @@ func _tell(phone: Phone) -> void:
 	if _now_ms - phone.tried_ms < GAP_MS:
 		return
 	var message := _message_for(phone)
-	var text := Codec.encode(message)
-	if text == phone.sent_text and _now_ms - phone.sent_ms < REPEAT_MS:
+	if _says_the_same(message, phone.sent) and _now_ms - phone.sent_ms < REPEAT_MS:
 		return
 	phone.tried_ms = _now_ms
 	if _send.call(phone.seat, message):
-		phone.sent_text = text
+		phone.sent = message
 		phone.sent_ms = _now_ms
+
+
+# Field by field and not as text: this is asked in every picture, and text is made only of what is sent.
+static func _says_the_same(message: Message, sent: Message) -> bool:
+	if sent == null:
+		return false
+	for field: String in Codec.FIELDS[Message.RACE]:
+		if message.get(field) != sent.get(field):
+			return false
+	return true
 
 
 func _message_for(phone: Phone) -> Message:
