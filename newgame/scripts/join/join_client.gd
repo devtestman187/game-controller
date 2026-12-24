@@ -93,6 +93,11 @@ func set_player_name(text: String) -> bool:
 	return true
 
 
+## The name said, in its wire form, or "" before one is set.
+func wire_name() -> String:
+	return _party.wire_name
+
+
 ## A request in the party's turn, one of Message.WHATS. False when nothing was sent.
 func ask(what: String, turn: int) -> bool:
 	var message := JoinParty.ask(what, turn)

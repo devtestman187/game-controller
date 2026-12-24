@@ -132,11 +132,12 @@ func started() -> bool:
 	return seated() and not lobby.visible
 
 
-## A phone's Back after Start pauses the party, or at its end does nothing, instead of leaving. False before that.
+## A phone's Back after Start pauses the party, acts inside Pause, or at the party's end does nothing, instead of leaving.
+## False before that.
 func pause_asked() -> bool:
 	if not started():
 		return false
-	pages.ask_pause()
+	pages.back()
 	return true
 
 

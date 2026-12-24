@@ -1,6 +1,7 @@
-## The big screen's Pause: a card over the dimmed game with who paused, "Keep playing", "Skip this game" and "End
-## party", which asks first. Its shade takes every press and its buttons link only to each other, so nothing behind is
-## reached. It asks for nothing itself and holds no rules: what it shows comes from the party.
+## Pause, on the big screen and on a phone: a card with who paused, "Keep playing", "Skip this game" and "End party",
+## which asks first. The big screen dims the game behind it; its shade takes every press and its buttons link only to
+## each other, so nothing behind is reached. It asks for nothing itself and holds no rules: what it shows comes from the
+## party, or on a phone from the party's last message.
 extends Control
 
 ## Each with the turn that was on screen.
@@ -16,6 +17,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
+const Message := preload("res://scripts/join/message.gd")
 
 const PAUSE := "Pause"
 const PAUSED_BY := "%s paused"
@@ -36,6 +38,8 @@ const UPPER_TOP := 0.44
 const LOWER_TOP := 0.6
 const SIDE_HIGH := 0.13
 const SIDE_TEXT := 0.06
+## How far the face and title move down on a phone that only sees who paused, so that they stand mid-screen.
+const ALONE_DROP := 0.17
 
 var refreshes := 0
 ## Changes made to what is on screen.
@@ -56,6 +60,12 @@ var _asking := false
 ## The focus links are due: on the first showing, and when a button came or went.
 var _relink := true
 var _area := Rect2()
+## What is shown: who paused ("" for nobody), their head, and which buttons this screen has.
+var _who := ""
+var _head: Texture2D
+var _may_keep := true
+var _may_skip := true
+var _may_end := true
 
 
 func _init() -> void:
@@ -76,6 +86,7 @@ func _init() -> void:
 	end.pressed.connect(_ask_to_end.bind(true))
 	no.pressed.connect(_ask_to_end.bind(false))
 	yes.pressed.connect(func() -> void: end_chosen.emit(_turn))
+	visibility_changed.connect(_on_shown)
 
 
 ## Once, in the tree and laid out, while the party waits. "Keep playing" has the focus.
@@ -86,7 +97,38 @@ func show_host(host: HostPage) -> void:
 	keep.grab_focus()
 
 
-## Also what Back does.
+## A phone's page from the party's last message. `may_go_on`: this phone leads or paused. `head` is the pauser's, or null
+## where the phone does not know it: the message has no seat. A phone has nothing behind to dim.
+func show_told(told: Message, may_go_on: bool, head: Texture2D) -> void:
+	var kept := _may_keep
+	refreshes += 1
+	_shade.visible = false
+	_turn = told.turn
+	_who = PartyNames.from_wire(told.who)
+	_head = head
+	_may_keep = may_go_on
+	_may_skip = told.lead and told.phase in ["card", "game"]
+	_may_end = told.lead
+	_asking = _asking and _may_end
+	_show()
+	if not kept and _may_keep:
+		_on_shown()
+
+
+## A phone's page once the party goes on: the next Pause starts without the question.
+func close() -> void:
+	_asking = false
+
+
+## A phone's system Back: "No" to the question, else "Keep playing" where it has that.
+func back() -> void:
+	if _asking:
+		_ask_to_end(false)
+	elif keep.visible:
+		keep_playing()
+
+
+## Also what the big screen's Back does.
 func keep_playing() -> void:
 	go_on_chosen.emit(_turn)
 
@@ -117,7 +159,18 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	_turn = party.turn
+	var who: Player = party.player(party.paused_by)
+	_who = "" if who == null else who.name
+	_head = null if who == null else Heads.of(who.seat, not who.here)
+	_may_skip = party.phase == Party.Phase.CARD or party.phase == Party.Phase.GAME
 	_show()
+
+
+# The big screen's page takes its focus in show_host, after it is in place.
+func _on_shown() -> void:
+	# The big screen adds the page before its buttons are in the tree.
+	if _host == null and is_visible_in_tree() and keep.is_inside_tree() and keep.visible:
+		keep.grab_focus()
 
 
 func _exit_tree() -> void:
@@ -133,20 +186,18 @@ func _ask_to_end(asking: bool) -> void:
 
 
 func _show() -> void:
-	var party: Party = _host.party_host.party
-	var who: Player = party.player(party.paused_by)
 	var words := QUESTION
 	if not _asking:
-		words = PAUSE if who == null else PAUSED_BY % who.name
+		words = PAUSE if _who == "" else PAUSED_BY % _who
 	if title.text != words:
 		title.text = words
 		writes += 1
-	if who != null:
-		_paint_face(Heads.of(who.seat, not who.here))
-	_set_shown(face, not _asking and who != null)
-	_set_shown(skip, not _asking and (party.phase == Party.Phase.CARD or party.phase == Party.Phase.GAME))
-	_set_shown(end, not _asking)
-	_set_shown(keep, not _asking)
+	if _head != null:
+		_paint_face(_head)
+	_set_shown(face, not _asking and _head != null)
+	_set_shown(skip, not _asking and _may_skip)
+	_set_shown(end, not _asking and _may_end)
+	_set_shown(keep, not _asking and _may_keep)
 	_set_shown(yes, _asking)
 	_set_shown(no, _asking)
 	if _relink:
@@ -156,10 +207,17 @@ func _show() -> void:
 
 
 ## The card begins just above what it holds. Where "Skip this game" is not there, the face and the title move down to
-## "End party", which stays under the question's "Yes".
+## "End party", which stays under the question's "Yes"; with "Keep playing" alone they move further, and without any
+## button the card holds just them, mid-screen.
 func _fit_card() -> void:
 	var high := _area.size.y
-	var drop := 0.0 if _asking or skip.visible else LOWER_TOP - UPPER_TOP
+	var buttons := keep.visible or yes.visible
+	var drop := 0.0
+	if not (_asking or skip.visible):
+		if end.visible:
+			drop = LOWER_TOP - UPPER_TOP
+		else:
+			drop = LOWER_TOP - TITLE_TOP if keep.visible else ALONE_DROP
 	face.position = Vector2(_area.get_center().x - face.size.x / 2.0, _area.position.y + high * (FACE_TOP + drop))
 	var wide := _area.size.x * CARD_WIDE
 	# The longest name of wide letters has to fit inside the card.
@@ -169,7 +227,8 @@ func _fit_card() -> void:
 	var first := face.position.y if face.visible else title.position.y
 	var top := first - high * CARD_PAD
 	card.position = Vector2(_area.get_center().x - wide / 2.0, top)
-	card.size = Vector2(wide, _area.position.y + high * CARD_FOOT - top)
+	var bottom := _area.position.y + high * CARD_FOOT if buttons else title.position.y + title.size.y + high * CARD_PAD
+	card.size = Vector2(wide, bottom - top)
 
 
 func _paint_face(head: Texture2D) -> void:
