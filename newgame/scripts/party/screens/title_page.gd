@@ -49,8 +49,8 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 	_corner.pressed.connect(test_pages.emit)
 	add_child(_corner)
 	for choice in other_choices:
-		_others.append(_way_in(choice))
-	main = _way_in(main_choice)
+		_others.append(_way_in(choice, Parts.button(NAMES[choice], WORDS[choice])))
+	main = _way_in(main_choice, Parts.main_button(NAMES[main_choice], WORDS[main_choice]))
 	_link_focus()
 
 
@@ -80,8 +80,7 @@ func _add_face(seat: int) -> void:
 	_faces.append(face)
 
 
-func _way_in(choice: StringName) -> Button:
-	var b := Parts.button(NAMES[choice], WORDS[choice])
+func _way_in(choice: StringName, b: Button) -> Button:
 	b.pressed.connect(chosen.emit.bind(choice))
 	add_child(b)
 	return b

@@ -32,7 +32,6 @@ const DOTS_WIDE := 0.8
 const DOT_GAP := 0.6
 ## The chosen card: a warm fill and a thick edge, so it is told apart without the color too.
 const CHOSEN_FILL := Color("ffe08a")
-const CHOSEN_EDGE_PX := 7
 
 var refreshes := 0
 ## Changes made to what is on screen.
@@ -44,7 +43,7 @@ var _length := 0
 var _area := Rect2()
 var _title := Style.label("How many games?", Style.title_font(), 16)
 var _cards: Array[Button] = []
-var _start := Parts.button("Start", "Start")
+var _start := Parts.main_button("Start", "Start")
 var _back := Parts.button("Back", "Back")
 var _more := Parts.button("More", "More")
 
@@ -83,6 +82,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_start, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	_lay_out_title()
 	_lay_out_cards()
+	_mark_cards()
 
 
 func refresh() -> void:
@@ -93,13 +93,12 @@ func refresh() -> void:
 	_turn = party.turn
 	if _length != party.length:
 		_length = party.length
-		for i in _cards.size():
-			_mark(_cards[i], Party.LENGTHS[i] == _length)
+		_mark_cards()
 		_link_start()
 		writes += 1
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
 	if _start.disabled != off:
-		_start.disabled = off
+		Parts.set_off(_start, off)
 		writes += 1
 
 
@@ -119,14 +118,17 @@ func _add_card(word: String, games: int) -> void:
 	_cards.append(card)
 
 
-func _mark(card: Button, chosen: bool) -> void:
-	for state: String in ["normal", "hover", "pressed"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = CHOSEN_FILL if chosen else Style.CARD
-		box.border_color = Style.INK
-		box.set_border_width_all(CHOSEN_EDGE_PX if chosen else 2)
-		box.set_corner_radius_all(16)
-		card.add_theme_stylebox_override(state, box)
+## Marks the card of the party's length, once the page knows its size and the party.
+func _mark_cards() -> void:
+	var high := _area.size.y
+	if high <= 0.0 or _length == 0:
+		return
+	for i in _cards.size():
+		var chosen := Party.LENGTHS[i] == _length
+		var edge := roundi(high * Parts.CHOSEN_SHARE) if chosen else Parts.edge_px(high)
+		var box := Parts.box(CHOSEN_FILL if chosen else Style.CARD, Style.INK, edge, high)
+		for state: String in ["normal", "hover", "pressed"]:
+			_cards[i].add_theme_stylebox_override(state, box)
 
 
 func _lay_out_title() -> void:

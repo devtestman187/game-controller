@@ -19,13 +19,12 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 ## The join card stands above the row, since four places of long names need the whole width. Shares of the safe height:
 ## its top and height, the room at its sides, the gap between the words and the digits, and the text sizes. The digits
 ## are read from a sofa.
-const CARD_TOP := 0.02
-const CARD_HIGH := 0.245
+const CARD_TOP := 0.015
+const CARD_HIGH := 0.23
 const CARD_PAD := 0.03
 const CARD_GAP := 0.05
 const WORDS_TEXT := 0.055
 const CODE_TEXT := 0.18
-const CARD_EDGE_PX := 3
 ## The gap the card keeps to the corner button, as a share of the safe width.
 const CARD_CLEAR := 0.02
 ## The card is sized for four of a wide digit, so it does not move with the code.
@@ -52,7 +51,7 @@ var _type: Label
 var _code: Label
 var _problem: Label
 var _row := PlayerRow.new()
-var _start := Parts.button("Start", "Start")
+var _start := Parts.main_button("Start", "Start")
 var _back := Parts.button("Back", "Back")
 
 
@@ -63,7 +62,7 @@ func _init() -> void:
 	add_child(_row)
 	_problem = _line(self, "Problem", "", Style.number_font())
 	_problem.visible = false
-	_start.disabled = true
+	Parts.set_off(_start, true)
 	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
 	add_child(_start)
 	_back.pressed.connect(back_chosen.emit)
@@ -125,7 +124,7 @@ func refresh() -> void:
 		_show_start(party.anyone_here())
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
 	if _start.disabled != off:
-		_start.disabled = off
+		Parts.set_off(_start, off)
 		_writes += 1
 
 
@@ -154,12 +153,6 @@ func _in_seat_order(party: Party) -> Array[RowPlayer]:
 func _build_card() -> void:
 	_card.name = "JoinCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = Style.CARD
-	box.border_color = Style.INK
-	box.set_border_width_all(CARD_EDGE_PX)
-	box.set_corner_radius_all(16)
-	_card.add_theme_stylebox_override("panel", box)
 	add_child(_card)
 	_join = _line(_card, "Join", "Join on your phone", Style.title_font())
 	_type = _line(_card, "Type", "Or type the code:", Style.number_font())
@@ -178,6 +171,7 @@ func _line(on: Control, node_name: String, words: String, font: Font) -> Label:
 ## corner button.
 func _lay_out_card() -> void:
 	var high := _area.size.y
+	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	for words: Label in [_join, _type]:
 		words.add_theme_font_size_override("font_size", int(high * WORDS_TEXT))
 		Style.fit(words)

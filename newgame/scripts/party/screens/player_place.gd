@@ -13,8 +13,10 @@ const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 const AWAY_COLOR := Color("#a6a6a6")
 const FREE_EDGE_ALPHA := 0.35
 ## Shares of the place's height: the face, the space around things, the card's edge and, of its width, a mark.
-const FACE_HIGH := 0.42
+const FACE_HIGH := 0.365
 const PAD := 0.04
+## The air above the face, in pads.
+const TOP_PADS := 2.0
 const EDGE := 0.025
 const MARK_WIDE := 0.5
 
@@ -31,13 +33,15 @@ var _mark := PlayerMark.new()
 var _seat := -1
 var _away := false
 var _shows := RowPlayer.Mark.NONE
+## The smallest and the largest font size of a name at this layout.
+var _name_floor := 0
+var _name_big := 0
 
 
 ## faces: the face pictures already painted, by color, shared by the places of a row.
 func _init(faces: Dictionary[Color, Texture2D]) -> void:
 	_faces = faces
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.set_corner_radius_all(16)
 	add_theme_stylebox_override("panel", _box)
 	_face.name = "Face"
 	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -46,6 +50,7 @@ func _init(faces: Dictionary[Color, Texture2D]) -> void:
 	add_child(_face)
 	_name = _text("Name", Style.title_font())
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_points = _text("Points", Style.number_font())
 	_gain = _text("Gain", Style.number_font())
 	_mark.name = "Mark"
@@ -64,26 +69,43 @@ func show_player(player: RowPlayer) -> void:
 		_paint_face(seat, away)
 	_seat = seat
 	_away = away
-	_write(_name, "" if player == null else player.player_name)
+	var called := "" if player == null else player.player_name
+	# The size first, so that a longer name never widens the label.
+	_size_name(called)
+	_write(_name, called)
 	# A free place and a car without a name have no line of text at all.
 	_name.visible = _name.text != ""
 	_show_mark(player)
 
 
 ## Sizes the things in a place of this size; area_high is the safe height the text is a share of.
-func layout(place: Vector2, name_px: int, area_high: float) -> void:
+func layout(place: Vector2, name_floor_px: int, area_high: float) -> void:
 	size = place
 	var pad := place.y * PAD
 	var side := minf(place.y * FACE_HIGH, place.x - pad * 2.0)
-	_face.position = Vector2((place.x - side) / 2.0, pad)
+	_face.position = Vector2((place.x - side) / 2.0, pad * TOP_PADS)
 	_face.size = Vector2(side, side)
-	_name.add_theme_font_size_override("font_size", name_px)
-	_name.position = Vector2(pad, pad * 1.5 + side)
-	_name.size = Vector2(place.x - pad * 2.0, ceilf(_name.get_theme_font("font").get_height(name_px)))
+	_name_floor = name_floor_px
+	_name_big = maxi(int(area_high * Parts.NAME_BIG_TEXT), name_floor_px)
+	# A whole pixel, so that what stands right under the name does not reach into it.
+	_name.position = Vector2(pad, floorf(_face.position.y + side + pad / 2.0))
+	_size_name(_name.text)
+	_box.set_corner_radius_all(Parts.radius_px(area_high))
 	_points.add_theme_font_size_override("font_size", int(area_high * Parts.POINTS_TEXT))
 	_gain.add_theme_font_size_override("font_size", int(area_high * Parts.GAIN_TEXT))
 	_box.set_border_width_all(maxi(int(place.y * EDGE), 3))
 	_arrange_status()
+
+
+## As large as these words fit, between the two sizes. The label is as high as the largest, so that what stands under
+## a short and a long name is level.
+func _size_name(words: String) -> void:
+	if _name_floor == 0:
+		return
+	var px := _name_big if words == "" else clampi(Parts.name_px(words, size.x), _name_floor, _name_big)
+	_name.add_theme_font_size_override("font_size", px)
+	var high := ceilf(_name.get_theme_font("font").get_height(_name_big))
+	_name.size = Vector2(size.x - size.y * PAD * 2.0, high)
 
 
 func _text(node_name: String, font: Font) -> Label:

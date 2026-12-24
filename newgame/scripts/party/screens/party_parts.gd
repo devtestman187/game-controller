@@ -17,11 +17,25 @@ const CORNER_TOP := 0.03
 const CORNER_SIDE := 0.02
 const CORNER_TEXT := 0.045
 ## The row of players: its top and side margins, and its gap to the main button.
-const PLAYERS_TOP := 0.28
+const PLAYERS_TOP := 0.29
 const PLAYERS_SIDE := 0.02
-const PLAYERS_ABOVE_MAIN := 0.03
-## Text in the row: a name (smaller where ten wide letters would not fit), the points and this game's gain.
+const PLAYERS_ABOVE_MAIN := 0.02
+## Text in the row: a name (between these two, as large as it fits its place; the smaller also gives way where ten wide
+## letters would not fit), the points and this game's gain.
 const NAME_TEXT := 0.055
+const NAME_BIG_TEXT := 0.072
+## The share of a place's width a name may take, so that its letters stay clear of the edge.
+const NAME_WIDE := 0.9
+## The font size names are measured at; the width grows with the size.
+const MEASURE_PX := 100
+## Frames and corners, as shares of the safe height like the text, so they look the same on every screen: the thin
+## frame, the focus frame and the chosen card's frame, and the radius of a corner.
+const EDGE_SHARE := 0.005
+const FOCUS_SHARE := 0.021
+const CHOSEN_SHARE := 0.018
+const RADIUS_SHARE := 0.03
+## Marks a button as its page's main one.
+const MAIN_META := &"main"
 const POINTS_TEXT := 0.09
 const GAIN_TEXT := 0.065
 
@@ -40,8 +54,65 @@ static func button(node_name: String, words: String) -> Button:
 	return b
 
 
+## The page's one main button: filled in ink with white words, where the others are white.
+static func main_button(node_name: String, words: String) -> Button:
+	var b := button(node_name, words)
+	b.set_meta(MAIN_META, true)
+	for state: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+			"font_hover_pressed_color"]:
+		b.add_theme_color_override(state, Style.CARD)
+	return b
+
+
+## Greys a button out or brings it back. It can keep the focus while grey, so its focus frame turns grey too.
+static func set_off(b: Button, off: bool) -> void:
+	b.disabled = off
+	(b.get_theme_stylebox("focus") as StyleBoxFlat).border_color = _focus_color(off)
+
+
+static func edge_px(high: float) -> int:
+	return maxi(roundi(high * EDGE_SHARE), 1)
+
+
+static func radius_px(high: float) -> int:
+	return roundi(high * RADIUS_SHARE)
+
+
+## A filled card with a frame and the page's corners; high is the safe height.
+static func box(fill: Color, edge: Color, width: int, high: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = edge
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(radius_px(high))
+	return s
+
+
+## Gives a button its frames for this safe height.
+static func frame(b: Button, high: float) -> void:
+	var main := b.has_meta(MAIN_META)
+	var live := box(Style.INK if main else Style.CARD, Style.INK, edge_px(high), high)
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, live)
+	b.add_theme_stylebox_override("disabled", box(Style.PAPER, Style.DISABLED_INK, edge_px(high), high))
+	var focus := box(Style.CARD, _focus_color(b.disabled), roundi(high * FOCUS_SHARE), high)
+	focus.draw_center = false
+	b.add_theme_stylebox_override("focus", focus)
+
+
+static func _focus_color(off: bool) -> Color:
+	return Style.DISABLED_INK if off else Style.ACCENT
+
+
+## The font size at which these words take NAME_WIDE of this width.
+static func name_px(words: String, wide: float) -> int:
+	var need := Style.title_font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, MEASURE_PX).x
+	return int(wide * NAME_WIDE * MEASURE_PX / maxf(need, 1.0))
+
+
 ## Puts a button on its rectangle; text_share is the text's size as a share of the safe height.
 static func place(b: Button, rect: Rect2, text_share: float, area: Rect2) -> void:
+	frame(b, area.size.y)
 	b.add_theme_font_size_override("font_size", int(area.size.y * text_share))
 	b.position = rect.position
 	b.size = rect.size
