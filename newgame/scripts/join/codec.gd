@@ -8,7 +8,7 @@ const Decoded := preload("res://scripts/join/decoded.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 
 const VERSION := 3
-## The longest real message, a party's, is under 200 bytes; checked before anything is parsed.
+## The longest real message, a party's, is under 250 bytes; checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := 8
 ## 2^31 - 1: a year of 60 messages a second stays under it.
@@ -48,7 +48,8 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.RACE: ["phase", "place", "of", "lap", "laps", "bolts", "color"],
 	Message.HELLO: ["name"],
 	Message.ASK: ["what", "turn"],
-	Message.PARTY: ["turn", "phase", "paused", "lead", "game", "games", "kind", "place", "points", "gain", "who"],
+	Message.PARTY: ["turn", "phase", "paused", "lead", "ready", "can_start", "game", "games", "kind", "place", "points",
+		"gain", "who"],
 	Message.BYE: ["reason"],
 }
 ## These share field names with other types (phase, place, reason) but not their ranges.
@@ -178,7 +179,7 @@ static func _is_valid_party(field: String, value: Variant) -> bool:
 			return _is_whole(value, 0, MAX_COUNT)
 		"phase":
 			return typeof(value) == TYPE_STRING and Message.PARTY_PHASES.has(value)
-		"paused", "lead":
+		"paused", "lead", "ready", "can_start":
 			return typeof(value) == TYPE_BOOL
 		"game":
 			return _is_whole(value, 0, PARTY_MAX_GAMES)

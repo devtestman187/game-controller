@@ -36,9 +36,9 @@ func _next() -> void:
 
 func _fields(number: int) -> Dictionary:
 	var told := _told(number)
-	return {"turn": told.turn, "phase": told.phase, "paused": told.paused, "lead": told.lead, "game": told.game,
-		"games": told.games, "kind": told.kind, "place": told.place, "points": told.points, "gain": told.gain,
-		"who": told.who}
+	return {"turn": told.turn, "phase": told.phase, "paused": told.paused, "lead": told.lead, "ready": told.ready,
+		"can_start": told.can_start, "game": told.game, "games": told.games, "kind": told.kind, "place": told.place,
+		"points": told.points, "gain": told.gain, "who": told.who}
 
 
 func _expect(number: int, want: Dictionary, when: String) -> void:
@@ -236,3 +236,76 @@ func test_the_longest_name_is_told_whole() -> void:
 	_tick()
 	# "Abcdefghij" in base64.
 	_expect(2, {"who": "QWJjZGVmZ2hpag=="}, "results")
+
+
+func _expect_buttons(number: int, ready: bool, can_start: bool, when: String) -> void:
+	_expect(number, {"ready": ready, "can_start": can_start}, when)
+
+
+func test_each_phone_hears_its_own_ready_and_the_leader_alone_that_start_works() -> void:
+	_room(3)
+	_tick()
+	_expect_buttons(1, false, false, "nobody ready")
+	phones.asked(1, "ready", 0)
+	phones.asked(2, "ready", 0)
+	_tick()
+	_expect_buttons(1, true, false, "one still to say it")
+	_expect_buttons(2, true, false, "one still to say it")
+	_expect_buttons(3, false, false, "one still to say it")
+	phones.asked(3, "ready", 0)
+	_tick()
+	_expect_buttons(1, true, true, "all ready")
+	# Player 2 does not lead, so Start would not be taken from them.
+	_expect_buttons(2, true, false, "all ready")
+	phones.asked(3, "unready", 0)
+	_tick()
+	_expect_buttons(1, true, false, "taken back")
+	_expect_buttons(3, false, false, "taken back")
+
+
+func test_a_returning_phone_hears_that_it_was_ready() -> void:
+	_trio()
+	_tick()
+	phones.gone(2)
+	phones.came(2, 2)
+	_tick()
+	_expect_buttons(2, true, false, "back")
+
+
+func test_an_away_player_who_is_not_ready_holds_start_back_for_30_s() -> void:
+	_room(2)
+	phones.asked(1, "ready", 0)
+	phones.gone(2)
+	party.step(AWAY_LIMIT_MS - 1)
+	_tick()
+	_expect_buttons(1, true, false, "still counted")
+	party.step(1)
+	_tick()
+	_expect_buttons(1, true, true, "counted no more")
+
+
+func test_the_next_leader_hears_that_start_works() -> void:
+	_trio()
+	phones.gone(1)
+	_tick()
+	_expect_buttons(2, true, true, "leads now")
+	_expect_buttons(3, true, false, "does not lead")
+
+
+func test_outside_the_lobby_nobody_is_ready_and_start_does_not_work() -> void:
+	_trio()
+	_start()
+	_tick()
+	_expect_buttons(1, false, false, "card")
+	party.step(CARD_MS)
+	_tick()
+	_expect_buttons(1, false, false, "game")
+	_race([1, 2, 3])
+	_tick()
+	_expect_buttons(1, false, false, "results")
+	_next()
+	_tick()
+	_expect_buttons(1, false, false, "board")
+	phones.asked(1, "end", party.turn)
+	_tick()
+	_expect_buttons(1, false, false, "end")

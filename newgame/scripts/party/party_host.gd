@@ -19,6 +19,8 @@ const SeatPlayer := preload("res://scripts/join/seat_player.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := 4
+## The 3-2-1 before a race goes on after a pause.
+const RESUME_MS := 3000
 
 ## A write or removal of the save failed. Only the error's name, never anything of a player.
 signal save_failed(error_name: String)
@@ -32,6 +34,8 @@ var party: Party
 var race: HostRace
 ## What the next race is run with; its track is always set to the party's.
 var options := Options.new()
+## What is left of the 3-2-1 that holds the race after going on, for the page; 0 with no count.
+var resume_left_ms := 0
 
 var _server: HostServer
 var _rng: RandomNumberGenerator
@@ -128,13 +132,16 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	party.step(delta_ms)
 	_follow_party()
 	race.step(delta_ms, exact_s)
+	_count_down(delta_ms)
 	_give_result()
 	_phones.step(delta_ms)
 
 
 ## The big screen's request, in the turn it shows; true when done.
 func ask(what: Asks.What, turn: int) -> bool:
+	var was_paused := party.paused
 	var done := Asks.take(party, Party.SCREEN, what, turn)
+	_follow_going_on(was_paused)
 	_follow_party()
 	return done
 
@@ -155,10 +162,28 @@ func _follow_party() -> void:
 			_rally.start(race, options, _rng.randi(), party.players)
 	elif party.phase != Party.Phase.RESULTS and race.session != null:
 		race.stop()
-	race.paused = party.paused
+	if party.paused or party.phase != Party.Phase.GAME:
+		resume_left_ms = 0
+	race.paused = party.paused or resume_left_ms > 0
 	if _save_due:
 		_write()
 	_follow_early_end()
+
+
+# After a request: a game that goes on with its cars already driving is held for the count first. A race still in its
+# start countdown has that to warn its players.
+func _follow_going_on(was_paused: bool) -> void:
+	var went_on := was_paused and not party.paused and party.phase == Party.Phase.GAME
+	if went_on and race.session != null and race.session.countdown_left_s() <= 0.0:
+		resume_left_ms = RESUME_MS
+
+
+# After the race's picture, so that the whole count is held: the race runs again in the picture after its last.
+func _count_down(delta_ms: int) -> void:
+	if resume_left_ms == 0:
+		return
+	resume_left_ms = maxi(0, resume_left_ms - delta_ms)
+	race.paused = resume_left_ms > 0
 
 
 # A party ended before its last game is not to be gone on with, even if the system closes the app on the end page.
@@ -262,5 +287,7 @@ func _on_named(player: int, wire_name: String) -> void:
 
 # Followed at once: the next packet of the same picture may be a join, which a start has to turn away.
 func _on_asked(player: int, what: String, turn: int) -> void:
+	var was_paused := party.paused
 	_phones.asked(player, what, turn)
+	_follow_going_on(was_paused)
 	_follow_party()

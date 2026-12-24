@@ -82,6 +82,9 @@ var turn := 0
 var paused := false
 ## Whether this phone's player leads.
 var lead := false
+## In the lobby only, else false: whether this player said ready, and whether their Start would be taken now.
+var ready := false
+var can_start := false
 ## The game number of how many games; 0 before the first.
 var game := 0
 var games := 0

@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Message := preload("res://scripts/join/message.gd")
@@ -19,6 +20,11 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 			return party.paused
 		"lead":
 			return party.leader() == player.number
+		"ready":
+			# The party keeps it after Start; a phone shows it in the lobby only.
+			return party.phase == Party.Phase.LOBBY and player.ready
+		"can_start":
+			return Asks.allowed(party, player.number, Asks.What.START)
 		"game":
 			return _game(party)
 		"games":

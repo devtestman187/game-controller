@@ -18,16 +18,16 @@ const TOP := 2147483647
 const GOOD: Dictionary = {
 	"hello": {"name": LEO},
 	"ask": {"what": "next", "turn": 4},
-	"party": {"turn": 4, "phase": "card", "paused": false, "lead": true, "game": 2, "games": 5, "kind": "rally",
-		"place": 1, "points": 6, "gain": 3, "who": LEO},
+	"party": {"turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false, "can_start": false,
+		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO},
 	"bye": {"reason": "ended"},
 }
 ## Each field with a value of the wrong JSON type.
 const WRONG_TYPE: Dictionary = {
 	"hello": {"name": 3},
 	"ask": {"what": 1, "turn": "4"},
-	"party": {"turn": null, "phase": 1, "paused": 0, "lead": "true", "game": [2], "games": "5", "kind": null,
-		"place": true, "points": "6", "gain": {}, "who": false},
+	"party": {"turn": null, "phase": 1, "paused": 0, "lead": "true", "ready": 1, "can_start": "false", "game": [2],
+		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false},
 	"bye": {"reason": 1},
 }
 ## [kind, field, value] just outside each range, or not one of the fixed set.
@@ -88,6 +88,8 @@ func _party(numbers: Array, texts: Array, flags: Array) -> Message:
 	message.who = texts[2]
 	message.paused = flags[0]
 	message.lead = flags[1]
+	message.ready = flags[2]
+	message.can_start = flags[3]
 	return message
 
 
@@ -104,11 +106,13 @@ func test_every_ask() -> void:
 
 func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end"]:
-		var want := ('{"v":3,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"game":2,"games":5,'
-				+ '"kind":"shape","place":3,"points":7,"gain":2,"who":"Wm/Dqw=="}') % phase
-		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false]), want)
+		var want := ('{"v":3,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
+				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
+				+ '"who":"Wm/Dqw=="}') % phase
+		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
 		eq([read.type, read.turn, read.phase, read.paused, read.lead, read.game, read.games],
 				["party", 1004, phase, true, false, 2, 5], "party")
+		eq([read.ready, read.can_start], [true, false], "party, the lobby's two")
 		eq([read.kind, read.place, read.points, read.gain, read.who], ["shape", 3, 7, 2, ZOE], "party, the rest")
 
 
@@ -184,7 +188,8 @@ func _longest_messages() -> Array[Message]:
 	var longest: Array[Message] = [
 		Message.hello(LONGEST),
 		Message.ask("unready", TOP),
-		_party([TOP, 7, 7, 8, 999, 99], ["results", "rally", LONGEST], [false, false]),
+		# "false" is one byte longer than "true".
+		_party([TOP, 7, 7, 8, 999, 99], ["results", "rally", LONGEST], [false, false, false, false]),
 		Message.bye("closing"),
 		Message.join_with_secret("f".repeat(32)),
 		Message.join_with_code("9999"),
