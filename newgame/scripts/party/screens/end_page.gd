@@ -12,6 +12,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Board := preload("res://scripts/party/screens/board_page.gd")
 const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
@@ -23,6 +24,8 @@ const TITLE_TOP := 0.17
 const TITLE_TEXT := 0.075
 
 var refreshes := 0
+## Times the title and the row were worked out: only when what they show changed.
+var builds := 0
 ## Changes made to what is on screen.
 var writes: int:
 	get:
@@ -33,6 +36,7 @@ var new_party := Parts.button("NewParty", "New party")
 var _writes := 0
 var _host: HostPage
 var _turn := 0
+var _shown := ShownParty.new()
 var _area := Rect2()
 var _title := Parts.line("Title", "")
 var _row := PlayerRow.new()
@@ -81,15 +85,18 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	_turn = party.turn
+	if not _shown.changed(party):
+		return
+	builds += 1
 	var champions := party.champions()
 	_show_title(party, champions)
-	var shown: Array[RowPlayer] = []
+	var places: Array[RowPlayer] = []
 	for player in Board.by_place(party):
 		var mark := RowPlayer.Mark.CROWN if champions.has(player.number) else RowPlayer.Mark.NONE
 		var one := RowPlayer.new(player.seat, player.name, mark)
 		one.away = not player.here
-		shown.append(one)
-	_row.show_players(shown, false)
+		places.append(one)
+	_row.show_players(places, false)
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.AGAIN)
 	if again.disabled != off:
 		Parts.set_off(again, off)

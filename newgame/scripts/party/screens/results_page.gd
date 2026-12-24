@@ -11,6 +11,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Row := preload("res://scripts/party/screens/results_row.gd")
+const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
@@ -34,6 +35,8 @@ const PAD := 0.015
 var writes: int:
 	get:
 		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes)
+## Times the rows were worked out: only when what they show changed.
+var builds := 0
 var next := Parts.main_button("Next", "Next game")
 ## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
 var covered := false:
@@ -45,6 +48,7 @@ var covered := false:
 var _writes := 0
 var _host: HostPage
 var _turn := 0
+var _shown := ShownParty.new()
 var _card := Panel.new()
 var _title: Label
 var _rows: Array[Row] = []
@@ -117,6 +121,9 @@ func refresh() -> void:
 	if party.phase != Party.Phase.RESULTS or _host.party_host.race.session == null:
 		return
 	_turn = party.turn
+	if not _shown.changed(party):
+		return
+	builds += 1
 	var result := party.last_result
 	var placed := Told.finisher_indexes(result)
 	var winner: Player = party.player(result.places[placed[0]]) if not placed.is_empty() else null

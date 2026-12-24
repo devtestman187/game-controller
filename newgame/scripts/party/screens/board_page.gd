@@ -16,6 +16,7 @@ const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
+const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 
 ## The only game a party with phones has so far.
 const NEXT := "Next: Rally"
@@ -30,6 +31,8 @@ const NEXT_WIDE := 0.52
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
 var refreshes := 0
+## Times the row was worked out: only when what it shows changed.
+var builds := 0
 ## Changes made to what is on screen.
 var writes: int:
 	get:
@@ -46,6 +49,7 @@ var covered := false:
 var _writes := 0
 var _host: HostPage
 var _turn := 0
+var _shown := ShownParty.new()
 var _area := Rect2()
 var _next_line := Parts.line("Next", NEXT)
 var _last_line := Parts.line("Last", CardPage.LAST_GAME)
@@ -111,17 +115,20 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	_turn = party.turn
+	if not _shown.changed(party):
+		return
+	builds += 1
 	var last := party.games_played == party.length - 1
 	if _last_line.visible != last:
 		_last_line.visible = last
 		_writes += 1
-	var shown: Array[RowPlayer] = []
+	var places: Array[RowPlayer] = []
 	for player in by_place(party):
 		var one := RowPlayer.new(player.seat, player.name, RowPlayer.Mark.POINTS)
 		one.points = player.points
 		one.away = not player.here
-		shown.append(one)
-	_row.show_players(shown, false)
+		places.append(one)
+	_row.show_players(places, false)
 
 
 func _exit_tree() -> void:

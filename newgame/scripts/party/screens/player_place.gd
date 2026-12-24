@@ -70,9 +70,11 @@ func show_player(player: RowPlayer) -> void:
 	_seat = seat
 	_away = away
 	var called := "" if player == null else player.player_name
-	# The size first, so that a longer name never widens the label.
-	_size_name(called)
-	_write(_name, called)
+	# Setting a font size draws the label anew, even to the same size; layout sizes it for a new place.
+	if _name.text != called:
+		# The size first, so that a longer name never widens the label. It counts as the write of both.
+		_size_name(called)
+		_name.text = called
 	# A free place and a car without a name have no line of text at all.
 	_name.visible = _name.text != ""
 	_show_mark(player)
@@ -100,6 +102,7 @@ func layout(place: Vector2, name_floor_px: int, area_high: float) -> void:
 ## As large as these words fit, between the two sizes. The label is as high as the largest, so that what stands under
 ## a short and a long name is level.
 func _size_name(words: String) -> void:
+	writes += 1
 	if _name_floor == 0:
 		return
 	var px := _name_big if words == "" else clampi(Parts.name_px(words, size.x), _name_floor, _name_big)

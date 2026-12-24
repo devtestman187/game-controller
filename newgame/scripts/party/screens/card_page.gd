@@ -30,6 +30,8 @@ const GAME_WIDE := 0.52
 var finger := false
 ## Changes made to what is on screen.
 var writes := 0
+## Times the page's words were worked out: only when what they say changed.
+var builds := 0
 var corner := Parts.button("PauseCard", "Pause")
 ## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
 var covered := false:
@@ -45,6 +47,9 @@ var _cars := CardArt.new(CardArt.Art.CARS)
 var _controls := CardArt.new(CardArt.Art.CONTROLS)
 var _host: HostPage
 var _area := Rect2()
+## The game and the length the words were last worked out for.
+var _number := 0
+var _length := 0
 
 
 func _init() -> void:
@@ -87,6 +92,11 @@ func refresh() -> void:
 		return
 	var party: Party = _host.party_host.party
 	var number := party.games_played + 1
+	if number == _number and party.length == _length:
+		return
+	_number = number
+	_length = party.length
+	builds += 1
 	var words := LAST_GAME if number == party.length else GAME_OF % [number, party.length]
 	if _game.text != words:
 		_game.text = words

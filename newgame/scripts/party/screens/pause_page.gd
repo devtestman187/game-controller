@@ -54,6 +54,8 @@ var _faces: Dictionary[Color, Texture2D] = {}
 var _host: HostPage
 var _turn := 0
 var _asking := false
+## The focus links are due: on the first showing, and when a button came or went.
+var _relink := true
 var _area := Rect2()
 
 
@@ -155,7 +157,9 @@ func _show() -> void:
 	_set_shown(keep, not _asking)
 	_set_shown(yes, _asking)
 	_set_shown(no, _asking)
-	_link_focus()
+	if _relink:
+		_relink = false
+		_link_focus()
 
 
 func _paint_face(color: Color) -> void:
@@ -169,6 +173,7 @@ func _paint_face(color: Color) -> void:
 func _set_shown(node: Control, shown: bool) -> void:
 	if node.visible != shown:
 		node.visible = shown
+		_relink = true
 		writes += 1
 
 
@@ -186,6 +191,7 @@ func _link_focus() -> void:
 		b.focus_neighbor_bottom = b.get_path_to(shown[mini(i + 1, shown.size() - 1)])
 		b.focus_next = b.get_path_to(shown[(i + 1) % shown.size()])
 		b.focus_previous = b.get_path_to(shown[i - 1])
+	writes += 1
 
 
 static func _side_rect(area: Rect2, top: float) -> Rect2:

@@ -194,13 +194,18 @@ func test_a_press_begun_before_the_race_presses_nothing_there() -> void:
 	await _lobby()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
-	var at := Hud.back_rect(SCREENS[1][1], page.host.party_host.race.session.sim.track).get_center() \
-		if page.host.party_host.race.session != null else Vector2(700, 30)
+	await settle()
+	check(page.card != null and page.card.corner.visible, "the card's Pause is up")
+	if page.card == null:
+		return
+	var at := page.card.corner.get_global_rect().get_center()
 	await _click(at, [true])
 	if not await _to_phase(Party.Phase.GAME):
 		return
-	await _click(page.rally.corner.get_global_rect().get_center(), [false])
+	# The finger lifts where it went down, where the card's button was.
+	await _click(at, [false])
 	eq(_pauses, 0, "presses")
+	check(not _party().paused, "the card's button is gone with its card")
 
 
 func test_back_in_the_race_asks_for_pause_and_leaves_nothing() -> void:

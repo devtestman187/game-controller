@@ -1,0 +1,44 @@
+## What of a party a page last showed: the turn, the games and each player's number, seat, name, points, gain and
+## whether they are here. Compared in place, so that a picture with nothing new builds nothing.
+extends RefCounted
+
+const Party := preload("res://scripts/party/party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+
+## The numbers kept of the party, then of each player.
+const OF_PARTY := 3
+const OF_PLAYER := 5
+
+var _numbers := PackedInt32Array()
+var _names := PackedStringArray()
+
+
+## True when anything differs from the last call, and on the first; what it saw is kept.
+func changed(party: Party) -> bool:
+	var count := party.players.size()
+	var differs := _numbers.size() != OF_PARTY + count * OF_PLAYER
+	if differs:
+		_numbers.resize(OF_PARTY + count * OF_PLAYER)
+		_names.resize(count)
+	differs = _keep(0, party.turn) or differs
+	differs = _keep(1, party.games_played) or differs
+	differs = _keep(2, party.length) or differs
+	for i in count:
+		var player: Player = party.players[i]
+		var at := OF_PARTY + i * OF_PLAYER
+		differs = _keep(at, player.number) or differs
+		differs = _keep(at + 1, player.seat) or differs
+		differs = _keep(at + 2, player.points) or differs
+		differs = _keep(at + 3, party.gains.get(player.number, 0)) or differs
+		differs = _keep(at + 4, int(player.here)) or differs
+		if _names[i] != player.name:
+			_names[i] = player.name
+			differs = true
+	return differs
+
+
+func _keep(at: int, value: int) -> bool:
+	if _numbers[at] == value:
+		return false
+	_numbers[at] = value
+	return true
