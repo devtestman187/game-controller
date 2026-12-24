@@ -31,6 +31,12 @@ var finger := false
 ## Changes made to what is on screen.
 var writes := 0
 var corner := Parts.button("PauseCard", "Pause")
+## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
+var covered := false:
+	set(value):
+		if covered != value:
+			covered = value
+			refresh()
 
 var _game := _line("Game")
 var _kind := _line("Kind")
@@ -77,7 +83,7 @@ func lay_out(area: Rect2) -> void:
 
 
 func refresh() -> void:
-	if _host == null or not is_visible_in_tree():
+	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
 	var number := party.games_played + 1

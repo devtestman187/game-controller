@@ -24,6 +24,7 @@ const DRIVING_PICTURES := 70
 ## Far past the end of a one-lap race.
 const MOST_PICTURES := 1000
 const LONG_NAME := "WWWWWWWWWW"
+const COVERED_PICTURES := 60
 
 var page: Page
 var _port := 0
@@ -386,6 +387,70 @@ func test_the_count_reads_well_at_every_size() -> void:
 		var area: Rect2 = screen[1]
 		check(area.encloses(page.rally.count_chip.get_global_rect()), "inside the safe area")
 		unmount()
+
+
+func test_the_covered_card_is_not_redrawn_and_is_up_to_date_when_it_closes() -> void:
+	await _to_card()
+	if not await _paused_by(Party.SCREEN):
+		return
+	_party().length = 7
+	eq(await _redraws(page.card), 0, "redraws while covered")
+	eq(_lines(page.card, "Game 1 of 7"), 0, "held while covered")
+	page.pause.keep.pressed.emit()
+	eq(_lines(page.card, "Game 1 of 7"), 1, "shown when Pause closes")
+
+
+func test_the_covered_race_is_not_redrawn_and_counts_back_in_when_it_closes() -> void:
+	await _to_card()
+	await _to_driving()
+	if not await _paused_by(Party.SCREEN):
+		return
+	eq(await _redraws(page.rally), 0, "redraws while covered")
+	page.pause.keep.pressed.emit()
+	# The 3-2-1 lasts 3 s, so it starts at "3", with no picture in between.
+	eq(page.rally.count_line.text, "3", "shown when Pause closes")
+
+
+func test_the_covered_results_are_not_redrawn_and_are_up_to_date_when_it_closes() -> void:
+	await _to_card()
+	await _to_phase(Party.Phase.RESULTS)
+	if not await _paused_by(Party.SCREEN):
+		return
+	_party().player(1).name = "Mia"
+	eq(await _redraws(page.results), 0, "redraws while covered")
+	eq(_lines(page.results, "Mia"), 0, "held while covered")
+	page.pause.keep.pressed.emit()
+	eq(_lines(page.results, "Mia"), 1, "shown when Pause closes")
+
+
+func test_the_covered_board_is_not_redrawn_and_is_up_to_date_when_it_closes() -> void:
+	await _to_card()
+	await _to_board()
+	if not await _paused_by(Party.SCREEN):
+		return
+	_party().player(1).name = "Mia"
+	eq(await _redraws(page.board), 0, "redraws while covered")
+	eq(_lines(page.board, "Mia"), 0, "held while covered")
+	page.pause.keep.pressed.emit()
+	eq(_lines(page.board, "Mia"), 1, "shown when Pause closes")
+
+
+## How often anything on `under` is drawn anew over the covered pictures, each given its frame.
+func _redraws(under: Control) -> int:
+	var count: Array[int] = [0]
+	var items: Array[Node] = under.find_children("*", "CanvasItem", true, false)
+	items.append(under)
+	for item: CanvasItem in items:
+		item.draw.connect(func() -> void: count[0] += 1)
+	for i in COVERED_PICTURES:
+		page.host.picture(FRAME_MS)
+		await tree.process_frame
+	return count[0]
+
+
+func _lines(under: Control, words: String) -> int:
+	return under.find_children("*", "Label", true, false).filter(
+		func(line: Label) -> bool: return line.text == words).size()
 
 
 ## The Pause's readability, and its parts one under the other inside the card and the safe area.

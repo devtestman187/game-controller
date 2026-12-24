@@ -1,0 +1,82 @@
+## The points pages over the shell: the board between two games and the end of the party, opened and closed as the
+## party's phase says.
+extends RefCounted
+
+## The board's "Pause".
+signal pause
+## A page's button, with the turn that page showed.
+signal asked(turn: int, what: Asks.What)
+## A page was added and needs its place.
+signal added
+
+const Asks := preload("res://scripts/party/party_asks.gd")
+const Party := preload("res://scripts/party/party.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const BoardPage := preload("res://scripts/party/screens/board_page.gd")
+const EndPage := preload("res://scripts/party/screens/end_page.gd")
+
+## Each null unless it is on the screen.
+var board: BoardPage
+var ending: EndPage
+## Set before follow: whether a finger can press this screen.
+var finger := false
+
+var _shell: Control
+
+
+func _init(shell: Control) -> void:
+	_shell = shell
+
+
+func follow_board(host: HostPage) -> void:
+	var shown := host.party_host.party.phase == Party.Phase.BOARD
+	if shown == (board != null):
+		return
+	if not shown:
+		_shell.remove_child(board)
+		board.queue_free()
+		board = null
+		return
+	board = BoardPage.new()
+	board.finger = finger
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.next_chosen.connect(_ask.bind(Asks.What.NEXT))
+	board.pause.connect(pause.emit)
+	_shell.add_child(board)
+	added.emit()
+	board.show_host(host)
+
+
+func follow_end(host: HostPage) -> void:
+	var shown := host.party_host.party.phase == Party.Phase.END
+	if shown == (ending != null):
+		return
+	if not shown:
+		_shell.remove_child(ending)
+		ending.queue_free()
+		ending = null
+		return
+	ending = EndPage.new()
+	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ending.again_chosen.connect(_ask.bind(Asks.What.AGAIN))
+	ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
+	_shell.add_child(ending)
+	added.emit()
+	ending.show_host(host)
+
+
+## While Pause is over it, the board is not refreshed. The end has no Pause.
+func cover(covered: bool) -> void:
+	if board != null:
+		board.covered = covered
+
+
+func lay_out(area: Rect2) -> void:
+	if board != null:
+		board.lay_out(area)
+	if ending != null:
+		ending.lay_out(area)
+
+
+func _ask(turn: int, what: Asks.What) -> void:
+	asked.emit(turn, what)

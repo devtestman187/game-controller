@@ -34,6 +34,12 @@ var corner := Parts.button("PauseRace", "Pause")
 ## The 3-2-1 after going on, large over the race.
 var count_chip := Panel.new()
 var count_line := Parts.line("ResumeNumber", "")
+## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once.
+var covered := false:
+	set(value):
+		if covered != value:
+			covered = value
+			_draw_picture()
 
 var _picture := Picture.new(self)
 var _host: HostPage
@@ -90,7 +96,7 @@ func _exit_tree() -> void:
 
 func _draw_picture() -> void:
 	# The step that closes the page still reaches it: the signal's list was taken before it left.
-	if _host == null:
+	if _host == null or covered:
 		return
 	var race := _host.party_host.race
 	if race.session == null:

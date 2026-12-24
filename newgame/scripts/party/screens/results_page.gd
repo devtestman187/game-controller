@@ -35,6 +35,12 @@ var writes: int:
 	get:
 		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes)
 var next := Parts.main_button("Next", "Next game")
+## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
+var covered := false:
+	set(value):
+		if covered != value:
+			covered = value
+			refresh()
 
 var _writes := 0
 var _host: HostPage
@@ -104,7 +110,7 @@ func lay_out(area: Rect2, under: float) -> void:
 
 
 func refresh() -> void:
-	if _host == null or not is_visible_in_tree():
+	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
 	# The step that leaves the results still reaches the page before the shell closes it.

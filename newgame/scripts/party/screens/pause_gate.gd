@@ -15,10 +15,17 @@ var page: PausePage
 
 var _shell: Control
 var _area := Rect2()
+## The party's turn as the pages show it.
+var _turn := 0
 
 
 func _init(shell: Control) -> void:
 	_shell = shell
+
+
+## A finger's "Pause" or Back on a page under it.
+func press() -> void:
+	asked.emit(_turn, Asks.What.PAUSE)
 
 
 func lay_out(area: Rect2) -> void:
@@ -31,6 +38,7 @@ func lay_out(area: Rect2) -> void:
 ## Pause closes; null where the page behind has no button for it.
 func follow(host: HostPage, behind: Button) -> void:
 	var party: Party = host.party_host.party
+	_turn = party.turn
 	var shown := party.paused and party.phase != Party.Phase.LOBBY and party.phase != Party.Phase.END
 	if shown == (page != null):
 		return
