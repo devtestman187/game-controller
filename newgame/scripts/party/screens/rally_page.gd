@@ -5,6 +5,7 @@ extends Control
 ## The corner button, or Back.
 signal pause
 
+const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -15,6 +16,9 @@ const Graphics := preload("res://scripts/graphics.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
+## The 3-2-1's chip and number as shares of the safe height: large enough to read from across a room.
+const COUNT_HIGH := 0.36
+const COUNT_TEXT := 0.25
 
 ## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
 var graphics: Graphics
@@ -27,6 +31,9 @@ var hud: Hud:
 	get:
 		return _picture.hud
 var corner := Parts.button("PauseRace", "Pause")
+## The 3-2-1 after going on, large over the race.
+var count_chip := Panel.new()
+var count_line := Parts.line("ResumeNumber", "")
 
 var _picture := Picture.new(self)
 var _host: HostPage
@@ -40,6 +47,11 @@ func _init() -> void:
 	# A finger's button only, so that a key's OK never pauses by chance.
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
+	count_chip.name = "ResumeCount"
+	count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count_chip.visible = false
+	count_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count_chip.add_child(count_line)
 
 
 ## Once, in the tree and laid out, while the party has a race.
@@ -52,6 +64,8 @@ func show_host(host: HostPage) -> void:
 	add_child(corner)
 	corner.visible = finger
 	_place_corner()
+	add_child(count_chip)
+	_place_count()
 	host.stepped.connect(_draw_picture)
 
 
@@ -62,6 +76,7 @@ func lay_out(area: Rect2) -> void:
 	if _host != null:
 		hud.lay_out(area)
 		_place_corner()
+		_place_count()
 
 
 func _exit_tree() -> void:
@@ -80,11 +95,30 @@ func _draw_picture() -> void:
 	var race := _host.party_host.race
 	if race.session == null:
 		return
+	_show_count(_host.party_host.resume_left_ms)
 	var phase: Party.Phase = _host.party_host.party.phase
 	var ran := phase == Party.Phase.GAME or _phase == Party.Phase.GAME
 	_phase = phase
 	if ran and not race.paused:
 		_picture.draw(race.session, _host.passed_s)
+
+
+func _show_count(left_ms: int) -> void:
+	var words := "" if left_ms == 0 else str(ceili(left_ms / 1000.0))
+	if count_line.text == words:
+		return
+	count_line.text = words
+	count_chip.visible = words != ""
+
+
+func _place_count() -> void:
+	var high := _area.size.y
+	var side := high * COUNT_HIGH
+	count_chip.position = _area.get_center() - Vector2(side, side) / 2.0
+	count_chip.size = Vector2(side, side)
+	count_chip.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+	count_line.add_theme_font_size_override("font_size", int(high * COUNT_TEXT))
+	count_line.size = count_chip.size
 
 
 func _place_corner() -> void:

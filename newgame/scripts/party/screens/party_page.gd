@@ -27,6 +27,8 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 const EndPage := preload("res://scripts/party/screens/end_page.gd")
+const PausePage := preload("res://scripts/party/screens/pause_page.gd")
+const PauseGate := preload("res://scripts/party/screens/pause_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -61,12 +63,19 @@ var results: ResultsPage
 var board: BoardPage
 ## Who won the party, in place of the lobby; null unless the party is over.
 var ending: EndPage
+## Pause, over everything; null unless the party waits.
+var pause: PausePage:
+	get:
+		return _pause.page
 ## The picture choices of the race; start.gd sets the game's own.
 var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 
 var _paper := Parts.paper()
+var _pause := PauseGate.new(self)
+## The party's turn as the pages show it.
+var _shown_turn := 0
 
 
 static func device_kind() -> Kind:
@@ -87,6 +96,7 @@ func _ready() -> void:
 	title.visibility_changed.connect(_layout)
 	asked.connect(_on_asked)
 	add_child(title)
+	_pause.asked.connect(_ask)
 	resized.connect(_layout)
 	_layout()
 	title.main.grab_focus()
@@ -99,7 +109,11 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return false
-	# In the race Back asks for Pause, as the corner button does; it never leaves the party from there.
+	# Back in Pause keeps playing. From the card to the board it asks for Pause, as the corner button does; it never
+	# leaves the party from there.
+	if pause != null:
+		pause.keep_playing()
+		return true
 	if rally != null:
 		rally.pause.emit()
 		return true
@@ -159,6 +173,18 @@ func _follow() -> void:
 		if not covered:
 			lobby.focus_start()
 	_paper.visible = rally == null
+	_shown_turn = host.party_host.party.turn
+	var behind: Button = null
+	if results != null:
+		behind = results.next
+	elif board != null:
+		behind = board.next
+	_pause.follow(host, behind)
+
+
+## A finger's "Pause" or Back.
+func _on_pause() -> void:
+	_ask(_shown_turn, Asks.What.PAUSE)
 
 
 ## The race takes the pages' place in the game and stays under the results.
@@ -203,6 +229,7 @@ func _follow_board(phase: Party.Phase) -> void:
 	board.finger = _finger()
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.next_chosen.connect(_on_next)
+	board.pause.connect(_on_pause)
 	add_child(board)
 	_layout()
 	board.show_host(host)
@@ -238,6 +265,7 @@ func _follow_card(phase: Party.Phase) -> void:
 	card = CardPage.new()
 	card.finger = _finger()
 	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.pause.connect(_on_pause)
 	add_child(card)
 	_layout()
 	card.show_host(host)
@@ -264,6 +292,7 @@ func _open_race() -> void:
 	rally.graphics = graphics
 	rally.finger = _finger()
 	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rally.pause.connect(_on_pause)
 	add_child(rally)
 	_layout()
 	rally.show_host(host)
@@ -366,3 +395,4 @@ func _layout() -> void:
 		board.lay_out(area)
 	if ending != null:
 		ending.lay_out(area)
+	_pause.lay_out(area)

@@ -197,6 +197,8 @@ func test_pause_on_the_board_is_a_fingers_button_and_back() -> void:
 	eq(page.board.corner.focus_mode, Control.FOCUS_NONE, "no key reaches it")
 	await _click(page.board.corner.get_global_rect().get_center())
 	eq(_pauses, 1, "a finger")
+	# Out of the Pause that opened, so that Back asks again.
+	check(page.go_back(), "Back keeps playing")
 	check(page.go_back(), "Back is used")
 	eq(_pauses, 2, "Back asks for pause")
 	check(page.host != null and page.board != null, "still on the board")

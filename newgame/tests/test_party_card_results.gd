@@ -192,6 +192,8 @@ func test_pause_on_the_card_is_a_fingers_button_and_back() -> void:
 	eq(_pauses, 0, "no key")
 	await _click(page.card.corner.get_global_rect().get_center())
 	eq(_pauses, 1, "a finger")
+	# Out of the Pause that opened, so that Back asks again.
+	check(page.go_back(), "Back keeps playing")
 	check(page.go_back(), "Back is used")
 	eq(_pauses, 2, "Back asks for pause")
 	check(page.host != null and page.card != null, "still on the card")
@@ -249,6 +251,9 @@ func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board()
 	eq(page.get_viewport().gui_get_focus_owner(), next, "focus")
 	await _click(page.rally.corner.get_global_rect().get_center())
 	eq(_pauses, 1, "the finger's pause works on the results")
+	# "Keep playing" has the focus in the Pause.
+	await _ok()
+	_pictures(1)
 	await _ok()
 	eq(_party().phase, Party.Phase.BOARD, "board")
 	eq(page.results, null, "results gone")
