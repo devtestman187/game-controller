@@ -54,7 +54,11 @@ func take(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	# A touch also arrives as a made-up mouse event, which would count the finger twice.
 	var real_mouse := event.device != InputEvent.DEVICE_ID_EMULATION
-	if touch != null:
+	if touch != null and touch.long_press and touch.pressed:
+		# Half a second into a touch the engine's iOS view sends one more press for it. No finger has landed: the one
+		# that is down is only somewhere new, and one that was let go stays let go.
+		_moved(touch.index, touch.position)
+	elif touch != null:
 		_touched(touch.index, touch.position, touch.pressed, touch.canceled)
 	elif drag != null:
 		_moved(drag.index, drag.position)
