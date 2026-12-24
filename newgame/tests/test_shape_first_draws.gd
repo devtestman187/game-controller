@@ -4,6 +4,8 @@ extends "res://tests/case.gd"
 const Scene := preload("res://scripts/shape/shape_scene.gd")
 const Flow := preload("res://scripts/shape/shape_flow.gd")
 const DrawLog := preload("res://scripts/shape/shape_draw_log.gd")
+const View := preload("res://scripts/shape/shape_view.gd")
+const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 
 const NAMES: Array[String] = ["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp"]
 
@@ -90,6 +92,16 @@ func test_a_pick_between_two_nodes_adds_the_rest_once() -> void:
 	scene.pick("windmill")
 	eq(scene.celebration.warm.map(func(node: Node3D) -> String: return node.name), NAMES, "each once")
 	eq(_in_tree(scene), 5, "five in the tree")
+
+
+## The choice page lays them under the middle of the whole board; the round shows only its own part of it.
+func test_the_count_lays_them_under_the_rounds_own_board() -> void:
+	var scene := await _opened()
+	scene.celebration.warm[0].position += Vector3(30, 0, 30)
+	scene.pick("windmill")
+	var want := View.world_at(scene.celebration._warm_at, -Celebration.WARM_DEPTH)
+	for node: Node3D in scene.celebration.warm:
+		check(node.position.is_equal_approx(want), "%s: got %s, want %s" % [node.name, node.position, want])
 
 
 func test_leaving_between_two_nodes_frees_the_waiting_ones_too() -> void:
