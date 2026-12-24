@@ -1,0 +1,121 @@
+## Hosting for the party shell: it holds the server and the party host, and steps them each picture. Nothing is drawn
+## here: the pages read `party_host` and code(), and hear `stepped`. Add it to the tree, start(), then open_party() or
+## go_on(): no step is taken before one of those, so a question may stand between. Taking it out of the tree leaves the
+## party, and the phones are told why. Once per page: a new party after leaving takes a new one.
+extends Node
+
+const HostServer := preload("res://scripts/join/host_server.gd")
+const HostView := preload("res://scripts/join/host_view.gd")
+const HostRace := preload("res://scripts/join/host_race.gd")
+const PartyHost := preload("res://scripts/party/party_host.gd")
+## The server's name for every network the device is on.
+const ALL_INTERFACES := "*"
+
+## After each picture's step, for a page that is shown to read what changed.
+signal stepped
+
+## What a new host page takes; tests replace all three, so none touches the network or the player's saved party.
+static var default_bind := ALL_INTERFACES
+static var default_port := HostServer.DEFAULT_PORT
+static var default_save_path := "user://party.json"
+
+## Set before start().
+var bind_address := default_bind
+var port := default_port
+var save_path := default_save_path
+## The chance for the party, its names and its races.
+var rng := RandomNumberGenerator.new()
+var server := HostServer.new()
+## Null until start() has succeeded.
+var party_host: PartyHost
+
+var _problem := ""
+## Frame time not yet handed on, under 1 ms.
+var _owed_ms := 0.0
+
+
+func _init() -> void:
+	rng.randomize()
+
+
+func _ready() -> void:
+	set_process(false)
+	add_child(server)
+
+
+## Listens, with the party's side of the phones in place before the first step. False when hosting cannot start:
+## problem() then says what the player reads.
+func start() -> bool:
+	if not _listen():
+		return false
+	party_host = PartyHost.new(server, rng)
+	party_host.save_path = save_path
+	party_host.save_failed.connect(_on_save_failed)
+	add_child(party_host)
+	# Children leave the tree last added first, so this comes while the server still listens: the bye gives the reason
+	# of the party, not only that of a closing server.
+	party_host.tree_exiting.connect(party_host.leave)
+	return true
+
+
+## A new party. A saved one stays in its file until this one is started.
+func open_party() -> void:
+	if party_host == null or _problem != "":
+		return
+	party_host.open_party()
+	set_process(true)
+
+
+func has_saved() -> bool:
+	return party_host != null and party_host.has_saved()
+
+
+## Goes on with the saved party. False when that cannot be: the server is then started anew, as before the try.
+func go_on() -> bool:
+	if party_host == null or _problem != "":
+		return false
+	if party_host.go_on_saved():
+		set_process(true)
+		return true
+	server.close()
+	_listen()
+	return false
+
+
+## The code to show for joining; "" when not hosting.
+func code() -> String:
+	return server.code()
+
+
+## "" while hosting can be done, else the words for the player.
+func problem() -> String:
+	return _problem
+
+
+func _process(delta: float) -> void:
+	picture(take_ms(delta), delta)
+
+
+## The whole milliseconds of the time so far; the rest waits, so the host's time limits don't run slow.
+func take_ms(delta_s: float) -> int:
+	_owed_ms += delta_s * 1000.0
+	var whole := int(_owed_ms)
+	_owed_ms -= whole
+	return whole
+
+
+## One picture's work, once a party is open. `exact_s` is the picture's time for the race, which steps unevenly on
+## whole milliseconds.
+func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
+	party_host.step(delta_ms, exact_s)
+	stepped.emit()
+
+
+func _listen() -> bool:
+	_problem = "" if server.start(bind_address, port) == OK else HostView.CANT_HOST
+	return _problem == ""
+
+
+## The party goes on without its save; the log keeps the error's name.
+func _on_save_failed(error_name: String) -> void:
+	push_warning("Party save failed: " + error_name)

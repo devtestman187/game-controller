@@ -33,6 +33,8 @@ const LINK_SHARE := Vector2(0.695, 0.04)
 const THOUSAND := 1000
 const MAX_THOUSANDS := 99
 const COUNT_NOTE := ". Below: skipped/dropped"
+## What a player reads when hosting cannot start, here and in the party.
+const CANT_HOST := "Can't host now.\nClose the other game."
 ## A seat is at most this share of the width, and the gap between two is this share of a seat.
 const SEAT_WIDTH_SHARE := 0.1
 const SEAT_GAP_SHARE := 0.4
@@ -44,7 +46,7 @@ var _number_caption := _line("NumberCaption", "Number", Style.number_font())
 var _number := _line("JoinNumber", "", Style.title_font())
 var _address := _line("Address", "", Style.number_font())
 var _count := _line("Count", "", Style.number_font())
-var _problem := _line("Problem", "Can't host now.\nClose the other game.", Style.number_font())
+var _problem := _line("Problem", CANT_HOST, Style.number_font())
 var _seats: Array[ColorRect] = []
 var _links: Array[Label] = []
 var _area := Rect2()

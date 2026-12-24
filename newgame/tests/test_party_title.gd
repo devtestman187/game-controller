@@ -37,6 +37,10 @@ func _page(kind: Page.Kind, size := Vector2i(844, 390), safe: Variant = null) ->
 	_asked.clear()
 	page.asked.connect(func(choice: StringName) -> void: _asked.append(choice))
 	await mount(page, size)
+	# A TV opens in the lobby; its title is one Back away.
+	if kind == Page.Kind.TV:
+		page.go_back()
+		await settle()
 	return page
 
 
@@ -216,10 +220,11 @@ func test_a_remote_reaches_every_button_and_ok_presses_it() -> void:
 			[JOY_BUTTON_DPAD_DOWN, "Play"], [JOY_BUTTON_DPAD_DOWN, "Host"]]:
 		await _pad(start, step[0])
 		eq(_focused(page), step[1], "after pad button %d" % step[0])
-	await _pad(start, JOY_BUTTON_A)
-	eq(_asked, [&"host"] as Array[StringName], "OK asked")
+	# Read before OK: hosting then hides the title.
 	var frame := _button(page, "Host").get_theme_stylebox("focus") as StyleBoxFlat
 	check(frame.border_width_left >= 8, "the focus frame is thick")
+	await _pad(start, JOY_BUTTON_A)
+	eq(_asked, [&"host"] as Array[StringName], "OK asked")
 
 
 func test_test_pages_shows_the_trial_page() -> void:

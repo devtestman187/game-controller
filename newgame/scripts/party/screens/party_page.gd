@@ -1,5 +1,5 @@
 ## The party's shell (a scene of start.gd's contract): the paper and the pages on it. It knows what kind of device this
-## is, and tells which way in was chosen. A hidden page is not refreshed.
+## is, tells which way in was chosen, and hosts for the "host" choice. A hidden page is not refreshed.
 extends Control
 
 signal finished
@@ -13,6 +13,7 @@ const Device := preload("res://scripts/device.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -27,6 +28,8 @@ var safe: Variant = null
 ## Set before adding to the tree to stand for another device (tests, pictures).
 var kind: Kind = device_kind()
 var title: Title = Title.new()
+## The party being hosted; null on the title.
+var host: HostPage
 
 var _paper := Parts.paper()
 
@@ -47,6 +50,7 @@ func _ready() -> void:
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)
 	title.visibility_changed.connect(_layout)
+	asked.connect(_on_asked)
 	add_child(title)
 	resized.connect(_layout)
 	_layout()
@@ -56,9 +60,28 @@ func _ready() -> void:
 		asked.emit(&"host")
 
 
-## For start.gd's Back: false, as the title has no step to go back to.
+## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
 func go_back() -> bool:
-	return false
+	if host == null:
+		return false
+	# Out of the tree at once, so the phones are told and the port is free before anything else happens.
+	remove_child(host)
+	host.queue_free()
+	host = null
+	title.visible = true
+	title.main.grab_focus()
+	return true
+
+
+func _on_asked(choice: StringName) -> void:
+	if choice != &"host" or host != null:
+		return
+	title.visible = false
+	host = HostPage.new()
+	add_child(host)
+	# A saved party is not offered yet, so every party is a new one.
+	if host.start():
+		host.open_party()
 
 
 func _layout() -> void:
