@@ -48,6 +48,11 @@ static func add(m: Models.Mesher, track: RallyTrack) -> void:
 	var step := track.length() / pieces
 	var tufted: Array[Vector2] = []
 	for side: float in [-1.0, 1.0]:
+		# Where the last piece ended, and its two corners there: the next one mostly starts at the very same progress,
+		# and asking the road for a place is the dear part.
+		var end := NAN
+		var end_near := Vector3.ZERO
+		var end_far := Vector3.ZERO
 		for i in pieces:
 			var from := i * step
 			if edges.kind(side, from + step / 2.0) == RallyEdges.Kind.WALL:
@@ -55,9 +60,13 @@ static func add(m: Models.Mesher, track: RallyTrack) -> void:
 			var near := side * track.road_width / 2.0
 			var far_a := side * _out(track, edges, side, from)
 			var far_b := side * _out(track, edges, side, from + step)
-			m.quad([Map.on_road(track, from, near, EARTH_UP), Map.on_road(track, from + step, near, EARTH_UP),
-				Map.on_road(track, from + step, far_b, EARTH_UP), Map.on_road(track, from, far_a, EARTH_UP)], EARTH)
-			_crumb(m, rng, Map.on_road(track, from, far_a, EARTH_UP))
+			var near_from := end_near if from == end else Map.on_road(track, from, near, EARTH_UP)
+			var far_from := end_far if from == end else Map.on_road(track, from, far_a, EARTH_UP)
+			end = from + step
+			end_near = Map.on_road(track, end, near, EARTH_UP)
+			end_far = Map.on_road(track, end, far_b, EARTH_UP)
+			m.quad([near_from, end_near, end_far, far_from], EARTH)
+			_crumb(m, rng, far_from)
 			_specks(m, rng, track, Vector3(from, near, far_a))
 			if rng.randf() < TUFT_SHARE:
 				_tuft(m, rng, track, Vector2(from, far_a - side * rng.randf() * TUFT_IN_TILES), tufted)

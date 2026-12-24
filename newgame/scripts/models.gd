@@ -3,6 +3,8 @@ extends RefCounted
 
 
 class Mesher:
+	static var _rings: Dictionary[int, PackedFloat64Array] = {}
+
 	var _points := PackedVector3Array()
 	var _normals := PackedVector3Array()
 	var _colors := PackedColorArray()
@@ -25,8 +27,10 @@ class Mesher:
 	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
 		# Godot's front faces are clockwise.
 		var clockwise := (p[1] - p[0]).cross(p[2] - p[0]).dot(n[0] + n[1] + n[2]) <= 0.0
-		for i: int in ([0, 1, 2] if clockwise else [0, 2, 1]):
-			_add(p[i], n[i], color)
+		var second := 1 if clockwise else 2
+		_add(p[0], n[0], color)
+		_add(p[second], n[second], color)
+		_add(p[3 - second], n[3 - second], color)
 
 	func flat(a: Vector3, b: Vector3, c: Vector3, color: Color, out: Vector3) -> void:
 		var n := (b - a).cross(c - a).normalized()
@@ -112,11 +116,40 @@ class Mesher:
 
 	## A flat disc or ellipse lying on the ground: baked shade, the plaza.
 	func disc(center: Vector3, radius: Vector2, color: Color, segments := 12) -> void:
-		for i in segments:
-			var a := TAU * i / segments
-			var b := TAU * (i + 1) / segments
-			flat(center, center + Vector3(cos(a) * radius.x, 0, sin(a) * radius.y),
-				center + Vector3(cos(b) * radius.x, 0, sin(b) * radius.y), color, Vector3.UP)
+		var ring := _ring(segments)
+		# One triangle a corner, the middle first, all facing up: no normal or winding to work out, unlike tri().
+		# The corners run clockwise seen from above, unless one radius is negative.
+		var second := 1 if radius.x * radius.y >= 0.0 else 2
+		var at := _points.size()
+		_points.resize(at + segments * 3)
+		var last := center + Vector3(ring[0] * radius.x, 0, ring[1] * radius.y)
+		for i in range(2, ring.size(), 2):
+			var next := center + Vector3(ring[i] * radius.x, 0, ring[i + 1] * radius.y)
+			_points[at] = center
+			_points[at + second] = last
+			_points[at + 3 - second] = next
+			last = next
+			at += 3
+		var paint := PackedColorArray()
+		paint.resize(segments * 3)
+		paint.fill(color)
+		_colors.append_array(paint)
+		var up := PackedVector3Array()
+		up.resize(segments * 3)
+		up.fill(Vector3.UP)
+		_normals.append_array(up)
+
+	# cos and sin of a disc's corners, from the first round to the first again, kept for each count of corners. Not
+	# Vector2s, which would round them.
+	static func _ring(segments: int) -> PackedFloat64Array:
+		if not _rings.has(segments):
+			var ring := PackedFloat64Array()
+			for i in segments + 1:
+				var a := TAU * i / segments
+				ring.append(cos(a))
+				ring.append(sin(a))
+			_rings[segments] = ring
+		return _rings[segments]
 
 	func _add(p: Vector3, n: Vector3, color: Color) -> void:
 		_points.append(p)
