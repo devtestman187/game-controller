@@ -1,0 +1,221 @@
+## The party: its phases, turn number, pause, players and points. No scene, clock or socket: time comes in through
+## step, chance through the generator given at the start.
+## Nothing here checks who asks: a request from a person goes through party_asks.gd.
+## Every value a save needs is a plain field, so a saved party is built by setting them.
+extends RefCounted
+
+const Player := preload("res://scripts/party/party_player.gd")
+const Points := preload("res://scripts/party/party_points.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+
+enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END }
+
+## The big screen as an actor: not a player, so it has no player number.
+const SCREEN := -1
+## No player and not the big screen: nobody leads, or the party paused itself.
+const NOBODY := -2
+const LENGTHS: Array[int] = [3, 5, 7]
+const START_LENGTH := 5
+## How long the get-ready card shows before the game starts by itself.
+const CARD_MS := 3000
+## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
+const LOBBY_AWAY_MS := 30000
+## Seats are numbered from 1, as the codec carries them.
+const SEATS := 8
+
+## A save is due: at Start (and Play again) and after each game's points or skip.
+signal save_due
+
+var phase := Phase.LOBBY
+var paused := false
+## The player number of who paused, SCREEN, or NOBODY when the party paused itself.
+var paused_by := NOBODY
+## Goes up on every phase change, pause and go-on and never goes back: a request made for an older one is dropped.
+var turn := 0
+var length := START_LENGTH
+## Result.Game values in the order they take turns; game n is kinds[n % size].
+var kinds: Array[int] = []
+var games_played := 0
+var highest_number := 0
+var players: Array[Player] = []
+## How long the card has run; time paused or with nobody here does not count.
+var card_ms := 0
+## What the latest game gave, by player number.
+var gains: Dictionary[int, int] = {}
+var _rng: RandomNumberGenerator
+
+
+func _init(offered: Array[int], rng: RandomNumberGenerator) -> void:
+	kinds = offered.duplicate()
+	_rng = rng
+
+
+## A new player, or null outside the lobby or when the seat cannot be had.
+func join(seat: int) -> Player:
+	if phase != Phase.LOBBY or seat < 1 or seat > SEATS:
+		return null
+	# With every seat from 1 to SEATS single, this also keeps the party at SEATS players.
+	for other in players:
+		if other.seat == seat:
+			return null
+	var joiner := Player.new()
+	highest_number += 1
+	joiner.number = highest_number
+	joiner.seat = seat
+	joiner.here = true
+	players.append(joiner)
+	return joiner
+
+
+func player(number: int) -> Player:
+	for candidate in players:
+		if candidate.number == number:
+			return candidate
+	return null
+
+
+## The player's connection came or went.
+func set_here(number: int, here: bool) -> void:
+	var changed := player(number)
+	if changed == null or changed.here == here:
+		return
+	changed.here = here
+	changed.away_ms = 0
+	if not here and phase == Phase.GAME and not paused and not anyone_here():
+		pause(NOBODY)
+
+
+func anyone_here() -> bool:
+	return leader() != NOBODY
+
+
+## The first player here in seat order.
+func leader() -> int:
+	var first: Player = null
+	for candidate in players:
+		if candidate.here and (first == null or candidate.seat < first.seat):
+			first = candidate
+	return NOBODY if first == null else first.number
+
+
+func everyone_ready() -> bool:
+	return players.all(func(candidate: Player) -> bool: return candidate.ready)
+
+
+## Whether game time passes: on the card and in the game, not paused, with somebody here.
+func is_running() -> bool:
+	return (phase == Phase.CARD or phase == Phase.GAME) and not paused and anyone_here()
+
+
+## The kind of the game on the card or being played; on the board, of the next one.
+func kind() -> int:
+	return kinds[games_played % kinds.size()]
+
+
+func champions() -> Array[int]:
+	return Points.champions(players)
+
+
+func set_length(games: int) -> bool:
+	if phase != Phase.LOBBY or not LENGTHS.has(games):
+		return false
+	length = games
+	return true
+
+
+func set_ready(number: int, ready: bool) -> void:
+	player(number).ready = ready
+
+
+func step(delta_ms: int) -> void:
+	for candidate in players:
+		if not candidate.here:
+			candidate.away_ms += delta_ms
+	if phase == Phase.LOBBY:
+		_remove_away(LOBBY_AWAY_MS)
+	elif phase == Phase.CARD and is_running():
+		card_ms += delta_ms
+		if card_ms >= CARD_MS:
+			_enter(Phase.GAME)
+
+
+## Start and Play again: points from 0, a new first kind by chance, the first card.
+func start() -> void:
+	_clear_points()
+	var first := _rng.randi_range(0, kinds.size() - 1)
+	kinds = kinds.slice(first) + kinds.slice(0, first)
+	_enter(Phase.CARD)
+	save_due.emit()
+
+
+## Takes the game's result, once: only in a game that is not paused.
+func game_done(result: Result) -> bool:
+	if phase != Phase.GAME or paused:
+		return false
+	gains = Points.award(players, result, games_played == length - 1)
+	games_played += 1
+	_enter(Phase.RESULTS)
+	save_due.emit()
+	return true
+
+
+## The game is over for the party: it counts as played and gives nothing.
+func skip() -> void:
+	gains.clear()
+	games_played += 1
+	_enter(Phase.END if games_played >= length else Phase.BOARD)
+	save_due.emit()
+
+
+## From the results to the board or the end, and from the board to the next card.
+func next_step() -> void:
+	if phase == Phase.BOARD:
+		_enter(Phase.CARD)
+	else:
+		_enter(Phase.END if games_played >= length else Phase.BOARD)
+
+
+func pause(by: int) -> void:
+	paused = true
+	paused_by = by
+	turn += 1
+
+
+func go_on() -> void:
+	paused = false
+	paused_by = NOBODY
+	turn += 1
+
+
+func end_party() -> void:
+	_enter(Phase.END)
+
+
+## New party: the lobby opens and everybody who is here stays.
+func fresh() -> void:
+	_remove_away(0)
+	for candidate in players:
+		candidate.ready = false
+	_clear_points()
+	_enter(Phase.LOBBY)
+
+
+func _enter(next: Phase) -> void:
+	phase = next
+	paused = false
+	paused_by = NOBODY
+	card_ms = 0
+	turn += 1
+
+
+func _clear_points() -> void:
+	games_played = 0
+	gains.clear()
+	for candidate in players:
+		candidate.points = 0
+
+
+func _remove_away(at_least_ms: int) -> void:
+	for i in range(players.size() - 1, -1, -1):
+		if not players[i].here and players[i].away_ms >= at_least_ms:
+			players.remove_at(i)
