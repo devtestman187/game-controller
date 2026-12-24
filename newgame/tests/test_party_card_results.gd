@@ -4,6 +4,7 @@ extends "res://tests/join_net_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
+const Face := preload("res://scripts/race/race_party_face.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -213,6 +214,13 @@ func test_the_results_name_the_winner_and_list_places_with_their_gain() -> void:
 	eq(_rows("Place"), ["1", "2", "3", "4"] as Array[String], "places")
 	# The points table: 3, 2, 1, 1.
 	eq(_rows("Gain"), ["+3", "+2", "+1", "+1"] as Array[String], "gains")
+	# The heads every other page shows too (test_party_faces.gd): seats 3, 1, 4, 2.
+	var colors: Array[String] = ["#8e5cc9", "#2e86de", "#1aa59a", "#f08a24"]
+	var hats: Array[String] = ["bow", "ears", "cap", "antenna"]
+	for i in 4:
+		var face := page.results_page.find_child("Face%d" % i, true, false) as TextureRect
+		var want := Face.paint(Color(colors[i]), hats[i])
+		check(face.texture.get_image().get_data() == want.get_image().get_data(), "head of row %d" % i)
 	var writes := page.results_page.writes
 	_pictures(10)
 	eq(page.results_page.writes, writes, "nothing written again")

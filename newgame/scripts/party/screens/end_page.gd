@@ -15,13 +15,14 @@ const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
-const PartyNames := preload("res://scripts/party/party_names.gd")
 
 const WINS := "%s wins the party!"
 const TIE := "It's a tie!"
-## The title stands under the corner button, across the whole width. Shares of the safe height.
-const TITLE_TOP := 0.17
+## The title stands at the top, centered clear of the corner button, so that the row has the height for the crowns.
+## Shares of the safe height, and of the safe width.
+const TITLE_TOP := 0.02
 const TITLE_TEXT := 0.075
+const TITLE_WIDE := 0.54
 
 var refreshes := 0
 ## Times the title and the row were worked out: only when what they show changed.
@@ -39,7 +40,7 @@ var _turn := 0
 var _shown := ShownParty.new()
 var _area := Rect2()
 var _title := Parts.line("Title", "")
-var _row := PlayerRow.new()
+var _row := PlayerRow.new(true)
 
 
 func _init() -> void:
@@ -67,11 +68,8 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
-	# The longest champion of wide letters has to fit on one line.
-	var longest := WINS % "W".repeat(PartyNames.MAX_CHARS)
-	var px := mini(int(area.size.y * TITLE_TEXT), Parts.name_px(longest, area.size.x))
-	Parts.place_line(_title, area, TITLE_TOP, px)
-	_row.lay_out(Parts.players_rect(area), area)
+	_place_title(_title.text)
+	_row.lay_out(Parts.end_rect(area), area)
 	Parts.place(again, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(new_party, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 
@@ -92,8 +90,9 @@ func refresh() -> void:
 	_show_title(party, champions)
 	var places: Array[RowPlayer] = []
 	for player in Board.by_place(party):
-		var mark := RowPlayer.Mark.CROWN if champions.has(player.number) else RowPlayer.Mark.NONE
+		var mark := RowPlayer.Mark.CROWN if champions.has(player.number) else RowPlayer.Mark.POINTS
 		var one := RowPlayer.new(player.seat, player.name, mark)
+		one.points = player.points
 		one.away = not player.here
 		places.append(one)
 	_row.show_players(places, false)
@@ -116,8 +115,17 @@ func _show_title(party: Party, champions: Array[int]) -> void:
 		words = WINS % party.player(champions[0]).name
 	if _title.text == words:
 		return
+	# The size first, so that longer words never widen the label.
+	_place_title(words)
 	_title.text = words
 	_writes += 1
+
+
+## As large as these words fit on one line between the corner button and its mirror place.
+func _place_title(words: String) -> void:
+	var wide := _area.size.x * TITLE_WIDE
+	var px := mini(int(_area.size.y * TITLE_TEXT), Parts.name_px(words, wide))
+	Parts.place_line(_title, _area, TITLE_TOP, px, TITLE_WIDE)
 
 
 ## Up and down go between the two buttons; every other edge stops.

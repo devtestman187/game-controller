@@ -20,16 +20,16 @@ const LONG_NAME := "WWWWWWWWWW"
 const SEAT_COLORS: Array[String] = ["#2e86de", "#f08a24", "#8e5cc9", "#1aa59a"]
 
 
-## A page's paper with the row on it, laid out for this screen.
-func _row(size: Vector2i, safe: Rect2) -> PlayerRow:
+## A page's paper with the row on it, laid out for this screen: a page's row, or the end page's, with room for crowns.
+func _row(size: Vector2i, safe: Rect2, end := false) -> PlayerRow:
 	var page := Control.new()
 	var paper := Parts.paper()
 	paper.size = Vector2(size)
 	page.add_child(paper)
-	var row := PlayerRow.new()
+	var row := PlayerRow.new(end)
 	page.add_child(row)
 	await mount(page, size)
-	row.lay_out(Parts.players_rect(safe), safe)
+	row.lay_out(Parts.end_rect(safe) if end else Parts.players_rect(safe), safe)
 	return row
 
 
@@ -59,14 +59,14 @@ func _text(row: PlayerRow, place: int, part: String) -> String:
 	return "(none)" if found == null else found.text
 
 
-## The color of the face's ring, at its top.
+## The color of the face's ring, at its left side, where no hat lies.
 func _ring(row: PlayerRow, place: int) -> String:
 	var face := _part(row, place, "Face") as TextureRect
 	if face == null:
 		return "(none)"
 	var image := face.texture.get_image()
-	@warning_ignore("integer_division")
-	return "#" + image.get_pixel(image.get_width() / 2, 4).to_html(false)
+	# The race's head: its ring is between 36 and 46 from (64, 76).
+	return "#" + image.get_pixel(23, 76).to_html(false)
 
 
 func _shown_places(row: PlayerRow) -> int:
@@ -100,7 +100,8 @@ func test_each_mark_shows_only_its_own_thing() -> void:
 		[RowPlayer.Mark.READY, "(none)", "(none)", true],
 		[RowPlayer.Mark.POINTS, "999", "(none)", false],
 		[RowPlayer.Mark.GAIN, "999", "+2", false],
-		[RowPlayer.Mark.CROWN, "(none)", "(none)", true],
+		# A champion keeps their points under the name, with the crown on their head.
+		[RowPlayer.Mark.CROWN, "999", "(none)", true],
 	]:
 		row.show_players(_players(1, want[0]), false)
 		var at := "mark %d" % want[0]
@@ -154,12 +155,14 @@ func test_the_row_reads_and_fits_above_the_main_button_at_four_screens() -> void
 		var safe: Rect2 = screen[1]
 		for count: int in [1, 4]:
 			for mark: RowPlayer.Mark in [RowPlayer.Mark.READY, RowPlayer.Mark.GAIN, RowPlayer.Mark.CROWN]:
-				var row := await _row(size, safe)
+				var crowned := mark == RowPlayer.Mark.CROWN
+				var row := await _row(size, safe, crowned)
 				row.show_players(_players(count, mark), false)
 				var at := "%d players, mark %d at %s" % [count, mark, size]
 				var r: Dictionary = Readability.check(row.get_parent(), Vector2(size))
 				eq(r.faults, [] as Array[String], "readability " + at)
-				eq(r.seen, count * (3 if mark == RowPlayer.Mark.GAIN else 1), "texts seen " + at)
+				var texts := 3 if mark == RowPlayer.Mark.GAIN else (2 if crowned else 1)
+				eq(r.seen, count * texts, "texts seen " + at)
 				_check_boxes(row, safe, count, at)
 				unmount()
 
@@ -188,6 +191,9 @@ func _check_boxes(row: PlayerRow, safe: Rect2, count: int, at: String) -> void:
 			var r := c.get_global_rect()
 			check(box.grow(0.5).encloses(r), "%s %s leaves its place %s %s" % [part, r, box, at])
 			check(r.has_area(), "%s has no size %s" % [part, at])
+			# A crown lies on the head, so it is meant to overlap the face.
+			if part == "Mark" and c.get("mark") == RowPlayer.Mark.CROWN:
+				continue
 			for other in inside:
 				check(not r.intersects(other), "%s overlaps %s" % [part, at])
 			inside.append(r)

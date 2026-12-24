@@ -6,8 +6,7 @@ signal chosen(choice: StringName)
 signal test_pages
 
 const Style := preload("res://scripts/style.gd")
-const Hud := preload("res://scripts/hud.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
 ## The approved words and node names of the ways in.
@@ -72,7 +71,7 @@ func refresh(area: Rect2) -> void:
 func _add_face(seat: int) -> void:
 	var face := TextureRect.new()
 	face.name = "Face%d" % seat
-	face.texture = Hud.face(Kit.COLORS[seat])
+	face.texture = Heads.of(seat + 1)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE

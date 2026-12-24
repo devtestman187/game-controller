@@ -9,9 +9,8 @@ signal skip_chosen(turn: int)
 signal end_chosen(turn: int)
 
 const Style := preload("res://scripts/style.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
-const Hud := preload("res://scripts/hud.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -50,7 +49,6 @@ var yes := Parts.button("Yes", "Yes")
 var no := Parts.main_button("No", "No")
 
 var _shade := ColorRect.new()
-var _faces: Dictionary[Color, Texture2D] = {}
 var _host: HostPage
 var _turn := 0
 var _asking := false
@@ -150,7 +148,7 @@ func _show() -> void:
 		title.text = words
 		writes += 1
 	if who != null:
-		_paint_face(Kit.COLORS[who.seat - 1])
+		_paint_face(Heads.of(who.seat, not who.here))
 	_set_shown(face, not _asking and who != null)
 	_set_shown(skip, not _asking and (party.phase == Party.Phase.CARD or party.phase == Party.Phase.GAME))
 	_set_shown(end, not _asking)
@@ -162,11 +160,9 @@ func _show() -> void:
 		_link_focus()
 
 
-func _paint_face(color: Color) -> void:
-	if not _faces.has(color):
-		_faces[color] = Hud.face(color)
-	if face.texture != _faces[color]:
-		face.texture = _faces[color]
+func _paint_face(head: Texture2D) -> void:
+	if face.texture != head:
+		face.texture = head
 		writes += 1
 
 

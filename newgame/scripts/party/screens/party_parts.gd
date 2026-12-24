@@ -20,6 +20,8 @@ const CORNER_TEXT := 0.045
 const PLAYERS_TOP := 0.29
 const PLAYERS_SIDE := 0.02
 const PLAYERS_ABOVE_MAIN := 0.02
+## The end page's row starts just under its corner button, which a finger's smallest height makes the taller.
+const END_PLAYERS_TOP := 0.17
 ## Text in the row: a name (between these two, as large as it fits its place; the smaller also gives way where ten wide
 ## letters would not fit), the points and this game's gain.
 const NAME_TEXT := 0.055
@@ -168,6 +170,13 @@ static func players_rect(area: Rect2) -> Rect2:
 	var top := area.position.y + area.size.y * PLAYERS_TOP
 	var bottom := main_rect(area).position.y - area.size.y * PLAYERS_ABOVE_MAIN
 	return Rect2(area.position.x + side, top, area.size.x - side * 2.0, bottom - top)
+
+
+## Where the end page's row stands: higher than elsewhere, as its boxes also hold the crown, down to the same foot.
+static func end_rect(area: Rect2) -> Rect2:
+	var rect := players_rect(area)
+	var top := area.position.y + area.size.y * END_PLAYERS_TOP
+	return Rect2(rect.position.x, top, rect.size.x, rect.end.y - top)
 
 
 ## A height no lower than a finger can hit.

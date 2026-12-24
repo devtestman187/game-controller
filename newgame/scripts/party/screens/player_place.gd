@@ -1,16 +1,15 @@
-## One of the four places of the row: a card in the seat's color with the face, the name and at most one mark, or an
-## empty card with a faint edge for a free place. It writes only what differs from what it shows.
+## One of the four places of the row: a card in the seat's color with the seat's head, the name and what the mark says
+## (nothing, a ready tick, points, or points with a crown on the head), or an empty card with a faint edge for a free
+## place. It writes only what differs from what it shows.
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
-const Hud := preload("res://scripts/hud.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 
-## The face of somebody who is away.
-const AWAY_COLOR := Color("#a6a6a6")
 const FREE_EDGE_ALPHA := 0.35
 ## Shares of the place's height: the face, the space around things, the card's edge and, of its width, a mark.
 const FACE_HIGH := 0.365
@@ -19,10 +18,16 @@ const PAD := 0.04
 const TOP_PADS := 2.0
 const EDGE := 0.025
 const MARK_WIDE := 0.5
+## The crown as shares of the face's side: its width and height, how far down the head picture its foot lies (the
+## head's top is 0.23 down), and so how far its point stands above the picture.
+const CROWN_WIDE := 1.05
+const CROWN_HIGH := 0.75
+const CROWN_FOOT := 0.26
+const CROWN_ABOVE := 0.28
 
 var writes := 0
 
-var _faces: Dictionary[Color, Texture2D]
+var _crown_room := false
 var _box := StyleBoxFlat.new()
 var _face := TextureRect.new()
 var _name: Label
@@ -38,9 +43,9 @@ var _name_floor := 0
 var _name_big := 0
 
 
-## faces: the face pictures already painted, by color, shared by the places of a row.
-func _init(faces: Dictionary[Color, Texture2D]) -> void:
-	_faces = faces
+## crown_room: leave room over the face for a crown.
+func _init(crown_room: bool) -> void:
+	_crown_room = crown_room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", _box)
 	_face.name = "Face"
@@ -85,7 +90,8 @@ func layout(place: Vector2, name_floor_px: int, area_high: float) -> void:
 	size = place
 	var pad := place.y * PAD
 	var side := minf(place.y * FACE_HIGH, place.x - pad * 2.0)
-	_face.position = Vector2((place.x - side) / 2.0, pad * TOP_PADS)
+	var top := pad + side * CROWN_ABOVE if _crown_room else pad * TOP_PADS
+	_face.position = Vector2((place.x - side) / 2.0, top)
 	_face.size = Vector2(side, side)
 	_name_floor = name_floor_px
 	_name_big = maxi(int(area_high * Parts.NAME_BIG_TEXT), name_floor_px)
@@ -127,10 +133,7 @@ func _paint_card(seat: int) -> void:
 func _paint_face(seat: int, away: bool) -> void:
 	_face.visible = seat > 0
 	if seat > 0:
-		var color := AWAY_COLOR if away else Kit.COLORS[seat - 1]
-		if not _faces.has(color):
-			_faces[color] = Hud.face(color)
-		_face.texture = _faces[color]
+		_face.texture = Heads.of(seat, away)
 	writes += 1
 
 
@@ -150,7 +153,7 @@ func _hide_marks() -> void:
 
 func _show_mark(player: RowPlayer) -> void:
 	var shows := RowPlayer.Mark.NONE if player == null else player.mark
-	var counted := shows == RowPlayer.Mark.POINTS or shows == RowPlayer.Mark.GAIN
+	var counted := shows != RowPlayer.Mark.NONE and shows != RowPlayer.Mark.READY
 	var changed := false
 	if counted:
 		changed = _write(_points, str(player.points))
@@ -168,13 +171,19 @@ func _show_mark(player: RowPlayer) -> void:
 		_arrange_status()
 
 
-## Centers the mark, or the points with the gain beside them, in what is left under the name.
+## Centers the tick, or the points with the gain beside them, in what is left under the name; a crown goes on the head.
 func _arrange_status() -> void:
 	var top := _name.position.y + _name.size.y
 	var free := Rect2(0, top, size.x, size.y - size.y * PAD - top)
-	var side := minf(free.size.y, size.x * MARK_WIDE)
-	_mark.size = Vector2(side, side)
-	_mark.position = free.get_center() - _mark.size / 2.0
+	if _shows == RowPlayer.Mark.CROWN:
+		var head := _face.size.x
+		_mark.size = Vector2(head * CROWN_WIDE, head * CROWN_HIGH)
+		var foot := _face.position.y + head * CROWN_FOOT
+		_mark.position = Vector2((size.x - _mark.size.x) / 2.0, foot - _mark.size.y * PlayerMark.CROWN[0].y)
+	else:
+		var side := minf(free.size.y, size.x * MARK_WIDE)
+		_mark.size = Vector2(side, side)
+		_mark.position = free.get_center() - _mark.size / 2.0
 	_mark.queue_redraw()
 	Style.fit(_points)
 	Style.fit(_gain)

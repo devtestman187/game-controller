@@ -186,8 +186,8 @@ func test_an_away_player_is_grey() -> void:
 		check(false, "no face")
 		return
 	var image := face.texture.get_image()
-	@warning_ignore("integer_division")
-	eq(image.get_pixel(image.get_width() / 2, 4).to_html(false), "a6a6a6", "ring of the face")
+	# The ring at the head's left side, where no hat lies.
+	eq(image.get_pixel(23, 76).to_html(false), "a6a6a6", "ring of the face")
 
 
 func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> void:

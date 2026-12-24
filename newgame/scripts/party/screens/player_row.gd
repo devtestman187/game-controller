@@ -26,11 +26,11 @@ var _shown := 0
 var _area := Rect2()
 
 
-func _init() -> void:
+## crown_room: the places leave room over the face for a champion's crown, all of them, so that their faces are level.
+func _init(crown_room := false) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var faces: Dictionary[Color, Texture2D] = {}
 	for i in PLACES:
-		var place := PlayerPlace.new(faces)
+		var place := PlayerPlace.new(crown_room)
 		place.name = "Place%d" % i
 		place.visible = false
 		add_child(place)
