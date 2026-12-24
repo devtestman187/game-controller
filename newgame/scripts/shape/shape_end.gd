@@ -57,11 +57,18 @@ func place(rect: Rect2) -> void:
 	_row(back, BACK_ROW, BUTTON_WIDTH)
 
 
+## For a party, which goes on by itself: the card only says how it ended.
+func drop_buttons() -> void:
+	again.visible = false
+	back.visible = false
+
+
 ## Again has the focus: the likeliest next wish.
 func show_end(finished: bool, taken_s: float) -> void:
 	title.text = DONE_WORD if finished else TIME_UP_WORD
 	time.text = Clock.text_of(floori(taken_s))
-	again.grab_focus()
+	if again.visible:
+		again.grab_focus()
 
 
 func _row(node: Control, row: Vector3, width: float) -> void:

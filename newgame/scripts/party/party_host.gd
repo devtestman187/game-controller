@@ -191,7 +191,8 @@ func _follow_party() -> void:
 	_follow_joining()
 	_follow_next_party()
 	if party.phase == Party.Phase.GAME:
-		if race.session == null:
+		# Another game has no race under it.
+		if race.session == null and party.kind() == Result.Game.RALLY:
 			_rally.start(race, options, _rng.randi(), party.players)
 	elif party.phase != Party.Phase.RESULTS and race.session != null:
 		race.stop()

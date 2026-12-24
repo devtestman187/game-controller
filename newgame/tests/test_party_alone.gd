@@ -12,6 +12,7 @@ const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 const SAVE := "res://build/probe/party_alone.json"
 const CHOICES := "res://build/probe/party_alone_choices.json"
@@ -57,6 +58,9 @@ func _play_here() -> bool:
 	if page.host == null or page.setup == null:
 		return false
 	page.host.set_process(false)
+	# These tests are about the Rally; the turns with the Shape Race are test_party_alone_shape's.
+	var rally: Array[int] = [Result.Game.RALLY]
+	_party().kinds = rally
 	return true
 
 

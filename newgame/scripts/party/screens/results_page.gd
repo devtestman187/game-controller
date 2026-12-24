@@ -18,6 +18,8 @@ const Told := preload("res://scripts/party/party_told.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 
 const WINS := "%s wins!"
 ## A rally has four cars at most.
@@ -77,11 +79,13 @@ func _init() -> void:
 	next.focus_previous = NodePath(".")
 
 
-## Once, in the tree and laid out, over a race that is judged. "Next game" has the focus.
+## Once, in the tree and laid out, over a game that is judged. "Next game" has the focus.
 func show_host(host: HostPage) -> void:
 	_host = host
-	for look in PartyView.looks_of(host.party_host.race.session):
-		_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
+	# A Shape Race has no race session, and so no cars.
+	if host.party_host.race.session != null:
+		for look in PartyView.looks_of(host.party_host.race.session):
+			_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
 	host.stepped.connect(refresh)
 	refresh()
 	next.grab_focus()
@@ -114,13 +118,18 @@ func refresh() -> void:
 		return
 	var party: Party = _host.party_host.party
 	# The step that leaves the results still reaches the page before the shell closes it.
-	if party.phase != Party.Phase.RESULTS or _host.party_host.race.session == null:
+	if party.phase != Party.Phase.RESULTS:
+		return
+	var result := party.last_result
+	if result.kind == Result.Game.RALLY and _host.party_host.race.session == null:
 		return
 	_turn = party.turn
 	if not _shown.changed(party):
 		return
 	builds += 1
-	var result := party.last_result
+	if result.kind == Result.Game.SHAPE_RACE:
+		_show_puzzle(result, party)
+		return
 	var placed := Told.finisher_indexes(result)
 	var winner: Player = party.player(result.places[placed[0]]) if not placed.is_empty() else null
 	_show_title("" if winner == null else WINS % winner.name)
@@ -134,6 +143,16 @@ func refresh() -> void:
 		if not placed.has(index):
 			_show_row(row, "", result.places[index], cars[index], party)
 			row += 1
+
+
+## One player on a puzzle: nobody wins or has a place when it was not finished.
+func _show_puzzle(result: Result, party: Party) -> void:
+	var number: int = result.places[0]
+	var player: Player = party.player(number)
+	_show_title(WINS % player.name if result.finished else "")
+	# No car: the head alone, filed under the empty car id.
+	_faces[""] = Heads.of(player.seat)
+	_show_row(0, "1" if result.finished else "", number, "", party)
 
 
 func _exit_tree() -> void:

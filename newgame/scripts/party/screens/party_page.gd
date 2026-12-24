@@ -33,6 +33,7 @@ const RaceGate := preload("res://scripts/party/screens/race_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
+const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -76,6 +77,10 @@ var rally: RallyPage:
 var card: CardPage:
 	get:
 		return _game.card
+## The Shape Race, in place of the pages; null unless one is on the screen.
+var shape: ShapeScene:
+	get:
+		return _game.shapes.scene
 ## The results, over the finished race; null unless the party is on them. Not `results`: start.gd hands every scene
 ## its speed results under that name.
 var results_page: ResultsPage:
@@ -145,14 +150,7 @@ func go_back() -> bool:
 	if pause != null:
 		pause.keep_playing()
 		return true
-	if rally != null:
-		rally.pause.emit()
-		return true
-	if card != null:
-		card.pause.emit()
-		return true
-	if board != null:
-		board.pause.emit()
+	if _game.ask_pause() or _points.ask_pause():
 		return true
 	if not _hosting.go_back():
 		# The end page stands over the lobby and goes with the party.
@@ -204,19 +202,20 @@ func _follow() -> void:
 	# A party that left the lobby, from here or by a phone, has no use for setup.
 	if setup != null and phase != Party.Phase.LOBBY:
 		_hosting.close_setup()
-	if graphics == null and host.party_host.race.session != null:
+	if graphics == null and phase == Party.Phase.GAME:
 		graphics = Graphics.new()
 	_game.graphics = graphics
 	_game.finger = _finger()
+	_game.safe = safe
 	_points.finger = _game.finger
 	_game.follow_race(host)
 	_game.follow_results(host)
 	_points.follow_board(host)
 	_points.follow_end(host)
 	_game.follow_card(host)
-	var covered := setup != null or card != null or rally != null or board != null or ending != null
-	_hosting.stand_behind(covered, rally)
-	_paper.visible = rally == null
+	var playing := rally != null or shape != null
+	_hosting.stand_behind(playing or setup != null or card != null or board != null or ending != null, rally)
+	_paper.visible = not playing
 	var behind: Button = null
 	if results_page != null:
 		behind = results_page.next

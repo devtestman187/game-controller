@@ -1,8 +1,15 @@
-## The card's two pictures, drawn so that they need no words and no files: the Rally's toy cars, and how to steer,
-## a thumb beside a left arrow and a thumb beside a right arrow.
+## The card's pictures, drawn so that they need no words and no files: the Rally's toy cars, how to steer (a thumb
+## beside a left arrow and a thumb beside a right arrow), and the Shape Race's pieces.
 extends Control
 
-enum Art { CARS, CONTROLS }
+enum Art { CARS, CONTROLS, PIECES }
+
+## A square cut in four pieces, as shares of its side; the last one lies beside it, still to be put in.
+const PIECES_CUT: Array[PackedVector2Array] = [
+	[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 0.5)],
+	[Vector2(0.0, 0.0), Vector2(0.5, 0.5), Vector2(0.0, 1.0)],
+	[Vector2(0.0, 1.0), Vector2(0.5, 0.5), Vector2(1.0, 1.0)],
+	[Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.5, 0.5)]]
 
 const Style := preload("res://scripts/style.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -47,6 +54,9 @@ func art() -> Art:
 func _draw() -> void:
 	var high := size.y
 	var line := high * LINE
+	if _art == Art.PIECES:
+		_pieces(line)
+		return
 	if _art == Art.CARS:
 		var wide := high * CAR_WIDE
 		var left := (size.x - wide * 2.0 - high * GAP) / 2.0
@@ -64,6 +74,25 @@ func _draw() -> void:
 	_thumb(at + thumb / 2.0, thumb, line)
 	at += thumb + gap
 	_key(Rect2(at, 0.0, key, high), true, line)
+
+
+func _pieces(line: float) -> void:
+	var side := size.y - line
+	# Not placed yet: an outline of no length has no direction.
+	if side <= 0.0:
+		return
+	var left := (size.x - side * 2.0 - size.y * GAP) / 2.0
+	for i in PIECES_CUT.size():
+		# The last piece stands a gap and a half side to the right, over its empty place.
+		var beside := Vector2(side + size.y * GAP - side / 2.0, 0.0) if i == PIECES_CUT.size() - 1 else Vector2.ZERO
+		var corners := PackedVector2Array()
+		for share in PIECES_CUT[i]:
+			corners.append(Vector2(left, line / 2.0) + beside + share * side)
+		draw_colored_polygon(corners, Kit.COLORS[i])
+		# Edge by edge with a dot on each corner, for round joints.
+		for at in corners.size():
+			draw_line(corners[at], corners[(at + 1) % corners.size()], Style.INK, line, true)
+			draw_circle(corners[at], line / 2.0, Style.INK, true, -1.0, true)
 
 
 func _car(box: Rect2, color: Color, line: float) -> void:

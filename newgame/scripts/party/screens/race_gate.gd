@@ -15,7 +15,10 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
 
+## The other game, which takes the race's place.
+var shapes: ShapeGate
 ## Each null unless it is on the screen.
 var card: CardPage
 var rally: RallyPage
@@ -23,16 +26,21 @@ var results: ResultsPage
 ## Set before follow: the picture choices of the race, and whether a finger can press this screen.
 var graphics: Graphics
 var finger := false
+## Replaces the Shape Race's safe area in tests and pictures.
+var safe: Variant = null
 
 var _shell: Control
 
 
 func _init(shell: Control) -> void:
 	_shell = shell
+	shapes = ShapeGate.new(shell)
+	shapes.pause.connect(pause.emit)
 
 
-## The race takes the pages' place in the game and stays under the results.
+## The game, a race or a Shape Race, takes the pages' place and stays under the results.
 func follow_race(host: HostPage) -> void:
+	shapes.follow(host, graphics, finger, safe)
 	var phase: Party.Phase = host.party_host.party.phase
 	var racing := host.party_host.race.session != null \
 		and (phase == Party.Phase.GAME or (rally != null and phase == Party.Phase.RESULTS))
@@ -54,7 +62,7 @@ func follow_race(host: HostPage) -> void:
 
 
 func follow_results(host: HostPage) -> void:
-	var shown := rally != null and host.party_host.party.phase == Party.Phase.RESULTS
+	var shown := (rally != null or shapes.scene != null) and host.party_host.party.phase == Party.Phase.RESULTS
 	if shown == (results != null):
 		return
 	if not shown:
@@ -88,6 +96,19 @@ func follow_card(host: HostPage) -> void:
 	card.show_host(host)
 
 
+## Back on a game or its card asks for Pause, as the page's button does. False where there is neither.
+func ask_pause() -> bool:
+	if rally != null:
+		rally.pause.emit()
+	elif card != null:
+		card.pause.emit()
+	elif shapes.scene != null:
+		pause.emit()
+	else:
+		return false
+	return true
+
+
 ## While Pause is over them, the pages are not refreshed.
 func cover(covered: bool) -> void:
 	if card != null:
@@ -96,12 +117,14 @@ func cover(covered: bool) -> void:
 		rally.covered = covered
 	if results != null:
 		results.covered = covered
+	shapes.cover(covered)
 
 
 func lay_out(area: Rect2) -> void:
 	if rally != null:
 		rally.lay_out(area)
 	if results != null:
-		results.lay_out(area, rally.corner.get_rect().end.y if rally.finger else 0.0)
+		var corner: Button = rally.corner if rally != null else shapes.scene.back
+		results.lay_out(area, corner.get_rect().end.y if finger else 0.0)
 	if card != null:
 		card.lay_out(area)

@@ -6,10 +6,28 @@ const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const Party := preload("res://scripts/party/party.gd")
 const RaceInput := preload("res://scripts/race/race_input.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
+const SetupFile := preload("res://scripts/party/party_setup_file.gd")
+const PartyPuzzles := preload("res://scripts/party/party_puzzles.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 ## The race's corner button, or null: a press on it is its own and must not steer as well.
 var corner: Button
 var input := RaceInput.new()
+## The last Shape Race's puzzle, "" before the first; the next one differs.
+var last_puzzle := ""
+
+
+## The puzzle of the next Shape Race, of the level chosen in More.
+func next_puzzle() -> String:
+	last_puzzle = PartyPuzzles.pick(SetupFile.new().puzzles(), last_puzzle, rng)
+	return last_puzzle
+
+
+## The Shape Race's end card has stood; the pages hear of it like of any step.
+func shape_done(finished: bool) -> void:
+	var alone: PartyAlone = party_host
+	alone.shape_done(finished)
+	stepped.emit()
 
 
 func _ready() -> void:
@@ -60,7 +78,8 @@ func _racing() -> bool:
 	if party_host == null:
 		return false
 	var party: Party = party_host.party
-	return party.phase == Party.Phase.GAME and not party.paused
+	# The Shape Race reads its own presses.
+	return party.phase == Party.Phase.GAME and not party.paused and party.kind() == Result.Game.RALLY
 
 
 # Releases still pass, so that no steer stays held.

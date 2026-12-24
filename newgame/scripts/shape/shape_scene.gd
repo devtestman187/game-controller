@@ -7,6 +7,12 @@ extends Node3D
 ## for the start page, from the Back on the choice; the Back on the end card goes to the choice.
 signal finished
 signal back_requested
+## A party's round: its "Pause", and once its end card has stood, whether the picture was finished in time.
+signal pause_asked
+signal party_over(finished: bool)
+
+## How long a party's end card stands before the results, in seconds: time to read its two lines.
+const PARTY_CARD_S := 3.0
 
 const Flags := preload("res://scripts/flags.gd")
 const Graphics := preload("res://scripts/graphics.gd")
@@ -52,6 +58,12 @@ var safe: Variant = null
 var phone: Variant = null
 ## Replaces the TV test (device.gd) in tests.
 var tv: Variant = null
+## A party's Shape Race when set before entering the tree: this puzzle straight to its count, in this many seconds,
+## with no choice, Again or Back, and party_over once its end card has stood.
+var party_puzzle := ""
+var party_time_s := 0.0
+## In a party: whether a finger can press this screen, so that it gets a "Pause".
+var finger := false
 ## The scene's own time, for what moves on the screen.
 var time_s := 0.0
 ## While on, no time passes for the round or its count and no press counts; the picture stays. A new round, and
@@ -78,6 +90,8 @@ var finale := Finale.new()
 var celebration := Celebration.new()
 ## A running puzzle's own way out, for a phone with no system Back. The other screens have theirs.
 var back := Style.button("Back")
+## What is left of a party's end card; 0 or less once the party was told.
+var _card_left_s := 0.0
 
 
 func _ready() -> void:
@@ -100,7 +114,7 @@ func _ready() -> void:
 	# No focus: the remote's and the keys' OK grabs, and cannot leave by accident.
 	back.name = "BackFromPuzzle"
 	back.focus_mode = Control.FOCUS_NONE
-	back.pressed.connect(choose)
+	back.pressed.connect(choose if party_puzzle == "" else pause_asked.emit)
 	choice.picked.connect(pick)
 	choice.back.pressed.connect(back_requested.emit)
 	choice.tune.pressed.connect(_open_tuning)
@@ -110,7 +124,12 @@ func _ready() -> void:
 	ending.back_pressed.connect(choose)
 	finale.over.connect(_show_card)
 	_layout()
-	choose()
+	if party_puzzle == "":
+		choose()
+		return
+	back.text = "Pause"
+	ending.drop_buttons()
+	pick(party_puzzle)
 
 
 func _enter_tree() -> void:
@@ -169,6 +188,9 @@ func start(puzzle: Puzzle) -> void:
 
 
 func _process(delta: float) -> void:
+	# Under a party's Pause the ending and its card wait as well.
+	if paused and party_puzzle != "":
+		return
 	time_s += delta
 	# Before the ending's own step, so that a skip at its end starts from this picture.
 	celebration.step(delta)
@@ -180,6 +202,10 @@ func _process(delta: float) -> void:
 			show_state()
 	elif flow.screen == Flow.Screen.ENDING:
 		finale.step(delta)
+	elif flow.screen == Flow.Screen.END and _card_left_s > 0.0:
+		_card_left_s -= delta
+		if _card_left_s <= 0.0:
+			party_over.emit(game.phase == Round.Phase.FINISHED)
 	elif flow.screen == Flow.Screen.PLAY and not paused:
 		game.step(delta, pad.read(delta))
 		show_state()
@@ -201,6 +227,8 @@ func _deal(puzzle: Puzzle) -> void:
 	var size := get_viewport().get_visible_rect().size
 	# A copy, so that a slider moved later counts from the next puzzle on.
 	var values := Tuning.from_text(tuning.to_text())
+	if party_time_s > 0.0:
+		values.clock_s = party_time_s
 	# A TV draws no stick, so it keeps no room for one.
 	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone, 1.0 if tv else values.stick_size)
 	# One of the starts the puzzle checker proves, so no round gets a layout nobody has checked.
@@ -232,6 +260,7 @@ func _show_card() -> void:
 	_show_screen()
 	var done := game.phase == Round.Phase.FINISHED
 	ending.show_end(done, game.finish_time_s if done else game.limit_s)
+	_card_left_s = PARTY_CARD_S if party_puzzle != "" else 0.0
 	finished.emit()
 
 
@@ -255,7 +284,9 @@ func _show_screen() -> void:
 	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
-	back.visible = (playing or screen == Flow.Screen.COUNT) and not tv
+	# A party's "Pause" also stays over the end card and the results on it.
+	var over := party_puzzle != "" and screen == Flow.Screen.END
+	back.visible = (playing or screen == Flow.Screen.COUNT or over) and not tv and (party_puzzle == "" or finger)
 	celebration.show_screen(screen)
 	if game != null:
 		show_state()

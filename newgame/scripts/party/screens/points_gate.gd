@@ -72,6 +72,14 @@ func close_end() -> void:
 	ending = null
 
 
+## Back on the board asks for Pause, as its button does. False where there is no board.
+func ask_pause() -> bool:
+	if board == null:
+		return false
+	board.pause.emit()
+	return true
+
+
 ## While Pause is over it, the board is not refreshed. The end has no Pause.
 func cover(covered: bool) -> void:
 	if board != null:

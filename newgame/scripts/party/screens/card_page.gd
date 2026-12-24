@@ -11,6 +11,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 const GAME_OF := "Game %d of %d"
 const LAST_GAME := "Last game! Double points!"
@@ -46,6 +47,7 @@ var _kind := _line("Kind")
 var _ready_line := _line("GetReady")
 var _cars := CardArt.new(CardArt.Art.CARS)
 var _controls := CardArt.new(CardArt.Art.CONTROLS)
+var _pieces := CardArt.new(CardArt.Art.PIECES)
 var _host: HostPage
 var _area := Rect2()
 ## The game and the length the words were last worked out for.
@@ -55,13 +57,16 @@ var _length := 0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The only game a party with phones has so far.
+	# A phone's card stays so: a party with phones has no other game yet.
 	_kind.text = "Rally"
 	_ready_line.text = "Get ready!"
 	_cars.name = "Cars"
 	_controls.name = "Controls"
+	_pieces.name = "Pieces"
+	_pieces.visible = false
 	add_child(_cars)
 	add_child(_controls)
+	add_child(_pieces)
 	# A finger's button only, so that a key's OK never pauses by chance.
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
@@ -85,6 +90,8 @@ func lay_out(area: Rect2) -> void:
 	_place_line(_ready_line, READY_TOP, BIG_TEXT)
 	_place_art(_cars, CARS_TOP, CARS_HIGH)
 	_place_art(_controls, CONTROLS_TOP, CONTROLS_HIGH)
+	# The puzzle's one picture has the room of the Rally's two.
+	_place_art(_pieces, CARS_TOP, CONTROLS_TOP + CONTROLS_HIGH - CARS_TOP)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 
 
@@ -93,6 +100,18 @@ func refresh() -> void:
 		return
 	var party: Party = _host.party_host.party
 	show_game(party.games_played + 1, party.length)
+	_show_kind(party.kind() == Result.Game.SHAPE_RACE)
+
+
+func _show_kind(puzzle: bool) -> void:
+	if _pieces.visible == puzzle:
+		return
+	_kind.text = "Shape Race" if puzzle else "Rally"
+	_pieces.visible = puzzle
+	_cars.visible = not puzzle
+	# The arrows say how to steer, which a puzzle does not ask for.
+	_controls.visible = not puzzle
+	writes += 1
 
 
 ## Which game of how many the card says. The phone's card is told these by the party's message.

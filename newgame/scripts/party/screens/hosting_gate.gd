@@ -141,10 +141,16 @@ func _on_setup_start(turn: int) -> void:
 	changed.emit()
 
 
-## Setup's More, for a party with phones: no puzzle rows.
+## Whether one plays on this device, with no phones: More then offers the puzzle rows.
+func _plays_alone() -> bool:
+	return false
+
+
+## Setup's More.
 func _open_more() -> void:
 	setup.visible = false
 	more = More.new()
+	more.alone = _plays_alone()
 	more.race_file = race_file
 	more.setup_file = SetupFile.new()
 	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

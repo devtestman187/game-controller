@@ -28,5 +28,9 @@ func stand_behind(covered: bool, rally: RallyPage) -> void:
 		_open_setup()
 
 
+func _plays_alone() -> bool:
+	return true
+
+
 func _leave_setup() -> void:
 	back_chosen.emit()
