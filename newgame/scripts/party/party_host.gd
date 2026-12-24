@@ -40,6 +40,8 @@ var _rally := PartyRally.new()
 var _joining_closed := false
 ## Set by the party's save_due, which comes before joining is closed; written afterwards.
 var _save_due := false
+## Whether the party stood at an early end when last followed.
+var _ended_early := false
 
 
 ## `rng` is the chance for the party, its names and each race.
@@ -140,6 +142,7 @@ func ask(what: Asks.What, turn: int) -> bool:
 func _take(next: Party) -> void:
 	party = next
 	_save_due = false
+	_ended_early = false
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
 
@@ -155,6 +158,16 @@ func _follow_party() -> void:
 	race.paused = party.paused
 	if _save_due:
 		_write()
+	_follow_early_end()
+
+
+# A party ended before its last game is not to be gone on with, even if the system closes the app on the end page.
+# Removed on reaching that end only, so a removal that fails is told once.
+func _follow_early_end() -> void:
+	var ended_early := party.phase == Party.Phase.END and party.games_played < party.length
+	if ended_early and not _ended_early:
+		forget_saved()
+	_ended_early = ended_early
 
 
 # Only from _follow_party, so that joining is closed: before that the server leaves out a listed player whose link has
@@ -173,10 +186,11 @@ func _report(error: Error) -> void:
 		save_failed.emit(error_string(error))
 
 
-## The saved party, or null. A name the rules refuse refuses it all.
+## The saved party, or null. A name the rules refuse refuses it all, and so do more players than the Rally has cars:
+## the reader takes more, but such a party would stand in its game with no race.
 func _read_saved() -> Party:
 	var saved := PartySave.from_data(SavedJson.read(save_path, PartySave.VERSION), _rng)
-	if saved == null:
+	if saved == null or saved.players.size() > CAP:
 		return null
 	for player in saved.players:
 		player.name = Names.clean(player.name)

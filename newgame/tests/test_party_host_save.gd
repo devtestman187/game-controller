@@ -123,6 +123,99 @@ func test_leaving_before_the_end_says_closing_and_keeps_the_save() -> void:
 	eq(saved().get("played"), 0.0, "kept")
 
 
+## The reader takes up to 8 players, but a party's Rally has 4 cars.
+func test_a_saved_party_of_five_is_refused_and_the_file_stays() -> void:
+	_save_a_party(5)
+	mount_host()
+	check(not hosting.has_saved(), "not offered")
+	check(not hosting.go_on_saved(), "not gone on with")
+	check(hosting.party == null, "no party")
+	check(FileAccess.file_exists(SAVE_PATH), "the file stays")
+
+
+func test_a_saved_party_of_four_is_gone_on_with() -> void:
+	_save_a_party(4)
+	mount_host()
+	check(hosting.has_saved(), "offered")
+	check(hosting.go_on_saved(), "gone on with")
+	eq(0 if hosting.party == null else hosting.party.players.size(), 4, "all four")
+
+
+func test_ending_early_from_a_phone_on_the_board_removes_both_files_at_once() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	check(screen(Asks.What.SKIP), "on the board")
+	_write_second_file()
+	say_ask(clients[0], "end")
+	check(pictures_to(Party.Phase.END), "ended")
+	check(not FileAccess.file_exists(SAVE_PATH), "the first file")
+	check(not FileAccess.file_exists(SAVE_PATH + SavedJson.SECOND_SUFFIX), "the second file")
+
+
+func test_ending_a_running_game_early_removes_the_save() -> void:
+	open_room(1)
+	to_game()
+	check(screen(Asks.What.END), "ended")
+	check(not FileAccess.file_exists(SAVE_PATH), "removed")
+
+
+func test_ending_a_paused_game_early_removes_the_save() -> void:
+	open_room(1)
+	to_game()
+	check(screen(Asks.What.PAUSE), "paused")
+	check(screen(Asks.What.END), "ended")
+	check(not FileAccess.file_exists(SAVE_PATH), "removed")
+
+
+func test_a_party_that_played_its_last_game_keeps_the_save() -> void:
+	_to_the_third_card()
+	check(pictures_to(Party.Phase.RESULTS), "results")
+	check(screen(Asks.What.NEXT), "the end")
+	eq(hosting.party.phase, Party.Phase.END, "at the end")
+	eq(saved().get("played"), 3.0, "kept")
+
+
+func test_a_party_that_skipped_its_last_game_keeps_the_save() -> void:
+	_to_the_third_card()
+	check(screen(Asks.What.SKIP), "skipped")
+	eq(hosting.party.phase, Party.Phase.END, "at the end")
+	eq(saved().get("played"), 3.0, "kept")
+
+
+func test_play_again_after_an_early_end_saves_anew() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	check(screen(Asks.What.END), "ended")
+	check(screen(Asks.What.AGAIN), "again")
+	eq(saved().get("played"), 0.0, "a new save")
+
+
+## A file held open cannot be removed on Windows, where the tests run.
+func test_a_failed_removal_at_an_early_end_is_told_once() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	var held := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var error := DirAccess.remove_absolute(SAVE_PATH)
+	check(error != OK, "cannot be removed")
+	var told_errors: Array[String] = []
+	hosting.save_failed.connect(func(name: String) -> void: told_errors.append(name))
+	check(screen(Asks.What.END), "ended")
+	for i in PING_EVERY:
+		picture()
+	eq(told_errors, [error_string(error)] as Array[String], "once, the error's name alone")
+	held.close()
+
+
+## A party of three games with the first two skipped and the third on its card.
+func _to_the_third_card() -> void:
+	open_room(1)
+	check(hosting.party.set_length(3), "three games")
+	check(screen(Asks.What.START), "started")
+	for i in 2:
+		check(screen(Asks.What.SKIP), "skipped")
+		check(screen(Asks.What.NEXT), "the next card")
+
+
 ## The host leaves while the phone reads on a thread of its own, as a real phone does: one that only reads afterwards
 ## gets the goodbye and the close together, and the engine then drops the message. Returns the reason it heard, or "".
 func _leave_and_hear(client: Client) -> String:
@@ -141,15 +234,17 @@ func _leave_and_hear(client: Client) -> String:
 
 
 ## A file another host left: turn 4, written by hand.
-func _save_a_party() -> void:
+func _save_a_party(count := 1) -> void:
 	remove_save()
-	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
-		"length": 3, "turn": 4, "kinds": [Result.Game.RALLY], "played": 1, "highest": 1,
-		"players": [{
-			"number": 1, "seat": 1, "name": "Zoe",
+	var players: Array = []
+	for number in range(1, count + 1):
+		players.append({
+			"number": number, "seat": number, "name": "Zoe",
 			"parts": {"color": 0, "body": 0, "face": 0, "head_top": 0, "extras": []},
 			"points": 3, "secret_hash": "",
-		}],
+		})
+	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
+		"length": 3, "turn": 4, "kinds": [Result.Game.RALLY], "played": 1, "highest": count, "players": players,
 	}), OK, "a save")
 
 
