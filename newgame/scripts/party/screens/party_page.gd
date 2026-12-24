@@ -23,6 +23,8 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const CardPage := preload("res://scripts/party/screens/card_page.gd")
+const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -49,6 +51,10 @@ var more: More
 var race_file: RaceFile = RaceFile.new()
 ## The race, in place of the pages; null unless one is on the screen.
 var rally: RallyPage
+## The get-ready card, in place of the pages before a game; null unless the party is on it.
+var card: CardPage
+## The results, over the finished race; null unless the party is on them.
+var results: ResultsPage
 ## The picture choices of the race; start.gd sets the game's own.
 var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
@@ -91,11 +97,14 @@ func go_back() -> bool:
 	if rally != null:
 		rally.pause.emit()
 		return true
+	if card != null:
+		card.pause.emit()
+		return true
 	if more != null:
 		_close_more()
 		return true
 	if setup != null:
-		_close_setup()
+		_leave_setup()
 		return true
 	remove_child(lobby)
 	lobby.queue_free()
@@ -119,12 +128,29 @@ func _on_asked(choice: StringName) -> void:
 	if host.start():
 		host.open_party()
 	_open_lobby()
-	host.stepped.connect(_follow_race)
+	host.stepped.connect(_follow)
 
 
-## The race takes the pages' place in the game and stays under the results; hidden pages are not refreshed.
-func _follow_race() -> void:
+## Puts the pages of the party's phase on the screen, whoever changed it: the card before a game, the race in it, the
+## results over the finished race, else the lobby. A covered page is hidden and not refreshed.
+func _follow() -> void:
 	var phase: Party.Phase = host.party_host.party.phase
+	# A party that left the lobby, from here or by a phone, has no use for setup.
+	if setup != null and phase != Party.Phase.LOBBY:
+		_close_setup()
+	_follow_race(phase)
+	_follow_results(phase)
+	_follow_card(phase)
+	var covered := setup != null or card != null or rally != null
+	if lobby.visible == covered:
+		lobby.visible = not covered
+		if not covered:
+			lobby.focus_start()
+	_paper.visible = rally == null
+
+
+## The race takes the pages' place in the game and stays under the results.
+func _follow_race(phase: Party.Phase) -> void:
 	var racing := host.party_host.race.session != null \
 		and (phase == Party.Phase.GAME or (rally != null and phase == Party.Phase.RESULTS))
 	if racing == (rally != null):
@@ -135,16 +161,55 @@ func _follow_race() -> void:
 		_close_race()
 
 
+func _follow_results(phase: Party.Phase) -> void:
+	var shown := rally != null and phase == Party.Phase.RESULTS
+	if shown == (results != null):
+		return
+	if not shown:
+		remove_child(results)
+		results.queue_free()
+		results = null
+		return
+	results = ResultsPage.new()
+	results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	results.next_chosen.connect(_on_next)
+	add_child(results)
+	_layout()
+	results.show_host(host)
+
+
+func _follow_card(phase: Party.Phase) -> void:
+	var shown := phase == Party.Phase.CARD
+	if shown == (card != null):
+		return
+	if not shown:
+		remove_child(card)
+		card.queue_free()
+		card = null
+		return
+	card = CardPage.new()
+	card.finger = _finger()
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(card)
+	_layout()
+	card.show_host(host)
+
+
+func _on_next(turn: int) -> void:
+	host.party_host.ask(Asks.What.NEXT, turn)
+	_follow()
+
+
+func _finger() -> bool:
+	return kind != Kind.TV and has_touch.call()
+
+
 func _open_race() -> void:
-	if setup != null:
-		_close_setup()
-	lobby.visible = false
-	_paper.visible = false
 	if graphics == null:
 		graphics = Graphics.new()
 	rally = RallyPage.new()
 	rally.graphics = graphics
-	rally.finger = kind != Kind.TV and has_touch.call()
+	rally.finger = _finger()
 	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(rally)
 	_layout()
@@ -155,9 +220,6 @@ func _close_race() -> void:
 	remove_child(rally)
 	rally.queue_free()
 	rally = null
-	_paper.visible = true
-	lobby.visible = true
-	lobby.focus_start()
 
 
 func _open_lobby() -> void:
@@ -176,14 +238,19 @@ func _on_start(_turn: int) -> void:
 	lobby.visible = false
 	setup = Setup.new()
 	setup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	setup.back_chosen.connect(_close_setup)
+	setup.back_chosen.connect(_leave_setup)
 	setup.length_chosen.connect(_on_length)
 	setup.start_chosen.connect(_on_setup_start)
 	setup.more_chosen.connect(_open_more)
 	add_child(setup)
 	_layout()
 	setup.show_host(host)
-	host.stepped.connect(_follow_phase)
+
+
+## Back from setup, to the lobby as it was.
+func _leave_setup() -> void:
+	_close_setup()
+	_follow()
 
 
 func _on_length(games: int) -> void:
@@ -193,13 +260,7 @@ func _on_length(games: int) -> void:
 
 func _on_setup_start(turn: int) -> void:
 	host.party_host.ask(Asks.What.START, turn)
-	_follow_phase()
-
-
-## A party that left the lobby, from here or by a phone, has no use for setup.
-func _follow_phase() -> void:
-	if setup != null and host.party_host.party.phase != Party.Phase.LOBBY:
-		_close_setup()
+	_follow()
 
 
 ## Setup's More, for a party with phones: no puzzle rows.
@@ -226,12 +287,9 @@ func _close_more() -> void:
 func _close_setup() -> void:
 	if more != null:
 		_close_more()
-	host.stepped.disconnect(_follow_phase)
 	remove_child(setup)
 	setup.queue_free()
 	setup = null
-	lobby.visible = true
-	lobby.focus_start()
 
 
 func _layout() -> void:
@@ -247,3 +305,7 @@ func _layout() -> void:
 		more.lay_out(area)
 	if rally != null:
 		rally.lay_out(area)
+	if results != null:
+		results.lay_out(area, rally.corner.get_rect().end.y if rally.finger else 0.0)
+	if card != null:
+		card.lay_out(area)

@@ -1,0 +1,118 @@
+## The big screen's get-ready card before a game: which game of how many, the game with its picture, how to steer,
+## and "Get ready!". The party counts its seconds; the page only shows. Its one button is a finger's "Pause".
+extends Control
+
+## The corner button, or Back.
+signal pause
+
+const Style := preload("res://scripts/style.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Party := preload("res://scripts/party/party.gd")
+const CardArt := preload("res://scripts/party/screens/card_art.gd")
+
+const GAME_OF := "Game %d of %d"
+const LAST_GAME := "Last game! Double points!"
+## Tops and heights as shares of the safe height, then the text sizes.
+const GAME_TOP := 0.04
+const KIND_TOP := 0.16
+const CARS_TOP := 0.35
+const CARS_HIGH := 0.19
+const CONTROLS_TOP := 0.58
+const CONTROLS_HIGH := 0.17
+const READY_TOP := 0.8
+const GAME_TEXT := 0.055
+const BIG_TEXT := 0.12
+## The first line's share of the safe width: centered, it stays clear of the corner button.
+const GAME_WIDE := 0.52
+
+## Set before show_host: whether a finger can press this screen. A TV has no finger.
+var finger := false
+## Changes made to what is on screen.
+var writes := 0
+var corner := Parts.button("PauseCard", "Pause")
+
+var _game := _line("Game")
+var _kind := _line("Kind")
+var _ready_line := _line("GetReady")
+var _cars := CardArt.new(CardArt.Art.CARS)
+var _controls := CardArt.new(CardArt.Art.CONTROLS)
+var _host: HostPage
+var _area := Rect2()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The only game a party with phones has so far.
+	_kind.text = "Rally"
+	_ready_line.text = "Get ready!"
+	_cars.name = "Cars"
+	_controls.name = "Controls"
+	add_child(_cars)
+	add_child(_controls)
+	# A finger's button only, so that a key's OK never pauses by chance.
+	corner.focus_mode = Control.FOCUS_NONE
+	corner.pressed.connect(pause.emit)
+	add_child(corner)
+
+
+## Once, in the tree and laid out.
+func show_host(host: HostPage) -> void:
+	_host = host
+	corner.visible = finger
+	host.stepped.connect(refresh)
+	refresh()
+
+
+func lay_out(area: Rect2) -> void:
+	if area == _area:
+		return
+	_area = area
+	_place_line(_game, GAME_TOP, GAME_TEXT)
+	_place_line(_kind, KIND_TOP, BIG_TEXT)
+	_place_line(_ready_line, READY_TOP, BIG_TEXT)
+	_place_art(_cars, CARS_TOP, CARS_HIGH)
+	_place_art(_controls, CONTROLS_TOP, CONTROLS_HIGH)
+	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+
+
+func refresh() -> void:
+	if _host == null or not is_visible_in_tree():
+		return
+	var party: Party = _host.party_host.party
+	var number := party.games_played + 1
+	var words := LAST_GAME if number == party.length else GAME_OF % [number, party.length]
+	if _game.text != words:
+		_game.text = words
+		writes += 1
+
+
+func _exit_tree() -> void:
+	if _host != null:
+		_host.stepped.disconnect(refresh)
+		_host = null
+
+
+func _line(node_name: String) -> Label:
+	var line := Style.label("", Style.title_font(), 16)
+	line.name = node_name
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(line)
+	return line
+
+
+## Across the whole safe width, so that new words stay centered without being placed again.
+func _place_line(line: Label, top: float, text: float) -> void:
+	line.add_theme_font_size_override("font_size", int(_area.size.y * text))
+	var high := ceilf(line.get_theme_font("font").get_height(int(_area.size.y * text)))
+	line.position = Vector2(_area.position.x, floorf(_area.position.y + _area.size.y * top))
+	line.size = Vector2(_area.size.x, high)
+	if line == _game:
+		line.position.x += _area.size.x * (1.0 - GAME_WIDE) / 2.0
+		line.size.x = _area.size.x * GAME_WIDE
+
+
+func _place_art(picture: CardArt, top: float, high: float) -> void:
+	picture.position = Vector2(_area.position.x, _area.position.y + _area.size.y * top)
+	picture.size = Vector2(_area.size.x, _area.size.y * high)
+	picture.queue_redraw()

@@ -1,0 +1,160 @@
+## A game's results over the standing race picture: who won (no line when a computer car did), the drivers in the
+## order of their places with what each gained, and "Next game". Who has which place is party_told's rule, so the big
+## screen and the phones agree. It asks for nothing itself: the shell hears next_chosen.
+extends Control
+
+## With the turn that was on screen.
+signal next_chosen(turn: int)
+
+const Style := preload("res://scripts/style.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Row := preload("res://scripts/party/screens/results_row.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const Told := preload("res://scripts/party/party_told.gd")
+const PartyView := preload("res://scripts/race/race_party_view.gd")
+const Face := preload("res://scripts/race/race_party_face.gd")
+const PartyNames := preload("res://scripts/party/party_names.gd")
+
+const WINS := "%s wins!"
+## A rally has four cars at most.
+const ROWS := 4
+## The card: its width as a share of the safe width, and as shares of the safe height its top, its gap to the button,
+## the title's height and text, and the room inside its frame.
+const CARD_WIDE := 0.64
+const CARD_TOP := 0.02
+const CARD_ABOVE_MAIN := 0.02
+const TITLE_HIGH := 0.11
+const TITLE_TEXT := 0.075
+const PAD := 0.015
+
+## Changes made to what is on screen.
+var writes: int:
+	get:
+		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes)
+var next := Parts.main_button("Next", "Next game")
+
+var _writes := 0
+var _host: HostPage
+var _turn := 0
+var _card := Panel.new()
+var _title: Label
+var _rows: Array[Row] = []
+## Each car's face, by car id, painted once.
+var _faces: Dictionary[String, Texture2D] = {}
+var _area := Rect2()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.name = "ResultCard"
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card)
+	_title = Style.label("", Style.title_font(), 16)
+	_title.name = "Title"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card.add_child(_title)
+	for i in ROWS:
+		_rows.append(Row.new(i))
+		_card.add_child(_rows[i])
+	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
+	add_child(next)
+	for side: String in ["left", "right", "top", "bottom"]:
+		next.set("focus_neighbor_" + side, NodePath("."))
+	next.focus_next = NodePath(".")
+	next.focus_previous = NodePath(".")
+
+
+## Once, in the tree and laid out, over a race that is judged. "Next game" has the focus.
+func show_host(host: HostPage) -> void:
+	_host = host
+	for look in PartyView.looks_of(host.party_host.race.session):
+		_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
+	host.stepped.connect(refresh)
+	refresh()
+	next.grab_focus()
+
+
+## `under` is the foot of the finger's "Pause" over the race, which the card stays below; 0 where there is none.
+func lay_out(area: Rect2, under: float) -> void:
+	if area == _area:
+		return
+	_area = area
+	var high := area.size.y
+	Parts.place(next, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	var top := maxf(area.position.y, under) + high * CARD_TOP
+	var wide := area.size.x * CARD_WIDE
+	_card.position = Vector2(area.get_center().x - wide / 2.0, top)
+	_card.size = Vector2(wide, next.position.y - high * CARD_ABOVE_MAIN - top)
+	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+	var pad := high * PAD
+	# The longest winner of wide letters has to fit inside the card.
+	var longest := WINS % "W".repeat(PartyNames.MAX_CHARS)
+	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide - pad * 2.0))
+	_title.add_theme_font_size_override("font_size", px)
+	_title.position = Vector2(pad, pad)
+	_title.size = Vector2(wide - pad * 2.0, high * TITLE_HIGH)
+	var below := pad + high * TITLE_HIGH
+	var row := Vector2(wide - pad * 4.0, (_card.size.y - below - pad) / ROWS)
+	for i in ROWS:
+		_rows[i].position = Vector2(pad * 2.0, below + row.y * i)
+		_rows[i].lay_out(row, high)
+
+
+func refresh() -> void:
+	if _host == null or not is_visible_in_tree():
+		return
+	var party: Party = _host.party_host.party
+	# The step that leaves the results still reaches the page before the shell closes it.
+	if party.phase != Party.Phase.RESULTS or _host.party_host.race.session == null:
+		return
+	_turn = party.turn
+	var result := party.last_result
+	var placed := Told.finisher_indexes(result)
+	var winner: Player = party.player(result.places[placed[0]]) if not placed.is_empty() else null
+	_show_title("" if winner == null else WINS % winner.name)
+	var cars := _cars_of(result.places)
+	var row := 0
+	for index in placed:
+		_show_row(row, str(row + 1), result.places[index], cars[index], party)
+		row += 1
+	# Who was away has no place and stands after those who have one.
+	for index in result.places.size():
+		if not placed.has(index):
+			_show_row(row, "", result.places[index], cars[index], party)
+			row += 1
+
+
+func _exit_tree() -> void:
+	if _host != null:
+		_host.stepped.disconnect(refresh)
+		_host = null
+
+
+## The car of each entry of the places: a player's own, and for each computer the next computer car in race order.
+func _cars_of(places: Array[int]) -> Array[String]:
+	var race := _host.party_host.race
+	var computers: Array[String] = race.session.places()
+	for number in places:
+		if number != Player.COMPUTER:
+			computers.erase(race.car_of(number))
+	var out: Array[String] = []
+	for number in places:
+		out.append(computers.pop_front() if number == Player.COMPUTER else race.car_of(number))
+	return out
+
+
+func _show_row(at: int, place: String, number: int, car: String, party: Party) -> void:
+	var player: Player = party.player(number)
+	var gain := "+%d" % party.gains[number] if party.gains.has(number) else ""
+	_rows[at].show_row(place, _faces.get(car), "" if player == null else player.name, gain)
+
+
+func _show_title(words: String) -> void:
+	if _title.text == words:
+		return
+	_title.text = words
+	_title.visible = words != ""
+	_writes += 1

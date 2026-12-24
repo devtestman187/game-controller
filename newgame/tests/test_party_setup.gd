@@ -343,7 +343,8 @@ func test_a_start_by_a_phone_closes_setup() -> void:
 	page.host.picture(PICTURE_MS)
 	await settle()
 	eq(page.setup, null, "setup closed")
-	check(page.lobby.is_visible_in_tree(), "the page behind")
+	check(page.card != null and page.card.is_visible_in_tree(), "the card of the first game")
+	check(not page.lobby.is_visible_in_tree(), "no lobby under it")
 
 
 func test_one_press_never_works_two_pages() -> void:

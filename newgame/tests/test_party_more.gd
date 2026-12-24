@@ -396,7 +396,8 @@ func test_a_start_by_a_phone_closes_more_and_setup() -> void:
 	await settle()
 	eq(_page.more, null, "More closed")
 	eq(_page.setup, null, "setup closed")
-	check(_page.lobby.is_visible_in_tree(), "the page behind")
+	check(_page.card != null and _page.card.is_visible_in_tree(), "the card of the first game")
+	check(not _page.lobby.is_visible_in_tree(), "no lobby under it")
 
 
 func test_one_press_never_works_two_pages() -> void:

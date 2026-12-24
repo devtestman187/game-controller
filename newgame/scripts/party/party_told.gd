@@ -76,16 +76,24 @@ static func _place(party: Party, player: Player) -> int:
 	return place
 
 
-## Counted as the points are: who was away has no place, and whoever came after them moves up. 0 for no place.
-static func _place_in_game(result: Result, number: int) -> int:
-	var place := 0
+## Which entries of the result's places hold a place, first to last: who was away has none, and whoever came after them
+## moves up. Counted as the points are. The big screen's results list by this too.
+static func finisher_indexes(result: Result) -> Array[int]:
+	var out: Array[int] = []
 	if result == null:
-		return 0
-	for placed in result.places:
-		if not result.away.has(placed):
-			place += 1
-			if placed == number:
-				return place
+		return out
+	for i in result.places.size():
+		if not result.away.has(result.places[i]):
+			out.append(i)
+	return out
+
+
+## 0 for no place.
+static func _place_in_game(result: Result, number: int) -> int:
+	var placed := finisher_indexes(result)
+	for place in placed.size():
+		if result.places[placed[place]] == number:
+			return place + 1
 	return 0
 
 
@@ -101,12 +109,8 @@ static func _who(party: Party) -> String:
 
 
 static func _winner(party: Party) -> String:
-	if party.last_result == null:
-		return ""
-	for placed in party.last_result.places:
-		if not party.last_result.away.has(placed):
-			return _name_of(party, placed)
-	return ""
+	var placed := finisher_indexes(party.last_result)
+	return "" if placed.is_empty() else _name_of(party, party.last_result.places[placed[0]])
 
 
 ## "" for a number that is no player: a computer car, the big screen or nobody.
