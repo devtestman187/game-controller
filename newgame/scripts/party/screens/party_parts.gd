@@ -16,6 +16,14 @@ const CORNER_HIGH := 0.11
 const CORNER_TOP := 0.03
 const CORNER_SIDE := 0.02
 const CORNER_TEXT := 0.045
+## The row of players: its top and side margins, and its gap to the main button.
+const PLAYERS_TOP := 0.28
+const PLAYERS_SIDE := 0.02
+const PLAYERS_ABOVE_MAIN := 0.03
+## Text in the row: a name (smaller where ten wide letters would not fit), the points and this game's gain.
+const NAME_TEXT := 0.055
+const POINTS_TEXT := 0.09
+const GAIN_TEXT := 0.065
 
 
 static func paper() -> ColorRect:
@@ -49,6 +57,14 @@ static func corner_rect(area: Rect2) -> Rect2:
 	var size := Vector2(area.size.x * CORNER_WIDE, _finger(area.size.y * CORNER_HIGH))
 	var left := area.end.x - area.size.x * CORNER_SIDE - size.x
 	return Rect2(Vector2(left, area.position.y + area.size.y * CORNER_TOP), size)
+
+
+## Where the row of players stands: under the corner button, down to just above the main button.
+static func players_rect(area: Rect2) -> Rect2:
+	var side := area.size.x * PLAYERS_SIDE
+	var top := area.position.y + area.size.y * PLAYERS_TOP
+	var bottom := main_rect(area).position.y - area.size.y * PLAYERS_ABOVE_MAIN
+	return Rect2(area.position.x + side, top, area.size.x - side * 2.0, bottom - top)
 
 
 ## A height no lower than a finger can hit.
