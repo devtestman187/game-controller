@@ -56,8 +56,11 @@ func test_the_party_pauses_itself_when_everybody_is_away_in_a_game() -> void:
 	var party := _at_game(2)
 	var turn := party.turn
 	party.set_here(1, false)
+	party.step(0)
 	eq(party.paused, false, "one still here")
 	party.set_here(2, false)
+	eq(party.paused, false, "not before the step: the same phone may be back within it")
+	party.step(0)
 	eq(party.paused, true, "nobody here")
 	eq(party.paused_by, Party.NOBODY, "nobody paused it")
 	eq(party.turn, turn + 1, "turn")
@@ -69,10 +72,12 @@ func test_the_party_pauses_itself_when_everybody_is_away_in_a_game() -> void:
 func test_everybody_away_outside_a_game_does_not_pause() -> void:
 	var party := _at_card(1)
 	party.set_here(1, false)
+	party.step(0)
 	eq(party.paused, false, "card")
 	var results := _at_game(1)
 	_finish(results)
 	results.set_here(1, false)
+	results.step(0)
 	eq(results.paused, false, "results")
 
 

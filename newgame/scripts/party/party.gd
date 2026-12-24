@@ -97,8 +97,6 @@ func set_here(number: int, here: bool) -> void:
 		return
 	changed.here = here
 	changed.away_ms = 0
-	if not here and phase == Phase.GAME and not paused and not anyone_here():
-		pause(NOBODY)
 
 
 func anyone_here() -> bool:
@@ -147,6 +145,10 @@ func step(delta_ms: int) -> void:
 	for candidate in players:
 		if not candidate.here:
 			candidate.away_ms += delta_ms
+	# A game with nobody here pauses itself. Judged here and not as each phone goes: a phone that rejoins over its open
+	# connection is gone and back within one step of the host.
+	if phase == Phase.GAME and not paused and not anyone_here():
+		pause(NOBODY)
 	if phase == Phase.LOBBY:
 		_remove_away(LOBBY_AWAY_MS)
 	elif phase == Phase.CARD and is_running():

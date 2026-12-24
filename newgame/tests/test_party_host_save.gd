@@ -53,14 +53,21 @@ func test_each_games_points_and_a_skip_are_saved() -> void:
 
 func test_nothing_else_writes() -> void:
 	open_room(1)
+	var secret := first_answer(clients[0]).secret
 	check(screen(Asks.What.START), "started")
 	remove_save()
-	check(screen(Asks.What.PAUSE), "paused")
-	check(screen(Asks.What.GO_ON), "goes on")
 	check(pictures_to(Party.Phase.GAME), "game")
-	check(screen(Asks.What.END), "ended")
+	_not_written("entering the game")
+	check(screen(Asks.What.PAUSE), "paused")
+	_not_written("a pause")
+	check(screen(Asks.What.GO_ON), "goes on")
+	_not_written("going on")
+	drop(clients[0], 1)
 	picture()
-	eq(saved(), {}, "not written again")
+	_not_written("a phone gone")
+	arrive(Codec.encode(Message.join_with_secret(secret)))
+	picture()
+	_not_written("the phone back")
 
 
 func test_a_failed_write_is_told_once_by_its_name_and_changes_nothing() -> void:
@@ -141,6 +148,17 @@ func test_a_saved_party_of_four_is_gone_on_with() -> void:
 	eq(0 if hosting.party == null else hosting.party.players.size(), 4, "all four")
 
 
+## This host can only run a Rally; kind 1 is the Shape Race.
+func test_a_saved_party_with_another_game_is_refused_and_the_file_stays() -> void:
+	mount_host()
+	for kinds: Array in [[1], [0, 1]]:
+		_save_a_party(1, kinds)
+		check(not hosting.has_saved(), "%s: not offered" % [kinds])
+		check(not hosting.go_on_saved(), "%s: not gone on with" % [kinds])
+		check(hosting.party == null, "%s: no party" % [kinds])
+		check(FileAccess.file_exists(SAVE_PATH), "%s: the file stays" % [kinds])
+
+
 func test_ending_early_from_a_phone_on_the_board_removes_both_files_at_once() -> void:
 	open_room(1)
 	check(screen(Asks.What.START), "started")
@@ -206,6 +224,10 @@ func test_a_failed_removal_at_an_early_end_is_told_once() -> void:
 	held.close()
 
 
+func _not_written(after: String) -> void:
+	check(not FileAccess.file_exists(SAVE_PATH), "not written on " + after)
+
+
 ## A party of three games with the first two skipped and the third on its card.
 func _to_the_third_card() -> void:
 	open_room(1)
@@ -234,7 +256,7 @@ func _leave_and_hear(client: Client) -> String:
 
 
 ## A file another host left: turn 4, written by hand.
-func _save_a_party(count := 1) -> void:
+func _save_a_party(count := 1, kinds: Array = [Result.Game.RALLY]) -> void:
 	remove_save()
 	var players: Array = []
 	for number in range(1, count + 1):
@@ -244,7 +266,7 @@ func _save_a_party(count := 1) -> void:
 			"points": 3, "secret_hash": "",
 		})
 	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
-		"length": 3, "turn": 4, "kinds": [Result.Game.RALLY], "played": 1, "highest": count, "players": players,
+		"length": 3, "turn": 4, "kinds": kinds, "played": 1,"highest": count, "players": players,
 	}), OK, "a save")
 
 

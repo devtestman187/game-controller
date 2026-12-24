@@ -224,11 +224,14 @@ func _report(error: Error) -> void:
 		save_failed.emit(error_string(error))
 
 
-## The saved party, or null. A name the rules refuse refuses it all, and so do more players than the Rally has cars:
-## the reader takes more, but such a party would stand in its game with no race.
+## The saved party, or null. A name the rules refuse refuses it all, and so do more players than the Rally has cars
+## and any game but the Rally: the reader takes both, but this host would stand in such a game with no race, or run a
+## Rally and call it something else.
 func _read_saved() -> Party:
 	var saved := PartySave.from_data(SavedJson.read(save_path, PartySave.VERSION), _rng)
 	if saved == null or saved.players.size() > CAP:
+		return null
+	if saved.kinds.any(func(kind: int) -> bool: return kind != Result.Game.RALLY):
 		return null
 	for player in saved.players:
 		player.name = Names.clean(player.name)

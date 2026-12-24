@@ -33,6 +33,8 @@ var _card_game := 0
 ## How often each button did something.
 var _worked: Dictionary[String, int] = {}
 var _finished := 0
+## The turn and the ready flags as the ask now being heard found them.
+var _found: Array = []
 
 
 func _phase_name() -> String:
@@ -63,8 +65,29 @@ func _tap_twice() -> String:
 			# Sent off now, so that the next picture of the host hears it.
 			phones[who].step(0)
 		else:
+			_find()
 			hosting.ask(Message.WHATS.find(what) as Asks.What, turn)
+			_note(what)
 	return what
+
+
+# A button counts only for what its own ask did: the card running out in the same picture is not the button's doing.
+# So a phone's ask is looked at just before and just after the host hears it.
+func _watch_asks() -> void:
+	server.player_asked.disconnect(hosting._on_asked)
+	var before := func(_player: int, _what: String, _turn: int) -> void: _find()
+	var after := func(_player: int, what: String, _turn: int) -> void: _note(what)
+	for heard: Callable in [before, hosting._on_asked, after]:
+		server.player_asked.connect(heard)
+
+
+func _find() -> void:
+	_found = [hosting.party.turn, _ready_flags()]
+
+
+func _note(what: String) -> void:
+	if hosting.party.turn != _found[0] or _ready_flags() != _found[1]:
+		_worked[what] = _worked.get(what, 0) + 1
 
 
 func _check_step(what: String, before: Array, at: int) -> void:
@@ -88,8 +111,6 @@ func _check_step(what: String, before: Array, at: int) -> void:
 	elif now != "lobby" and from != "lobby" and not (from == "end" and now == "card"):
 		var more := hosting.party.games_played - played
 		check(more == 0 or (more == 1 and now != from), label + ": %d games more" % more)
-	if hosting.party.turn != turn or _ready_flags() != before[3]:
-		_worked[what] = _worked.get(what, 0) + 1
 
 
 func _ready_flags() -> Array[bool]:
@@ -100,7 +121,7 @@ func _ready_flags() -> Array[bool]:
 
 
 func _before() -> Array:
-	return [_phase_name(), hosting.party.turn, hosting.party.games_played, _ready_flags()]
+	return [_phase_name(), hosting.party.turn, hosting.party.games_played]
 
 
 # From wherever the taps left it, the big screen plays on to a new lobby and a new game.
@@ -119,6 +140,7 @@ func _not_stuck() -> void:
 func test_200_random_taps_never_skip_a_game_or_stick() -> void:
 	_rng.seed = SEED
 	open_party_of(["Ada", "Ben"])
+	_watch_asks()
 	for at in TAPS:
 		var before := _before()
 		var what := _tap_twice()

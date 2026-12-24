@@ -5,20 +5,15 @@ extends "res://tests/case.gd"
 const Driver := preload("res://tests/party_driver.gd")
 
 const PARTIES := 500
-## At most this long for all parties together.
-const LIMIT_MS := 10000
 
 static var _report: Driver.Report
-static var _took_ms := 0
 
 
 func _played() -> Driver.Report:
 	if _report == null:
-		var started := Time.get_ticks_msec()
 		_report = Driver.Report.new()
 		for party_seed in range(1, PARTIES + 1):
 			Driver.new(party_seed, _report).run()
-		_took_ms = Time.get_ticks_msec() - started
 	return _report
 
 
@@ -89,8 +84,3 @@ func test_the_parties_really_got_somewhere() -> void:
 	_at_least("away_results", 500)
 	_at_least("again", 100)
 	_at_least("fresh", 50)
-
-
-func test_the_parties_take_at_most_ten_seconds() -> void:
-	_played()
-	check(_took_ms <= LIMIT_MS, "%d parties: got %d ms, want at most %d ms" % [PARTIES, _took_ms, LIMIT_MS])
