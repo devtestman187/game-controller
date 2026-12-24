@@ -5,8 +5,9 @@
 #
 # The copy is a temp git repo with the check scripts (check.sh, check-par.sh, check-cache.sh, affected.sh and
 # newgame-tests.sh) under tools/ and a newgame/ folder. GODOT is a stub that logs "import" or "tests-join",
-# "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-race", "tests-race2" or "tests-rest" (the eight
-# runner groups, told apart by their exact filter; any other filter logs "tests-other") to STUB_LOG and answers as
+# "tests-join2", "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-partyfiles", "tests-race",
+# "tests-race2" or "tests-rest" (the ten runner groups, told apart by their exact filter; any other filter logs
+# "tests-other") to STUB_LOG and answers as
 # STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=<group>
 # limits the bad answer to one group; the others pass.
 # A caller gets: report, run, calls, ran_all, and the variables tmp, out, repo, rc, fails and cases. The caller runs
@@ -62,16 +63,18 @@ case " $* " in
 esac
 group=other
 case "${*: -2}" in
-  "-- --only=test_join_") group=join ;;
+  "-- --only=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep") group=join2 ;;
   "-- --only=test_rally_") group=rally ;;
   "-- --only=test_shape_") group=shape ;;
   "-- --only=test_race_party_c,test_race_party_p,test_race_party_w") group=party2 ;;
-  "-- --only=test_race_c,test_race_l,test_race_r") group=race2 ;;
-  "-- --skip=test_join_,test_rally_,test_shape_,test_race_") group=rest ;;
+  "-- --only=test_race_c,test_race_d,test_race_l,test_race_r") group=race2 ;;
+  "-- --only=test_party_") group=partyfiles ;;
+  "-- --skip=test_join_,test_party_,test_rally_,test_shape_,test_race_") group=rest ;;
 esac
 case "${*: -3}" in
+  "-- --only=test_join_ --skip=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep") group=join ;;
   "-- --only=test_race_party_ --skip=test_race_party_c,test_race_party_p,test_race_party_w") group=party ;;
-  "-- --only=test_race_ --skip=test_race_party_,test_race_c,test_race_l,test_race_r") group=race ;;
+  "-- --only=test_race_ --skip=test_race_party_,test_race_c,test_race_d,test_race_l,test_race_r") group=race ;;
 esac
 echo "tests-$group" >> "${STUB_LOG:?}"
 mode="${STUB_MODE:-pass}"
@@ -98,8 +101,8 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
-# ran_all: the import first, then each of the eight groups exactly once (the two runs of a pair may log in either order).
+# ran_all: the import first, then each of the ten groups exactly once (the two runs of a pair may log in either order).
 ran_all() {
   [ "$(head -n 1 "$STUB_LOG")" = import ] &&
-    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-party tests-party2 tests-race tests-race2 tests-rally tests-rest tests-shape " ]
+    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-join2 tests-party tests-party2 tests-partyfiles tests-race tests-race2 tests-rally tests-rest tests-shape " ]
 }

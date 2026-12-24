@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd eight times, in pairs (two runs at a time, each pair finished before the next starts), because a group
-# is killed after 150 s. The groups split the test files by name: one --only= run for each prefix in GROUPS_BY_PREFIX,
-# then one --skip= run with all of them, so every file, a new one too, is in exactly one group (no prefix may start
-# another). The test_race_ files take four runs, to keep each under 85 s: the TV's (PARTY) and the others, each in
-# two, the second one named by its prefixes (PARTY_SECOND, RACE_SECOND) and the first one everything else.
+# tests/run.gd ten times, in five pairs (two runs at a time, each pair finished before the next starts), because a
+# group is killed after 150 s. The groups split the test files by name: one --only= run for each prefix in
+# GROUPS_BY_PREFIX, then one --skip= run with all of them, so every file, a new one too, is in exactly one group (no
+# prefix may start another). The test_join_ files take two runs, the second one named by JOIN_SECOND and the first one
+# everything else. The test_race_ files take four runs, each group under 70 s: the TV's (PARTY) and the others, each in
+# two, the second one named by its prefixes (PARTY_SECOND, RACE_SECOND) and the first one everything else. The
+# test_party_ files (room left for the party's later files) take one run, and the other files one more.
 # GODOT names the Godot console program.
 #
 #   GODOT=<program> bash tools/newgame-tests.sh
@@ -118,25 +120,31 @@ run_pair() {
   job_log=()
 }
 
-GROUPS_BY_PREFIX=(test_join_ test_rally_ test_shape_ test_race_)
+GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_)
 RACE=test_race_
 PARTY=test_race_party_
 PARTY_SECOND=test_race_party_c,test_race_party_p,test_race_party_w
-RACE_SECOND=test_race_c,test_race_l,test_race_r
+RACE_SECOND=test_race_c,test_race_d,test_race_l,test_race_r
+JOIN=test_join_
+JOIN_SECOND=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep
+PARTY_FILES=test_party_
 rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
 
 # Pairs, balanced by the measured time of each group: a long one beside a short one.
-start_group "test_join_ tests" --only=test_join_
-start_group "test_shape_ tests" --only=test_shape_
+start_group "first $RACE tests" "--only=$RACE" "--skip=$PARTY,$RACE_SECOND"
+start_group "$PARTY_FILES tests" "--only=$PARTY_FILES"
+run_pair
+start_group "first $JOIN tests" "--only=$JOIN" "--skip=$JOIN_SECOND"
+start_group "second $JOIN tests" "--only=$JOIN_SECOND"
 run_pair
 start_group "tests without $rest" "--skip=$rest"
-start_group "first $RACE tests" "--only=$RACE" "--skip=$PARTY,$RACE_SECOND"
-run_pair
-start_group "test_rally_ tests" --only=test_rally_
 start_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_SECOND"
 run_pair
-start_group "second $PARTY tests" "--only=$PARTY_SECOND"
 start_group "second $RACE tests" "--only=$RACE_SECOND"
+start_group "test_shape_ tests" --only=test_shape_
+run_pair
+start_group "test_rally_ tests" --only=test_rally_
+start_group "second $PARTY tests" "--only=$PARTY_SECOND"
 run_pair
 
 if [ "$failed" = 0 ]; then
