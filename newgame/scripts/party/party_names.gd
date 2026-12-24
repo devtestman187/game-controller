@@ -40,10 +40,15 @@ const FIRST_PRINTING := 0x20
 const BASE64 := "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\\z"
 
 
+## The curly apostrophe an iPhone types by itself, and the straight one the rules keep.
+const CURLY_APOSTROPHE := "\u2019"
+const STRAIGHT_APOSTROPHE := "'"
+
 ## The name with the spaces around it gone, or "" when a rule refuses it.
 static func clean(text: String) -> String:
 	# Spaces only: other blank or control characters are refused, not trimmed away.
-	var name := text.lstrip(" ").rstrip(" ")
+	# The curly one is made straight first, so the check below sees the one it allows.
+	var name := text.lstrip(" ").rstrip(" ").replace(CURLY_APOSTROPHE, STRAIGHT_APOSTROPHE)
 	if name.length() > MAX_CHARS:
 		return ""
 	for i in name.length():

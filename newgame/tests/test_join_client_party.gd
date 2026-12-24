@@ -4,6 +4,8 @@ extends "res://tests/join_client_case.gd"
 ## "Zoë" is 5A 6F C3 AB in UTF-8; "Max" is 4D 61 78. Their base64, worked out by hand.
 const ZOE_HELLO := '{"v":3,"t":"hello","name":"Wm/Dqw=="}'
 const MAX_HELLO := '{"v":3,"t":"hello","name":"TWF4"}'
+## "O'Neil" with the straight apostrophe is 4F 27 4E 65 69 6C in UTF-8; its base64, worked out by hand.
+const O_NEIL_HELLO := '{"v":3,"t":"hello","name":"TydOZWls"}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -56,6 +58,22 @@ func test_a_name_changed_while_seated_is_said_once() -> void:
 	check(player.set_player_name("Zoë "), "same name again")
 	check(player.set_player_name("Max"), "new name")
 	eq(_said(), [ZOE_HELLO, MAX_HELLO] as Array[String], "each change once")
+
+
+## An iPhone's curly apostrophe goes over the wire as the straight one.
+func test_a_curly_apostrophe_is_said_straight() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(player.set_player_name("O\u2019Neil"), "name taken")
+	eq(_said(), [O_NEIL_HELLO] as Array[String], "said with the straight apostrophe")
+
+
+## An emoji is not a letter the rules allow: refused on the phone, nothing sent.
+func test_an_emoji_name_is_refused_and_not_sent() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(not player.set_player_name("Leo\U0001F600"), "emoji refused")
+	eq(_said(), [] as Array[String], "nothing said")
 
 
 func test_a_refused_name_changes_nothing() -> void:

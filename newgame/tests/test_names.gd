@@ -39,8 +39,17 @@ func test_digits_space_hyphen_and_apostrophe_are_allowed() -> void:
 
 func test_other_signs_are_refused() -> void:
 	# U+00D7 and U+00F7 sit among the accented letters but are signs, not letters.
-	for sign: String in [".", "!", "_", "<", "/", "\\", "\"", "@", "×", "÷", "’"]:
+	for sign: String in [".", "!", "_", "<", "/", "\\", "\"", "@", "×", "÷"]:
 		_refuses("a" + sign, "a sign")
+
+
+## The curly apostrophe (U+2019) is what an iPhone types by itself. It becomes the straight one (U+0027) before the
+## checks, so it is allowed; the opening single quote (U+2018) is not an apostrophe and stays refused.
+func test_a_curly_apostrophe_becomes_a_straight_one() -> void:
+	eq(Names.clean("O\u2019Neil"), "O'Neil", "curly apostrophe made straight")
+	eq(Names.clean(" d\u2019Arc "), "d'Arc", "curly apostrophe made straight, spaces trimmed")
+	eq(Names.clean("\u2019"), "'", "a name that is only the apostrophe")
+	_refuses("a\u2018b", "the opening single quote is not an apostrophe")
 
 
 func test_letters_of_other_alphabets_and_pictures_are_refused() -> void:

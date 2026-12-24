@@ -1,7 +1,7 @@
 ## The player's side of the join connection: joins a host by its code, keeps the line alive, notices a silent or gone
-## host and comes back to the same seat with the secret, and asks again by itself while a party is on. Call step() with each frame's time. The host is another
-## device, so everything from it goes through the codec. Nothing here is logged: the code, the secret and names pass
-## through.
+## host and comes back to the same seat with the secret, and asks again by itself while a party is on. Call step() with
+## each frame's time. The host is another device, so everything from it goes through the codec. Nothing here is logged:
+## the code, the secret and names pass through.
 extends Node
 
 const Codec := preload("res://scripts/join/codec.gd")
