@@ -16,7 +16,9 @@ tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/affected-XXXXXX")" || exit 2
 trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"
 mkdir -p "$repo/tools" || exit 2
-if [ -f "$real/tools/affected.sh" ]; then cp "$real/tools/affected.sh" "$repo/tools/affected.sh"; fi
+for script in affected.sh affected-reads.sh; do
+  if [ -f "$real/tools/$script" ]; then cp "$real/tools/$script" "$repo/tools/$script"; fi
+done
 # An empty outside-reads table and no tools scripts: the fake tools suite reads nothing outside tools/.
 mkdir -p "$repo/tools/tests" && : > "$repo/tools/tests/outside-reads.txt"
 
@@ -127,7 +129,7 @@ run --bogus >/dev/null; expect "an unknown option exits 2" 2 "$?"
 # with no row, a * row, an empty paths field or a missing table gives the whole repo ".".
 reads="$tmp/reads"
 mkdir -p "$reads/tools/tests" "$reads/packages/d" || exit 2
-cp "$repo/tools/affected.sh" "$repo/tools/check.sh" "$reads/tools/"
+cp "$repo/tools/affected.sh" "$repo/tools/affected-reads.sh" "$repo/tools/check.sh" "$reads/tools/"
 for s in one two three r ios-pack; do echo "exit 0" > "$reads/tools/tests/$s-test.sh"; done
 echo "r-test.sh" > "$reads/tools/tests/runner-suite.txt"
 table="$reads/tools/tests/outside-reads.txt"

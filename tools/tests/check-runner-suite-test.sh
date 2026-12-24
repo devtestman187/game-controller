@@ -35,7 +35,7 @@ report() { # report <case> <0 passed | 1 failed>
 }
 
 mkdir -p "$repo/tools/tests" "$repo/packages/protocol/lib" "$repo/docs"
-for script in check.sh check-par.sh check-cache.sh affected.sh; do
+for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 printf 'name: protocol\n' > "$repo/packages/protocol/pubspec.yaml"

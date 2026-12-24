@@ -39,7 +39,7 @@ report() { # report <case> <0 passed | 1 failed>
 mkdir -p "$repo/tools" "$repo/newgame/scripts" "$repo/packages/puzzle_game/puzzles" "$repo/docs"
 # The outside-reads table too: without it affected.sh lets the tools suite read the whole repo.
 mkdir -p "$repo/tools/tests" && cp "$src/tools/tests/outside-reads.txt" "$repo/tools/tests/"
-for script in check.sh check-par.sh check-cache.sh affected.sh newgame-tests.sh; do
+for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh newgame-tests.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 echo "config" > "$repo/newgame/project.godot"

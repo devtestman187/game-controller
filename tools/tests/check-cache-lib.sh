@@ -3,8 +3,8 @@
 # check-cache-rename-test.sh): sourced, never run on its own. It is not named *-test.sh,
 # so tools/selftest.sh does not run it.
 #
-# The copy is a temp git repo: check.sh, check-par.sh, check-cache.sh, affected.sh and proc-lib.sh (the wall
-# limit, CHECK_MAX_S) under tools/, and
+# The copy is a temp git repo: check.sh, check-par.sh, check-cache.sh, affected.sh, affected-reads.sh and proc-lib.sh
+# (the wall limit, CHECK_MAX_S) under tools/, and
 # package folders with path dependencies: connection and kit depend on protocol, host on connection, arena
 # on kit; look, metrics, puzzle, phone and tv depend on nothing. The dart and flutter stubs (CHECK_DART,
 # CHECK_FLUTTER) log "<folder> <args>" to STUB_LOG; STUB_FAIL_SUITE names the folder whose test fails; STUB_HANG_SUITE names the one whose test never ends.
@@ -52,9 +52,9 @@ cache="$repo/.dart_tool/check-cache.tsv"
 SUITES="protocol connection metrics kit look arena puzzle host phone tv"
 ALL="arena connection host kit look metrics phone protocol puzzle tv" # the same ten, sorted
 
-# The copy: the four scripts under tools/ and a git repo (the key reads the tree through git).
+# The copy: the check scripts under tools/ and a git repo (the key reads the tree through git).
 mkdir -p "$repo/tools"
-for script in check.sh check-par.sh check-cache.sh affected.sh proc-lib.sh; do
+for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh proc-lib.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 git init -q "$repo"
