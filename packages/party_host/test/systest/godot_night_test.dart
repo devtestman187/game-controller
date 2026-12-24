@@ -168,7 +168,14 @@ Future<_Played> _night(Systest t, {_Godot? godot, int killDuringRound = 0}) asyn
   for (var round = 1; round <= 3; round++) {
     await godot?.enter('Pick a road');
     final run = t.container.read(nightVoteProvider.notifier).run(round);
-    await t.until(() => t.phones.every((p) => p.offers.isNotEmpty && p.offers.last.round == round));
+    await t.until(
+      () => t.phones.every((p) => p.offers.isNotEmpty && p.offers.last.round == round),
+      why: () {
+        final vote = t.container.read(nightVoteProvider);
+        return 'asked for round $round of the ${godot == null ? '2D' : 'Godot'} night, the vote holds round '
+            '${vote?.round}, ${vote?.offered.length} games, open: ${vote?.isOpen}';
+      },
+    );
     final offered = t.container.read(nightVoteProvider)!.offered;
     final options = [for (final v in offered) v.id];
     expect(t.container.read(nightVoteProvider)!.isOpen, isTrue);
