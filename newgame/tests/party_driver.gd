@@ -55,6 +55,8 @@ func run() -> void:
 		var before := _snapshot(_party)
 		var saves_before := _saves
 		var expected := _act()
+		# The host steps the party in every picture; that step is where a game with nobody here pauses.
+		_party.step(0)
 		_check_step(before, expected, _saves - saves_before)
 
 

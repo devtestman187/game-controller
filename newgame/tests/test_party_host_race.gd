@@ -41,6 +41,35 @@ func test_a_phones_pause_stops_the_race_in_the_picture_it_is_heard() -> void:
 	check(hosting.race.session.countdown_left_s() < left, "time passes")
 
 
+## Its old connection is still open, so the server hears it gone and joined again in one step.
+func test_a_phone_that_rejoins_over_its_open_connection_does_not_pause_the_game() -> void:
+	open_room(1)
+	var secret := first_answer(clients[0]).secret
+	to_game()
+	var turn := hosting.party.turn
+	var again := arrive(Codec.encode(Message.join_with_secret(secret)))
+	eq(first_answer(again).type, Message.WELCOME, "welcomed")
+	check(hosting.party.player(1).here, "here")
+	eq([hosting.party.paused, hosting.party.turn], [false, turn], "goes on")
+
+
+func test_the_last_phone_going_pauses_the_race_before_it_moves() -> void:
+	open_room(1)
+	to_game()
+	if hosting.race.session == null:
+		check(false, "no race")
+		return
+	clients[0].socket.close()
+	for i in MAX_TICKS:
+		var left := hosting.race.session.countdown_left_s()
+		tick(TICK_MS)
+		if not hosting.party.player(1).here:
+			check(left > 0.0, "still counting down, so that a move would show")
+			eq([hosting.party.paused, hosting.race.session.countdown_left_s()], [true, left], "paused, not moved")
+			return
+	check(false, "the phone never went")
+
+
 func test_the_party_gets_the_result_once_and_the_phones_are_told_in_that_picture() -> void:
 	open_room(1)
 	to_game()

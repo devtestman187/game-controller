@@ -6,6 +6,7 @@ const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Look := preload("res://scripts/party/party_look.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Codec := preload("res://scripts/join/codec.gd")
 
 ## The version of these fields, for saved_json.gd.
 const VERSION := 1
@@ -14,8 +15,8 @@ const RESTORED_TURN_STEP := 1000
 ## Far more than any party reaches, and still exact as the float JSON reads it as.
 const MAX_TURN := 1000000000
 const MAX_NUMBER := 1000000
-## The readability rules are written for three-digit points.
-const MAX_POINTS := 999
+## Less than a phone can be told by one game's largest gain, so that the next game's points can still be told.
+const MAX_POINTS := Codec.PARTY_MAX_POINTS - Codec.PARTY_MAX_GAIN
 ## The plan's longest name.
 const MAX_NAME_LENGTH := 10
 ## A look part is one choice out of a short list.

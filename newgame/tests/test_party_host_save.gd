@@ -141,6 +141,17 @@ func test_a_saved_party_of_four_is_gone_on_with() -> void:
 	eq(0 if hosting.party == null else hosting.party.players.size(), 4, "all four")
 
 
+## This host can only run a Rally; kind 1 is the Shape Race.
+func test_a_saved_party_with_another_game_is_refused_and_the_file_stays() -> void:
+	mount_host()
+	for kinds: Array in [[1], [0, 1]]:
+		_save_a_party(1, kinds)
+		check(not hosting.has_saved(), "%s: not offered" % [kinds])
+		check(not hosting.go_on_saved(), "%s: not gone on with" % [kinds])
+		check(hosting.party == null, "%s: no party" % [kinds])
+		check(FileAccess.file_exists(SAVE_PATH), "%s: the file stays" % [kinds])
+
+
 func test_ending_early_from_a_phone_on_the_board_removes_both_files_at_once() -> void:
 	open_room(1)
 	check(screen(Asks.What.START), "started")
@@ -234,7 +245,7 @@ func _leave_and_hear(client: Client) -> String:
 
 
 ## A file another host left: turn 4, written by hand.
-func _save_a_party(count := 1) -> void:
+func _save_a_party(count := 1, kinds: Array = [Result.Game.RALLY]) -> void:
 	remove_save()
 	var players: Array = []
 	for number in range(1, count + 1):
@@ -244,7 +255,7 @@ func _save_a_party(count := 1) -> void:
 			"points": 3, "secret_hash": "",
 		})
 	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
-		"length": 3, "turn": 4, "kinds": [Result.Game.RALLY], "played": 1, "highest": count, "players": players,
+		"length": 3, "turn": 4, "kinds": kinds, "played": 1,"highest": count, "players": players,
 	}), OK, "a save")
 
 

@@ -99,9 +99,10 @@ func test_a_name_is_a_string_of_at_most_10() -> void:
 	_refuse(["players", 0, "name"], ["W".repeat(11), 5, null, ["Ace"]])
 
 
-func test_points_are_a_whole_number_from_0_to_999() -> void:
-	_accept(["players", 0, "points"], [0, 999.0])
-	_refuse(["players", 0, "points"], [-1, 1000, 2.5, "2", null])
+## A phone is told at most 999 points and one game gives at most 99: 999 - 99 = 900 leaves room for the next game.
+func test_points_are_a_whole_number_from_0_to_900() -> void:
+	_accept(["players", 0, "points"], [0, 900.0])
+	_refuse(["players", 0, "points"], [-1, 901, 999, 1000, 2.5, "2", null])
 
 
 func test_the_secret_hash_is_empty_or_64_lowercase_hex() -> void:
