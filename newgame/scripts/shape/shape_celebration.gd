@@ -145,9 +145,9 @@ func _drop() -> void:
 			piece.visible = true
 
 
-## A first draw can wait for the graphics card to get ready for a kind of mesh, which froze a new install at the
-## count. So one of each kind is drawn under the choice page, and again under the board in the count, which takes
-## whatever is still missing at once.
+## A first draw can wait for the graphics card to get ready for a kind of mesh, on a new install for much longer. So
+## one of each kind is drawn under the choice page, and again under the board in the count, which takes whatever is
+## still missing at once.
 func _warm_up_all() -> void:
 	if warm.is_empty() and _waiting.is_empty():
 		_make_warm_up()
