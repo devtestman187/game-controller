@@ -53,9 +53,9 @@ const NOTCH_TREES: Array[Vector2] = [
 ]
 ## The inner bends' groups: a larger tree each, and its two smaller ones. Every tree is clear of a car at full depth.
 ## Four frame the whale's pool at its corners. There is no room inside the lower left bend: its group stands outside
-## it, behind the hedge.
+## it, behind the hedge, and the rabbit's sign stands where its larger tree would.
 const GROUP_TREES: Array[Vector2] = [
-	Vector2(2.20, 2.20), Vector2(-0.70, 9.45), Vector2(9.50, 4.60), Vector2(9.37, 5.90), Vector2(12.64, 4.62),
+	Vector2(2.20, 2.20), Vector2(9.50, 4.60), Vector2(9.37, 5.90), Vector2(12.64, 4.62),
 	Vector2(12.74, 6.22),
 ]
 const GROUP_SMALL_TREES: Array[Vector2] = [

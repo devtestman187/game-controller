@@ -15,6 +15,7 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Models := preload("res://scripts/models.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Clear := preload("res://tests/test_race_props_clear.gd")
 
 const SIZE := Vector2(1920, 1080)
 ## A tile is 3.2 units; loop_b's board is 18 by 12 tiles, so this tile is the world's middle.
@@ -220,8 +221,9 @@ func test_the_ranking_corner_and_the_whale_are_clear() -> void:
 	var hedge := _hedge()
 	things.append(hedge)
 	# 19 houses, 9 bushes at the bottom and 3 round the pool, and the hedge; of trees 10 near, 13 middle and 11 far in
-	# the woods, 5 at the edges, 5 at the notch's foot, and 6 larger and 9 smaller in the groups.
-	check(things.size() == 91 and not hedge.is_empty(), "%d things stand" % things.size())
+	# the woods, 5 at the edges, 5 at the notch's foot, and 5 larger and 9 smaller in the groups: the rabbit's sign stands
+	# in the sixth larger one's place.
+	check(things.size() == 90 and not hedge.is_empty(), "%d things stand" % things.size())
 	var whale := _whale_box(view)
 	# The whale is some 160 px wide on the TV; a box much smaller than that would guard nothing.
 	check(whale.size.x > 120.0 and whale.size.y > 80.0, "the whale's box is only %s" % whale.size)
@@ -270,6 +272,13 @@ func _boxes() -> Array[Array]:
 func test_nothing_stands_between_the_camera_and_a_car() -> void:
 	var boxes := _boxes()
 	check(boxes.size() >= 150, "only %d things and hedge pieces stand" % boxes.size())
+	# The rabbit's sign too, which stands among them while it warns.
+	var post := _sign(0)
+	var drawn := PackedVector3Array()
+	for p: Vector3 in post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		drawn.append(p)
+	boxes.append([post.transform.affine_inverse(), _box(drawn)])
+	post.free()
 	var track := _track()
 	var parent := Node3D.new()
 	var rig := RaceCamera.new(parent)
@@ -348,9 +357,123 @@ func test_the_rabbit_sign_is_full_size_and_nothing_of_the_town_is_in_its_outline
 		var hidden := _behind(view, _outline(view, points, pieces.sign_post.transform))
 		check(hidden.is_empty(), "crossing %d: the sign's outline overlaps %s" % [k, hidden])
 		var tile := _tile(pieces.sign_post.transform.origin)
-		var along := absf(_track().nearest_progress(tile.x, tile.y) - _track().rabbit_progress)
-		check(along <= 1.0, "crossing %d: the sign is %.2f tiles from the crossing" % [k, along])
+		var before := _track().rabbit_progress - _track().nearest_progress(tile.x, tile.y)
+		# A car has to pass it first; farther than this it no longer belongs to the crossing.
+		check(before >= 0.6 and before <= 3.5, "crossing %d: the sign stands %.2f tiles before it" % [k, before])
 	parent.free()
+
+
+# The sign as it stands for crossing k of loop_b.
+func _sign(k: int) -> MeshInstance3D:
+	var sim := _session("loop_b").sim
+	var parent := Node3D.new()
+	var pieces := Pieces.new(Kit.new(), _track(), parent)
+	sim.world.rabbit.come_back(-INF)
+	pieces.place(sim, "", sim.world.rabbit.start_of(k) - 0.5 * Rules.RABBIT_WARN_S)
+	check(pieces.sign_post.visible, "no sign before crossing %d" % k)
+	var post := pieces.sign_post
+	parent.remove_child(post)
+	parent.free()
+	return post
+
+
+func test_no_car_place_touches_the_rabbit_sign() -> void:
+	var clear := Clear.new()
+	var cars: Array[Vector4] = clear._cars()
+	check(cars.size() >= 800, "only %d car places" % cars.size())
+	for k in 2:
+		var post := _sign(k)
+		var into := clear._into(cars, clear._round("RabbitSign", post.mesh, post.transform))
+		check(into <= 0.0, "crossing %d: the sign reaches %.2f tiles into a car's place" % [k, into])
+		post.free()
+
+
+# The sign's world points by part: the red triangle's and the dark "!" above the post's top (2 units).
+func _sign_part(post: MeshInstance3D, mark: bool) -> PackedVector3Array:
+	var arrays := post.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var out := PackedVector3Array()
+	for i in points.size():
+		var c := colors[i]
+		var red := c.r > 0.6 and c.g < 0.3 and c.b < 0.3
+		var dark := c.get_luminance() < 0.3 and points[i].y > 2.05
+		if (dark if mark else red):
+			out.append(post.transform * points[i])
+	return out
+
+
+func _seen(view: View, points: PackedVector3Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(view.camera.unproject_position(p))
+	return out
+
+
+func _flat_box(points: PackedVector2Array) -> Rect2:
+	var box := Rect2(points[0], Vector2.ZERO)
+	for p in points:
+		box = box.expand(p)
+	return box
+
+
+# A child of 6 reads it from the sofa: the triangle 48 px high and 24 px inside the picture, the "!" 24 px high, on the
+# big screen at 16:9, 16:10 and 4:3.
+func test_the_rabbit_sign_is_large_and_inside_the_picture() -> void:
+	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1920, 1440)]:
+		var view := View.new()
+		await mount(view, size)
+		view.show_session(_session("loop_b"))
+		await settle()
+		var post := _sign(0)
+		var triangle := _flat_box(_seen(view, _sign_part(post, false)))
+		var mark := _flat_box(_seen(view, _sign_part(post, true)))
+		check(triangle.size.y >= 48.0, "%s: the triangle is %.0f px high" % [size, triangle.size.y])
+		check(mark.size.y >= 24.0, "%s: the \"!\" is %.0f px high" % [size, mark.size.y])
+		check(Rect2(Vector2.ZERO, Vector2(size)).grow(-24.0).encloses(triangle),
+			"%s: the triangle %s is not 24 px inside" % [size, triangle])
+		post.free()
+
+
+# Upright: from the dot's foot to the stroke's top is within 20 degrees of the picture's vertical.
+func test_the_rabbit_signs_mark_stands_upright_on_the_big_screen() -> void:
+	var view := await _view("loop_b")
+	var post := _sign(0)
+	var points := _sign_part(post, true)
+	var low := INF
+	var high := -INF
+	for p in points:
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+	var ends: Array[Vector2] = []
+	for height: float in [low, high]:
+		var sum := Vector3.ZERO
+		var count := 0
+		for p in points:
+			if absf(p.y - height) < 0.08:
+				sum += p
+				count += 1
+		ends.append(view.camera.unproject_position(sum / count))
+	var lean := rad_to_deg(absf(Vector2.UP.angle_to(ends[1] - ends[0])))
+	check(lean <= 20.0, "the \"!\" leans %.0f degrees" % lean)
+	post.free()
+
+
+# Its triangle lies over no road or curb in the big screen's picture, nor over the ranking's corner.
+func test_the_rabbit_sign_covers_no_road_in_the_picture() -> void:
+	var view := await _view("loop_b")
+	var post := _sign(0)
+	var outline := Geometry2D.convex_hull(_seen(view, _sign_part(post, false)))
+	var track := _track()
+	var over := 0
+	for step in ceili(track.length() / 0.1):
+		for i in 24:
+			var at := track.point_beside(step * 0.1, -CURB_EDGE + i * 0.1)
+			var ground := Vector3((at.x - MIDDLE.x) * UNITS, 0.0, (at.y - MIDDLE.y) * UNITS)
+			over += 1 if Geometry2D.is_point_in_polygon(view.camera.unproject_position(ground), outline) else 0
+	eq(over, 0, "road places under the sign")
+	check(not _flat_box(outline).intersects(RANKING), "the sign is in the ranking's corner")
+	post.free()
 
 
 func test_the_town_is_the_same_every_time() -> void:
