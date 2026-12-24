@@ -146,6 +146,22 @@ static func left_corner_rect(area: Rect2) -> Rect2:
 	return Rect2(Vector2(area.position.x + area.size.x * CORNER_SIDE, right.position.y), right.size)
 
 
+## A centered line of a page, in the title font.
+static func line(node_name: String, words: String) -> Label:
+	var l := Style.label(words, Style.title_font(), 16)
+	l.name = node_name
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## Puts a line `top` shares down the safe area, `wide` shares of its width and centered, so that new words stay in the
+## middle without being placed again.
+static func place_line(l: Label, area: Rect2, top: float, px: int, wide := 1.0) -> void:
+	l.add_theme_font_size_override("font_size", px)
+	l.position = Vector2(area.position.x + area.size.x * (1.0 - wide) / 2.0, floorf(area.position.y + area.size.y * top))
+	l.size = Vector2(area.size.x * wide, ceilf(l.get_theme_font("font").get_height(px)))
+
+
 ## Where the row of players stands: under the corner button, down to just above the main button.
 static func players_rect(area: Rect2) -> Rect2:
 	var side := area.size.x * PLAYERS_SIDE

@@ -25,6 +25,8 @@ const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
+const BoardPage := preload("res://scripts/party/screens/board_page.gd")
+const EndPage := preload("res://scripts/party/screens/end_page.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -55,6 +57,10 @@ var rally: RallyPage
 var card: CardPage
 ## The results, over the finished race; null unless the party is on them.
 var results: ResultsPage
+## The points between two games, in place of the lobby; null unless the party is on it.
+var board: BoardPage
+## Who won the party, in place of the lobby; null unless the party is over.
+var ending: EndPage
 ## The picture choices of the race; start.gd sets the game's own.
 var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
@@ -100,6 +106,9 @@ func go_back() -> bool:
 	if card != null:
 		card.pause.emit()
 		return true
+	if board != null:
+		board.pause.emit()
+		return true
 	if more != null:
 		_close_more()
 		return true
@@ -132,7 +141,8 @@ func _on_asked(choice: StringName) -> void:
 
 
 ## Puts the pages of the party's phase on the screen, whoever changed it: the card before a game, the race in it, the
-## results over the finished race, else the lobby. A covered page is hidden and not refreshed.
+## results over the finished race, the board between games, the end, else the lobby. A covered page is hidden and not
+## refreshed.
 func _follow() -> void:
 	var phase: Party.Phase = host.party_host.party.phase
 	# A party that left the lobby, from here or by a phone, has no use for setup.
@@ -140,8 +150,10 @@ func _follow() -> void:
 		_close_setup()
 	_follow_race(phase)
 	_follow_results(phase)
+	_follow_board(phase)
+	_follow_end(phase)
 	_follow_card(phase)
-	var covered := setup != null or card != null or rally != null
+	var covered := setup != null or card != null or rally != null or board != null or ending != null
 	if lobby.visible == covered:
 		lobby.visible = not covered
 		if not covered:
@@ -178,6 +190,42 @@ func _follow_results(phase: Party.Phase) -> void:
 	results.show_host(host)
 
 
+func _follow_board(phase: Party.Phase) -> void:
+	var shown := phase == Party.Phase.BOARD
+	if shown == (board != null):
+		return
+	if not shown:
+		remove_child(board)
+		board.queue_free()
+		board = null
+		return
+	board = BoardPage.new()
+	board.finger = _finger()
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.next_chosen.connect(_on_next)
+	add_child(board)
+	_layout()
+	board.show_host(host)
+
+
+func _follow_end(phase: Party.Phase) -> void:
+	var shown := phase == Party.Phase.END
+	if shown == (ending != null):
+		return
+	if not shown:
+		remove_child(ending)
+		ending.queue_free()
+		ending = null
+		return
+	ending = EndPage.new()
+	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ending.again_chosen.connect(_ask.bind(Asks.What.AGAIN))
+	ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
+	add_child(ending)
+	_layout()
+	ending.show_host(host)
+
+
 func _follow_card(phase: Party.Phase) -> void:
 	var shown := phase == Party.Phase.CARD
 	if shown == (card != null):
@@ -196,7 +244,12 @@ func _follow_card(phase: Party.Phase) -> void:
 
 
 func _on_next(turn: int) -> void:
-	host.party_host.ask(Asks.What.NEXT, turn)
+	_ask(turn, Asks.What.NEXT)
+
+
+## A page's button, asked with the turn that page showed.
+func _ask(turn: int, what: Asks.What) -> void:
+	host.party_host.ask(what, turn)
 	_follow()
 
 
@@ -309,3 +362,7 @@ func _layout() -> void:
 		results.lay_out(area, rally.corner.get_rect().end.y if rally.finger else 0.0)
 	if card != null:
 		card.lay_out(area)
+	if board != null:
+		board.lay_out(area)
+	if ending != null:
+		ending.lay_out(area)

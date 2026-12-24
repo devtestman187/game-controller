@@ -1,0 +1,126 @@
+## The big screen's end of a party: who won it, the players by place with a crown on each champion, "Play again" and, in
+## the corner, "New party". Who is a champion is the party's rule, as the phones are told. It asks for nothing itself:
+## the shell hears again_chosen and fresh_chosen. A hidden page is not refreshed, and only what changed is written.
+extends Control
+
+## With the turn that was on screen.
+signal again_chosen(turn: int)
+signal fresh_chosen(turn: int)
+
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Board := preload("res://scripts/party/screens/board_page.gd")
+const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
+const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
+const PartyNames := preload("res://scripts/party/party_names.gd")
+
+const WINS := "%s wins the party!"
+const TIE := "It's a tie!"
+## The title stands under the corner button, across the whole width. Shares of the safe height.
+const TITLE_TOP := 0.17
+const TITLE_TEXT := 0.075
+
+var refreshes := 0
+## Changes made to what is on screen.
+var writes: int:
+	get:
+		return _writes + _row.writes
+var again := Parts.main_button("Again", "Play again")
+var new_party := Parts.button("NewParty", "New party")
+
+var _writes := 0
+var _host: HostPage
+var _turn := 0
+var _area := Rect2()
+var _title := Parts.line("Title", "")
+var _row := PlayerRow.new()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.name = "Row"
+	add_child(_title)
+	add_child(_row)
+	again.pressed.connect(func() -> void: again_chosen.emit(_turn))
+	add_child(again)
+	new_party.pressed.connect(func() -> void: fresh_chosen.emit(_turn))
+	add_child(new_party)
+	visibility_changed.connect(refresh)
+
+
+## Once, in the tree and laid out. "Play again" has the focus, greyed or not; only an arrow reaches "New party".
+func show_host(host: HostPage) -> void:
+	_host = host
+	_link_focus()
+	host.stepped.connect(refresh)
+	refresh()
+	again.grab_focus()
+
+
+func lay_out(area: Rect2) -> void:
+	if area == _area:
+		return
+	_area = area
+	# The longest champion of wide letters has to fit on one line.
+	var longest := WINS % "W".repeat(PartyNames.MAX_CHARS)
+	var px := mini(int(area.size.y * TITLE_TEXT), Parts.name_px(longest, area.size.x))
+	Parts.place_line(_title, area, TITLE_TOP, px)
+	_row.lay_out(Parts.players_rect(area), area)
+	Parts.place(again, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	Parts.place(new_party, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+
+
+func refresh() -> void:
+	if _host == null or not is_visible_in_tree():
+		return
+	var party: Party = _host.party_host.party
+	# The step that leaves the end still reaches the page before the shell closes it.
+	if party.phase != Party.Phase.END:
+		return
+	refreshes += 1
+	_turn = party.turn
+	var champions := party.champions()
+	_show_title(party, champions)
+	var shown: Array[RowPlayer] = []
+	for player in Board.by_place(party):
+		var mark := RowPlayer.Mark.CROWN if champions.has(player.number) else RowPlayer.Mark.NONE
+		var one := RowPlayer.new(player.seat, player.name, mark)
+		one.away = not player.here
+		shown.append(one)
+	_row.show_players(shown, false)
+	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.AGAIN)
+	if again.disabled != off:
+		Parts.set_off(again, off)
+		_writes += 1
+
+
+func _exit_tree() -> void:
+	if _host != null:
+		_host.stepped.disconnect(refresh)
+		_host = null
+
+
+## No title for a party that everybody has left.
+func _show_title(party: Party, champions: Array[int]) -> void:
+	var words := TIE if champions.size() > 1 else ""
+	if champions.size() == 1:
+		words = WINS % party.player(champions[0]).name
+	if _title.text == words:
+		return
+	_title.text = words
+	_writes += 1
+
+
+## Up and down go between the two buttons; every other edge stops.
+func _link_focus() -> void:
+	for b: Button in [again, new_party]:
+		var own := b.get_path_to(b)
+		b.focus_neighbor_left = own
+		b.focus_neighbor_right = own
+		b.focus_neighbor_top = b.get_path_to(new_party)
+		b.focus_neighbor_bottom = b.get_path_to(again)
+		var other: Button = again if b == new_party else new_party
+		b.focus_next = b.get_path_to(other)
+		b.focus_previous = b.get_path_to(other)

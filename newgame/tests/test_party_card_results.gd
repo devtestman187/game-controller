@@ -253,7 +253,7 @@ func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board()
 	eq(_party().phase, Party.Phase.BOARD, "board")
 	eq(page.results, null, "results gone")
 	eq(page.rally, null, "race gone")
-	check(page.lobby.is_visible_in_tree(), "the page under them is back")
+	check(page.board != null and not page.lobby.is_visible_in_tree(), "the board in their place")
 
 
 func test_next_game_asks_with_the_turn_it_shows() -> void:
