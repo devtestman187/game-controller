@@ -10,6 +10,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Phone := preload("res://scripts/join/host_race_phone.gd")
+const Entry := preload("res://scripts/join/host_race_entry.gd")
 
 ## A car goes straight this long after its phone's last input, so that a lost release leaves no car turning.
 const STRAIGHT_MS := 500
@@ -70,23 +71,55 @@ func input(seat: int, x: float) -> void:
 	phone.fresh = true
 
 
-## A new race, also for "Again": the first connected seats get the cars. False, and nothing changes, with no phone, or
+## The id of this player's car in the race that is on, or "" for none.
+func car_of(player: int) -> String:
+	var phone: Phone = _phones.get(player)
+	return "" if phone == null else phone.car
+
+
+## A new race, also for "Again". Who plays is the roster, whether their phone is here or not; without one, the first
+## connected seats. False, and nothing changes, with nobody to play, with a roster longer than the track has cars, or
 ## when called a second time at once (a double press), which would put another race in the first one's place.
-func start(options: Options, race_seed: int) -> bool:
-	if _untouched:
+func start(options: Options, race_seed: int, roster: Array[Entry] = []) -> bool:
+	if _untouched or roster.size() > RaceSession.MAX_PLAYERS:
 		return false
-	var seated: Array[Phone] = []
-	for phone: Phone in _phones.values():
-		if phone.connected:
-			seated.append(phone)
-	if seated.is_empty():
+	if roster.is_empty() and not _phones.values().any(func(p: Phone) -> bool: return p.connected):
 		return false
-	seated.sort_custom(func(a: Phone, b: Phone) -> bool: return a.seat < b.seat)
 	_clear_cars()
+	var seated := _connected() if roster.is_empty() else _rostered(roster)
+	seated.sort_custom(func(a: Phone, b: Phone) -> bool: return a.seat < b.seat)
+	var players := _give_cars(seated.slice(0, RaceSession.MAX_PLAYERS))
+	var scores: Dictionary[String, float] = {}
+	for entry in roster:
+		scores[car_of(entry.number)] = float(entry.points)
 	paused = false
-	session = RaceSession.new(options, race_seed, _give_cars(seated.slice(0, RaceSession.MAX_PLAYERS)))
+	session = RaceSession.new(options, race_seed, players, scores)
 	_untouched = true
 	return true
+
+
+func _connected() -> Array[Phone]:
+	var out: Array[Phone] = []
+	for phone: Phone in _phones.values():
+		if phone.connected:
+			out.append(phone)
+	return out
+
+
+# A player whose phone is not here gets one kept for them: the stand-in drives until that number is back.
+func _rostered(roster: Array[Entry]) -> Array[Phone]:
+	var out: Array[Phone] = []
+	for entry in roster:
+		var phone: Phone = _phones.get(entry.number)
+		if phone == null:
+			phone = Phone.new()
+			phone.connected = false
+			_phones[entry.number] = phone
+		if not phone.connected:
+			phone.seat = entry.seat
+			phone.away = true
+		out.append(phone)
+	return out
 
 
 ## "Back": no race, and every phone waits.
