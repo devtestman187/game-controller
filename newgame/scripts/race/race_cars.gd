@@ -18,7 +18,7 @@ const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
@@ -113,7 +113,7 @@ static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id 
 	for player in players:
 		own[player.id] = player
 	var free: Array[int] = []
-	for color in PlayerColors.COLORS.size():
+	for color in Limits.PLAYER_COLORS:
 		if not players.any(func(player: RacePlayer) -> bool: return player.color == color):
 			free.append(color)
 	var out: Array[CarLook] = []

@@ -12,7 +12,7 @@ const SCREEN: Array = [Vector2i(844, 390), Rect2(0, 0, 844, 390)]
 const FRAME_MS := 100
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
 ## Seats 1 to 4: the colors of their cars and the hats their drivers wear in the race.
-const SEAT_COLORS: Array[String] = ["#2e86de", "#f08a24", "#8e5cc9", "#1aa59a"]
+const SEAT_COLORS: Array[String] = ["#3494f3", "#f58703", "#8124bd", "#1acfbe"]
 const SEAT_HATS: Array[String] = ["ears", "antenna", "bow", "cap"]
 const AWAY := "#a6a6a6"
 
@@ -125,7 +125,7 @@ func test_the_board_s_and_the_end_s_toys_wear_each_seats_color_and_hat() -> void
 	await _to_board(4)
 	await _stand()
 	for i in 4:
-		eq(_toy(i), [i, SEAT_HATS[i]], "board, seat %d" % (i + 1))
+		eq(_toy(i), ["0:%d" % i, SEAT_HATS[i]], "board, seat %d" % (i + 1))
 	# All four share the most points, so all stand on the street.
 	for i in 4:
 		_party().player(i + 1).points = 5
@@ -133,7 +133,7 @@ func test_the_board_s_and_the_end_s_toys_wear_each_seats_color_and_hat() -> void
 	await _picture()
 	await _stand()
 	for i in 4:
-		eq(_champion(i), [i, SEAT_HATS[i]], "end, seat %d" % (i + 1))
+		eq(_champion(i), ["0:%d" % i, SEAT_HATS[i]], "end, seat %d" % (i + 1))
 
 
 func test_pause_shows_the_race_head_of_who_paused() -> void:

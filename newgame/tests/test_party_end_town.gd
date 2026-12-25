@@ -25,7 +25,7 @@ const FADE_LIMIT_S := 1.0
 const NAMES: Array[String] = ["WWWWWWWWWW", "Ava", "Sam", "Mia"]
 ## Color 7 of the eight, picked with a hat that is not its own (the bow).
 const GREEN := 7
-const GREEN_INK := "#7cc242"
+const GREEN_INK := "#2a8448"
 const AWAY := "#a6a6a6"
 
 var page: Page
@@ -187,13 +187,13 @@ func test_the_champion_wears_the_picked_color_and_hat_and_follows_a_new_pick() -
 	await _picture()
 	await _stand()
 	var made: Array = _built("Champ0").get_meta("made_from")
-	eq(made.slice(0, 3), [GREEN, "antenna", true], "green with the antenna, here")
+	eq(made.slice(0, 3), ["0:%d" % GREEN, "antenna", true], "green with the antenna, here")
 	_party().player(1).look.hat = "ears"
 	_party().player(1).here = false
 	await _picture()
 	await _stand()
 	made = _built("Champ0").get_meta("made_from")
-	eq(made.slice(0, 3), [GREEN, "ears", false], "the new hat, gray while away")
+	eq(made.slice(0, 3), ["0:%d" % GREEN, "ears", false], "the new hat, gray while away")
 
 
 func test_an_away_players_card_has_a_gray_head_with_their_own_hat() -> void:

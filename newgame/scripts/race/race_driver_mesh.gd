@@ -36,7 +36,7 @@ const LEFT_SLOT := DriverState.Kind.WIN + 1
 ## The meshes of one car: one a slot.
 const SLOTS := LEFT_SLOT + 1
 
-## Every mesh built so far, by color, hat and slot: a later race takes them as they are.
+## Every mesh built so far, by color set, color, hat and slot: a later race takes them as they are.
 static var _built: Dictionary[String, ArrayMesh] = {}
 
 var _material: Material
@@ -65,7 +65,7 @@ static func kept() -> int:
 
 ## The mesh of this look in one of the SLOTS, built the first time; it wears this kit's one material.
 func mesh_in(look: CarLook, slot: int) -> ArrayMesh:
-	var key := "%d %s %d" % [look.color, look.hat, slot]
+	var key := "%d %d %s %d" % [PlayerColors.active(), look.color, look.hat, slot]
 	if not _built.has(key):
 		_built[key] = _build(look, slot)
 	var out := _built[key]
@@ -84,7 +84,7 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 
 func _build(look: CarLook, slot: int) -> ArrayMesh:
 	if slot == DriverState.Kind.PLAIN:
-		return _cars.driver_mesh(PlayerColors.COLORS[look.color], look.hat)
+		return _cars.driver_mesh(PlayerColors.of(look.color), look.hat)
 	if slot == LEFT_SLOT:
 		return _posed(look, DriverState.Kind.TURN, -1)
 	return _posed(look, slot as DriverState.Kind, 1)
@@ -92,7 +92,7 @@ func _build(look: CarLook, slot: int) -> ArrayMesh:
 
 # `side` mirrors the pose: 1 as written, -1 the other way round.
 func _posed(look: CarLook, pose: DriverState.Kind, side: int) -> ArrayMesh:
-	var color := PlayerColors.COLORS[look.color]
+	var color := PlayerColors.of(look.color)
 	var body := Models.Mesher.new()
 	SpeedCars.add_torso(body, color)
 	for hand in _hands(pose):

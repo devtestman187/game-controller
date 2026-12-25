@@ -19,6 +19,8 @@ const GAP_MS := 100
 
 ## How many messages were made, so a test can tell that none is made when nothing changed.
 var made := 0
+## The player color set every phone is told: the big screen's "Color help".
+var colors := 0
 
 var _party: Party
 ## Takes (player: int, message: Message) and returns false when the link took nothing.
@@ -168,7 +170,7 @@ func _says_the_same(player: Player, phone: Phone) -> bool:
 		return false
 	for field: String in Codec.FIELDS[Message.PARTY]:
 		var sent: Variant = phone.sent_who if field == "who" else phone.sent.get(field)
-		if Told.value(field, _party, player) != sent:
+		if _value(field, player) != sent:
 			return false
 	return true
 
@@ -177,12 +179,17 @@ func _message_for(player: Player) -> Message:
 	made += 1
 	var message := Message.party()
 	for field: String in Codec.FIELDS[Message.PARTY]:
-		var value: Variant = Told.value(field, _party, player)
+		var value: Variant = _value(field, player)
 		if field == "who":
 			var name: String = value
 			value = Names.to_wire(name)
 		message.set(field, value)
 	return message
+
+
+# The color set is the screen's and not the party's, so the party's reader does not know it.
+func _value(field: String, player: Player) -> Variant:
+	return colors if field == "colors" else Told.value(field, _party, player)
 
 
 func _other_names(player: Player) -> Array[String]:

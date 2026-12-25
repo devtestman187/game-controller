@@ -37,7 +37,7 @@ func _init(kit: Kit) -> void:
 
 ## The toy's meshes ahead of make(), in pieces: the head, the body, the arms. None for what is made.
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
-	if _built.has("body %d %s %s %s" % [look.color, look.hat, arms_up, away]):
+	if _built.has("body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away]):
 		return []
 	var out: Array[Step] = []
 	for worn: PlayerLook in [look, _under_crown(look)]:
@@ -94,16 +94,16 @@ static func arm_at(side: int, raised: float, built_up: bool) -> Transform3D:
 
 
 func _body_mesh(look: PlayerLook, arms_up: bool, away: bool) -> ArrayMesh:
-	return _kept("body %d %s %s %s" % [look.color, look.hat, arms_up, away], away, _body.bind(look, arms_up))
+	return _kept("body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away], away, _body.bind(look, arms_up))
 
 
 func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayMesh:
-	return _kept("arm %d %s %s %s" % [look.color, side, arms_up, away], away,
+	return _kept("arm %s %s %s %s" % [look.paint_key(), side, arms_up, away], away,
 		_arm.bind(look, _way(side, arms_up).length(), ARM_UP if arms_up else ARM_DOWN))
 
 
 func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
-	var key := "head %d %s %s" % [look.color, look.hat, wins]
+	var key := "head %s %s %s" % [look.paint_key(), look.hat, wins]
 	if not _built.has(key):
 		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), CarParts.worn(look.hat))
 	return _built[key]

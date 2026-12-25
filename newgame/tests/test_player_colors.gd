@@ -1,29 +1,111 @@
-## The 8 player colors under protan, deutan and tritan color blindness: every pair's distance, and the pairs that are
-## too alike today.
+## The three sets of 8 player colors: their values, the set in use, and how far apart any two colors stay under
+## protan, deutan and tritan color blindness and to normal eyes.
 extends "res://tests/case.gd"
 
 const Vision := preload("res://tests/color_vision.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Colors := preload("res://scripts/shape/rules/rules_colors.gd")
 
-## The least OKLab distance between two players' colors as any kind sees them. CSS Color Module 4 takes 0.02 in OKLab
-## as the just noticeable difference, for patches side by side; cars are small, move and stand apart, so four times that
-## is asked (a choice, not a published limit). The puzzle checker asks the same of two different pieces.
-const LEAST := 0.08
 const NAMES: Array[String] = ["blue", "orange", "purple", "teal", "pink", "yellow", "red", "green"]
-## Pairs under LEAST today, with their measured distance. THEY ARE TOO ALIKE: this is the recorded state, not a pass.
-## The colors are the owner's to change. A pair not listed here, or a listed one that gets worse, fails; a listed pair
-## that reaches LEAST fails too, so that its row is taken out.
-const TOO_ALIKE: Dictionary[String, float] = {
-	"protan yellow-green": 0.0459,
-	"deutan blue-purple": 0.0366,
-	"deutan orange-green": 0.0269,
-	"deutan teal-pink": 0.0219,
-	"tritan blue-teal": 0.0459,
-	"tritan pink-red": 0.0658,
-}
-## A recorded distance is written to 4 places.
-const WORSE_BY := 0.0005
+## The three lines of the job (the color help's "E4"), by set number.
+const WANT: Array[Array] = [
+	["3494f3", "f58703", "8124bd", "1acfbe", "c8499d", "f6c924", "f20000", "2a8448"],
+	["3899f9", "ff9625", "764dbd", "1cddee", "ec5da3", "fdf540", "96110c", "3e8a4c"],
+	["279af2", "fe984f", "a15dc8", "0e7666", "f7348d", "f0d724", "a92d2f", "52f278"]]
+## The least OKLab distance between two players' colors, by set and by how they are seen: a little under what the job
+## measured for these sets.
+const LEAST: Array[Dictionary] = [
+	{"normal": 0.155, "protan": 0.109, "deutan": 0.109, "tritan": 0.111},
+	{"normal": 0.192, "protan": 0.130, "deutan": 0.130, "tritan": 0.077},
+	{"normal": 0.160, "protan": 0.058, "deutan": 0.071, "tritan": 0.149}]
+## The least distance from every player color to the race's and the town's grounds, by set and by how they are seen
+## (the job's floors). What a set does for the kind of eye it is not for is left out.
+const GROUND_LEAST: Array[Dictionary] = [
+	{"normal": 0.069, "protan": 0.069, "deutan": 0.069, "tritan": 0.069},
+	{"normal": 0.073, "protan": 0.073, "deutan": 0.073},
+	{"normal": 0.095, "tritan": 0.064}]
+const Kit := preload("res://scripts/speed_kit.gd")
+const TownGround := preload("res://scripts/town/town_ground.gd")
+const TownStand := preload("res://scripts/town/town_stand.gd")
+## The grounds a car or a toy is seen on, as the game itself paints them.
+const GROUNDS: Dictionary[String, Color] = {"race grass": Kit.GRASS, "town lawn": TownGround.LAWN, "road": Kit.ROAD,
+	"stand grass": TownStand.GRASS}
+
+
+func test_each_set_has_the_jobs_colors() -> void:
+	for set_number in WANT.size():
+		PlayerColors.use(set_number)
+		for i in NAMES.size():
+			eq(PlayerColors.of(i).to_html(false), WANT[set_number][i], "set %d, %s" % [set_number, NAMES[i]])
+
+
+func test_the_set_in_use_follows_use() -> void:
+	eq(PlayerColors.active(), 0, "at first")
+	PlayerColors.use(2)
+	eq(PlayerColors.active(), 2, "after use(2)")
+	eq(PlayerColors.of(0).to_html(false), "279af2", "blue in the blue-yellow set")
+	PlayerColors.use(0)
+	eq(PlayerColors.of(0).to_html(false), "3494f3", "back to everyone")
+
+
+func test_a_number_that_is_no_set_means_everyone() -> void:
+	for wrong: int in [-1, 3, 99]:
+		PlayerColors.use(1)
+		PlayerColors.use(wrong)
+		eq(PlayerColors.active(), 0, "after use(%d)" % wrong)
+
+
+func test_all_gives_the_eight_colors_of_the_set_in_use() -> void:
+	PlayerColors.use(1)
+	var got: Array[String] = []
+	for color in PlayerColors.all():
+		got.append(color.to_html(false))
+	var want: Array[String] = []
+	want.assign(WANT[1])
+	eq(got, want, "red-green")
+
+
+func test_every_pair_of_each_set_keeps_the_jobs_least_distance() -> void:
+	var measured := 0
+	for set_number in LEAST.size():
+		PlayerColors.use(set_number)
+		for kind: String in LEAST[set_number]:
+			for i in NAMES.size():
+				for j in range(i + 1, NAMES.size()):
+					measured += 1
+					_check_pair(set_number, kind, Vector2i(i, j))
+	# 28 pairs, seen four ways, in three sets.
+	eq(measured, 336, "pairs measured")
+
+
+func _check_pair(set_number: int, kind: String, pair: Vector2i) -> void:
+	var apart := _apart(PlayerColors.of(pair.x), PlayerColors.of(pair.y), kind)
+	var least: float = LEAST[set_number][kind]
+	check(apart >= least, "set %d %s %s-%s: %.4f apart, needs %.3f" % [set_number, kind, NAMES[pair.x],
+		NAMES[pair.y], apart, least])
+
+
+## How far apart two colors are to this kind of eye; "normal" is no simulation.
+func _apart(a: Color, b: Color, kind: String) -> float:
+	if kind == "normal":
+		return Colors.distance(a, b)
+	return Colors.distance(Vision.seen(a, kind), Vision.seen(b, kind))
+
+
+func test_every_color_of_each_set_stands_off_every_ground() -> void:
+	var measured := 0
+	for set_number in GROUND_LEAST.size():
+		PlayerColors.use(set_number)
+		for kind: String in GROUND_LEAST[set_number]:
+			for ground: String in GROUNDS:
+				for i in NAMES.size():
+					measured += 1
+					var apart := _apart(PlayerColors.of(i), GROUNDS[ground], kind)
+					var least: float = GROUND_LEAST[set_number][kind]
+					check(apart >= least, "set %d %s %s on %s: %.4f, needs %.3f" % [set_number, kind, NAMES[i], ground,
+						apart, least])
+	# 8 colors on 4 grounds, seen 4, 3 and 2 ways.
+	eq(measured, 288, "colors on grounds measured")
 
 
 ## A pure red is the first column of each matrix, cut to 0..1 and put back on the sRGB curve, by hand:
@@ -50,25 +132,3 @@ func test_red_and_green_to_a_deutan_are_as_worked_by_hand() -> void:
 	var green := Vision.seen(Color.html("#7cc242"), "deutan")
 	var apart := Colors.distance(red, green)
 	check(absf(apart - 0.1573) < 0.001, "red to green, deutan: got %.4f, want 0.1573" % apart)
-
-
-func test_every_pair_keeps_the_least_distance_or_is_recorded() -> void:
-	eq(PlayerColors.COLORS.size(), NAMES.size(), "player colors")
-	var measured := 0
-	for kind in Vision.KINDS:
-		for i in NAMES.size():
-			for j in range(i + 1, NAMES.size()):
-				measured += 1
-				_check_pair(kind, i, j)
-	# 8 colors make 28 pairs, seen three ways.
-	eq(measured, 84, "pairs measured")
-
-
-func _check_pair(kind: String, i: int, j: int) -> void:
-	var key := "%s %s-%s" % [kind, NAMES[i], NAMES[j]]
-	var apart := Colors.distance(Vision.seen(PlayerColors.COLORS[i], kind), Vision.seen(PlayerColors.COLORS[j], kind))
-	if not TOO_ALIKE.has(key):
-		check(apart >= LEAST, "%s: %.4f apart, needs %.2f" % [key, apart, LEAST])
-		return
-	check(apart >= TOO_ALIKE[key] - WORSE_BY, "%s got worse: %.4f, was %.4f" % [key, apart, TOO_ALIKE[key]])
-	check(apart < LEAST, "%s is now %.4f apart: take its row out of TOO_ALIKE" % [key, apart])

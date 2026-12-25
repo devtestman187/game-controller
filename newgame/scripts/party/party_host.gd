@@ -21,6 +21,7 @@ const Names := preload("res://scripts/party/party_names.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const SeatPlayer := preload("res://scripts/join/seat_player.gd")
 const Limits := preload("res://scripts/limits.gd")
+const ColorHelp := preload("res://scripts/party/color_help.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
@@ -45,6 +46,9 @@ var options := Options.new()
 var race_file: RaceFile
 ## What is left of the 3-2-1 that holds the race after going on, for the page; 0 with no count.
 var resume_left_ms := 0
+## Gives the player color set the phones are told: the big screen's own. Tests replace it, as they run host and phone
+## in one process.
+var color_set: Callable = ColorHelp.own
 
 var _server: HostServer
 var _rng: RandomNumberGenerator
@@ -170,6 +174,7 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	race.step(delta_ms, exact_s)
 	_count_down(delta_ms)
 	_give_result()
+	_phones.colors = color_set.call()
 	_phones.step(delta_ms)
 	_acks.step(delta_ms)
 

@@ -159,7 +159,7 @@ func test_each_card_is_edged_in_its_players_color() -> void:
 			check(false, "no card %d" % i)
 			return
 		var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
-		eq(edge.border_color, Colors.COLORS[[5, 2][i]], "card %d" % i)
+		eq(edge.border_color, Colors.of([5, 2][i]), "card %d" % i)
 
 
 func test_while_the_town_builds_the_words_and_buttons_stand_on_plain_lawn() -> void:

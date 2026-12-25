@@ -18,9 +18,9 @@ const TownState := preload("res://tests/town_state.gd")
 const SCREEN_SIZE := Vector2i(844, 390)
 const FRAME_MS := 100
 ## Color 7 of the eight. The hats picked with it are not its own (the bow).
-const GREEN := "#7cc242"
+const GREEN := "#2a8448"
 ## Color 6 of the eight.
-const RED := "#d63031"
+const RED := "#f20000"
 const AWAY := "#a6a6a6"
 
 var page: Page
@@ -99,7 +99,7 @@ func _champion() -> Array:
 	return made.slice(0, 2)
 
 
-# What the first lot's holder says it was built with (town_lots.gd): [color, hat, ...].
+# What the first lot's holder says it was built with (town_lots.gd): [color set and number, hat, ...].
 func _stands() -> Array:
 	TownState.run(page.town.view)
 	var lot := page.town.view.get_node_or_null("Built/Lot0")
@@ -117,26 +117,26 @@ func _town_edge() -> Color:
 
 func test_the_lobby_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
 	await _to_lobby()
-	eq(_stands(), [7, "antenna"], "the green toy with the antenna")
+	eq(_stands(), ["0:7", "antenna"], "the green toy with the antenna")
 	eq(_town_edge(), Color(GREEN), "a green card edge")
 	_pick(7, "ears")
 	await _picture()
-	eq(_stands(), [7, "ears"], "a new hat shows")
+	eq(_stands(), ["0:7", "ears"], "a new hat shows")
 	_pick(6, "ears")
 	await _picture()
-	eq(_stands(), [6, "ears"], "a new color shows")
+	eq(_stands(), ["0:6", "ears"], "a new color shows")
 	eq(_town_edge(), Color(RED), "a red card edge")
 
 
 func test_the_board_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
 	await _to_board()
-	eq(_stands(), [7, "antenna"], "the green toy with the antenna")
+	eq(_stands(), ["0:7", "antenna"], "the green toy with the antenna")
 	_pick(7, "ears")
 	await _picture()
-	eq(_stands(), [7, "ears"], "a new hat shows")
+	eq(_stands(), ["0:7", "ears"], "a new hat shows")
 	_pick(6, "ears")
 	await _picture()
-	eq(_stands(), [6, "ears"], "a new color shows")
+	eq(_stands(), ["0:6", "ears"], "a new color shows")
 	eq(_town_edge(), Color(RED), "a red card edge")
 
 
@@ -145,11 +145,11 @@ func test_the_end_s_champion_is_the_picked_toy_and_follows_a_new_pick() -> void:
 	_party().player(1).points = 5
 	_party().end_party()
 	await _picture()
-	eq(_champion(), [7, "antenna"], "the green toy with the antenna")
+	eq(_champion(), ["0:7", "antenna"], "the green toy with the antenna")
 	eq(_town_edge(), Color(GREEN), "a green card edge")
 	_pick(7, "ears")
 	await _picture()
-	eq(_champion(), [7, "ears"], "a new hat shows")
+	eq(_champion(), ["0:7", "ears"], "a new hat shows")
 
 
 func test_pause_shows_the_pausers_picked_head_and_it_gray_while_away() -> void:

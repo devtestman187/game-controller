@@ -71,8 +71,10 @@ func test_the_maps_line_is_drawn_once_per_size() -> void:
 		hud.refresh(race, Steer.Kind.NONE, PICTURE_S)
 		await settle()
 	eq(drawn[0], 0, "the line drawn again while the cars move")
-	# The dot still follows: the board is 18 by 12 tiles, the map 0.3 of 390 = 117 px tall, so 9.75 px a tile.
-	var want := Vector2(car.x, car.y) / 12.0 * 117.0
+	# The dot still follows: the board is 18 by 12 tiles, the map 0.3 of 390 = 117 px tall and 175.5 wide. It keeps 10 px
+	# off each side (the player's 14 px dot less the card's 4 px margin), so 97 px hold the 12 tiles and the 18 tiles,
+	# 145.5 px, start (175.5 - 145.5) / 2 = 15 px in.
+	var want := Vector2(15.0, 10.0) + Vector2(car.x, car.y) / 12.0 * 97.0
 	check(hud.map.dot_at("you").distance_to(want) < 0.01, "dot at %s, want %s" % [hud.map.dot_at("you"), want])
 	hud.lay_out(Rect2(0, 0, 1280, 800))
 	await settle()

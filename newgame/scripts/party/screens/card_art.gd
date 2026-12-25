@@ -14,7 +14,7 @@ const PIECES_CUT: Array[Array] = [
 
 const Style := preload("res://scripts/style.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const ToyPaint := preload("res://scripts/toy_paint.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
 const SKIN := Color("#f3c9a0")
@@ -63,7 +63,7 @@ func _draw() -> void:
 		var wide := high * CAR_WIDE
 		var left := (size.x - wide * 2.0 - high * GAP) / 2.0
 		for i in 2:
-			_car(Rect2(left + (wide + high * GAP) * i, 0.0, wide, high - line), PlayerColors.COLORS[i], line)
+			_car(Rect2(left + (wide + high * GAP) * i, 0.0, wide, high - line), ToyPaint.COLORS[i], line)
 		return
 	var key := high * KEY_WIDE
 	var thumb := high * THUMB_WIDE
@@ -101,7 +101,7 @@ func _pieces(line: float) -> void:
 	var shapes := piece_shapes()
 	for i in shapes.size():
 		var corners := shapes[i]
-		draw_colored_polygon(corners, PlayerColors.COLORS[i])
+		draw_colored_polygon(corners, ToyPaint.COLORS[i])
 		# Edge by edge with a dot on each corner, for round joints.
 		for at in corners.size():
 			draw_line(corners[at], corners[(at + 1) % corners.size()], Style.INK, line, true)

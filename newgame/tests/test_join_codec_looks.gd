@@ -129,11 +129,12 @@ func test_every_shipped_puzzle_can_be_a_statue() -> void:
 
 ## One head and one color for each seat.
 func test_there_are_as_many_colors_as_the_messages_take() -> void:
-	eq([Limits.PLAYER_COLORS, PlayerColors.COLORS.size()], [8, 8], "colors")
+	eq([Limits.PLAYER_COLORS, PlayerColors.all().size()], [8, 8], "colors")
 	check(CarParts.PICKABLE_HATS.size() <= 10, "a hat is one digit in heads")
 
 
 func test_the_party_has_the_phase_reward() -> void:
 	var text := ('{"v":4,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
-			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"","who_color":-1}')
+			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"",'
+			+ '"who_color":-1,"colors":0}')
 	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

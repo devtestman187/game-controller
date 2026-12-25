@@ -228,7 +228,7 @@ func test_the_results_name_the_winner_and_list_places_with_their_gain() -> void:
 	# The points table: 3, 2, 1, 1.
 	eq(_rows("Gain"), ["+3", "+2", "+1", "+1"] as Array[String], "gains")
 	# The heads every other page shows too (test_party_faces.gd): seats 3, 1, 4, 2.
-	var colors: Array[String] = ["#8e5cc9", "#2e86de", "#1aa59a", "#f08a24"]
+	var colors: Array[String] = ["#8124bd", "#3494f3", "#1acfbe", "#f58703"]
 	var hats: Array[String] = ["bow", "ears", "cap", "antenna"]
 	for i in 4:
 		var face := page.results_page.find_child("Face%d" % i, true, false) as TextureRect

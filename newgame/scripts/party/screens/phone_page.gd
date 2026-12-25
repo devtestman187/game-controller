@@ -18,6 +18,7 @@ const LostPage := preload("res://scripts/party/screens/lost_page.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PhoneLook := preload("res://scripts/party/screens/phone_look.gd")
+const PhoneColors := preload("res://scripts/party/phone_colors.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -43,6 +44,8 @@ var _back := Parts.main_button("Back", "Back")
 var _lost := LostPage.new()
 ## When a press on the page in front counts.
 var _fresh := Fresh.new()
+## Whose player colors this phone shows.
+var _colors := PhoneColors.new()
 ## The line of a party's phone is lost, from the loss until the party is told again.
 var _looking := false
 ## The host of this join has said where its party is.
@@ -170,11 +173,16 @@ func turned_away() -> bool:
 func _on_party(message: Message) -> void:
 	_in_party = true
 	_looking = false
+	var recolored := _colors.told(message)
 	_keep_face()
 	pages.show_told(message)
 	_show("")
 	# Again, for a first message that found the pages not yet up.
 	pages.refresh()
+	# What was painted before this message: the race page's paper, and the picking page's cells.
+	if recolored:
+		player.race.repaint()
+		look.tell()
 
 
 func _on_looks(_message: Message) -> void:
@@ -210,6 +218,7 @@ func _on_race(_message: Message) -> void:
 
 
 func _on_state(state: JoinClient.State) -> void:
+	_colors.state(state)
 	# A new try at a host: what the last one said of a party is over.
 	if state in [JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE]:
 		_in_party = false

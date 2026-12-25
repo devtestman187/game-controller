@@ -11,6 +11,7 @@ const Places := preload("res://scripts/town/town_sign_places.gd")
 const End := preload("res://scripts/town/town_end.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 ## Below this screen height it is a phone, with its own floor for text (the readability check's numbers).
 const PHONE_UNDER_PX := 600.0
 const PHONE_FLOOR_PX := 14
@@ -82,7 +83,7 @@ func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: floa
 
 func _state(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: float, below_px: float) -> Array:
 	var state: Array = [get_viewport_rect().size, above_px, below_px, sides, eye.global_transform, eye.fov,
-		layout.count]
+		layout.count, PlayerColors.active()]
 	for one in signs:
 		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat])
 	return state
@@ -237,7 +238,8 @@ func _arrange(signs: Array[SignData], cards: Array[Card], rects: Array[Rect2]) -
 		if cards[i] == null:
 			continue
 		var one := signs[i]
-		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, one.hat, _px]):
+		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, one.hat, _px,
+				PlayerColors.active()]):
 			cards[i].arrange(_px)
 		_show_at(cards[i], rects[i].position.round())
 		_taken.append(cards[i].get_rect())

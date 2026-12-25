@@ -1,5 +1,5 @@
-## The title's "Settings": it adds the button where there is something to set, opens the page over the hidden title,
-## and the name page from there. A big screen with no picture switch gets no button.
+## The title's "Settings": it adds the button, opens the page over the hidden title, and the name page from there.
+## Every screen has something to set: "Color help" if nothing else.
 extends RefCounted
 
 const Graphics := preload("res://scripts/graphics.gd")
@@ -39,10 +39,9 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	_graphics = graphics if graphics != null else Graphics.new(GraphicsFile.new(default_graphics_path))
 	_safe = safe
 	_race = race
-	if phone or _graphics.offers_high() or _graphics.offers_upscale():
-		_button = title.add_settings()
-		_button.pressed.connect(_open)
-		_shell.resized.connect(_lay_out)
+	_button = title.add_settings()
+	_button.pressed.connect(_open)
+	_shell.resized.connect(_lay_out)
 	return _graphics
 
 

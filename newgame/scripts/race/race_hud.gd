@@ -109,6 +109,7 @@ func _place_map() -> void:
 	var wide := minf(HudMap.box_for(_board, _safe.size.y * MAP_SIDE).x, most)
 	map.size = Vector2(wide, wide * _board.y / _board.x)
 	var corner := back_rect()
+	map.lay_digits(_safe.size.y)
 	map.position = Vector2(_safe.end.x - map.size.x - _safe.size.y * MARGIN, corner.end.y + _safe.size.y * MARGIN)
 
 
@@ -174,7 +175,9 @@ func _show_place(session: RaceSession, delta_s: float) -> void:
 	if delta_s > 0.0 and _rank_in_s > TIMER_SLACK_S:
 		return
 	_rank_in_s = RANK_EVERY_S
-	var place := session.place()
+	var places := session.places()
+	map.show_places(places)
+	var place := places.find(session.players[0].id) + 1
 	if place != _place:
 		_place = place
 		place_chip.show_text("%s of %d" % [Words.ordinal(place), RaceSession.GRID.size()])

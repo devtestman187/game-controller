@@ -13,13 +13,12 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const LEAST := 0.08
 ## The approved town look's brick, mustard, slate blue and lilac.
 const SOFT: Array[String] = ["c96a5b", "d9a441", "7fa7b8", "a98bb8"]
-## MUSTARD IS NEARER THE ORANGE PLAYER THAN LEAST: the approved value is kept and this is the recorded state, not a
-## pass. A nearer roof, or another one under LEAST, fails.
+## MUSTARD IS NEARER THE ORANGE PLAYER THAN LEAST, in every set: the approved value is kept and this floor records the
+## state, not a pass. A nearer roof, or another one under LEAST, fails.
 const MUSTARD_ROOF := 1
 const ORANGE_PLAYER := 1
-const MUSTARD_TO_ORANGE := 0.0656
-## A recorded distance is written to 4 places.
-const WORSE_BY := 0.0005
+const MUSTARD_TO_ORANGE := 0.064
+const SETS := 3
 
 
 func test_the_four_roofs_are_the_town_looks_soft_colors() -> void:
@@ -28,12 +27,15 @@ func test_the_four_roofs_are_the_town_looks_soft_colors() -> void:
 
 
 func test_no_roof_is_near_a_player_color() -> void:
-	for i in SOFT.size():
-		for player in PlayerColors.COLORS.size():
-			var apart := Colors.distance(Town.ROOFS[i], PlayerColors.COLORS[player])
-			var recorded := i == MUSTARD_ROOF and player == ORANGE_PLAYER
-			var least := MUSTARD_TO_ORANGE - WORSE_BY if recorded else LEAST
-			check(apart >= least, "roof %d is %.4f from player color %d, needs %.4f" % [i, apart, player, least])
+	for set_number in SETS:
+		PlayerColors.use(set_number)
+		for i in SOFT.size():
+			for player in PlayerColors.all().size():
+				var apart := Colors.distance(Town.ROOFS[i], PlayerColors.all()[player])
+				var recorded := i == MUSTARD_ROOF and player == ORANGE_PLAYER
+				var least := MUSTARD_TO_ORANGE if recorded else LEAST
+				check(apart >= least, "set %d: roof %d is %.4f from player color %d, needs %.4f"
+					% [set_number, i, apart, player, least])
 
 
 func test_each_row_of_houses_is_drawn_with_its_roof_color() -> void:

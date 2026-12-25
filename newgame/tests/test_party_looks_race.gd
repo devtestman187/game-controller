@@ -145,8 +145,8 @@ func test_the_lobby_prepares_the_picked_look_before_the_card() -> void:
 		meshes.mesh_in(CarLook.new("", COLOR, HAT), slot)
 	eq(DriverMesh.kept(), drivers, "the picked driver was built in the lobby")
 	var faces := Face.kept()
-	Face.paint(PlayerColors.COLORS[COLOR], HAT)
-	Face.paint(PlayerColors.COLORS[COLOR], HAT, true)
+	Face.paint(PlayerColors.of(COLOR), HAT)
+	Face.paint(PlayerColors.of(COLOR), HAT, true)
 	eq(Face.kept(), faces, "the picked head was painted in the lobby")
 
 
@@ -171,9 +171,9 @@ func test_the_race_and_its_results_show_the_picked_look() -> void:
 	check(page.rally != null, "the race is up")
 	eq([Face.kept(), DriverMesh.kept(), Poses.builds], built, "heads and drivers built by the change to the race")
 	var car := page.rally.view.cars["s1"]
-	check(_has_color(car, PlayerColors.COLORS[COLOR]), "the car has the picked color")
+	check(_has_color(car, PlayerColors.of(COLOR)), "the car has the picked color")
 	check(_drives_as(car, COLOR, HAT), "the driver has the picked color and hat")
-	var head := Face.paint(PlayerColors.COLORS[COLOR], HAT)
+	var head := Face.paint(PlayerColors.of(COLOR), HAT)
 	check(_faces_in(page.rally.hud.ranking).has(head), "the ranking has the picked head")
 	var result := Result.new()
 	result.places = [1, 0, 0, 0]
@@ -188,15 +188,15 @@ func test_play_here_shows_the_pick_on_the_car_and_the_map() -> void:
 	check(_party().wish(1, COLOR, HAT), "the wish is taken")
 	await _to_race()
 	var car := page.rally.world.cars["s1"]
-	check(_has_color(car, PlayerColors.COLORS[COLOR]), "the car has the picked color")
+	check(_has_color(car, PlayerColors.of(COLOR)), "the car has the picked color")
 	check(_drives_as(car, COLOR, HAT), "the driver has the picked color and hat")
 	var map := page.rally.race_hud.map
-	eq(map.dot_color("s1"), PlayerColors.COLORS[COLOR], "the map's dot")
+	eq(map.dot_color("s1"), PlayerColors.of(COLOR), "the map's dot")
 	# The computer cars take the first colors the player has not: 0, 1 and 2.
 	for i in 3:
 		var id := "cpu%d" % (i + 1)
-		eq(map.dot_color(id), PlayerColors.COLORS[i], "the map's dot of " + id)
-		check(_has_color(page.rally.world.cars[id], PlayerColors.COLORS[i]), "the car of " + id)
+		eq(map.dot_color(id), PlayerColors.of(i), "the map's dot of " + id)
+		check(_has_color(page.rally.world.cars[id], PlayerColors.of(i)), "the car of " + id)
 
 
 ## A party's race over these picks, by player number from 1: [color, hat] each.

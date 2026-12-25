@@ -1,6 +1,6 @@
-## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt and the picture switches this
-## machine offers; on a big screen the switches alone. It writes the same files as the trial pages, with their own
-## code, and only when a value changes.
+## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Color help" and the picture
+## switches this machine offers; on a big screen "Color help" and the switches. It writes the same files as the trial
+## pages, with their own code, and only when a value changes.
 extends Control
 
 signal back_chosen
@@ -9,6 +9,8 @@ signal name_chosen
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Row := preload("res://scripts/party/screens/more_row.gd")
+const ColorRow := preload("res://scripts/party/screens/color_help_row.gd")
+const ColorHelp := preload("res://scripts/party/color_help.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
@@ -21,15 +23,21 @@ const Knob := preload("res://scripts/shape/shape_knob.gd")
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
 ## Shares of the safe area: the title's text; the room under the corner button, at the foot and between cards; the
-## sides and the gap between columns; the switches' height and text.
+## sides and the gap between columns; the switches' height and text. Under cards the switches and the gaps are smaller,
+## so that three lines of cards fit a phone with a finger's room for every button.
 const TITLE_TEXT := 0.075
 const TOP_GAP := 0.03
 const FOOT := 0.04
 const GAP := 0.025
+const CARD_GAP := 0.012
 const SIDE := 0.03
 const COLUMN_GAP := 0.03
 const SWITCH_HIGH := 0.16
+const SWITCH_HIGH_UNDER_CARDS := 0.13
 const SWITCH_TEXT := 0.05
+## Under cards, the "Colorblind mode" line's height in card lines: more than one, so that its dots are large enough to
+## point at. Less where the other cards would lose their finger's room.
+const COLOR_LINES := 1.25
 ## The least room between a switch's words and each of its sides, as a share of its width.
 const SWITCH_ROOM := 0.04
 const FLOATING_WORDS := "Floating stick"
@@ -50,6 +58,7 @@ var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
 ## The cards, two to a line; none on a big screen.
 var _cards: Array[Row] = []
+var _colors := ColorRow.new()
 var _name_row: Row
 var _stick_row: Row
 var _camera: SliderRow
@@ -72,6 +81,8 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	add_child(_back)
 	if phone:
 		_build_cards()
+	_colors.picked.connect(_pick_color)
+	add_child(_colors)
 	_floating.pressed.connect(_switch_floating)
 	_motion.pressed.connect(_switch_motion)
 	_upscale.pressed.connect(_switch_upscale)
@@ -89,7 +100,7 @@ func show_page() -> void:
 	if _phone:
 		_name_row.buttons[0].grab_focus()
 	else:
-		_switches()[0].grab_focus()
+		_colors.chosen().grab_focus()
 
 
 func lay_out(area: Rect2) -> void:
@@ -100,11 +111,13 @@ func lay_out(area: Rect2) -> void:
 	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
 	var top := corner.end.y + area.size.y * TOP_GAP
 	var bottom := area.end.y - area.size.y * FOOT
-	var high := maxf(area.size.y * SWITCH_HIGH, Parts.SpeedLog.MIN_TOUCH_PX)
-	var switches_top := bottom - high if _phone else area.get_center().y - high / 2.0
-	_lay_out_switches(area, switches_top, high)
+	var share := SWITCH_HIGH_UNDER_CARDS if _phone else SWITCH_HIGH
+	var high := maxf(area.size.y * share, Parts.SpeedLog.MIN_TOUCH_PX)
 	if _phone:
-		_lay_out_cards(area, top, switches_top - area.size.y * GAP)
+		_lay_out_switches(area, bottom - high, high)
+		_lay_out_cards(area, top, bottom - high - area.size.y * CARD_GAP)
+	else:
+		_lay_out_big(area, top, bottom, high)
 
 
 func refresh() -> void:
@@ -115,6 +128,8 @@ func refresh() -> void:
 		switches[_floating] = [FLOATING_WORDS, _read_tuning().floating_stick]
 	for b: Button in switches:
 		b.text = "%s: %s" % [switches[b][0], "On" if switches[b][1] else "Off"]
+	# This device's own choice, also while a host's set counts.
+	_colors.put(ColorHelp.saved())
 
 
 func _build_cards() -> void:
@@ -184,6 +199,14 @@ func _step_stick(by: int) -> void:
 	refresh()
 
 
+## Nothing behind this page needs a new picture: the title paints its heads each time it is shown again.
+func _pick_color(set_number: int) -> void:
+	var error := ColorHelp.choose(set_number)
+	if error != OK:
+		push_error("cannot save the color help choice: " + error_string(error))
+	refresh()
+
+
 func _switch_floating() -> void:
 	var values := _read_tuning()
 	values.floating_stick = not values.floating_stick
@@ -210,7 +233,21 @@ func _switches() -> Array[Button]:
 	return out
 
 
-## A phone's switches share one line along the foot; a big screen's stand one under another in the middle.
+## A big screen: the switches stand along the foot, and "Colorblind mode" in the middle of the room over them, as high
+## as its pictures at their widest, or all that room.
+func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
+	var count := _switches().size()
+	var gap := area.size.y * GAP
+	var block := high * count + gap * maxi(count - 1, 0)
+	_lay_out_switches(area, bottom - block, high)
+	var under := bottom - block - gap if count > 0 else bottom
+	var wide := area.size.x * (1.0 - SIDE * 2.0)
+	var size := Vector2(wide, minf(under - top, _colors.high_for(wide, area)))
+	var at := Vector2(area.position.x + area.size.x * SIDE, (top + under - size.y) / 2.0)
+	_colors.lay_out(Rect2(at, size), area, false)
+
+
+## A phone's switches share one line along the foot; a big screen's stand one under another from `top`.
 func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
 	var shown := _switches()
 	var gap := area.size.x * COLUMN_GAP
@@ -222,7 +259,7 @@ func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
 		var size := Vector2(wide, high)
 		if not _phone:
 			size.x = area.size.x * SWITCH_WIDE
-			at = Vector2(area.get_center().x - size.x / 2.0, top + step * (i - (shown.size() - 1) / 2.0))
+			at = Vector2(area.get_center().x - size.x / 2.0, top + step * i)
 		Parts.place(shown[i], Rect2(at, size), SWITCH_TEXT, area)
 	_fit_switches(shown, int(area.size.y * SWITCH_TEXT))
 
@@ -241,13 +278,18 @@ func _fit_switches(shown: Array[Button], px: int) -> void:
 
 func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
 	var between := area.size.x * COLUMN_GAP
-	var gap := area.size.y * GAP
-	var lines := ceili(_cards.size() / 2.0)
-	var size := Vector2((area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0, (bottom - top - gap * (lines - 1)) / lines)
+	var gap := area.size.y * CARD_GAP
+	# The last line is "Color help", as wide as two cards.
+	var lines := ceili(_cards.size() / 2.0) + 1
+	var space := bottom - top - gap * (lines - 1)
+	var high := maxf(space / (lines - 1 + COLOR_LINES), minf(space / lines, Row.least_high(area)))
+	var size := Vector2((area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0, high)
 	var left := area.position.x + area.size.x * SIDE
 	for i in _cards.size():
 		var at := Vector2(left + (size.x + between) * (i % 2), top + (size.y + gap) * floorf(i / 2.0))
 		_cards[i].lay_out(Rect2(at, size), area)
+	var last := Rect2(left, top + (size.y + gap) * (lines - 1), size.x * 2.0 + between, space - high * (lines - 1))
+	_colors.lay_out(last, area, true)
 
 
 ## The buttons line by line, top to bottom.
@@ -255,6 +297,7 @@ func _lines() -> Array[Array]:
 	var out: Array[Array] = [[_back]]
 	for i in range(0, _cards.size(), 2):
 		out.append(_cards[i].buttons + _cards[i + 1].buttons)
+	out.append(_colors.buttons)
 	if _phone:
 		out.append(_switches())
 	else:

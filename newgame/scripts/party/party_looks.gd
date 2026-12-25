@@ -2,7 +2,7 @@
 extends RefCounted
 
 const Player := preload("res://scripts/party/party_player.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Message := preload("res://scripts/join/message.gd")
 
@@ -20,7 +20,7 @@ static func holder(players: Array[Player], color: int) -> int:
 
 ## The first color none of these players has, with that color's hat. There are as many colors as seats.
 static func give(player: Player, players: Array[Player]) -> void:
-	for color in PlayerColors.COLORS.size():
+	for color in Limits.PLAYER_COLORS:
 		if holder(players, color) == NO_HOLDER:
 			player.look.color = color
 			player.look.hat = CarParts.DEFAULT_HAT_BY_COLOR[color]
@@ -29,7 +29,7 @@ static func give(player: Player, players: Array[Player]) -> void:
 
 ## False, and nothing changed (the hat neither), for a color or hat that cannot be or a color another player has.
 static func wish(players: Array[Player], player: Player, color: int, hat: String) -> bool:
-	if color < 0 or color >= PlayerColors.COLORS.size() or not CarParts.PICKABLE_HATS.has(hat):
+	if color < 0 or color >= Limits.PLAYER_COLORS or not CarParts.PICKABLE_HATS.has(hat):
 		return false
 	var owner := holder(players, color)
 	if owner != NO_HOLDER and owner != player.number:
@@ -42,7 +42,7 @@ static func wish(players: Array[Player], player: Player, color: int, hat: String
 ## Message's "heads": for each color the holder's hat as its place in the pickable hats, or that it is free.
 static func heads(players: Array[Player]) -> String:
 	var marks := PackedStringArray()
-	marks.resize(PlayerColors.COLORS.size())
+	marks.resize(Limits.PLAYER_COLORS)
 	marks.fill(Message.HEAD_FREE)
 	for player in players:
 		marks[player.look.color] = str(CarParts.PICKABLE_HATS.find(player.look.hat))
@@ -51,7 +51,7 @@ static func heads(players: Array[Player]) -> String:
 
 ## Whether these heads are still these players'. It builds nothing, since it is asked in every picture.
 static func says(heads_said: String, players: Array[Player]) -> bool:
-	if heads_said.count(Message.HEAD_FREE) != PlayerColors.COLORS.size() - players.size():
+	if heads_said.count(Message.HEAD_FREE) != Limits.PLAYER_COLORS - players.size():
 		return false
 	for player in players:
 		var mark := "0".unicode_at(0) + CarParts.PICKABLE_HATS.find(player.look.hat)

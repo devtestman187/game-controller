@@ -22,8 +22,8 @@ const BUTTONS: Array[String] = ["Join", "Play", "Host", "TestPages", "Settings"]
 ## Per kind of device: the words it shows, in name order, and the button that is the main one.
 const KINDS: Array = [
 	[Page.Kind.PHONE, ["Host a party", "Join a party", "Play here", "Settings", "Test pages", "Thumb Party"], "Join"],
-	[Page.Kind.BIG, ["Host a party", "Join a party", "Play here", "Test pages", "Thumb Party"], "Host"],
-	[Page.Kind.TV, ["Host a party", "Test pages", "Thumb Party"], "Host"],
+	[Page.Kind.BIG, ["Host a party", "Join a party", "Play here", "Settings", "Test pages", "Thumb Party"], "Host"],
+	[Page.Kind.TV, ["Host a party", "Settings", "Test pages", "Thumb Party"], "Host"],
 ]
 
 ## What the last page asked for, in order.

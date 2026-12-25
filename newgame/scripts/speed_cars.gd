@@ -57,8 +57,8 @@ func build(parent: Node) -> void:
 	wheels = _kit.multi(wheel_mesh(), "Wheels", blank, true, parent)
 	keys = _kit.multi(key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
 	for i in Track.CARS:
-		var car := _kit.instance(body_mesh(PlayerColors.COLORS[i]), "Car%d" % i, true, parent)
-		var driver := _kit.instance(driver_mesh(PlayerColors.COLORS[i], CarParts.DEFAULT_HAT_BY_COLOR[i]), "Driver",
+		var car := _kit.instance(body_mesh(PlayerColors.of(i)), "Car%d" % i, true, parent)
+		var driver := _kit.instance(driver_mesh(PlayerColors.of(i), CarParts.DEFAULT_HAT_BY_COLOR[i]), "Driver",
 			true, car)
 		driver.position = CarParts.DRIVER_AT
 		cars.append(car)

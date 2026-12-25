@@ -47,7 +47,7 @@ func ready_part(look: PlayerLook, newest: bool) -> void:
 
 
 func _part(look: PlayerLook, newest: bool) -> ArrayMesh:
-	var key := "%d %s %s" % [look.color, look.hat, newest]
+	var key := "%s %s %s" % [look.paint_key(), look.hat, newest]
 	if not _parts.has(key):
 		_parts[key] = _full_cup(look) if newest else _light_cup(look)
 	return _parts[key]
@@ -164,7 +164,7 @@ static func _star(m: Models.Mesher) -> void:
 
 ## The car in pieces, then the car: none when it is made.
 func car_steps(look: PlayerLook) -> Array[Step]:
-	if _cars_built.has("%d %s" % [look.color, look.hat]):
+	if _cars_built.has("%s %s" % [look.paint_key(), look.hat]):
 		return []
 	return [Step.new("car body", _body.bind(look)), Step.new("car driver", _driver.bind(look)),
 		Step.new("car", car.bind(look))]
@@ -172,7 +172,7 @@ func car_steps(look: PlayerLook) -> Array[Step]:
 
 ## The player's car with their toy at the wheel, made once. The full cup and the small car use it.
 func car(look: PlayerLook) -> ArrayMesh:
-	var key := "%d %s" % [look.color, look.hat]
+	var key := "%s %s" % [look.paint_key(), look.hat]
 	if not _cars_built.has(key):
 		_cars_built[key] = _build_car(look)
 	return _cars_built[key]
@@ -180,7 +180,7 @@ func car(look: PlayerLook) -> ArrayMesh:
 
 # The body with its four wheels.
 func _body(look: PlayerLook) -> ArrayMesh:
-	var key := "body %d" % look.color
+	var key := "body %s" % look.paint_key()
 	if not _parts.has(key):
 		var meshes: Array[Mesh] = [_cars.body_mesh(look.ink())]
 		var places: Array[Transform3D] = [Transform3D.IDENTITY]
@@ -193,7 +193,7 @@ func _body(look: PlayerLook) -> ArrayMesh:
 
 
 func _driver(look: PlayerLook) -> ArrayMesh:
-	var key := "driver %d %s" % [look.color, look.hat]
+	var key := "driver %s %s" % [look.paint_key(), look.hat]
 	if not _parts.has(key):
 		_parts[key] = _cars.driver_mesh(look.ink(), CarParts.worn(look.hat))
 	return _parts[key]

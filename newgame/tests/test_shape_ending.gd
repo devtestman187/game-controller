@@ -10,7 +10,7 @@ const Placed := preload("res://scripts/shape/shape_placed.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Player := preload("res://tests/shape_player.gd")
 const ENDING_S := 2.0
 const ENDING_STEPS := 32
@@ -228,7 +228,7 @@ func test_the_ending_is_handed_the_picture_in_the_order_it_was_built() -> void:
 	eq(done.pieces.size(), 8, "pieces")
 	eq(done.pieces.map(func(placed: Placed) -> String: return placed.piece.id), Array(order), "order")
 	eq(done.player, 0, "whose board")
-	eq(done.color, Kit.COLORS[0], "the player's color")
+	eq(done.color, PlayerColors.of(0), "the player's color")
 
 
 ## Targets [20, 20] and [50, 20] lie at field (36, 33) and (66, 33). The second piece is placed first.

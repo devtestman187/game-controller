@@ -2,8 +2,10 @@
 ## how often, the seat's color, the chips, and that a 6-year-old can read it.
 extends "res://tests/join_player_case.gd"
 
+const RaceView := preload("res://scripts/join/phone_race_view.gd")
+
 ## The big screen's car colors by seat color index (player_colors.gd).
-const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
+const SEAT_COLORS: Array[Color] = [Color("#3494f3"), Color("#f58703"), Color("#8124bd"), Color("#1acfbe")]
 const PHONE_SIZES: Array[Vector2i] = [
 	Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(956, 440),
 ]
@@ -87,6 +89,14 @@ func _all(value: float, count: int) -> Array[float]:
 	out.resize(count)
 	out.fill(value)
 	return out
+
+
+## A change of the color set asks every page to paint itself anew, also one that was never told of a race.
+func test_a_repaint_before_any_race_message_does_nothing() -> void:
+	var view := RaceView.new()
+	view.repaint()
+	eq([view.card_text(), view.driving()], ["", false], "no card and no halves")
+	view.free()
 
 
 func test_count_and_race_show_the_page_and_the_others_the_play_view() -> void:

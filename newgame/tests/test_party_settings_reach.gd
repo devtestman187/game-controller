@@ -76,7 +76,7 @@ func test_a_tvs_remote_turns_extra_smooth_on_and_the_partys_next_race_runs_with_
 	if not await _remote_presses("Motion"):
 		return
 	eq(_motion_words(), "Extra smooth: On", "turned on")
-	if not await _remote_presses("Back"):
+	if not await _up_presses("Back"):
 		return
 	if not await _remote_presses("Host"):
 		return

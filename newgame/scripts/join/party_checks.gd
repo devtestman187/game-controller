@@ -6,6 +6,7 @@ const Values := preload("res://scripts/join/value_checks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## These share field names with other types (phase, place, reason, color) but are checked here.
 const TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE, Message.LOOK, Message.LOOKS,
@@ -40,6 +41,8 @@ static func is_valid(field: String, value: Variant) -> bool:
 			return typeof(value) == TYPE_STRING and Message.PARTY_PHASES.has(value)
 		"paused", "lead", "ready", "can_start":
 			return typeof(value) == TYPE_BOOL
+		"colors":
+			return Values.is_whole(value, PlayerColors.EVERYONE, PlayerColors.BLUE_YELLOW)
 		"game":
 			return Values.is_whole(value, 0, PARTY_MAX_GAMES)
 		"games":

@@ -49,7 +49,7 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.HELLO: ["name"],
 	Message.ASK: ["what", "turn"],
 	Message.PARTY: ["turn", "phase", "paused", "lead", "ready", "can_start", "game", "games", "kind", "place", "points",
-		"gain", "who", "who_color"],
+		"gain", "who", "who_color", "colors"],
 	Message.BYE: ["reason"],
 	Message.LOOK: ["color", "hat"],
 	Message.LOOKS: ["color", "hat", "heads"],

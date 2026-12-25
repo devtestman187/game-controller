@@ -22,6 +22,9 @@ const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 const NetFresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const NetJoinParty := preload("res://scripts/join/join_party.gd")
+const NetPlayerColors := preload("res://scripts/player_colors.gd")
+const NetColorHelp := preload("res://scripts/party/color_help.gd")
+const NetColorPictures := preload("res://scripts/party/screens/color_pictures.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -39,8 +42,16 @@ static func run_path(file_name: String) -> String:
 ## saved name, wished look or saved picture settings: every Join scene, join client and party host gets these, however
 ## it is opened.
 ## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
+## The player color set is the first one again, whatever the test before chose, and "Colorblind mode" has nothing saved.
+## No picture of a set is kept, and none can be read back: the headless runner draws nothing.
 func _init() -> void:
+	NetPlayerColors.use(0)
+	NetColorPictures.kept.clear()
+	NetColorPictures.grab = func(_view: SubViewport) -> Image: return null
 	DirAccess.make_dir_recursive_absolute(RunFolder.path)
+	NetColorHelp.default_path = run_path("color_help.json")
+	NetSavedJson.remove(NetColorHelp.default_path)
+	NetColorHelp.follow_own()
 	NetSettings.default_tuning_path = run_path("any_tuning.json")
 	DirAccess.remove_absolute(NetSettings.default_tuning_path)
 	NetSettings.default_graphics_path = run_path("any_graphics.json")

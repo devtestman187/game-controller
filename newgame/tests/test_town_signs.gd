@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 const Layout := preload("res://scripts/town/town_layout.gd")
 const Signs := preload("res://scripts/town/town_signs.gd")
 const SignData := preload("res://scripts/town/town_sign_data.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Places := preload("res://scripts/town/town_sign_places.gd")
 
 const SCREEN := Vector2i(1280, 800)
@@ -73,7 +73,7 @@ func test_the_card_is_white_and_edged_in_the_players_color() -> void:
 			continue
 		var box := card.get_theme_stylebox("panel") as StyleBoxFlat
 		eq(box.bg_color, Color.WHITE, "card %d is white" % i)
-		eq(box.border_color, Kit.COLORS[i], "card %d's edge" % i)
+		eq(box.border_color, PlayerColors.of(i), "card %d's edge" % i)
 
 
 func test_the_plus_sign_says_how_many_rewards_have_no_room() -> void:

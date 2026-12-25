@@ -21,6 +21,7 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const Limits := preload("res://scripts/limits.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 var _town := Scenery.new(Kit.new(), RallyTrack.by_id(RaceSession.TRACK_ID))
 var _jobs: Array[Callable] = []
@@ -30,7 +31,9 @@ var _before_card: bool
 var _for_one: bool
 ## The players' looks last taken up, as party_looks.gd tells them.
 var _heads := ""
-## The drivers and faces already queued, by color and hat.
+## The color set of the looks last taken up.
+var _set := 0
+## The drivers and faces already queued, by color set, color and hat.
 var _queued: Dictionary[String, bool] = {}
 
 
@@ -42,7 +45,7 @@ func _init(before_card := false, for_one := false, players: Array[Player] = []) 
 
 ## Queues what these players' looks still need. Asked in every picture: nothing is built while the looks are the same.
 func follow(players: Array[Player]) -> void:
-	if not Looks.says(_heads, players):
+	if _set != PlayerColors.active() or not Looks.says(_heads, players):
 		_queue(players)
 
 
@@ -62,10 +65,11 @@ func step() -> void:
 
 func _queue(players: Array[Player]) -> void:
 	_heads = Looks.heads(players)
+	_set = PlayerColors.active()
 	var looks := _looks_of(players)
 	for i in looks.size():
 		var look := looks[i]
-		var key := "%d %s" % [look.color, look.hat]
+		var key := "%d %d %s" % [_set, look.color, look.hat]
 		# The card paints every head; before it, only the players' own, which come first.
 		if not _for_one and (not _before_card or i < players.size()) and not _queued.has("face " + key):
 			_queued["face " + key] = true

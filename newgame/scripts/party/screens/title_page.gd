@@ -46,6 +46,8 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 	add_child(_name)
 	for i in FACES:
 		_add_face(i)
+	# The heads are in the color set of the day the page was built: painted again each time it is shown.
+	visibility_changed.connect(_paint_faces)
 	_corner = Parts.button("TestPages", "Test pages")
 	_corner.pressed.connect(test_pages.emit)
 	add_child(_corner)
@@ -83,12 +85,17 @@ func refresh(area: Rect2) -> void:
 func _add_face(seat: int) -> void:
 	var face := TextureRect.new()
 	face.name = "Face%d" % seat
-	face.texture = Heads.of(seat + 1)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(face)
 	_faces.append(face)
+	face.texture = Heads.of(seat + 1)
+
+
+func _paint_faces() -> void:
+	for seat in _faces.size():
+		_faces[seat].texture = Heads.of(seat + 1)
 
 
 func _way_in(choice: StringName, b: Button) -> Button:

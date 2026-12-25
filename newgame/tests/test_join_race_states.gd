@@ -8,7 +8,7 @@ const Words := preload("res://scripts/race/race_words.gd")
 const Style := preload("res://scripts/style.gd")
 
 ## The big screen's car colors by seat color index (player_colors.gd).
-const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
+const SEAT_COLORS: Array[Color] = [Color("#3494f3"), Color("#f58703"), Color("#8124bd"), Color("#1acfbe")]
 const PHONE_SIZES: Array[Vector2i] = [
 	Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(956, 440),
 ]

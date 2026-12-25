@@ -14,7 +14,7 @@ const Map := preload("res://scripts/race/race_map.gd")
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800),
 	Vector2i(956, 440)]
 ## The seat colors 0 to 3: blue, orange, purple, teal.
-const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
+const SEAT_COLORS: Array[Color] = [Color("#3494f3"), Color("#f58703"), Color("#8124bd"), Color("#1acfbe")]
 ## One 8-bit step of a color channel, and a little.
 const COLOR_SLACK := 0.02
 

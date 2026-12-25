@@ -6,7 +6,7 @@ const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Look := preload("res://scripts/party/party_look.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
@@ -160,7 +160,7 @@ static func _look(value: Variant) -> Look:
 	var data: Dictionary = value
 	if not _has_exactly(data, Look.SAVED):
 		return null
-	if not _is_whole(data["color"], 0, PlayerColors.COLORS.size() - 1) or not data["hat"] is String:
+	if not _is_whole(data["color"], 0, Limits.PLAYER_COLORS - 1) or not data["hat"] is String:
 		return null
 	var hat: String = data["hat"]
 	if not CarParts.PICKABLE_HATS.has(hat):

@@ -34,7 +34,7 @@ const Count := preload("res://scripts/shape/shape_count.gd")
 const End := preload("res://scripts/shape/shape_end.gd")
 const Finale := preload("res://scripts/shape/shape_finale.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
@@ -257,7 +257,7 @@ func _end() -> void:
 		return
 	flow.celebrate()
 	_show_screen()
-	var done := Done.of(game, Marks.PLAYER, Kit.COLORS[Marks.PLAYER])
+	var done := Done.of(game, Marks.PLAYER, PlayerColors.of(Marks.PLAYER))
 	celebration.begin(done, game.board.puzzle, view)
 	finale.begin(done)
 
