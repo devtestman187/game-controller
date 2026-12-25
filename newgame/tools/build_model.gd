@@ -1,6 +1,6 @@
 ## Saves finished models' data from their builders:
 ##   godot --headless --path newgame --script res://tools/build_model.gd -- <id> [<id> ...]
-## reads tools/models/<id>.gd and writes data/shape/models/<id>.res, with both sizes. Exit code 1 when one of them fails.
+## reads tools/models/<id>.gd and writes data/shape/models/<id>.res, with all sizes. Exit code 1 when one of them fails.
 extends SceneTree
 
 const Sizes := preload("res://tools/models/kit/model_sizes.gd")
@@ -26,6 +26,6 @@ func _build(id: String) -> bool:
 	if error != OK:
 		printerr("%s: not saved (%s)" % [path, error_string(error)])
 		return false
-	printerr("%s: %d triangles, %d light, %d bytes" % [path, data.triangles, data.light_triangles,
-		FileAccess.get_file_as_bytes(path).size()])
+	printerr("%s: %d triangles, %d light, %d tiny, %d bytes" % [path, data.triangles, data.light_triangles,
+		data.tiny_triangles, FileAccess.get_file_as_bytes(path).size()])
 	return true

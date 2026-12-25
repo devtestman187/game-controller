@@ -17,6 +17,9 @@ const EDGE_WIDE := 0.4
 const TONES := 0.035
 ## The light size keeps this share of the faces.
 const LIGHT_SHARE := 0.6
+## The tiny size keeps this share, but a small patch (a belly) not fewer than this, or its edge breaks into wedges.
+const TINY_SHARE := 0.3
+const TINY_FEWEST := 44
 ## Where the thinning gives up when no more corners can be joined. It is far above any real miss on purpose: the faces
 ## asked for decide how far a skin thins, the cheapest corners first. The miss grows with the fourth power of a shape's
 ## size, so a low limit stopped a large animal far above its faces.
@@ -38,7 +41,10 @@ var _corners := PackedInt32Array()
 func lay(m: Mesher, low: Vector3, high: Vector3, cell: float) -> void:
 	_measure(low, high, cell)
 	var mesh := Simpler.new(_at, _corners)
-	mesh.reduce(roundi(most_faces * LIGHT_SHARE) if Mesher.small else most_faces, MOST_MISSED)
+	var keep := roundi(most_faces * (LIGHT_SHARE if Mesher.small else 1.0))
+	if Mesher.tiny:
+		keep = maxi(roundi(most_faces * TINY_SHARE), mini(most_faces, TINY_FEWEST))
+	mesh.reduce(keep, MOST_MISSED)
 	var faces := mesh.living()
 	var outs: Array[Vector3] = []
 	var beside: Dictionary[Vector2i, int] = {}

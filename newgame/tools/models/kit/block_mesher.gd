@@ -3,6 +3,8 @@
 ## mesh, so it may run on a worker thread.
 extends RefCounted
 
+const TinyLines := preload("res://tools/models/kit/tiny_lines.gd")
+
 ## How much lighter a chamfer is than its face: the light edge of a carved toy.
 const EDGE_LIFT := 0.13
 ## In the light size: what turns or rounds keeps this share of its sides, and at least this many (or all it has).
@@ -13,9 +15,20 @@ const LIGHT_ROD_SIDES := 4
 ## In the light size relief up to this thick is its face alone, without walls.
 const LIGHT_THIN := 2.0
 
+## In the tiny size, beyond the light one: a lathe has these sides plus this share of its radius (model units), a rod
+## this many, a line or profile drops what lies this near a straight way, and relief this thick has no walls.
+const TINY_SIDES := 5
+const TINY_SIDES_PER_UNIT := 0.3
+const MOST_TINY_SIDES := 10
+const TINY_ROD_SIDES := 3
+const TINY_NEAR := 0.8
+const TINY_THIN := 4.0
+
 ## True while the light size of a model is built (model_sizes.gd): the same shapes with fewer triangles. Every builder
 ## gets it without a line of its own.
 static var small := false
+## True, along with small, while the tiny size is built.
+static var tiny := false
 
 var place := Transform3D.IDENTITY
 var part := 0
@@ -102,7 +115,7 @@ func block(skin: Callable, at: Vector4, lift: Vector2, edge: float, color: Color
 		# Small, a block is its face and its light upper edge: what stands behind shows as the seam around it.
 		if not small:
 			quad([low[k], low[k + 1], low_out[k + 1], low_out[k]], heart, color, [0.7, 0.7, 1.0, 1.0])
-		if closed_top:
+		if closed_top and not tiny:
 			quad([high_out[k], high_out[k + 1], high[k + 1], high[k]], heart, rim, [1.0, 1.0, 0.85, 0.85])
 	for k: int in ([] if small else [0, last]):
 		var sideways := (low[k] + low[1 if k == 0 else last - 1]) * 0.5
@@ -113,6 +126,8 @@ func block(skin: Callable, at: Vector4, lift: Vector2, edge: float, color: Color
 ## depth is (back z, front z, chamfer).
 func prism(outline: PackedVector2Array, depth: Vector3, color: Color, both := false, closed_back := false) -> void:
 	var line := outline.duplicate()
+	if tiny:
+		line = TinyLines.outline(line, TINY_NEAR / TinyLines.stretch_of(place.basis))
 	if Geometry2D.is_polygon_clockwise(line):
 		line.reverse()
 	# Small, a chamfer is not seen: the face reaches the outline and the walls reach the face.
@@ -139,7 +154,7 @@ func _prism_side(line: PackedVector2Array, inner: PackedVector2Array, i: int, de
 	var out := (line[j] - line[i]).normalized()
 	out = Vector2(out.y, -out.x)
 	var mid := (line[i] + line[j]) * 0.5 - out
-	if front - back > (LIGHT_THIN if small else 0.001):
+	if front - back > (TINY_THIN if tiny else (LIGHT_THIN if small else 0.001)):
 		var heart := Vector3(mid.x, mid.y, (back + front) * 0.5)
 		quad([_at(line[i], back), _at(line[j], back), _at(line[j], front), _at(line[i], front)], heart, color)
 	if depth.z > 0.0:
@@ -159,7 +174,16 @@ func bar(a: Vector2, b: Vector2, width: float, depth: Vector3, color: Color) -> 
 ## A profile of (radius, height) turned around the Y axis; one color for each stretch, the last one goes on. Round
 ## around the axis unless faceted; always crisp along the profile.
 func lathe(profile: PackedVector2Array, colors: Array[Color], segments: int, faceted := false, start := 0.0) -> void:
-	if small:
+	if tiny:
+		var widest := 0.0
+		for p in profile:
+			widest = maxf(widest, absf(p.x))
+		var stretch := TinyLines.stretch_of(place.basis)
+		segments = mini(segments, mini(TINY_SIDES + roundi(widest * stretch * TINY_SIDES_PER_UNIT), MOST_TINY_SIDES))
+		var each: Array[Color] = []
+		profile = TinyLines.profile(profile, colors, each, TINY_NEAR / stretch)
+		colors = each
+	elif small:
 		segments = maxi(roundi(segments * LIGHT_SIDES), mini(segments, FEWEST_SIDES))
 	for i in profile.size() - 1:
 		var along := (profile[i + 1] - profile[i]).normalized()
@@ -180,7 +204,9 @@ func lathe(profile: PackedVector2Array, colors: Array[Color], segments: int, fac
 ## A round rod through the points.
 func rod(path: PackedVector3Array, radius: float, color: Color, segments: int) -> void:
 	if small:
-		segments = mini(segments, LIGHT_ROD_SIDES)
+		segments = mini(segments, TINY_ROD_SIDES if tiny else LIGHT_ROD_SIDES)
+	if tiny:
+		path = TinyLines.path(path, TINY_NEAR * 2.0 / TinyLines.stretch_of(place.basis))
 	for i in path.size() - 1:
 		var a := _ring_basis(path, i)
 		var b := _ring_basis(path, i + 1)

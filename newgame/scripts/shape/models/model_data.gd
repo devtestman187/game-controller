@@ -9,6 +9,8 @@ const MOST_PARTS := 12
 const MAX_TRIANGLES := 5000
 ## The limit for the light size of the same model, for where it stands small (a front yard).
 const MAX_LIGHT_TRIANGLES := 2500
+## The limit for the tiny size, a prize on one floor of a trophy house (house_statue.gd).
+const MAX_TINY_TRIANGLES := 500
 ## The part that belongs to no piece: the stand.
 const STAND := "extra"
 
@@ -19,6 +21,9 @@ const STAND := "extra"
 ## The same of the light size: every part, in the same layout, with fewer triangles.
 @export var light_arrays: Array = []
 @export var light_triangles := 0
+## The same of the tiny size.
+@export var tiny_arrays: Array = []
+@export var tiny_triangles := 0
 ## The parts' ids in the shader's order: the puzzle's piece ids and STAND.
 @export var parts := PackedStringArray()
 ## Each part's middle, in model units with y = 0 at the stand's top.
