@@ -133,6 +133,12 @@ func push(button: Button, node_name: String) -> void:
 	await heard()
 
 
+## "Next game" on the big screen's results, then the moment after the game and its "Go on".
+func next_after_results() -> void:
+	await push(big.results_page.next, "results' Next")
+	await go_on_after_moment(big)
+
+
 func client(phone: Page) -> JoinClient:
 	return phone.joining.phone.player.client
 

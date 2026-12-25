@@ -25,7 +25,7 @@ func _to_the_board_with_a_save() -> Array[Page]:
 	var both := await two_in_the_lobby()
 	await start_short(both)
 	await to_phase(Party.Phase.RESULTS)
-	await push(big.results_page.next, "results' Next")
+	await next_after_results()
 	check(not SavedJson.read(HostPage.default_save_path, PartySave.VERSION).is_empty(), "a save to lose")
 	return both
 

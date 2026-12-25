@@ -58,7 +58,7 @@ func test_closed_during_game_1_and_after_game_2_it_goes_on() -> void:
 	for game_number in 2:
 		await to_phase(Party.Phase.RESULTS)
 		if game_number == 0:
-			await push(big.results_page.next, "results' Next")
+			await next_after_results()
 			await push(big.board.next, "points' Next")
 	eq(party().games_played, 2, "two games")
 	saved = who()
@@ -88,7 +88,7 @@ func _a_new_phone_waits_for_the_lobby(saved: Dictionary) -> void:
 	await push(big.board.next, "points' Next")
 	await to_phase(Party.Phase.RESULTS)
 	eq(mine(zoe), null, "not in the last game")
-	await push(big.results_page.next, "results' Next")
+	await next_after_results()
 	eq(party().phase, Party.Phase.END, "the end")
 	eq(mine(zoe), null, "not at the end")
 	await press(big, "NewParty")
