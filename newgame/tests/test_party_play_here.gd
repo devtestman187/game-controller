@@ -190,7 +190,8 @@ func test_a_choice_changed_in_a_race_counts_from_the_next_one() -> void:
 	if not await _to_phase(Party.Phase.RESULTS):
 		return
 	await _press(page.results_page, "Next")
-	_pictures(1)
+	# The moment's 8 s.
+	_pictures(81)
 	await settle()
 	check(page.board != null, "board")
 	page.board.next.pressed.emit()

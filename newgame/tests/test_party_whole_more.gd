@@ -24,6 +24,7 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 			await _solve()
 		await to_phase(Party.Phase.RESULTS)
 		await push(big.results_page.next, "results' Next")
+		await go_on_after_moment(big)
 		if game_number < 2:
 			await push(big.board.next, "points' Next")
 	eq(party().phase, Party.Phase.END, "the end")

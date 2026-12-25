@@ -161,7 +161,8 @@ func _play_three() -> bool:
 		total += POINTS[race.session.places().find(car)] * (2 if game == 2 else 1)
 		eq(_party().players[0].points, total, "points after game %d" % (game + 1))
 		await _press(page.results_page, "Next")
-		_pictures(1)
+		# The moment's 8 s.
+		_pictures(81)
 		await settle()
 		if game < 2:
 			check(page.board != null, "board")

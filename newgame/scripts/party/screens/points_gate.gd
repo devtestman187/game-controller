@@ -63,7 +63,9 @@ func follow(host: HostPage, town: TownGate) -> void:
 		_ahead.follow(town, party, _area)
 	else:
 		_ahead.drop()
-		town.set_backstage(false)
+		# In the lobby "Play here" builds its town unseen while one picks; it stays there.
+		if party.phase != Party.Phase.LOBBY:
+			town.set_backstage(false)
 
 
 func _open_reward(host: HostPage, town: TownGate) -> void:

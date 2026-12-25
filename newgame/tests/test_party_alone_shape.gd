@@ -315,7 +315,7 @@ func test_a_finished_puzzle_shows_its_end_card_then_the_results() -> void:
 	var title := page.results_page.find_child("Title", true, false) as Label
 	eq(title.text, "Mia wins!", "finished in time")
 	await _press(page.results_page, "Next")
-	check(_shape() == null and page.board != null, "the board takes its place")
+	check(_shape() == null and page.reward != null, "the moment takes its place")
 
 
 func test_an_unfinished_puzzle_has_no_winner() -> void:
