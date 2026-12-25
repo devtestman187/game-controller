@@ -102,7 +102,7 @@ func refresh() -> void:
 	refreshes += 1
 	_turn = told.turn
 	_ready_told = told.ready
-	_show_head(Heads.of(seat))
+	_show_head(Heads.for_look(Heads.own(client.looks(), seat)))
 	_show_ready(told)
 	_show_start(told)
 

@@ -5,6 +5,7 @@ extends RefCounted
 const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
+const Message := preload("res://scripts/join/message.gd")
 
 ## The head of somebody who is away.
 const AWAY_COLOR := Color("#a6a6a6")
@@ -15,6 +16,11 @@ static func for_look(look: PlayerLook, away := false) -> Texture2D:
 	return Face.paint(AWAY_COLOR if away else look.ink(), CarParts.worn(look.hat))
 
 
-## Where only the seat (1 to 8) is known: the title's row of heads and the phone's pages.
+## A phone's own look: what the host's last looks say, or the seat's until one has come.
+static func own(looks: Message, seat: int) -> PlayerLook:
+	return PlayerLook.of_seat(seat) if looks == null else PlayerLook.new(looks.color, looks.hat)
+
+
+## Where only the seat (1 to 8) is known: the title's row of heads.
 static func of(seat: int, away := false) -> Texture2D:
 	return for_look(PlayerLook.of_seat(seat), away)

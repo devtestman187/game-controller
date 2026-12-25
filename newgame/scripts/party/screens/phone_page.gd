@@ -16,6 +16,7 @@ const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const PhoneParty := preload("res://scripts/party/screens/phone_party.gd")
 const LostPage := preload("res://scripts/party/screens/lost_page.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_lost.back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
 	player.client.party_received.connect(_on_party)
+	player.client.looks_received.connect(_on_looks)
 	# After the player page's own, so the race controls have taken the message.
 	player.client.race_received.connect(_on_race)
 	_show("")
@@ -153,11 +155,22 @@ func turned_away() -> bool:
 func _on_party(message: Message) -> void:
 	_in_party = true
 	_looking = false
-	_lost.show_seat(player.client.seat())
+	_keep_face()
 	pages.show_told(message)
 	_show("")
 	# Again, for a first message that found the pages not yet up.
 	pages.refresh()
+
+
+func _on_looks(_message: Message) -> void:
+	_keep_face()
+	pages.show_looks()
+
+
+## The lost page's face is drawn while this phone is still seated, so it keeps the last look known.
+func _keep_face() -> void:
+	var seat := player.client.seat()
+	_lost.show_seat(seat, Heads.own(player.client.looks(), seat))
 
 
 func _on_race(_message: Message) -> void:
