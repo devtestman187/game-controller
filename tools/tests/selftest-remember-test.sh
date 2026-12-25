@@ -37,7 +37,7 @@ report() { # report <case> <0 passed | 1 failed>
 }
 
 mkdir -p "$repo/tools/tests" "$repo/docs"
-for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh selftest.sh selftest-remember.sh; do
+for script in check.sh check-par.sh check-cache.sh check-memory.sh affected.sh affected-reads.sh selftest.sh selftest-remember.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 for name in a b s n; do
@@ -141,7 +141,8 @@ check_run() { # check_run <check.sh args>
   rc=0
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
-rm -f "$passes"
+memory="$repo/.git/check-memory.tsv" # check.sh remembers here, in the copy's temp repo
+rm -f "$memory"
 check_run tools
 change docs/other.md
 check_run tools
@@ -158,7 +159,7 @@ echo 'w-test.sh | ! | reads git state' >> "$repo/tools/tests/outside-reads.txt"
 run
 run
 check "a script with a ! row is never remembered" eval '[ "$(ran)" = w ]'
-rm -f "$passes"
+rm -f "$memory"
 check_run tools
 check_run tools
 check "through check.sh it runs again on the same tree" eval '[ "$(ran)" = w ] && [ "$rc" = 0 ]'

@@ -48,13 +48,13 @@ finish() {
 
 out="$tmp/out.txt"
 repo="$tmp/repo"
-cache="$repo/.dart_tool/check-cache.tsv"
+cache="$repo/.git/check-memory.tsv" # the memory every worktree of the copy shares
 SUITES="protocol connection metrics kit look arena puzzle host phone tv"
 ALL="arena connection host kit look metrics phone protocol puzzle tv" # the same ten, sorted
 
 # The copy: the check scripts under tools/ and a git repo (the key reads the tree through git).
 mkdir -p "$repo/tools"
-for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh proc-lib.sh; do
+for script in check.sh check-par.sh check-cache.sh check-memory.sh affected.sh affected-reads.sh proc-lib.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 git init -q "$repo"

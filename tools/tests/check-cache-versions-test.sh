@@ -15,7 +15,7 @@ trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"
 sdk="$tmp/sdk"
 mkdir -p "$repo/tools" "$sdk/bin/cache/dart-sdk" "$tmp/bin" || exit 2
-cp "$src/tools/check-cache.sh" "$repo/tools/" || exit 2
+cp "$src/tools/check-cache.sh" "$src/tools/check-memory.sh" "$repo/tools/" || exit 2
 git init -q "$repo"
 git -C "$repo" add tools 2> /dev/null
 

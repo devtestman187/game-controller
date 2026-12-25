@@ -18,6 +18,8 @@ brief-check-workers-real-test.sh | docs/briefs/m17/remoteshop1a2 | three named b
 check-cache-epoch-test.sh | - | a temp copy
 check-cache-fail-test.sh | - | a temp copy
 check-cache-keys-test.sh | - | a temp copy
+check-memory-store-test.sh | - | a temp copy and its worktree
+check-memory-test.sh | - | a temp copy and its worktree
 check-cache-missing-test.sh | - | a temp copy
 check-cache-par-test.sh | - | a temp copy
 check-cache-rename-test.sh | - | a temp copy
