@@ -9,6 +9,9 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## The screens of test_race_screen.gd, with a notch on each side and a home bar below.
 const SCREENS: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
@@ -71,6 +74,16 @@ func _inside(map: HudMap, at: Vector2, what: String) -> void:
 	var inside := at.x >= -SLACK_PX and at.x <= map.size.x + SLACK_PX
 	inside = inside and at.y >= -SLACK_PX and at.y <= map.size.y + SLACK_PX
 	check(inside, "%s at %s outside the box %s" % [what, at, map.size])
+
+
+## A party's cars are named after their seats, up to seat 8, and seat n takes color n - 1.
+func test_a_dot_takes_its_cars_color_whatever_the_car_is_called() -> void:
+	var players: Array[RacePlayer] = [RacePlayer.new("s5", 4), RacePlayer.new("s8", 7)]
+	var map := HudMap.new()
+	map.player_id = "s5"
+	map.show_cars(RaceSession.new(Options.new(), 1, players))
+	eq([map.dot_color("s5"), map.dot_color("s8")], [PlayerColors.of(4), PlayerColors.of(7)], "seats 5 and 8")
+	map.free()
 
 
 func test_loop_b_box_keeps_its_boards_shape_in_the_width_left() -> void:
