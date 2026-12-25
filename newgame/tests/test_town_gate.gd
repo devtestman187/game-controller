@@ -9,7 +9,7 @@ const Reward := preload("res://scripts/party/party_reward.gd")
 const Message := preload("res://scripts/join/message.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
-const View := preload("res://scripts/town/town_view.gd")
+const View := preload("res://scripts/house/house_town.gd")
 const TownState := preload("res://tests/town_state.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 
@@ -131,7 +131,8 @@ func test_a_town_is_built_a_piece_a_picture_and_done_says_so() -> void:
 	check(gate.view.ahead.left() > 3, "in pieces")
 	_finish(gate)
 	eq(said, [true], "done, once, with the town standing")
-	check(gate.view.has_node("Built/Lot3"), "four lots")
+	var built := range(4).map(func(i: int) -> bool: return gate.view.has_node("Built/Lot%d" % i))
+	eq(built, [false, true, true, false], "a house for seats 2 and 3, free places stay empty")
 
 
 func test_the_same_lots_again_do_not_start_over() -> void:
@@ -248,17 +249,17 @@ func _colored(color: int) -> Array[ViewLot]:
 ## A phone sends another look at every picture, three times as long as one building takes.
 func test_a_look_changed_at_every_picture_still_lets_the_town_stand_and_shows_the_last() -> void:
 	var gate := await _gate()
-	var lawn := TownBackdrop.new()
-	gate.get_parent().add_child(lawn)
-	lawn.attach(gate)
-	lawn.show_over(true)
-	lawn.ask(_colored(3), 0.0, 0.0, Vector2.ZERO)
+	var backdrop := TownBackdrop.new()
+	gate.get_parent().add_child(backdrop)
+	backdrop.attach(gate)
+	backdrop.show_over(true)
+	backdrop.ask(_colored(3), 0.0, 0.0, Vector2.ZERO)
 	var pictures := gate.view.ahead.left() * 3
 	for i in pictures:
-		lawn.ask(_colored(3 if i % 2 == 0 else 5), 0.0, 0.0, Vector2.ZERO)
+		backdrop.ask(_colored(3 if i % 2 == 0 else 5), 0.0, 0.0, Vector2.ZERO)
 		await tree.process_frame
-	eq(lawn.revealed, true, "the town has stood under the page")
-	lawn.ask(_colored(6), 0.0, 0.0, Vector2.ZERO)
+	eq(backdrop.revealed, true, "the town has stood under the page")
+	backdrop.ask(_colored(6), 0.0, 0.0, Vector2.ZERO)
 	for i in pictures:
 		if gate.is_standing():
 			break
@@ -273,7 +274,8 @@ func test_a_look_changed_at_every_picture_still_lets_the_town_stand_and_shows_th
 func test_a_change_of_more_than_a_look_replaces_a_half_built_town() -> void:
 	var gate := await _gate()
 	gate.build(_lots(), 0.0, 0.0)
-	var all := gate.view.ahead.left()
 	TownState.run(gate.view, 3)
 	gate.build(_lots(4), 0.0, 0.0)
-	check(gate.view.ahead.left() > all - 3, "begun again, not waited for")
+	# Had the old list been finished first, a second one would follow it and the town would not stand yet.
+	TownState.run(gate.view, gate.view.ahead.left())
+	eq(gate.is_standing(), true, "the queued list was the new one")

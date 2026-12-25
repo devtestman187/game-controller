@@ -79,15 +79,24 @@ static func reserved(view: Vector2, safe: Rect2, ended: bool) -> Array[Rect2]:
 ## and the height allow. Where they are larger left of the buttons and down at the lower edge (few houses with high
 ## towers), they stand there.
 static func row(houses: int, tallest: float, view: Vector2, safe: Rect2, ended := false) -> Transform3D:
+	var high := over(houses, tallest, view, safe)
+	var frame := _beside(view, safe, ended)
+	if frame.size.x <= 0.0:
+		return high
+	var beside := _fit(_row_corners(houses, tallest), frame, view, ANCHOR_FOOT)
+	return beside if _away(beside) < _away(high) else high
+
+
+## row() for a page whose own button is wider or taller than the layout's: the houses stand on the line over it.
+static func over(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+	return _fit(_row_corners(houses, tallest), _between(view, safe), view, ANCHOR_FOOT)
+
+
+static func _row_corners(houses: int, tallest: float) -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	for foot in places(houses):
 		points.append_array(_house_corners(foot, clampi(houses, 1, HOUSES_MOST), 0.0, tallest))
-	var over := _fit(points, _between(view, safe), view, ANCHOR_FOOT)
-	var frame := _beside(view, safe, ended)
-	if frame.size.x <= 0.0:
-		return over
-	var beside := _fit(points, frame, view, ANCHOR_FOOT)
-	return beside if _away(beside) < _away(over) else over
+	return points
 
 
 ## Where row() stands on every screen, with and without "New party", for a tallest house of each of these heights.

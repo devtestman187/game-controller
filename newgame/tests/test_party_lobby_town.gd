@@ -113,20 +113,18 @@ func test_the_lobby_shows_the_town_with_the_players_on_their_lots_in_seat_order(
 	await _stand()
 	check(page.lobby.find_child("Row", true, false) == null, "no row of players")
 	check(page.town.view.is_inside_tree(), "the town is in the tree")
-	for i in 4:
-		check(_lot(i) != null, "lot %d" % i)
-	# Seats 1 and 3 are taken; 2 and 4 have only their wooden stand.
+	# Seats 1 and 3 are taken; the places of 2 and 4 stay empty.
 	for i: int in [0, 2]:
-		check(_lot(i) != null and _lot(i).has_node("Toy"), "a toy on lot %d" % i)
+		check(_lot(i) != null and _lot(i).has_node("House") and _lot(i).has_node("Toy"), "a house and toy %d" % i)
 	for i: int in [1, 3]:
-		check(_lot(i) != null and not _lot(i).has_node("Toy") and _lot(i).has_node("Reward0"), "a stand on %d" % i)
-	var leo := _sign("Card0")
-	var sam := _sign("Card2")
+		check(_lot(i) == null and _sign("Writing%d" % i) == null, "place %d is empty" % i)
+	var leo := _sign("Writing0")
+	var sam := _sign("Writing2")
 	if leo == null or sam == null:
-		check(false, "no name cards")
+		check(false, "no writings")
 		return
-	eq(leo.get_node("Name").get("text"), "Leo", "seat 1's card")
-	eq(sam.get_node("Name").get("text"), "Sam", "seat 3's card")
+	eq(leo.get_node("Name").get("text"), "Leo", "seat 1's writing")
+	eq(sam.get_node("Name").get("text"), "Sam", "seat 3's writing")
 	check(leo.position.x < sam.position.x, "seat 1 stands left of seat 3")
 
 
@@ -136,30 +134,31 @@ func test_a_ready_player_has_a_check_and_an_away_one_is_said_to_be_away() -> voi
 	_party().set_here(2, false)
 	page.lobby.refresh()
 	await _stand()
-	var leo := _sign("Card0")
-	var ava := _sign("Card1")
+	var leo := _sign("Writing0")
+	var ava := _sign("Writing1")
 	if leo == null or ava == null:
-		check(false, "no name cards")
+		check(false, "no writings")
 		return
 	check((leo.get_node("Tick") as Control).visible, "Leo is ready")
 	check(not (ava.get_node("Tick") as Control).visible, "Ava is not")
-	check((ava.get_node("AwayWords") as Control).visible, "Ava is away")
-	check((ava.get_node("AwayFace") as Control).visible, "with their gray head")
+	check((ava.get_node("Away") as Control).visible, "Ava is away")
+	check(not (ava.get_node("Count") as Control).visible, "so no star count")
 
 
-func test_each_card_is_edged_in_its_players_color() -> void:
+func test_each_foundation_is_painted_in_its_players_color() -> void:
 	await _open(TV, ["Leo", "Ava"])
 	_party().player(1).look.color = 5
 	_party().player(2).look.color = 2
 	page.lobby.refresh()
 	await _stand()
 	for i in 2:
-		var card := _sign("Card%d" % i) as Panel
-		if card == null:
-			check(false, "no card %d" % i)
+		if _lot(i) == null:
+			check(false, "no house %d" % i)
 			return
-		var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
-		eq(edge.border_color, Colors.of([5, 2][i]), "card %d" % i)
+		var body := _lot(i).get_node("House/Body")
+		# The foundation's front is a shade darker than the player's color.
+		check(TownState.painted(body, Colors.of([5, 2][i]).darkened(0.12)), "house %d in its color" % i)
+		check(not TownState.painted(body, Colors.of([2, 5][i]).darkened(0.12)), "house %d not in the other" % i)
 
 
 func test_while_the_town_builds_the_words_and_buttons_stand_on_plain_lawn() -> void:
@@ -201,6 +200,7 @@ func test_the_same_party_is_not_built_again() -> void:
 	await _open(TV, ["Leo"])
 	await _stand()
 	var writes: int = page.town.view.signs.writes
+	check(writes > 0, "written when the town stood")
 	for i in 5:
 		page.lobby.refresh()
 		page.host.picture(17)
@@ -234,10 +234,10 @@ func test_no_card_or_button_covers_a_toy_or_a_name_card() -> void:
 		var covers: Array[Rect2] = [_card().get_global_rect(), _button("Start").get_global_rect(),
 			_button("Back").get_global_rect(), _button("Settings").get_global_rect()]
 		for i in 4:
-			if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Card%d" % i) == null:
-				check(false, "no toy or card %d at %s" % [i, screen[0]])
+			if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Writing%d" % i) == null:
+				check(false, "no toy or writing %d at %s" % [i, screen[0]])
 				return
-			for part: Rect2 in [_toy_on_screen(i), _sign("Card%d" % i).get_global_rect()]:
+			for part: Rect2 in [_toy_on_screen(i), _sign("Writing%d" % i).get_global_rect()]:
 				for cover in covers:
 					check(not part.intersects(cover), "lot %d under %s at %s" % [i, cover, screen[0]])
 		page.get_parent().remove_child(page)
@@ -250,12 +250,12 @@ func test_every_name_card_stays_inside_the_side_safe_area() -> void:
 	await _stand()
 	var safe: Rect2 = DEEP_CUT[1]
 	for i in 4:
-		var card := _sign("Card%d" % i)
-		if card == null:
-			check(false, "no card %d" % i)
+		var writing := _sign("Writing%d" % i)
+		if writing == null:
+			check(false, "no writing %d" % i)
 			continue
-		var rect := card.get_global_rect()
-		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "card %d inside: %s" % [i, rect])
+		var rect := writing.get_global_rect()
+		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "writing %d inside: %s" % [i, rect])
 
 
 func test_nothing_of_the_town_waits_or_stands_in_the_tree_from_get_ready_on() -> void:
@@ -424,8 +424,8 @@ func test_a_look_change_changes_that_toy_alone_with_no_fade_again() -> void:
 func test_getting_ready_in_the_shown_lobby_puts_the_check_on_the_card() -> void:
 	await _open(TV, ["Leo"])
 	await _stand()
-	check(not (_sign("Card0").get_node("Tick") as Control).visible, "not ready yet")
+	check(not (_sign("Writing0").get_node("Tick") as Control).visible, "not ready yet")
 	_party().player(1).ready = true
 	page.lobby.refresh()
 	await _stand()
-	check((_sign("Card0").get_node("Tick") as Control).visible, "ready")
+	check((_sign("Writing0").get_node("Tick") as Control).visible, "ready")

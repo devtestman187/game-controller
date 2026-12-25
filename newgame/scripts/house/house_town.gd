@@ -145,8 +145,12 @@ func _eye() -> Transform3D:
 	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * s)
 	var bottom := maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
 	var safe := Rect2(0, top, view.x, view.y - top - bottom)
+	# A page that keeps more than the layout's button has a button of its own there, which no house may stand beside.
+	var held := bottom > 0.0
 	if _crown:
-		return Surround.start_camera(_houses(), tallest(), view, safe)
+		return Surround.start_camera(_houses(), tallest(), view, safe, held)
+	if held:
+		return Layout.over(_houses(), tallest(), view, safe)
 	return Layout.row(_houses(), tallest(), view, safe)
 
 

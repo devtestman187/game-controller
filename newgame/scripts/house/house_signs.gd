@@ -17,6 +17,8 @@ const APART_PX := 8.0
 
 ## What the page keeps free at the left (x) and right (y).
 var sides := Vector2.ZERO
+## How often the writings were placed: it stays while nothing changes.
+var writes := 0
 
 
 func writing_of(index: int) -> Writing:
@@ -63,6 +65,7 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> 
 		var left := clampf(feet[i].x - one.size.x * 0.5, sides.x + APART_PX * s,
 			screen.x - sides.y - APART_PX * s - one.size.x)
 		one.position = Vector2(roundf(left), floorf(minf(feet[i].y, screen.y) - up - one.size.y))
+	writes += 1
 
 
 func _widest_name(taken: Array[int], px: int) -> float:

@@ -88,8 +88,11 @@ static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
 	holder.visible = shown
 
 
-## Layout.row with room for the crown over the houses, for the start of a party.
-static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+## Layout.row with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
+## page's own button.
+static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2, held := false) -> Transform3D:
+	if held:
+		return Layout.over(houses, tallest + CROWN_OVER, view, safe)
 	return Layout.row(houses, tallest + CROWN_OVER, view, safe)
 
 
