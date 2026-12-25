@@ -141,7 +141,7 @@ func test_the_town_is_built_unseen_while_one_still_picks() -> void:
 	eq((page.lobby.get_node("Lawn") as ColorRect).modulate.a, 0.0, "no lawn over it")
 
 
-func test_done_brings_the_lobby_town_with_ones_own_lot_and_three_free_ones() -> void:
+func test_done_brings_the_lobby_town_with_ones_own_house_and_three_empty_places() -> void:
 	if not await _play():
 		return
 	await _tap("Done")
@@ -150,13 +150,12 @@ func test_done_brings_the_lobby_town_with_ones_own_lot_and_three_free_ones() -> 
 		return
 	check(_town_on_screen(), "the town behind it")
 	check(not (page.get_node("Paper") as ColorRect).visible, "no paper over the town")
-	for i in 4:
-		check(_lot(i) != null, "lot %d" % i)
-		if _lot(i) != null:
-			# The first lot is the player's; the other three have their wooden stand only.
-			eq(_lot(i).has_node("Toy"), i == 0, "a toy on lot %d" % i)
-	var card := _sign("Card0")
-	eq(card.get_node("Name").get("text") if card != null else "", "Mia", "the name card")
+	# The first place is the player's; the other three stay empty and quiet.
+	check(_lot(0) != null and _lot(0).has_node("House") and _lot(0).has_node("Toy"), "Mia's house with the toy")
+	for i in range(1, 4):
+		check(_lot(i) == null and _sign("Writing%d" % i) == null, "place %d is empty" % i)
+	var writing := _sign("Writing0")
+	eq(writing.get_node("Name").get("text") if writing != null else "", "Mia", "the name on the house")
 	check(_seen("JoinCard") == null, "nothing about joining: no phone can")
 	for node_name: String in ["Start", "Back", "MyHead"]:
 		check(_seen(node_name) != null, node_name)
@@ -184,7 +183,7 @@ func test_no_button_covers_the_toy_or_its_name_card() -> void:
 			check(false, "no lobby at %s" % [screen[0]])
 			return
 		var safe: Rect2 = screen[1]
-		var card := _sign("Card0")
+		var card := _sign("Writing0")
 		check(card != null and safe.encloses(card.get_global_rect()), "the card inside %s" % [screen[0]])
 		for node_name: String in ["Start", "Back", "MyHead"]:
 			var button := _seen(node_name)
@@ -211,12 +210,14 @@ func test_ones_own_toy_in_the_lobby_opens_picking_and_the_lot_follows() -> void:
 	check(page.town.is_standing(), "and stands before Done")
 	await _tap("Done")
 	check(_lobby_shows() and page.setup == null and _town_on_screen(), "the lobby again")
-	var card := _sign("Card0") as Panel
-	if card == null:
-		check(false, "no name card")
+	var writing := _sign("Writing0")
+	if writing == null:
+		check(false, "no writing on the house")
 		return
-	var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
-	eq(edge.border_color, preload("res://scripts/player_colors.gd").of(PICK_COLOR), "in the picked color")
+	var plate := (writing.get_node("Plate") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	# The plate is the picked color made darker, so that white letters read on it.
+	var picked := preload("res://scripts/player_colors.gd").of(PICK_COLOR)
+	check(absf(plate.bg_color.h - picked.h) < 0.01 and plate.bg_color.v < picked.v, "in the picked color")
 	eq(str(page.get_viewport().gui_get_focus_owner().name), "MyHead", "the focus is back on the toy")
 
 
