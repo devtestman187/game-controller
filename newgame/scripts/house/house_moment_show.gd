@@ -15,8 +15,6 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
 ## The name the prizes are held still under.
 const HOLD := &"moment"
-## Close up, the camera frames this many of a winner's newest floors, so the prize is large after many games too.
-const CLOSE_FLOORS := 3
 
 var times: Moment
 
@@ -83,7 +81,7 @@ func _close_eye(lots: Array[ViewLot]) -> Transform3D:
 	for i in times.close_ones():
 		var floors := Entry.floors(lots[i].entries)
 		feet.append(places[i])
-		low = minf(low, Layout.shown_from(floors, CLOSE_FLOORS))
+		low = minf(low, Layout.shown_from(floors, times.floors_of(i)))
 		high = maxf(high, Sizes.height(floors))
 	var view := _town.get_viewport().get_visible_rect().size
 	# The hop over the roof is kept in the frame too.

@@ -140,6 +140,20 @@ func test_the_camera_goes_to_the_winner_and_the_writing_fades() -> void:
 	eq(town.camera.transform, row, "back")
 
 
+## Close to the winner's floor and toy, not to the whole tower: a 3-star floor (3.28) with roof, toy and hop is under
+## 9 of the units that fill about 880 px, so the floor alone is over 250 px; with three floors it would be under 220.
+func test_close_up_the_new_floor_is_large() -> void:
+	var lots := _lots(["-1", "-3"], 7)
+	var town := await _town(lots)
+	var show := Show.new(town, lots)
+	show.pose(5.5)
+	var floor := _part(town, 1, "Newest")
+	var front := floor.global_position + Vector3(0, 0, 1.5)
+	var high := town.camera.unproject_position(front).y - town.camera.unproject_position(front + Vector3(0, 3.28, 0)).y
+	check(high >= 250.0, "the floor is %s px high" % high)
+	show.finish()
+
+
 func test_prizes_hold_still_until_finish() -> void:
 	var lots := _lots(["-1"])
 	var town := await _town(lots)
