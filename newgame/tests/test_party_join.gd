@@ -356,6 +356,51 @@ func test_the_code_page_is_readable_in_the_middle_and_clear_of_the_keyboard() ->
 		unmount()
 
 
+## The page behind "Type it": the number or whole address, the code and Join.
+func _to_typing_page(screen: Array) -> void:
+	await _title(screen)
+	await _to_join_page()
+	await _press("TypeIt")
+
+
+func test_the_typing_page_wears_the_partys_frames_with_join_as_the_main_one() -> void:
+	for screen: Array in CODE_SCREENS:
+		await _to_typing_page(screen)
+		var what := str(screen[0])
+		var form := shell.joining.phone.player.form
+		for control: Control in [form.address, form.code, form.button]:
+			_frame_is(control, screen[2], screen[3], what)
+			var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
+			eq(focus.border_width_left, screen[4], "%s: focus frame, %s" % [control.name, what])
+		_frame_is(form.again, screen[2], screen[3], what)
+		eq(_normal(form.button).bg_color, Style.INK, "Join is filled, " + what)
+		eq(form.button.get_theme_color("font_color"), Style.CARD, "Join's words are white, " + what)
+		for field: LineEdit in [form.address, form.code]:
+			eq(int(_normal(field).get_margin(SIDE_LEFT)), screen[3], "%s: room left of the text, %s" % [field.name, what])
+		unmount()
+
+
+func test_the_typing_page_is_readable_in_the_middle_and_clear_of_the_keyboard() -> void:
+	for screen: Array in CODE_SCREENS:
+		await _to_typing_page(screen)
+		var size_px: Vector2i = screen[0]
+		var safe: Rect2 = screen[1]
+		var form := shell.joining.phone.player.form
+		var found: Dictionary = Readability.check(shell, Vector2(size_px))
+		eq(found.faults, [] as Array[String], "faults at %s" % size_px)
+		# "Number or IP", "Code", Join and Back.
+		eq(found.seen, 4, "texts at %s" % size_px)
+		var caption := _seen("AddressCaption")
+		var block := caption.get_global_rect()
+		for node: Control in [form.address, form.code, form.button]:
+			block = block.merge(node.get_global_rect())
+			check(node.size.y >= 48.0, "%s is %s px high at %s" % [node.name, node.size.y, size_px])
+			check(safe.encloses(node.get_global_rect()), "%s outside the safe area at %s" % [node.name, size_px])
+		check(absf(block.get_center().x - size_px.x / 2.0) <= 1.0, "middle %s at %s" % [block.get_center().x, size_px])
+		check(form.button.get_global_rect().end.y <= size_px.y * 765.0 / 1600.0, "Join clear at %s" % size_px)
+		unmount()
+
+
 ## Every part of the lobby is inside the safe area and none lies on another.
 func _stands_apart(safe: Rect2, what: String) -> void:
 	var boxes: Array[Rect2] = []

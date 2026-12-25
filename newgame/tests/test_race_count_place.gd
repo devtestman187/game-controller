@@ -21,9 +21,10 @@ const TRACKS: Array[String] = ["loop_a", "loop_b"]
 ## A digit's ink is about a third of the screen's height; 3 percent of that for the pixels' smoothing.
 const DIGIT_HIGH := 1.0 / 3.0
 const DIGIT_SLACK := 0.03
-## "Go!" and its card take at most half the screen's width, and the ink nearly fills that.
+## "Go!" is as large as a digit, its capital G as high as one: within a few hundredths, as a G dips past the line. Its
+## card, as high as a digit's, takes at most half the screen's width.
+const GO_SLACK := 0.05
 const GO_CARD_MOST := 0.5
-const GO_INK_LEAST := 0.4
 ## The ink's middle is this close to the screen's, in px.
 const CENTER_SLACK_PX := 2.0
 const TILTS: Array[float] = [45.0, 50.0, 80.0]
@@ -77,11 +78,11 @@ func _count_faults(chip: Control, label: Label, shown: Array, others: Array[Rect
 		faults.append("card's middle %s, the screen's %s" % [card.get_center(), screen / 2.0])
 	if not safe.grow(0.5).encloses(card) or not card.grow(0.5).encloses(ink):
 		faults.append("card %s: outside safe %s or ink %s outside it" % [card, safe, ink])
-	if label.text == "Go!":
-		if card.size.x > screen.x * GO_CARD_MOST + 0.5 or ink.size.x < screen.x * GO_INK_LEAST:
-			faults.append("Go! card %.0f and ink %.0f of %.0f wide" % [card.size.x, ink.size.x, screen.x])
-	elif absf(ink.size.y / (screen.y * DIGIT_HIGH) - 1.0) > DIGIT_SLACK:
-		faults.append("digit ink %.0f px high, want %.0f" % [ink.size.y, screen.y * DIGIT_HIGH])
+	var slack := GO_SLACK if label.text == "Go!" else DIGIT_SLACK
+	if absf(ink.size.y / (screen.y * DIGIT_HIGH) - 1.0) > slack:
+		faults.append("%s ink %.0f px high, want %.0f" % [label.text, ink.size.y, screen.y * DIGIT_HIGH])
+	if label.text == "Go!" and card.size.x > screen.x * GO_CARD_MOST + 0.5:
+		faults.append("Go! card %.0f of %.0f wide" % [card.size.x, screen.x])
 	var read: Dictionary = Readability.check(chip, screen)
 	for fault: String in read.faults:
 		faults.append(fault)
@@ -113,6 +114,7 @@ func _alone_parts(hud: Hud) -> Array[Rect2]:
 # Every text of the count on one HUD, then once more after the screen is laid out again, as after a pause.
 func _walk_count(hud: Control, shown: Array, race: FakeRace, what: String) -> void:
 	var said: Array[String] = []
+	var card_highs: Dictionary[float, bool] = {}
 	for left: float in [3.0, 2.0, 1.0, 0.0]:
 		race.countdown_s = left
 		for laid_again: bool in [false, true]:
@@ -129,9 +131,11 @@ func _walk_count(hud: Control, shown: Array, race: FakeRace, what: String) -> vo
 			var others: Array[Rect2] = (_boxes((hud as PartyHud).ranking.parts()) if hud is PartyHud
 				else _alone_parts(hud as Hud))
 			eq(_count_faults(chip, label, shown, others), [] as Array[String], "%s %s" % [what, label.text])
+			card_highs[chip.size.y] = true
 			if not laid_again:
 				said.append(label.text)
 	eq(said, ["3", "2", "1", "Go!"] as Array[String], what + ": the count")
+	eq(card_highs.size(), 1, "%s: card heights %s" % [what, card_highs.keys()])
 
 
 func _check_shown(shown: Array) -> void:

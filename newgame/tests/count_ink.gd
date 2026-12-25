@@ -10,6 +10,9 @@ static func box(label: Label) -> Rect2:
 	var out := Rect2()
 	var first := true
 	for i in label.text.length():
+		# A space has no picture to read, and asking for one is an engine error.
+		if label.text[i] == " ":
+			continue
 		var line := TextLine.new()
 		line.add_string(label.text[i], font, px)
 		for glyph: Dictionary in ts.shaped_text_get_glyphs(line.get_rid()):

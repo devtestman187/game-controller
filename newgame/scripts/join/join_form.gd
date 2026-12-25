@@ -11,10 +11,11 @@ const ROW_TOPS: Array[float] = [0.03, 0.18, 0.33]
 const ROW_SHARE := 0.13
 const FIELD_FONT_SHARE := 0.07
 const MESSAGE_SHARE := Vector2(0.49, 0.06)
-## [left, width] of the captions and of the fields, as shares of the area's width.
-## The captions start further out than the found hosts' one, so "Number or IP" keeps clear of its field.
-const CAPTION_SPAN := Vector2(0.05, 0.28)
-const FIELD_SPAN := Vector2(0.35, 0.45)
+## [left, width] of the captions and of the fields, as shares of the area's width. Caption and field make one block
+## from 0.125 to 0.875, in the middle. The captions are wider than the found hosts' one, so that "Number or IP" keeps
+## clear of its field.
+const CAPTION_SPAN := Vector2(0.125, 0.28)
+const FIELD_SPAN := Vector2(0.425, 0.45)
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := 48.0
 

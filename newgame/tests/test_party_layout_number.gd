@@ -6,6 +6,7 @@ const Page := preload("res://scripts/party/screens/party_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 const JoinPage := preload("res://scripts/join/join_page.gd")
+const Ink := preload("res://tests/count_ink.gd")
 
 ## The phone beside the lobby, in the test that joins by the number.
 var _joiner: Page
@@ -99,6 +100,30 @@ func test_the_number_keeps_as_much_room_below_as_the_words_keep_at_the_side() ->
 		# Apart from the row of players, and on the screen.
 		check(card.position.y >= 0.0, "card off the top: %s %s" % [card, at])
 		check(card.end.y < _part("Row/Place0").get_global_rect().position.y, "card on the row: %s %s" % [card, at])
+		unmount()
+
+
+## What the eye sees: the number's ink stands as far under the digits' ink as it stands above the card's frame. The
+## two may differ by half a percent of the safe height (2 px at least) for the pixels' rounding, and neither is less
+## than 1.5 percent of it, so that neither is a mere touch.
+func test_the_number_stands_in_the_middle_of_the_room_under_the_digits() -> void:
+	var screens: Array = SCREENS.duplicate()
+	screens.append([Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)])
+	for screen: Array in screens:
+		_addresses = ["192.168.1.254"]
+		await _lobby(screen)
+		var digits := _part("JoinCard/Code") as Label
+		digits.text = "8888"
+		await settle()
+		var high: float = screen[1].size.y
+		var card := _part("JoinCard")
+		var frame := (card.get_theme_stylebox("panel") as StyleBoxFlat).border_width_bottom
+		var number_ink := Ink.box(_part("JoinCard/Number") as Label)
+		var above := number_ink.position.y - Ink.box(digits).end.y
+		var under := card.get_global_rect().end.y - frame - number_ink.end.y
+		var at := "%.1f above and %.1f under the number at %s" % [above, under, screen[0]]
+		check(absf(above - under) <= maxf(2.0, high * 0.005), at)
+		check(minf(above, under) >= high * 0.015, at)
 		unmount()
 
 

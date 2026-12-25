@@ -53,6 +53,7 @@ func _ready() -> void:
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pages.setup(player)
 	Parts.make_main(player.found_view.join_button)
+	Parts.make_main(player.form.button)
 	_back.pressed.connect(_leave)
 	_lost.back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
@@ -64,7 +65,7 @@ func _ready() -> void:
 
 func lay_out(area: Rect2) -> void:
 	player.lay_out(area)
-	_dress_found(area.size.y)
+	_dress_join(area.size.y)
 	_paper.size = get_viewport_rect().size
 	pages.position = area.position
 	pages.size = area.size
@@ -74,12 +75,16 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 
 
-## In a party, today's found hosts and code page wear the party's frames.
-func _dress_found(high: float) -> void:
+## In a party, today's found hosts, code page and typing page wear the party's frames.
+func _dress_join(high: float) -> void:
 	var found := player.found_view
+	var form := player.form
 	for button: Button in [found.join_button, found.type_button, found.again_button] + found.host_buttons:
 		Parts.frame(button, high)
-	Parts.frame_field(found.code, high)
+	for button: Button in [form.button, form.again]:
+		Parts.frame(button, high)
+	for field: LineEdit in [found.code, form.address, form.code]:
+		Parts.frame_field(field, high)
 
 
 ## Back from under a name page. While hidden, no game counted as on this page, and it may come back to one that is.

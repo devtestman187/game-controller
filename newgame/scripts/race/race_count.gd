@@ -3,10 +3,11 @@
 ## The same card also shows the place at the finish beside the road, where the race for one puts it.
 extends "res://scripts/race/race_chip.gd"
 
-## A digit's ink is this share of the screen's height: read from across a room, or at a glance on a phone.
+const Ink := preload("res://scripts/ink.gd")
+
+## A digit's ink is this share of the screen's height: read from across a room, or at a glance on a phone. "Go!" has the
+## same font size, so its capital is as high as a digit and its card as high as theirs: no jump, and no more road hidden.
 const DIGIT_HIGH := 1.0 / 3.0
-## The card of "Go!" takes this share of the screen's width: just under half, so that it stays clear of a phone's map.
-const GO_WIDE := 0.48
 const GO := "Go!"
 ## The digit that sizes them all and their card, so that neither changes between 3, 2 and 1.
 const SIZING_DIGIT := "3"
@@ -81,23 +82,23 @@ func _fit() -> void:
 
 func _fit_middle() -> void:
 	_trim(0, 0)
-	var is_go := label.text == GO
-	var sizing := GO if is_go else SIZING_DIGIT
-	var ink := _ink(sizing, MEASURE_PX).size / MEASURE_PX
-	var card := ink + Vector2.ONE * INK_PAD * 2.0
-	# A digit's card is square.
-	card.x = maxf(card.x, card.y)
-	# What fits round the screen's middle without leaving the safe area.
+	# Sizes of the two cards as shares of the font size. A digit's is square.
+	var digit := Ink.box(_font, SIZING_DIGIT, MEASURE_PX).size / MEASURE_PX
+	var digit_card := digit + Vector2.ONE * INK_PAD * 2.0
+	digit_card.x = maxf(digit_card.x, digit_card.y)
+	var go_wide := Ink.box(_font, GO, MEASURE_PX).size.x / MEASURE_PX + INK_PAD * 2.0
+	var go_card := Vector2(maxf(go_wide, digit_card.y), digit_card.y)
+	# One font size for all four, so that the wider card must fit round the screen's middle inside the safe area.
 	var middle := _screen / 2.0
 	var room := (middle - _safe.position).min(_safe.end - middle) * 2.0
-	var wanted := _screen.x * GO_WIDE / card.x if is_go else _screen.y * DIGIT_HIGH / ink.y
-	var px := floori(minf(wanted, minf(room.x / card.x, room.y / card.y)))
+	var widest := maxf(digit_card.x, go_card.x)
+	var px := floori(minf(_screen.y * DIGIT_HIGH / digit.y, minf(room.x / widest, room.y / digit_card.y)))
 	label.add_theme_font_size_override("font_size", px)
-	var own := _ink(label.text, px)
+	var own := Ink.box(_font, label.text, px)
 	_trim(ceili(-own.position.y + LINE_SPARE * px), ceili(own.end.y + LINE_SPARE * px))
 	label.update_minimum_size()
 	Style.fit(label)
-	size = (card * px).round()
+	size = ((go_card if label.text == GO else digit_card) * px).round()
 	position = (middle - size / 2.0).round()
 	# The label's baseline is its font's ascent under its top.
 	label.position = size / 2.0 - own.get_center() - Vector2(0, _font.get_ascent(px))
@@ -112,26 +113,3 @@ func _trim(above: int, under: int) -> void:
 	var px := label.get_theme_font_size("font_size")
 	_font.spacing_top = above - roundi(_font.get_ascent(px))
 	_font.spacing_bottom = under - roundi(_font.get_descent(px))
-
-
-# The box round the glyphs' outlines, from the start of the line's baseline.
-func _ink(text: String, px: int) -> Rect2:
-	var server := TextServerManager.get_primary_interface()
-	var line := TextLine.new()
-	line.add_string(text, _font, px)
-	var out := Rect2()
-	var pen := 0.0
-	var first := true
-	for glyph: Dictionary in server.shaped_text_get_glyphs(line.get_rid()):
-		var font_rid: RID = glyph.font_rid
-		var glyph_px: int = glyph.font_size
-		var index: int = glyph.index
-		var outlines: Dictionary = server.font_get_glyph_contours(font_rid, glyph_px, index)
-		var points: PackedVector3Array = outlines.points
-		for point in points:
-			var at := Vector2(pen + point.x, point.y)
-			out = Rect2(at, Vector2.ZERO) if first else out.expand(at)
-			first = false
-		var advance: float = glyph.advance
-		pen += advance
-	return out

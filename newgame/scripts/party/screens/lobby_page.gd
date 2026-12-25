@@ -9,6 +9,7 @@ signal back_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Ink := preload("res://scripts/ink.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
@@ -26,8 +27,9 @@ const CARD_GAP := 0.05
 const WORDS_TEXT := 0.055
 const CODE_TEXT := 0.18
 ## The join number under the digits, in small print. With it the card starts higher, and the code's line ends at the
-## digits' baseline (no digit hangs below it), so that the card still ends above the row of players. Under the number's
-## baseline the card keeps about the room the digits have above them.
+## digits' baseline (no digit hangs below it), so that the card still ends above the row of players. Under the digits'
+## baseline the card is this share higher than the number's own line reaches, and the number's ink stands in the middle
+## of the room between the digits' ink and the card's frame.
 const NUMBER_TEXT := 0.04
 const NUMBERED_CARD_TOP := 0.008
 const NUMBER_ROOM := 0.045
@@ -225,7 +227,19 @@ func _lay_out_card() -> void:
 	_type.position = Vector2(pad + (column - _type.size.x) / 2.0, top + _join.size.y)
 	var code_top := 0.0 if numbered else (_card.size.y - _code.size.y) / 2.0
 	_code.position = Vector2(pad + column + gap, code_top)
-	_number.position = Vector2(_code.position.x + (_code.size.x - _number.size.x) / 2.0, _code.size.y)
+	_number.position.x = _code.position.x + (_code.size.x - _number.size.x) / 2.0
+	if numbered:
+		_number.position.y = _number_top(high, code_px)
+
+
+## The top of the number's line that leaves as much clear card above its ink as under it.
+func _number_top(high: float, code_px: int) -> float:
+	var digits_end := _code.size.y + Ink.box(_code_font, WIDE_CODE, code_px).end.y
+	var inner_end := _card.size.y - Parts.edge_px(high)
+	var font := _number.get_theme_font("font")
+	var px := _number.get_theme_font_size("font_size")
+	var ink := Ink.box(font, _number.text, px)
+	return roundf((digits_end + inner_end) / 2.0 - ink.get_center().y - font.get_ascent(px))
 
 
 ## Arrows go between Start and Back; every other edge stops. Where there is no Start, Back keeps the focus.
