@@ -1,0 +1,89 @@
+## What a town shows, as plain data by node path, so that two towns can be compared; and its queue run by hand.
+## Meshes are told by what is in them, so that a mesh built twice for the same thing reads the same.
+extends RefCounted
+
+const View := preload("res://scripts/town/town_view.gd")
+
+static var _meshes: Dictionary[int, int] = {}
+
+
+## Runs `pieces` pictures' worth of the view's queue, all of it when below 0.
+static func run(view: View, pieces := -1) -> void:
+	var left := pieces
+	while left != 0 and view.ahead.is_processing():
+		# One call is one picture's piece; by hand, so that a test can stop at any step without waiting.
+		view.ahead._process(0.0)
+		left -= 1
+
+
+static func of(view: View) -> Dictionary:
+	var out := {"camera": view.camera.transform}
+	_walk(view.get_node("Built"), "Built", out)
+	for sign: Control in view.signs.get_children():
+		# A sign no longer wanted stays hidden, to be used again.
+		if sign.visible:
+			var words: Array[String] = []
+			for label: Label in sign.find_children("*", "Label", true, false):
+				words.append(label.text)
+			out["sign " + sign.name] = [sign.position, sign.size, words]
+	return out
+
+
+static func _walk(node: Node, path: String, out: Dictionary) -> void:
+	# The warming specks stay deep under the ground, in whatever paint was warmed first.
+	if node.name.begins_with("Warm"):
+		return
+	var said: Array = []
+	if node is Node3D:
+		var at := node as Node3D
+		said.append_array([at.transform, at.visible])
+	if node is MeshInstance3D:
+		said.append(_mesh((node as MeshInstance3D).mesh))
+	if node is MultiMeshInstance3D:
+		var many := (node as MultiMeshInstance3D).multimesh
+		var shown := many.visible_instance_count if many.visible_instance_count >= 0 else many.instance_count
+		for i in shown:
+			said.append(many.get_instance_transform(i))
+	if node is GeometryInstance3D and (node as GeometryInstance3D).material_override is ShaderMaterial:
+		var paint := (node as GeometryInstance3D).material_override as ShaderMaterial
+		said.append(paint.get_shader_parameter("winner"))
+	out[path] = said
+	for child in node.get_children():
+		_walk(child, path + "/" + child.name, out)
+
+
+static func _mesh(mesh: Mesh) -> int:
+	var id := mesh.get_instance_id()
+	if not _meshes.has(id):
+		var all: Array = []
+		for i in mesh.get_surface_count():
+			all.append(mesh.surface_get_arrays(i))
+		_meshes[id] = hash(all)
+	return _meshes[id]
+
+
+## Where the two differ, a few lines; none when they are the same.
+static func differences(got: Dictionary, want: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for key: String in want:
+		if not got.has(key):
+			out.append("missing " + key)
+		elif not _same(got[key], want[key]):
+			out.append("other " + key)
+	for key: String in got:
+		if not want.has(key):
+			out.append("extra " + key)
+	return out.slice(0, 4)
+
+
+# Places within the engine's rounding are the same place.
+static func _same(got: Variant, want: Variant) -> bool:
+	if got is Transform3D and want is Transform3D:
+		var here: Transform3D = got
+		var there: Transform3D = want
+		return here.is_equal_approx(there)
+	if got is Array and want is Array:
+		var a: Array = got
+		var b: Array = want
+		return a.size() == b.size() and range(a.size()).all(func(i: int) -> bool: return _same(a[i], b[i]))
+	return got == want

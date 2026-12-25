@@ -50,13 +50,22 @@ func _init(view: View, lots: Array[ViewLot], wins: Array[Win], above_px: float, 
 		_shows.append(LotShow.new(view, lots[win.lot], win, _layout))
 
 
-## What must be built and read before the first pose.
+## What must be built and read before the first pose. Once it is over they do nothing, and if the queue throws one out
+## before it ran, the moment ends as by finish(): it is never left half built and silent.
 func steps() -> Array[Step]:
 	var out: Array[Step] = []
 	for show in _shows:
 		out.append_array(show.steps())
 	out.append(Step.new("moment", _take_places))
+	for step in out:
+		step.run = _unless_over.bind(step.run)
+		step.dropped = finish
 	return out
+
+
+func _unless_over(run: Callable) -> void:
+	if not _over:
+		run.call()
 
 
 func _take_places() -> void:
@@ -107,10 +116,16 @@ func _pose_crowns(time_s: float) -> void:
 			_crowns[i].visible = _lots[i].leads if time_s >= TOTAL_S else most > 0 and shown[i] == most
 
 
-## Ends it at once: the town stands as after the game.
+## Whether it has ended: nothing moves it any more.
+func is_over() -> bool:
+	return _over
+
+
+## Ends it at once, at any time: the town stands as after the game.
 func finish() -> void:
-	if _over or _signs == null:
+	if _over:
 		return
+	# Before its last step nothing on the standing town has been moved; pose() does nothing then.
 	pose(TOTAL_S)
 	for show in _shows:
 		show.drop_extras()

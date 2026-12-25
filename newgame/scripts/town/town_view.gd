@@ -74,9 +74,7 @@ func reward_maker() -> RewardMaker:
 
 ## Builds it all at once. `lots` in street order; `above_px` and `below_px` are kept free for what the page puts there.
 func show_town(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
-	ahead.cancel()
-	for step in steps(lots, above_px, below_px):
-		step.run.call()
+	ahead.run_now(steps(lots, above_px, below_px))
 
 
 ## Builds or changes the town one piece a picture; `ahead.done` says when it stands. Keep it in the tree and drawn
@@ -109,6 +107,8 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 		data.append(_sign_of(lots[i], layout.lots[i]))
 	var said := _said(data, [screen, above_px, below_px, layout.count, won])
 	if said != _signed or not signs.is_whole():
+		# Not known until the list has run: one thrown out after the signs were written must write them again.
+		_signed = []
 		out.append_array(signs.steps(data, layout, camera, above_px, below_px))
 		out.append(Step.new("signed", set.bind("_signed", said)))
 	return out
