@@ -402,9 +402,20 @@ func test_the_count_reads_well_at_every_size() -> void:
 		check(area.encloses(page.rally.count_chip.get_global_rect()), "inside the safe area")
 		var middle := Ink.box(page.rally.count_line).get_center()
 		check(middle.distance_to(Vector2(size) / 2.0) <= 2.0, "the number's ink at %s of %s" % [middle, size])
-		var hud := page.rally.hud
-		check(not hud.count_chip.visible or hud.count_chip.modulate.a == 0.0, "the race's count shows under it, %s" % [size])
 		unmount()
+
+
+func test_a_go_still_up_is_unseen_under_the_count_after_a_pause() -> void:
+	await _to_card()
+	await _pictures(65)  # 30 for the card and 30 for the race's count: "Go!" is up.
+	eq(page.rally.hud.count_chip.label.text, "Go!", "the race's own word")
+	if not await _paused_by(Party.SCREEN):
+		return
+	page.pause.keep.pressed.emit()
+	await _pictures(1)
+	eq(page.rally.hud.count_chip.modulate.a, 0.0, "unseen under the other")
+	await _pictures(35)
+	eq(page.rally.hud.count_chip.modulate.a, 1.0, "seen again")
 
 
 func test_the_covered_card_is_not_redrawn_and_is_up_to_date_when_it_closes() -> void:
