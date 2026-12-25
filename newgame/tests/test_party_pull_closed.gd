@@ -71,11 +71,12 @@ func test_closed_during_game_1_and_after_game_2_it_goes_on() -> void:
 	for phone in both:
 		await push(seen(phone, "Back") as Button, "Back on the words")
 		_keep_as(_names[phone], _secrets[phone])
+		# The fresh page has a new client, watched from the moment the press makes it.
+		(seen(phone, "Join") as Button).pressed.connect(_watch_for_a_code.bind(phone, asked), CONNECT_ONE_SHOT)
 		await press(phone, "Join")
 		phone.joining.phone.player.set_process(false)
 	await _back_to_the_board(both, saved)
-	for phone in both:
-		eq(phone.joining.phone.player.found_view.code.text, "", _names[phone] + " typed no code")
+	eq(asked, [] as Array[String], "nobody was asked for a code from the fresh page")
 	await _a_new_phone_waits_for_the_lobby(saved)
 
 

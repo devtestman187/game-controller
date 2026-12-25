@@ -15,6 +15,8 @@ var _secrets := FakeSecretFile.new()
 var _last := FakeLastHost.new()
 ## The port the next host listens on; 0 takes any.
 var _port := 0
+## Whether a page of this test's app has asked its player for the host's code.
+var _asked_for_a_code := false
 
 
 func start() -> void:
@@ -52,8 +54,15 @@ func _open_app() -> void:
 	shell.safe = SCREENS[0][1]
 	await mount(shell, SCREENS[0][0])
 	await _frames()
+	_asked_for_a_code = false
+	(_seen("Join") as Button).pressed.connect(_watch_for_a_code, CONNECT_ONE_SHOT)
 	await _press("Join")
 	_phone().player.set_process(false)
+
+
+func _watch_for_a_code() -> void:
+	_phone().player.client.state_changed.connect(func(state: JoinClient.State) -> void:
+		_asked_for_a_code = _asked_for_a_code or state == JoinClient.State.NEEDS_CODE)
 
 
 func _press(node_name: String) -> void:
@@ -100,7 +109,7 @@ func _back_in(points: int) -> void:
 	check(hosting.party.player(1).here, "the same player")
 	eq([hosting.party.player(1).points, player.client.party().points], [points, points], "the same points")
 	check(_phone().seated() and _phone().pages.is_visible_in_tree(), "the party's page")
-	eq(player.found_view.code.text, "", "no code typed")
+	eq(_asked_for_a_code, false, "no code asked for")
 
 
 func _is_back() -> bool:

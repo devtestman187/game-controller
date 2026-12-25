@@ -293,14 +293,17 @@ func test_settings_words_stay_clear_of_their_buttons_sides() -> void:
 
 ## Random taps reach Settings from any test: what it writes there must not be the player's.
 func test_a_test_page_writes_no_file_of_the_players() -> void:
-	for path: String in [Gate.default_tuning_path, Gate.default_graphics_path, NameFile.default_path]:
-		check(path.begins_with("res://build/probe/"), "a test writes to " + path)
 	var page := (load("res://scenes/party.tscn") as PackedScene).instantiate() as Page
 	page.kind = Page.Kind.PHONE
 	await mount(page, SCREENS[1][0])
+	_page = page
+	await _press("Settings")
+	await _press("stick_size_plus")
 	page.graphics.set_high_fps(true)
-	check(FileAccess.file_exists(Gate.default_graphics_path),
-		"the shell's own picture choices are not kept in " + Gate.default_graphics_path)
+	NameFile.new().keep("Mia")
+	# Each really wrote, and into this run's own folder: nothing else is left for the player's file to be.
+	for path: String in [Gate.default_tuning_path, Gate.default_graphics_path, NameFile.default_path]:
+		check(path.begins_with(run_folder + "/") and FileAccess.file_exists(path), "a test did not write " + path)
 
 
 func _read(what: String, screen: Array) -> void:
