@@ -12,7 +12,7 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 ## The spec's 30 s after which a lobby player who is away is removed.
 const AWAY_LIMIT_MS := 30000
 ## The six hats a player can pick, in the order their digit in "heads" counts.
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown"]
+const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
 const LOBBIES := 500
 const ACTIONS_PER_LOBBY := 40
 ## Each kind of random thing has to happen at least this often over all the lobbies.
@@ -50,7 +50,7 @@ func test_a_new_player_gets_the_first_free_color_and_its_hat() -> void:
 
 func test_eight_players_get_eight_colors() -> void:
 	# The seventh and eighth colors wear the cap and the bow again.
-	eq(_looks(_party(8)), [[0, "ears"], [1, "antenna"], [2, "bow"], [3, "cap"], [4, "tuft"], [5, "crown"],
+	eq(_looks(_party(8)), [[0, "ears"], [1, "antenna"], [2, "bow"], [3, "cap"], [4, "tuft"], [5, "party"],
 			[6, "cap"], [7, "bow"]], "a full party")
 
 
@@ -78,7 +78,7 @@ func test_a_wish_in_the_lobby_is_applied() -> void:
 
 func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void:
 	var party := _party(2)
-	eq(party.wish(1, 1, "crown"), false, "refused")
+	eq(party.wish(1, 1, "party"), false, "refused")
 	eq(_looks(party), [[0, "ears"], [1, "antenna"]], "the hat too")
 	eq(Looks.holder(party.players, 1), 2, "who has it")
 	eq(Looks.holder(party.players, 4), 0, "a free color")
@@ -86,14 +86,14 @@ func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void
 
 func test_a_wish_for_ones_own_color_changes_the_hat() -> void:
 	var party := _party(2)
-	eq(party.wish(2, 1, "crown"), true, "taken")
-	eq(_looks(party), [[0, "ears"], [1, "crown"]], "look")
+	eq(party.wish(2, 1, "party"), true, "taken")
+	eq(_looks(party), [[0, "ears"], [1, "party"]], "look")
 
 
 func test_a_bad_wish_changes_nothing() -> void:
 	var party := _party(1)
 	# Colors are 0 to 7; "cap_side" is a drawing of the cap, not a hat to pick.
-	for bad: Array in [[1, -1, "cap"], [1, 8, "cap"], [1, 3, ""], [1, 3, "party"], [1, 3, "cap_side"],
+	for bad: Array in [[1, -1, "cap"], [1, 8, "cap"], [1, 3, ""], [1, 3, "crown"],[1, 3, "cap_side"],
 			[2, 3, "cap"], [0, 3, "cap"]]:
 		eq(party.wish(bad[0], bad[1], bad[2]), false, "refused: %s" % [bad])
 		eq(_looks(party), [[0, "ears"]], "unchanged: %s" % [bad])
@@ -125,8 +125,8 @@ func test_heads_says_the_holders_hat_for_each_color() -> void:
 	var party := _party(2)
 	eq(Looks.heads(party.players), "01------", "as joined")
 	party.wish(1, 5, "cap")
-	party.wish(2, 7, "crown")
-	# Color 5 holds the cap, the fourth hat; color 7 the crown, the sixth.
+	party.wish(2, 7, "party")
+	# Color 5 holds the cap, the fourth hat; color 7 the party hat, the sixth.
 	eq(Looks.heads(party.players), "-----3-5", "after the wishes")
 	eq(Looks.heads(_party(0).players), "--------", "nobody")
 
@@ -150,7 +150,7 @@ func _restored(party: Party) -> Party:
 
 func test_a_restored_color_held_twice_goes_to_the_first_seat() -> void:
 	var party := _party(3)
-	party.player(1).look.hat = "crown"
+	party.player(1).look.hat = "party"
 	party.player(2).look.color = 0
 	party.player(3).look.color = 1
 	party.player(3).look.hat = "tuft"
@@ -158,7 +158,7 @@ func test_a_restored_color_held_twice_goes_to_the_first_seat() -> void:
 	check(back != null, "the save is believed")
 	if back != null:
 		# 0 and 1 are held, so the first free color is 2, which starts with the bow.
-		eq(_looks(back), [[0, "crown"], [2, "bow"], [1, "tuft"]], "only the later seat changed")
+		eq(_looks(back), [[0, "party"], [2, "bow"], [1, "tuft"]], "only the later seat changed")
 
 
 func test_the_later_seat_counts_and_not_the_later_in_the_list() -> void:

@@ -16,8 +16,7 @@ const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 
 const SCREEN_SIZE := Vector2i(844, 390)
 const FRAME_MS := 100
-## Color 7 of the eight. The hats picked with it are not its own (the bow), and are two that a head paints: a tuft and a
-## crown have no flat picture yet, so they could not be told apart.
+## Color 7 of the eight. The hats picked with it are not its own (the bow).
 const GREEN := "#7cc242"
 ## Color 6 of the eight.
 const RED := "#d63031"

@@ -2,7 +2,7 @@
 extends RefCounted
 
 ## The hats a player can pick, all different. A hat is changed here and nowhere else.
-const PICKABLE_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown"]
+const PICKABLE_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
 ## The sign for being in the lead: its own name, so that a change to the pickable hats never changes it.
 const LEADER_SIGN := "crown"
 ## The hat each color starts with, by car number; the last two colors wear the cap and the bow again.

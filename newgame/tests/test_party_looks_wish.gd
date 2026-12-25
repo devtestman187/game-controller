@@ -3,7 +3,7 @@ extends "res://tests/join_client_case.gd"
 
 const JoinParty := preload("res://scripts/join/join_party.gd")
 
-const CROWN_3 := '{"v":4,"t":"look","color":3,"hat":"crown"}'
+const PARTY_3 := '{"v":4,"t":"look","color":3,"hat":"party"}'
 ## "Max" is 4D 61 78 in UTF-8; its base64, worked out by hand.
 const MAX_HELLO := '{"v":4,"t":"hello","name":"TWF4"}'
 
@@ -42,27 +42,27 @@ func _write(text: String) -> void:
 func test_a_wish_made_while_seated_is_sent_at_once() -> void:
 	var player := facing_fake()
 	_welcomed(player)
-	eq(player.wish_look(3, "crown"), OK, "wished")
-	eq(_said(), [CROWN_3] as Array[String], "said once")
+	eq(player.wish_look(3, "party"), OK, "wished")
+	eq(_said(), [PARTY_3] as Array[String], "said once")
 
 
 func test_a_remembered_look_is_said_after_an_app_restart() -> void:
-	eq(new_player().wish_look(3, "crown"), OK, "wished on the first run")
+	eq(new_player().wish_look(3, "party"), OK, "wished on the first run")
 	var player := facing_fake()
 	eq(_said(), [] as Array[String], "nothing before the welcome")
 	_welcomed(player)
-	eq(_said(), [CROWN_3] as Array[String], "said after the welcome")
+	eq(_said(), [PARTY_3] as Array[String], "said after the welcome")
 
 
 func test_the_look_follows_every_welcome() -> void:
 	var player := facing_fake()
 	check(player.set_player_name("Max"), "name taken")
-	eq(player.wish_look(3, "crown"), OK, "wished before the welcome")
+	eq(player.wish_look(3, "party"), OK, "wished before the welcome")
 	eq(_said(), [] as Array[String], "nothing before the welcome")
 	_welcomed(player)
-	eq(_said(), [MAX_HELLO, CROWN_3] as Array[String], "after the first welcome")
+	eq(_said(), [MAX_HELLO, PARTY_3] as Array[String], "after the first welcome")
 	_welcomed_again(player)
-	eq(_said(), [MAX_HELLO, CROWN_3] as Array[String], "after the second welcome")
+	eq(_said(), [MAX_HELLO, PARTY_3] as Array[String], "after the second welcome")
 
 
 func test_nothing_is_said_without_a_wish() -> void:
@@ -74,18 +74,20 @@ func test_nothing_is_said_without_a_wish() -> void:
 ## The first row is a good file, so a reader that never reads cannot pass the others.
 func test_only_a_whole_good_file_is_a_wish() -> void:
 	var files: Dictionary[String, Array] = {
-		'{"color":3,"hat":"crown","version":1}': [CROWN_3],
+		'{"color":3,"hat":"party","version":1}': [PARTY_3],
 		"not json": [],
-		'{"color":3,"hat":"crown","version":2}': [],
-		'{"color":3,"hat":"crown"}': [],
+		'{"color":3,"hat":"party","version":2}': [],
+		'{"color":3,"hat":"party"}': [],
+		# The crown is the leader's sign, not a hat to wish.
+		'{"color":3,"hat":"crown","version":1}': [],
 		'{"color":3,"hat":"tophat","version":1}': [],
 		'{"color":3,"hat":5,"version":1}': [],
 		'{"color":3,"version":1}': [],
-		'{"color":8,"hat":"crown","version":1}': [],
-		'{"color":-1,"hat":"crown","version":1}': [],
-		'{"color":2.5,"hat":"crown","version":1}': [],
-		'{"color":"3","hat":"crown","version":1}': [],
-		'{"hat":"crown","version":1}': [],
+		'{"color":8,"hat":"party","version":1}': [],
+		'{"color":-1,"hat":"party","version":1}': [],
+		'{"color":2.5,"hat":"party","version":1}': [],
+		'{"color":"3","hat":"party","version":1}': [],
+		'{"hat":"party","version":1}': [],
 	}
 	for text: String in files:
 		_write(text)
@@ -116,11 +118,11 @@ func test_a_wish_that_cannot_be_saved_is_reported_and_still_said() -> void:
 	JoinParty.default_look_path = run_path("no_such_folder/look.json")
 	var player := facing_fake()
 	_welcomed(player)
-	var error := player.wish_look(3, "crown")
+	var error := player.wish_look(3, "party")
 	check(error != OK and error != ERR_INVALID_PARAMETER, "the write's error: got %d" % error)
-	eq(_said(), [CROWN_3] as Array[String], "said at once")
+	eq(_said(), [PARTY_3] as Array[String], "said at once")
 	_welcomed_again(player)
-	eq(_said(), [CROWN_3] as Array[String], "and after the next welcome")
+	eq(_said(), [PARTY_3] as Array[String], "and after the next welcome")
 
 
 func test_the_hosts_last_looks_are_kept_and_signalled() -> void:
@@ -130,13 +132,13 @@ func test_the_hosts_last_looks_are_kept_and_signalled() -> void:
 	player.looks_received.connect(func(message: Message) -> void: colors.append(message.color))
 	check(player.looks() == null, "none yet")
 	fake.say(Message.looks(1, "bow", "-2------"))
-	fake.say(Message.looks(3, "crown", "-2-5----"))
+	fake.say(Message.looks(3, "party", "-2-5----"))
 	check(until(func() -> bool: return colors.size() >= 2), "both arrive")
 	eq(colors, [1, 3] as Array[int], "signals")
 	var last := player.looks()
 	check(last != null, "kept")
 	if last != null:
-		eq([last.color, last.hat, last.heads], [3, "crown", "-2-5----"], "the last one")
+		eq([last.color, last.hat, last.heads], [3, "party", "-2-5----"], "the last one")
 	check(player.party() == null, "looks are not a party message")
 
 

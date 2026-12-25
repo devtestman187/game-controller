@@ -24,6 +24,13 @@ const SMILE_LOW := -0.39
 const SMILE_RISE := 0.1
 const SMILE_STEPS := 2
 const SMILE_BEAD := Vector3(0.065, 0.055, 0.07)
+## The party hat: a cone of stripes this high and wide at its foot, which is sunk into the top of the head so that no
+## gap shows, under a pompom. It stands about one head radius over the head.
+const PARTY_HIGH := 1.0
+const PARTY_RADIUS := 0.62
+const PARTY_SUNK := 0.15
+const PARTY_STRIPES := 5
+const PARTY_POMPOM := 0.24
 
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -166,15 +173,27 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 			m.box(head + (Vector3(1.0, 0.55, 0) if side else Vector3(0, 0.5, 0.95)),
 				Vector3(0.55, 0.12, 0.8) if side else Vector3(0.9, 0.12, 0.6), deep)
 		"tuft":
-			for x: float in [-1.0, 0.0, 1.0]:
-				m.cylinder(top + Vector3(x * 0.24, 0.18, 0), Vector3(0.18, 0.0, 0.6), Kit.WOOD, 7,
-					Basis(Vector3.BACK, -x * 0.5))
-		"crown":
-			var gold := Color("#ffd23f")
-			m.cylinder(top + Vector3(0, 0.02, 0), Vector3(0.55, 0.62, 0.3), gold, 10)
-			for i in 5:
-				var a := TAU * i / 5.0 + PI / 2.0
-				m.cylinder(top + Vector3(cos(a) * 0.48, 0.33, sin(a) * 0.48), Vector3(0.17, 0.0, 0.4), gold, 6)
+			# Long locks that fan far apart from one spot, and all round, so that the race's camera sees them from any
+			# side. Short upright points read as a crown.
+			m.cylinder(top + Vector3(0, 0.3, 0), Vector3(0.2, 0.0, 0.8), Kit.WOOD, 7)
+			for i in 3:
+				var lean := Basis(Vector3.UP, TAU * i / 3.0) * Basis(Vector3.BACK, -1.0)
+				m.cylinder(top + lean * Vector3(0, 0.38, 0), Vector3(0.2, 0.0, 0.8), Kit.WOOD, 7, lean)
+		"party":
+			_party_hat(m, top, deep)
+
+
+## A pointed hat in stripes with a pompom. Seen from above, the stripes are rings round the pompom.
+static func _party_hat(m: Models.Mesher, top: Vector3, deep: Color) -> void:
+	var foot := top + Vector3(0, -PARTY_SUNK, 0)
+	var step := PARTY_HIGH / PARTY_STRIPES
+	for i in PARTY_STRIPES:
+		var low := PARTY_RADIUS * (1.0 - float(i) / PARTY_STRIPES)
+		var high := PARTY_RADIUS * (1.0 - float(i + 1) / PARTY_STRIPES)
+		# Deep at the foot, against the pale skin, and at the point, under the white pompom.
+		m.cylinder(foot + Vector3(0, step * (i + 0.5), 0), Vector3(low, high, step),
+			deep if i % 2 == 0 else Kit.WHITE, 12)
+	m.ball(foot + Vector3(0, PARTY_HIGH, 0), Vector3.ONE * PARTY_POMPOM, Kit.WHITE, Vector2i(8, 5))
 
 
 func wheel_mesh() -> ArrayMesh:

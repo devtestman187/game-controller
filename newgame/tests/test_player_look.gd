@@ -5,7 +5,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 
 ## By color: blue, orange, purple, teal, pink, yellow, red, green; the last two wear the cap and the bow again.
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown", "cap", "bow"]
+const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
 
 
 func test_a_seat_has_its_own_color_and_that_colors_hat() -> void:
@@ -33,6 +33,6 @@ func test_the_ink_is_the_colors() -> void:
 
 
 func test_a_cars_look_is_a_players_look() -> void:
-	var car := CarLook.new("a", 1, "crown", true)
-	eq([car.id, car.color, car.hat, car.marked], ["a", 1, "crown", true], "car")
+	var car := CarLook.new("a", 1, "party", true)
+	eq([car.id, car.color, car.hat, car.marked], ["a", 1, "party", true], "car")
 	eq(car.ink(), Color("#f08a24"), "orange")

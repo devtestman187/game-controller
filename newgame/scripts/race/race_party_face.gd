@@ -28,6 +28,15 @@ const OPEN_RADIUS := Vector2(20, 19)
 const TONGUE := Vector2(64, 98)
 const TONGUE_RADIUS := Vector2(11, 7)
 const TONGUE_PINK := Color("#f28b8b")
+## The tuft's three locks of hair, each a foot, a foot and a point. They grow from one spot and fan far apart, so that
+## they do not read as a crown; the middle one last, so that it lies in front.
+const TUFT: Array[PackedVector2Array] = [[Vector2(54, 38), Vector2(66, 30), Vector2(30, 14)],
+	[Vector2(62, 30), Vector2(74, 38), Vector2(98, 14)], [Vector2(56, 34), Vector2(72, 34), Vector2(70, 3)]]
+## The party hat's cone, the same way round, and its pompom. Stripes this high stay apart on a head shown small.
+const PARTY: PackedVector2Array = [Vector2(36, 43), Vector2(92, 43), Vector2(64, 2)]
+const PARTY_STRIPE := 8.0
+const POMPOM := Vector2(64, 11)
+const POMPOM_RADIUS := 8.0
 
 
 ## Every picture painted so far, by what it shows: a handful of colors and hats, so it stays small.
@@ -79,6 +88,12 @@ static func _new_picture(color: Color, hat: String, happy: bool) -> Texture2D:
 			# High on the head, the peak to one side: nothing runs across above the eyes like a brow.
 			_part(image, Vector2(64, 32), Vector2(32, 18), deep)
 			_part(image, Vector2(96, 42), Vector2(22, 7), deep)
+		"tuft":
+			for spike in TUFT:
+				_spike(image, spike, Kit.WOOD, Kit.WOOD)
+		"party":
+			_spike(image, PARTY, deep, Kit.WHITE)
+			_part(image, POMPOM, Vector2.ONE * POMPOM_RADIUS, Kit.WHITE)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
@@ -103,6 +118,29 @@ static func _laugh(image: Image) -> void:
 static func _part(image: Image, middle: Vector2, radius: Vector2, color: Color) -> void:
 	_oval(image, middle, radius + Vector2.ONE * LINE, Style.INK)
 	_oval(image, middle, radius, color)
+
+
+# A triangle with the ink line round it, in bands of `color` and `stripe` from its first foot up.
+static func _spike(image: Image, corners: PackedVector2Array, color: Color, stripe: Color) -> void:
+	var box := Rect2(corners[0], Vector2.ZERO).expand(corners[1]).expand(corners[2]).grow(LINE + 1.0)
+	var from := Vector2i(box.position.floor()).maxi(0)
+	var to := Vector2i(box.end.ceil()).mini(SIDE - 1)
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var at := Vector2(x, y) + Vector2(0.5, 0.5)
+			var out := INF
+			for i in 3:
+				var near := Geometry2D.get_closest_point_to_segment(at, corners[i], corners[(i + 1) % 3])
+				out = minf(out, at.distance_to(near))
+			# Below 0 inside the triangle.
+			if Geometry2D.point_is_inside_triangle(at, corners[0], corners[1], corners[2]):
+				out = -out
+			var line := clampf(LINE + 0.5 - out, 0.0, 1.0)
+			if line > 0.0:
+				var band := int(floorf((corners[0].y - at.y) / PARTY_STRIPE))
+				var fill := color if posmod(band, 2) == 0 else stripe
+				var mixed := Style.INK.lerp(fill, clampf(0.5 - out, 0.0, 1.0))
+				image.set_pixel(x, y, image.get_pixel(x, y).blend(Color(mixed, line)))
 
 
 # Painted over what is there, its edge softened over one point; nothing above `top`.

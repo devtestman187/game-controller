@@ -35,7 +35,7 @@ func test_the_saved_fields_are_the_plans() -> void:
 	first.name = "Fox"
 	first.secret_hash = "0123456789abcdef".repeat(4)
 	first.look.color = 2
-	first.look.hat = "crown"
+	first.look.hat = "party"
 	party.player(2).name = "Moon"
 	var want := {
 		"length": 3,
@@ -47,7 +47,7 @@ func test_the_saved_fields_are_the_plans() -> void:
 		"players": [
 			{
 				"number": 1, "seat": 1, "name": "Fox",
-				"parts": {"color": 2, "hat": "crown"},
+				"parts": {"color": 2, "hat": "party"},
 				"points": 3, "secret_hash": "0123456789abcdef".repeat(4),
 				# Player 1 won the one Rally played.
 				"rewards": ["cup"],

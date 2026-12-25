@@ -113,14 +113,14 @@ func test_a_wish_during_a_party_is_ignored_and_one_in_the_next_lobby_counts() ->
 func test_a_phone_back_during_a_party_is_told_its_look() -> void:
 	open_room(2)
 	_settle()
-	_say_look(clients[1], 6, "crown")
+	_say_look(clients[1], 6, "party")
 	_settle()
 	var secret := first_answer(clients[1]).secret
 	check(screen(Asks.What.START), "started")
 	drop(clients[1], 2)
 	var back := arrive(Codec.encode(Message.join_with_secret(secret)))
 	_settle()
-	eq(_last(back), [6, "crown", "0-----5-"], "crown is the sixth hat")
+	eq(_last(back), [6, "party", "0-----5-"], "the party hat is the sixth hat")
 
 
 ## The phone page's client has no use for looks yet; it must not take one for a bad message.
