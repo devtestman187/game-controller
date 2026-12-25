@@ -15,6 +15,9 @@ const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(Dr
 	Vector2i(DriverState.Kind.TURN, 1), Vector2i(DriverState.Kind.GAIN, 0), Vector2i(DriverState.Kind.BUMP, 0),
 	Vector2i(DriverState.Kind.BUMPED, 0), Vector2i(DriverState.Kind.WIN, 0)]
 
+## Times a car's outlines were worked out.
+static var builds := 0
+
 var _meshes: DriverMesh
 var _reaction: Reaction
 var _nodes: Dictionary[String, MeshInstance3D]
@@ -23,8 +26,12 @@ var _motions: Dictionary[Node3D, Motion] = {}
 ## how far the furthest point of all poses is.
 var _head: Dictionary[String, PackedVector3Array] = {}
 var _longest: Dictionary[String, float] = {}
-## The furthest points of each mesh, and of the one each driver wears.
-var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
+## The furthest points of each driver's mesh, kept for every later race; then, by a look's plain mesh, what _head and
+## _longest hold.
+static var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
+static var _head_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
+static var _longest_of: Dictionary[ArrayMesh, float] = {}
+## The furthest points of the mesh each driver wears.
 var _shown: Dictionary[String, PackedVector3Array] = {}
 ## By car id, the pose each wears, as kind and side in one number.
 var _worn: Dictionary[String, int] = {}
@@ -101,18 +108,42 @@ func shown_outline(id: String) -> PackedVector3Array:
 	return _shown[id]
 
 
-func _outline(id: String) -> void:
+## Drops the kept outlines, so that a test sees what gets worked out from then on.
+static func forget() -> void:
+	_outline_of.clear()
+	_head_of.clear()
+	_longest_of.clear()
+	builds = 0
+
+
+static func kept() -> int:
+	return _outline_of.size()
+
+
+## Works out car `id`'s outlines unless its look's are kept already; returns the plain mesh they are kept by.
+static func keep(meshes: DriverMesh, id: String) -> ArrayMesh:
+	var plain := meshes.mesh_of(id, DriverState.Kind.PLAIN, 0)
+	if _head_of.has(plain):
+		return plain
+	builds += 1
 	var far := 0.0
 	for pose in POSES:
-		var mesh := mesh_of(id, pose.x as DriverState.Kind, pose.y)
+		var mesh := meshes.mesh_of(id, pose.x as DriverState.Kind, pose.y)
 		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		_outline_of[mesh] = Frame.furthest(points)
 		for p in points:
 			far = maxf(far, p.length())
-	_longest[id] = far
+	_longest_of[plain] = far
 	# The plain driver is the body without arms; a turn brings the head and its hat round by as much as this.
-	var plain: PackedVector3Array = _outline_of[mesh_of(id, DriverState.Kind.PLAIN, 0)]
-	var turned := plain.duplicate()
+	var body: PackedVector3Array = _outline_of[plain]
+	var turned := body.duplicate()
 	for side: float in [-1.0, 1.0]:
-		turned.append_array(Transform3D(Basis(Vector3.UP, side * deg_to_rad(DriverMesh.TURN_YAW_DEG))) * plain)
-	_head[id] = Frame.furthest(turned)
+		turned.append_array(Transform3D(Basis(Vector3.UP, side * deg_to_rad(DriverMesh.TURN_YAW_DEG))) * body)
+	_head_of[plain] = Frame.furthest(turned)
+	return plain
+
+
+func _outline(id: String) -> void:
+	var plain := keep(_meshes, id)
+	_longest[id] = _longest_of[plain]
+	_head[id] = _head_of[plain]

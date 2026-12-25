@@ -26,6 +26,12 @@ const HOUSE_CLEAR_TILES := 2.2
 ## The same town every race.
 const TOWN_SEED := 14
 
+## Times a town was built.
+static var builds := 0
+## Each track object's town, built once: its nodes packed, so that every race after wears the same meshes.
+static var _kept: Dictionary[RallyTrack, PackedScene] = {}
+static var _kept_spots: Dictionary[RallyTrack, Array] = {}
+
 ## Where the things of the town stand, in tiles.
 var spots: Array[Vector2] = []
 
@@ -38,8 +44,57 @@ func _init(kit: Kit, track: RallyTrack) -> void:
 	_track = track
 
 
-## Adds the standing meshes to the parent and returns the ramps' mesh.
+## Drops the kept towns, so that a test sees what gets built from then on.
+static func forget() -> void:
+	_kept.clear()
+	_kept_spots.clear()
+	builds = 0
+
+
+static func kept() -> int:
+	return _kept.size()
+
+
+## Adds the standing meshes, wearing this kit's material, to the parent and returns the ramps' mesh.
 func build(parent: Node) -> MeshInstance3D:
+	keep()
+	spots.assign(_kept_spots[_track])
+	var town := _kept[_track].instantiate()
+	var ramps: MeshInstance3D
+	for node in town.get_children():
+		town.remove_child(node)
+		node.owner = null
+		parent.add_child(node)
+		_wear(node)
+		if node.name == &"Ramps":
+			ramps = node as MeshInstance3D
+	town.free()
+	return ramps
+
+
+## Builds this track's town unless it is kept already.
+func keep() -> void:
+	if _kept.has(_track):
+		return
+	builds += 1
+	var town := Node3D.new()
+	_make(town)
+	for node in town.get_children():
+		node.owner = town
+	var packed := PackedScene.new()
+	packed.pack(town)
+	town.free()
+	_kept[_track] = packed
+	_kept_spots[_track] = spots.duplicate()
+
+
+func _wear(node: Node) -> void:
+	var many := node as MultiMeshInstance3D
+	var mesh: Mesh = many.multimesh.mesh if many != null else (node as MeshInstance3D).mesh
+	mesh.surface_set_material(0, _kit.material)
+
+
+func _make(parent: Node) -> void:
 	var m := Models.Mesher.new()
 	Town.ground(m)
 	_road(m)
@@ -51,7 +106,7 @@ func build(parent: Node) -> MeshInstance3D:
 	else:
 		_town(m, parent)
 	_kit.instance(m.mesh(_kit.material), "Standing", false, parent)
-	return _kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, parent)
+	_kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, parent)
 
 
 func _road(m: Models.Mesher) -> void:

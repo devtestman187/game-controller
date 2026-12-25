@@ -14,6 +14,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
@@ -33,6 +34,8 @@ const DOTS_WIDE := 0.8
 const DOT_GAP := 0.6
 
 var refreshes := 0
+## What every race of the party shares, made while this page stands.
+var ahead := RaceAhead.new(true)
 ## Changes made to what is on screen.
 var writes := 0
 
@@ -67,6 +70,7 @@ func _init() -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	host.stepped.connect(refresh)
+	host.stepped.connect(_make_ahead)
 	refresh()
 	_link_focus()
 	_chosen().grab_focus()
@@ -207,6 +211,12 @@ func _link_focus() -> void:
 		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
 		all[i].focus_previous = all[i].get_path_to(all[i - 1])
 	_link_start()
+
+
+## One step a picture, while this page stands and the party waits: none once a game has begun.
+func _make_ahead() -> void:
+	if is_visible_in_tree() and _host.party_host.party.phase == Party.Phase.LOBBY:
+		ahead.step()
 
 
 ## Up from Start goes to the marked card.
