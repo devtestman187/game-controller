@@ -69,9 +69,8 @@ func test_a_party_of_three_games_with_two_phones_reaches_its_champion() -> void:
 	await press(big, "PauseRace")
 	await press(big, "Skip")
 	check(party().phase != Party.Phase.GAME, "the game is over")
-	if party().phase == Party.Phase.RESULTS:
-		await press(big, "Next")
-	eq(party().phase, Party.Phase.BOARD, "points after the skip")
+	# Skip goes straight to the points: no results page in between.
+	eq(party().phase, Party.Phase.BOARD, "points straight after the skip, no results")
 	# The points page's label has the name "Next", so its button is taken from the page.
 	await push(big.board.next, "the points' Next game")
 	# Game 3: the second phone is put away in the race and comes back.

@@ -44,6 +44,7 @@ var _skips := 0
 var _games := 0
 var _endings_paused := 0
 var _swallowed: Array[String] = []
+var _pierced: Array[String] = []
 var _unasked: Array[String] = []
 var _phases := {}
 ## Set while only the way on is pressed: every change of phase is then held to WAY_ON_NEXT.
@@ -113,6 +114,7 @@ func _random_taps(seed_value: int) -> void:
 		check(_phases.has(phase), "the taps came to %s" % Party.Phase.keys()[phase])
 	check(_tapped > TAPS / 2, "most turns had a button: %d" % _tapped)
 	eq(_swallowed, [] as Array[String], "presses that reached nothing")
+	eq(_pierced, [] as Array[String], "presses that went through a Pause")
 	eq(_unasked, [] as Array[String], "games skipped that nobody skipped")
 
 
@@ -125,6 +127,8 @@ func _tap_one(button: Button) -> void:
 	var took: bool = await tap(button)
 	if not took and not covered:
 		_swallowed.append("tap %d: %s" % [_tapped, node_name])
+	if took and covered:
+		_pierced.append("tap %d: %s" % [_tapped, node_name])
 
 
 ## A button showing behind a Pause takes no press, and should not.
