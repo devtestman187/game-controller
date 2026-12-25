@@ -329,6 +329,7 @@ func test_playing_alone_is_not_asked() -> void:
 	await _open(Page.Kind.PHONE)
 	await _tap("Play")
 	eq(_words("GoOnTitle"), "", "no question")
+	await _tap("Done")
 	check(page.setup != null, "setup")
 
 

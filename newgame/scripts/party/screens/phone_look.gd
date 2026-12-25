@@ -13,8 +13,6 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
 ## Set before the page is used; picks go through it.
 var client: JoinClient
-## Whether "Done" was pressed once.
-var done_once := false
 
 var _paper := Parts.paper()
 var _page := LookPage.new()
@@ -31,7 +29,8 @@ func _init() -> void:
 	_page.name = "LookPage"
 	add_child(_page)
 	_page.picked.connect(_on_picked)
-	_page.done.connect(_on_done)
+	# A pick is sent as it is made, so "Done" is no more than the system's Back.
+	_page.done.connect(close)
 	_page.change_name.connect(change_name.emit)
 
 
@@ -88,8 +87,3 @@ func _on_picked(color: int, hat: String) -> void:
 	# Sent all the same; only the next start of the app would not know it.
 	if error != OK:
 		push_warning("The look was not kept: error %d" % error)
-
-
-func _on_done() -> void:
-	done_once = true
-	close()

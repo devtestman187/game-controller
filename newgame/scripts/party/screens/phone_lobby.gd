@@ -41,8 +41,6 @@ var refreshes := 0
 
 var _turn := 0
 var _ready_told := false
-## "Ready" is off until the player has picked their toy.
-var _held := false
 var _area := Rect2()
 var _title := Parts.line("YoureIn", YOURE_IN_WORDS)
 var _mine := Parts.button("MyHead", "")
@@ -93,11 +91,6 @@ func lay_out(area: Rect2) -> void:
 	_place_name()
 
 
-## Holds "Ready" back, or lets it go; "I'm ready" already said can always be taken back.
-func hold_ready(held: bool) -> void:
-	_held = held
-
-
 ## The name this phone said to the party.
 func show_name(text: String) -> void:
 	if _name.text == text:
@@ -139,10 +132,6 @@ func _show_ready(told: Message) -> void:
 	if _go.text != words:
 		_go.text = words
 		_tick.visible = told.ready
-		writes += 1
-	var off := _held and not told.ready
-	if _go.disabled != off:
-		Parts.set_off(_go, off)
 		writes += 1
 
 

@@ -78,6 +78,8 @@ func add_phone(wanted: String) -> Page:
 		OS.delay_msec(2)
 	check(client(phone).party() != null, wanted + " is told of the party")
 	await heard()
+	# The picking page stands before the lobby.
+	await press(phone, "Done")
 	return phone
 
 

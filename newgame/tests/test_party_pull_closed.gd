@@ -99,4 +99,5 @@ func _a_new_phone_waits_for_the_lobby(saved: Dictionary) -> void:
 		OS.delay_msec(2)
 	await heard()
 	check(mine(zoe) != null, "Zoe is in the next lobby")
+	await press(zoe, "Done")
 	check_lands(zoe, "Zoe")
