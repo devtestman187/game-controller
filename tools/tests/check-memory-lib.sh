@@ -14,6 +14,7 @@ versions() {
   echo "2.0.0" > "$sdk/bin/cache/dart-sdk/version"
 }
 versions
+export CHECK_MAX_S=0 # no wall-limit watcher in the copy (another second a run); selftest.sh limits each test file
 
 printf '* text=auto\n' > "$repo/.gitattributes"
 printf '.dart_tool/\npubspec_overrides.yaml\n*.local.json\n' > "$repo/.gitignore"
@@ -21,6 +22,10 @@ mkdir -p "$repo/tools/tests" "$repo/newgame/scripts"
 echo 'echo "iospack test" >> "${STUB_LOG:?}"' > "$repo/tools/tests/ios-pack-test.sh"
 echo 'echo "tools test" >> "${STUB_LOG:?}"' > "$repo/tools/selftest.sh"
 echo "# gd" > "$repo/newgame/scripts/a.gd"
+# For speed (about 2 s a check): affected.sh's folder list is made once by the real script, then only printed. The
+# check-cache tests run the real one on every check.
+deps="$(bash "$repo/tools/affected.sh" --deps-all)" || exit 2
+printf "#!/usr/bin/env bash\ncat << 'DEPS'\n%s\nDEPS\n" "$deps" > "$repo/tools/affected.sh"
 git -C "$repo" add . > /dev/null 2>&1
 git -C "$repo" -c user.name=test -c user.email=test-address -c core.autocrlf=false commit -qm base
 # The same line endings as the files written above: on Windows text=auto would check out CRLF.

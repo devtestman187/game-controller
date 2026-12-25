@@ -5,7 +5,8 @@
 # delete it): one "<name><TAB><key><TAB><epoch>" line per pass. A name is a check.sh part or a tools/tests script. Only
 # a whole line with a 40-digit key and a 10-digit time counts, so a cut or broken line is never a pass. A line older
 # than MEMORY_MAX_DAYS is no pass either; past MEMORY_MAX_LINES lines the file is cut back to the newest
-# MEMORY_KEEP_LINES. Writers take a small lock of their own (a check can run without the machine lock).
+# MEMORY_KEEP_LINES. Writers take a small lock of their own (a check can run without the machine lock). A writer that
+# has waited 10 s for it goes on without it: that can lose a pass, but never invent one.
 
 MEMORY_MAX_DAYS=14
 MEMORY_MAX_LINES=5000

@@ -80,11 +80,8 @@ suite_key() {
     [ -f "$root/$f" ] && files+=("$f")
   done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" "${key_files[@]}" \
     ${left_out[@]+"${left_out[@]}"})
-  # pubspec_overrides.yaml is git-ignored and changes what a package resolves to.
-  for folder in . "${folders[@]}"; do
-    f="${folder#./}/pubspec_overrides.yaml"
-    [ ! -f "$root/${f#./}" ] || files+=("${f#./}")
-  done
+  override_files "${folders[@]}"
+  files+=(${overrides[@]+"${overrides[@]}"})
   local ignored=""
   case "$1" in newgame | iospack) ignored="$(ignored_sources)" ;; esac
   # The versions line, then one "<blob> <path>" line per file: a rename changes the key even when the order of the
@@ -92,6 +89,15 @@ suite_key() {
   version_line
   cache_key="$(cd "$root" && { echo "$cache_versions" && echo "$ignored" &&
     { [ ${#files[@]} -eq 0 ] || blob_lines "${files[@]}"; }; } | git hash-object --stdin)"
+}
+
+# override_files <folder>...: sets overrides to the git-ignored pubspec_overrides.yaml files of the root and folders.
+override_files() {
+  local folder f; overrides=()
+  for folder in . "$@"; do
+    f="${folder#./}/pubspec_overrides.yaml"
+    [ ! -f "$root/${f#./}" ] || overrides+=("${f#./}")
+  done
 }
 
 # narrowed <suite>: 0 when the caller's environment makes selftest.sh leave scripts of the suite out.
@@ -173,6 +179,8 @@ content_key() {
     cache_key=""
     return 0
   }
+  override_files "$@"
+  [ ${#overrides[@]} -eq 0 ] || cache_key+=$'\n'"$(cd "$root" && blob_lines "${overrides[@]}")"
   version_line
   # The index's blobs say nothing about the line endings on disk, so those are part of the key.
   local folders="${spec[*]}"
