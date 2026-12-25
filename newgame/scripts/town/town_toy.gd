@@ -8,6 +8,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
+const Step := preload("res://scripts/town/town_step.gd")
 
 ## The driver's neck sits this high over the ground.
 const NECK_HIGH := 0.85
@@ -31,23 +32,51 @@ func _init(kit: Kit) -> void:
 	_cars = SpeedCars.new(kit)
 
 
+## The toy's meshes ahead of make(), in pieces: the head, the body, the arms. None for what is made.
+func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
+	if _built.has("body %d %s %s %s" % [look.color, look.hat, arms_up, away]):
+		return []
+	return [Step.new("toy head", _head.bind(look, arms_up)),
+		Step.new("toy body", _body_mesh.bind(look, arms_up, away)),
+		Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
+		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))]
+
+
 ## The toy with its feet at the node's origin, facing +Z.
 func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Toy"
-	var key := "%d %s %s %s" % [look.color, look.hat, arms_up, away]
-	TownMesh.node(out, "Body", _kept("body " + key, away, _body.bind(look, arms_up)))
-	for i in 2:
-		var side := 0 if i == 0 else 1
-		var hand := HANDS_UP[side] if arms_up else HANDS_DOWN[side]
-		var from := SHOULDER * Vector3(signf(hand.x), 1, 1)
-		var way := hand - from
-		var name := "ArmRight" if side == 0 else "ArmLeft"
-		var mesh := _kept("arm %d %s %s %s" % [look.color, side, arms_up, away], away,
-			_arm.bind(look, way.length(), ARM_UP if arms_up else ARM_DOWN))
-		var arm := TownMesh.node(out, name, mesh)
-		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), from)
+	TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
+	for side in 2:
+		var way := _way(side, arms_up)
+		var arm := TownMesh.node(out, "ArmRight" if side == 0 else "ArmLeft", _arm_mesh(look, side, arms_up, away))
+		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), _from(side, arms_up))
 	return out
+
+
+static func _from(side: int, arms_up: bool) -> Vector3:
+	var hand := HANDS_UP[side] if arms_up else HANDS_DOWN[side]
+	return SHOULDER * Vector3(signf(hand.x), 1, 1)
+
+
+static func _way(side: int, arms_up: bool) -> Vector3:
+	return (HANDS_UP[side] if arms_up else HANDS_DOWN[side]) - _from(side, arms_up)
+
+
+func _body_mesh(look: PlayerLook, arms_up: bool, away: bool) -> ArrayMesh:
+	return _kept("body %d %s %s %s" % [look.color, look.hat, arms_up, away], away, _body.bind(look, arms_up))
+
+
+func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayMesh:
+	return _kept("arm %d %s %s %s" % [look.color, side, arms_up, away], away,
+		_arm.bind(look, _way(side, arms_up).length(), ARM_UP if arms_up else ARM_DOWN))
+
+
+func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
+	var key := "head %d %s %s" % [look.color, look.hat, wins]
+	if not _built.has(key):
+		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), look.hat)
+	return _built[key]
 
 
 func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
@@ -64,7 +93,7 @@ func _body(look: PlayerLook, wins: bool) -> ArrayMesh:
 	body.cylinder(Vector3(0, 0.2, 0), Vector3(0.7, 0.78, 0.14), color.darkened(0.18), 12)
 	for x: float in [-0.36, 0.36]:
 		body.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
-	var head := _laughing(look) if wins else _cars.driver_mesh(color, look.hat)
+	var head := _head(look, wins)
 	return TownMesh.joined([body.mesh(_kit.material), head],
 		[Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0))], _kit.material)
 

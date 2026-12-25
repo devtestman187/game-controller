@@ -41,6 +41,15 @@ func _init() -> void:
 		add_child(part)
 
 
+## The cards' two fonts, each read the first time it is asked for: ahead of the first card, a step each.
+static func load_name_font() -> void:
+	_wide(Style.title_font(), "0", 16)
+
+
+static func load_number_font() -> void:
+	_wide(Style.number_font(), "0", 16)
+
+
 func set_player(data: SignData) -> void:
 	_name.text = data.name
 	_points.text = str(data.points)

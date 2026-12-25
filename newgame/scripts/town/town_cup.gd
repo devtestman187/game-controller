@@ -9,6 +9,7 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
+const Step := preload("res://scripts/town/town_step.gd")
 
 const GOLD := Color("#F5B81F")
 const LIGHT_GOLD := Color("#FFD95A")
@@ -23,6 +24,8 @@ const CAR_TURN_DEG := 128.0
 const CAR_NOSE_UP_DEG := 9.0
 
 static var _cars_built: Dictionary[String, ArrayMesh] = {}
+## Meshes that are only parts of others, each made in its own step.
+static var _parts: Dictionary[String, ArrayMesh] = {}
 
 var _kit: Kit
 var _cars: SpeedCars
@@ -34,6 +37,23 @@ func _init(kit: Kit) -> void:
 
 
 func full(look: PlayerLook) -> ArrayMesh:
+	return TownMesh.joined([_part(look, true), car(look)],
+		[Transform3D.IDENTITY, _car_place(Stand.HIGH + DISH_HIGH + 0.4, CAR_ON_CUP)], _kit.material)
+
+
+## The cup without what is joined onto it, as a step of its own.
+func ready_part(look: PlayerLook, newest: bool) -> void:
+	_part(look, newest)
+
+
+func _part(look: PlayerLook, newest: bool) -> ArrayMesh:
+	var key := "%d %s %s" % [look.color, look.hat, newest]
+	if not _parts.has(key):
+		_parts[key] = _full_cup(look) if newest else _light_cup(look)
+	return _parts[key]
+
+
+func _full_cup(look: PlayerLook) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	Stand.add(m, look.ink(), Stand.GRASS, 17.0)
 	# A plinth of wood with a name band in the player's color, then the foot, the knob and the bowl.
@@ -49,12 +69,15 @@ func full(look: PlayerLook) -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		_handle(m, side)
 	_star(m)
-	return TownMesh.joined([m.mesh(_kit.material), car(look)],
-		[Transform3D.IDENTITY, _car_place(Stand.HIGH + DISH_HIGH + 0.4, CAR_ON_CUP)], _kit.material)
+	return m.mesh(_kit.material)
 
 
 ## The same cup with about 800 triangles: a box of a car in the player's color with their toy's head and hat.
 func light(look: PlayerLook) -> ArrayMesh:
+	return _part(look, false)
+
+
+func _light_cup(look: PlayerLook) -> ArrayMesh:
 	var color := look.ink()
 	var m := Models.Mesher.new()
 	Stand.add(m, color, Stand.GRASS, 17.0)
@@ -122,7 +145,15 @@ static func _star(m: Models.Mesher) -> void:
 			Vector3.BACK)
 
 
-## The player's car with their toy at the wheel, made once. A step of its own: the full cup and the small car use it.
+## The car in pieces, then the car: none when it is made.
+func car_steps(look: PlayerLook) -> Array[Step]:
+	if _cars_built.has("%d %s" % [look.color, look.hat]):
+		return []
+	return [Step.new("car body", _body.bind(look)), Step.new("car driver", _driver.bind(look)),
+		Step.new("car", car.bind(look))]
+
+
+## The player's car with their toy at the wheel, made once. The full cup and the small car use it.
 func car(look: PlayerLook) -> ArrayMesh:
 	var key := "%d %s" % [look.color, look.hat]
 	if not _cars_built.has(key):
@@ -130,14 +161,28 @@ func car(look: PlayerLook) -> ArrayMesh:
 	return _cars_built[key]
 
 
+# The body with its four wheels.
+func _body(look: PlayerLook) -> ArrayMesh:
+	var key := "body %d" % look.color
+	if not _parts.has(key):
+		var meshes: Array[Mesh] = [_cars.body_mesh(look.ink())]
+		var places: Array[Transform3D] = [Transform3D.IDENTITY]
+		var wheel := _cars.wheel_mesh()
+		for at: Vector3 in CarParts.WHEEL_AT:
+			meshes.append(wheel)
+			places.append(Transform3D(Basis.IDENTITY, at))
+		_parts[key] = TownMesh.joined(meshes, places, _kit.material)
+	return _parts[key]
+
+
+func _driver(look: PlayerLook) -> ArrayMesh:
+	var key := "driver %d %s" % [look.color, look.hat]
+	if not _parts.has(key):
+		_parts[key] = _cars.driver_mesh(look.ink(), look.hat)
+	return _parts[key]
+
+
 func _build_car(look: PlayerLook) -> ArrayMesh:
-	var meshes: Array[Mesh] = [_cars.body_mesh(look.ink())]
-	var places: Array[Transform3D] = [Transform3D.IDENTITY]
-	var wheel := _cars.wheel_mesh()
-	for at: Vector3 in CarParts.WHEEL_AT:
-		meshes.append(wheel)
-		places.append(Transform3D(Basis.IDENTITY, at))
-	meshes.append(_cars.driver_mesh(look.ink(), look.hat))
 	var face := Basis(Vector3.UP, PI).scaled_local(Vector3.ONE * SpeedCars.DRIVER_SCALE)
-	places.append(Transform3D(face, CarParts.DRIVER_AT))
-	return TownMesh.joined(meshes, places, _kit.material)
+	return TownMesh.joined([_body(look), _driver(look)],
+		[Transform3D.IDENTITY, Transform3D(face, CarParts.DRIVER_AT)], _kit.material)
