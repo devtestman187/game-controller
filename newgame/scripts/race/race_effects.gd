@@ -104,7 +104,8 @@ func _init(kit: Kit, parent: Node, cars: Dictionary[String, Node3D], drivers: Di
 	_px.resize(WIN_AT.size())
 	_depths.resize(WIN_AT.size())
 	arrows = _multi(kit, Meshes.arrow(), "Arrows", ARROW_AT.size(), parent)
-	stars = _multi(kit, Meshes.star(), "Stars", WIN_AT.size(), parent)
+	# A winner's stars grow while those of a knock before the win still shrink: room for both at once.
+	stars = _multi(kit, Meshes.star(), "Stars", KNOCK_AT.size() + WIN_AT.size(), parent)
 	puffs = _multi(kit, Meshes.puff(), "Puffs", PUFF_AT.size(), parent)
 	_counts.resize(_draws.size())
 
