@@ -18,6 +18,8 @@ const APART := 0.1
 const HEAD_TOP_Y := 2.2
 ## A pointed hat stands at least this far over the head; the cap, which lies on it, stands under 0.2.
 const POINT_RISE := 0.7
+## The pompom takes this much at the top of the party hat.
+const POMPOM_HIGH := 0.48
 
 
 func _flat(hat: String) -> Image:
@@ -77,9 +79,11 @@ func test_the_party_hat_stands_over_the_head_to_a_point() -> void:
 	check(top >= HEAD_TOP_Y + POINT_RISE, "top %.3f, want at least %.3f" % [top, HEAD_TOP_Y + POINT_RISE])
 
 
-## Stripes: over the head, going up, the hat changes between white and the car's deep color at least three times.
+## Stripes: over the head and under the white pompom, going up, the hat changes between white and the car's deep
+## color at least three times.
 func test_the_party_hat_is_striped() -> void:
 	var mesh := _driver("party")
+	var under_pompom := mesh.get_aabb().end.y - POMPOM_HIGH
 	var points := _points(mesh)
 	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var deep := TEAL.darkened(0.2)
@@ -90,7 +94,7 @@ func test_the_party_hat_is_striped() -> void:
 		var white := colors[i].is_equal_approx(Kit.WHITE)
 		var dark := absf(colors[i].r - deep.r) < 0.01 and absf(colors[i].g - deep.g) < 0.01 \
 			and absf(colors[i].b - deep.b) < 0.01
-		if middle.y > HEAD_TOP_Y and (white or dark):
+		if middle.y > HEAD_TOP_Y and middle.y < under_pompom and (white or dark):
 			bands.append([middle.y, white])
 	bands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var changes := 0
