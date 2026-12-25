@@ -131,7 +131,7 @@ func _ready() -> void:
 	var others: Array[StringName] = []
 	others.assign(OTHER_WAYS[kind])
 	title.build(MAIN_WAY[kind], others)
-	graphics = settings.offer(title, kind == Kind.PHONE, graphics, safe, race_file)
+	graphics = settings.offer(title, kind == Kind.PHONE or _finger(), graphics, safe, race_file)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)

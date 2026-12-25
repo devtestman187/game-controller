@@ -39,10 +39,13 @@ var _page: Page
 var _old_name := ""
 var _old_tuning := ""
 var _old_net: Array[Callable] = []
+## Whether the page's screen has a finger; no test depends on the machine it runs on.
+var _touch := false
 
 
 func unmount() -> void:
 	_page = null
+	_touch = false
 	super()
 	DirAccess.remove_absolute(TUNING_PATH)
 	DirAccess.remove_absolute(NAME_PATH)
@@ -84,6 +87,7 @@ func _open(kind: Page.Kind, hz := 120.0, sharper := true, screen: Array = SCREEN
 	_page.safe = screen[1]
 	_page.graphics = _graphics(hz, sharper)
 	_page.race_file = _race
+	_page.has_touch = func() -> bool: return _touch
 	await mount(_page, screen[0])
 	return _page
 
@@ -139,6 +143,43 @@ func test_a_big_screen_shows_the_offered_switches_alone() -> void:
 	eq(_words("Motion"), "Extra smooth: Off", "the switch's words")
 	for absent: String in ["Upscale", "FloatingStick", "name_0", "camera_view_0", "stick_size_plus"]:
 		check(_seen(absent) == null, absent + " is not on a big screen without it")
+
+
+## A tablet is BIG, but a finger can set everything a phone sets: the same rows, in the same file, at the same steps.
+func test_a_tablet_with_a_finger_offers_the_phone_rows_too() -> void:
+	_touch = true
+	await _open(Page.Kind.BIG, 120.0, true)
+	await _press("Settings")
+	for wanted: String in PHONE_ROWS:
+		check(_seen(wanted) != null, "a tablet with a finger shows " + wanted)
+
+
+func test_a_tv_with_a_finger_still_offers_no_settings_it_cannot_use() -> void:
+	_touch = true
+	await _open(Page.Kind.TV, 60.0, false)
+	# A TV skips the title, so an invisible button is the test: none may be built.
+	check(_page.find_children("Settings", "Button", true, false).is_empty(), "a TV at 60 Hz builds no Settings button")
+
+
+func test_a_tablet_with_a_finger_sets_the_camera_and_the_stick_size() -> void:
+	_touch = true
+	await _open(Page.Kind.BIG, 120.0, true)
+	await _press("Settings")
+	await _press("camera_view_2")
+	eq(_options().camera_view, CameraAbove.View.BEHIND, "the third choice is Behind, on a tablet")
+	await _press("stick_size_minus")
+	check(is_equal_approx(_tuning().stick_size, 1.9), "one step down from 200%%: %s" % _tuning().stick_size)
+
+
+func test_a_tablet_with_a_finger_reads_its_settings_at_two_screens() -> void:
+	for screen: Array in [[Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)], [Vector2i(1280, 800), Rect2(0, 0, 1280, 800)]]:
+		_touch = true
+		await _open(Page.Kind.BIG, 120.0, true, screen, "WWWWWWWWWW")
+		_read("title", screen)
+		await _press("Settings")
+		check(_seen("name_0") != null, "Settings has the phone rows at %s" % screen[0])
+		_read("settings", screen)
+		unmount()
 
 
 func test_stick_size_and_floating_stick_go_to_the_trials_file() -> void:
