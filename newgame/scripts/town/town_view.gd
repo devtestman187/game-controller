@@ -14,6 +14,7 @@ const ShelfPlace := preload("res://scripts/town/town_shelf_place.gd")
 const Signs := preload("res://scripts/town/town_signs.gd")
 const SignData := preload("res://scripts/town/town_sign_data.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Fit := preload("res://scripts/town/town_fit.gd")
 const Message := preload("res://scripts/join/message.gd")
 
 ## The daylight the approved pictures were made with: a warm sun and a cool light from all around.
@@ -95,7 +96,7 @@ func _lot_steps(index: int, lot: ViewLot, holder: Node3D) -> Array[Step]:
 			out.append(Step.new("car", _rewards.ready_car.bind(lot.look)))
 		elif place.reward.kind == Message.REWARD_STATUE:
 			out.append(Step.new("model", RewardMaker.load_model.bind(place.reward.puzzle)))
-		out.append(Step.new("reward", _reward.bind(holder, lot.look, place, n)))
+		out.append(Step.new("reward", _reward.bind(holder, lot.look, place, n, at.middle_x)))
 	if not lot.free:
 		out.append(Step.new("toy", _toy.bind(holder, lot, at.toy, at.toy_scale)))
 	return out
@@ -112,8 +113,10 @@ func _stand(holder: Node3D, look: RewardMaker.PlayerLook, at: Vector3, size: flo
 	_put(holder, _rewards.stand(look), "Reward0", at, size)
 
 
-func _reward(holder: Node3D, look: RewardMaker.PlayerLook, place: ShelfPlace, number: int) -> void:
-	_put(holder, _rewards.make(place.reward, look, place.newest), "Reward%d" % number, place.at, place.scale)
+func _reward(holder: Node3D, look: RewardMaker.PlayerLook, place: ShelfPlace, number: int, middle_x: float) -> void:
+	var made := _rewards.make(place.reward, look, place.newest)
+	var size := Fit.size_on_lot(made, place.at.x, place.scale, middle_x, _layout.apart)
+	_put(holder, made, "Reward%d" % number, place.at, size)
 
 
 func _toy(holder: Node3D, lot: ViewLot, at: Vector3, size: float) -> void:

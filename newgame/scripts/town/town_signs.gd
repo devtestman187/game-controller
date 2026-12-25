@@ -122,9 +122,10 @@ func _place_small(signs: Array[SignData], layout: Layout, eye: Camera3D, free: R
 	for i in signs.size():
 		if signs[i].taken and signs[i].away:
 			var chest := layout.lots[i].toy + Vector3.UP * CHEST_UNITS * layout.lots[i].toy_scale
-			var next := eye.unproject_position(layout.lots[i].card + Vector3(layout.apart, 0, 0))
-			var room := next.x - eye.unproject_position(layout.lots[i].card).x
-			_settle(_away(i, signs[i], room), eye.unproject_position(chest), free, taken)
+			# The sign stays on its own lot: it may only move up and down there, or it covers a neighbor's things.
+			var column := _column(layout, i, eye, free, chest)
+			var room := column.size.x - 2.0 * Places.GAP_PX
+			_settle(_away(i, signs[i], room), eye.unproject_position(chest), column, taken)
 	for i in signs.size():
 		if signs[i].taken and signs[i].leads:
 			var crown := _child("Crown%d" % i, PlayerMark.new) as PlayerMark
@@ -134,6 +135,20 @@ func _place_small(signs: Array[SignData], layout: Layout, eye: Camera3D, free: R
 			crown.show_mark(RowPlayer.Mark.CROWN)
 			crown.visible = true
 			taken.append(at)
+
+
+# The strip of the screen between the lot's two fences, both where the toy stands and where its newest reward does:
+# the view narrows toward the back, so the inner edge of the two is taken on each side.
+func _column(layout: Layout, index: int, eye: Camera3D, free: Rect2, chest: Vector3) -> Rect2:
+	var lot := layout.lots[index]
+	var left := free.position.x
+	var right := free.end.x
+	for at: Vector3 in [chest, lot.newest]:
+		var side := Vector3(layout.apart * 0.5, 0, 0)
+		var middle := Vector3(lot.middle_x, at.y, at.z)
+		left = maxf(left, eye.unproject_position(middle - side).x)
+		right = minf(right, eye.unproject_position(middle + side).x)
+	return Rect2(left, free.position.y, maxf(right - left, 0.0), free.size.y)
 
 
 # Right over the toy's hat.
