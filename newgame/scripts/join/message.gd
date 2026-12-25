@@ -24,16 +24,21 @@ const NO_COLOR := -1
 ## One character of "heads" stands for one color: the holder's hat as its place in the pickable hats, or this.
 const HEAD_FREE := "-"
 ## The three kinds of reward; the game follows from the kind. "won" joins them with WON_MARK, oldest first, and a
-## statue is followed by PUZZLE_MARK and its puzzle id.
+## statue is followed by PUZZLE_MARK and its puzzle id. "floors" is every entry's text (party_entry.gd) joined with
+## WON_MARK too, oldest first.
 const REWARD_CUP := "cup"
 const REWARD_CAR := "car"
 const REWARD_STATUE := "statue"
 const WON_MARK := ","
 const PUZZLE_MARK := ":"
+## In an entry's text: DOUBLE_MARK ends one that counted double (it follows the stars' digit, so no puzzle's id can end
+## in it), and NO_PUZZLE stands where the puzzle would, for a Rally.
+const DOUBLE_MARK := "x"
+const NO_PUZZLE := "-"
 
 ## What a phone can ask for. It is only a request: who asks comes from the connection.
 const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh"]
-const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward"]
+const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal"]
 ## The next or present game's kind; empty when there is none.
 const KINDS: Array[String] = ["", "rally", "shape"]
 ## Why a host says goodbye on purpose, so a phone does not take it for a lost link.
@@ -116,9 +121,10 @@ var who_color := NO_COLOR
 ## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
 var hat := ""
 var heads := ""
-## A lot: how many rewards this player has, and the newest few of them.
+## A lot: how many rewards this player has, the newest few of them, and every floor of their house.
 var count := 0
 var won := ""
+var floors := ""
 
 
 static func _of(of_type: String) -> Message:
@@ -209,10 +215,11 @@ static func looks(own_color: int, own_hat: String, all_heads: String) -> Message
 	return message
 
 
-static func lot(how_many: int, newest: String) -> Message:
+static func lot(how_many: int, newest: String, all_floors := "") -> Message:
 	var message := _of(LOT)
 	message.count = how_many
 	message.won = newest
+	message.floors = all_floors
 	return message
 
 

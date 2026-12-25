@@ -48,14 +48,14 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 ## The number of the running game on the card and in the game, else of the last one played.
 static func _game(party: Party) -> int:
 	match party.phase:
-		Party.Phase.LOBBY:
+		Party.Phase.LOBBY, Party.Phase.GOAL:
 			return 0
 		Party.Phase.CARD, Party.Phase.GAME:
 			return party.games_played + 1
 	return party.games_played
 
 
-## The kind on the card or being played, just played on the results and the reward, next on the board.
+## The kind on the card or being played, just played on the results and the reward, next on the goal and the board.
 static func _kind(party: Party) -> String:
 	if party.phase == Party.Phase.LOBBY or party.phase == Party.Phase.END:
 		return ""
@@ -73,6 +73,9 @@ static func _place(party: Party, player: Player) -> int:
 	if party.phase == Party.Phase.REWARD:
 		return 1 if party.rewarded.has(player.number) else 0
 	if party.phase != Party.Phase.BOARD and party.phase != Party.Phase.END:
+		return 0
+	# With no champion, place 1 would put the crown on every phone's toy.
+	if party.phase == Party.Phase.END and party.champions().is_empty():
 		return 0
 	# Equal points share the better place.
 	var place := 1

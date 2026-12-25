@@ -265,7 +265,7 @@ func _save_a_party(count := 1, kinds: Array = [Result.Game.RALLY]) -> void:
 		players.append({
 			"number": number, "seat": number, "name": "Zoe",
 			"parts": {"color": 0, "hat": "ears"},
-			"points": 3, "secret_hash": "", "rewards": [],
+			"points": 3, "secret_hash": "", "rewards": [], "entries": ["-3"],
 		})
 	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
 		"length": 3, "turn": 4, "kinds": kinds, "played": 1,"highest": count, "players": players,

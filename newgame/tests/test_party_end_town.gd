@@ -155,6 +155,19 @@ func test_one_champion_stands_crowned_on_the_street_and_the_others_at_home() -> 
 	check(not (page.get_node("Paper") as ColorRect).visible, "no paper over the town")
 
 
+## A party ended before its first game: no title, no champion, and both buttons still there.
+func test_a_party_without_points_has_no_champion_on_the_street() -> void:
+	if not await _to_end([0, 0, 0]):
+		return
+	await _stand()
+	eq(_words("Title"), "", "title")
+	eq(_champions(), [] as Array[int], "nobody on the street")
+	for i in 3:
+		check(_built("Lot%d/Toy" % i) != null and not _crowned("Lot%d" % i), "seat %d at home, no crown" % (i + 1))
+	check(page.ending.again.is_visible_in_tree(), "Play again")
+	check(page.ending.new_party.is_visible_in_tree(), "New party")
+
+
 func test_each_champion_of_a_tie_stands_crowned() -> void:
 	if not await _to_end([6, 6, 1, 6]):
 		return

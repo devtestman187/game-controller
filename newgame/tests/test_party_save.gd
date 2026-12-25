@@ -2,6 +2,11 @@
 extends "res://tests/party_case.gd"
 
 const Save := preload("res://scripts/party/party_save.gd")
+const SavedJson := preload("res://scripts/party/saved_json.gd")
+
+## Under the project, as in test_saved_json.gd; git ignores build/.
+const OLD_FOLDER := "res://build/probe/party_save_old_test"
+const OLD_PATH := OLD_FOLDER + "/party.json"
 
 ## The brief: a restored party's turn is the saved one plus this.
 const TURN_JUMP := 1000
@@ -51,12 +56,14 @@ func test_the_saved_fields_are_the_plans() -> void:
 				"points": 3, "secret_hash": "0123456789abcdef".repeat(4),
 				# Player 1 won the one Rally played.
 				"rewards": ["cup"],
+				# First place in that Rally: three stars, no puzzle.
+				"entries": ["-3"],
 			},
 			{
 				"number": 2, "seat": 2, "name": "Moon",
 				# The second to join gets the second color and its hat.
 				"parts": {"color": 1, "hat": "antenna"},
-				"points": 2, "secret_hash": "", "rewards": [],
+				"points": 2, "secret_hash": "", "rewards": [], "entries": ["-2"],
 			},
 		],
 	}
@@ -83,6 +90,70 @@ func test_everything_saved_comes_back() -> void:
 	eq(back.player(1).secret_hash, "f".repeat(64), "hash")
 	eq(back.player(1).look.color, 5, "color")
 	eq(back.player(1).look.hat, "tuft", "hat")
+
+
+## One game of a Rally or a Shape Race (by the party's turn of games), then on to the next card.
+func _game(party: Party, places: Array[int], puzzle := "", finished := true) -> void:
+	party.step(CARD_MS)
+	var result := Result.new()
+	result.kind = SHAPE if puzzle != "" else RALLY
+	result.puzzle = puzzle
+	result.places = places
+	result.finished = finished
+	check(party.game_done(result), "the result is taken")
+
+
+func _to_next_card(party: Party) -> void:
+	_ask(party, Party.SCREEN, Asks.What.NEXT)
+	if party.phase == Party.Phase.REWARD:
+		party.step(MOMENT_MS)
+	if party.phase == Party.Phase.BOARD:
+		_ask(party, Party.SCREEN, Asks.What.NEXT)
+
+
+func _texts(player: Player) -> Array:
+	return player.entries.map(func(entry: Save.Entry) -> String: return entry.text())
+
+
+func test_every_entry_of_seven_games_comes_back() -> void:
+	var party := _at_card(2, 7)
+	_game(party, [1, 2])
+	_to_next_card(party)
+	_game(party, [1, 2], "lighthouse")
+	_to_next_card(party)
+	# The third game is skipped: no entry for anybody.
+	party.skip()
+	_to_next_card(party)
+	_game(party, [1, 2], "castle", false)
+	_to_next_card(party)
+	_game(party, [2, 1])
+	_to_next_card(party)
+	_game(party, [1, 2], "boat")
+	_to_next_card(party)
+	# The seventh and last game counts twice.
+	_game(party, [1, 2])
+	var back := _reread(party)
+	if back == null:
+		return
+	eq(_texts(back.player(1)), ["-3", "lighthouse3", "castle1", "-2", "boat3", "-3x"], "player 1")
+	eq(_texts(back.player(2)), ["-2", "lighthouse3", "castle1", "-3", "boat3", "-2x"], "player 2")
+	# 3 + 3 + 1 + 2 + 3 + 2x3 = 18 and 2 + 3 + 1 + 3 + 3 + 2x2 = 16.
+	eq(_points(back), [18, 16], "points")
+
+
+func test_a_save_right_after_the_start_has_no_entries() -> void:
+	var back := _reread(_at_card(2, 7))
+	if back == null:
+		return
+	eq(_texts(back.player(1)), [], "player 1")
+	eq(_texts(back.player(2)), [], "player 2")
+
+
+func test_a_save_of_version_2_is_not_offered() -> void:
+	DirAccess.make_dir_recursive_absolute(OLD_FOLDER)
+	eq(SavedJson.write(OLD_PATH, 2, Save.to_data(_after_one_game())), OK, "an old save written")
+	eq(SavedJson.read(OLD_PATH, Save.VERSION), {}, "not read at today's version")
+	eq(SavedJson.remove(OLD_PATH), OK, "removed")
 
 
 func test_kinds_keep_their_order() -> void:

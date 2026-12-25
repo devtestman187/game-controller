@@ -7,6 +7,7 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
@@ -19,6 +20,8 @@ const GAP_MS := 100
 
 ## How many messages were made, so a test can tell that none is made when nothing changed.
 var made := 0
+## How often a lot's text was built, so a test can tell that none is built in a picture that changed nothing.
+var lots_looked := 0
 ## The player color set every phone is told: the big screen's "Colorblind mode".
 var colors := 0
 
@@ -57,7 +60,8 @@ func came(seat: int, number: int) -> void:
 	phone.connected = true
 	phone.sent = null
 	phone.looks = null
-	phone.lot_count = 0
+	phone.lot_text = ""
+	phone.lot_seen = Phone.NOT_SEEN
 
 
 func gone(seat: int) -> void:
@@ -127,15 +131,27 @@ func _tell_one(player: Player, phone: Phone) -> void:
 # False when the lot has not changed, so nothing was tried.
 func _tell_lot(player: Player, phone: Phone) -> bool:
 	var count := player.rewards.size()
-	if count == phone.lot_count:
+	var now := Vector3i(_party.turn, count, player.entries.size())
+	if now == phone.lot_seen:
 		return false
 	var newest: PackedStringArray = []
 	for reward: Reward in player.rewards.slice(maxi(count - Checks.LOT_NEWEST, 0)):
 		newest.append(reward.text())
+	var floors: PackedStringArray = []
+	for entry: Entry in player.entries:
+		floors.append(entry.text())
+	lots_looked += 1
+	var won := Message.WON_MARK.join(newest)
+	var all_floors := Message.WON_MARK.join(floors)
+	var text := "" if count == 0 and all_floors == "" else "%d %s %s" % [count, won, all_floors]
+	if text == phone.lot_text:
+		phone.lot_seen = now
+		return false
 	made += 1
 	phone.tried_ms = _now_ms
-	if _send.call(player.number, Message.lot(count, Message.WON_MARK.join(newest))):
-		phone.lot_count = count
+	if _send.call(player.number, Message.lot(count, won, all_floors)):
+		phone.lot_text = text
+		phone.lot_seen = now
 	return true
 
 

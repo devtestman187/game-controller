@@ -154,11 +154,12 @@ func test_the_lot_is_kept_and_said() -> void:
 	player.lot_received.connect(func(message: Message) -> void: said.append(message.count))
 	_welcomed(player)
 	check(player.lot() == null, "none before the host says it")
-	fake.say(Message.lot(5, "car,statue:house,cup,car"))
+	fake.say(Message.lot(5, "car,statue:house,cup,car", "-3,house2"))
 	check(until(func() -> bool: return player.lot() != null), "arrives")
 	if player.lot() == null:
 		return
 	eq([player.lot().count, player.lot().won, said], [5, "car,statue:house,cup,car", [5] as Array[int]], "lot")
+	eq(player.lot().floors, "-3,house2", "floors")
 	fake.socket.close()
 	check(reaches(player, JoinClient.State.JOINING), "joins again")
 	_welcomed(player)

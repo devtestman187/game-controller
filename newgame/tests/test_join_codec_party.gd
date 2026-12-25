@@ -108,7 +108,8 @@ func test_every_ask() -> void:
 
 
 func test_party_in_every_phase() -> void:
-	for phase: String in ["lobby", "card", "game", "results", "board", "end"]:
+	for phase: String in ["lobby", "card", "game", "results", "board", "end", "reward",
+			"goal"]:
 		var want := ('{"v":4,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
 				+ '"who":"Wm/Dqw==","who_color":-1,"colors":2}') % phase
@@ -206,9 +207,9 @@ func _longest_messages() -> Array[Message]:
 		Message.look(7, "antenna"),
 		# The longest hat, and every color held.
 		Message.looks(7, "antenna", "55555555"),
-		# Four statues with the longest puzzle id the codec takes, 12 letters.
+		# Four statues and seven floors with the longest puzzle id the codec takes, 12 letters; the last is double.
 		Message.lot(7, ",".join(["statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa",
-				"statue:aaaaaaaaaaaa"])),
+				"statue:aaaaaaaaaaaa"]), "aaaaaaaaaaaa3,".repeat(6) + "aaaaaaaaaaaa3x"),
 	]
 	return longest
 
@@ -225,6 +226,13 @@ func _longest_race() -> Message:
 	message.bolts = 594
 	message.color = 7
 	return message
+
+
+func test_the_longest_party_message_of_any_phase_is_at_most_245_bytes() -> void:
+	for phase: String in Message.PARTY_PHASES:
+		var message := _party([TOP, 7, 7, 8, 999, 99], [phase, "rally", LONGEST], [false, false, false, false])
+		var size := Codec.encode(message).to_utf8_buffer().size()
+		check(size <= 245, "%s: %d bytes" % [phase, size])
 
 
 func test_the_longest_message_of_every_kind_stays_under_256_bytes() -> void:
