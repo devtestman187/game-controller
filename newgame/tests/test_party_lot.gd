@@ -1,8 +1,9 @@
-## What the host tells a phone of its own lot (rewards count and newest four, oldest first), when, and in what order
-## with the party's news; and the color of the player a party message names.
+## What the host tells a phone of its own lot (rewards count and newest four, and every floor, oldest first), when,
+## and in what order with the party's news; and the color of the player a party message names.
 extends "res://tests/party_phones_case.gd"
 
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 
 ## "<phone> <type>" of everything the link took, in order.
 var order: Array[String] = []
@@ -24,7 +25,7 @@ func _lots_of(number: int) -> Array:
 	var out: Array = []
 	for i in lots.size():
 		if lots_to[i] == number:
-			out.append([lots[i].count, lots[i].won])
+			out.append([lots[i].count, lots[i].won, lots[i].floors])
 	return out
 
 
@@ -48,21 +49,22 @@ func _moment() -> void:
 	phones.asked(1, "next", party.turn)
 
 
-func test_no_lot_is_sent_to_a_player_with_no_reward() -> void:
+func test_no_lot_is_sent_to_a_player_with_nothing() -> void:
 	_room(2)
 	_settle()
 	eq(lots.size(), 0, "none in the lobby")
 
 
-func test_on_the_results_the_news_goes_first_and_then_the_winners_lot_to_them_only() -> void:
+## Places 2, 1: player 2 is first with 3 stars, player 1 second with 2.
+func test_on_the_results_the_news_goes_first_and_then_every_players_lot() -> void:
 	_room(2)
 	_settle()
 	_rally([2, 1])
 	order.clear()
 	_settle()
 	eq(_to(2).slice(0, 2), ["2 party", "2 lot"], "news, then the lot")
-	eq(_lots_of(2), [[1, "cup"]], "one cup")
-	eq(_lots_of(1), [], "the other has none")
+	eq(_lots_of(2), [[1, "cup", "-3"]], "one cup and its floor")
+	eq(_lots_of(1), [[0, "", "-2"]], "the other has a floor and no reward")
 
 
 ## The link takes nothing on the results, so the lot and the moment's news are both owed.
@@ -94,7 +96,7 @@ func test_a_phone_that_comes_back_in_the_moment_is_sent_its_lot_before_the_news(
 	phones.came(2, 2)
 	_settle()
 	eq(_to(2), ["2 lot", "2 party", "2 looks"], "order")
-	eq(_lots_of(2), [[1, "cup"]], "the lot again")
+	eq(_lots_of(2), [[1, "cup", "-3"]], "the lot again")
 
 
 ## Five rewards in the order cup, car, statue, cup, car: the count is 5 and the newest four drop the first cup.
@@ -104,24 +106,53 @@ func test_a_lot_counts_all_and_lists_the_newest_four_oldest_first() -> void:
 	for entry: String in ["cup", "car", "statue:house", "cup", "car"]:
 		player.rewards.append(Reward.of_text(entry))
 	_settle()
-	eq(_lots_of(1), [[5, "car,statue:house,cup,car"]], "lot")
+	eq(_lots_of(1), [[5, "car,statue:house,cup,car", ""]], "lot")
 
 
 func test_an_unchanged_lot_is_sent_once() -> void:
 	_room(1)
 	party.player(1).rewards.append(Reward.of_text("cup"))
+	party.player(1).entries.append(Entry.of("", 3))
 	for i in 6:
 		_tick()
-	eq(_lots_of(1), [[1, "cup"]], "once")
+	eq(_lots_of(1), [[1, "cup", "-3"]], "once")
 
 
-func test_a_cleared_lot_is_told_as_empty() -> void:
+## A game that gave no reward adds an entry only: the number of rewards stays.
+func test_an_added_floor_alone_sends_the_lot_again() -> void:
+	_room(1)
+	var player := party.player(1)
+	player.entries.append(Entry.of("", 3))
+	_settle()
+	player.entries.append(Entry.of("lighthouse", 1, true))
+	_settle()
+	eq(_lots_of(1), [[0, "", "-3"], [0, "", "-3,lighthouse1x"]], "both floors, oldest first")
+
+
+func test_a_changed_floor_at_the_same_number_sends_the_lot_again() -> void:
+	_room(1)
+	var player := party.player(1)
+	player.entries.append(Entry.of("", 3))
+	_settle()
+	player.entries[0] = Entry.of("", 2)
+	_settle()
+	eq(_lots_of(1), [[0, "", "-3"], [0, "", "-2"]], "compared by text")
+
+
+## "Play again" and "New party" empty both lists.
+func test_a_cleared_lot_is_told_as_empty_and_a_fresh_welcome_is_told_nothing() -> void:
 	_room(1)
 	party.player(1).rewards.append(Reward.of_text("cup"))
+	party.player(1).entries.append(Entry.of("", 3))
 	_settle()
 	party.player(1).rewards.clear()
+	party.player(1).entries.clear()
 	_settle()
-	eq(_lots_of(1), [[1, "cup"], [0, ""]], "then nothing won")
+	eq(_lots_of(1), [[1, "cup", "-3"], [0, "", ""]], "then nothing won")
+	phones.gone(1)
+	phones.came(1, 1)
+	_settle()
+	eq(_lots_of(1).size(), 2, "nothing to say to a phone that has nothing")
 
 
 func test_a_lot_the_link_did_not_take_is_sent_later() -> void:
@@ -132,7 +163,13 @@ func test_a_lot_the_link_did_not_take_is_sent_later() -> void:
 	_settle()
 	taking = true
 	_tick()
-	eq(_lots_of(1), [[1, "cup"]], "once the link takes it")
+	eq(_lots_of(1), [[1, "cup", ""]], "once the link takes it")
+	taking = false
+	party.player(1).entries.append(Entry.of("", 1))
+	_settle()
+	taking = true
+	_tick()
+	eq(_lots_of(1), [[1, "cup", ""], [1, "cup", "-1"]], "an added floor too")
 
 
 ## Player 2 wears color 5; a Rally with player 2 first names them, and their color, on every phone.

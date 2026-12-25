@@ -207,9 +207,9 @@ func _longest_messages() -> Array[Message]:
 		Message.look(7, "antenna"),
 		# The longest hat, and every color held.
 		Message.looks(7, "antenna", "55555555"),
-		# Four statues with the longest puzzle id the codec takes, 12 letters.
+		# Four statues and seven floors with the longest puzzle id the codec takes, 12 letters; the last is double.
 		Message.lot(7, ",".join(["statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa",
-				"statue:aaaaaaaaaaaa"])),
+				"statue:aaaaaaaaaaaa"]), "aaaaaaaaaaaa3,".repeat(6) + "aaaaaaaaaaaa3x"),
 	]
 	return longest
 

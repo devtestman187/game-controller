@@ -7,7 +7,6 @@ const Names := preload("res://scripts/party/party_names.gd")
 const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-const Entry := preload("res://scripts/party/party_entry.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 
 ## These share field names with other types (phase, place, reason, color) but are checked here.
@@ -78,6 +77,8 @@ static func _is_valid_town(field: String, value: Variant) -> bool:
 			return Values.is_whole(value, 0, LOT_MAX_COUNT)
 		"won":
 			return _are_rewards(value)
+		"floors":
+			return _are_floors(value)
 	return false
 
 
@@ -91,8 +92,9 @@ static func out_of_order(message: Message) -> String:
 	return ""
 
 
-static func _entries(won: String) -> PackedStringArray:
-	return won.split(Message.WON_MARK) if won != "" else PackedStringArray()
+## The parts of a "won" or a "floors".
+static func _entries(joined: String) -> PackedStringArray:
+	return joined.split(Message.WON_MARK) if joined != "" else PackedStringArray()
 
 
 ## Each entry is "cup", "car" or "statue:" and a puzzle id.
@@ -106,16 +108,30 @@ static func _are_rewards(value: Variant) -> bool:
 	return true
 
 
+## At most one entry a game, and only the last game can have counted double.
+static func _are_floors(value: Variant) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	var written: String = value
+	var entries := _entries(written)
+	if entries.size() > PARTY_MAX_GAMES:
+		return false
+	for i in entries.size():
+		if not is_entry(entries[i]) or (i < entries.size() - 1 and entries[i].ends_with(Message.DOUBLE_MARK)):
+			return false
+	return true
+
+
 ## One entry's text (party_entry.gd), as a save keeps it.
 static func is_entry(entry: String) -> bool:
-	var body := entry.trim_suffix(Entry.DOUBLE_MARK)
+	var body := entry.trim_suffix(Message.DOUBLE_MARK)
 	if body.length() < 2:
 		return false
 	var digit := body.right(1)
 	var name := body.left(-1)
 	var stars_ok := digit.is_valid_int() and digit.to_int() >= HouseFloor.STARS_LEAST \
 			and digit.to_int() <= HouseFloor.STARS_MOST
-	return stars_ok and (name == Entry.NO_PUZZLE or _is_puzzle_id(name))
+	return stars_ok and (name == Message.NO_PUZZLE or _is_puzzle_id(name))
 
 
 ## One reward's text, as a lot lists it and a save keeps it.

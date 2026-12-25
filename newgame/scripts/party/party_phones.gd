@@ -7,6 +7,7 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
@@ -57,7 +58,7 @@ func came(seat: int, number: int) -> void:
 	phone.connected = true
 	phone.sent = null
 	phone.looks = null
-	phone.lot_count = 0
+	phone.lot_text = ""
 
 
 func gone(seat: int) -> void:
@@ -127,15 +128,21 @@ func _tell_one(player: Player, phone: Phone) -> void:
 # False when the lot has not changed, so nothing was tried.
 func _tell_lot(player: Player, phone: Phone) -> bool:
 	var count := player.rewards.size()
-	if count == phone.lot_count:
-		return false
 	var newest: PackedStringArray = []
 	for reward: Reward in player.rewards.slice(maxi(count - Checks.LOT_NEWEST, 0)):
 		newest.append(reward.text())
+	var floors: PackedStringArray = []
+	for entry: Entry in player.entries:
+		floors.append(entry.text())
+	var won := Message.WON_MARK.join(newest)
+	var all_floors := Message.WON_MARK.join(floors)
+	var text := "" if count == 0 and all_floors == "" else "%d %s %s" % [count, won, all_floors]
+	if text == phone.lot_text:
+		return false
 	made += 1
 	phone.tried_ms = _now_ms
-	if _send.call(player.number, Message.lot(count, Message.WON_MARK.join(newest))):
-		phone.lot_count = count
+	if _send.call(player.number, Message.lot(count, won, all_floors)):
+		phone.lot_text = text
 	return true
 
 

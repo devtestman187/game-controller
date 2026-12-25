@@ -4,11 +4,7 @@ extends RefCounted
 
 const Entry := preload("res://scripts/party/party_entry.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-
-## Ends the text of an entry that counted double; it follows the stars' digit, so no puzzle's id can end in it.
-const DOUBLE_MARK := "x"
-## Stands where the puzzle would, for a Rally.
-const NO_PUZZLE := "-"
+const Message := preload("res://scripts/join/message.gd")
 
 ## The puzzle of a Shape Race by its id; "" for a Rally.
 var puzzle := ""
@@ -28,14 +24,14 @@ static func of(of_puzzle: String, of_stars: int, is_double := false) -> Entry:
 
 ## "lighthouse3", "-1", "rocket3x".
 func text() -> String:
-	return (NO_PUZZLE if puzzle == "" else puzzle) + str(stars) + (DOUBLE_MARK if double else "")
+	return (Message.NO_PUZZLE if puzzle == "" else puzzle) + str(stars) + (Message.DOUBLE_MARK if double else "")
 
 
 ## For a text that text() wrote; the form is not checked here.
 static func of_text(written: String) -> Entry:
-	var body := written.trim_suffix(DOUBLE_MARK)
+	var body := written.trim_suffix(Message.DOUBLE_MARK)
 	var name := body.left(-1)
-	return of("" if name == NO_PUZZLE else name, body.right(1).to_int(), body != written)
+	return of("" if name == Message.NO_PUZZLE else name, body.right(1).to_int(), body != written)
 
 
 ## One floor an entry and two golden ones for a double entry, oldest first.
