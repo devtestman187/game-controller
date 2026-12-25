@@ -1,6 +1,6 @@
 ## Plays one seeded party by numbers: random asks from anyone, drops and returns, joins, restarts from the save, and
 ## games from a stand-in that knows who was away. After every step the party's invariants are checked, against points
-## the driver works out itself from the plan's tables.
+## and rewards worked out from the plan's tables. The rewards are shown for 8 s, so that their phase is played too.
 extends RefCounted
 
 const Party := preload("res://scripts/party/party.gd")
@@ -8,6 +8,8 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Save := preload("res://scripts/party/party_save.gd")
+const Reward := preload("res://scripts/party/party_reward.gd")
+const Checks := preload("res://tests/party_driver_checks.gd")
 
 ## Enough for most parties of 7 games with 8 players to reach the end once.
 const STEPS := 150
@@ -15,12 +17,6 @@ const NAMES: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino
 		"Pepper", "Pickle", "Rocket", "Star", "Tiger", "Zippy"]
 ## The plan's tables, written out again so that the scripts' own constants are not the expected values.
 const PLACES: Array[int] = [3, 2, 1, 1]
-const CARD_MS := 3000
-## Rounds of presses from the here players alone that a party needs to reach its end; about 7 games at a few presses each, with room.
-const ALONE_ROUNDS := 200
-## The lobby drops a player who has been away this long (the game's LOBBY_AWAY_MS, written out again). An away player who
-## is not ready blocks Start until then; only time passing gets rid of them, nobody is brought back.
-const LOBBY_WAIT_MS := 30000
 
 
 ## What a run of parties found: the first failure of each rule, and how often things happened.
@@ -45,6 +41,11 @@ var _saves := 0
 ## Players whose car crossed the line while their phone was here, in the game being played.
 var _crossed: Array[int] = []
 var _reached_end := false
+## The rewards' texts each player number should have, and what the latest game counted gave.
+var _reward_ledger: Dictionary[int, Array] = {}
+var _latest: Dictionary[int, String] = {}
+## This step left a phase for a reason that shows no reward: a restart or "End".
+var _jumped := false
 
 
 func _init(party_seed: int, report: Report) -> void:
@@ -59,6 +60,7 @@ func run() -> void:
 		_step = i
 		var before := _snapshot(_party)
 		var saves_before := _saves
+		_jumped = false
 		var expected := _act()
 		# The host steps the party in every picture; that step is where a game with nobody here pauses.
 		_party.step(0)
@@ -73,6 +75,7 @@ func _set_up() -> void:
 		offered.append(Result.Game.SHAPE_RACE)
 	_party = Party.new(offered, chance)
 	_party.save_due.connect(_on_save_due)
+	_party.reward_length_ms = Checks.REWARD_MS
 	for i in 1 + _seed % 8:
 		_join(_rng.randi_range(1, Party.SEATS))
 
@@ -142,9 +145,15 @@ func _sensible() -> Dictionary[String, int]:
 					return _ask(player.number, Asks.What.READY, turn)
 			return _ask(_lead(), Asks.What.START, turn)
 		Party.Phase.CARD:
-			_party.step(CARD_MS)
+			_party.step(Checks.CARD_MS)
 		Party.Phase.GAME:
 			return _finish_game()
+		Party.Phase.REWARD:
+			# Half the time a press, which its first moment lets pass; else time, which ends it too.
+			if _rng.randi_range(0, 1) == 0:
+				_party.step(2000)
+			else:
+				return _ask(_lead(), Asks.What.NEXT, turn)
 		Party.Phase.END:
 			return _ask(_lead(), Asks.What.FRESH if _rng.randi_range(0, 2) == 0 else Asks.What.AGAIN, turn)
 		_:
@@ -177,13 +186,18 @@ func _ask(actor: int, what: Asks.What, turn: int) -> Dictionary[String, int]:
 		_fail("turn", "a request with turn %d was taken at turn %d" % [turn, _party.turn])
 	if not present:
 		_fail("actor", "a request from %d, who is not here, was taken" % actor)
+	_jumped = what == Asks.What.END
+	if phase == Party.Phase.REWARD and what == Asks.What.NEXT:
+		_report.count("reward_next")
 	var saves := 0
 	match what:
 		Asks.What.START, Asks.What.AGAIN:
 			_ledger.clear()
+			_reward_ledger.clear()
 			saves = 1
 		Asks.What.FRESH:
 			_ledger.clear()
+			_reward_ledger.clear()
 			# New party deletes the file.
 			_save = {}
 			_report.count("fresh")
@@ -304,6 +318,7 @@ func _finish_game() -> Dictionary[String, int]:
 	if playing:
 		for number: int in due:
 			_ledger[number] = _ledger.get(number, 0) + due[number]
+		_count_rewards(result)
 	_want("points", _party.game_done(result), playing, "game result taken")
 	if not playing:
 		return {"same": 1, "saves": 0}
@@ -312,6 +327,17 @@ func _finish_game() -> Dictionary[String, int]:
 	if not result.away.is_empty():
 		_report.count("away_results")
 	return {"same": 0, "saves": 1}
+
+
+## Into the ledger, before the save that is taken with the game.
+func _count_rewards(result: Result) -> void:
+	_latest = Checks.rewards_of(result)
+	for number: int in _latest:
+		var held: Array = _reward_ledger.get(number, [])
+		held.append(_latest[number])
+		_reward_ledger[number] = held
+		# "statue:house" counts as a statue.
+		_report.count(_latest[number].get_slice(":", 0))
 
 
 ## The host restarts: the party is rebuilt from the latest save, every other time through JSON text.
@@ -335,7 +361,11 @@ func _restore() -> Dictionary[String, int]:
 	var saved_players: Array = _save["players"]
 	_want("restore", restored.players.size(), saved_players.size(), "players after restore")
 	_want("restore", restored.players.any(func(p: Player) -> bool: return p.here), false, "anybody here after restore")
+	if _party.phase == Party.Phase.REWARD:
+		_report.count("reward_restores")
+	_jumped = true
 	_party = restored
+	_party.reward_length_ms = Checks.REWARD_MS
 	_party.save_due.connect(_on_save_due)
 	_party.resume()
 	_report.count("restores")
@@ -345,9 +375,11 @@ func _restore() -> Dictionary[String, int]:
 static func _snapshot(party: Party) -> Array:
 	var players: Array = []
 	for p in party.players:
-		players.append([p.number, p.seat, p.name, p.points, p.ready, p.here, p.away_ms])
+		var texts: Array = p.rewards.map(func(reward: Reward) -> String: return reward.text())
+		players.append([p.number, p.seat, p.name, p.points, p.ready, p.here, p.away_ms, texts])
 	return [party.phase, party.paused, party.turn, party.games_played, party.paused_by, party.length,
-			party.kinds.duplicate(), party.highest_number, party.card_ms, party.gains.duplicate(), players]
+			party.kinds.duplicate(), party.highest_number, party.card_ms, party.gains.duplicate(), players,
+			party.reward_ms, party.rewarded.duplicate()]
 
 
 func _check_step(before: Array, expected: Dictionary[String, int], saves: int) -> void:
@@ -361,15 +393,15 @@ func _check_step(before: Array, expected: Dictionary[String, int], saves: int) -
 	_want("save", saves, expected["saves"], "saves due")
 	_check_phase(before)
 	_check_players()
+	_check_rewards(before)
 	_check_nobody_here()
-	_check_way_on()
-	_check_alone_way_on()
+	_check_ways_on()
 
 
 func _check_phase(before: Array) -> void:
 	if not Party.Phase.values().has(_party.phase):
 		_fail("phase", "phase %d" % _party.phase)
-	var pausable := [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD]
+	var pausable := [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD, Party.Phase.REWARD]
 	if _party.paused and not pausable.has(_party.phase):
 		_fail("phase", "paused in phase %d" % _party.phase)
 	var moved: bool = before[0] != _party.phase or before[1] != _party.paused
@@ -398,77 +430,45 @@ func _check_players() -> void:
 	_want("champions", _party.champions(), champions, "champions")
 
 
-## A copy to try things on without touching the party.
-func _copy() -> Party:
-	var copy := Party.new(_party.kinds, RandomNumberGenerator.new())
-	for field: String in ["phase", "paused", "paused_by", "turn", "length", "games_played", "highest_number", "card_ms"]:
-		copy.set(field, _party.get(field))
+## Each player's rewards are the ledger's, never more than the games played; the reward is shown after exactly the
+## games that gave one.
+func _check_rewards(before: Array) -> void:
 	for p in _party.players:
-		var twin := Player.new()
-		for field: String in ["number", "seat", "points", "here", "ready", "away_ms"]:
-			twin.set(field, p.get(field))
-		copy.players.append(twin)
-	return copy
+		var texts: Array = p.rewards.map(func(reward: Reward) -> String: return reward.text())
+		_want("rewards", texts, _reward_ledger.get(p.number, []), "rewards of player %d" % p.number)
+		if texts.size() > _party.games_played:
+			_fail("rewards", "player %d has %d rewards after %d games" % [p.number, texts.size(), _party.games_played])
+	var was: int = before[0]
+	if _party.phase == Party.Phase.REWARD and was != Party.Phase.REWARD:
+		_report.count("reward_shown")
+		if was != Party.Phase.RESULTS or _latest.is_empty():
+			_fail("reward_phase", "shown from phase %d, the game gave %s" % [was, _latest])
+		var numbers := _party.rewarded.duplicate()
+		var due := _latest.keys()
+		numbers.sort()
+		due.sort()
+		_want("reward_phase", Array(numbers), due, "who the reward is for")
+	var left_results := was == Party.Phase.RESULTS and _party.phase in [Party.Phase.BOARD, Party.Phase.END]
+	if left_results and not _jumped and not _latest.is_empty():
+		_fail("reward_phase", "a reward of %s was not shown" % [_latest])
+	if was == Party.Phase.REWARD and _party.phase != Party.Phase.REWARD:
+		_report.count("reward_left")
+		if _party.phase == Party.Phase.CARD:
+			_fail("reward_phase", "a card right after the reward")
 
 
-## With nobody here, time moves no phase and no player's request is taken.
 func _check_nobody_here() -> void:
 	if _party.players.any(func(p: Player) -> bool: return p.here):
 		return
 	_report.count("nobody_moments")
-	var copy := _copy()
-	copy.step(60000)
-	_want("nobody", [copy.phase, copy.paused, copy.turn, copy.games_played],
-			[_party.phase, _party.paused, _party.turn, _party.games_played], "after a minute with nobody here")
-	for p in copy.players:
-		for what: int in Asks.What.values():
-			if Asks.allowed(copy, p.number, what as Asks.What):
-				_fail("nobody", "ask %d allowed to a player who is away" % what)
+	for fault in Checks.nobody_faults(_party):
+		_fail("nobody", fault)
 
 
-## Never stuck: everybody comes back and the leader asks (or the card's time passes), and the phase moves on.
-func _check_way_on() -> void:
-	var way := _copy()
-	for p in way.players:
-		way.set_here(p.number, true)
-	if way.players.is_empty():
-		way.join(1, way.highest_number + 1)
-	var phase := way.phase
-	_press_on(way)
-	if way.phase == phase or way.paused:
-		_fail("stuck", "no way on from phase %d" % phase)
-
-
-## With at least one player here and nobody brought back, only what the here players may press gets the party to its end.
-func _check_alone_way_on() -> void:
-	var alone := _copy()
-	if not alone.anyone_here():
-		return
-	for i in ALONE_ROUNDS:
-		if alone.phase == Party.Phase.END:
-			return
-		_press_on(alone)
-		if alone.phase == Party.Phase.LOBBY:
-			alone.step(LOBBY_WAIT_MS)
-	_fail("alone", "no end after %d rounds, phase %d" % [ALONE_ROUNDS, alone.phase])
-
-
-## One round of the presses that move a party on. The leader is the first player here, so the leader's presses
-## are always allowed; the players' READY presses are allowed only to those who are here.
-func _press_on(way: Party) -> void:
-	var lead := way.leader()
-	if way.paused:
-		Asks.take(way, lead, Asks.What.GO_ON, way.turn)
-	match way.phase:
-		Party.Phase.LOBBY:
-			for p in way.players:
-				Asks.take(way, p.number, Asks.What.READY, way.turn)
-			Asks.take(way, lead, Asks.What.START, way.turn)
-		Party.Phase.CARD:
-			way.step(CARD_MS)
-		Party.Phase.GAME:
-			Asks.take(way, lead, Asks.What.SKIP, way.turn)
-		Party.Phase.END:
-			Asks.take(way, lead, Asks.What.AGAIN, way.turn)
-		_:
-			Asks.take(way, lead, Asks.What.NEXT, way.turn)
+func _check_ways_on() -> void:
+	var stuck := Checks.way_on_fault(_party)
+	if stuck != "":
+		_fail("stuck", stuck)
+	var alone := Checks.alone_fault(_party)
+	if alone != "":
+		_fail("alone", alone)

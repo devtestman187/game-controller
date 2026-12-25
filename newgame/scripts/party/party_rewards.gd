@@ -20,12 +20,15 @@ static func earned(result: Result) -> Dictionary[int, Reward]:
 	return won
 
 
-## Adds one game's rewards to the players.
-static func give(players: Array[Player], result: Result) -> void:
+## Adds one game's rewards to the players; the numbers of those who got one.
+static func give(players: Array[Player], result: Result) -> Array[int]:
 	var won := earned(result)
+	var given: Array[int] = []
 	for player in players:
 		if won.has(player.number):
 			player.rewards.append(won[player.number])
+			given.append(player.number)
+	return given
 
 
 ## One reward, for the first player who was not away: the cup for place 1, the small car behind a computer car.

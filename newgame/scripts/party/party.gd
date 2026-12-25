@@ -8,9 +8,11 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Rewards := preload("res://scripts/party/party_rewards.gd")
+const FreshRule := preload("res://scripts/party/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END }
+## REWARD came last and stays last: a phone is told the phase by its place here (Message.PARTY_PHASES).
+enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD }
 
 ## The big screen as an actor: not a player, so it has no player number.
 const SCREEN := -1
@@ -20,6 +22,9 @@ const LENGTHS: Array[int] = [3, 5, 7]
 const START_LENGTH := 5
 ## How long the get-ready card shows before the game starts by itself.
 const CARD_MS := 3000
+## How long a game's reward is shown. 0: the phase is never entered, so nobody sees an empty page before the town is
+## there to show it (T3).
+const REWARD_MS := 0
 ## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
 const LOBBY_AWAY_MS := 30000
 ## Seats are numbered from 1, as the codec carries them.
@@ -42,11 +47,19 @@ var highest_number := 0
 var players: Array[Player] = []
 ## How long the card has run; time paused or with nobody here does not count.
 var card_ms := 0
+## This party's length of the reward; REWARD_MS unless set before the game ends.
+var reward_length_ms := REWARD_MS
+## How long the reward has shown, counted as the card's time is.
+var reward_ms := 0
+## The numbers of the players the latest game gave a reward. Not saved: a restored party never opens on the reward.
+var rewarded: Array[int] = []
 ## What the latest game gave, by player number.
 var gains: Dictionary[int, int] = {}
 ## The latest game's result, for its places; null when the latest game gave none. Not saved: a restored party opens on
 ## the board, which shows points only.
 var last_result: Result
+## The reward page's first moment, in which "Next" does nothing: its time runs only while the party is not paused.
+var _reward_fresh := FreshRule.new()
 var _rng: RandomNumberGenerator
 
 
@@ -157,6 +170,8 @@ func step(delta_ms: int) -> void:
 		card_ms += delta_ms
 		if card_ms >= CARD_MS:
 			_enter(Phase.GAME)
+	elif phase == Phase.REWARD and not paused:
+		_step_reward(delta_ms)
 
 
 ## Start and Play again: points from 0, a new first kind by chance, the first card.
@@ -173,7 +188,7 @@ func game_done(result: Result) -> bool:
 	if phase != Phase.GAME or paused:
 		return false
 	gains = Points.award(players, result, games_played == length - 1)
-	Rewards.give(players, result)
+	rewarded = Rewards.give(players, result)
 	last_result = result
 	games_played += 1
 	_enter(Phase.RESULTS)
@@ -189,12 +204,23 @@ func skip() -> void:
 	save_due.emit()
 
 
-## From the results to the board or the end, and from the board to the next card.
+## From the results to the reward, if the game gave one; from there, or without one, to the board or the end; and from
+## the board to the next card.
 func next_step() -> void:
 	if phase == Phase.BOARD:
 		_enter(Phase.CARD)
+	elif phase == Phase.RESULTS and reward_length_ms > 0 and not rewarded.is_empty():
+		_enter(Phase.REWARD)
 	else:
 		_enter(Phase.END if games_played >= length else Phase.BOARD)
+
+
+## One press of "Next": false where it does nothing, in the reward's first moment.
+func take_next() -> bool:
+	if phase == Phase.REWARD and _reward_fresh.press():
+		return false
+	next_step()
+	return true
 
 
 func pause(by: int) -> void:
@@ -233,7 +259,18 @@ func _enter(next: Phase) -> void:
 	paused = false
 	paused_by = NOBODY
 	card_ms = 0
+	reward_ms = 0
+	_reward_fresh.see(self if next == Phase.REWARD else null, FreshRule.END_FRESH_S)
 	turn += 1
+
+
+func _step_reward(delta_ms: int) -> void:
+	_reward_fresh.step(delta_ms / 1000.0)
+	# Like the card, its time waits while nobody is here to see it.
+	if anyone_here():
+		reward_ms += delta_ms
+		if reward_ms >= reward_length_ms:
+			next_step()
 
 
 func _clear_points() -> void:
@@ -246,6 +283,7 @@ func _clear_points() -> void:
 
 func _forget_last_game() -> void:
 	gains.clear()
+	rewarded.clear()
 	last_result = null
 
 

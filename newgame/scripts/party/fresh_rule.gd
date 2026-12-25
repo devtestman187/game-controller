@@ -1,0 +1,42 @@
+## When a press counts on a page of the party, one rule for the pages (screens/fresh_guard.gd) and for the party's own
+## reward. A page that has just come up, or was just uncovered, takes no press for a moment, and a press also has to
+## come after a pause from the last one that was swallowed: so neither a child's second press nor steady tapping runs
+## on through the pages. Call see() with the page in front, step() with the time that passes, and press() for each press.
+extends RefCounted
+
+## A page's wait: long enough for a second press meant for the page before.
+const FRESH_S := 0.5
+## The least time after a swallowed press; a child who keeps tapping never gets past it.
+const QUIET_S := 0.3
+## The end page's and the reward's wait: what was won is always seen.
+const END_FRESH_S := 1.5
+## Sums of picture times are not exact.
+const SLACK_S := 0.001
+
+## The page in front, by instance id; 0 where nothing is guarded.
+var _front_id := 0
+var _wait_s := 0.0
+var _since_swallowed_s := QUIET_S
+
+
+## `front` is the page a press would land on, or null where every press counts (a running game, the steering page).
+## One that was not in front before starts its wait.
+func see(front: Object, wait_s: float = FRESH_S) -> void:
+	var id := 0 if front == null else front.get_instance_id()
+	if id == _front_id:
+		return
+	_front_id = id
+	_wait_s = wait_s
+
+
+func step(delta_s: float) -> void:
+	_wait_s -= delta_s
+	_since_swallowed_s += delta_s
+
+
+## Asks about one press: true when it is to do nothing.
+func press() -> bool:
+	if _front_id == 0 or (_wait_s <= SLACK_S and _since_swallowed_s >= QUIET_S - SLACK_S):
+		return false
+	_since_swallowed_s = 0.0
+	return true

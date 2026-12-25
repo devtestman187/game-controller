@@ -52,12 +52,12 @@ static func _game(party: Party) -> int:
 	return party.games_played
 
 
-## The kind on the card or being played, just played on the results, next on the board.
+## The kind on the card or being played, just played on the results and the reward, next on the board.
 static func _kind(party: Party) -> String:
 	if party.phase == Party.Phase.LOBBY or party.phase == Party.Phase.END:
 		return ""
 	var kind := party.kind()
-	if party.phase == Party.Phase.RESULTS:
+	if party.phase == Party.Phase.RESULTS or party.phase == Party.Phase.REWARD:
 		kind = party.kinds[(party.games_played - 1) % party.kinds.size()]
 	# KINDS starts with the empty word, and then follows Result.Game.
 	return Message.KINDS[kind + 1]
@@ -66,6 +66,9 @@ static func _kind(party: Party) -> String:
 static func _place(party: Party, player: Player) -> int:
 	if party.phase == Party.Phase.RESULTS:
 		return _place_in_game(party.last_result, player.number)
+	# Place 1 means "the reward is yours".
+	if party.phase == Party.Phase.REWARD:
+		return 1 if party.rewarded.has(player.number) else 0
 	if party.phase != Party.Phase.BOARD and party.phase != Party.Phase.END:
 		return 0
 	# Equal points share the better place.
@@ -102,6 +105,8 @@ static func _who(party: Party) -> String:
 		return _name_of(party, party.paused_by)
 	if party.phase == Party.Phase.RESULTS:
 		return _winner(party)
+	if party.phase == Party.Phase.REWARD:
+		return _name_of(party, party.rewarded[0]) if party.rewarded.size() == 1 else ""
 	if party.phase != Party.Phase.END:
 		return ""
 	var champions := party.champions()

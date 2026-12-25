@@ -79,6 +79,25 @@ func test_with_one_player_here_only_their_presses_get_the_party_to_its_end() -> 
 	_holds("alone")
 
 
+func test_rewards_are_only_what_the_rule_gives_and_none_is_lost_or_double() -> void:
+	_holds("rewards")
+
+
+func test_the_reward_is_shown_after_exactly_the_games_that_gave_one() -> void:
+	_holds("reward_phase")
+
+
+func test_the_parties_won_rewards_and_saw_them() -> void:
+	# Measured on 500 parties: cups 1654, cars 189, statues 873, rewards shown 2143, "Next" in one 1335, restarts in one
+	# 352. Floors about half of those.
+	_at_least("cup", 800)
+	_at_least("car", 90)
+	_at_least("statue", 400)
+	_at_least("reward_shown", 1000)
+	_at_least("reward_next", 600)
+	_at_least("reward_restores", 170)
+
+
 func test_the_parties_had_drops_returns_joins_and_moments_with_nobody_here() -> void:
 	# Measured on 500 parties: drops 4939, returns 5896, joins 1962, nobody moments 20095. Floors about half of those.
 	_at_least("drops", 2400)
