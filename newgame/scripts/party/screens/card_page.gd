@@ -14,6 +14,7 @@ const CardArt := preload("res://scripts/party/screens/card_art.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
+const Player := preload("res://scripts/party/party_player.gd")
 
 const GAME_OF := "Game %d of %d"
 const LAST_GAME := "Last game! Double points!"
@@ -29,8 +30,8 @@ const GAME_TEXT := 0.055
 const BIG_TEXT := 0.12
 ## The first line's share of the safe width: centered, it stays clear of the corner button.
 const GAME_WIDE := 0.52
-## The share of the safe width that who is away may take at the left, clear of the words and pictures.
-const AWAY_WIDE := 0.3
+## Half the width of the words and pictures in the middle, as a share of the safe height; who is away stays left of it.
+const MIDDLE_HALF := 0.329
 
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
@@ -55,6 +56,8 @@ var _cars := CardArt.new(CardArt.Art.CARS)
 var _controls := CardArt.new(CardArt.Art.CONTROLS)
 var _pieces := CardArt.new(CardArt.Art.PIECES)
 var _away := AwayHeads.new()
+## Nobody is here: nothing gets ready, and who is away stands where "Get ready!" does.
+var _nobody := false
 var _host: HostPage
 var _area := Rect2()
 ## The game and the length the words were last worked out for.
@@ -102,7 +105,18 @@ func lay_out(area: Rect2) -> void:
 	# The puzzle's one picture has the room of the Rally's two.
 	_place_art(_pieces, CARS_TOP, CONTROLS_TOP + CONTROLS_HIGH - CARS_TOP)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
-	_away.lay_out(AwayHeads.inside(area, area.size.x * AWAY_WIDE, area.size.y), area.size.y)
+	_lay_out_away()
+
+
+func _lay_out_away() -> void:
+	var high := _area.size.y
+	if not _nobody:
+		var wide := _area.size.x / 2.0 - high * MIDDLE_HALF + AwayHeads.margin(_area)
+		_away.lay_out(AwayHeads.inside(_area, wide, high), high, true)
+		return
+	var whole := AwayHeads.inside(_area, _area.size.x, high)
+	var top := _area.position.y + high * (CONTROLS_TOP + CONTROLS_HIGH)
+	_away.lay_out(Rect2(whole.position.x, top, whole.size.x, whole.end.y - top), high, true, true)
 
 
 func refresh() -> void:
@@ -110,9 +124,19 @@ func refresh() -> void:
 		return
 	var party: Party = _host.party_host.party
 	# Also while nobody is here and the card waits: it says for whom.
+	_show_nobody(not party.players.is_empty() and party.players.all(func(p: Player) -> bool: return not p.here))
 	_away.show_players(party.players)
 	show_game(party.games_played + 1, party.length)
 	_show_kind(party.kind() == Result.Game.SHAPE_RACE)
+
+
+func _show_nobody(nobody: bool) -> void:
+	if _nobody == nobody:
+		return
+	_nobody = nobody
+	_ready_line.visible = not nobody
+	_lay_out_away()
+	writes += 1
 
 
 func _show_kind(puzzle: bool) -> void:

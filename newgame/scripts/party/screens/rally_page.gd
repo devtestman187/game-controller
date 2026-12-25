@@ -49,6 +49,8 @@ var covered := false:
 			_draw_picture()
 
 var _picture := Picture.new(self)
+## Where the cars stand at the start, from left to right: who is away keeps off it.
+var _grid := Vector2.ZERO
 var _host: HostPage
 var _area := Rect2()
 ## The phase of the last picture, so that the one in which the race ended is still drawn.
@@ -74,6 +76,9 @@ func show_host(host: HostPage) -> void:
 	_picture.open(_area)
 	hud.places_card = false
 	_picture.show_session(host.party_host.race.session)
+	_grid = Vector2(INF, -INF)
+	for box in view.car_boxes:
+		_grid = Vector2(minf(_grid.x, box.position.x), maxf(_grid.y, box.end.x))
 	add_child(corner)
 	corner.visible = finger
 	_place_corner()
@@ -140,9 +145,10 @@ func _place_count() -> void:
 	count_line.size = count_chip.size
 
 
-## In the strip over the loop, left of the corner button, which stands left of the ranking.
+## In the strip over the loop, left of the corner button; a screen without one has room up to the ranking's widest row.
 func _place_away() -> void:
-	away.lay_out(AwayHeads.inside(_area, corner.position.x - _area.position.x, _area.size.y), _area.size.y)
+	var right := corner.position.x if finger else _area.end.x - _area.size.y * Hud.WIDE_BACK_IN
+	away.lay_row(AwayHeads.inside(_area, right - _area.position.x, _area.size.y), _area.size.y, _grid)
 
 
 func _place_corner() -> void:

@@ -11,10 +11,9 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 
-## The shares of the safe area that who is away may take: the room over the Pause's card, and left of the race's
-## ranking, which is still seen through the shade.
-const AWAY_WIDE := 0.75
-const AWAY_HIGH := 0.22
+## The share of the safe width that who is away may take over the Pause's card: left of the race's ranking, which is
+## still seen through the shade.
+const AWAY_WIDE := 0.83
 
 ## Null unless the party waits.
 var page: PausePage
@@ -79,7 +78,9 @@ func _open(host: HostPage) -> void:
 
 
 func _lay_out_away() -> void:
-	_away.lay_out(AwayHeads.inside(_area, _area.size.x * AWAY_WIDE, _area.size.y * AWAY_HIGH), _area.size.y)
+	# Down to the card, which needs no margin of the screen's edge.
+	var high := page.card.position.y - _area.position.y + AwayHeads.margin(_area) - _area.size.y * AwayHeads.GAP_HIGH
+	_away.lay_out(AwayHeads.inside(_area, _area.size.x * AWAY_WIDE, high), _area.size.y, true)
 
 
 func _ask(turn: int, what: Asks.What) -> void:

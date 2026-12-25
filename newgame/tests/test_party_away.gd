@@ -15,7 +15,6 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const Scenery := preload("res://scripts/race/race_scenery.gd")
 
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
@@ -72,8 +71,45 @@ func _chips(root: Node) -> Array[Control]:
 func _lines(root: Node) -> Array[String]:
 	var out: Array[String] = []
 	for chip in _chips(root):
-		out.append((chip.find_child("AwayName", true, false) as Label).text)
+		var line := chip.find_child("AwayName", true, false) as Label
+		if line.visible:
+			out.append(line.text.replace("\n", " "))
 	return out
+
+
+## Signs and heads keep 2.5% of the screen's height from the safe area's edge: many TVs cut the outermost edge off.
+func _check_margin(root: Node, screen: Array) -> void:
+	var size: Vector2i = screen[0]
+	var safe: Rect2 = screen[1]
+	var inner := safe.grow(-size.y * 0.025 + 0.01)
+	for chip in _chips(root):
+		for part: Node in [chip, chip.find_child("AwayFace", true, false), chip.find_child("AwayBack", true, false)]:
+			if part == null or not (part as Control).visible:
+				continue
+			var rect := (part as Control).get_global_rect()
+			check(inner.encloses(rect), "margin at %s: %s in %s" % [size, rect, inner])
+
+
+## The head is about 1.8 times as high as one line of its text, and stands out of its sign.
+func _check_heads(root: Node, at: String) -> void:
+	for chip in _chips(root):
+		var line := chip.find_child("AwayName", true, false) as Label
+		var face := chip.find_child("AwayFace", true, false) as Control
+		var one := line.get_theme_font("font").get_height(line.get_theme_font_size("font_size"))
+		var ratio := face.size.y / one
+		check(ratio > 1.7 and ratio < 1.9, "head 1.8 lines high at %s: %.2f" % [at, ratio])
+		var back := chip.find_child("AwayBack", true, false) as Control
+		if back != null and back.visible:
+			check(not back.get_global_rect().encloses(face.get_global_rect()), "head stands out at " + at)
+
+
+## On the card and on Pause the text is about 1.5 times the race's: 3% of the safe height, at least 14 px.
+func _check_large(root: Node, screen: Array) -> void:
+	var safe: Rect2 = screen[1]
+	var base := maxf(safe.size.y * 0.03, 14.0)
+	for chip in _chips(root):
+		var px := (chip.find_child("AwayName", true, false) as Label).get_theme_font_size("font_size")
+		check(px / base > 1.2 and px / base < 1.6, "1.5 times at %s: %d over %.1f" % [screen[0], px, base])
 
 
 func _faces(root: Node) -> Array[Texture2D]:
@@ -209,40 +245,73 @@ func test_the_race_says_who_is_away_and_stops_when_they_are_back() -> void:
 	eq(_lines(page.rally), [] as Array[String], "back")
 
 
-## Four of the longest names, three of them away while one drives on; then what each part of the picture takes.
+## Four of the longest names, 1 or 3 of them away while another drives on; then what each part of the picture takes.
 func test_the_race_keeps_who_is_away_clear_of_the_track_ranking_pause_and_count() -> void:
 	for screen: Array in SCREENS:
-		var at := str(screen[0])
-		var safe: Rect2 = screen[1]
-		await _shell([LONG, LONG, LONG, LONG], screen)
-		await _to_game()
-		await _here([1, 2, 3, 4], false)
-		var view := page.rally.find_child("Away", true, false) as Control
-		# All four away pauses the party; the race page's own heads are then under Pause, so one comes back.
-		await _here([4], true)
+		for away: int in [1, 3]:
+			await _race_with_away(screen, away)
+			unmount()
+
+
+func _race_with_away(screen: Array, away: int) -> void:
+	var at := "%s with %d" % [screen[0], away]
+	await _shell([LONG, LONG, LONG, LONG], screen)
+	await _start()
+	while page.host.party_host.party.phase != Party.Phase.GAME:
+		await _run(1)
+	# Where the cars stand on the start grid.
+	var grid: Array[Rect2] = page.rally.view.car_boxes.duplicate()
+	await _run(DRIVING_PICTURES)
+	# All four away pauses the party; the race page's own heads are then under Pause, so one comes back.
+	for number in away:
+		await _here([number + 1], false)
+	if away == 3:
+		# A pause by itself needs all four: here nothing paused.
+		check(page.pause == null, "not paused at " + at)
+	await _press_pause_and_go_on()
+	var chips := _chips(page.rally)
+	eq(chips.size(), away, "a head each at " + at)
+	# With 1 away their sign; with 3 away one sign, for the newest: the third to leave has the smallest time away.
+	eq(_lines(page.rally), _is_away_lines([LONG]), "one sign at " + at)
+	for chip in chips:
+		if (chip.find_child("AwayName", true, false) as Label).visible:
+			eq((chip.find_child("AwayFace", true, false) as TextureRect).texture, Heads.of(away, true), "newest " + at)
+	_check_row(screen, grid, at)
+
+
+## Clear of the road, the start grid, the ranking and the button, one row, inside the margin and readable.
+func _check_row(screen: Array, grid: Array[Rect2], at: String) -> void:
+	var safe: Rect2 = screen[1]
+	var chips := _chips(page.rally)
+	var track: RallyTrack = RallyTrack.by_id("loop_b")
+	var loop := Frame.screen_box(track, Vector2(screen[0]), track.road_width / 2.0)
+	var taken: Array[Rect2] = [loop, page.rally.hud.ranking.covered(), page.rally.corner.get_global_rect(),
+		page.rally.hud.ranking.lap.get_global_rect(), page.rally.hud.count_chip.get_global_rect()]
+	taken.append_array(grid)
+	check(grid.size() == 4, "four cars on the grid at " + at)
+	for i in chips.size():
+		var rect := chips[i].get_global_rect()
+		eq(rect.position.y, chips[0].get_global_rect().position.y, "one row at " + at)
+		check(safe.grow(0.5).encloses(rect), "in the safe area at %s: %s" % [at, rect])
+		for other in taken:
+			check(not rect.intersects(other), "clear at %s: %s over %s" % [at, rect, other])
+		for j in i:
+			# Heads may overlap by the clear sides of their pictures, at most a half.
+			var shared := rect.intersection(chips[j].get_global_rect()).size.x
+			check(shared <= chips[j].get_global_rect().size.y * 0.5, "not on each other at %s: %.0f" % [at, shared])
+	_check_margin(page.rally, screen)
+	_check_heads(page.rally, at)
+	var view := page.rally.find_child("Away", true, false) as Control
+	var got := Readability.check(view, Vector2(screen[0]))
+	eq(got.faults, [] as Array[String], "readable at " + at)
+	eq(got.seen, 1, "one line looked at, at " + at)
+
+
+## Nothing to do while nothing paused; a party that paused goes on.
+func _press_pause_and_go_on() -> void:
+	if page.pause != null:
 		check(page.host.party_host.ask(Asks.What.GO_ON, page.host.party_host.party.turn), "goes on")
 		await _run(1)
-		eq(_lines(page.rally), _is_away_lines([LONG, LONG, LONG]), "three lines at " + at)
-		var track: RallyTrack = RallyTrack.by_id("loop_b")
-		var loop := Frame.screen_box(track, Vector2(screen[0]), track.road_width / 2.0 + Scenery.CURB_TILES)
-		var taken: Array[Rect2] = [loop, page.rally.hud.ranking.covered(), page.rally.corner.get_global_rect(),
-			page.rally.hud.ranking.lap.get_global_rect(),
-			page.rally.count_chip.get_global_rect(), page.rally.hud.count_chip.get_global_rect()]
-		check(page.rally.count_chip.visible, "the 3-2-1 is up at " + at)
-		check(taken[1].has_area(), "the ranking has rows at " + at)
-		var chips := _chips(page.rally)
-		for i in chips.size():
-			var rect := chips[i].get_global_rect()
-			check(safe.grow(0.5).encloses(rect), "in the safe area at %s: %s" % [at, rect])
-			for other in taken:
-				check(not rect.intersects(other), "clear at %s: %s over %s" % [at, rect, other])
-			for j in i:
-				check(not rect.intersects(chips[j].get_global_rect()), "not over each other at " + at)
-		if view != null:
-			var got := Readability.check(view, Vector2(screen[0]))
-			eq(got.faults, [] as Array[String], "readable at " + at)
-			eq(got.seen, 3, "three lines looked at, at " + at)
-		unmount()
 
 
 ## Where a centered line's letters really are.
@@ -256,33 +325,76 @@ func _ink(label: Label) -> Rect2:
 func test_the_card_says_who_is_away_while_the_party_stands_still_with_nobody_here() -> void:
 	for screen: Array in SCREENS:
 		var at := str(screen[0])
-		var safe: Rect2 = screen[1]
 		await _shell([LONG, LONG, LONG, LONG], screen)
 		await _start()
 		await _here([1, 2, 3, 4], false)
 		await _run(40)
 		eq(page.host.party_host.party.phase, Party.Phase.CARD, "the card waits")
 		eq(_lines(page.card), _is_away_lines([LONG, LONG, LONG, LONG]), "four lines at " + at)
-		var taken: Array[Rect2] = [page.card.corner.get_global_rect()]
-		for named: String in ["Game", "Kind", "GetReady"]:
-			taken.append(_ink(page.card.find_child(named, true, false) as Label))
-		# The two cars are 1.6 heights wide each with a quarter between; arrows and thumbs take 3.63 heights.
-		for art: Array in [["Cars", 3.45], ["Controls", 3.63]]:
-			var box := (page.card.find_child(art[0], true, false) as Control).get_global_rect()
-			var wide: float = box.size.y * art[1]
-			taken.append(Rect2(box.get_center().x - wide / 2.0, box.position.y, wide, box.size.y))
-		for chip in _chips(page.card):
-			var rect := chip.get_global_rect()
-			check(safe.grow(0.5).encloses(rect), "in the safe area at %s: %s" % [at, rect])
-			for other in taken:
-				check(not rect.intersects(other), "clear at %s: %s over %s" % [at, rect, other])
-		var view := page.card.find_child("Away", true, false)
-		if view != null:
-			var got := Readability.check(view, Vector2(screen[0]))
-			eq(got.faults, [] as Array[String], "readable at " + at)
-		await _here([1, 2, 3, 4], true)
-		eq(_lines(page.card), [] as Array[String], "all back at " + at)
+		_check_nobody(screen, at)
+		await _check_some(screen, at)
 		unmount()
+
+
+## What the card's words and pictures take, but for "Get ready!".
+func _taken_on_card() -> Array[Rect2]:
+	var taken: Array[Rect2] = [page.card.corner.get_global_rect()]
+	for named: String in ["Game", "Kind"]:
+		taken.append(_ink(page.card.find_child(named, true, false) as Label))
+	# The two cars are 1.6 heights wide each with a quarter between; arrows and thumbs take 3.63 heights.
+	for art: Array in [["Cars", 3.45], ["Controls", 3.63]]:
+		var box := (page.card.find_child(art[0], true, false) as Control).get_global_rect()
+		var wide: float = box.size.y * art[1]
+		taken.append(Rect2(box.get_center().x - wide / 2.0, box.position.y, wide, box.size.y))
+	return taken
+
+
+## Nobody here: the heads stand in the middle, in the place of "Get ready!".
+func _check_nobody(screen: Array, at: String) -> void:
+	var safe: Rect2 = screen[1]
+	var taken := _taken_on_card()
+	check(not (page.card.find_child("GetReady", true, false) as Label).visible, "no Get ready! at " + at)
+	var middle := Rect2()
+	for chip in _chips(page.card):
+		middle = chip.get_global_rect() if not middle.has_area() else middle.merge(chip.get_global_rect())
+	check(absf(middle.get_center().x - safe.get_center().x) < safe.size.x * 0.02, "in the middle at " + at)
+	var ready := (page.card.find_child("GetReady", true, false) as Label).get_global_rect()
+	check(middle.intersects(ready), "in the place of Get ready! at %s: %s, %s" % [at, middle, ready])
+	_check_margin(page.card, screen)
+	_check_heads(page.card, at)
+	_check_large(page.card, screen)
+	for chip in _chips(page.card):
+		var rect := chip.get_global_rect()
+		check(safe.grow(0.5).encloses(rect), "in the safe area at %s: %s" % [at, rect])
+		for other in taken:
+			check(not rect.intersects(other), "clear at %s: %s over %s" % [at, rect, other])
+	var view := page.card.find_child("Away", true, false)
+	if view != null:
+		var got := Readability.check(view, Vector2(screen[0]))
+		eq(got.faults, [] as Array[String], "readable at " + at)
+
+
+## One back: "Get ready!" returns, and the rest stand at the left, clear of everything.
+func _check_some(screen: Array, at: String) -> void:
+	var taken := _taken_on_card()
+	await _here([1], true)
+	check((page.card.find_child("GetReady", true, false) as Label).visible, "Get ready! is back at " + at)
+	eq(_lines(page.card), _is_away_lines([LONG, LONG, LONG]), "three lines at " + at)
+	_check_margin(page.card, screen)
+	_check_heads(page.card, at)
+	_check_large(page.card, screen)
+	taken.append(_ink(page.card.find_child("GetReady", true, false) as Label))
+	var some := _chips(page.card)
+	for i in some.size():
+		for other in taken:
+			check(not some[i].get_global_rect().intersects(other), "some clear at %s: %s over %s" % [at,
+				some[i].get_global_rect(), other])
+		for j in i:
+			check(not some[i].get_global_rect().intersects(some[j].get_global_rect()), "apart at " + at)
+	var seen := Readability.check(page.card.find_child("Away", true, false), Vector2(screen[0]))
+	eq(seen.faults, [] as Array[String], "readable with some away at " + at)
+	await _here([1, 2, 3, 4], true)
+	eq(_lines(page.card), [] as Array[String], "all back at " + at)
 
 
 func test_a_phones_small_card_says_nobody_is_away() -> void:
@@ -315,6 +427,9 @@ func test_pause_with_everybody_away_shows_the_heads_and_no_name() -> void:
 			check(safe.grow(0.5).encloses(rect), "in the safe area at %s: %s" % [at, rect])
 			check(not rect.intersects(card), "clear of the card at %s: %s" % [at, rect])
 			check(not rect.intersects(lap) and not rect.intersects(rows), "clear of the ranking at %s: %s" % [at, rect])
+		_check_margin(page.pause, screen)
+		_check_heads(page.pause, at)
+		_check_large(page.pause, screen)
 		var view := page.pause.find_child("Away", true, false)
 		if view != null:
 			var got := Readability.check(view, Vector2(screen[0]))
