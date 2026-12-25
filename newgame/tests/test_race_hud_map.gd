@@ -21,8 +21,9 @@ const LOOP_B_RATIO := 1.5
 ## and 862x419 (16:9 or wider: half the width less 0.58 of the height, 375 - 214.02 and 431 - 243.02), then 1186x779 and
 ## 1826x1059 (narrower than 16:9: 0.2 of the width).
 const LOOP_B_WIDE_PX: Array[float] = [160.98, 187.98, 237.2, 365.2]
-## The player's dot is 0.075 of the map's height, and the road is 2 tiles of the longer side, as before.
-const PLAYER_DOT_SHARE := 0.075
+## The player's dot is as wide as its place number asks (one digit size as radius), and the digit is 0.027 of the safe
+## height: at 1280x800 that is 0.027 * 779 = 21.0, so 21 px. The road is 2 tiles of the longer side, as before.
+const PLAYER_DOT_PX := 21.0
 const ROAD_TILES := 2.0
 const LOOP_B_LONGER_TILES := 18.0
 ## Pixel slack for float sums; a point on the board's edge sits exactly on the box's edge.
@@ -103,10 +104,10 @@ func test_every_loop_point_lies_inside_the_loop_b_box() -> void:
 	unmount()
 
 
-func test_the_dots_and_the_road_are_as_big_in_pixels_as_at_this_height() -> void:
+func test_the_dots_are_sized_for_their_digit_and_the_road_for_the_map() -> void:
 	var hud: Hud = await _full_hud("loop_b", SCREENS[2])
 	var high := LOOP_B_WIDE_PX[2] / LOOP_B_RATIO
-	_near(hud.map.dot_radius("you"), high * PLAYER_DOT_SHARE, "player dot")
+	_near(hud.map.dot_radius("you"), PLAYER_DOT_PX, "player dot")
 	_near(hud.map.road_px(), high * ROAD_TILES / LOOP_B_LONGER_TILES * 0.5, "road")
 	unmount()
 
