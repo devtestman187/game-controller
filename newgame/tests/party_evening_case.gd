@@ -336,6 +336,12 @@ func moment_page(at: String) -> void:
 	await wait_for_town(big, party().players.size())
 	pictures(MOMENT_SEEN_PICTURES)
 	await heard()
+	await check_moment(at)
+	await go_on_after_moment(big)
+
+
+## What every page holds while the moment shows.
+func check_moment(at: String) -> void:
 	await check_town_big(at + " moment")
 	var winners: Array[Party.Player] = []
 	for number in party().rewarded:
@@ -351,7 +357,6 @@ func moment_page(at: String) -> void:
 			says(phone, "%s won a trophy!" % winners[0].name, at + " moment, other phone")
 		await check_town_phone(phone, at + " moment, phone")
 	check_common(at + " moment")
-	await go_on_after_moment(big)
 
 
 func board_page(at: String) -> void:
