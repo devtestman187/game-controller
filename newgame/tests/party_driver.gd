@@ -16,6 +16,11 @@ const NAMES: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino
 ## The plan's tables, written out again so that the scripts' own constants are not the expected values.
 const PLACES: Array[int] = [3, 2, 1, 1]
 const CARD_MS := 3000
+## Rounds of presses from the here players alone that a party needs to reach its end; about 7 games at a few presses each, with room.
+const ALONE_ROUNDS := 200
+## The lobby drops a player who has been away this long (the game's LOBBY_AWAY_MS, written out again). An away player who
+## is not ready blocks Start until then; only time passing gets rid of them, nobody is brought back.
+const LOBBY_WAIT_MS := 30000
 
 
 ## What a run of parties found: the first failure of each rule, and how often things happened.
@@ -195,6 +200,7 @@ func _set_someone(here: bool) -> void:
 	if not those.is_empty():
 		var one: Player = those[_rng.randi_range(0, those.size() - 1)]
 		_party.set_here(one.number, here)
+		_report.count("returns" if here else "drops")
 
 
 func _join(seat: int) -> Dictionary[String, int]:
@@ -207,6 +213,7 @@ func _join(seat: int) -> Dictionary[String, int]:
 		return {"same": 1, "saves": 0}
 	if joiner.number <= _highest:
 		_fail("numbers", "a new player got number %d, want above %d" % [joiner.number, _highest])
+	_report.count("joins")
 	_highest = maxi(_highest, joiner.number)
 	joiner.name = NAMES[joiner.number % NAMES.size()]
 	return {"same": 0, "saves": 0}
@@ -354,6 +361,7 @@ func _check_step(before: Array, expected: Dictionary[String, int], saves: int) -
 	_check_players()
 	_check_nobody_here()
 	_check_way_on()
+	_check_alone_way_on()
 
 
 func _check_phase(before: Array) -> void:
@@ -405,6 +413,7 @@ func _copy() -> Party:
 func _check_nobody_here() -> void:
 	if _party.players.any(func(p: Player) -> bool: return p.here):
 		return
+	_report.count("nobody_moments")
 	var copy := _copy()
 	copy.step(60000)
 	_want("nobody", [copy.phase, copy.paused, copy.turn, copy.games_played],
@@ -422,11 +431,33 @@ func _check_way_on() -> void:
 		way.set_here(p.number, true)
 	if way.players.is_empty():
 		way.join(1, way.highest_number + 1)
+	var phase := way.phase
+	_press_on(way)
+	if way.phase == phase or way.paused:
+		_fail("stuck", "no way on from phase %d" % phase)
+
+
+## With at least one player here and nobody brought back, only what the here players may press gets the party to its end.
+func _check_alone_way_on() -> void:
+	var alone := _copy()
+	if not alone.anyone_here():
+		return
+	for i in ALONE_ROUNDS:
+		if alone.phase == Party.Phase.END:
+			return
+		_press_on(alone)
+		if alone.phase == Party.Phase.LOBBY:
+			alone.step(LOBBY_WAIT_MS)
+	_fail("alone", "no end after %d rounds, phase %d" % [ALONE_ROUNDS, alone.phase])
+
+
+## One round of the presses that move a party on. The leader is the first player here, so the leader's presses
+## are always allowed; the players' READY presses are allowed only to those who are here.
+func _press_on(way: Party) -> void:
 	var lead := way.leader()
 	if way.paused:
 		Asks.take(way, lead, Asks.What.GO_ON, way.turn)
-	var phase := way.phase
-	match phase:
+	match way.phase:
 		Party.Phase.LOBBY:
 			for p in way.players:
 				Asks.take(way, p.number, Asks.What.READY, way.turn)
@@ -439,5 +470,3 @@ func _check_way_on() -> void:
 			Asks.take(way, lead, Asks.What.AGAIN, way.turn)
 		_:
 			Asks.take(way, lead, Asks.What.NEXT, way.turn)
-	if way.phase == phase or way.paused:
-		_fail("stuck", "no way on from phase %d" % phase)

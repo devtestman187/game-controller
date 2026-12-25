@@ -75,6 +75,18 @@ func test_there_is_always_a_way_on() -> void:
 	_holds("stuck")
 
 
+func test_with_one_player_here_only_their_presses_get_the_party_to_its_end() -> void:
+	_holds("alone")
+
+
+func test_the_parties_had_drops_returns_joins_and_moments_with_nobody_here() -> void:
+	# Measured on 500 parties: drops 4939, returns 5896, joins 1962, nobody moments 20095. Floors about half of those.
+	_at_least("drops", 2400)
+	_at_least("returns", 2900)
+	_at_least("joins", 950)
+	_at_least("nobody_moments", 10000)
+
+
 func test_the_parties_really_got_somewhere() -> void:
 	_at_least("reached_end", 350)
 	_at_least("games", 2000)
