@@ -1,0 +1,21 @@
+## What the town shows on one lot: plain data, one for each lot in street order. The town knows no party.
+extends RefCounted
+
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Reward := preload("res://scripts/party/party_reward.gd")
+
+## A free lot: no player, only the wooden stand. Everything else is not read.
+var free := false
+## The player's seat, 1 to 8: the away sign's head is picked by it.
+var seat := 0
+var name := ""
+var look: PlayerLook
+var points := 0
+## In the order won.
+var rewards: Array[Reward] = []
+var here := true
+var ready := false
+## Said by the caller, never worked out from the points here.
+var leads := false
+## The last winner's raised arms.
+var cheers := false

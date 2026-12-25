@@ -58,14 +58,18 @@ func light(look: PlayerLook) -> ArrayMesh:
 	var color := look.ink()
 	var m := Models.Mesher.new()
 	Stand.add(m, color, Stand.GRASS, 17.0)
-	_turned(m, Vector3(13.6, 12.0, 8.8), 4.6, TIMBER, 12)
-	_turned(m, Vector3(8.0, 2.6, 12.0), 13.4, DEEP_GOLD, 10)
-	_turned(m, Vector3(3.0, 17.0, 16.0), 25.4, GOLD, 16)
+	# The same outline as the full cup's, so that it reads as round and not as a flat cone.
+	_turned(m, Vector3(13.6, 13.0, 3.4), 4.6, TIMBER.darkened(0.15), 8)
+	_turned(m, Vector3(11.2, 11.2, 4.4), 8.0, color, 8)
+	_turned(m, Vector3(11.8, 3.6, 9.0), 12.4, DEEP_GOLD, 8)
+	_turned(m, Vector3(3.6, 13.0, 6.0), 21.4, DEEP_GOLD, 12)
+	_turned(m, Vector3(13.0, 16.4, 12.0), 27.4, GOLD, 12)
+	_turned(m, Vector3(17.8, 17.8, 2.4), 39.4, LIGHT_GOLD, 12)
+	_star(m)
 	for side: float in [-1.0, 1.0]:
-		m.box(Vector3(side * 17.0, 35.0, 0), Vector3(7.0, 3.0, 3.0), LIGHT_GOLD)
-		m.box(Vector3(side * 19.5, 30.0, 0), Vector3(3.0, 11.0, 3.0), LIGHT_GOLD)
+		_handle(m, side, 3, 4)
 		for z: float in [-7.0, 7.0]:
-			m.ball(Vector3(side * 8.0, 44.0, z), Vector3(3.8, 3.8, 3.0), Kit.INK, Vector2i(6, 3))
+			m.ball(Vector3(side * 8.0, 44.0, z), Vector3(3.8, 3.8, 3.0), Kit.INK, Vector2i(5, 2))
 	m.box(Vector3(0, 46.0, 0), Vector3(14.0, 6.0, 21.0), color)
 	var head := Models.Mesher.new()
 	SpeedCars.add_skull(head, color)
@@ -96,15 +100,15 @@ static func _turned(m: Models.Mesher, shape: Vector3, foot: float, color: Color,
 	m.cylinder(Vector3(0, foot + shape.z * 0.5, 0), shape, color, sides)
 
 
-static func _handle(m: Models.Mesher, side: float) -> void:
+static func _handle(m: Models.Mesher, side: float, steps := 5, sides := 6) -> void:
 	var path: Array[Vector3] = []
-	for i in 6:
-		var a := lerpf(-1.25, 1.25, i / 5.0)
+	for i in steps + 1:
+		var a := lerpf(-1.25, 1.25, float(i) / steps)
 		path.append(Vector3(side * (13.4 + cos(a) * 9.4), 33.2 + sin(a) * 6.4, 0))
 	for i in path.size() - 1:
 		var way := path[i + 1] - path[i]
 		# A little longer than the step, so that the bends stay closed.
-		m.cylinder(path[i] + way * 0.5, Vector3(1.6, 1.6, way.length() + 1.0), LIGHT_GOLD, 6,
+		m.cylinder(path[i] + way * 0.5, Vector3(1.6, 1.6, way.length() + 1.0), LIGHT_GOLD, sides,
 			Basis(Quaternion(Vector3.UP, way.normalized())))
 
 

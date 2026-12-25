@@ -100,8 +100,33 @@ func test_only_a_ready_player_has_a_tick_and_only_an_away_one_the_away_sign() ->
 	_show(signs, _three())
 	check(_shown(signs, "Card1/Tick") != null, "the ready one is ticked")
 	check(_shown(signs, "Card0/Tick") == null, "not ready, no tick")
-	eq(_text(signs, "Away2/Text"), "away", "the away one")
+	# The game's own words for it, on one line or two.
+	eq(_text(signs, "Away2/AwayName").replace("\n", " "), "Cy is away", "the away one")
 	check(_shown(signs, "Away0") == null, "here, no away sign")
+
+
+func test_the_plus_sign_stands_in_the_cards_row_not_on_the_rewards() -> void:
+	var signs := await _mounted_signs(2)
+	_show(signs, _three().slice(0, 2))
+	var more := _shown(signs, "More0")
+	var card := _shown(signs, "Card0")
+	check(more != null and card != null, "both to look at")
+	if more == null or card == null:
+		return
+	var middle := more.get_rect().get_center()
+	check(absf(middle.y - card.get_rect().get_center().y) < 2.0, "as high as the card: %s against %s" % [
+		middle.y, card.get_rect().get_center().y])
+	var spot := _eye.unproject_position(_layout.lots[0].more)
+	check(absf(middle.x - spot.x) < 2.0, "across where the layout says: %s against %s" % [middle.x, spot.x])
+
+
+func test_an_away_name_wider_than_its_lot_leaves_the_head_alone() -> void:
+	var signs := await _mounted_signs(8)
+	var data := _three()
+	data[2].name = "WWWWWWWWWW"
+	_show(signs, data)
+	check(_shown(signs, "Away2/AwayFace") != null, "the gray head")
+	check(_shown(signs, "Away2/AwayName") == null, "no words where they do not fit")
 
 
 func test_the_crown_stands_over_the_leaders_toy() -> void:

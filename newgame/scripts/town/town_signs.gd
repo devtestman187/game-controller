@@ -11,7 +11,7 @@ const SignData := preload("res://scripts/town/town_sign_data.gd")
 const Card := preload("res://scripts/town/town_sign_card.gd")
 const Chip := preload("res://scripts/town/town_sign_chip.gd")
 const Places := preload("res://scripts/town/town_sign_places.gd")
-
+const AwaySign := preload("res://scripts/party/screens/away_sign.gd")
 ## The top of the tallest toy's hat over its feet, in the toy's units, and the height of its chest.
 const TOY_HIGH_UNITS := 4.0
 const CHEST_UNITS := 1.1
@@ -108,22 +108,27 @@ func _arrange(cards: Array[Card], rects: Array[Rect2], px: int, taken: Array[Rec
 	return px
 
 
-# "+2" at its spot, the away sign on the toy's chest and the crown on its hat, each lifted clear of what is there.
+# "+2" beside the card, the away sign on the toy's chest and the crown on its hat, each lifted clear of what is there.
 func _place_small(signs: Array[SignData], layout: Layout, eye: Camera3D, free: Rect2, taken: Array[Rect2]) -> void:
+	# Where the crowns want to be: the cards' row is not for "+2" where that would push a crown out.
+	var crowns: Array[Rect2] = []
+	for i in signs.size():
+		if signs[i].taken and signs[i].leads:
+			crowns.append(_crown_rect(layout.lots[i], eye))
 	for i in signs.size():
 		if signs[i].taken and signs[i].more > 0:
-			_chip("More%d" % i, "+%d" % signs[i].more, eye.unproject_position(layout.lots[i].more), free, taken)
+			_more(i, signs[i].more, eye.unproject_position(layout.lots[i].more), free, taken + crowns)
+			taken.append((get_node("More%d" % i) as Control).get_rect())
 	for i in signs.size():
 		if signs[i].taken and signs[i].away:
 			var chest := layout.lots[i].toy + Vector3.UP * CHEST_UNITS * layout.lots[i].toy_scale
-			_chip("Away%d" % i, "away", eye.unproject_position(chest), free, taken)
+			var next := eye.unproject_position(layout.lots[i].card + Vector3(layout.apart, 0, 0))
+			var room := next.x - eye.unproject_position(layout.lots[i].card).x
+			_settle(_away(i, signs[i], room), eye.unproject_position(chest), free, taken)
 	for i in signs.size():
 		if signs[i].taken and signs[i].leads:
-			var hat := layout.lots[i].toy + Vector3.UP * TOY_HIGH_UNITS * layout.lots[i].toy_scale
-			var box := CROWN * _px
-			var foot := eye.unproject_position(hat)
 			var crown := _child("Crown%d" % i, PlayerMark.new) as PlayerMark
-			var at := Places.clear_of(Rect2(foot - Vector2(box.x * 0.5, box.y), box), taken, free)
+			var at := Places.clear_of(_crown_rect(layout.lots[i], eye), taken, free)
 			crown.position = at.position
 			crown.size = at.size
 			crown.show_mark(RowPlayer.Mark.CROWN)
@@ -131,12 +136,52 @@ func _place_small(signs: Array[SignData], layout: Layout, eye: Camera3D, free: R
 			taken.append(at)
 
 
-func _chip(called: String, words: String, middle: Vector2, free: Rect2, taken: Array[Rect2]) -> void:
+# Right over the toy's hat.
+func _crown_rect(lot: Layout.Lot, eye: Camera3D) -> Rect2:
+	var foot := eye.unproject_position(lot.toy + Vector3.UP * TOY_HIGH_UNITS * lot.toy_scale)
+	var box := CROWN * _px
+	return Rect2(foot - Vector2(box.x * 0.5, box.y), box)
+
+
+# "+2" goes in the cards' row, where it covers no reward. A crowded row has no room: then at its own spot. `used` is a
+# copy of what is taken, so the caller adds the sign's own box.
+func _more(index: int, count: int, spot: Vector2, free: Rect2, used: Array[Rect2]) -> void:
+	var chip := _chip("More%d" % index, "+%d" % count)
+	var card := get_node("Card%d" % index) as Control
+	var row := Rect2(Vector2(spot.x, card.get_rect().get_center().y) - chip.size * 0.5, chip.size)
+	var clear := Places.clear_of(row, used, free) == row
+	_settle(chip, row.get_center() if clear else spot, free, used)
+
+
+# The game's own away sign: the gray head with "<name> is away" on one or two lines, or the head alone where the words
+# are wider than the lot.
+func _away(index: int, data: SignData, room: float) -> AwaySign:
+	var sign := _child("Away%d" % index, AwaySign.new) as AwaySign
+	sign.set_player(data.seat, data.name)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Style.PAPER
+	box.border_color = Style.INK
+	box.set_border_width_all(maxi(1, roundi(_px * Chip.EDGE)))
+	box.set_corner_radius_all(roundi(_px * Chip.PAD_SIDE))
+	sign.set_look(box, _px)
+	for lines: int in [1, 2, 0]:
+		sign.arrange(lines)
+		if sign.size.x <= room:
+			break
+	return sign
+
+
+func _chip(called: String, words: String) -> Chip:
 	var chip := _child(called, Chip.new) as Chip
 	chip.set_words(words, _px)
-	var at := Places.clear_of(Rect2(middle - chip.size * 0.5, chip.size), taken, free)
-	chip.position = at.position
-	chip.visible = true
+	return chip
+
+
+# Shows a small sign around `middle`, lifted clear of what is already there.
+func _settle(sign: Control, middle: Vector2, free: Rect2, taken: Array[Rect2]) -> void:
+	var at := Places.clear_of(Rect2(middle - sign.size * 0.5, sign.size), taken, free)
+	sign.position = at.position.round()
+	sign.visible = true
 	taken.append(at)
 
 

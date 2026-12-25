@@ -1,4 +1,4 @@
-## A small sign of one or two words: "+2", or "away".
+## A small sign of a few characters: "+2".
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
