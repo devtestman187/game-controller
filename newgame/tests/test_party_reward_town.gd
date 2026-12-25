@@ -7,6 +7,8 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const TownState := preload("res://tests/town_state.gd")
+const View := preload("res://scripts/town/town_view.gd")
+const Headline := preload("res://scripts/town/town_moment_headline.gd")
 
 const TV := Vector2i(1920, 1080)
 const FRAME_MS := 100
@@ -339,10 +341,34 @@ func test_with_two_winners_the_moment_names_both_and_each_keeps_one_statue() -> 
 			said.append(_said(headline.get_node("Words")))
 	said.sort()
 	eq(said, ["Ava won a statue!", "Mia won a statue!"] as Array[String], "both named")
+	_check_clear(cards)
 	await _at(REWARD_MS - 1)
 	await _picture()
 	eq(_party().phase, Party.Phase.BOARD, "then the board")
 	eq([_party().player(1).rewards.size(), _party().player(2).rewards.size()], [1, 1], "one each")
+
+
+## No card covers another, or any lot's toy or new reward as they stand now.
+func _check_clear(cards: Array[Control]) -> void:
+	if cards.has(null):
+		return
+	var first := cards[0].get_global_rect()
+	var second := cards[1].get_global_rect()
+	check(not first.intersects(second), "cards apart: got %s and %s" % [first, second])
+	var view: View = page.town.view
+	var looked := 0
+	for lot: Node in view.get_node("Built").get_children():
+		var reward := lot.get_node_or_null("Reward0") as Node3D
+		var toy := lot.get_node_or_null("Toy") as Node3D
+		if toy == null or reward == null or not reward.is_visible_in_tree():
+			continue
+		for node: Node3D in [toy, reward]:
+			# The placing's own measure of where a toy is on the screen.
+			var box: Rect2 = Headline._grown_over(Rect2(), view.camera, node)
+			looked += 1
+			for card: Control in cards:
+				check(not card.get_global_rect().intersects(box), "%s over %s of %s" % [card.name, node.name, lot.name])
+	eq(looked, 4, "both winners' toys and rewards looked at")
 
 
 ## A puzzle both solved as one team.

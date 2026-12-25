@@ -2,7 +2,7 @@
 ## still from the new reward's drop until the camera leaves, and only fades in and out.
 ##
 ## It covers no sign and no winner's toy or new reward, wherever those get to meanwhile. With several winners each
-## has their own beside their own lot; if one of them has no such place there are no words at all.
+## has their own at their own lot; if one of them has no such place there are no words at all.
 extends RefCounted
 
 const View := preload("res://scripts/town/town_view.gd")
@@ -170,9 +170,10 @@ static func _settle(card: Panel, k: int, around: Around) -> bool:
 		if size.x > room.size.x:
 			continue
 		var xs: Array[float] = [own.get_center().x - size.x * 0.5]
-		# Beside the reward is for a lone winner: among several, only over one's own lot says whose it is.
 		if around.owns.size() == 1:
 			xs.append_array([around.rewards[k].position.x - around.gap - size.x, around.rewards[k].end.x + around.gap])
+		else:
+			xs.append_array(_outer_sides(k, size.x, around))
 		var ys: Array[float] = [room.position.y, own.position.y - around.gap - size.y, own.end.y + around.gap,
 			room.end.y - size.y]
 		for y in ys:
@@ -182,6 +183,19 @@ static func _settle(card: Panel, k: int, around: Around) -> bool:
 					card.position = spot.position
 					return true
 	return false
+
+
+# Among several winners a card may stand beside its own lot only where no other winner is on that side, so that it
+# still says whose it is.
+static func _outer_sides(k: int, width: float, around: Around) -> Array[float]:
+	var own := around.owns[k]
+	var centers: Array = around.owns.map(func(other: Rect2) -> float: return other.get_center().x)
+	var out: Array[float] = []
+	if own.get_center().x <= centers.min():
+		out.append(own.position.x - around.gap - width)
+	if own.get_center().x >= centers.max():
+		out.append(own.end.x + around.gap)
+	return out
 
 
 static func _is_free(spot: Rect2, taken: Array[Rect2]) -> bool:
