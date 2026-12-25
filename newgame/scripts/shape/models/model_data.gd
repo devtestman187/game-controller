@@ -7,6 +7,8 @@ extends Resource
 const MOST_PARTS := 12
 ## The plan's limit for the big model of one ending.
 const MAX_TRIANGLES := 5000
+## The limit for the light size of the same model, for where it stands small (a front yard).
+const MAX_LIGHT_TRIANGLES := 2500
 ## The part that belongs to no piece: the stand.
 const STAND := "extra"
 
@@ -14,6 +16,9 @@ const STAND := "extra"
 ## UV2 is (only on a trophy, glow).
 @export var arrays: Array = []
 @export var triangles := 0
+## The same of the light size: every part, in the same layout, with fewer triangles.
+@export var light_arrays: Array = []
+@export var light_triangles := 0
 ## The parts' ids in the shader's order: the puzzle's piece ids and STAND.
 @export var parts := PackedStringArray()
 ## Each part's middle, in model units with y = 0 at the stand's top.
@@ -42,6 +47,7 @@ const STAND := "extra"
 @export var cloth_dusk := 0.0
 
 var _mesh: ArrayMesh
+var _light: Resource
 
 
 ## True when the data can stand for a picture with these pieces.
@@ -50,6 +56,15 @@ func fits(ids: Array[String]) -> bool:
 	if count > MOST_PARTS or middles.size() != count or back_thick.size() != count or arrays.size() != Mesh.ARRAY_MAX:
 		return false
 	return parts.has(STAND) and ids.all(func(id: String) -> bool: return parts.has(id))
+
+
+## The light size as a model's data of its own, for ToyModel.new(); the same object at each call.
+func light() -> Resource:
+	if _light == null:
+		_light = duplicate()
+		_light.set("arrays", light_arrays)
+		_light.set("triangles", light_triangles)
+	return _light
 
 
 ## Main thread only. Made at the first call and shared by every model made from this data.

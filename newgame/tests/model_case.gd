@@ -4,6 +4,7 @@ extends "res://tests/picture_case.gd"
 
 const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
+const Sizes := preload("res://tools/models/kit/model_sizes.gd")
 
 const WINNER := Color("#e84393")
 ## With the pieces thick and not yet handed over: the rise begins at 0.95 s and thickening takes 0.5 s.
@@ -121,12 +122,67 @@ func test_the_trophys_stand_wears_the_winners_color() -> void:
 	check(accented > 0, "accented corners on the stand: got %d" % accented)
 
 
+## Per part, how many corners carry what a small model must not lose: the winner's color, a window's light, and what
+## only a trophy has.
+func _marked(data: ModelData) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	out.resize(data.parts.size())
+	var marks: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
+	var more: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV2]
+	for i in marks.size():
+		out[int(marks[i].x + 0.5)] += Vector3i(int(marks[i].y > 0.0), int(more[i].y > 0.9), int(more[i].x > 0.5))
+	return out
+
+
+func test_the_light_size_has_every_part_and_keeps_its_accents_and_glow() -> void:
+	var data := _data()
+	if data == null:
+		return
+	var small := data.light() as ModelData
+	check(small.fits(_piece_ids()), "light data: does not fit %s" % [_piece_ids()])
+	var counts := _corners(small)
+	var big := _marked(data)
+	var kept := _marked(small)
+	for i in data.parts.size():
+		check(counts[i] > 0, "light corners for %s: got 0, want some" % data.parts[i])
+		for k in 3:
+			check(big[i][k] == 0 or kept[i][k] > 0, "%s mark %d: got 0 in the light size" % [data.parts[i], k])
+
+
+func test_the_light_size_is_within_its_limit_in_one_draw() -> void:
+	var data := _data()
+	if data == null:
+		return
+	var toy_model := ToyModel.new(data.light())
+	eq(toy_model.find_children("*", "MeshInstance3D", true, false).size(), 1, "light mesh instances")
+	var toy := toy_model.get_node("Toy") as MeshInstance3D
+	eq(toy.mesh.get_surface_count(), 1, "light surfaces")
+	var corners: PackedInt32Array = (toy.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var triangles := corners.size() / 3
+	check(triangles > 0 and triangles <= ModelData.MAX_LIGHT_TRIANGLES,
+		"light triangles: got %d, want 1 to %d" % [triangles, ModelData.MAX_LIGHT_TRIANGLES])
+	eq(toy_model.data.triangles, triangles, "the count in the light data")
+	toy_model.free()
+
+
+func test_the_light_size_stays_in_the_models_box() -> void:
+	var data := _data()
+	if data == null:
+		return
+	var small := data.light() as ModelData
+	var box := small.bounds.grow(0.001)
+	var outside := 0
+	var points: PackedVector3Array = small.arrays[Mesh.ARRAY_VERTEX]
+	for point in points:
+		outside += int(not box.has_point(point))
+	check(not points.is_empty() and outside == 0, "light corners outside %s: got %d, want 0" % [box, outside])
+
+
 func test_the_saved_data_is_a_fresh_build() -> void:
 	var saved := _data()
 	if saved == null:
 		return
-	var builder: GDScript = load("res://tools/models/%s.gd" % _id())
-	var built: ModelData = builder.call("build")
+	var built := Sizes.build(load("res://tools/models/%s.gd" % _id()))
 	var names: Array[String] = []
 	for property in built.get_property_list():
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and property["usage"] & PROPERTY_USAGE_STORAGE:

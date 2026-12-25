@@ -182,6 +182,8 @@ A model is three files of its own, found by the puzzle's id; there is no list to
 - `newgame/data/shape/models/<id>.res`: the data the game loads. Build it again after every change to the builder: `godot --headless --path newgame --script res://tools/build_model.gd -- <id>`
 - `newgame/tests/test_model_<id>.gd`: extends `model_case.gd` and returns the id in `_id()`.
 
+The same data holds a light size (at most 2,500 triangles) for where the model stands small; `data.light()` gives it. The builder writes nothing for it: the kit builds the same shapes with fewer triangles.
+
 ## Before you commit
 
 Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:

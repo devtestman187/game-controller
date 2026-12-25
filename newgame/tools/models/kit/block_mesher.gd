@@ -5,6 +5,17 @@ extends RefCounted
 
 ## How much lighter a chamfer is than its face: the light edge of a carved toy.
 const EDGE_LIFT := 0.13
+## In the light size: what turns or rounds keeps this share of its sides, and at least this many (or all it has).
+const LIGHT_SIDES := 0.66
+const FEWEST_SIDES := 5
+## A rod in the light size.
+const LIGHT_ROD_SIDES := 4
+## In the light size relief up to this thick is its face alone, without walls.
+const LIGHT_THIN := 2.0
+
+## True while the light size of a model is built (model_sizes.gd): the same shapes with fewer triangles. Every builder
+## gets it without a line of its own.
+static var small := false
 
 var place := Transform3D.IDENTITY
 var part := 0
@@ -72,10 +83,12 @@ func block(skin: Callable, at: Vector4, lift: Vector2, edge: float, color: Color
 	heart = Vector3(heart.x * 0.5, heart.y, heart.z * 0.5)
 	for k in last:
 		quad([low_out[k], low_out[k + 1], high_out[k + 1], high_out[k]], heart, color, [1.0, 1.0, top_light, top_light])
-		quad([low[k], low[k + 1], low_out[k + 1], low_out[k]], heart, color, [0.7, 0.7, 1.0, 1.0])
+		# Small, a block is its face and its light upper edge: what stands behind shows as the seam around it.
+		if not small:
+			quad([low[k], low[k + 1], low_out[k + 1], low_out[k]], heart, color, [0.7, 0.7, 1.0, 1.0])
 		if closed_top:
 			quad([high_out[k], high_out[k + 1], high[k + 1], high[k]], heart, rim, [1.0, 1.0, 0.85, 0.85])
-	for k: int in [0, last]:
+	for k: int in ([] if small else [0, last]):
 		var sideways := (low[k] + low[1 if k == 0 else last - 1]) * 0.5
 		quad([low[k], low_out[k], high_out[k], high[k]], sideways * 0.7, rim, [0.7, 1.0, top_light, 0.7 * top_light])
 
@@ -86,6 +99,9 @@ func prism(outline: PackedVector2Array, depth: Vector3, color: Color, both := fa
 	var line := outline.duplicate()
 	if Geometry2D.is_polygon_clockwise(line):
 		line.reverse()
+	# Small, a chamfer is not seen: the face reaches the outline and the walls reach the face.
+	if small:
+		depth.z = 0.0
 	var inner := _drawn_in(line, depth.z)
 	_face(inner, depth.y, 1.0, color)
 	if both:
@@ -107,7 +123,7 @@ func _prism_side(line: PackedVector2Array, inner: PackedVector2Array, i: int, de
 	var out := (line[j] - line[i]).normalized()
 	out = Vector2(out.y, -out.x)
 	var mid := (line[i] + line[j]) * 0.5 - out
-	if front - back > 0.001:
+	if front - back > (LIGHT_THIN if small else 0.001):
 		var heart := Vector3(mid.x, mid.y, (back + front) * 0.5)
 		quad([_at(line[i], back), _at(line[j], back), _at(line[j], front), _at(line[i], front)], heart, color)
 	if depth.z > 0.0:
@@ -127,6 +143,8 @@ func bar(a: Vector2, b: Vector2, width: float, depth: Vector3, color: Color) -> 
 ## A profile of (radius, height) turned around the Y axis; one color for each stretch, the last one goes on. Round
 ## around the axis unless faceted; always crisp along the profile.
 func lathe(profile: PackedVector2Array, colors: Array[Color], segments: int, faceted := false, start := 0.0) -> void:
+	if small:
+		segments = maxi(roundi(segments * LIGHT_SIDES), mini(segments, FEWEST_SIDES))
 	for i in profile.size() - 1:
 		var along := (profile[i + 1] - profile[i]).normalized()
 		var lean := Vector2(along.y, -along.x)
@@ -145,6 +163,8 @@ func lathe(profile: PackedVector2Array, colors: Array[Color], segments: int, fac
 
 ## A round rod through the points.
 func rod(path: PackedVector3Array, radius: float, color: Color, segments: int) -> void:
+	if small:
+		segments = mini(segments, LIGHT_ROD_SIDES)
 	for i in path.size() - 1:
 		var a := _ring_basis(path, i)
 		var b := _ring_basis(path, i + 1)
