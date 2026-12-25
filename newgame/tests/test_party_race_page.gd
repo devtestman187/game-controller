@@ -139,11 +139,18 @@ func test_no_party_page_is_refreshed_while_the_race_runs() -> void:
 	await _lobby()
 	if not await _to_game():
 		return
+	var title_before := page.title.refreshes
 	var lobby_before := page.lobby.refreshes
 	var writes_before := page.lobby.writes
 	_pictures(DRIVING_PICTURES)
+	eq(page.title.refreshes, title_before, "title refreshes")
 	eq(page.lobby.refreshes, lobby_before, "lobby refreshes")
 	eq(page.lobby.writes, writes_before, "lobby writes")
+	## Setup, More, the board and the end close with queue_free, so none of them is on the screen to refresh or write.
+	eq(page.setup, null, "setup is closed")
+	eq(page.more, null, "More is closed")
+	eq(page.board, null, "board is closed")
+	eq(page.ending, null, "end is closed")
 
 
 func test_the_picture_moves_and_stands_still_while_paused_and_counting_back_in() -> void:
