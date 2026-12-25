@@ -31,7 +31,8 @@ const SCREENS: Array = [
 var TUNING_PATH := run_path("settings_tuning.json")
 var NAME_PATH := run_path("settings_name.json")
 const PHONE_ROWS: Array[String] = ["name_0", "stick_size_minus", "stick_size_plus", "camera_view_0",
-	"camera_view_2", "camera_tilt_deg_minus", "camera_tilt_deg_plus", "FloatingStick", "Motion", "Upscale", "Back"]
+	"camera_view_2", "camera_tilt_deg_minus", "camera_tilt_deg_plus", "color_help_0", "color_help_1", "color_help_2",
+	"FloatingStick", "Motion", "Upscale", "Back"]
 
 var _race: FakeRaceFile
 var _drawing: FakeGraphicsFile
@@ -129,12 +130,13 @@ func _options() -> Options:
 	return Sliders.load_from(_race)
 
 
-func test_title_has_settings_only_where_there_is_something_to_set() -> void:
-	# [kind, screen hz, has MetalFX, button shown]
-	for row: Array in [[Page.Kind.PHONE, 60.0, false, true], [Page.Kind.BIG, 60.0, false, false],
-			[Page.Kind.BIG, 120.0, false, true], [Page.Kind.BIG, 60.0, true, true]]:
+## "Color help" is there to set on every screen, also one with no picture switch.
+func test_every_title_has_settings() -> void:
+	# [kind, screen hz, has MetalFX]
+	for row: Array in [[Page.Kind.PHONE, 60.0, false], [Page.Kind.BIG, 60.0, false],
+			[Page.Kind.BIG, 120.0, false], [Page.Kind.BIG, 60.0, true]]:
 		await _open(row[0], row[1], row[2])
-		eq(_seen("Settings") != null, row[3], "Settings on kind %s, %s hz, sharper %s" % [row[0], row[1], row[2]])
+		check(_seen("Settings") != null, "Settings on kind %s, %s hz, sharper %s" % row)
 		unmount()
 
 
@@ -158,8 +160,13 @@ func test_a_tablet_with_a_finger_offers_the_phone_rows_too() -> void:
 func test_a_tv_with_a_finger_still_offers_no_settings_it_cannot_use() -> void:
 	_touch = true
 	await _open(Page.Kind.TV, 60.0, false)
-	# A TV skips the title, so an invisible button is the test: none may be built.
-	check(_page.find_children("Settings", "Button", true, false).is_empty(), "a TV at 60 Hz builds no Settings button")
+	# A TV skips the title: Back leads to it.
+	_page.go_back()
+	await settle()
+	await _press("Settings")
+	check(_seen("color_help_0") != null, "a TV has Color help")
+	for absent: String in ["name_0", "camera_view_0", "stick_size_plus", "FloatingStick", "Motion"]:
+		check(_seen(absent) == null, absent + " is not on a TV at 60 Hz")
 
 
 func test_a_tablet_with_a_finger_sets_the_camera_and_the_stick_size() -> void:

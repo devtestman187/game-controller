@@ -33,6 +33,11 @@ static func of(color: int) -> Color:
 	return _SETS[_active][color]
 
 
+## The color in a set that need not be the one in use: for showing the choices of "Color help" side by side.
+static func of_set(set_number: int, color: int) -> Color:
+	return _SETS[set_number][color]
+
+
 ## The 8 colors of the set in use, by color number; a copy.
 static func all() -> Array[Color]:
 	var out: Array[Color] = []

@@ -12,6 +12,7 @@ const SpeedResults := preload("res://scripts/speed_results.gd")
 const ResultsView := preload("res://scripts/results_view.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const PartyPage := preload("res://scripts/party/screens/party_page.gd")
+const ColorHelp := preload("res://scripts/party/color_help.gd")
 ## The party's scene. It has no row: the app opens it by itself, or --scene=party.
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The least height a finger can hit.
@@ -77,6 +78,8 @@ func _ready() -> void:
 		graphics = Graphics.new()
 	graphics.use_flags(flags)
 	graphics.apply_rate()
+	# The player colors this device chose, before any page paints with them.
+	ColorHelp.apply_saved()
 	if results == null:
 		results = SpeedResults.new()
 	_build()
