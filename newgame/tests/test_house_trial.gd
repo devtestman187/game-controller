@@ -5,6 +5,7 @@ extends "res://tests/case.gd"
 const Trial := preload("res://scripts/house_trial/trial.gd")
 const Street := preload("res://scripts/house_trial/trial_street.gd")
 const Flags := preload("res://scripts/flags.gd")
+const Paint := preload("res://scripts/house/house_paint.gd")
 
 
 func test_the_streets_hold_every_prize_and_end_in_two_golden_floors() -> void:
@@ -52,3 +53,13 @@ func test_the_moves_switch_is_on_unless_told() -> void:
 	var bad := Flags.parse(["--moves=2"])
 	eq([bad.moves, bad.errors.size()], [true, 1], "a bad value")
 	eq(Flags.parse(["--shots=pictures"]).shots, "pictures", "where pictures go")
+
+
+func test_moves_0_holds_the_prizes_and_leaving_lets_them_go() -> void:
+	for moves: bool in [false, true]:
+		var trial := Trial.new()
+		trial.flags = Flags.parse(["--moves=%d" % int(moves)])
+		await mount(trial, Vector2i(640, 360))
+		eq(Paint.is_still(), not moves, "held with --moves=%d" % int(moves))
+		unmount()
+		check(not Paint.is_still(), "free again after the trial")

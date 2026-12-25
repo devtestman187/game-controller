@@ -1,7 +1,7 @@
 ## --scene=houses: a self-running speed trial of the trophy street (plan section 6, T0), never part of the game. It
 ## shows 4 houses of 5 floors and 8 of 8, each still and with the camera gliding to one house while its newest floor
 ## falls in, and prints one SPEED-FINAL line a part. --seconds=N sets a part's length, --moves=0 stops the prizes'
-## own movement once they have one, --shots=<folder> saves pictures on a PC.
+## own movement, --shots=<folder> saves pictures on a PC.
 extends Node3D
 
 signal finished
@@ -11,6 +11,7 @@ const Parts := preload("res://scripts/house_trial/trial_parts.gd")
 const Street := preload("res://scripts/house_trial/trial_street.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseSky := preload("res://scripts/house/house_sky.gd")
+const Paint := preload("res://scripts/house/house_paint.gd")
 const Town := preload("res://scripts/town/town_view.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -68,6 +69,7 @@ func _ready() -> void:
 	_scaled = [window.content_scale_mode, window.content_scale_size]
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	window.content_scale_size = SIZE
+	Paint.still(not flags.moves)
 	_light()
 	_camera.fov = Layout.FOV_DEG
 	_camera.far = 500.0
@@ -80,6 +82,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
+	Paint.still(false)
 	graphics.restore()
 	var window := get_window()
 	window.content_scale_mode = _scaled[0]

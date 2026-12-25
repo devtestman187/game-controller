@@ -31,6 +31,10 @@ static func still(on: bool) -> void:
 	material().set_shader_parameter("moving", 0.0 if on else 1.0)
 
 
+static func is_still() -> bool:
+	return _still
+
+
 static func join(ids: Callable) -> void:
 	if not _houses.has(ids):
 		_houses.append(ids)
