@@ -6,7 +6,8 @@ const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 
 const BIG: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 800), Vector2(1024, 768)]
-## A part, the foundation, the roof, and the height over the roof that a toy with a crown needs (toy 4.1, flags 2.7).
+## A part, the foundation, the roof, and the height over the roof that a toy with a crown needs (toy 4.14, flags 2.7).
+## A cheering toy reaches 2.79 to each side (test_house_toy.gd measures both).
 const PART := 0.656
 const BASE := 1.19
 const ROOF := 0.656
@@ -49,7 +50,7 @@ func _body(houses: int) -> Vector2:
 
 
 func _top(houses: int) -> Vector2:
-	return Vector2((4.55 if houses <= 4 else 3.08) * 0.38 + 1.4, 1.0)
+	return Vector2(maxf(2.8, (4.55 if houses <= 4 else 3.08) * 0.38 + 1.4), 1.0)
 
 
 func _house(camera: Camera3D, x: float, houses: int, roof: float) -> Array[Rect2]:

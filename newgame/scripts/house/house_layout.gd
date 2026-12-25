@@ -13,9 +13,10 @@ const HOUSES_MOST := 8
 ## From one house's middle to the next, up to HouseSizes.WIDE_MOST houses and above it.
 const APART_WIDE := 6.5
 const APART_NARROW := 4.75
-## Over the roof: a toy with raised arms and the winner's crown (4.1 high); the winner's flag stays under it.
+## Over the roof: a toy with raised arms and the winner's crown, 4.14 high (measured, town_toy.gd); the winner's flag
+## stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
 const TOY_HIGH := 4.2
-const TOY_HALF := 2.2
+const TOY_HALF := 2.8
 ## The winner's flag: its pole at this share of the house's width from the middle, its cloth this far outwards.
 const POLE_SHARE := 0.38
 const FLAG_OUT := 1.4
@@ -34,6 +35,12 @@ const BUTTON_GAP_PX := 16.0
 const SIDE_SHARE := 0.015
 ## Under houses that stand beside the buttons: the least that keeps a 1-star opening 46 px after 7 games.
 const LOW_EDGE_PX := 4.0
+
+## The big screens the party is played on: the TV's and two tablets' shapes. A camera's distance goes by the shape,
+## so whoever asks for the nearest and farthest cameras (house_sight.gd) asks on these.
+const SCREENS: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 800), Vector2(1024, 768)]
+
+const PHONES: Array[Vector2] = [Vector2(956, 440), Vector2(844, 390)]
 
 ## A phone's left share, kept for the card with the name and the stars.
 const CARD_SHARE := 0.36
@@ -83,6 +90,33 @@ static func row(houses: int, tallest: float, view: Vector2, safe: Rect2, ended :
 	return beside if _away(beside) < _away(over) else over
 
 
+## Where row() stands on every screen, with and without "New party", for a tallest house of each of these heights.
+static func row_eyes(houses: int, heights: Array[float]) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for view in SCREENS:
+		for tallest in heights:
+			for ended: bool in [false, true]:
+				out.append(row(houses, tallest, view, Rect2(Vector2.ZERO, view), ended).origin)
+	return out
+
+
+## Where close() stands on every screen over one house, at the origin, from height `low` to its toy.
+static func close_eyes(low: float, high: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for view in SCREENS:
+		out.append(close([Vector3.ZERO] as Array[Vector3], low, high, view, Rect2(Vector2.ZERO, view)).origin)
+	return out
+
+
+## Where a phone's camera stands, on the phones' two shapes, over a house shown from height `low` to its roof at
+## `high`.
+static func phone_eyes(low: float, high: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for view in PHONES:
+		out.append(_phone_eye(low, high, view, Rect2(Vector2.ZERO, view)).origin)
+	return out
+
+
 ## The height at which the newest `newest` floors start: 0, the ground, when there are no older ones.
 static func shown_from(floors: Array[HouseFloor], newest: int) -> float:
 	if floors.size() <= newest:
@@ -104,12 +138,17 @@ static func close(feet: Array[Vector3], low: float, high: float, view: Vector2, 
 ## the house at the same distance, so going from 0 to 1 glides up it.
 static func phone(floors: Array[HouseFloor], view: Vector2, safe: Rect2, progress: float) -> Transform3D:
 	var low := shown_from(floors, PHONE_FLOORS)
+	var eye := _phone_eye(low, HouseSizes.height(floors), view, safe)
+	eye.origin.y -= (1.0 - clampf(progress, 0.0, 1.0)) * low
+	return eye
+
+
+# The camera beside a phone's card that holds the house from height `low` to its toy.
+static func _phone_eye(low: float, high: float, view: Vector2, safe: Rect2) -> Transform3D:
 	var frame := safe.grow(-PHONE_EDGE_PX)
 	frame.position.x = safe.position.x + safe.size.x * CARD_SHARE
 	frame.size.x = safe.end.x - frame.position.x
-	var eye := _fit(_house_corners(Vector3.ZERO, 1, low, HouseSizes.height(floors)), frame, view, ANCHOR_FOOT)
-	eye.origin.y -= (1.0 - clampf(progress, 0.0, 1.0)) * low
-	return eye
+	return _fit(_house_corners(Vector3.ZERO, 1, low, high), frame, view, ANCHOR_FOOT)
 
 
 # The part of the big screen under the title plate and over the buttons.
