@@ -102,13 +102,13 @@ func test_the_last_game_counts_double_and_its_results_lead_to_the_end() -> void:
 	var party := _at_card(2)
 	for game in 2:
 		_play(party)
-		_ask(party, 1, Asks.What.NEXT)
+		_next_and_watch(party)
 		_ask(party, 1, Asks.What.NEXT)
 	_play(party)
 	# 3 + 3 + 2 * 3 and 2 + 2 + 2 * 2.
 	eq(_points(party), [12, 8], "points")
 	eq(party.games_played, 3, "played")
-	_ask(party, 1, Asks.What.NEXT)
+	_next_and_watch(party)
 	eq(party.phase, Party.Phase.END, "phase")
 	eq(party.champions(), [1] as Array[int], "champion")
 
@@ -123,7 +123,7 @@ func test_equal_points_are_all_champions() -> void:
 func test_skip_counts_as_played_gives_no_points_and_goes_to_the_board() -> void:
 	var party := _at_game(2)
 	_finish(party)
-	_ask(party, 1, Asks.What.NEXT)
+	_next_and_watch(party)
 	_ask(party, 1, Asks.What.NEXT)
 	eq(_ask(party, 1, Asks.What.SKIP), true, "skip on a card")
 	eq(party.phase, Party.Phase.BOARD, "phase")
@@ -135,7 +135,7 @@ func test_skip_counts_as_played_gives_no_points_and_goes_to_the_board() -> void:
 func test_skipping_the_last_game_ends_with_the_points_as_they_are() -> void:
 	var party := _at_card(2)
 	_play(party)
-	_ask(party, 1, Asks.What.NEXT)
+	_next_and_watch(party)
 	_ask(party, 1, Asks.What.NEXT)
 	_ask(party, 1, Asks.What.SKIP)
 	_ask(party, 1, Asks.What.NEXT)
@@ -222,7 +222,7 @@ func test_a_save_is_due_at_start_and_after_each_game_or_skip_only() -> void:
 	eq(saves[0], 1, "card, game, pause, go on")
 	_finish(party)
 	eq(saves[0], 2, "points")
-	_ask(party, 1, Asks.What.NEXT)
+	_next_and_watch(party)
 	_ask(party, 1, Asks.What.NEXT)
 	eq(saves[0], 2, "board and card")
 	_ask(party, 1, Asks.What.SKIP)

@@ -69,6 +69,24 @@ func _centre(button: Button) -> Vector2:
 	return button.get_global_rect().get_center()
 
 
+## The moment after the game, as a player: past its first deaf time, a press on "Go on". Returns where that was.
+func _go_on_after(by_key := false) -> Vector2:
+	eq(party().phase, Party.Phase.REWARD, "the moment")
+	pictures(MOMENT_DEAF_PICTURES)
+	await heard()
+	var go_on := seen(big, "GoOn") as Button
+	check(go_on != null, "Go on is there")
+	if go_on == null:
+		return Vector2.ZERO
+	var at := _centre(go_on)
+	if by_key:
+		_ok()
+	else:
+		finger(big.get_viewport(), at)
+	await settle()
+	return at
+
+
 func _check_champion(points: int, what: String) -> void:
 	eq(party().phase, Party.Phase.END, what + ": the end stays")
 	check(big.ending != null, what + ": the champion page is there")
@@ -86,8 +104,10 @@ func _last_next_twice(by_key: bool) -> void:
 	else:
 		finger(big.get_viewport(), at)
 	await settle()
-	eq(party().phase, Party.Phase.END, "the first press goes to the end")
 	await _again(at, by_key)
+	eq(party().phase, Party.Phase.REWARD, "a second press: the moment stays")
+	var go_on_at: Vector2 = await _go_on_after(by_key)
+	await _again(go_on_at, by_key)
 	_check_champion(points, "a second press")
 
 
@@ -108,6 +128,8 @@ func test_ten_presses_from_the_last_results_leave_the_champion() -> void:
 		finger(big.get_viewport(), at)
 		tick(150)
 		await settle()
+	if party().phase == Party.Phase.REWARD:
+		await _go_on_after()
 	_check_champion(points, "after ten presses")
 
 
@@ -116,6 +138,7 @@ func test_one_calm_press_works_at_once() -> void:
 	await _calm()
 	finger(big.get_viewport(), _centre(big.results_page.next))
 	await settle()
+	await _go_on_after()
 	await _calm(END_CALM)
 	finger(big.get_viewport(), _centre(big.ending.again))
 	await settle()
@@ -128,8 +151,11 @@ func test_results_then_board_a_second_press_stays_on_the_board() -> void:
 	var at := _centre(big.results_page.next)
 	finger(big.get_viewport(), at)
 	await settle()
-	eq(party().phase, Party.Phase.BOARD, "the first press")
 	await _again(at, false)
+	eq(party().phase, Party.Phase.REWARD, "a second press: the moment stays")
+	var go_on_at: Vector2 = await _go_on_after()
+	eq(party().phase, Party.Phase.BOARD, "Go on")
+	await _again(go_on_at, false)
 	eq(party().phase, Party.Phase.BOARD, "the second press")
 
 
@@ -138,6 +164,7 @@ func test_new_party_then_back_keeps_the_lobby() -> void:
 	await _calm()
 	finger(big.get_viewport(), _centre(big.results_page.next))
 	await settle()
+	await _go_on_after()
 	await _calm(END_CALM)
 	var corner := _centre(big.ending.new_party)
 	finger(big.get_viewport(), corner)
@@ -228,10 +255,10 @@ func test_a_press_begun_on_the_old_page_does_nothing_on_the_new_one() -> void:
 	party().player(1).here = true
 	big.host.party_host.ask(Asks.What.NEXT, party().turn)
 	await _calm(END_CALM)
-	eq(party().phase, Party.Phase.END, "the party moved on")
+	eq(party().phase, Party.Phase.REWARD, "the party moved on")
 	_mouse(at, false)
 	await settle()
-	eq(party().phase, Party.Phase.END, "the release did nothing")
+	eq(party().phase, Party.Phase.REWARD, "the release did nothing")
 
 
 ## The press is swallowed ahead of the GUI: the button neither takes it nor gets the focus.
@@ -240,6 +267,7 @@ func test_the_guard_comes_before_the_gui() -> void:
 	await _calm()
 	finger(big.get_viewport(), _centre(big.results_page.next))
 	await settle()
+	await _go_on_after()
 	pictures(1)
 	var heard_it: Array[bool] = [false]
 	big.ending.new_party.pressed.connect(func() -> void: heard_it[0] = true)

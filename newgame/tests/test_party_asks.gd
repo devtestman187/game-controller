@@ -97,7 +97,7 @@ func test_only_a_request_with_the_current_turn_is_taken() -> void:
 	eq(party.phase, Party.Phase.RESULTS, "phase")
 	eq(Asks.take(party, 1, Asks.What.NEXT, turn), true, "first tap")
 	eq(Asks.take(party, Party.SCREEN, Asks.What.NEXT, turn), false, "second tap of the same turn")
-	eq(party.phase, Party.Phase.BOARD, "one step only")
+	eq(party.phase, Party.Phase.REWARD, "one step only")
 
 
 func test_ready_does_not_move_the_turn_so_every_player_counts() -> void:

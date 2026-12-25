@@ -53,6 +53,13 @@ func _finish(party: Party) -> bool:
 	return party.game_done(result)
 
 
+## "Next game" at the results, then the moment after the game, watched by somebody who presses nothing.
+func _next_and_watch(party: Party) -> void:
+	_ask(party, 1, Asks.What.NEXT)
+	eq(party.phase, Party.Phase.REWARD, "the moment")
+	party.step(MOMENT_MS)
+
+
 ## From a card: the game starts and finishes; the party is then at its results.
 func _play(party: Party) -> void:
 	party.step(CARD_MS)

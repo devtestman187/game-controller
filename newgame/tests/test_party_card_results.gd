@@ -98,6 +98,14 @@ func _finish(places: Array[int], away: Array[int] = []) -> bool:
 	return true
 
 
+## The moment after the game, watched by somebody who presses nothing: the spec's 8 s.
+func _let_moment_pass() -> void:
+	eq(_party().phase, Party.Phase.REWARD, "the moment")
+	_party().step(8000)
+	_pictures(1)
+	await settle()
+
+
 func _count_pause() -> void:
 	_pauses += 1
 
@@ -268,6 +276,7 @@ func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board()
 	await _ok()
 	_pictures(1)
 	await _ok()
+	await _let_moment_pass()
 	eq(_party().phase, Party.Phase.BOARD, "board")
 	eq(page.results_page, null, "results gone")
 	eq(page.rally, null, "race gone")
@@ -285,7 +294,7 @@ func test_next_game_asks_with_the_turn_it_shows() -> void:
 	eq(_party().phase, Party.Phase.RESULTS, "an old turn is refused")
 	_pictures(1)
 	await _click(page.results_page.next.get_global_rect().get_center())
-	eq(_party().phase, Party.Phase.BOARD, "the shown turn is taken")
+	eq(_party().phase, Party.Phase.REWARD, "the shown turn is taken")
 
 
 func test_a_press_begun_before_the_results_does_not_press_next_game() -> void:

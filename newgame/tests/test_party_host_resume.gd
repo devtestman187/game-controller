@@ -85,7 +85,8 @@ func test_going_on_outside_a_game_has_no_count() -> void:
 	# The finished race is still there for its places.
 	_pause_and_go_on()
 	eq([hosting.party.phase, hosting.resume_left_ms], [Party.Phase.RESULTS, 0], "results")
-	check(screen(Asks.What.NEXT), "board")
+	check(screen(Asks.What.NEXT), "the moment")
+	check(pictures_to(Party.Phase.BOARD), "board")
 	_pause_and_go_on()
 	eq([hosting.party.phase, hosting.resume_left_ms], [Party.Phase.BOARD, 0], "board")
 
