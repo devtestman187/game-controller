@@ -4,6 +4,7 @@ extends "res://tests/party_lobby_case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Party := preload("res://scripts/party/party.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 const CANT := "Can't host now.\nClose the other game."
 
@@ -275,3 +276,64 @@ func test_a_tv_lobby_shows_start_only_with_a_phone_in_and_focuses_it_then() -> v
 	eq(_focused(), "Back", "the focus does not move by itself")
 	await _key(KEY_DOWN)
 	eq(_focused(), "Start", "down to Start")
+
+
+func _result() -> Result:
+	var result := Result.new()
+	result.places.append(1)
+	return result
+
+
+func test_a_lobby_asks_for_the_addresses_every_5_s() -> void:
+	await _lobby()
+	host.picture(PICTURE_MS)
+	# The first picture of a lobby asks at once; then 4017 ms (17 + 4000) stay quiet, 5017 ms ask, 4999 ms stay
+	# quiet and 5000 ms ask again.
+	var at_once := _asked
+	host.picture(4000)
+	eq(_asked, at_once, "4 s into the lobby: not yet")
+	host.picture(1000)
+	eq(_asked, at_once + 1, "5 s into the lobby: asked")
+	host.picture(4999)
+	eq(_asked, at_once + 1, "just under 5 s since: not yet")
+	host.picture(1)
+	eq(_asked, at_once + 2, "5 s since: asked again")
+
+
+func test_no_address_is_asked_from_the_card_through_a_game_and_its_results() -> void:
+	await _lobby()
+	_seat(1, "Leo", true)
+	host.picture(PICTURE_MS)
+	var party: Party = host.party_host.party
+	party.start()
+	var before := _asked
+	host.picture(Party.CARD_MS - 1)
+	eq(party.phase, Party.Phase.CARD, "still the card")
+	host.picture(1)
+	eq(party.phase, Party.Phase.GAME, "the game after the card's time")
+	for _i in 10:
+		host.picture(1000)
+	eq(party.phase, Party.Phase.GAME, "10 s of game")
+	check(party.game_done(_result()), "the game is handed in")
+	for _i in 30:
+		host.picture(1000)
+	eq(party.phase, Party.Phase.RESULTS, "30 s of results")
+	eq(_asked, before, "no address asked from the card through the results")
+
+
+func test_the_first_picture_back_in_a_new_lobby_asks_at_once() -> void:
+	await _lobby()
+	_seat(1, "Leo", true)
+	host.picture(PICTURE_MS)
+	host.party_host.party.start()
+	host.picture(Party.CARD_MS)
+	check(host.party_host.party.game_done(_result()), "a game is handed in")
+	host.open_party()
+	host.set_process(false)
+	var party: Party = host.party_host.party
+	eq(party.phase, Party.Phase.LOBBY, "a new lobby")
+	var before := _asked
+	host.picture(PICTURE_MS)
+	eq(_asked, before + 1, "the first picture of the new lobby asks at once")
+	host.picture(PICTURE_MS)
+	eq(_asked, before + 1, "the next picture does not")

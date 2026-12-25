@@ -8,9 +8,11 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
 const PartyHost := preload("res://scripts/party/party_host.gd")
+## Not `Party`: the subclass alone_host.gd declares that name itself.
+const PartyRules := preload("res://scripts/party/party.gd")
 const LocalAddress := preload("res://scripts/join/local_address.gd")
-## The addresses are asked anew this often, in picture time: Wi-Fi joined or changed while the lobby stands then shows
-## within about 5 s, without asking the system every picture.
+## The lobby asks for the addresses anew this often, in its picture time: Wi-Fi joined or changed while the lobby
+## stands then shows within about 5 s, without asking the system every picture. Not asked in a game, its card or results.
 const ADDRESSES_EVERY_MS := 5000
 const RaceFile := preload("res://scripts/race/race_file.gd")
 ## The server's name for every network the device is on.
@@ -45,6 +47,8 @@ var _problem := ""
 var _join_number := ""
 ## The picture time since the addresses were last asked.
 var _asked_ms := 0
+## Whether the last picture was in a lobby; the first picture of a lobby asks at once.
+var _was_in_lobby := false
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
 
@@ -137,10 +141,20 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	party_host.step(delta_ms, exact_s)
 	passed_s = HostRace.seconds_of(delta_ms, exact_s)
-	_asked_ms += delta_ms
-	if _asked_ms >= ADDRESSES_EVERY_MS:
-		_ask_addresses()
+	_ask_addresses_in_lobby(delta_ms)
 	stepped.emit()
+
+
+## Asked in the lobby only: every ADDRESSES_EVERY_MS of its picture time, and at once on its first picture, so a new
+## lobby shows the current addresses. A game, its card and its results ask nothing.
+func _ask_addresses_in_lobby(delta_ms: int) -> void:
+	if party_host.party.phase != PartyRules.Phase.LOBBY:
+		_was_in_lobby = false
+		return
+	_asked_ms += delta_ms
+	if not _was_in_lobby or _asked_ms >= ADDRESSES_EVERY_MS:
+		_ask_addresses()
+	_was_in_lobby = true
 
 
 func _ask_addresses() -> void:
