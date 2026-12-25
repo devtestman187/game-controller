@@ -4,6 +4,7 @@ extends RefCounted
 
 const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
 const Mesher := preload("res://tools/models/kit/block_mesher.gd")
+const Props := preload("res://tools/models/kit/props.gd")
 
 
 static func _skin(u: float, y: float, lift: float) -> Vector3:
@@ -52,19 +53,5 @@ static func _axle_house(m: Mesher) -> void:
 ## Only on a trophy: a pole on the roof with a big pennant in the winner's color.
 static func flag(m: Mesher) -> void:
 	m.part = Plan.CAP
-	m.trophy_only = 1.0
-	var at := Vector3(0, 0, -2.4)
-	m.rod([at + Vector3(0, 43, 0), at + Vector3(0, 68, 0)], 0.6, Plan.CREAM, 6)
-	# Three planes that fold a little, as cloth in the wind, seen from both sides.
-	var xs: Array[float] = [-0.3, -5.2, -10.4, -15.6]
-	var zs: Array[float] = [0.0, 0.9, -0.5, 0.5]
-	var tops: Array[float] = [67.6, 66.8, 65.4, 62.6]
-	var bottoms: Array[float] = [55.4, 56.6, 58.8, 61.6]
-	for face: float in [1.0, -1.0]:
-		for i in 3:
-			m.accent = 1.0 if i != 1 else 1.12
-			m.quad([at + Vector3(xs[i], tops[i], zs[i]), at + Vector3(xs[i + 1], tops[i + 1], zs[i + 1]),
-				at + Vector3(xs[i + 1], bottoms[i + 1], zs[i + 1]), at + Vector3(xs[i], bottoms[i], zs[i])],
-				Vector3(-6, 60, -60.0 * face), Plan.BLUE)
-	m.accent = 0.0
-	m.trophy_only = 0.0
+	Props.pennant(m, Vector3(0, 0, -2.4), Vector2(43, 68), PackedVector4Array([Vector4(-0.3, 67.6, 55.4, 0.0),
+		Vector4(-5.2, 66.8, 56.6, 0.9), Vector4(-10.4, 65.4, 58.8, -0.5), Vector4(-15.6, 62.6, 61.6, 0.5)]), Plan.BLUE)

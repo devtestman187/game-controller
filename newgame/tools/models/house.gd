@@ -6,22 +6,13 @@ extends RefCounted
 
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const Mesher := preload("res://tools/models/kit/block_mesher.gd")
-## For the round stand only, which every finished picture shares with the windmill.
-const Stand := preload("res://tools/models/windmill/windmill_garden.gd")
+const Palette := preload("res://tools/models/kit/palette.gd")
+const Stand := preload("res://tools/models/kit/stand.gd")
+const Shapes := preload("res://tools/models/kit/shapes.gd")
+const Props := preload("res://tools/models/kit/props.gd")
 
 const WALL := Color("#E9A23B")
-const RED := Color("#C0392B")
 const DOOR_WOOD := Color("#6D4C41")
-const TIMBER := Color("#9A6438")
-const HONEY := Color("#D9A766")
-const CREAM := Color("#FFF1D6")
-const WARM := Color("#FFD36B")
-const YELLOW := Color("#F2C200")
-const ORANGE := Color("#E9762B")
-const TEAL := Color("#00897B")
-const PINK := Color("#E91E63")
-const GREEN := Color("#27AE60")
-const STALK := Color("#8FA9C0")
 const SMOKE := Color("#F4F4F2")
 const STONES: Array[Color] = [Color("#CDBA94"), Color("#B3A285"), Color("#DCCBA6")]
 
@@ -89,7 +80,9 @@ static func _mesh_arrays() -> Array:
 	_roof(m)
 	_loft(m)
 	_chimney(m)
-	_flag(m)
+	# Only on a trophy: a pennant on the ridge.
+	Props.pennant(m, Vector3(0, 0, 7.0), Vector2(50, 63.6), PackedVector4Array([Vector4(0.3, 63.2, 53.4, 0.0),
+		Vector4(4.6, 62.2, 54.6, 0.8), Vector4(8.8, 60.6, 56.2, -0.5), Vector4(12.6, 58.4, 57.8, 0.4)]), Palette.TEAL)
 	m.part = DOOR
 	_door(m)
 	m.part = SUN
@@ -114,38 +107,26 @@ static func _shade(at: Vector3, normal: Vector3, of: int) -> float:
 	return 1.0
 
 
-## A block seen from the front: at is (x from, x to, y from, y to), deep is (back, front). No face at the back.
-static func _relief(m: Mesher, at: Vector4, deep: Vector2, color: Color) -> void:
-	m.prism([Vector2(at.x, at.z), Vector2(at.y, at.z), Vector2(at.y, at.w), Vector2(at.x, at.w)],
-		Vector3(deep.x, deep.y, 0.35), color)
-
-
-## A block seen from all sides.
-static func _box(m: Mesher, at: Vector4, deep: Vector2, color: Color) -> void:
-	m.prism([Vector2(at.x, at.z), Vector2(at.y, at.z), Vector2(at.y, at.w), Vector2(at.x, at.w)],
-		Vector3(deep.x, deep.y, 0.5), color, true)
-
-
 ## The core, boards across the front and both sides, and the corner posts.
 static func _walls(m: Mesher) -> void:
-	_box(m, Vector4(-17.0, 17.0, 0.4, 28.0), Vector2(-10.0, 10.0), WALL)
+	Shapes.box(m,Vector4(-17.0, 17.0, 0.4, 28.0), Vector2(-10.0, 10.0), WALL)
 	for row in 5:
 		var low := 3.6 + 4.8 * row
 		var color := WALL.lightened(0.07) if row % 2 == 0 else WALL
 		var y := Vector2(low + 0.15, low + 4.65)
-		_relief(m, Vector4(-15.4, 15.4, y.x, y.y), Vector2(9.9, 10.45), color)
+		Shapes.relief(m,Vector4(-15.4, 15.4, y.x, y.y), Vector2(9.9, 10.45), color)
 		for side: float in [-1.0, 1.0]:
 			m.place = Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3.ZERO)
-			_relief(m, Vector4(-8.8, 8.8, y.x, y.y), Vector2(16.9, 17.45), color)
+			Shapes.relief(m,Vector4(-8.8, 8.8, y.x, y.y), Vector2(16.9, 17.45), color)
 		m.place = Transform3D.IDENTITY
 	for x: float in [-16.5, 16.5]:
 		for z: float in [-9.6, 9.8]:
-			_box(m, Vector4(x - 1.4, x + 1.4, 3.4, 27.8), Vector2(z - 1.2, z + 1.2), TIMBER)
+			Shapes.box(m,Vector4(x - 1.4, x + 1.4, 3.4, 27.8), Vector2(z - 1.2, z + 1.2), Palette.TIMBER)
 
 
 ## A row of uneven stones at the foot, on the front and both sides.
 static func _foundation(m: Mesher, dice: RandomNumberGenerator) -> void:
-	_box(m, Vector4(-17.4, 17.4, 0.4, 3.2), Vector2(-10.4, 10.4), STONES[1].darkened(0.25))
+	Shapes.box(m,Vector4(-17.4, 17.4, 0.4, 3.2), Vector2(-10.4, 10.4), STONES[1].darkened(0.25))
 	var walls: Array[Vector3] = [Vector3(0.0, 18.0, 10.4), Vector3(-PI / 2.0, 10.6, 17.4),
 		Vector3(PI / 2.0, 10.6, 17.4)]
 	var tone := 0
@@ -157,7 +138,7 @@ static func _foundation(m: Mesher, dice: RandomNumberGenerator) -> void:
 			if wall.y - to < 2.0:
 				to = wall.y
 			tone += dice.randi_range(1, 2)
-			_relief(m, Vector4(x + 0.12, to - 0.12, 0.4, dice.randf_range(3.3, 3.9)),
+			Shapes.relief(m,Vector4(x + 0.12, to - 0.12, 0.4, dice.randf_range(3.3, 3.9)),
 				Vector2(wall.z - 0.4, wall.z + dice.randf_range(0.6, 1.1)), STONES[tone % 3])
 			x = to
 	m.place = Transform3D.IDENTITY
@@ -165,47 +146,37 @@ static func _foundation(m: Mesher, dice: RandomNumberGenerator) -> void:
 
 static func _front_windows(m: Mesher) -> void:
 	for x: float in [-10.6, 10.6]:
-		_window(m, x)
+		Props.window(m, x, 10.4, 10.0)
 		m.accent = 1.0
 		for side: float in [-1.0, 1.0]:
 			var mid := x + 5.5 * side
-			_relief(m, Vector4(mid - 1.3, mid + 1.3, 10.8, 20.6), Vector2(10.2, 11.6), TEAL)
-			_relief(m, Vector4(mid - 0.8, mid + 0.8, 15.2, 16.2), Vector2(11.5, 12.0), TEAL.lightened(0.3))
+			Shapes.relief(m,Vector4(mid - 1.3, mid + 1.3, 10.8, 20.6), Vector2(10.2, 11.6), Palette.TEAL)
+			Shapes.relief(m,Vector4(mid - 0.8, mid + 0.8, 15.2, 16.2), Vector2(11.5, 12.0), Palette.TEAL.lightened(0.3))
 		m.accent = 0.0
-		_box(m, Vector4(x - 4.6, x + 4.6, 7.4, 10.4), Vector2(10.0, 13.2), TIMBER)
+		Shapes.box(m,Vector4(x - 4.6, x + 4.6, 7.4, 10.4), Vector2(10.0, 13.2), Palette.TIMBER)
 		for i in 3:
-			_ball(m, Vector3(x - 2.8 + 2.8 * i, 11.0, 12.4), 1.5, PINK if i != 1 else YELLOW)
-
-
-## A lit window with a cross, around x on the wall whose face is at z = 10 in the mesher's place.
-static func _window(m: Mesher, x: float) -> void:
-	_relief(m, Vector4(x - 4.2, x + 4.2, 10.4, 20.8), Vector2(10.0, 11.1), CREAM)
-	m.glow = 1.0
-	_relief(m, Vector4(x - 3.2, x + 3.2, 11.6, 19.6), Vector2(10.8, 11.45), WARM)
-	m.glow = 0.0
-	_relief(m, Vector4(x - 0.45, x + 0.45, 11.6, 19.6), Vector2(11.3, 11.9), TIMBER)
-	_relief(m, Vector4(x - 3.2, x + 3.2, 15.2, 16.1), Vector2(11.3, 11.9), TIMBER)
+			Shapes.ball(m,Vector3(x - 2.8 + 2.8 * i, 11.0, 12.4), 1.5, Palette.PINK if i != 1 else Palette.YELLOW)
 
 
 ## One window in each side wall, which the turning stand shows.
 static func _side_windows(m: Mesher) -> void:
 	for side: float in [-1.0, 1.0]:
 		m.place = Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3(side * 7.0, 0, 0))
-		_window(m, 0.0)
-		_relief(m, Vector4(-4.8, 4.8, 8.8, 10.4), Vector2(10.0, 12.0), TIMBER)
+		Props.window(m, 0.0, 10.4, 10.0)
+		Shapes.relief(m,Vector4(-4.8, 4.8, 8.8, 10.4), Vector2(10.0, 12.0), Palette.TIMBER)
 	m.place = Transform3D.IDENTITY
 
 
 ## The red gable with scalloped shingles, the two shingled slopes, their light boards and the ridge.
 static func _roof(m: Mesher) -> void:
-	m.prism([Vector2(-18, 27.6), Vector2(18, 27.6), Vector2(0, 46.5)], Vector3(-9.6, 9.6, 0.6), RED, true)
+	m.prism([Vector2(-18, 27.6), Vector2(18, 27.6), Vector2(0, 46.5)], Vector3(-9.6, 9.6, 0.6), Palette.RED, true)
 	_gable(m)
 	for side: float in [-1.0, 1.0]:
 		_slope(m, side)
 		m.accent = 1.0
-		m.bar(Vector2(23.0 * side, 26.6), Vector2(-0.6 * side, 49.4), 2.5, Vector3(11.4, 13.5, 0.5), CREAM)
+		m.bar(Vector2(23.0 * side, 26.6), Vector2(-0.6 * side, 49.4), 2.5, Vector3(11.4, 13.5, 0.5), Palette.CREAM)
 		m.accent = 0.0
-	_box(m, Vector4(-1.8, 1.8, 49.0, 51.4), Vector2(-12.6, 13.0), RED.darkened(0.2))
+	Shapes.box(m,Vector4(-1.8, 1.8, 49.0, 51.4), Vector2(-12.6, 13.0), Palette.RED.darkened(0.2))
 
 
 ## Rows of scalloped shingles on the red gable, narrower toward the top.
@@ -221,7 +192,7 @@ static func _gable(m: Mesher) -> void:
 			line.append_array([Vector2(from, low + 1.4), Vector2(from + wide * 0.3, low),
 				Vector2(from + wide * 0.7, low)])
 		line.append(Vector2(half, low + 1.4))
-		m.prism(line, Vector3(9.3, 10.8 - 0.25 * row, 0.35), RED.lightened(0.03 + 0.035 * row))
+		m.prism(line, Vector3(9.3, 10.8 - 0.25 * row, 0.35), Palette.RED.lightened(0.03 + 0.035 * row))
 
 
 ## One side of the roof: rows of shingles, each row a little lighter than the one below.
@@ -235,7 +206,7 @@ static func _slope(m: Mesher, side: float) -> void:
 	# The underside, which shows under the eave from the front.
 	m.place = Transform3D(basis, eave)
 	m.quad([Vector3(-12.2, 0.6, -0.5), Vector3(12.2, 0.6, -0.5), Vector3(12.2, long, -0.5), Vector3(-12.2, long, -0.5)],
-		Vector3(0, long * 0.5, 4.0), RED.darkened(0.35))
+		Vector3(0, long * 0.5, 4.0), Palette.RED.darkened(0.35))
 	for row in 5:
 		m.place = Transform3D(basis, eave + up * (long * row / 5.0))
 		var shift := 0.75 if row % 2 == 0 else -0.75
@@ -244,7 +215,7 @@ static func _slope(m: Mesher, side: float) -> void:
 			var from := maxf(x, -12.2)
 			var to := minf(x + 5.7, 12.2)
 			var tall := long / 5.0 + 1.4
-			var color := RED.lightened(0.035 * row + (0.07 if (i + row) % 2 == 0 else 0.0))
+			var color := Palette.RED.lightened(0.035 * row + (0.07 if (i + row) % 2 == 0 else 0.0))
 			m.prism([Vector2(from, 1.0), Vector2(from + 1.2, -0.4), Vector2(to - 1.2, -0.4), Vector2(to, 1.0),
 				Vector2(to, tall), Vector2(from, tall)], Vector3(-0.6, 0.95 + 0.1 * (4 - row), 0.45), color)
 	m.place = Transform3D.IDENTITY
@@ -252,59 +223,32 @@ static func _slope(m: Mesher, side: float) -> void:
 
 ## The round window under the roof.
 static func _loft(m: Mesher) -> void:
-	m.prism(Mesher.ring_points(Vector2(0, 35.0), 5.2, 8, PI / 8), Vector3(10.0, 11.4, 0.5), CREAM)
+	m.prism(Mesher.ring_points(Vector2(0, 35.0), 5.2, 8, PI / 8), Vector3(10.0, 11.4, 0.5), Palette.CREAM)
 	m.glow = 1.0
-	m.prism(Mesher.ring_points(Vector2(0, 35.0), 3.8, 8, PI / 8), Vector3(11.0, 11.7, 0.25), WARM)
+	m.prism(Mesher.ring_points(Vector2(0, 35.0), 3.8, 8, PI / 8), Vector3(11.0, 11.7, 0.25), Palette.WARM)
 	m.glow = 0.0
-	_relief(m, Vector4(-0.45, 0.45, 31.6, 38.4), Vector2(11.5, 12.1), TIMBER)
-	_relief(m, Vector4(-3.4, 3.4, 34.55, 35.45), Vector2(11.5, 12.1), TIMBER)
+	Shapes.relief(m,Vector4(-0.45, 0.45, 31.6, 38.4), Vector2(11.5, 12.1), Palette.TIMBER)
+	Shapes.relief(m,Vector4(-3.4, 3.4, 34.55, 35.45), Vector2(11.5, 12.1), Palette.TIMBER)
 
 
 ## The chimney with its bands of brick, and three puffs of smoke that grow as they rise.
 static func _chimney(m: Mesher) -> void:
-	_box(m, Vector4(-15.0, -8.0, 31.0, 47.0), Vector2(-6.0, 1.0), STONES[1])
+	Shapes.box(m,Vector4(-15.0, -8.0, 31.0, 47.0), Vector2(-6.0, 1.0), STONES[1])
 	for row in 3:
 		var y := 36.6 + 3.4 * row
 		var x := -14.6 + (1.9 if row % 2 == 1 else 0.3)
-		_relief(m, Vector4(x, x + 3.6, y, y + 2.0), Vector2(0.6, 1.5), STONES[2 if row % 2 == 0 else 0])
-	_box(m, Vector4(-16.2, -6.8, 46.0, 49.2), Vector2(-7.2, 2.2), TIMBER)
+		Shapes.relief(m,Vector4(x, x + 3.6, y, y + 2.0), Vector2(0.6, 1.5), STONES[2 if row % 2 == 0 else 0])
+	Shapes.box(m,Vector4(-16.2, -6.8, 46.0, 49.2), Vector2(-7.2, 2.2), Palette.TIMBER)
 	m.glow = 0.45
 	for puff: Vector3 in [Vector3(-12.0, 51.2, 2.0), Vector3(-15.3, 54.8, 2.6), Vector3(-13.0, 59.2, 3.1)]:
-		_ball(m, Vector3(puff.x, puff.y, -2.5), puff.z, SMOKE)
+		Shapes.ball(m,Vector3(puff.x, puff.y, -2.5), puff.z, SMOKE)
 	m.glow = 0.0
-
-
-static func _ball(m: Mesher, at: Vector3, r: float, color: Color) -> void:
-	var was := m.place
-	m.place = was * Transform3D(Basis.IDENTITY, at)
-	m.lathe([Vector2(0, -r), Vector2(r * 0.75, -r * 0.65), Vector2(r, 0), Vector2(r * 0.75, r * 0.65),
-		Vector2(0, r)], [color], 8, true)
-	m.place = was
-
-
-## Only on a trophy: a pennant on the ridge in the winner's color.
-static func _flag(m: Mesher) -> void:
-	m.trophy_only = 1.0
-	var at := Vector3(0, 0, 7.0)
-	m.rod([at + Vector3(0, 50, 0), at + Vector3(0, 63.6, 0)], 0.6, CREAM, 6)
-	var xs: Array[float] = [0.3, 4.6, 8.8, 12.6]
-	var zs: Array[float] = [0.0, 0.8, -0.5, 0.4]
-	var tops: Array[float] = [63.2, 62.2, 60.6, 58.4]
-	var bottoms: Array[float] = [53.4, 54.6, 56.2, 57.8]
-	for face: float in [1.0, -1.0]:
-		for i in 3:
-			m.accent = 1.0 if i != 1 else 1.12
-			m.quad([at + Vector3(xs[i], tops[i], zs[i]), at + Vector3(xs[i + 1], tops[i + 1], zs[i + 1]),
-				at + Vector3(xs[i + 1], bottoms[i + 1], zs[i + 1]), at + Vector3(xs[i], bottoms[i], zs[i])],
-				Vector3(6, 60, -60.0 * face), TEAL)
-	m.accent = 0.0
-	m.trophy_only = 0.0
 
 
 ## A plank door in an arched frame with iron bands, a round knob and a stone step.
 static func _door(m: Mesher) -> void:
 	m.prism([Vector2(-6.6, 0.4), Vector2(6.6, 0.4), Vector2(6.6, 14.0), Vector2(3.8, 17.8), Vector2(-3.8, 17.8),
-		Vector2(-6.6, 14.0)], Vector3(9.8, 11.4, 0.5), CREAM)
+		Vector2(-6.6, 14.0)], Vector3(9.8, 11.4, 0.5), Palette.CREAM)
 	for i in 3:
 		var x := -5.1 + 3.4 * i
 		var top := 16.2 if i == 1 else 14.8
@@ -313,64 +257,31 @@ static func _door(m: Mesher) -> void:
 			Vector2(x + 0.06, top if i == 2 else low_side)], Vector3(10.6, 12.3, 0.4), DOOR_WOOD.lightened(0.06 * i))
 	m.accent = 1.0
 	for y: float in [3.4, 11.0]:
-		_relief(m, Vector4(-5.3, 5.3, y, y + 1.6), Vector2(11.8, 12.9), HONEY)
+		Shapes.relief(m,Vector4(-5.3, 5.3, y, y + 1.6), Vector2(11.8, 12.9), Palette.HONEY)
 	m.accent = 0.0
-	m.prism(Mesher.ring_points(Vector2(2.9, 8.0), 1.4, 8), Vector3(12.0, 13.7, 0.4), YELLOW)
-	_box(m, Vector4(-7.6, 7.6, 0.4, 1.8), Vector2(10.0, 15.0), STONES[2])
+	m.prism(Mesher.ring_points(Vector2(2.9, 8.0), 1.4, 8), Vector3(12.0, 13.7, 0.4), Palette.YELLOW)
+	Shapes.box(m,Vector4(-7.6, 7.6, 0.4, 1.8), Vector2(10.0, 15.0), STONES[2])
 
 
 ## A carved sun as the windmill's: a twelve-sided face and twelve rays with a ridge.
 static func _sun(m: Mesher) -> void:
 	m.glow = 0.85
-	m.place = Transform3D(Basis.IDENTITY, SUN_AT)
-	var rays := ORANGE.lerp(YELLOW, 0.6)
-	for i in 12:
-		var way := TAU * i / 12.0
-		var tip := _flat(Vector2.from_angle(way) * (10.2 if i % 2 == 0 else 9.0))
-		var a := _flat(Vector2.from_angle(way - 0.258) * 6.4)
-		var b := _flat(Vector2.from_angle(way + 0.258) * 6.4)
-		for face: float in [1.0, -1.0]:
-			var ridge := _flat(Vector2.from_angle(way) * 6.1) + Vector3(0, 0, 0.95 * face)
-			m.tri([a, tip, ridge], Vector3.ZERO, rays)
-			m.tri([b, tip, ridge], Vector3.ZERO, rays)
-	m.place = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), SUN_AT)
-	m.lathe([Vector2(0.0, -2.9), Vector2(4.5, -2.7), Vector2(6.5, -1.0), Vector2(6.5, 1.0), Vector2(4.5, 2.7),
-		Vector2(0.0, 2.9)], [YELLOW, YELLOW, YELLOW, YELLOW.lightened(0.12), YELLOW], 12, true, PI / 12)
+	Props.sun(m, SUN_AT, [Palette.ORANGE.lerp(Palette.YELLOW, 0.6), Palette.YELLOW, Palette.YELLOW.lightened(0.12)],
+		[Vector2(0.0, -2.9), Vector2(4.5, -2.7), Vector2(6.5, -1.0), Vector2(6.5, 1.0), Vector2(4.5, 2.7),
+		Vector2(0.0, 2.9)], [10.2, 9.0, 6.4, 6.1, 0.95])
 	m.glow = 0.0
-	m.place = Transform3D.IDENTITY
-
-
-static func _flat(p: Vector2) -> Vector3:
-	return Vector3(p.x, p.y, 0.0)
 
 
 ## The stand with its grass, the path, the bushes, the daisies and the sun's stalk.
 static func _base(m: Mesher) -> void:
-	Stand._ring_and_grass(m)
-	# The windmill covers the grass's middle, which the stand leaves open.
-	m.lathe([Vector2(9.0, 0.5), Vector2(0.0, 0.5)], [GREEN.lerp(Color("#B9DDA8"), 0.55)], 18)
+	Stand.ring_and_grass(m)
+	Stand.grass_middle(m)
 	_path(m)
 	for at: Vector3 in [Vector3(-20.6, 2.8, 6.4), Vector3(-21.6, 2.0, 0.6), Vector3(20.2, 2.8, 7.0)]:
-		_ball(m, at, at.y + 1.2, GREEN)
+		Shapes.ball(m, at, at.y + 1.2, Palette.GREEN)
 	for at: Vector2 in [Vector2(-13.0, 15.4), Vector2(-17.2, 11.8), Vector2(11.4, 16.6), Vector2(15.6, 13.4)]:
-		_daisy(m, at)
-	var bend := Vector3(31.0, 16.0, -5.0)
-	var path := PackedVector3Array()
-	for i in 8:
-		var t := i / 7.0
-		path.append(Vector3(19.0, 0.3, -7.0).lerp(bend, t).lerp(bend.lerp(SUN_AT - Vector3(0, 6, 0), t), t))
-	m.rod(path, 0.65, STALK, 6)
-
-
-## Lies on the grass; at is (x, z).
-static func _daisy(m: Mesher, at: Vector2) -> void:
-	m.place = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(at.x, 0.5, at.y))
-	var petals := PackedVector2Array()
-	for i in 12:
-		petals.append(Vector2.from_angle(TAU * i / 12.0) * (1.9 if i % 2 == 0 else 1.1))
-	m.prism(petals, Vector3(0.0, 0.6, 0.0), Color.WHITE)
-	m.prism(Mesher.ring_points(Vector2.ZERO, 0.8, 6), Vector3(0.5, 1.05, 0.2), YELLOW)
-	m.place = Transform3D.IDENTITY
+		Props.daisy(m, at)
+	Props.stalk(m, Vector3(19.0, 0.3, -7.0), Vector3(31.0, 16.0, -5.0), SUN_AT - Vector3(0, 6, 0), 0.65)
 
 
 ## Three stepping stones from the step toward the ring.

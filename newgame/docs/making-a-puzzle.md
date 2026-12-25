@@ -184,6 +184,30 @@ A model is three files of its own, found by the puzzle's id; there is no list to
 
 The same data holds a light size (at most 2,500 triangles) for where the model stands small; `data.light()` gives it. The builder writes nothing for it: the kit builds the same shapes with fewer triangles.
 
+### Limits and marks
+
+- Both sizes are one mesh in one draw: at most **5,000 triangles**, light **2,500**, and at most 12 parts (each piece and the stand, `extra`), so a puzzle of 12 pieces has no room for one yet.
+- The builder stays at 300 lines or fewer (`test_shape_model.gd` checks `tools/models/`).
+- One unit is one unit of the puzzle; y = 0 is the top of the stand, the front is +z. `bounds` holds every light-size corner.
+- The mesher's marks, set before a shape and back to 0 after: `accent` (the winner's color), `glow` (over 0.9 a window), `trophy_only`, and `face` (eyes and smile).
+- A one-color animal sets `from_piece_colors` in `build()`: each part swells out in its piece's color, its own paint runs over it, and the shapes built with `face = true` are painted last. It needs such a face.
+
+### What the kit offers
+
+All in [`tools/models/kit/`](../tools/models/kit/). The caller sets `part` first.
+
+- `block_mesher.gd`: the shapes (`prism`, `bar`, `block`, `lathe`, `rod`, `quad`, `tri`, `ring_points`).
+- `palette.gd`: the shared colors.
+- `stand.gd`: `ring_and_grass(m)`, the round stand, and `grass_middle(m)` when the model does not cover its middle.
+- `shapes.gd`: `relief` and `box` (blocks without and with a back face), `ball`.
+- `props.gd`: `sun` and its `stalk`, `daisy`, lit `window`, the trophy's `pennant`.
+
+### Traps
+
+- Keep every part's middle at z >= 0: the stay-in-picture test counts parts that are not seen.
+- A part swells to 1.1 of its size around its middle, so keep tops near y 63.
+- Single-sided shingles show holes from below: add an underside face.
+
 ## Before you commit
 
 Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:
