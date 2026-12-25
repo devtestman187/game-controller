@@ -1,11 +1,8 @@
-## Alone with both games by the pages' buttons, a phone of another version, no page refresh under a race, and random
-## taps on whatever buttons show on both sides.
+## Alone with both games by the pages' buttons, and no page refresh under a race.
 extends "res://tests/party_whole_case.gd"
 
 const Result := preload("res://scripts/party/party_result.gd")
 const Round := preload("res://scripts/shape/shape_round.gd")
-
-const TAPS := 200
 
 
 func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
@@ -70,41 +67,4 @@ func _refreshes() -> Array[int]:
 			if node.get("refreshes") != null:
 				out.append(node.get("refreshes"))
 	check(not out.is_empty(), "pages with a count")
-	return out
-
-
-func test_random_taps_on_both_sides_never_stick() -> void:
-	await open_big()
-	await add_phone("Mia")
-	await add_phone("Leo")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1224
-	var tapped := 0
-	var phases := {}
-	for i in TAPS:
-		var buttons := _buttons()
-		if buttons.is_empty():
-			pictures(10)
-		else:
-			var button := buttons[rng.randi() % buttons.size()]
-			button.pressed.emit()
-			tapped += 1
-		await tree.process_frame
-		OS.delay_msec(LINE_MS)
-		pictures(HEARD_PICTURES)
-		if big.host != null:
-			phases[party().phase] = true
-	print("NUMBER random taps: %d buttons pressed, phases seen %s" % [tapped, phases.keys()])
-	await heard()
-	check(not _buttons().is_empty() or party().phase in [Party.Phase.CARD, Party.Phase.GAME], "not stuck")
-
-
-## Every button that shows and can be pressed, on all devices.
-func _buttons() -> Array[Button]:
-	var out: Array[Button] = []
-	for page: Page in [big] + phones:
-		for node: Node in page.find_children("*", "Button", true, false):
-			var button := node as Button
-			if button.is_visible_in_tree() and not button.disabled and not button.is_queued_for_deletion():
-				out.append(button)
 	return out

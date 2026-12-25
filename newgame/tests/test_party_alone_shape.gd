@@ -74,7 +74,13 @@ func _press(on: Control, node_name: String) -> void:
 	var button := on.find_child(node_name, true, false) as Button if on != null else null
 	check(button != null and button.is_visible_in_tree(), "a button " + node_name)
 	if button != null:
-		button.pressed.emit()
+		var taken: Array[bool] = [false]
+		var note := func() -> void: taken[0] = true
+		button.pressed.connect(note)
+		await _finger_tap(button.get_global_rect().get_center())
+		check(taken[0], node_name + " takes a press on its place")
+		if is_instance_valid(button) and button.pressed.is_connected(note):
+			button.pressed.disconnect(note)
 	await settle()
 
 

@@ -138,6 +138,33 @@ func push(button: Button, node_name: String) -> void:
 	await heard()
 
 
+## A finger on the button's place: true when the button took it. Unlike pressed.emit(), a press that something in front
+## swallows is seen.
+func tap(button: Button) -> bool:
+	var taken: Array[bool] = [false]
+	var note := func() -> void: taken[0] = true
+	button.pressed.connect(note)
+	finger(button.get_viewport(), button.get_global_rect().get_center())
+	if is_instance_valid(button) and button.pressed.is_connected(note):
+		button.pressed.disconnect(note)
+	return taken[0]
+
+
+func finger(view: Viewport, at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.device = InputEvent.DEVICE_ID_EMULATION
+		mouse.position = at
+		mouse.global_position = at
+		mouse.pressed = down
+		view.push_input(mouse)
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = down
+		view.push_input(touch)
+
+
 func _measured(from_usec: int, what: String) -> void:
 	var ms := (Time.get_ticks_usec() - from_usec) / 1000.0
 	if ms > slowest_ms:
