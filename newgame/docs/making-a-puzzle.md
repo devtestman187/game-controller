@@ -201,6 +201,8 @@ All in [`tools/models/kit/`](../tools/models/kit/). The caller sets `part` first
 - `stand.gd`: `ring_and_grass(m)`, the round stand, and `grass_middle(m)` when the model does not cover its middle.
 - `shapes.gd`: `relief` and `box` (blocks without and with a back face), `ball`.
 - `props.gd`: `sun` and its `stalk`, `daisy`, lit `window`, the trophy's `pennant`.
+- `carved_skin.gd`, for an animal's skin: give it `limb`s and `egg`s, set `most_faces`, then `lay(m, low, high, cell)`. The light size thins to fewer faces by itself; `touch` finds a spot on the skin for eyes.
+- `piece_split.gd`, once the whole animal is in `m` and before the stand: `split(m, 0)` gives each face to the piece with the nearest outline, and `parts_into(data)` fills `parts`, `middles` and `back_thick`. Model at the puzzle's size, its picture centered on x = 0 with the foot at y = 0, or pass the shift. Set `data.from_piece_colors`, and `m.face = true` around eyes and smile.
 
 ### Traps
 

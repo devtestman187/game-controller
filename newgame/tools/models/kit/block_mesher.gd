@@ -58,6 +58,20 @@ func arrays(shade: Callable) -> Array:
 	return tool.commit_to_arrays()
 
 
+## How many corners the shapes have so far.
+func corner_count() -> int:
+	return _points.size()
+
+
+## Sets the part of every face from corner "from" on to what part_of says for the face's middle. All three corners get
+## the same, and arrays() then keeps corners of two parts apart.
+func part_by_face(from: int, part_of: Callable) -> void:
+	for i in range(from, _points.size(), 3):
+		var of: int = part_of.call((_points[i] + _points[i + 1] + _points[i + 2]) / 3.0)
+		for k in 3:
+			_marks[i + k].x = of
+
+
 ## A block on a many-sided wall or roof. skin(u, y, lift) gives the point of the wall at u (whole numbers are its
 ## corners), at height y, lift outside it, so a block that crosses a whole number bends around that corner.
 ## "at" is (u from, u to, y from, y to); lift is (at the lower edge, at the upper edge).
