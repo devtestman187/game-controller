@@ -37,6 +37,7 @@ func _initialize() -> void:
 func _on_limit() -> void:
 	print("FAIL runner: over %d s" % int(LIMIT_SECONDS))
 	print("RESULT: FAIL %d of %d" % [_failed + 1, _passed + _failed + 1])
+	Case.remove_folder(Case.run_folder)
 	quit(1)
 
 
@@ -77,6 +78,7 @@ func _run() -> void:
 	else:
 		print("RESULT: PASS %d" % _passed)
 	OS.remove_logger(_catcher)
+	Case.remove_folder(Case.run_folder)
 	quit(0 if _failed == 0 and total > 0 else 1)
 
 

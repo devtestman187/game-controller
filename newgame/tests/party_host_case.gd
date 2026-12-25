@@ -11,8 +11,8 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 
 ## The tests' own file, never the game's user://party.json. Under the project, since some build shells cannot create
 ## user://; git ignores build/.
-const SAVE_FOLDER := "res://build/probe/party_host_test"
-const SAVE_PATH := SAVE_FOLDER + "/party.json"
+static var SAVE_FOLDER: String = run_path("party_host_test")
+static var SAVE_PATH: String = SAVE_FOLDER + "/party.json"
 ## The longest picture a race makes up in full.
 const RACE_PICTURE_MS := 100
 ## Phones ping this often, in pictures, so that the host's 4 s of silence never pass.
