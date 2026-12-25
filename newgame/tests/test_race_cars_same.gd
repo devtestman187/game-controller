@@ -9,6 +9,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
+const OldSpread := preload("res://tests/old_spread.gd")
 
 const FIXTURE := "res://tests/fixtures/race_cars.json"
 const STEP_S := 1.0 / 60.0
@@ -33,6 +34,8 @@ func stretches() -> Dictionary:
 		var session := _race(4)
 		var view := PartyView.new()
 		await mount(view, size)
+		# The fixture predates the early stop; test_race_party_settle bounds its difference at half a pixel.
+		view._spread = OldSpread.new()
 		view.show_session(session)
 		for i in PICTURES:
 			session.run_for(STEP_S)

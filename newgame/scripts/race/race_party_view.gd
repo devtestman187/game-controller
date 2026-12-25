@@ -39,6 +39,9 @@ const HEAD_UNITS := 1.9
 const ASIDE_WIDTHS_PER_S := 4.0
 ## The time between two pictures when the page names none.
 const FRAME_S := 1.0 / 60.0
+## The pushing apart ends once no car would move further than this on a screen this tall, whatever the screen is.
+const STILL_PX := 0.25
+const STILL_SCREEN_HEIGHT_PX := 1080.0
 ## The loop's light. Nothing here casts a shadow, so the sun has none: with them this renderer draws the whole picture's
 ## light a second time and adds the two. These four were fitted, channel by channel, so that one pass comes as near as
 ## it can to the look of those two; the flat ground matches, the faces turned from the sun differ a little.
@@ -246,14 +249,19 @@ func _part_cars(max_aside_step: float) -> void:
 	var width := HEAD_UNITS * CAR_SCALE * DRIVER_SCALE
 	# No picture leaves the screen: at an edge it is held, and the cars it bunches with give way instead.
 	var size := get_viewport().get_visible_rect().size
+	# How far ahead of the camera the nearest head is: a step there covers the most pixels.
+	var nearest := INF
 	for id: String in cars:
 		var head := cars[id].transform * _drivers[id].transform * HEAD_MIDDLE
 		_heads[id] = Vector2(right.dot(head), up.dot(head)) / width
+		nearest = minf(nearest, camera.basis.z.dot(camera.position - head))
 		var free := _room_of(id, size, Spread.MOST * width)
 		_room[id] = Rect2(free.position / width, free.size / width)
 	# Most pictures have nobody to move.
 	if _spread.rests(_heads, _room):
 		return
+	var widest_px := width / nearest * STILL_SCREEN_HEIGHT_PX / 2.0 / tan(deg_to_rad(camera.fov) / 2.0)
+	_spread.still_widths = STILL_PX / widest_px
 	var offsets := _spread.offsets(_heads, max_aside_step, _room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:

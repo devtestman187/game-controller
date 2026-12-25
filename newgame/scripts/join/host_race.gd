@@ -226,7 +226,7 @@ func _message_for(phone: Phone) -> Message:
 		message.color = (phone.seat - 1) % (Codec.RACE_MAX_COLOR + 1)
 		return message
 	message.phase = _phase()
-	message.place = session.place_of(phone.car)
+	message.place = session.step_place_of(phone.car)
 	message.of = session.sim.cars.size()
 	message.lap = mini(session.lap_of(phone.car), Codec.RACE_MAX_LAPS)
 	message.laps = mini(session.sim.settings.laps, Codec.RACE_MAX_LAPS)

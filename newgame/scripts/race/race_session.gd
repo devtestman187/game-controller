@@ -45,6 +45,8 @@ var sim: RallySim
 ## The last step's two ends, for drawing between them; no rule reads it.
 var blend := RaceBlend.new()
 var _order := RaceOrder.new()
+# The places as of the last rules step, empty until asked for: only a step moves a car, so they hold until the next.
+var _step_places: Array[String] = []
 ## The players who have a car, in seat order.
 var players: Array[RacePlayer] = []
 ## The computer cars' drivers, by car id.
@@ -164,6 +166,7 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 		blend.before_step(sim)
 		events.append_array(sim.step(STEP_S, inputs))
 		blend.after_step(sim)
+		_step_places.clear()
 		_times.read(sim)
 	_untaken.append_array(events)
 	return events
@@ -226,6 +229,13 @@ func lap_of(id: String) -> int:
 
 func place_of(id: String) -> int:
 	return places().find(id) + 1
+
+
+## The same place as of the last rules step, worked out once however often it is asked: for the phones' messages.
+func step_place_of(id: String) -> int:
+	if _step_places.is_empty():
+		_step_places = places()
+	return _step_places.find(id) + 1
 
 
 func bolts_of(id: String) -> int:

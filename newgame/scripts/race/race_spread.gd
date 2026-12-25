@@ -25,6 +25,9 @@ const SWING_NEAR := 1.5
 
 ## How many rounds of pushing the last offsets() ran.
 var rounds_run := 0
+## A move no longer than this, in head widths, is not seen: the pushing ends once no head would move further. 0 pushes
+## until nothing moves at all.
+var still_widths := 0.0
 
 var _offsets: Dictionary[String, Vector2] = {}
 
@@ -97,11 +100,11 @@ func _swing(at: Array[Vector2], ids: Array[String], heads: Dictionary[String, Ve
 # Each round first brings every head back into its room, so that at an edge the others give way instead.
 func _push(at: Array[Vector2], within: Array[Rect2]) -> void:
 	rounds_run = 0
-	var pushed := true
-	# A round that pushes nobody would be followed by rounds that change nothing.
-	while pushed and rounds_run < ROUNDS:
+	var moved := true
+	var was: Array[Vector2] = at.duplicate()
+	# The first round that moves no head far enough to be seen is the last one.
+	while moved and rounds_run < ROUNDS:
 		rounds_run += 1
-		pushed = false
 		for i in at.size():
 			at[i] = at[i].clamp(within[i].position, within[i].end)
 		for i in at.size():
@@ -110,7 +113,12 @@ func _push(at: Array[Vector2], within: Array[Rect2]) -> void:
 				var far := between.length()
 				if far >= APART:
 					continue
-				pushed = true
 				var push := between.normalized() * (APART - far) / 2.0
 				at[i] -= push
 				at[j] += push
+		# A head's move over the whole round, back on the screen's plane.
+		moved = false
+		for i in at.size():
+			if ((at[i] - was[i]) * Vector2(1.0, TALL)).length() > still_widths:
+				moved = true
+			was[i] = at[i]

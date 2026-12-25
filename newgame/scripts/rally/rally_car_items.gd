@@ -7,9 +7,18 @@ const RallyItems := preload("res://scripts/rally/rally_items.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
+## Kept off the room a car has before an item, so that rounding can never pass over a touch.
+const CLEAR_SLACK_TILES := 1e-6
+
 var car: RallyCar
+## Times the items have been looked through; the test of the skip reads it.
+var scans := 0
 
 var _world: RallyItems
+## Where the car was at the last look, and how far from there it can go without reaching an item.
+var _clear_x := 0.0
+var _clear_y := 0.0
+var _clear_tiles := 0.0
 # Indexes in track item order.
 var _taken: Array[int] = []
 var _inside: Array[int] = []
@@ -82,9 +91,19 @@ func _check_items(back_half: bool) -> void:
 	var positions := _world.positions
 	var x := car.x
 	var y := car.y
+	# Still nearer to where the items were last looked through than any item was then from coming into reach: by the
+	# straight line, every item is still out of reach, however the road winds.
+	var moved_x := x - _clear_x
+	var moved_y := y - _clear_y
+	if moved_x * moved_x + moved_y * moved_y < _clear_tiles * _clear_tiles:
+		return
+	scans += 1
+	var nearest := INF
 	for i in positions.size():
 		var at := positions[i]
-		var far := (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y) >= widest * widest
+		var away := (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y)
+		nearest = minf(nearest, away)
+		var far := away >= widest * widest
 		# Also while the car is on another item: a far one it is not inside has nothing to enter or leave.
 		if far and (_inside.is_empty() or not _inside.has(i)):
 			continue
@@ -99,6 +118,10 @@ func _check_items(back_half: bool) -> void:
 			_inside.append(i)
 		if inside and not _taken.has(i):
 			_touch(i, kind, entered)
+	# A car inside an item is nearer to it than the widest reach, so this is then below zero and nothing is passed over.
+	_clear_x = x
+	_clear_y = y
+	_clear_tiles = maxf(0.0, sqrt(nearest) - widest - CLEAR_SLACK_TILES)
 
 
 func _is_inside(index: int, kind: ItemSpec.Kind, back_half: bool) -> bool:

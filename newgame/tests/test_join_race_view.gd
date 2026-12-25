@@ -75,6 +75,13 @@ func _one_second() -> Array[float]:
 	return _xs.duplicate()
 
 
+## 100 ms of pictures, in which a new side is said again at once; _one_second() then counts a held one.
+func _past_the_repeats() -> void:
+	for i in 6:
+		joiner.picture(PICTURES[i % 3])
+		server.step(0)
+
+
 func _all(value: float, count: int) -> Array[float]:
 	var out: Array[float] = []
 	out.resize(count)
@@ -143,22 +150,27 @@ func test_a_finger_on_back_or_off_the_page_does_not_steer() -> void:
 	eq(joiner.race.x(), 0.0, "on Back")
 
 
-func test_the_way_held_is_sent_every_pace_tick() -> void:
+func test_the_way_held_is_sent_every_100_ms() -> void:
 	await _seated()
 	await _sends(_race(), true)
-	eq(_one_second(), _all(0.0, 60), "nothing held")
+	# 1000 ms / 100 ms = 10 sends while the way held does not change.
+	eq(_one_second(), _all(0.0, 10), "nothing held")
 	_touch(0, _left(), true)
-	eq(_one_second(), _all(-1.0, 60), "left held")
+	_past_the_repeats()
+	eq(_one_second(), _all(-1.0, 10), "left held")
 	_touch(0, _left(), false)
 	_touch(1, _right(), true)
-	eq(_one_second(), _all(1.0, 60), "right held")
+	_past_the_repeats()
+	eq(_one_second(), _all(1.0, 10), "right held")
 
 
 func test_the_count_sends_too() -> void:
 	await _seated()
 	await _sends(_race(Message.PHASE_COUNT), true)
 	_touch(0, _right(), true)
-	eq(_one_second(), _all(1.0, 60), "during the count")
+	_past_the_repeats()
+	# 1000 ms / 100 ms = 10 sends.
+	eq(_one_second(), _all(1.0, 10), "during the count")
 
 
 func test_the_page_wears_the_seats_color() -> void:
