@@ -12,6 +12,7 @@ const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
 const ShapeLoader := preload("res://scripts/shape/shape_loader.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
+const Fit := preload("res://scripts/town/town_fit.gd")
 const Cup := preload("res://scripts/town/town_cup.gd")
 const Picture := preload("res://scripts/town/town_picture.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
@@ -19,8 +20,6 @@ const Step := preload("res://scripts/town/town_step.gd")
 
 ## Turned a little toward the viewer's left, as the approved look has it.
 const TURN_DEG := -12.0
-## The windmill's sails stand as a cross.
-const SAILS := PI / 4.0
 ## The warming statue: deep under the ground, and small enough to stay there.
 const WARM_DEPTH := 3.0
 const WARM_SIZE := 0.02
@@ -71,7 +70,7 @@ func ready_steps(reward: Reward, look: PlayerLook, newest: bool, asked: Dictiona
 static func _ready_model(puzzle: String) -> void:
 	var data := load_model(puzzle)
 	if data != null:
-		data.light()
+		Fit.statue_size(data.light() as ModelData)
 
 
 ## Draws the statue's shader once, under the ground, so that its first use is a picture of its own.
@@ -84,7 +83,7 @@ func warm(under: Node3D, reward: Reward, look: PlayerLook) -> void:
 		# Drawn once already.
 		(old as Node3D).visible = false
 		return
-	var out := _statue(data, look)
+	var out := statue(data, look)
 	out.name = "WarmStatue"
 	out.position = Vector3.DOWN * WARM_DEPTH
 	out.scale = Vector3.ONE * WARM_SIZE
@@ -118,7 +117,7 @@ func make(reward: Reward, look: PlayerLook, newest: bool) -> Node3D:
 	if reward.kind == Message.REWARD_STATUE:
 		var data := load_model(reward.puzzle)
 		if data != null:
-			return _statue(data, look)
+			return statue(data, look)
 	return _standing(_ready_mesh(reward, look, newest))
 
 
@@ -167,13 +166,16 @@ static func _standing(mesh: ArrayMesh) -> Node3D:
 	return out
 
 
-static func _statue(data: ModelData, look: PlayerLook) -> Node3D:
+## A finished model as a statue, at the size that fills its place.
+static func statue(data: ModelData, look: PlayerLook) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Reward"
-	var model := ToyModel.new(data.light() as ModelData, look.ink())
+	var light := data.light() as ModelData
+	var model := ToyModel.new(light, look.ink())
 	model.name = "Statue"
 	model.turns_by_itself = false
-	model.sail_angle = SAILS
+	model.sail_angle = Fit.SAILS
+	model.scale = Vector3.ONE * Fit.statue_size(light)
 	model.rotation_degrees.y = TURN_DEG
 	(model.get_node("Toy") as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.add_child(model)

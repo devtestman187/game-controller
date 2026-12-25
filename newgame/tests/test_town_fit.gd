@@ -7,6 +7,7 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Layout := preload("res://scripts/town/town_layout.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Corners := preload("res://tests/town_corners.gd")
 
 const SCREEN := Vector2i(1920, 1080)
 ## Every finished model, a puzzle without one (its picture), the cup and the car.
@@ -29,31 +30,6 @@ func _view(lots: Array[ViewLot]) -> View:
 	await mount(view, SCREEN)
 	view.show_town(lots, 0.0, 0.0)
 	return view
-
-
-# The drawn corners in the world, the windmill's sails turned as the model's shader turns them.
-func _corners(node: Node) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	if node is MeshInstance3D:
-		var part := node as MeshInstance3D
-		var paint := part.material_override as ShaderMaterial
-		for surface in part.mesh.get_surface_count():
-			var arrays := part.mesh.surface_get_arrays(surface)
-			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			for i in points.size():
-				var at := points[i]
-				if paint != null:
-					var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-					var spins: int = paint.get_shader_parameter("spin_parts")
-					if (spins >> int(marks[i].x + 0.5)) & 1 == 1:
-						var hub: Vector3 = paint.get_shader_parameter("hub")
-						var axle: Vector3 = paint.get_shader_parameter("axle")
-						var turn: float = paint.get_shader_parameter("sail_angle")
-						at = hub + (at - hub).rotated(axle.normalized(), turn)
-				out.append(part.global_transform * at)
-	for child in node.get_children():
-		out.append_array(_corners(child))
-	return out
 
 
 func _span(points: PackedVector3Array) -> Vector2:
@@ -91,7 +67,7 @@ func test_every_reward_stays_between_its_lots_fences() -> void:
 			for i in count:
 				var middle := layout.lots[i].middle_x
 				for reward in _rewards(view, i):
-					var span := _span(_corners(reward))
+					var span := _span(Corners.of(reward))
 					check(span.x >= middle - layout.apart * 0.5 and span.y <= middle + layout.apart * 0.5,
 						"%d lots, %s %s: %.2f to %.2f, fences %.2f to %.2f" % [count, lots[i].rewards[0].text(),
 						reward.name, span.x, span.y, middle - layout.apart * 0.5, middle + layout.apart * 0.5])
@@ -122,9 +98,9 @@ func test_the_newest_reward_does_not_reach_into_the_toys_place() -> void:
 			var view := await _view(lots)
 			for i in count:
 				var toy := view.find_child("Lot%d" % i, true, false).get_node("Toy") as Node3D
-				var edge := _span(_corners(toy)).y
+				var edge := _span(Corners.of(toy)).y
 				var least := INF
-				for p in _corners(_rewards(view, i)[0]):
+				for p in Corners.of(_rewards(view, i)[0]):
 					if p.z > layout.lots[i].toy.z:
 						least = minf(least, p.x)
 				check(least >= edge, "%d lots, %s: reaches to %.2f, the toy to %.2f" % [count,
@@ -132,7 +108,7 @@ func test_the_newest_reward_does_not_reach_into_the_toys_place() -> void:
 
 
 func _on_screen(view: View, node: Node) -> Rect2:
-	var points := _corners(node)
+	var points := Corners.of(node)
 	var out := Rect2(view.camera.unproject_position(points[0]), Vector2.ZERO)
 	for p in points:
 		out = out.expand(view.camera.unproject_position(p))
