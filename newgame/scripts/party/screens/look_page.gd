@@ -1,0 +1,289 @@
+## Picking a toy, on one page for a child of six: the big toy, 8 colors, 6 hats, "Done" and "Change name". It is told
+## the host's looks as often as they come and follows them; a pick shows at once and is said by a signal. It holds no
+## network code. It keeps its own quick-tap guard: who holds the page calls pass_time, and asks swallows_back before the
+## system's Back.
+extends Control
+
+signal picked(color: int, hat: String)
+signal done
+signal change_name
+
+const Style := preload("res://scripts/style.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Cell := preload("res://scripts/party/screens/look_cell.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const Face := preload("res://scripts/race/race_party_face.gd")
+const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+## Shares of the safe width: the toy's card at the left, the choices at the right and the gap between two choices.
+const TOY_LEFT := 0.01
+const TOY_WIDE := 0.33
+const CHOICES_LEFT := 0.35
+const CHOICES_WIDE := 0.64
+const CHOICE_GAP := 0.008
+## The toy's card is at most this much higher than wide.
+const CARD_TALL := 1.2
+## Shares of the safe height: the card's room, which ends above "Done" since the card reaches over its left end.
+const CARD_TOP := 0.04
+const CARD_BOTTOM := 0.73
+## The toy's share of its card, so that a tall hat keeps clear of the frame.
+const TOY_SHARE := 0.95
+## The largest the toy is painted, in heads' own sizes; it never shows larger.
+const TOY_MOST_TIMES := 5
+## Shares of the safe height: each word's top, the two rows' tops and height.
+const COLOR_WORD_TOP := 0.11
+const COLORS_TOP := 0.205
+const HAT_WORD_TOP := 0.43
+const HATS_TOP := 0.525
+const ROW_HIGH := 0.205
+const WORD_TEXT := 0.07
+## "Change name" in the top right corner: higher than other pages' corner buttons, for a small finger.
+const RENAME_WIDE := 0.24
+const RENAME_HIGH := 0.16
+const RENAME_TEXT := 0.055
+## How far the toy card's fill goes from the toy's color to white.
+const CARD_PALE := 0.75
+
+var _color := 0
+var _hat := CarParts.DEFAULT_HAT_BY_COLOR[0]
+## The color the host last said is this player's: its mark in the heads is our own, also after another was picked.
+var _told_color := -1
+## Message's "heads", or "" before the first looks.
+var _heads := ""
+var _area := Rect2()
+var _card := Panel.new()
+var _toy := TextureRect.new()
+var _color_word := Parts.line("ColorWord", "Color")
+var _hat_word := Parts.line("HatWord", "Hat")
+var _colors: Array[Cell] = []
+var _hats: Array[Cell] = []
+var _rename := Parts.button("ChangeName", "Change name")
+var _done := Parts.main_button("Done", "Done")
+var _fresh := Fresh.new()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.name = "ToyCard"
+	_toy.name = "Toy"
+	_toy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_toy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_toy.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for node: Control in [_card, _toy]:
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(node)
+	add_child(_rename)
+	add_child(_color_word)
+	for i in PlayerColors.COLORS.size():
+		_colors.append(_new_cell("Color%d" % i, _pick_color.bind(i)))
+	add_child(_hat_word)
+	for i in CarParts.PICKABLE_HATS.size():
+		_hats.append(_new_cell("Hat%d" % i, _pick_hat.bind(CarParts.PICKABLE_HATS[i])))
+	_done.pressed.connect(done.emit)
+	_rename.pressed.connect(change_name.emit)
+	add_child(_done)
+	visibility_changed.connect(_watch)
+
+
+# Ahead of the GUI, as on the phone's other pages.
+func _input(event: InputEvent) -> void:
+	_watch()
+	if _fresh.swallows(event):
+		get_viewport().set_input_as_handled()
+
+
+## Lets the guard's time pass.
+func pass_time(delta_s: float) -> void:
+	_fresh.step(delta_s)
+	_watch()
+
+
+## Asked before the system's Back, which is no input event.
+func swallows_back() -> bool:
+	_watch()
+	return _fresh.press()
+
+
+## The host's looks: this player's color and hat, and who has which color.
+func tell(looks: Message) -> void:
+	_color = looks.color
+	_hat = looks.hat
+	_told_color = looks.color
+	_heads = looks.heads
+	_show()
+
+
+## The look to show until the first looks come; after that the host's holds.
+func show_look(look: PlayerLook) -> void:
+	if _heads != "":
+		return
+	_color = look.color
+	_hat = look.hat
+	_show()
+
+
+## For a remote or a pad: the focus starts on the own color.
+func open() -> void:
+	_colors[_color].grab_focus()
+
+
+func lay_out(area: Rect2) -> void:
+	_area = area
+	var high := area.size.y
+	_lay_out_toy()
+	var rename := Vector2(area.size.x * RENAME_WIDE, high * RENAME_HIGH)
+	var right := area.end.x - area.size.x * Parts.CORNER_SIDE
+	var corner := Rect2(Vector2(right - rename.x, area.position.y + high * Parts.CORNER_TOP), rename)
+	Parts.place(_rename, corner, RENAME_TEXT, area)
+	_place_word(_color_word, COLOR_WORD_TOP)
+	_place_word(_hat_word, HAT_WORD_TOP)
+	_place_row(_colors, COLORS_TOP)
+	_place_row(_hats, HATS_TOP)
+	Parts.place(_done, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	_show()
+
+
+func _new_cell(node_name: String, on_press: Callable) -> Cell:
+	var cell := Cell.new()
+	cell.name = node_name
+	cell.pressed.connect(on_press)
+	add_child(cell)
+	return cell
+
+
+func _pick_color(color: int) -> void:
+	if color != _color:
+		_pick(color, _hat)
+
+
+func _pick_hat(hat: String) -> void:
+	if hat != _hat:
+		_pick(_color, hat)
+
+
+func _pick(color: int, hat: String) -> void:
+	_color = color
+	_hat = hat
+	_show()
+	picked.emit(color, hat)
+
+
+## Null and nothing seen while hidden, so that a page shown again waits again.
+func _watch() -> void:
+	_fresh.see(self if is_visible_in_tree() else null)
+
+
+func _lay_out_toy() -> void:
+	var wide := _area.size.x * TOY_WIDE
+	var room := _area.size.y * (CARD_BOTTOM - CARD_TOP)
+	var card := Vector2(wide, minf(wide * CARD_TALL, room))
+	var top := _area.size.y * CARD_TOP + (room - card.y) / 2.0
+	_card.position = _area.position + Vector2(_area.size.x * TOY_LEFT, top)
+	_card.size = card
+	var side := minf(minf(card.x, card.y) * TOY_SHARE, float(Face.SIDE * TOY_MOST_TIMES))
+	_toy.size = Vector2(side, side)
+	_toy.position = _card.position + (card - _toy.size) / 2.0
+
+
+func _place_word(word: Label, top: float) -> void:
+	word.add_theme_font_size_override("font_size", int(_area.size.y * WORD_TEXT))
+	Style.fit(word)
+	word.position = _area.position + Vector2(_area.size.x * CHOICES_LEFT, _area.size.y * top)
+
+
+func _place_row(cells: Array[Cell], top: float) -> void:
+	var gap := _area.size.x * CHOICE_GAP
+	var wide := floorf((_area.size.x * CHOICES_WIDE - gap * (cells.size() - 1)) / cells.size())
+	var size := Vector2(wide, floorf(_area.size.y * ROW_HIGH))
+	var left := _area.position.x + _area.size.x * CHOICES_LEFT
+	for i in cells.size():
+		var at := Vector2(left + (wide + gap) * i, _area.position.y + _area.size.y * top)
+		cells[i].place(Rect2(at, size), _area)
+
+
+## Draws everything from what is known: nothing is shown that was not picked or told.
+func _show() -> void:
+	if not _area.has_area():
+		return
+	var high := _area.size.y
+	var look := PlayerLook.new(_color, _hat)
+	var fill := look.ink().lerp(Style.CARD, CARD_PALE)
+	_card.add_theme_stylebox_override("panel", Parts.box(fill, Style.INK, Parts.edge_px(high), high))
+	_toy.texture = Face.paint(look.ink(), CarParts.worn(_hat), true, _times(_toy.size.x))
+	for i in _colors.size():
+		_show_color(i, high)
+	for i in _hats.size():
+		var hat := CarParts.PICKABLE_HATS[i]
+		_hats[i].show_head(Face.paint(look.ink(), CarParts.worn(hat), false, _times(_hats[i].head_side())))
+		_hats[i].mark_state(hat == _hat, false, high)
+	_link_focus()
+
+
+func _show_color(color: int, high: float) -> void:
+	var cell := _colors[color]
+	var holder := _holder_hat(color)
+	cell.show_swatch(PlayerColors.COLORS[color], high)
+	var head: Texture2D = null
+	if holder != "":
+		head = Face.paint(PlayerColors.COLORS[color], CarParts.worn(holder), false, _times(cell.head_side()))
+	cell.show_head(head)
+	var focused := is_inside_tree() and cell.has_focus()
+	cell.mark_state(color == _color, holder != "", high)
+	if focused and holder != "":
+		_colors[_color].grab_focus()
+
+
+## The hat of the other player who has this color, or "" when it is free or this player's own.
+func _holder_hat(color: int) -> String:
+	if color == _color or color == _told_color or color >= _heads.length() or _heads[color] == Message.HEAD_FREE:
+		return ""
+	return CarParts.PICKABLE_HATS[_heads[color].to_int()]
+
+
+## How many times a head's own size it has to be painted to be sharp at this width.
+func _times(side: float) -> int:
+	return clampi(ceili(side / Face.SIDE), 1, TOY_MOST_TIMES)
+
+
+## For a remote: rows are walked left and right over taken colors, and up and down go to the own choice of a row.
+func _link_focus() -> void:
+	var free: Array[Control] = []
+	for cell in _colors:
+		if not cell.disabled:
+			free.append(cell)
+	var own_color: Control = _colors[_color]
+	var own_hat: Control = _hats[maxi(CarParts.PICKABLE_HATS.find(_hat), 0)]
+	_link_row(free, _rename, own_hat)
+	var hats: Array[Control] = []
+	hats.assign(_hats)
+	_link_row(hats, own_color, _done)
+	_link_alone(_rename, _rename, own_color)
+	_link_alone(_done, own_hat, _done)
+	var order: Array[Control] = [_rename]
+	order.append_array(free)
+	order.append_array(hats)
+	order.append(_done)
+	for i in order.size():
+		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
+		order[i].focus_previous = order[i].get_path_to(order[i - 1])
+
+
+## A row's ends stop.
+func _link_row(row: Array[Control], above: Control, below: Control) -> void:
+	for i in row.size():
+		var c := row[i]
+		c.focus_neighbor_left = c.get_path_to(row[maxi(i - 1, 0)])
+		c.focus_neighbor_right = c.get_path_to(row[mini(i + 1, row.size() - 1)])
+		c.focus_neighbor_top = c.get_path_to(above)
+		c.focus_neighbor_bottom = c.get_path_to(below)
+
+
+func _link_alone(c: Control, above: Control, below: Control) -> void:
+	c.focus_neighbor_left = c.get_path_to(c)
+	c.focus_neighbor_right = c.get_path_to(c)
+	c.focus_neighbor_top = c.get_path_to(above)
+	c.focus_neighbor_bottom = c.get_path_to(below)
