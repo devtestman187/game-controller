@@ -9,11 +9,13 @@ const EARLY_PICTURES := 8
 ## The moment's own time at which the other tests look at it: past its fall, the words still up.
 const SEEN_MS := MOMENT_SEEN_PICTURES * FRAME_MS
 const Names := preload("res://scripts/party/party_names.gd")
+const Paint := preload("res://scripts/house/house_paint.gd")
 
 
-## Where everything of the big screen's town stands and whether it shows.
+## Where everything of the big screen's town stands (a gliding camera too) and whether it shows, and the clock by
+## which its prizes move, which runs in engine frames.
 func _picture_of_town() -> Array:
-	var out: Array = []
+	var out: Array = [Paint.clock()]
 	var view := town(big)
 	check(view != null, "the town is to be seen")
 	if view == null:
@@ -37,6 +39,7 @@ func _check_held(pauser: String, at_pause: int, held: Array) -> void:
 	await heard()
 	eq([party().phase, party().reward_ms], [Party.Phase.REWARD, at_pause], "the moment's clock stands")
 	eq(_picture_of_town(), held, "the town stands")
+	check(Paint.is_still(), "the prizes are held at rest")
 	check_common("paused")
 
 
@@ -80,7 +83,7 @@ func test_a_pause_in_the_moment_holds_the_town() -> void:
 func _goes_on(at_pause: int, held: Array) -> void:
 	pictures(EARLY_PICTURES)
 	check(party().reward_ms > at_pause, "the moment's clock runs on")
-	check(_picture_of_town() != held, "the town moves on")
+	check(_picture_of_town() != held and not Paint.is_still(), "the town moves on")
 	# The new points stand on the card only late in the moment.
 	while party().phase == Party.Phase.REWARD and party().reward_ms < SEEN_MS:
 		tick(FRAME_MS)
