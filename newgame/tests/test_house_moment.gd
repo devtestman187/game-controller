@@ -41,12 +41,17 @@ func test_a_group_nobody_has_takes_no_time() -> void:
 	check(absf(_first(_moment([1, 3]), 1, 0) - one - 1.0) < NEAR, "3 stars a second after 1 star")
 
 
-func test_the_roofs_lift_before_any_floor() -> void:
+func test_each_roof_lifts_just_before_its_own_floor() -> void:
 	var moment := _moment([1, 3])
-	eq(moment.opened(0, 0.0), 0.0, "roof at the start")
+	eq([moment.opened(0, 0.0), moment.opened(1, 0.0)], [0.0, 0.0], "roofs at the start")
 	var first := _first(moment, 0, 0)
-	eq([moment.opened(0, first), moment.opened(1, first)], [1.0, 1.0], "both roofs open as the first floor comes")
+	var second := _first(moment, 1, 0)
+	eq(moment.opened(0, first), 1.0, "the 1-star roof is open as its floor comes")
 	check(first > 0.3, "the lift takes its own time: %s" % first)
+	# The 3-star group starts a second after the 1-star one, so its roof waits that second: no roof hangs over posts.
+	eq(moment.opened(1, 0.99), 0.0, "the 3-star roof still rests while the 1-star floor comes")
+	check(moment.opened(1, 1.3) > 0.0 and moment.opened(1, 1.3) < 1.0, "lifting: %s" % moment.opened(1, 1.3))
+	eq(moment.opened(1, second), 1.0, "open as the 3-star floor comes")
 
 
 func test_each_floor_gets_its_plus() -> void:

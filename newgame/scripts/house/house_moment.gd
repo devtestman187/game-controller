@@ -1,5 +1,5 @@
-## The times of the moment after a game, as pure answers for any time from 0 to TOTAL_S: the roofs lift, then all the
-## 1-star floors come in, then the 2-star and the 3-star ones, a second each (a group nobody has takes no time); the
+## The times of the moment after a game, as pure answers for any time from 0 to TOTAL_S: all the 1-star floors come in,
+## then the 2-star and the 3-star ones, a second each (a group nobody has takes no time), each roof lifting first; the
 ## camera goes close to the one or two houses with 3 stars, their toys cheer, and it comes back. At TOTAL_S all is as
 ## if there had been no moment. It knows houses by their place in the street, not by node.
 extends RefCounted
@@ -7,7 +7,7 @@ extends RefCounted
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 
 const TOTAL_S := 8.0
-## The roofs rise before the first floor comes.
+## A roof's way up, over before its floor comes; the first group's floors start after it.
 const LIFT_S := 0.6
 ## One group of equal stars; the two floors of a double entry share it.
 const GROUP_S := 1.0
@@ -52,9 +52,10 @@ func floors_of(house: int) -> int:
 	return 2 if _doubles[house] else 1
 
 
-## How far the roof has risen from the old floors to the height it will have with the new ones.
+## How far the roof has risen from the old floors to the height it will have with the new ones. It rises just before
+## the house's own floor comes, so that no roof hangs over open posts while the others' floors come in.
 func opened(house: int, time_s: float) -> float:
-	return 0.0 if _stars[house] == 0 else eased(time_s, 0.0, LIFT_S)
+	return 0.0 if _stars[house] == 0 else eased(time_s, _from_s(house, 0) - LIFT_S, LIFT_S)
 
 
 ## How far floor `floor` of the new ones (0 the lower) has come in; 0 while it is not to be seen.
