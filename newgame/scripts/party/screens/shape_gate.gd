@@ -11,6 +11,8 @@ const AloneHost := preload("res://scripts/party/screens/alone_host.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SCENE := preload("res://scenes/shape.tscn")
 
@@ -40,6 +42,8 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 	scene = SCENE.instantiate()
 	scene.party_puzzle = alone.next_puzzle()
 	scene.party_time_s = SetupFile.new().puzzle_time_s()
+	# The file Settings writes: the puzzle reads the stick from where it was chosen.
+	scene.tuning_file = GraphicsFile.new(SettingsGate.default_tuning_path)
 	scene.graphics = graphics
 	scene.finger = finger
 	scene.safe = safe

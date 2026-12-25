@@ -2,6 +2,11 @@
 extends "res://tests/party_whole_case.gd"
 
 const FakeGpu := preload("res://tests/fake_gpu.gd")
+const Gate := preload("res://scripts/party/screens/settings_gate.gd")
+const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const Sliders := preload("res://scripts/race/race_sliders.gd")
+const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
+const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 
 ## Presses of the four arrows, round and round, before a button counts as out of reach.
 const ARROW_PRESSES := 24
@@ -43,6 +48,18 @@ func _remote_presses(node_name: String) -> bool:
 	return false
 
 
+## Up arrows only, until the button has the focus, then OK. Back is the top line, so up always reaches it.
+func _up_presses(node_name: String) -> bool:
+	for i in ARROW_PRESSES:
+		var at := big.get_viewport().gui_get_focus_owner()
+		if at != null and at.name == node_name:
+			await _key(KEY_ENTER)
+			return true
+		await _key(KEY_UP)
+	check(false, "the up arrow reaches " + node_name)
+	return false
+
+
 func _motion_words() -> String:
 	var button := seen(big, "Motion") as Button
 	return "" if button == null else button.text
@@ -75,3 +92,42 @@ func test_a_tvs_remote_turns_extra_smooth_on_and_the_partys_next_race_runs_with_
 	await settle()
 	eq(Engine.max_fps, 0, "the race's frame cap")
 	Engine.max_fps = before
+
+
+## A tablet with a finger is BIG, but its title walks by arrows and OK like a TV's. The camera and stick rows are
+## the finger's: the picture switches alone would also give a Settings button, so the walk has to reach these.
+func test_a_tablet_with_a_finger_keyboard_walks_settings_camera_back_and_the_main_way() -> void:
+	await open_big(Page.Kind.BIG)
+	check(big.go_back(), "from the lobby to the title")
+	await settle()
+	if not await _remote_presses("Settings"):
+		return
+	if not await _remote_presses("camera_view_2"):
+		return
+	eq(Sliders.load_from(big.race_file).camera_view, CameraAbove.View.BEHIND, "the third choice is Behind")
+	if not await _up_presses("Back"):
+		return
+	if not await _remote_presses("Host"):
+		return
+	check(big.host != null, "the main way opens a lobby again")
+
+
+func test_a_tablet_with_a_finger_keyboard_walks_settings_stick_back_and_play() -> void:
+	await open_big(Page.Kind.BIG)
+	check(big.go_back(), "from the lobby to the title")
+	await settle()
+	if not await _remote_presses("Settings"):
+		return
+	if not await _remote_presses("stick_size_plus"):
+		return
+	# A new player's stick is 200%, a step is 10 points.
+	var size := Tuning.from_text(GraphicsFile.new(Gate.default_tuning_path).read()).stick_size
+	check(is_equal_approx(size, 2.1), "one step up from 200%%: %s" % size)
+	if not await _up_presses("Back"):
+		return
+	# Play is right of the row's first button, which the round-and-round walk steps past: down, then right.
+	await _key(KEY_DOWN)
+	await _key(KEY_RIGHT)
+	if not await _remote_presses("Play"):
+		return
+	check(seen(big, "Start") != null, "Play here opens the setup page with Start")
