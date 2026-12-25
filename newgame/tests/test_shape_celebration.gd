@@ -20,7 +20,11 @@ func test_the_ending_shows_the_windmill_and_the_card_keeps_it() -> void:
 
 
 func test_a_picture_without_a_model_keeps_its_thick_pieces_on_the_card() -> void:
-	var player := await _ending("boat")
+	# The boat has a finished model now. This test needs a picture without one, so its model job is given no data
+	# (set before the pick, so nothing is loaded for it).
+	var player := await _playing("boat", func() -> Object: return null)
+	player.finish()
+	eq(player.scene.flow.screen, Flow.Screen.ENDING, "in the ending")
 	var scene := player.scene
 	player.wait(96)
 	eq(scene.flow.screen, Flow.Screen.END, "on the card")
