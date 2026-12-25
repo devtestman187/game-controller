@@ -1,9 +1,8 @@
-## The big screen's picture of a party race: the whole loop, always in view, and every car in its seat's color with a
-## hat of its own. The page gives it a race with show_session and calls update after the race has moved.
+## The big screen's picture of a party race: the whole loop, always in view, and every car in a color of its own with
+## its driver's hat. The page gives it a race with show_session and calls update after the race has moved.
 extends Node3D
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -24,15 +23,12 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const RaceTimers := preload("res://scripts/race/race_timers.gd")
-const Limits := preload("res://scripts/limits.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
 const DRIVER_SCALE := 1.4
 ## The chin is a little up, so that the camera above still sees the face.
 const CHIN_UP_RAD := 0.35
-## Where the computer cars' colors come from: the first that no player has.
-const SEAT_COLORS := Limits.RACE_CARS
 ## The head is a ball in the driver's mesh: its middle over the neck and its height, in the driver's units.
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_UNITS := 1.9
@@ -200,26 +196,19 @@ func _draw(max_aside_step: float) -> void:
 		_session.blend.time_s(_session.sim, _session.draw_share()))
 
 
-## Each car's color and hat, in grid order: a player's from their seat, the computer cars' from the colors left.
+## Each car's color and hat, in grid order (race_cars.gd says who gets which).
 static func looks_of(session: RaceSession) -> Array[CarLook]:
-	var color_of: Dictionary[String, int] = {}
-	for player in session.players:
-		color_of[player.id] = player.color
-	var free: Array[int] = []
-	for color in SEAT_COLORS:
-		if not color_of.values().has(color):
-			free.append(color)
+	var ids: Array[String] = []
+	ids.assign(session.sim.cars.keys())
 	var looks: Array[CarLook] = []
-	for id: String in session.sim.cars.keys():
-		var color: int = color_of[id] if color_of.has(id) else free.pop_front()
-		looks.append(look_of(id, color))
+	for look in Cars.looks_for(ids, session.players):
+		looks.append(look_of(look.id, look.color, look.hat))
 	return looks
 
 
-## The look of car `id` in this color.
-static func look_of(id: String, color: int) -> CarLook:
+## The look of car `id` as this picture shows it.
+static func look_of(id: String, color: int, hat: String) -> CarLook:
 	# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
-	var hat := PlayerLook.of_color(color).hat
 	return CarLook.new(id, color, CarParts.CAP_SIDE if hat == "cap" else hat)
 
 

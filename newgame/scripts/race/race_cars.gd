@@ -17,6 +17,8 @@ const Reach := preload("res://scripts/race/race_ramp_reach.gd")
 const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
@@ -31,8 +33,8 @@ const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Vector3(0, 1.0, 2.25)
 const KEY_TURN_RAD_PER_S := 4.0
-## Each car's place in the kit's colors: the player is blue, the computer cars take the next ones. The HUD's map and
-## the places card read it too, so a car has one color everywhere.
+## The colors of a race for one with no look picked: the player is blue, the computer cars take the next ones. The
+## places card of that race reads it too, so a car has one color everywhere.
 const COLOR_OF_CAR: Dictionary[String, int] = {RaceSession.PLAYER_ID: 0, "cpu1": 1, "cpu2": 2, "cpu3": 3}
 
 var bodies: Dictionary[String, Node3D] = {}
@@ -92,13 +94,35 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 			_mark(kit, body)
 
 
-## The race for one: the player's car, `player_id` in the rules, is pointed at.
-static func grid_looks(player_id := RaceSession.PLAYER_ID) -> Array[CarLook]:
-	var out: Array[CarLook] = []
+## The race for one: the player's car, `player_id` in the rules, is pointed at. With no players named, the player is
+## blue.
+static func grid_looks(player_id := RaceSession.PLAYER_ID, players: Array[RacePlayer] = []) -> Array[CarLook]:
+	var ids: Array[String] = []
 	for id: String in RaceSession.GRID:
-		var color := COLOR_OF_CAR[id]
-		var mine := id == RaceSession.PLAYER_ID
-		out.append(CarLook.new(player_id if mine else id, color, PlayerLook.of_color(color).hat, mine))
+		ids.append(player_id if id == RaceSession.PLAYER_ID else id)
+	var racing := players
+	if racing.is_empty():
+		racing = [RacePlayer.new(player_id, COLOR_OF_CAR[RaceSession.PLAYER_ID])]
+	return looks_for(ids, racing, player_id)
+
+
+## Each car's color and hat, in the order of `ids`: a player's own, and for the computer cars, in turn, the first
+## colors no player has, each with that color's hat. So no two cars have one color.
+static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id := "") -> Array[CarLook]:
+	var own: Dictionary[String, RacePlayer] = {}
+	for player in players:
+		own[player.id] = player
+	var free: Array[int] = []
+	for color in PlayerColors.COLORS.size():
+		if not players.any(func(player: RacePlayer) -> bool: return player.color == color):
+			free.append(color)
+	var out: Array[CarLook] = []
+	for id in ids:
+		if own.has(id):
+			out.append(CarLook.new(id, own[id].color, own[id].hat, id == marked_id))
+		else:
+			var color: int = free.pop_front()
+			out.append(CarLook.new(id, color, PlayerLook.of_color(color).hat, id == marked_id))
 	return out
 
 

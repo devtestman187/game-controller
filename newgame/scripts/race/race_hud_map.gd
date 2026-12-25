@@ -22,6 +22,9 @@ const OTHER_DOT := 0.05
 var player_id := RaceSession.PLAYER_ID
 ## Car places in tiles, by id, as last shown.
 var _cars: Dictionary[String, Vector2] = {}
+## The race whose colors are shown, and each of its cars' color.
+var _session: RaceSession
+var _colors: Dictionary[String, int] = {}
 ## The loop in tiles, closed; the track never changes during a race.
 var _loop := PackedVector2Array()
 ## The traced track's board, width and height in tiles.
@@ -51,6 +54,9 @@ func show_cars(session: RaceSession) -> void:
 		_trace(session.sim.track)
 		queue_redraw()
 	var moved := false
+	if session != _session:
+		_take_colors(session)
+		moved = true
 	for id: String in session.sim.cars:
 		var car: RallyCar = session.sim.cars[id]
 		var at := Vector2(car.x, car.y)
@@ -70,7 +76,17 @@ func dot_radius(id: String) -> float:
 
 
 func dot_color(id: String) -> Color:
-	return PlayerLook.of_color(RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]).ink()
+	var usual := RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]
+	return PlayerLook.of_color(_colors.get(id, usual)).ink()
+
+
+func _take_colors(session: RaceSession) -> void:
+	_session = session
+	_colors.clear()
+	var ids: Array[String] = []
+	ids.assign(session.sim.cars.keys())
+	for look in RaceCars.looks_for(ids, session.players):
+		_colors[look.id] = look.color
 
 
 func _draw() -> void:

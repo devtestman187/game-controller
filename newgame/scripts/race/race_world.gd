@@ -5,6 +5,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
@@ -53,10 +54,10 @@ var _session: RaceSession
 var _mine: String
 
 
-## car_scale is the car size picture setting: 1 is the model as drawn.
-func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID) -> void:
+## car_scale is the car size picture setting: 1 is the model as drawn. `players` gives the player's look.
+func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID, players: Array[RacePlayer] = []) -> void:
 	_mine = player_id
-	_cars = Cars.new(_kit, car_scale, self, Cars.grid_looks(player_id))
+	_cars = Cars.new(_kit, car_scale, self, Cars.grid_looks(player_id, players))
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels

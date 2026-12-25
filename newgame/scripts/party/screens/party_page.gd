@@ -157,6 +157,8 @@ func _process(delta: float) -> void:
 	if host == null or not host.runs_party():
 		pass_time(delta)
 	if card == null and rally == null and shape == null and (title.visible or host != null):
+		if host != null and host.party_host != null and host.party_host.party != null:
+			ahead.follow(host.party_host.party.players)
 		ahead.step()
 
 
