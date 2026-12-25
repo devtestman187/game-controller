@@ -1,7 +1,7 @@
-## The pages' side of the rule in fresh_rule.gd, one for every shell: which events are presses. A shell calls see() with
+## The pages' side of the rule in join/fresh_rule.gd, one for every shell: which events are presses. A shell calls see() with
 ## the page in front, step() with its picture time, and keeps what swallows() says from the GUI; press() asks for one
 ## that is no input event (the system's Back).
-extends "res://scripts/party/fresh_rule.gd"
+extends "res://scripts/join/fresh_rule.gd"
 
 
 ## A finger, the mouse's button, OK, Back or Escape, or a pad's button going down. A pad's directions only move the

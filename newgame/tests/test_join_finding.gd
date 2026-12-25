@@ -64,6 +64,31 @@ func test_hosts_show_at_once_and_none_only_after_the_search() -> void:
 	eq(_line(), "No game found", "too many")
 
 
+## Presses OK on the first entry of the list, through the GUI.
+func _ok_on_the_list() -> void:
+	joiner.found_view.host_buttons[0].grab_focus()
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ENTER
+		e.physical_keycode = KEY_ENTER
+		e.pressed = down
+		joiner.get_viewport().push_input(e)
+
+
+func test_the_pages_pictures_pass_the_lists_wait() -> void:
+	await open_finding(1)
+	_say("10.1.2.37")
+	_say("10.1.2.12")
+	joiner.picture(100)
+	_ok_on_the_list()
+	eq(_line(), "Pick one", "OK as the list came")
+	# Five pictures of 100 ms: the list's half second.
+	for i in 5:
+		joiner.picture(100)
+	_ok_on_the_list()
+	check(_line().begins_with("Found "), "OK after the wait, line: %s" % _line())
+
+
 func test_try_again_searches_again() -> void:
 	await open_finding(1)
 	_finder().over = true

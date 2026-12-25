@@ -71,11 +71,24 @@ func _type(text: String) -> void:
 
 
 func _tap(on: Control) -> void:
+	await _finger(on, true)
+	await _finger(on, false)
+
+
+func _finger(on: Control, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = on.get_global_rect().get_center()
+	e.global_position = e.position
+	e.pressed = down
+	page.get_viewport().push_input(e)
+	await tree.process_frame
+
+
+func _pad_a() -> void:
 	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = on.get_global_rect().get_center()
-		e.global_position = e.position
+		var e := InputEventJoypadButton.new()
+		e.button_index = JOY_BUTTON_A
 		e.pressed = down
 		page.get_viewport().push_input(e)
 	await tree.process_frame
@@ -160,10 +173,86 @@ func test_several_hosts_are_listed_and_a_pick_leads_to_that_host() -> void:
 	await _show(_two())
 	eq(_shown(), ["Pick one", "TV 37", "Phone 12", "Type it"] as Array[String], "shown")
 	eq(_focus(), "TV 37", "first host has focus")
+	view.pass_list_time(0.5)
 	await _tap(view.host_buttons[1])
 	eq(_shown(), ["Found Phone 12", "Code", "code field", "Join", "Type it"] as Array[String], "after the pick")
 	eq(_focus(), "code field", "focus after the pick")
 	eq(said, ["picked 10.1.2.12"] as Array[String], "picked")
+
+
+func test_a_list_that_just_appeared_takes_no_tap_for_half_a_second() -> void:
+	await _open()
+	await _show(_two())
+	await _tap(view.host_buttons[0])
+	view.pass_list_time(0.49)
+	await _tap(view.host_buttons[1])
+	eq(said, [] as Array[String], "tapped at once and 0.49 s later")
+	# 0.5 s after the list came, and 0.3 s after the last tap that did nothing.
+	view.pass_list_time(0.31)
+	await _tap(view.host_buttons[1])
+	eq(said, ["picked 10.1.2.12"] as Array[String], "after the wait")
+
+
+func test_a_just_appeared_list_takes_no_ok_key_and_no_pad_button() -> void:
+	await _open()
+	await _show(_two())
+	await _key(KEY_ENTER)
+	await _pad_a()
+	eq(said, [] as Array[String], "at once")
+	view.pass_list_time(0.5)
+	await _key(KEY_ENTER)
+	eq(said, ["picked 10.1.2.37"] as Array[String], "OK after the wait")
+
+
+func test_an_entry_that_became_another_game_takes_no_tap_and_the_others_do() -> void:
+	await _open()
+	await _show(_two())
+	view.pass_list_time(0.5)
+	await _show([_two()[0], _host("10.1.2.50", "Computer")] as Array[FoundHost])
+	await _tap(view.host_buttons[1])
+	eq(said, [] as Array[String], "the entry that changed")
+	await _tap(view.host_buttons[0])
+	eq(said, ["picked 10.1.2.37"] as Array[String], "the entry that stayed")
+
+
+func test_a_game_that_joins_the_list_takes_no_tap_at_once() -> void:
+	await _open()
+	await _show(_two())
+	view.pass_list_time(0.5)
+	await _show([_two()[0], _two()[1], _host("10.1.2.50", "Computer")] as Array[FoundHost])
+	await _tap(view.host_buttons[2])
+	eq(said, [] as Array[String], "the new entry")
+	view.pass_list_time(0.5)
+	await _tap(view.host_buttons[2])
+	eq(said, ["picked 10.1.2.50"] as Array[String], "after the wait")
+
+
+func test_ok_does_nothing_when_the_focus_jumped_because_its_game_left() -> void:
+	await _open()
+	await _show(_two())
+	view.pass_list_time(0.5)
+	view.host_buttons[1].grab_focus()
+	await _show([_two()[0], _host("10.1.2.50", "Computer")] as Array[FoundHost])
+	view.pass_list_time(0.5)
+	view.host_buttons[1].grab_focus()
+	# The focused game leaves and the focus goes to the first entry, which itself is the same as before.
+	await _show([_two()[0], _host("10.1.2.60", "Computer")] as Array[FoundHost])
+	await _key(KEY_ENTER)
+	eq(said, [] as Array[String], "OK after the jump")
+
+
+func test_a_finger_held_down_while_its_entry_changes_picks_nothing() -> void:
+	await _open()
+	await _show(_two())
+	view.pass_list_time(0.5)
+	# The first entry: its button keeps the focus when its game is replaced, so nothing else cancels the press.
+	await _finger(view.host_buttons[0], true)
+	await _show([_host("10.1.2.50", "Computer"), _two()[1]] as Array[FoundHost])
+	view.pass_list_time(1.0)
+	await _finger(view.host_buttons[0], false)
+	eq(said, [] as Array[String], "lifted a second after the change")
+	await _tap(view.host_buttons[0])
+	eq(said, ["picked 10.1.2.50"] as Array[String], "a new tap")
 
 
 func test_four_hosts_are_listed_and_five_are_too_many() -> void:
