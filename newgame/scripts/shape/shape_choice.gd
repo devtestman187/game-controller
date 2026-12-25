@@ -31,6 +31,9 @@ const PICTURE_MARGIN := 0.08
 const PICTURE_HEIGHT := 0.68
 
 var buttons: Array[Button] = []
+## The puzzle id of each button, in the same order as buttons.
+var _ids: Array[String] = []
+var _loader: Loader
 ## The way back to the start page, for a device with no back key.
 var back := Style.button(End.BACK_WORD)
 ## The way to the sliders page, in the top right corner, as big as Back.
@@ -42,7 +45,8 @@ var _pictures: Array[Picture] = []
 var _words: Array[Label] = []
 
 
-func _init() -> void:
+func _init(source: Loader = null) -> void:
+	_loader = source if source != null else Loader.new()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paper.color = Style.PAPER
 	add_child(_paper)
@@ -56,7 +60,10 @@ func _init() -> void:
 
 ## The focused button is where a remote or a pad starts.
 func focus(puzzle_id: String) -> void:
-	buttons[maxi(0, Loader.PUZZLE_IDS.find(puzzle_id))].grab_focus()
+	if buttons.is_empty():
+		back.grab_focus()
+		return
+	buttons[maxi(0, _ids.find(puzzle_id))].grab_focus()
 
 
 func place(view: Vector2, safe: Rect2) -> void:
@@ -74,7 +81,8 @@ func place(view: Vector2, safe: Rect2) -> void:
 	_title.size = Vector2(safe.size.x - 2.0 * taken, 0)
 	var high := Vector2(BUTTON_WIDTH, BUTTON_HEIGHT) * safe.size
 	var step := high.x + BUTTON_GAP * safe.size.x
-	var left := safe.position.x + (safe.size.x - 2 * step - high.x) / 2.0
+	var span := buttons.size() * high.x + maxi(buttons.size() - 1, 0) * BUTTON_GAP * safe.size.x
+	var left := safe.position.x + (safe.size.x - span) / 2.0
 	for i in buttons.size():
 		buttons[i].position = Vector2(left + i * step, safe.position.y + BUTTON_TOP * safe.size.y)
 		buttons[i].size = high
@@ -93,19 +101,26 @@ func _add_back() -> void:
 	add_child(back)
 	for button in buttons:
 		button.focus_neighbor_top = button.get_path_to(back)
-	back.focus_neighbor_bottom = back.get_path_to(buttons[0])
 	tune.name = "Tuning"
 	add_child(tune)
 	back.focus_neighbor_right = back.get_path_to(tune)
 	tune.focus_neighbor_left = tune.get_path_to(back)
+	if buttons.is_empty():
+		return
+	back.focus_neighbor_bottom = back.get_path_to(buttons[0])
 	tune.focus_neighbor_bottom = tune.get_path_to(buttons[buttons.size() - 1])
 
 
+## A puzzle whose file is missing or broken gets no button: there is no picture to pick.
 func _add_button(index: int) -> void:
+	var id: String = Loader.PUZZLE_IDS[index]
+	var puzzle := _loader.load_puzzle(id)
+	if puzzle == null:
+		return
 	var button := Style.button("")
-	button.name = "Puzzle_" + Loader.PUZZLE_IDS[index]
-	button.pressed.connect(func() -> void: picked.emit(Loader.PUZZLE_IDS[index]))
-	var picture := Picture.new(Loader.new().load_puzzle(Loader.PUZZLE_IDS[index]))
+	button.name = "Puzzle_" + id
+	button.pressed.connect(func() -> void: picked.emit(id))
+	var picture := Picture.new(puzzle)
 	var word := Style.label(LEVEL_WORDS[index], Style.title_font(), 16)
 	word.name = "Level%d" % index
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -114,5 +129,6 @@ func _add_button(index: int) -> void:
 	button.add_child(word)
 	add_child(button)
 	buttons.append(button)
+	_ids.append(id)
 	_pictures.append(picture)
 	_words.append(word)
