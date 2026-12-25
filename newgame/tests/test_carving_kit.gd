@@ -79,6 +79,21 @@ func test_the_light_size_is_within_its_limit_and_has_fewer_faces() -> void:
 	check(little < big, "light %d, want under the big size's %d" % [little, big])
 
 
+## An animal the size of the dragon must thin as a small one does: asked for 100 faces, the light size keeps 0.6 of
+## them, 60, and has no light edges, so each face is one triangle.
+func test_a_large_skin_thins_to_the_faces_asked_for() -> void:
+	Mesher.small = true
+	var m := Mesher.new()
+	var skin := Carved.new()
+	skin.most_faces = 100
+	skin.egg(Vector3(-14, 18, 0), Vector3(20, 16, 16), Color.BLUE)
+	skin.egg(Vector3(14, 26, 0), Vector3(18, 20, 14), Color.BLUE)
+	skin.lay(m, Vector3(-38, -2, -20), Vector3(36, 50, 20), 2.5)
+	Mesher.small = false
+	var faces := m.corner_count() / 3
+	check(faces > 0 and faces <= 60, "light faces of a large skin: got %d, want 1 to 60" % faces)
+
+
 func test_the_same_input_gives_the_same_mesh() -> void:
 	var one := _built(false)
 	var two := _built(false)

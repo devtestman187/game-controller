@@ -17,8 +17,10 @@ const EDGE_WIDE := 0.4
 const TONES := 0.035
 ## The light size keeps this share of the faces.
 const LIGHT_SHARE := 0.6
-## A face further than this from where its corner would be is not thinned away.
-const MOST_MISSED := 6.0
+## Where the thinning gives up when no more corners can be joined. It is far above any real miss on purpose: the faces
+## asked for decide how far a skin thins, the cheapest corners first. The miss grows with the fourth power of a shape's
+## size, so a low limit stopped a large animal far above its faces.
+const MOST_MISSED := 1.0e6
 
 ## How many faces the big size may keep.
 var most_faces := 320
