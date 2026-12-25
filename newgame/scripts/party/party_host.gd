@@ -20,9 +20,10 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const SeatPlayer := preload("res://scripts/join/seat_player.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
-const CAP := 4
+const CAP := Limits.PARTY_PLAYERS
 ## The 3-2-1 before a race goes on after a pause.
 const RESUME_MS := 3000
 

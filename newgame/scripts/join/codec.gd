@@ -6,21 +6,22 @@ extends RefCounted
 const Message := preload("res://scripts/join/message.gd")
 const Decoded := preload("res://scripts/join/decoded.gd")
 const Names := preload("res://scripts/party/party_names.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 const VERSION := 3
 ## The longest real message, a party's, is under 250 bytes; checked before anything is parsed.
 const MAX_BYTES := 256
-const SEATS := 8
+const SEATS := Limits.SEATS
 ## 2^31 - 1: a year of 60 messages a second stays under it.
 const MAX_COUNT := 2147483647
 const MAX_BUTTONS := 255
 ## Race limits. Cars: the four seats a race can hold. Laps: the longest race a phone is sent.
-const RACE_MAX_CARS := 4
+const RACE_MAX_CARS := Limits.RACE_CARS
 const RACE_MAX_LAPS := 99
 ## Six bolts a lap on the one track, each taken once a lap, over the longest race: 6 x 99. The join layer keeps its
 ## own copy so it does not depend on the rally track's data.
 const RACE_MAX_BOLTS := 594
-const RACE_MAX_COLOR := 3
+const RACE_MAX_COLOR := Limits.RACE_CARS - 1
 ## Party limits. Games: the longest party is 7. Points: three digits, far above 7 games with the last one double.
 ## Gain: what one game gave, two digits. A turn takes 0 to MAX_COUNT, as it jumps by 1000 on every restored save.
 const PARTY_MAX_GAMES := 7

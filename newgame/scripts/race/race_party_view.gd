@@ -24,6 +24,7 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const RaceTimers := preload("res://scripts/race/race_timers.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -31,7 +32,7 @@ const DRIVER_SCALE := 1.4
 ## The chin is a little up, so that the camera above still sees the face.
 const CHIN_UP_RAD := 0.35
 ## Where the computer cars' colors come from: the first that no player has.
-const SEAT_COLORS := 4
+const SEAT_COLORS := Limits.RACE_CARS
 ## The head is a ball in the driver's mesh: its middle over the neck and its height, in the driver's units.
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_UNITS := 1.9

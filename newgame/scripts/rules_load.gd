@@ -10,12 +10,13 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const Limits := preload("res://scripts/limits.gd")
 ## Settings, seed, draws and inputs of one recorded 8-car race (made by tests/make_drive_data.gd).
 const DATA := "res://data/rally/pack8_drive.json"
 ## The recording's track.
 const TRACK_ID := "loop_a"
 ## The game's step: one for each picture at 60 pictures a second.
-const STEP_S := 1.0 / 60.0
+const STEP_S := Limits.STEP_S
 ## A picture this much short of a step still counts as one: 16.5 to 16.9 ms pictures are a 60 a second screen, and
 ## timing noise of a few tenths of a ms must not skip a step.
 const STEP_TOLERANCE_S := 0.001

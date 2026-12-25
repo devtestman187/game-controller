@@ -19,10 +19,11 @@ const Face := preload("res://scripts/race/race_party_face.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 const WINS := "%s wins!"
 ## A rally has four cars at most.
-const ROWS := 4
+const ROWS := Limits.RACE_CARS
 ## The card: its width as a share of the safe width, and as shares of the safe height the least room over it, its gap to
 ## the button, the title's height and text, and the room inside its frame.
 const CARD_WIDE := 0.64

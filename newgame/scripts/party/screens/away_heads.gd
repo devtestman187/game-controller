@@ -7,9 +7,10 @@ const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Sign := preload("res://scripts/party/screens/away_sign.gd")
 const Player := preload("res://scripts/party/party_player.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## The most that are shown, the most that play in a party.
-const MOST := 4
+const MOST := Limits.PARTY_PLAYERS
 ## The text's size as a share of the safe height, over the TV's floor of 2.5% of the screen, and the least a phone
 ## held in one hand reads; how much larger it is where the page has room.
 const TEXT_HIGH := 0.03

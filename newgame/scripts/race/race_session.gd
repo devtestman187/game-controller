@@ -21,6 +21,7 @@ const RaceStart := preload("res://scripts/race/race_start.gd")
 const RaceOrder := preload("res://scripts/race/race_order.gd")
 const RallyTimes := preload("res://scripts/rally/rally_times.gd")
 const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
@@ -28,11 +29,11 @@ const PLAYER_ID := "you"
 ## there; the wide loop gives every car a row of its own, players first (race_start.gd).
 const GRID: Array[String] = ["cpu1", "cpu2", "cpu3", PLAYER_ID]
 ## The track's cars; players past this get none.
-const MAX_PLAYERS := 4
+const MAX_PLAYERS := Limits.RACE_CARS
 ## The track of a race whose options name no other.
 const TRACK_ID := Options.DEFAULT_TRACK_ID
 ## The rules run at this step whatever the screen's rate is.
-const STEP_S := 1.0 / 60.0
+const STEP_S := Limits.STEP_S
 ## Most time one call makes up (6 steps): after a longer stall the race waits, and no car leaps ahead.
 const MAX_CATCH_UP_S := 0.1
 ## Float slack, so that exactly a step's worth of time is a step.

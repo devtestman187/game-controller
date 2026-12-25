@@ -2,6 +2,8 @@
 ## comes back as "" and nothing is written anywhere: names never go into logs or error texts.
 extends RefCounted
 
+const Limits := preload("res://scripts/limits.gd")
+
 ## The names to pick from (owner).
 const PICKS: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino", "Fox", "Jelly", "Lucky", "Moon",
 	"Pepper", "Pickle", "Rocket", "Star", "Tiger", "Zippy"]
@@ -11,7 +13,7 @@ const MAX_CHARS := 10
 ## A double is cut to this before its number, so " 2" still fits in MAX_CHARS.
 const CUT_CHARS := 8
 ## A party has at most this many players, so no number goes higher.
-const MAX_PLAYERS := 8
+const MAX_PLAYERS := Limits.SEATS
 
 ## Every character a name may have, as ranges of code points (first, last). Both fonts of style.gd must have them all
 ## (test_names_fonts.gd), so a new range needs that test.

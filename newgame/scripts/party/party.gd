@@ -7,6 +7,7 @@ extends RefCounted
 const Player := preload("res://scripts/party/party_player.gd")
 const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END }
 
@@ -21,7 +22,7 @@ const CARD_MS := 3000
 ## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
 const LOBBY_AWAY_MS := 30000
 ## Seats are numbered from 1, as the codec carries them.
-const SEATS := 8
+const SEATS := Limits.SEATS
 
 ## A save is due: at Start (and Play again) and after each game's points or skip.
 signal save_due

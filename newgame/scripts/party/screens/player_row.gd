@@ -7,8 +7,9 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const PlayerPlace := preload("res://scripts/party/screens/player_place.gd")
+const Limits := preload("res://scripts/limits.gd")
 
-const PLACES := 4
+const PLACES := Limits.PARTY_PLAYERS
 ## The gap between places, as a share of the row's width.
 const GAP := 0.02
 
