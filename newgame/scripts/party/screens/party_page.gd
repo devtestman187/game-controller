@@ -34,6 +34,7 @@ const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
+const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -105,6 +106,7 @@ var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_av
 
 ## This device joining somebody's party.
 var joining := PhoneGate.new(self)
+var settings := SettingsGate.new(self)
 var _paper := Parts.paper()
 var _gates: Dictionary[StringName, HostingGate] = {&"host": HostingGate.new(self), &"play": AloneGate.new(self)}
 ## The one of the party that is open, or was last.
@@ -126,6 +128,7 @@ func _ready() -> void:
 	var others: Array[StringName] = []
 	others.assign(OTHER_WAYS[kind])
 	title.build(MAIN_WAY[kind], others)
+	graphics = settings.offer(title, kind == Kind.PHONE, graphics, safe, race_file)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)
@@ -144,7 +147,7 @@ func _ready() -> void:
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
 func go_back() -> bool:
 	if host == null:
-		return joining.go_back()
+		return settings.go_back() or joining.go_back()
 	# Back in Pause keeps playing. From the card to the board it asks for Pause, as the corner button does; it never
 	# leaves the party from there.
 	if pause != null:

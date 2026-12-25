@@ -1,0 +1,273 @@
+## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt and the picture switches this
+## machine offers; on a big screen the switches alone. It writes the same files as the trial pages, with their own
+## code, and only when a value changes.
+extends Control
+
+signal back_chosen
+signal name_chosen
+
+const Style := preload("res://scripts/style.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Row := preload("res://scripts/party/screens/more_row.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const NameFile := preload("res://scripts/party/name_file.gd")
+const RaceFile := preload("res://scripts/race/race_file.gd")
+const Sliders := preload("res://scripts/race/race_sliders.gd")
+const SliderRow := preload("res://scripts/race/race_slider.gd")
+const Tuning := preload("res://scripts/shape/shape_tuning.gd")
+const Knob := preload("res://scripts/shape/shape_knob.gd")
+
+const STICK_KEY := "stick_size"
+const NAME_WORDS := "Your name"
+## Shares of the safe area: the title's text; the room under the corner button, at the foot and between cards; the
+## sides and the gap between columns; the switches' height and text.
+const TITLE_TEXT := 0.075
+const TOP_GAP := 0.03
+const FOOT := 0.04
+const GAP := 0.025
+const SIDE := 0.03
+const COLUMN_GAP := 0.03
+const SWITCH_HIGH := 0.16
+const SWITCH_TEXT := 0.05
+## A switch alone on a big screen: its share of the safe width.
+const SWITCH_WIDE := 0.4
+
+var _phone := false
+var _graphics: Graphics
+var _race: RaceFile
+var _tuning: GraphicsFile
+var _names: NameFile
+var _title := Style.label("Settings", Style.title_font(), 16)
+var _back := Parts.button("Back", "Back")
+var _floating := Parts.button("FloatingStick", "")
+var _motion := Parts.button("Motion", "")
+var _upscale := Parts.button("Upscale", "")
+## The cards, two to a line; none on a big screen.
+var _cards: Array[Row] = []
+var _name_row: Row
+var _stick_row: Row
+var _camera: SliderRow
+var _tilt: SliderRow
+var _camera_row: Row
+var _tilt_row: Row
+var _stick: Knob
+
+
+func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile, names: NameFile) -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone = phone
+	_graphics = graphics
+	_race = race
+	_tuning = tuning
+	_names = names
+	_title.name = "Title"
+	add_child(_title)
+	_back.pressed.connect(back_chosen.emit)
+	add_child(_back)
+	if phone:
+		_build_cards()
+	_floating.pressed.connect(_switch_floating)
+	_motion.pressed.connect(_switch_motion)
+	_upscale.pressed.connect(_switch_upscale)
+	for b: Button in [_floating, _motion, _upscale]:
+		add_child(b)
+	_floating.visible = phone
+	_motion.visible = graphics.offers_high()
+	_upscale.visible = graphics.offers_upscale()
+
+
+## Once, in the tree and laid out. The first thing to change has the focus.
+func show_page() -> void:
+	refresh()
+	_link_focus()
+	if _phone:
+		_name_row.buttons[0].grab_focus()
+	else:
+		_switches()[0].grab_focus()
+
+
+func lay_out(area: Rect2) -> void:
+	var corner := Parts.corner_rect(area)
+	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
+	Style.fit(_title)
+	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	var top := corner.end.y + area.size.y * TOP_GAP
+	var bottom := area.end.y - area.size.y * FOOT
+	var high := maxf(area.size.y * SWITCH_HIGH, Parts.SpeedLog.MIN_TOUCH_PX)
+	var switches_top := bottom - high if _phone else area.get_center().y - high / 2.0
+	_lay_out_switches(area, switches_top, high)
+	if _phone:
+		_lay_out_cards(area, top, switches_top - area.size.y * GAP)
+
+
+func refresh() -> void:
+	var switches := {_motion: ["Extra smooth", _graphics.high_fps()],
+		_upscale: ["Sharper picture", _graphics.upscaling()]}
+	if _phone:
+		_refresh_cards()
+		switches[_floating] = ["Floating stick", _read_tuning().floating_stick]
+	for b: Button in switches:
+		b.text = "%s: %s" % [switches[b][0], "On" if switches[b][1] else "Off"]
+
+
+func _build_cards() -> void:
+	for row in Sliders.every():
+		if row.key == "camera_view":
+			_camera = row
+		elif row.key == "camera_tilt_deg":
+			_tilt = row
+	for knob in Tuning.knobs():
+		if knob.key == STICK_KEY:
+			_stick = knob
+	_name_row = _add_card("name", NAME_WORDS, PackedStringArray([""]), false)
+	_name_row.picked.connect(func(_index: int) -> void: name_chosen.emit())
+	_camera_row = _add_card(_camera.key, _camera.words, _camera.texts, false)
+	_camera_row.picked.connect(func(index: int) -> void: _take(_camera, index))
+	_stick_row = _add_card(_stick.key, _stick.word, _stick_texts(), true)
+	_stick_row.stepped.connect(_step_stick)
+	_tilt_row = _add_card(_tilt.key, _tilt.words, _tilt.texts, true)
+	_tilt_row.stepped.connect(func(by: int) -> void:
+		_take(_tilt, _tilt.index_in(Sliders.load_from(_race)) + by))
+
+
+func _add_card(key: String, words: String, texts: PackedStringArray, with_steps: bool) -> Row:
+	var row := Row.new(key, words, texts, with_steps)
+	add_child(row)
+	_cards.append(row)
+	return row
+
+
+func _stick_texts() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in roundi((_stick.high - _stick.low) / _stick.step) + 1:
+		out.append("%d%s" % [roundi(_stick.low + _stick.step * i), _stick.suffix])
+	return out
+
+
+func _read_tuning() -> Tuning:
+	return Tuning.from_text(_tuning.read())
+
+
+func _refresh_cards() -> void:
+	var options := Sliders.load_from(_race)
+	_camera_row.put(_camera.index_in(options))
+	_tilt_row.put(_tilt.index_in(options))
+	_stick_row.put(roundi((_read_tuning().shown(_stick) - _stick.low) / _stick.step))
+	# A phone with no name yet shows the asking words on the button, once.
+	var name := _names.saved()
+	_name_row.buttons[0].text = name if name != "" else NAME_WORDS
+	(_name_row.find_child("name_name", false, false) as Label).visible = name != ""
+
+
+func _take(row: SliderRow, index: int) -> void:
+	var options := Sliders.load_from(_race)
+	var before := row.index_in(options)
+	row.put(options, index)
+	if row.index_in(options) != before:
+		Sliders.save(options, _race)
+	refresh()
+
+
+func _step_stick(by: int) -> void:
+	var values := _read_tuning()
+	var before := values.shown(_stick)
+	values.put_shown(_stick, before + _stick.step * by)
+	if not is_equal_approx(values.shown(_stick), before):
+		_tuning.write(values.to_text())
+	refresh()
+
+
+func _switch_floating() -> void:
+	var values := _read_tuning()
+	values.floating_stick = not values.floating_stick
+	_tuning.write(values.to_text())
+	refresh()
+
+
+func _switch_motion() -> void:
+	_graphics.set_high_fps(not _graphics.high_fps())
+	_graphics.apply_rate()
+	refresh()
+
+
+func _switch_upscale() -> void:
+	_graphics.set_upscaling(not _graphics.upscaling())
+	refresh()
+
+
+func _switches() -> Array[Button]:
+	var out: Array[Button] = []
+	for b: Button in [_floating, _motion, _upscale]:
+		if b.visible:
+			out.append(b)
+	return out
+
+
+## A phone's switches share one line along the foot; a big screen's stand one under another in the middle.
+func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
+	var shown := _switches()
+	var gap := area.size.x * COLUMN_GAP
+	var left := area.position.x + area.size.x * SIDE
+	var wide := (area.size.x * (1.0 - SIDE * 2.0) - gap * (shown.size() - 1)) / maxi(shown.size(), 1)
+	var step := high + area.size.y * GAP
+	for i in shown.size():
+		var at := Vector2(left + (wide + gap) * i, top)
+		var size := Vector2(wide, high)
+		if not _phone:
+			size.x = area.size.x * SWITCH_WIDE
+			at = Vector2(area.get_center().x - size.x / 2.0, top + step * (i - (shown.size() - 1) / 2.0))
+		Parts.place(shown[i], Rect2(at, size), SWITCH_TEXT, area)
+
+
+func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
+	var between := area.size.x * COLUMN_GAP
+	var gap := area.size.y * GAP
+	var lines := ceili(_cards.size() / 2.0)
+	var size := Vector2((area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0, (bottom - top - gap * (lines - 1)) / lines)
+	var left := area.position.x + area.size.x * SIDE
+	for i in _cards.size():
+		var at := Vector2(left + (size.x + between) * (i % 2), top + (size.y + gap) * floorf(i / 2.0))
+		_cards[i].lay_out(Rect2(at, size), area)
+
+
+## The buttons line by line, top to bottom.
+func _lines() -> Array[Array]:
+	var out: Array[Array] = [[_back]]
+	for i in range(0, _cards.size(), 2):
+		out.append(_cards[i].buttons + _cards[i + 1].buttons)
+	if _phone:
+		out.append(_switches())
+	else:
+		for b in _switches():
+			out.append([b])
+	return out
+
+
+## Left and right stop at a line's ends; up and down go to the nearest of the next line; Tab goes through them all.
+func _link_focus() -> void:
+	var lines := _lines()
+	var all: Array[Button] = []
+	for line: Array in lines:
+		all.append_array(line)
+	for r in lines.size():
+		var line: Array = lines[r]
+		for c in line.size():
+			var b: Button = line[c]
+			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
+			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
+			b.focus_neighbor_top = b.get_path_to(b if r == 0 else _nearest(b, lines[r - 1]))
+			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
+	for i in all.size():
+		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
+		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+
+
+static func _nearest(from: Button, line: Array) -> Button:
+	var x := from.get_global_rect().get_center().x
+	var best: Button = line[0]
+	for b: Button in line:
+		if absf(b.get_global_rect().get_center().x - x) < absf(best.get_global_rect().get_center().x - x):
+			best = b
+	return best

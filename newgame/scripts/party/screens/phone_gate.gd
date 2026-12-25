@@ -41,6 +41,8 @@ func _init(shell: Control) -> void:
 
 ## The title's "Join a party": the name first on a device that has none.
 func open() -> void:
+	# Settings may have changed it since this gate was made.
+	_name = _file.saved() if _file.saved() != "" else _name
 	if _name == "":
 		_open_namer()
 	else:
