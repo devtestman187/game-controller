@@ -45,7 +45,7 @@ func test_every_model_part_ends_at_its_own_place() -> void:
 	check(reveal.model != null, "a model")
 	if reveal.model == null:
 		return
-	var home := Windmill.new(Windmill.build_arrays())
+	var home := ToyModel.new(Models.load_data("windmill"))
 	reveal.pose(Reveal.LENGTH_S)
 	check(reveal.model.visible, "the model shows")
 	for piece in puzzle.pieces:

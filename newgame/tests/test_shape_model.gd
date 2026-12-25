@@ -1,14 +1,12 @@
-## The finished windmill: named by the registry, one part for each piece, one mesh and one draw, built in two halves of
-## which the first is safe on a worker thread.
-extends "res://tests/case.gd"
+## The finished models' contract in the game, on the windmill: found by file name, one part for each piece, one mesh and
+## one draw, parts and spin moved by the shader, and a missing or broken data file never a stop.
+extends "res://tests/reveal_case.gd"
 
-const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
-const ModelArrays := preload("res://scripts/shape/models/model_arrays.gd")
-## The plan's limit for one model.
-const MAX_TRIANGLES := 5000
+const ModelData := preload("res://scripts/shape/models/model_data.gd")
+const Builder := preload("res://tools/models/windmill.gd")
 const MAX_FILE_LINES := 300
-const FOLDER := "res://scripts/shape/models/"
+const FOLDERS: Array[String] = ["res://scripts/shape/models/", "res://tools/models/", "res://tools/models/kit/",
+	"res://tools/models/windmill/"]
 
 
 ## The ids of the puzzle's pieces, read from the puzzle's own file.
@@ -22,8 +20,8 @@ func _piece_ids() -> Array[String]:
 	return out
 
 
-func _model(winner := Color(0, 0, 0, 0)) -> Windmill:
-	return Windmill.new(Windmill.build_arrays(), winner)
+func _model() -> ToyModel:
+	return ToyModel.new(Models.load_data("windmill"))
 
 
 func _meshes(node: Node) -> Array[MeshInstance3D]:
@@ -35,26 +33,53 @@ func _meshes(node: Node) -> Array[MeshInstance3D]:
 	return out
 
 
-func _rows(model: Windmill) -> PackedVector4Array:
+func _rows(model: ToyModel) -> PackedVector4Array:
 	var value: Variant = model.material.get_shader_parameter("rows")
 	if value is PackedVector4Array:
 		return value
 	return PackedVector4Array()
 
 
-func test_the_registry_names_a_model_for_the_windmill() -> void:
-	check(FinishedModels.BY_ID.has("windmill"), "a model for windmill")
-	var path: String = FinishedModels.BY_ID.get("windmill", "")
-	check(path != "" and ResourceLoader.exists(path), "the named file exists: '%s'" % path)
+## A file of this test run's own folder, as a model's data.
+func _file(id: String, bytes: PackedByteArray) -> String:
+	DirAccess.make_dir_recursive_absolute(RunFolder.path)
+	var folder := RunFolder.path + "/"
+	var file := FileAccess.open(Models.path_of(id, folder), FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	return folder
+
+
+func test_the_windmills_data_is_found_by_its_file_name() -> void:
+	eq(Models.path_of("windmill"), "res://data/shape/models/windmill.res", "path")
+	check(Models.load_data("windmill") != null, "windmill: got null, want its data")
+	eq(Models.missing(["windmill", "tower"] as Array[String]), ["tower"] as Array[String], "without a model")
+
+
+func test_a_missing_or_broken_data_file_gives_nothing() -> void:
+	eq(Models.load_data("no such puzzle"), null, "missing")
+	var folder := _file("junk", "not a resource".to_utf8_buffer())
+	eq(Models.load_data("junk", folder), null, "junk")
+	eq(Models.load_data("empty", _file("empty", PackedByteArray())), null, "empty")
+	eq(ResourceSaver.save(Resource.new(), Models.path_of("other", folder)), OK, "saved")
+	eq(Models.load_data("other", folder), null, "another kind of resource")
+
+
+func test_data_without_a_part_for_a_piece_leaves_the_plain_ending() -> void:
+	var short := Builder.build()
+	short.parts[short.parts.find("door")] = "chimney"
+	var puzzle := _puzzle("windmill")
+	var reveal := await _reveal(puzzle, _done(puzzle), false)
+	reveal.add_model(short)
+	eq(reveal.model, null, "no model")
 
 
 func test_the_puzzle_has_a_part_for_every_piece() -> void:
 	var ids := _piece_ids()
 	eq(ids.size(), 11, "pieces in the windmill")
 	var model := _model()
-	var data := Windmill.build_arrays()
-	var points: PackedVector3Array = data.arrays[Mesh.ARRAY_VERTEX]
-	var marks: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
+	var points: PackedVector3Array = model.data.arrays[Mesh.ARRAY_VERTEX]
+	var marks: PackedVector2Array = model.data.arrays[Mesh.ARRAY_TEX_UV]
 	for id in ids:
 		var node := model.part(id)
 		check(node != null and String(node.name) == id, "a node named " + id)
@@ -67,7 +92,7 @@ func test_the_puzzle_has_a_part_for_every_piece() -> void:
 				count += 1
 		check(count > 0, "triangles for " + id)
 		if node != null:
-			var at := node.position - Vector3.UP * Windmill.BASE_HEIGHT
+			var at := node.position - Vector3.UP * model.data.base_height
 			check(box.grow(2.0).has_point(at), "%s: node at %s is at its part %s" % [id, at, box])
 	check(model.part("chimney") == null, "no node for a piece the puzzle lacks")
 	model.free()
@@ -82,24 +107,27 @@ func test_one_mesh_one_surface_at_most_5000_triangles() -> void:
 		eq(mesh.get_surface_count(), 1, "surfaces")
 		var corners: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 		var triangles := int(corners.size() / 3.0)
-		check(triangles > 0 and triangles <= MAX_TRIANGLES, "triangles: %d" % triangles)
-		eq(model.triangle_count(), triangles, "the count the model tells")
+		check(triangles > 0 and triangles <= ModelData.MAX_TRIANGLES, "triangles: %d" % triangles)
+		eq(model.data.triangles, triangles, "the count the data tells")
 	model.free()
 
 
-func test_the_arrays_half_runs_on_a_worker_thread_and_makes_no_node() -> void:
-	var here := Windmill.build_arrays()
+func test_the_build_and_the_load_run_on_a_worker_thread_and_make_no_node() -> void:
+	var here := Builder.build()
 	var nodes := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
-	var box: Array[ModelArrays] = []
-	var task := WorkerThreadPool.add_task(func() -> void: box.append(Windmill.build_arrays()))
+	var box: Array[ModelData] = []
+	var task := WorkerThreadPool.add_task(func() -> void:
+		box.append(Builder.build())
+		box.append(Models.load_data("windmill")))
 	WorkerThreadPool.wait_for_task_completion(task)
 	eq(Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nodes, "nodes after the task")
-	eq(box.size(), 1, "results")
-	if box.size() == 1:
+	eq(box.size(), 2, "results")
+	if box.size() == 2:
 		var points: PackedVector3Array = box[0].arrays[Mesh.ARRAY_VERTEX]
 		check(not points.is_empty(), "the task's arrays have corners")
 		check(box[0].arrays == here.arrays, "the same arrays as on the main thread")
 		eq(box[0].triangles, here.triangles, "the same count")
+		check(box[1] != null and box[1].arrays == here.arrays, "the loaded arrays")
 
 
 func test_moving_a_part_node_moves_only_its_part() -> void:
@@ -126,18 +154,22 @@ func test_moving_a_part_node_moves_only_its_part() -> void:
 	model.free()
 
 
-func test_the_sails_turn_by_one_number() -> void:
+func test_the_sails_turn_by_one_number_and_only_they_and_the_hub_turn() -> void:
 	var model := _model()
 	model.sail_angle = 0.5
 	# Clockwise from the front is a negative turn around the axle that points out to the front.
 	eq(model.material.get_shader_parameter("sail_angle"), -0.5, "the shader's turn")
+	var spins: int = model.material.get_shader_parameter("spin_parts")
+	for id in _piece_ids():
+		var turns := id == "hub" or id.begins_with("sail ")
+		eq((spins >> model.part_index(id)) & 1, int(turns), id + " turns")
 	model.free()
 
 
 func test_the_model_files_are_under_300_lines() -> void:
-	var files := DirAccess.get_files_at(FOLDER)
-	check(files.has("windmill.gd"), "the folder is read")
-	for file in files:
-		if file.ends_with(".gd") or file.ends_with(".gdshader"):
-			var lines := FileAccess.get_file_as_string(FOLDER + file).trim_suffix("\n").split("\n").size()
-			check(lines <= MAX_FILE_LINES, "%s: %d lines" % [file, lines])
+	check(DirAccess.get_files_at("res://tools/models/").has("windmill.gd"), "the folder is read")
+	for folder in FOLDERS:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") or file.ends_with(".gdshader"):
+				var lines := FileAccess.get_file_as_string(folder + file).trim_suffix("\n").split("\n").size()
+				check(lines <= MAX_FILE_LINES, "%s: %d lines" % [file, lines])

@@ -136,8 +136,7 @@ func test_check_of_one_id_notes_only_its_missing_model() -> void:
 
 
 func test_a_puzzle_with_a_model_is_not_noted() -> void:
-	var models: Dictionary[String, String] = {"tree": "res://models/tree.tscn"}
-	eq(FinishedModels.missing(["tree", "tower"], models), ["tower"] as Array[String], "without a model")
+	eq(FinishedModels.missing(["windmill", "tower"]), ["tower"] as Array[String], "without a model")
 
 
 func test_check_prints_a_size_issue_and_fails() -> void:

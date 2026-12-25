@@ -1,8 +1,8 @@
 ## The four sails and the hub that holds them.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 
 static func sails(m: Mesher) -> void:

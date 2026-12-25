@@ -3,7 +3,7 @@
 ## base. Nothing here changes, so a worker thread may read it.
 extends RefCounted
 
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 const SAND := Color("#B3A285")
 const RED := Color("#C0392B")

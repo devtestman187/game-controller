@@ -6,6 +6,8 @@ shader_type spatial;
 uniform vec3 hub;
 uniform vec3 axle = vec3(0.0, 0.0, 1.0);
 uniform float sail_angle = 0.0;
+// Bit i set: part i turns around the hub and the axle.
+uniform int spin_parts = 0;
 // Three rows of each part's own place, twelve parts.
 uniform vec4 rows[36];
 // The winner's color; an alpha of 0 is the finished model in its own colors.
@@ -63,7 +65,7 @@ void vertex() {
 	// The normal's own matrix: right for a part that is still flat, too.
 	NORMAL = normalize(vec3(dot(cross(b.xyz, c.xyz), NORMAL), dot(cross(c.xyz, a.xyz), NORMAL),
 			dot(cross(a.xyz, b.xyz), NORMAL)));
-	if (part >= 2 && part <= 6) {
+	if (((spin_parts >> part) & 1) == 1) {
 		VERTEX = hub + around_axle(VERTEX - hub, sail_angle);
 		NORMAL = around_axle(NORMAL, sail_angle);
 	}

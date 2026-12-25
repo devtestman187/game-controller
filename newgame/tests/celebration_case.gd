@@ -16,11 +16,11 @@ var _day: Array = []
 var _lined: Mesh
 
 
-func _playing(puzzle_id: String, builder := Callable()) -> Player:
+func _playing(puzzle_id: String, loader := Callable()) -> Player:
 	var scene: Scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
 	await mount(scene, Vector2i(1280, 800))
 	scene.set_process(false)
-	scene.celebration.job.builder = builder
+	scene.celebration.job.loader = loader
 	var player := Player.new(scene)
 	scene.pick(puzzle_id)
 	player.wait(48)
@@ -34,7 +34,7 @@ func _playing(puzzle_id: String, builder := Callable()) -> Player:
 func _ending(puzzle_id: String) -> Player:
 	var player := await _playing(puzzle_id)
 	for i in 600:
-		if player.scene.celebration.job.ready_arrays() != null or puzzle_id != "windmill":
+		if player.scene.celebration.job.ready_data() != null or puzzle_id != "windmill":
 			break
 		OS.delay_msec(10)
 	player.finish()

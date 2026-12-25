@@ -11,7 +11,7 @@ const Flow := preload("res://scripts/shape/shape_flow.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Reveal := preload("res://scripts/shape/shape_reveal.gd")
 const ModelJob := preload("res://scripts/shape/shape_model_job.gd")
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
+const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
@@ -95,7 +95,7 @@ func begin(done: Done, puzzle: Puzzle, view: View) -> void:
 	reveal = Reveal.new()
 	add_child(reveal)
 	reveal.setup(done, puzzle, view.pieces[0].mesh.surface_get_material(0))
-	reveal.add_model(job.ready_arrays())
+	reveal.add_model(job.ready_data())
 	reveal.take_over(view)
 	# After take_over: the fireworks fit what the closer view shows too.
 	reveal.frame(_screen_size, _layout)
@@ -159,7 +159,7 @@ func _warm_up_all() -> void:
 
 
 func _make_warm_up() -> void:
-	_waiting = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
+	_waiting = [ToyModel.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
 	_waiting.append_array(Marks.warm_up_nodes())
 	# The fireworks' stage is flat on the board, as in the reveal.
 	_waiting[1].rotation.x = -PI / 2.0

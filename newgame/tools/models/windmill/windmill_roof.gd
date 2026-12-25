@@ -2,8 +2,8 @@
 ## flag on top.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 
 static func _skin(u: float, y: float, lift: float) -> Vector3:

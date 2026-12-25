@@ -2,7 +2,7 @@
 extends "res://tests/celebration_case.gd"
 
 const Picture := preload("res://tests/test_shape_reveal_picture.gd")
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
+const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(956, 440),Vector2i(1280, 800), Vector2i(1920, 1080)]
 ## The board is 80 units wide around its middle.
@@ -99,7 +99,7 @@ func test_at_most_a_quarter_of_the_blue_burst_is_behind_the_picture() -> void:
 
 
 ## The height of the windmill's lowest window corner; windows are the corners that glow fully.
-func _lowest_window(model: Windmill) -> float:
+func _lowest_window(model: ToyModel) -> float:
 	var toy := model.get_node("Toy") as MeshInstance3D
 	var arrays := (toy.mesh as ArrayMesh).surface_get_arrays(0)
 	var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

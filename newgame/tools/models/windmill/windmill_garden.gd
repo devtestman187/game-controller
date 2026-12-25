@@ -1,8 +1,8 @@
 ## Around the tower: the carved sun on its stalk, the two meadows, and the round base with its grass and path.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 const STALK := Color("#8FA9C0")
 

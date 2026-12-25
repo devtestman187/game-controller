@@ -88,7 +88,8 @@ func test_the_two_color_distance_is_stated() -> void:
 
 func test_the_finished_model_has_its_part() -> void:
 	check(_guide().contains("## The finished model (later)"), "heading")
-	check(_guide().contains("shape_finished_models.gd"), "where the model list is")
+	check(_guide().contains("data/shape/models/<id>.res"), "where the finished models are")
+	check(_guide().contains("res://tools/build_model.gd -- <id>"), "how one is built")
 
 
 func test_the_look_is_called_day() -> void:

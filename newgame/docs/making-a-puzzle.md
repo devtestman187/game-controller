@@ -174,7 +174,13 @@ The two numbers are the OKLab distance from the board in each look; a piece is s
 
 ## The finished model (later)
 
-In a later step a finished picture comes to life as a toy model. Nothing about that goes in the puzzle file, and a new puzzle needs no model: without one it gets a plain version made from its own pieces. Which model belongs to which puzzle is listed by puzzle id in [`shape_finished_models.gd`](../scripts/shape/shape_finished_models.gd), empty today. `check` names the puzzles without their own model in a `note:` line, which is not an issue.
+A finished picture can come to life as a toy model. Nothing about that goes in the puzzle file, and a new puzzle needs no model: without one it gets a plain version made from its own pieces. `check` names the puzzles without their own model in a `note:` line, which is not an issue.
+
+A model is three files of its own, found by the puzzle's id; there is no list to add it to:
+
+- `newgame/tools/models/<id>.gd`: the builder. `static func build()` returns the data ([`model_data.gd`](../scripts/shape/models/model_data.gd) says what each field means); [`windmill.gd`](../tools/models/windmill.gd) is the example. It is not in the app.
+- `newgame/data/shape/models/<id>.res`: the data the game loads. Build it again after every change to the builder: `godot --headless --path newgame --script res://tools/build_model.gd -- <id>`
+- `newgame/tests/test_model_<id>.gd`: extends `model_case.gd` and returns the id in `_id()`.
 
 ## Before you commit
 

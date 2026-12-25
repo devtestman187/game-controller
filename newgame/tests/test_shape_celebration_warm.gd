@@ -1,25 +1,25 @@
 ## The worker task that builds the model during the round, and the warm-up during the count.
 extends "res://tests/celebration_case.gd"
 
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
-const ModelArrays := preload("res://scripts/shape/models/model_arrays.gd")
+const Models := preload("res://scripts/shape/shape_finished_models.gd")
+const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 
 var _built := false
 
 
-## A build that takes 0.3 s, so that it is still going when the scene is left.
-func _slow() -> ModelArrays:
+## A load that takes 0.3 s, so that it is still going when the scene is left.
+func _slow() -> ModelData:
 	OS.delay_msec(300)
 	_built = true
-	return Windmill.build_arrays()
+	return Models.load_data("windmill")
 
 
 func test_leaving_the_scene_while_the_model_is_built_joins_the_task() -> void:
 	_built = false
 	var scene: Scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
 	await mount(scene, Vector2i(1280, 800))
-	scene.celebration.job.builder = _slow
+	scene.celebration.job.loader = _slow
 	scene.pick("windmill")
 	check(scene.celebration.job.working() and not _built, "the task is still at work")
 	scene.get_parent().remove_child(scene)
@@ -37,9 +37,9 @@ func test_back_joins_the_task() -> void:
 
 func test_a_model_that_is_not_ready_leaves_the_thick_pieces_and_nothing_waits() -> void:
 	var gate := Semaphore.new()
-	var player := await _playing("windmill", func() -> ModelArrays:
+	var player := await _playing("windmill", func() -> ModelData:
 		gate.wait()
-		return Windmill.build_arrays())
+		return Models.load_data("windmill"))
 	var scene := player.scene
 	player.finish()
 	eq(scene.flow.screen, Flow.Screen.ENDING, "the ending goes on")
@@ -57,7 +57,7 @@ func test_the_built_model_is_the_one_shown() -> void:
 	var player := await _ending("windmill")
 	var reveal := player.scene.celebration.reveal
 	check(reveal != null and reveal.model != null, "a model")
-	check(player.scene.celebration.job.ready_arrays() != null, "from the task")
+	check(player.scene.celebration.job.ready_data() != null, "from the task")
 
 
 ## Every warm-up node is there, is drawn by the scene's camera and lies under where the board is.

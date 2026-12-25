@@ -2,28 +2,29 @@
 ## the stand-in that warms the shader. Vertex marks: UV is (part, accent), UV2 is (trophy only, glow).
 extends "res://tests/case.gd"
 
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
+const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
+const Builder := preload("res://tools/models/windmill.gd")
 const BLUE_PLAYER := Color("#2e86de")
 ## The mockup's trophy: ring, door, balcony trim, the four sail tips, and the flag on the cap.
 const ACCENTED: Array[String] = ["cap", "door", "extra", "sail down", "sail left", "sail right", "sail up", "tower"]
 
 
 func _points() -> PackedVector3Array:
-	return Windmill.build_arrays().arrays[Mesh.ARRAY_VERTEX]
+	return Builder.build().arrays[Mesh.ARRAY_VERTEX]
 
 
 func _marks(which: int) -> PackedVector2Array:
-	return Windmill.build_arrays().arrays[which]
+	return Builder.build().arrays[which]
 
 
-func _winner(model: Windmill) -> Variant:
+func _winner(model: ToyModel) -> Variant:
 	return model.material.get_shader_parameter("winner")
 
 
 func test_the_trophy_takes_the_winners_color_and_the_plain_model_none() -> void:
-	var data := Windmill.build_arrays()
-	var plain := Windmill.new(data)
-	var trophy := Windmill.new(data, BLUE_PLAYER)
+	var data := Builder.build()
+	var plain := ToyModel.new(data)
+	var trophy := ToyModel.new(data, BLUE_PLAYER)
 	eq(_winner(plain), Vector4(0, 0, 0, 0), "plain: no winner")
 	eq(_winner(trophy), Vector4(BLUE_PLAYER.r, BLUE_PLAYER.g, BLUE_PLAYER.b, 1.0), "trophy: the player's blue")
 	plain.free()
@@ -33,7 +34,7 @@ func test_the_trophy_takes_the_winners_color_and_the_plain_model_none() -> void:
 func test_the_accents_are_where_the_mockup_has_them_and_only_the_cap_has_a_flag() -> void:
 	var marks := _marks(Mesh.ARRAY_TEX_UV)
 	var extra := _marks(Mesh.ARRAY_TEX_UV2)
-	var model := Windmill.new(Windmill.build_arrays())
+	var model := ToyModel.new(Builder.build())
 	var accented: Array[String] = []
 	var flagged: Array[String] = []
 	for id: String in ["cap", "door", "extra", "hub", "meadow left", "meadow right", "sail down", "sail left",
@@ -56,7 +57,7 @@ func test_no_pale_rim_between_the_ring_and_the_grass() -> void:
 	var grass := Color(119.3 / 255.0, 199.85 / 255.0, 135.6 / 255.0)
 	var points := _points()
 	var marks := _marks(Mesh.ARRAY_TEX_UV)
-	var colors: PackedColorArray = Windmill.build_arrays().arrays[Mesh.ARRAY_COLOR]
+	var colors: PackedColorArray = Builder.build().arrays[Mesh.ARRAY_COLOR]
 	var seen := 0
 	var palest := 0.0
 	for i in points.size():
@@ -102,7 +103,7 @@ func test_the_shutters_show_beside_the_hanging_sail() -> void:
 
 
 func test_the_evening_lights_are_two_numbers_that_start_at_the_day_values() -> void:
-	var model := Windmill.new(Windmill.build_arrays())
+	var model := ToyModel.new(Builder.build())
 	eq(model.material.get_shader_parameter("window_light"), 0.35, "windows by day")
 	eq(model.material.get_shader_parameter("cloth_light"), 0.35, "cloth by day")
 	model.set_lights(1.0, 0.12)
@@ -112,8 +113,8 @@ func test_the_evening_lights_are_two_numbers_that_start_at_the_day_values() -> v
 
 
 func test_the_warm_up_stand_in_draws_with_the_models_shader_and_format() -> void:
-	var stand_in := Windmill.warm_up_node()
-	var model := Windmill.new(Windmill.build_arrays())
+	var stand_in := ToyModel.warm_up_node()
+	var model := ToyModel.new(Builder.build())
 	var toy := model.get_node_or_null("Toy") as MeshInstance3D
 	check(stand_in != null and toy != null, "a stand-in and a model")
 	if stand_in != null and toy != null:
