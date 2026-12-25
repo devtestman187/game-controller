@@ -118,6 +118,16 @@ func test_an_unchanged_lot_is_sent_once() -> void:
 	eq(_lots_of(1), [[1, "cup", "-3"]], "once")
 
 
+## Twenty pictures with nothing changed: the one look that found the lot new is the only one.
+func test_unchanged_pictures_build_no_lot_text() -> void:
+	_room(1)
+	party.player(1).rewards.append(Reward.of_text("cup"))
+	party.player(1).entries.append(Entry.of("", 3))
+	for i in 20:
+		_tick()
+	eq(phones.lots_looked, 1, "built once")
+
+
 ## A game that gave no reward adds an entry only: the number of rewards stays.
 func test_an_added_floor_alone_sends_the_lot_again() -> void:
 	_room(1)
@@ -135,6 +145,8 @@ func test_a_changed_floor_at_the_same_number_sends_the_lot_again() -> void:
 	player.entries.append(Entry.of("", 3))
 	_settle()
 	player.entries[0] = Entry.of("", 2)
+	# Changed by hand: in the game only the party changes a floor, and it raises its turn.
+	party.turn += 1
 	_settle()
 	eq(_lots_of(1), [[0, "", "-3"], [0, "", "-2"]], "compared by text")
 

@@ -3,6 +3,9 @@ extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 
+## No party has a turn below 0.
+const NOT_SEEN := Vector3i(-1, -1, -1)
+
 ## The link's seat, which is all the link names when a phone goes.
 var seat := 0
 var connected := false
@@ -13,6 +16,10 @@ var looks: Message
 ## What the last lot the link took said, as one text; "" for an empty one and after a welcome, since a phone takes no
 ## word for nothing.
 var lot_text := ""
+## The party's turn and the numbers of rewards and entries when the phone was last up to date with its lot: they change
+## only through the party, which raises its turn, so until one differs there is no text to build. NOT_SEEN after a
+## welcome.
+var lot_seen := NOT_SEEN
 ## The plain name behind sent.who.
 var sent_who := ""
 ## When a message was last tried, taken or not.
