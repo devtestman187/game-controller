@@ -49,6 +49,8 @@ var _standing := false
 var _taken: Array[int] = []
 var _taken_known := false
 var _holders: Array[Object] = []
+## This gate's own name for holding the prizes still.
+var _hold_name := StringName("town_gate %d" % get_instance_id())
 
 
 func _init() -> void:
@@ -68,12 +70,15 @@ func _notification(what: int) -> void:
 
 # The paint is one for every town: a gate closed under Pause must not leave the next one at rest.
 func _exit_tree() -> void:
-	HousePaint.still(false)
+	HousePaint.release(_hold_name)
 
 
 ## Under Pause: the prizes ease to rest while the houses go on processing, so that none stops in mid air.
 func rest(on: bool) -> void:
-	HousePaint.still(on)
+	if on:
+		HousePaint.hold(_hold_name)
+	else:
+		HousePaint.release(_hold_name)
 
 
 ## The party's lots in seat order, one for each seat up to the party's size or the highest seat taken; an empty seat is

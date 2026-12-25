@@ -21,6 +21,8 @@ const SpeedLog := preload("res://scripts/speed_log.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 
+## The trial's own name for holding the prizes still (--moves=0).
+const HOLD := &"trial"
 ## The TV's picture, which a PC's window is scaled to.
 const SIZE := Vector2i(1920, 1080)
 ## The house the camera goes to, counted from the left.
@@ -69,7 +71,6 @@ func _ready() -> void:
 	_scaled = [window.content_scale_mode, window.content_scale_size]
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	window.content_scale_size = SIZE
-	Paint.still(not flags.moves)
 	_light()
 	_camera.fov = Layout.FOV_DEG
 	_camera.far = 500.0
@@ -82,7 +83,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
-	Paint.still(false)
+	Paint.release(HOLD)
 	graphics.restore()
 	var window := get_window()
 	window.content_scale_mode = _scaled[0]
@@ -150,6 +151,9 @@ func _next_part() -> void:
 		_street = Street.new()
 		add_child(_street)
 		_street.build(count, Parts.FLOORS_OF[count], _kit)
+	# After the street: the hold of the one taken down ended with its last house.
+	if not flags.moves:
+		Paint.hold(HOLD)
 	# Building took time that belongs to no picture of the part.
 	_last_usec = 0
 	_pose(0.0)

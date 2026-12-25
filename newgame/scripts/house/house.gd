@@ -42,6 +42,8 @@ var _pale: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
+	# A paused tree would leave a prize in mid air: a house goes on, and a hold brings it to rest.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_body = TownMesh.node(self, "Body", null)
 	_newest = TownMesh.node(self, "Newest", null)
 	_roof = TownMesh.node(self, "Roof", null)

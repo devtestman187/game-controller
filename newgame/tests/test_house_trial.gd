@@ -61,5 +61,9 @@ func test_moves_0_holds_the_prizes_and_leaving_lets_them_go() -> void:
 		trial.flags = Flags.parse(["--moves=%d" % int(moves)])
 		await mount(trial, Vector2i(640, 360))
 		eq(Paint.is_still(), not moves, "held with --moves=%d" % int(moves))
+		# By hand, not by waiting out two parts: the third part takes the street down and builds one of 8 houses.
+		trial._next_part()
+		trial._next_part()
+		eq(Paint.is_still(), not moves, "still so on the next street")
 		unmount()
 		check(not Paint.is_still(), "free again after the trial")

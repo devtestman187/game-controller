@@ -19,7 +19,8 @@ static var _clock := 0.0
 static var _next_hop := Motion.HOP_EVERY_S
 static var _hop := Vector2(Motion.NO_PRIZE, 0.0)
 static var _frame := -1
-static var _still := false
+## Who holds the street still, each under its own name, so that one letting go never undoes another.
+static var _holds: Dictionary[StringName, bool] = {}
 ## 1 moving, 0 at rest.
 static var _ease := 1.0
 
@@ -31,13 +32,18 @@ static func material() -> ShaderMaterial:
 
 
 ## Brings every prize and flag to rest, and holds the clock: for a pause, and while a new floor falls in. They ease
-## there and back over EASE_S of the pictures that follow.
-static func still(on: bool) -> void:
-	_still = on
+## there and back over EASE_S of the pictures that follow, and stay so while anyone holds. When the last house leaves
+## the tree every hold ends, so none can outlive the street it was for.
+static func hold(who: StringName) -> void:
+	_holds[who] = true
+
+
+static func release(who: StringName) -> void:
+	_holds.erase(who)
 
 
 static func is_still() -> bool:
-	return _still
+	return not _holds.is_empty()
 
 
 static func join(ids: Callable) -> void:
@@ -47,6 +53,8 @@ static func join(ids: Callable) -> void:
 
 static func leave(ids: Callable) -> void:
 	_houses.erase(ids)
+	if _houses.is_empty():
+		_holds.clear()
 
 
 ## Moves the clock on by a picture's time; every house calls this and the first one of a picture counts.
@@ -54,11 +62,11 @@ static func tick(delta_s: float, frame: int) -> void:
 	if frame == _frame:
 		return
 	_frame = frame
-	var want := 0.0 if _still else 1.0
+	var want := 0.0 if is_still() else 1.0
 	if _ease != want:
 		_ease = move_toward(_ease, want, delta_s / EASE_S)
 		material().set_shader_parameter("moving", _ease)
-	if _still:
+	if is_still():
 		return
 	_clock += delta_s
 	if _clock >= _next_hop:

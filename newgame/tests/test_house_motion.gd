@@ -240,7 +240,10 @@ func test_still_eases_to_rest_in_a_third_of_a_second_and_back() -> void:
 	var frame := 9200000
 	var was := 1.0
 	for on: bool in [true, false]:
-		HousePaint.still(on)
+		if on:
+			HousePaint.hold(&"one")
+		else:
+			HousePaint.release(&"one")
 		var from := HousePaint.clock()
 		# Pictures of a 30th of a second: 11 of them are over a third of a second.
 		for i in 11:
@@ -253,14 +256,61 @@ func test_still_eases_to_rest_in_a_third_of_a_second_and_back() -> void:
 		eq(HousePaint.clock() == from, on, "the clock holds while still")
 
 
+func test_still_while_anyone_holds() -> void:
+	HousePaint.hold(&"one")
+	HousePaint.hold(&"two")
+	HousePaint.release(&"one")
+	eq(HousePaint.is_still(), true, "one still holds")
+	HousePaint.release(&"two")
+	eq(HousePaint.is_still(), false, "nobody holds")
+
+
+func test_the_last_house_leaving_clears_every_hold() -> void:
+	var house := _built(false)
+	tree.root.add_child(house)
+	HousePaint.hold(&"one")
+	await tree.create_timer(0.6).timeout
+	eq(_moving(), 0.0, "at rest under the hold")
+	tree.root.remove_child(house)
+	house.free()
+	eq(HousePaint.is_still(), false, "no house, no hold")
+	var next := _built(false)
+	tree.root.add_child(next)
+	await tree.create_timer(0.6).timeout
+	eq(_moving(), 1.0, "a new house moves")
+	tree.root.remove_child(next)
+	next.free()
+	HousePaint.release(&"one")
+
+
+func test_a_hold_in_a_paused_tree_brings_the_prizes_to_rest() -> void:
+	var house := _built(false)
+	tree.root.add_child(house)
+	await tree.create_timer(0.6).timeout
+	eq(_moving(), 1.0, "moving before")
+	tree.paused = true
+	HousePaint.hold(&"one")
+	await tree.create_timer(0.6).timeout
+	var moving := _moving()
+	tree.paused = false
+	eq(moving, 0.0, "at rest, not frozen in the air")
+	HousePaint.release(&"one")
+	tree.root.remove_child(house)
+	house.free()
+
+
+func _moving() -> float:
+	return HousePaint.material().get_shader_parameter("moving")
+
+
 func test_still_holds_the_clock_and_the_paint() -> void:
 	HousePaint.tick(0.5, 9000001)
 	var from := HousePaint.clock()
-	HousePaint.still(true)
+	HousePaint.hold(&"one")
 	HousePaint.tick(0.5, 9000002)
 	eq(HousePaint.clock(), from, "the clock while still")
 	eq(HousePaint.material().get_shader_parameter("moving"), 0.0, "the paint while still")
-	HousePaint.still(false)
+	HousePaint.release(&"one")
 	HousePaint.tick(0.5, 9000003)
 	eq(HousePaint.clock(), from + 0.5, "the clock again")
 	# Two houses in one picture move it once.
