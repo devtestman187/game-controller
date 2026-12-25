@@ -1,0 +1,82 @@
+## The moment after a game, as a function of one number, the time in seconds (0 to TOTAL_S): the camera goes to the
+## winners' lots, older rewards move up, the new one drops in, the toy cheers while the points count, and the camera
+## goes back. pose() is right after any other pose(); finish() leaves the town as if there had been no moment.
+##
+## Use: the town stands (or is being prepared) with the lots as they are after the game; run steps() after the view's
+## own steps, then call pose(0) before it is seen, pose(t) each picture, and finish() at the end or to cut it short.
+extends RefCounted
+
+const Layout := preload("res://scripts/town/town_layout.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const View := preload("res://scripts/town/town_view.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Win := preload("res://scripts/town/town_moment_win.gd")
+const Span := preload("res://scripts/town/town_moment_time.gd")
+const LotShow := preload("res://scripts/town/town_moment_lot.gd")
+const SignShow := preload("res://scripts/town/town_moment_signs.gd")
+
+const GLIDE_S := Span.GLIDE_S
+const SHIFT_S := Span.SHIFT_S
+const DROP_S := Span.DROP_S
+const CHEER_S := Span.CHEER_S
+const HOLD_S := Span.HOLD_S
+const BACK_S := Span.BACK_S
+const TOTAL_S := Span.TOTAL_S
+
+var _view: View
+var _layout: Layout
+var _winners: Array[int] = []
+var _shows: Array[LotShow] = []
+var _signs: SignShow
+var _whole := Transform3D.IDENTITY
+var _close := Transform3D.IDENTITY
+## What is kept free above (x) and below (y), as the view was told.
+var _kept := Vector2.ZERO
+var _over := false
+
+
+func _init(view: View, lots: Array[ViewLot], wins: Array[Win], above_px: float, below_px: float) -> void:
+	_view = view
+	_layout = Layout.new(lots.size())
+	_kept = Vector2(above_px, below_px)
+	for win in wins:
+		_winners.append(win.lot)
+		_shows.append(LotShow.new(view, lots[win.lot], win, _layout))
+
+
+## What must be built and read before the first pose.
+func steps() -> Array[Step]:
+	var out: Array[Step] = []
+	for show in _shows:
+		out.append_array(show.steps())
+	out.append(Step.new("moment", _take_places))
+	return out
+
+
+func _take_places() -> void:
+	var screen := _view.get_viewport().get_visible_rect().size
+	_whole = _view.camera.transform
+	_close = _layout.camera(screen, _kept.x, _kept.y, _winners)
+	_signs = SignShow.new(_view.signs, _layout, _view.camera)
+
+
+## The town at `time_s`. Nothing before the steps have run, or after finish().
+func pose(time_s: float) -> void:
+	if _over or _signs == null:
+		return
+	var near := Span.eased(time_s, 0.0, GLIDE_S) - Span.eased(time_s, Span.BACK_AT_S, BACK_S)
+	_view.camera.transform = Transform3D(_whole.basis, _whole.origin.lerp(_close.origin, near))
+	_signs.follow(_view.camera)
+	for show in _shows:
+		show.pose(time_s)
+	_view.ahead.set_moving(time_s > 0.0 and time_s < TOTAL_S)
+
+
+## Ends it at once: the town stands as after the game.
+func finish() -> void:
+	if _over or _signs == null:
+		return
+	pose(TOTAL_S)
+	for show in _shows:
+		show.drop_extras()
+	_over = true

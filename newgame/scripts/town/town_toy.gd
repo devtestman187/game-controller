@@ -63,6 +63,17 @@ static func _way(side: int, arms_up: bool) -> Vector3:
 	return (HANDS_UP[side] if arms_up else HANDS_DOWN[side]) - _from(side, arms_up)
 
 
+## Where an arm of a toy made with `built_up` stands when `raised` of the way up (0 hanging, 1 up): the arm turns and
+## is stretched to reach as far as that pose does.
+static func arm_at(side: int, raised: float, built_up: bool) -> Transform3D:
+	var down := _way(side, false)
+	var up := _way(side, true)
+	var way := down.normalized().slerp(up.normalized(), raised)
+	var long := lerpf(down.length(), up.length(), raised) / _way(side, built_up).length()
+	return Transform3D(Basis(Quaternion(Vector3.UP, way)) * Basis.from_scale(Vector3(1, long, 1)),
+		_from(side, built_up))
+
+
 func _body_mesh(look: PlayerLook, arms_up: bool, away: bool) -> ArrayMesh:
 	return _kept("body %d %s %s %s" % [look.color, look.hat, arms_up, away], away, _body.bind(look, arms_up))
 

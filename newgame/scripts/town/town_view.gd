@@ -30,6 +30,7 @@ var signs := Signs.new()
 var ahead := Ahead.new()
 
 var _kit := Kit.new()
+var _rewards := RewardMaker.new(_kit)
 var _lots: Lots
 var _pieces: Pieces
 ## The number of lots the pieces stand for; 0 while they are being moved.
@@ -41,7 +42,7 @@ var _built := Node3D.new()
 
 
 func _init() -> void:
-	_lots = Lots.new(_built, Toy.new(_kit), RewardMaker.new(_kit))
+	_lots = Lots.new(_built, Toy.new(_kit), _rewards)
 	_pieces = Pieces.new(_built)
 	_built.name = "Built"
 	add_child(_built)
@@ -60,6 +61,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	camera.make_current()
+
+
+## The maker that keeps the town's reward meshes: a mesh asked of it again is not built again.
+func reward_maker() -> RewardMaker:
+	return _rewards
 
 
 ## Builds it all at once. `lots` in street order; `above_px` and `below_px` are kept free for what the page puts there.
