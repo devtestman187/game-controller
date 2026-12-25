@@ -53,7 +53,7 @@ func _file(id: String, bytes: PackedByteArray) -> String:
 func test_the_windmills_data_is_found_by_its_file_name() -> void:
 	eq(Models.path_of("windmill"), "res://data/shape/models/windmill.res", "path")
 	check(Models.load_data("windmill") != null, "windmill: got null, want its data")
-	eq(Models.missing(["windmill", "tower"] as Array[String]), ["tower"] as Array[String], "without a model")
+	eq(Models.missing(["windmill", "no such puzzle"] as Array[String]), ["no such puzzle"] as Array[String], "without a model")
 
 
 func test_a_missing_or_broken_data_file_gives_nothing() -> void:
