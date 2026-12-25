@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd 26 times,AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# tests/run.gd 30 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
 # the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
 # the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
 # the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
 # else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
-# Runs per family: join 3, the party's files 9, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
+# Runs per family: join 3, the party's files 13, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
 # tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
 #
@@ -57,7 +57,9 @@ fi
 # A fresh checkout has no import cache, and the tests need it (class names, fonts).
 timeout 120 "$GODOT" --headless --path newgame --import || { echo "FAIL newgame: the import failed"; exit 1; }
 
-all_logs=()   # every temp log, removed on exit
+# Every group's log, in one folder, removed on exit. A process costs much on Windows, so the work per group is done with
+# the shell's own commands where it can be.
+logs="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-newgame-XXXXXX")" || exit 2
 job_label=()  # one entry per group, in the order of the list
 job_filter=() # its runner filters, space-separated (no filter holds a space)
 job_log=()    # this and the ones below are set as the group starts and ends
@@ -70,12 +72,12 @@ failed=0
 
 # Stopping the script (or any exit) kills the runs still going by their process ids and removes the logs.
 cleanup() {
-  local pid log
+  local pid
   local -a left=()
   mapfile -t left < <(jobs -rp)
   for pid in "${left[@]}"; do kill "$pid" 2>/dev/null; done
   for pid in "${left[@]}"; do wait "$pid" 2>/dev/null; done
-  for log in "${all_logs[@]}"; do rm -f "$log"; done
+  rm -rf "$logs"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -90,11 +92,9 @@ add_group() {
 # start_group <index>: starts that group in the background, into its own temp log. The runner has its own 100 s
 # limit; the timeout is for a Godot that hangs before or after it.
 start_group() {
-  local i="$1" log
+  local i="$1" log="$logs/$1"
   local -a filters=()
   read -ra filters <<< "${job_filter[i]}"
-  log="$(mktemp "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-newgame-XXXXXX")" || exit 2
-  all_logs+=("$log")
   timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "${filters[@]}" > "$log" 2>&1 &
   job_pid[i]=$!
   job_log[i]="$log"
@@ -104,10 +104,15 @@ start_group() {
 # finish_group <label> <log> <Godot exit code>: prints the whole output of one group, then counts it. A group that
 # gives no passing result counts as one failure.
 finish_group() {
-  local label="$1" log="$2" rc="$3" result verdict first total
-  cat "$log"
+  local label="$1" log="$2" rc="$3" line result="" verdict first total
+  local said='^RESULT: (PASS [0-9]+|FAIL [0-9]+ of [0-9]+)'$'\r''?$'
+  local -a lines=()
+  mapfile -t lines < "$log"
+  [ ${#lines[@]} -eq 0 ] || printf '%s\n' "${lines[@]}"
   # check.sh counts a suite from the last line, so the Godot result is said that way too.
-  result="$(tr -d '\r' < "$log" | grep -E '^RESULT: (PASS [0-9]+|FAIL [0-9]+ of [0-9]+)$' | tail -n 1)"
+  for line in "${lines[@]}"; do
+    [[ $line =~ $said ]] && result="${line%$'\r'}"
+  done
   read -r _ verdict first _ total <<< "$result"
   if [ "$verdict" = FAIL ]; then
     passed=$((passed + total - first))
@@ -177,6 +182,10 @@ FILES_6=test_party_pull_,test_party_host_save
 FILES_7=test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still,test_party_phone_pau
 FILES_8=test_party_board_town,test_party_end_town,test_party_fresh,test_party_join,test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r
 FILES_9=test_party_setup,test_party_settings_reach,test_party_title,test_party_version
+FILES_10=test_party_evening.
+FILES_11=test_party_evening_f
+FILES_12=test_party_evening_l,test_party_evening_p,test_party_evening_r
+FILES_13=test_party_evening_t
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
 SHAPE=test_shape_
@@ -191,10 +200,14 @@ add_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_2,$PARTY_3"
 add_group "second $RALLY tests" "--only=$RALLY_2"
 add_group "second tests without $rest" "--only=$REST_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
-add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13"
 add_group "eighth $FILES tests" "--only=$FILES_8"
 add_group "ninth $FILES tests" "--only=$FILES_9"
 add_group "second $FILES tests" "--only=$FILES_2"
+add_group "tenth $FILES tests" "--only=$FILES_10"
+add_group "eleventh $FILES tests" "--only=$FILES_11"
+add_group "twelfth $FILES tests" "--only=$FILES_12"
+add_group "thirteenth $FILES tests" "--only=$FILES_13"
 add_group "first $SHAPE tests" "--only=$SHAPE" "--skip=$SHAPE_2"
 add_group "fifth $FILES tests" "--only=$FILES_5"
 add_group "fourth $RACE tests" "--only=$RACE_4"

@@ -164,7 +164,7 @@ func test_a_tv_with_a_finger_still_offers_no_settings_it_cannot_use() -> void:
 	_page.go_back()
 	await settle()
 	await _press("Settings")
-	check(_seen("color_help_0") != null, "a TV has Color help")
+	check(_seen("color_help_0") != null, "a TV has Colorblind mode")
 	for absent: String in ["name_0", "camera_view_0", "stick_size_plus", "FloatingStick", "Motion"]:
 		check(_seen(absent) == null, absent + " is not on a TV at 60 Hz")
 

@@ -67,6 +67,8 @@ func _open_lobby(_tv: bool) -> void:
 	page.back_chosen.connect(back_chosen.emit)
 	page.start_chosen.connect(_on_start)
 	page.toy_chosen.connect(_on_lobby_toy)
+	page.settings_chosen.connect(settings_chosen.emit)
+	page.settings_closed.connect(_on_settings_closed)
 	page.town_changed.connect(town_changed.emit)
 	lobby = page
 	_shell.add_child(page)
@@ -98,6 +100,16 @@ func _on_lobby_toy() -> void:
 	_picked_from_lobby = true
 	lobby.visible = false
 	_open_picking()
+
+
+## Settings keeps a new name and color set itself; the player and the lobby have to take them over.
+func _on_settings_closed() -> void:
+	var saved := NameFile.new().saved()
+	# Nothing saved: the name picked for this party stays.
+	if saved != "":
+		_alone().rename(saved)
+	_lobby().show_toy(_alone().me().look)
+	_lobby().refresh()
 
 
 func _open_picking() -> void:

@@ -20,6 +20,9 @@ var lot_text := ""
 ## only through the party, which raises its turn, so until one differs there is no text to build. NOT_SEEN after a
 ## welcome.
 var lot_seen := NOT_SEEN
+## Whether the link took looks since the last welcome. A look that comes before is the one the phone remembers, said
+## right after the welcome: a pick is made from the heads it was told.
+var told_looks := false
 ## The plain name behind sent.who.
 var sent_who := ""
 ## When a message was last tried, taken or not.

@@ -27,12 +27,15 @@ static func give(player: Player, players: Array[Player]) -> void:
 			return
 
 
-## False, and nothing changed (the hat neither), for a color or hat that cannot be or a color another player has.
-static func wish(players: Array[Player], player: Player, color: int, hat: String) -> bool:
+## False, and nothing changed (the hat neither), for a color or hat that cannot be or a color another player has. A
+## `remembered` look is not a pick made now but what a phone brings back: with its color taken it still keeps its hat.
+static func wish(players: Array[Player], player: Player, color: int, hat: String, remembered := false) -> bool:
 	if color < 0 or color >= Limits.PLAYER_COLORS or not CarParts.PICKABLE_HATS.has(hat):
 		return false
 	var owner := holder(players, color)
 	if owner != NO_HOLDER and owner != player.number:
+		if remembered:
+			player.look.hat = hat
 		return false
 	player.look.color = color
 	player.look.hat = hat

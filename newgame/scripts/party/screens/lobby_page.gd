@@ -20,6 +20,7 @@ const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const LotsSeen := preload("res://scripts/party/screens/lots_seen.gd")
 
 ## The join card stands above the town. Shares of the safe height: its top and height, the room at its sides, the gap
 ## between the words and the digits, and the text sizes. The digits are read from a sofa.
@@ -55,6 +56,8 @@ var tv := false
 var refreshes := 0
 ## Changes made to what is on screen.
 var writes := 0
+## Lists of lots made for the town, so a test can tell that a still lobby makes none.
+var lot_lists := 0
 ## Whether the town is on the screen behind this page.
 var shows_town: bool:
 	get:
@@ -65,6 +68,8 @@ var _town: TownGate
 var _turn := 0
 var _area := Rect2()
 var _lawn := TownBackdrop.new()
+## What the last list of lots was made of.
+var _seen := LotsSeen.new()
 var _card := Panel.new()
 var _join: Label
 var _type: Label
@@ -171,6 +176,8 @@ func refresh() -> void:
 	_turn = party.turn
 	if party.phase == Party.Phase.LOBBY:
 		_build_town(party)
+	else:
+		_seen.forget()
 	if tv:
 		_show_start(party.anyone_here())
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
@@ -180,6 +187,8 @@ func refresh() -> void:
 
 
 func _on_visibility() -> void:
+	# A town put away, or used by another page, has to be asked for again.
+	_seen.forget()
 	_lawn.show_over(_host != null and _host.problem() == "" and is_visible_in_tree())
 	refresh()
 
@@ -188,12 +197,13 @@ func _on_visibility() -> void:
 ## Start is there.
 func _build_town(party: Party) -> void:
 	# The room is not known before the page has its size.
-	if not _area.has_area():
+	if not _area.has_area() or not _seen.differs(party, _area, _card.get_rect(), get_viewport_rect().size):
 		return
 	var high := get_viewport_rect().size.y
 	var above := _card.position.y + _card.size.y - high * EMPTY_SKY
 	var below := high - Parts.main_rect(_area).position.y
 	var lots := TownGate.lots_of(party)
+	lot_lists += 1
 	_town.welcome(lots, _lawn.revealed)
 	_lawn.ask(lots, above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
 

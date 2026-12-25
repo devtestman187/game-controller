@@ -203,7 +203,7 @@ func _step_stick(by: int) -> void:
 func _pick_color(set_number: int) -> void:
 	var error := ColorHelp.choose(set_number)
 	if error != OK:
-		push_error("cannot save the color help choice: " + error_string(error))
+		push_error("cannot save the Colorblind mode choice:" + error_string(error))
 	refresh()
 
 

@@ -11,6 +11,11 @@ var _size_before := Vector2i.ZERO
 
 
 func unmount() -> void:
+	# Input is the whole process's: a stick left pushed stays pushed for every test file after this one.
+	var rest := InputEventJoypadMotion.new()
+	rest.axis = JOY_AXIS_LEFT_X
+	Input.parse_input_event(rest)
+	Input.flush_buffered_events()
 	super()
 	if _size_before != Vector2i.ZERO:
 		tree.root.size = _size_before
