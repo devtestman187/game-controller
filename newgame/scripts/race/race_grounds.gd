@@ -5,6 +5,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 ## Keeps both grounds over the road. One mesh serves every seat: its marked corners take the instance's color, its
@@ -138,7 +139,7 @@ func _add_draw(node: MultiMeshInstance3D, looks: Array[CarLook], colored: bool) 
 		_draw_of[i] = _multis.size()
 		_starts[i] = slot * stride
 		if colored:
-			var color := Kit.COLORS[looks[slot].color]
+			var color := PlayerColors.COLORS[looks[slot].color]
 			var tint := slot * stride + PLACE_NUMBERS
 			for part in COLOR_NUMBERS:
 				buffer[tint + part] = 1.0

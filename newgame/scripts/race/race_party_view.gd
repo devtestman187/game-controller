@@ -3,7 +3,7 @@
 extends Node3D
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
@@ -217,8 +217,8 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 ## The look of car `id` in this color: each color has its own hat.
 static func look_of(id: String, color: int) -> CarLook:
 	# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
-	var hat := SpeedCars.HATS[color]
-	return CarLook.new(id, color, SpeedCars.CAP_SIDE if hat == "cap" else hat)
+	var hat := CarParts.DEFAULT_HAT_BY_COLOR[color]
+	return CarLook.new(id, color, CarParts.CAP_SIDE if hat == "cap" else hat)
 
 
 # Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. The points
@@ -297,7 +297,7 @@ func _turn_face(body: Node3D) -> void:
 		return
 	motion.shown = true
 	driver.basis = motion.tip() * _face
-	driver.position = SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0)
+	driver.position = CarParts.DRIVER_AT + Vector3(0, motion.lift, 0)
 
 
 func _outline_cars() -> void:

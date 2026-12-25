@@ -10,7 +10,7 @@ const World := preload("res://scripts/race/race_world.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Acts := preload("res://scripts/race/race_whale_acts.gd")
 const Shapes := preload("res://scripts/race/race_whale_mesh.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 
 const SIZE := Vector2i(1920, 1080)
@@ -225,7 +225,7 @@ func test_the_winners_color_is_among_the_drops_only_in_the_celebration() -> void
 	var view := await _view(session)
 	var fountain := _fountain(view)
 	# Seat 2 has the third of the kit's colors.
-	var color: Color = Kit.COLORS[2]
+	var color: Color = PlayerColors.COLORS[2]
 	view.update(0.5)
 	eq(_drops_colored(fountain, color), 0, "colored drops at rest")
 	var rest := fountain.drop_places.size()
@@ -271,7 +271,7 @@ func test_the_winners_drops_are_separate_and_fewer_than_the_water() -> void:
 	var session := _session()
 	var view := await _view(session)
 	var fountain := _fountain(view)
-	var color: Color = Kit.COLORS[2]
+	var color: Color = PlayerColors.COLORS[2]
 	_finish(session, "s2")
 	var touching := 0
 	for i in roundi(3.8 / PICTURE_S):

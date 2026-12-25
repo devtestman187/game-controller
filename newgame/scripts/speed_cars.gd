@@ -4,14 +4,11 @@ extends RefCounted
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown", "cap", "bow"]
-## The cap with its peak to the side, for a camera that looks down on the face.
-const CAP_SIDE := "cap_side"
-const WHEEL_RADIUS := 0.55
-const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
-	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
-const DRIVER_AT := Vector3(0, 1.05, 0.25)
+## For scripts/shape/ only; everything else reads car_hats_and_places.gd.
+const HATS := CarParts.DEFAULT_HAT_BY_COLOR
 ## Makes the farthest head at least 29 px on an 844x390 phone.
 const DRIVER_SCALE := 1.32
 ## The driver's mesh units: the head's middle over the neck, and the face's measures from that middle.
@@ -48,9 +45,10 @@ func build(parent: Node) -> void:
 	wheels = _kit.multi(wheel_mesh(), "Wheels", blank, true, parent)
 	keys = _kit.multi(key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
 	for i in Track.CARS:
-		var car := _kit.instance(body_mesh(Kit.COLORS[i]), "Car%d" % i, true, parent)
-		var driver := _kit.instance(driver_mesh(Kit.COLORS[i], HATS[i]), "Driver", true, car)
-		driver.position = DRIVER_AT
+		var car := _kit.instance(body_mesh(PlayerColors.COLORS[i]), "Car%d" % i, true, parent)
+		var driver := _kit.instance(driver_mesh(PlayerColors.COLORS[i], CarParts.DEFAULT_HAT_BY_COLOR[i]), "Driver",
+			true, car)
+		driver.position = CarParts.DRIVER_AT
 		cars.append(car)
 		_states.append({})
 
@@ -88,9 +86,9 @@ func _place_car(i: int, t: float) -> void:
 	# The driver's face stays toward the viewer whichever way the car drives.
 	(car.get_node("Driver") as Node3D).basis = (basis.inverse() * Basis(Vector3.RIGHT, -0.6)).scaled_local(
 		Vector3.ONE * DRIVER_SCALE)
-	var spin := Basis(Vector3.RIGHT, -fposmod(state.s / WHEEL_RADIUS, TAU))
+	var spin := Basis(Vector3.RIGHT, -fposmod(state.s / CarParts.WHEEL_RADIUS, TAU))
 	for w in 4:
-		wheels.multimesh.set_instance_transform(i * 4 + w, car.transform * Transform3D(spin, WHEEL_AT[w]))
+		wheels.multimesh.set_instance_transform(i * 4 + w, car.transform * Transform3D(spin, CarParts.WHEEL_AT[w]))
 	var wind := Basis(Vector3.BACK, fposmod(t * 4.0 + i, TAU))
 	keys.multimesh.set_instance_transform(i, car.transform * Transform3D(wind, Vector3(0, 1.0, 2.25)))
 
@@ -161,10 +159,10 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 				m.cylinder(top + Vector3(x * 0.32, 0.12, 0), Vector3(0.04, 0.3, 0.55), Kit.WHITE, 8,
 					Basis(Vector3.BACK, -x * PI / 2.0))
 			m.ball(top + Vector3(0, 0.12, 0), Vector3.ONE * 0.16, deep, Vector2i(8, 4))
-		"cap", CAP_SIDE:
+		"cap", CarParts.CAP_SIDE:
 			m.ball(head + Vector3(0, 0.45, 0), Vector3(1.03, 0.68, 0.98), deep, Vector2i(12, 4), PI / 2.0)
 			# The peak: forward over the eyes, or out past one ear.
-			var side := hat == CAP_SIDE
+			var side := hat == CarParts.CAP_SIDE
 			m.box(head + (Vector3(1.0, 0.55, 0) if side else Vector3(0, 0.5, 0.95)),
 				Vector3(0.55, 0.12, 0.8) if side else Vector3(0.9, 0.12, 0.6), deep)
 		"tuft":
@@ -182,7 +180,7 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 func wheel_mesh() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	var side := Basis(Vector3.BACK, PI / 2.0)
-	m.cylinder(Vector3.ZERO, Vector3(WHEEL_RADIUS, WHEEL_RADIUS, 0.45), Kit.INK, 12, side)
+	m.cylinder(Vector3.ZERO, Vector3(CarParts.WHEEL_RADIUS, CarParts.WHEEL_RADIUS, 0.45), Kit.INK, 12, side)
 	m.cylinder(Vector3.ZERO, Vector3(0.25, 0.25, 0.5), Kit.CREAM, 8, side)
 	m.box(Vector3.ZERO, Vector3(0.54, 0.09, 0.8), Color("#8a8a86"))
 	return m.mesh(_kit.material)

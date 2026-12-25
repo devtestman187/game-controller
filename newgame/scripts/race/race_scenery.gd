@@ -3,6 +3,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
@@ -207,7 +208,7 @@ func _town(m: Models.Mesher, parent: Node) -> void:
 			spots.append(spot)
 			var at := Map.to_world(_track, spot.x, spot.y)
 			if pick < 0.3 and clear >= HOUSE_CLEAR_TILES:
-				Town.house(m, at, Kit.COLORS[spots.size() % Kit.COLORS.size()], 2.6 + 0.3 * (spots.size() % 3))
+				Town.house(m, at, PlayerColors.COLORS[spots.size() % PlayerColors.COLORS.size()], 2.6 + 0.3 * (spots.size() % 3))
 			elif pick < 0.7:
 				trees.append(Transform3D(Basis.IDENTITY, at))
 			else:

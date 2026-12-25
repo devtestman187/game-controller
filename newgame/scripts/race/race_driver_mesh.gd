@@ -6,6 +6,7 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
@@ -83,7 +84,7 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 
 func _build(look: CarLook, slot: int) -> ArrayMesh:
 	if slot == DriverState.Kind.PLAIN:
-		return _cars.driver_mesh(Kit.COLORS[look.color], look.hat)
+		return _cars.driver_mesh(PlayerColors.COLORS[look.color], look.hat)
 	if slot == LEFT_SLOT:
 		return _posed(look, DriverState.Kind.TURN, -1)
 	return _posed(look, slot as DriverState.Kind, 1)
@@ -91,7 +92,7 @@ func _build(look: CarLook, slot: int) -> ArrayMesh:
 
 # `side` mirrors the pose: 1 as written, -1 the other way round.
 func _posed(look: CarLook, pose: DriverState.Kind, side: int) -> ArrayMesh:
-	var color := Kit.COLORS[look.color]
+	var color := PlayerColors.COLORS[look.color]
 	var body := Models.Mesher.new()
 	SpeedCars.add_torso(body, color)
 	for hand in _hands(pose):

@@ -5,6 +5,7 @@ extends Node3D
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Map := preload("res://scripts/race/race_map.gd")
@@ -159,8 +160,8 @@ func update(step_s: float, session: RaceSession, looks: Array[CarLook]) -> void:
 	_acts.step(step_s, session)
 	if not _acts.winner.is_empty():
 		for look in looks:
-			if look.id == _acts.winner and Kit.COLORS[look.color] != _winner_color:
-				_winner_color = Kit.COLORS[look.color]
+			if look.id == _acts.winner and PlayerColors.COLORS[look.color] != _winner_color:
+				_winner_color = PlayerColors.COLORS[look.color]
 				_paint(_water_count, DROPS_MOST, _winner_color)
 	_pose()
 

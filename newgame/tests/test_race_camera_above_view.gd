@@ -3,7 +3,7 @@
 extends "res://tests/above_view_case.gd"
 
 const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 
 # The race as it starts, seen Near at 50 degrees.
@@ -57,7 +57,7 @@ func test_each_part_of_the_car_is_outlined_where_the_engine_draws_its_points() -
 			"%s: got %s, want %s" % [parts[i].name, got, want])
 	# The wheels and the key stand where the car holds them, at the places the speed scene's cars are built by.
 	var car := (world.cars["you"] as Node3D).transform
-	var held: Array[Vector3] = SpeedCars.WHEEL_AT.duplicate()
+	var held: Array[Vector3] = CarParts.WHEEL_AT.duplicate()
 	held.append(Vector3(0, 1.0, 2.25))
 	for i in held.size():
 		var part := parts[3 + i]

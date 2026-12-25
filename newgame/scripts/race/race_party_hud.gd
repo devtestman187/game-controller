@@ -10,7 +10,7 @@ const RaceCount := preload("res://scripts/race/race_count.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
 const Places := preload("res://scripts/race/race_party_places.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Ranking := preload("res://scripts/race/race_party_ranking.gd")
@@ -129,8 +129,8 @@ func _start_over(session: RaceSession) -> void:
 	_faces.clear()
 	var happy_faces: Dictionary[String, Texture2D] = {}
 	for look in PartyView.looks_of(session):
-		_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
-		happy_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat, true)
+		_faces[look.id] = Face.paint(PlayerColors.COLORS[look.color], look.hat)
+		happy_faces[look.id] = Face.paint(PlayerColors.COLORS[look.color], look.hat, true)
 	ranking.start(session, _faces, happy_faces)
 
 

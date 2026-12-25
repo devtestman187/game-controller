@@ -5,6 +5,8 @@ extends "res://tests/case.gd"
 
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
@@ -31,7 +33,7 @@ var _kit := Kit.new()
 func _looks() -> Array[CarLook]:
 	var out: Array[CarLook] = []
 	for i in 4:
-		out.append(CarLook.new("abcd"[i], i, SpeedCars.CAP_SIDE if i == 3 else SpeedCars.HATS[i]))
+		out.append(CarLook.new("abcd"[i], i, CarParts.CAP_SIDE if i == 3 else CarParts.DEFAULT_HAT_BY_COLOR[i]))
 	return out
 
 
@@ -63,7 +65,7 @@ func test_plain_is_todays_driver() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var cars := SpeedCars.new(_kit)
 	for look in _looks():
-		var today := cars.driver_mesh(Kit.COLORS[look.color], look.hat)
+		var today := cars.driver_mesh(PlayerColors.COLORS[look.color], look.hat)
 		eq(_points(built.mesh_of(look.id, PLAIN, 0)), _points(today), "plain of " + look.id)
 
 
@@ -153,7 +155,7 @@ func test_the_hands_are_where_the_sketch_has_them() -> void:
 
 func test_the_head_keeps_its_place_and_size() -> void:
 	var built := DriverMesh.new(_kit, _looks())
-	var skin := Kit.COLORS[0].lightened(0.45)
+	var skin := PlayerColors.COLORS[0].lightened(0.45)
 	var all := func(_p: Vector3) -> bool: return true
 	var plain := _box(built.mesh_of("a", PLAIN, 0), skin, all)
 	check(plain.get_center().distance_to(Vector3(0, HEAD_Y, 0)) < 0.03, "plain head at %s" % plain.get_center())
@@ -253,7 +255,7 @@ func _ink_top(image: Image, x: int, from: int) -> int:
 
 
 func test_the_rankings_plain_face_smiles() -> void:
-	var image := PartyFace.paint(Kit.COLORS[0], "ears").get_image()
+	var image := PartyFace.paint(PlayerColors.COLORS[0], "ears").get_image()
 	# The mouth is under y = 85 and about the middle column, 64; 10 to each side are its corners.
 	var middle := _ink_top(image, 64, 85)
 	for x: int in [54, 74]:
@@ -262,7 +264,7 @@ func test_the_rankings_plain_face_smiles() -> void:
 
 
 func test_the_rankings_laughing_face_shows_its_tongue() -> void:
-	var image := PartyFace.paint(Kit.COLORS[0], "ears", true).get_image()
+	var image := PartyFace.paint(PlayerColors.COLORS[0], "ears", true).get_image()
 	var pink := 0
 	var ink := 0
 	# The open mouth's box: under its top edge, 87, down to 105.

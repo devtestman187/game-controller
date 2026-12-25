@@ -2,6 +2,7 @@
 extends "res://tests/case.gd"
 
 const World := preload("res://scripts/race/race_world.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
@@ -196,7 +197,7 @@ func _of_an_arm(point: Vector3, color: Color, pose: Vector2i) -> bool:
 	if pose.x == DriverState.Kind.PLAIN:
 		return false
 	# The player's car is blue, the first of the kit's colors.
-	var arm: Color = World.Kit.COLORS[0].darkened(0.3)
+	var arm: Color = PlayerColors.COLORS[0].darkened(0.3)
 	if absf(color.r - arm.r) + absf(color.g - arm.g) + absf(color.b - arm.b) < 0.02:
 		return true
 	var side := pose.y if pose.y != 0 else 1

@@ -5,6 +5,7 @@ extends Panel
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceCars := preload("res://scripts/race/race_cars.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -69,7 +70,7 @@ func dot_radius(id: String) -> float:
 
 
 func dot_color(id: String) -> Color:
-	return Kit.COLORS[RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]]
+	return PlayerColors.COLORS[RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]]
 
 
 func _draw() -> void:

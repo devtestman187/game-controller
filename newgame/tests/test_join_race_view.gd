@@ -2,7 +2,7 @@
 ## how often, the seat's color, the chips, and that a 6-year-old can read it.
 extends "res://tests/join_player_case.gd"
 
-## The big screen's car colors by seat color index (speed_kit.gd).
+## The big screen's car colors by seat color index (player_colors.gd).
 const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
 const PHONE_SIZES: Array[Vector2i] = [
 	Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(956, 440),

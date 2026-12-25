@@ -4,7 +4,7 @@ extends "res://scripts/race/race_card.gd"
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceCars := preload("res://scripts/race/race_cars.gd")
 const Words := preload("res://scripts/race/race_words.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 signal again_pressed
 signal back_pressed
@@ -40,7 +40,7 @@ func _init() -> void:
 func show_places(order: Array[String]) -> void:
 	for i in order.size():
 		rows[i].text = "%s  %s" % [Words.ordinal(i + 1), Words.NAMES[order[i]]]
-		swatches[i].color = Kit.COLORS[RaceCars.COLOR_OF_CAR[order[i]]]
+		swatches[i].color = PlayerColors.COLORS[RaceCars.COLOR_OF_CAR[order[i]]]
 	if _safe.has_area():
 		lay_out(_safe)
 

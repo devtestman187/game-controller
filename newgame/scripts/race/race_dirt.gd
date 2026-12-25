@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
@@ -122,7 +122,7 @@ func _throw_clods(body: Node3D, due: float, now: float) -> float:
 	while next <= now:
 		_thrown += 1
 		var basis := body.transform.basis
-		var from := body.transform * (SpeedCars.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
+		var from := body.transform * (CarParts.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
 		# Back, up and to the side, in the car's units a second.
 		var way := basis * Vector3(lerpf(-1.4, 1.4, _chance(0.618)), lerpf(3.0, 4.8, _chance(0.755)),
 			lerpf(1.0, 2.5, _chance(0.57)))
@@ -138,7 +138,7 @@ func _throw_dust(body: Node3D, due: float, now: float) -> float:
 	while next <= now:
 		_thrown += 1
 		var basis := body.transform.basis
-		var from := body.transform * (SpeedCars.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
+		var from := body.transform * (CarParts.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
 		var way := basis * Vector3(lerpf(-0.6, 0.6, _chance(0.618)), lerpf(0.3, 0.9, _chance(0.755)),
 			lerpf(0.6, 1.4, _chance(0.57)))
 		var size := DUST_SIZE_UNITS * basis.get_scale().x
@@ -154,7 +154,7 @@ func _mark(body: Node3D, car: int, on: bool, now: float) -> void:
 		if not on:
 			_marking[at] = 0
 			continue
-		var point := body.transform * SpeedCars.WHEEL_AT[BACK_WHEELS[wheel]]
+		var point := body.transform * CarParts.WHEEL_AT[BACK_WHEELS[wheel]]
 		point.y = MARK_UP
 		var way := point - _ends[at]
 		var length := way.length()

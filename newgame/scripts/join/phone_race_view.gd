@@ -5,7 +5,7 @@
 extends Control
 
 const Message := preload("res://scripts/join/message.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Chip := preload("res://scripts/race/race_chip.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Half := preload("res://scripts/join/phone_race_half.gd")
@@ -62,9 +62,9 @@ func take(message: Message) -> void:
 			_lap.show_text("Lap %d of %d" % [message.lap, message.laps])
 			_bolts.show_text("Bolts: %d" % message.bolts)
 			_place_chips()
-			_open(Kit.COLORS[message.color], true)
+			_open(PlayerColors.COLORS[message.color], true)
 		Message.PHASE_DONE:
-			_say(Words.ordinal(message.place), PLACE_FONT_SHARE, Kit.COLORS[message.color])
+			_say(Words.ordinal(message.place), PLACE_FONT_SHARE, PlayerColors.COLORS[message.color])
 		_:
 			# The host counts the cars of the race that is on, and 1 without one; a race has at least 2. A phone that
 			# waits has no car, so its color says nothing: the plain paper of the other pages (D2).

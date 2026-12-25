@@ -5,6 +5,8 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Pose := preload("res://scripts/race/race_pose.gd")
@@ -24,7 +26,7 @@ const JUMP_PITCH_RAD := 0.3
 const DRIVER_SCALE := 0.95
 ## The pointer over the player's car: the crown of their driver's head, and how far over it the pointer's middle is.
 ## Its point hangs between the ears, 0.16 over the crown: higher up it looks like a thing on the road ahead.
-const MARKER_CROWN := Vector3(0, 3.14, SpeedCars.DRIVER_AT.z)
+const MARKER_CROWN := Vector3(0, 3.14, CarParts.DRIVER_AT.z)
 const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Vector3(0, 1.0, 2.25)
@@ -76,11 +78,11 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
 		_index[look.id] = _index.size()
-		var color := Kit.COLORS[look.color]
+		var color := PlayerColors.COLORS[look.color]
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
 		var driver := kit.instance(meshes.driver_mesh(color, look.hat), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
-		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), SpeedCars.DRIVER_AT)
+		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), CarParts.DRIVER_AT)
 		bodies[look.id] = body
 		_eases[look.id] = RampEase.new()
 		_noses[look.id] = NoseEase.new()
@@ -96,7 +98,7 @@ static func grid_looks(player_id := RaceSession.PLAYER_ID) -> Array[CarLook]:
 	for id: String in RaceSession.GRID:
 		var color := COLOR_OF_CAR[id]
 		var mine := id == RaceSession.PLAYER_ID
-		out.append(CarLook.new(player_id if mine else id, color, SpeedCars.HATS[color], mine))
+		out.append(CarLook.new(player_id if mine else id, color, CarParts.DEFAULT_HAT_BY_COLOR[color], mine))
 	return out
 
 
@@ -114,7 +116,7 @@ func resize(car_scale: float) -> void:
 func place(session: RaceSession) -> void:
 	var share := session.draw_share()
 	_time_s = session.blend.time_s(session.sim, share)
-	_half_base = absf(SpeedCars.WHEEL_AT[0].z) * _scale
+	_half_base = absf(CarParts.WHEEL_AT[0].z) * _scale
 	if _reach == null or not _reach.covers(session.sim.track, _half_base):
 		_reach = Reach.new(session.sim.track, _half_base)
 	for i in _looks.size():
@@ -152,7 +154,7 @@ func _store_wheels(i: int, body: Transform3D, spin: Basis) -> void:
 	var z := Vector4(turned.z.x, turned.z.y, turned.z.z, 0.0)
 	var from := i * 12
 	for w in 4:
-		var origin := body * SpeedCars.WHEEL_AT[w]
+		var origin := body * CarParts.WHEEL_AT[w]
 		x.w = origin.x
 		y.w = origin.y
 		z.w = origin.z
@@ -215,7 +217,7 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 		_grounds.place(i, ground)
 	else:
 		shadows[id].transform = ground
-	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
+	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / CarParts.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	var whole := body.transform
 	_store_wheels(i, whole, spin)

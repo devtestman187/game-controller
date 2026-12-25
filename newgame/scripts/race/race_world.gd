@@ -14,7 +14,7 @@ const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
@@ -161,7 +161,7 @@ func _pose_drivers(session: RaceSession, step_s: float) -> void:
 	for id in _drivers:
 		var motion := _poses.motion_on(_drivers[id])
 		_drivers[id].transform = Transform3D(motion.tip() * face,
-			SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0))
+			CarParts.DRIVER_AT +Vector3(0, motion.lift, 0))
 
 
 func _build_board(track: RallyTrack) -> void:

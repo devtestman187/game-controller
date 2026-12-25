@@ -1,13 +1,13 @@
-## What the parts of the speed scene share: the colors, the one material, how a mesh gets into the tree and where
+## What the parts of the speed scene share: the scenery's colors, the one material, how a mesh gets into the tree and where
 ## points on the road are.
 extends RefCounted
 
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
-## The player colors, by car number.
-const COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a"),
-	Color("#e84393"), Color("#f2c230"), Color("#d63031"), Color("#7cc242")]
+## For scripts/shape/ only; everything else reads player_colors.gd.
+const COLORS := PlayerColors.COLORS
 const INK := Color("#333333")
 const GRASS := Color("#b9dda8")
 const ROAD := Color("#e9e2d2")
