@@ -51,13 +51,16 @@ func _three_levels() -> void:
 		"a.json": "{\"level\": \"easy\"}", "b.json": "{\"level\": \"medium\"}", "c.json": "{\"level\": \"hard\"}"})
 
 
-## tree and tower pass every rule (the pinned library test).
+## tree and tower pass every rule (the pinned library test). The copies are named plaintree and plaintower: tree and
+## tower now have finished models, so under their own ids they would not be noted as missing one. Each copy's id is
+## rewritten to match its file name, as TINY does with "stray".
 func _clean_library(extra: Dictionary[String, String], listed: Array[String]) -> void:
 	var files: Dictionary[String, String] = {}
 	for id: String in ["tree", "tower"]:
-		files[id + ".json"] = FileAccess.get_file_as_string(DATA + id + ".json")
+		var text := FileAccess.get_file_as_string(DATA + id + ".json")
+		files["plain" + id + ".json"] = text.replace("\"id\": \"" + id + "\"", "\"id\": \"plain" + id + "\"")
 	files.merge(extra)
-	files["index.json"] = JSON.stringify({"puzzles": ["tree", "tower"] + listed})
+	files["index.json"] = JSON.stringify({"puzzles": ["plaintree", "plaintower"] + listed})
 	_fresh(files)
 
 
@@ -126,17 +129,17 @@ func test_new_wants_a_known_level() -> void:
 func test_check_passes_a_clean_library() -> void:
 	_clean_library({}, [])
 	eq(_run(["check"]), 0, "exit: %s" % [_out])
-	eq(_out, [NOTE + "tree, tower", "PASS: 2 puzzles, no issues"] as Array[String], "lines")
+	eq(_out, [NOTE + "plaintree, plaintower", "PASS: 2 puzzles, no issues"] as Array[String], "lines")
 
 
 func test_check_of_one_id_notes_only_its_missing_model() -> void:
 	_clean_library({}, [])
-	eq(_run(["check", "tower"]), 0, "exit")
-	eq(_out, [NOTE + "tower", "PASS: tower, no issues"] as Array[String], "lines")
+	eq(_run(["check", "plaintower"]), 0, "exit")
+	eq(_out, [NOTE + "plaintower", "PASS: plaintower, no issues"] as Array[String], "lines")
 
 
 func test_a_puzzle_with_a_model_is_not_noted() -> void:
-	eq(FinishedModels.missing(["windmill", "tower"]), ["tower"] as Array[String], "without a model")
+	eq(FinishedModels.missing(["windmill", "no such puzzle"]), ["no such puzzle"] as Array[String], "without a model")
 
 
 func test_check_prints_a_size_issue_and_fails() -> void:
@@ -162,7 +165,7 @@ func test_check_reports_an_unlisted_file() -> void:
 
 func test_check_of_one_id_leaves_out_the_others() -> void:
 	_clean_library({"tiny.json": TINY, "broken.json": "{"}, ["tiny", "broken"])
-	eq(_run(["check", "tree"]), 0, "clean one: %s" % [_out])
+	eq(_run(["check", "plaintree"]), 0, "clean one: %s" % [_out])
 	eq(_run(["check", "tiny"]), 1, "tiny one")
 	check(_said("tiny/dot: 3.4") and not _said("broken"), "only its own: %s" % [_out])
 	eq(_run(["check", "broken"]), 1, "broken one")
@@ -185,7 +188,7 @@ func test_check_fails_on_a_broken_index() -> void:
 
 func test_wrong_arguments_print_the_usage() -> void:
 	_clean_library({}, [])
-	eq(_run(["check", "tree", "tower"]), 2, "two ids")
+	eq(_run(["check", "plaintree", "plaintower"]), 2, "two ids")
 	eq(_run(["frob"]), 2, "unknown command")
 	eq(_run([]), 2, "nothing")
 	check(_said("usage:"), "usage")

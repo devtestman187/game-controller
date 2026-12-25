@@ -19,6 +19,7 @@ const BurstPlaces := preload("res://scripts/shape/shape_burst_places.gd")
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const Closer := preload("res://scripts/shape/shape_closer.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
+const Riders := preload("res://scripts/shape/shape_riders.gd")
 
 ## The whole ending; the end state then holds.
 const LENGTH_S := 6.0
@@ -80,6 +81,8 @@ var _back: PackedFloat32Array
 var _thick: PackedFloat32Array
 ## For each piece: how much bigger its pop makes it.
 var _grows: PackedFloat32Array
+## What lies on what, for the pops.
+var _riders: Riders
 ## Each piece's own copy of the board's material, so that dusk can lift its paint and not the board's and let it
 ## shine; and the paint's color by day.
 var _paints: Array[BaseMaterial3D] = []
@@ -102,10 +105,7 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 	stage.add_child(fireworks)
 	_puzzle_id = done.puzzle_id
 	_paint_day = (material as BaseMaterial3D).albedo_color
-	# A later piece of the puzzle's picture lies higher on the board.
-	var layers: Dictionary[String, int] = {}
-	for i in puzzle.pieces.size():
-		layers[puzzle.pieces[i].id] = i
+	var layers := _layers_of(puzzle)
 	var picture := Rect2()
 	for placed in done.pieces:
 		var piece := placed.piece
@@ -133,7 +133,16 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 	pivot = Vector3(picture.get_center().x, picture.get_center().y, 0.0)
 	for i in _to.size():
 		_to[i] -= picture.get_center()
+	_riders = Riders.new(done.pieces, _layer)
 	visible = false
+
+
+## A later piece of the puzzle's picture lies higher on the board.
+static func _layers_of(puzzle: Puzzle) -> Dictionary[String, int]:
+	var out: Dictionary[String, int] = {}
+	for i in puzzle.pieces.size():
+		out[puzzle.pieces[i].id] = i
+	return out
 
 
 ## Puts the fireworks on the screen. With the closer view (take_over) they open as wide as it allows; they are over
@@ -212,11 +221,18 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 	_pose_stand(shown_s)
 	var thick := soft(part(shown_s, CHANGE_AT_S, THICKEN_S))
 	var step := minf(POP_STEP_S, POP_SPAN_S / maxi(pieces.size() - 1, 1))
+	var pops := PackedFloat32Array()
+	var high := PackedFloat32Array()
+	for i in pieces.size():
+		pops.append(part(shown_s, POP_AT_S + i * step, POP_LONG_S))
+		high.append(POP_HIGH * sin(pops[i] * PI))
+	high = _riders.carried(high)
 	for i in pieces.size():
 		var sinks := _sinks(i, shown_s)
 		pieces[i].visible = sinks < 1.0
-		var pop := part(shown_s, POP_AT_S + i * step, POP_LONG_S)
-		pieces[i].transform = stand.transform * _on_the_stand(i, thick, pop, sinks)
+		var at := _on_the_stand(i, thick, pops[i], sinks)
+		at.origin.z += high[i]
+		pieces[i].transform = stand.transform * at
 	fireworks.set_time(shown_s)
 	_change(shown_s, dark, lift)
 
@@ -251,10 +267,10 @@ func _pose_stand(t_s: float) -> void:
 		Vector3.ONE * lerpf(1.0, FULL, up))
 
 
-## Piece i in the stand's units: at thick 0 exactly where it lay, at 1 grown and at its goal.
+## Piece i in the stand's units: at thick 0 exactly where it lay, at 1 grown and at its goal. The pop's height is not in it:
+## pose() adds that, as that depends on the pieces under this one.
 func _on_the_stand(i: int, thick: float, pop: float, sinks: float) -> Transform3D:
-	var swing := sin(pop * PI)
-	var size := 1.0 + _grows[i] * swing - POP_DIPS * sin(clampf(pop * 1.35 - 1.0, 0.0, 1.0) * PI)
+	var size := 1.0 + _grows[i] * sin(pop * PI) - POP_DIPS * sin(clampf(pop * 1.35 - 1.0, 0.0, 1.0) * PI)
 	var back := lerpf(_layer[i], _back[i], thick)
 	var front := lerpf(_layer[i] + Models.PIECE_HEIGHT, _back[i] + _thick[i], thick) - SINK_DEPTH * sinks
 	var lay := _from[i] - Vector2(pivot.x, pivot.y)
@@ -263,7 +279,7 @@ func _on_the_stand(i: int, thick: float, pop: float, sinks: float) -> Transform3
 	# The piece's mesh lies on the ground with its height up; on the stage its height points at the camera.
 	var basis := Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, -deg_to_rad(_angle_deg[i] + _turn_by_deg[i] * thick))
 	return Transform3D(basis.scaled_local(Vector3(wide, maxf((front - back) / Models.PIECE_HEIGHT, 0.1), wide)),
-		Vector3(flat.x, flat.y, back + POP_HIGH * swing))
+		Vector3(flat.x, flat.y, back))
 
 
 # Ways to move; u runs from 0 to 1.
