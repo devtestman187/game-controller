@@ -51,10 +51,12 @@ func _title(race_file: RaceFile = null) -> void:
 	await mount(page, SCREEN)
 
 
-## "Play here", with a host that only steps when a test says so. False, and a failed check, when no setup shows.
+## "Play here" through its lobby to setup, with a host that only steps when a test says so. False, and a failed check,
+## when no setup shows.
 func _play_here() -> bool:
 	await _press(page.title, "Play")
 	await _press(page, "Done")
+	await _press(page.lobby, "Start")
 	check(page.host != null and page.setup != null, "Play here opens setup")
 	if page.host == null or page.setup == null:
 		return false
@@ -174,19 +176,21 @@ func test_play_here_opens_setup_with_one_player_and_no_server() -> void:
 	if not await _play_here():
 		return
 	check(not page.title.is_visible_in_tree(), "title gone")
-	eq(page.lobby, null, "no lobby")
+	check(not page.lobby.is_visible_in_tree(), "setup over the lobby")
 	eq(page.host.server.port(), 0, "no server listens")
 	eq(_party().players.size(), 1, "players")
 	if _party().players.size() == 1:
 		eq([_party().players[0].seat, _party().players[0].name, _party().players[0].here], [1, "Mia", true], "player")
 
 
-func test_back_from_setup_is_the_title_and_hosting_still_works() -> void:
+func test_back_from_setup_and_the_lobby_is_the_title_and_hosting_still_works() -> void:
 	await _title()
 	if not await _play_here():
 		return
 	await _press(page.setup, "Back")
-	check(page.host == null and page.setup == null, "left")
+	check(page.setup == null and page.lobby != null and page.lobby.is_visible_in_tree(), "the lobby")
+	await _press(page.lobby, "Back")
+	check(page.host == null and page.lobby == null, "left")
 	check(page.title.is_visible_in_tree(), "title")
 	await _press(page.title, "Host")
 	check(page.lobby != null, "a lobby")
@@ -207,9 +211,9 @@ func test_a_whole_party_of_three_games_to_the_end_and_nothing_saved() -> void:
 		return
 	check(page.ending != null, "end page")
 	await _press(page.ending, "NewParty")
-	check(page.setup != null and page.ending == null and page.lobby == null, "New party opens setup")
+	check(page.setup == null and page.ending == null and page.lobby.is_visible_in_tree(), "New party is the lobby")
 	eq(_party().players.size(), 1, "still the one player")
-	await _press(page.setup, "Back")
+	await _press(page.lobby, "Back")
 	check(page.title.is_visible_in_tree(), "title")
 	eq(_saved_files(), ["a hosted party's save"] as Array[String], "the hosted party's save is as it was")
 	SavedJson.remove(SAVE)

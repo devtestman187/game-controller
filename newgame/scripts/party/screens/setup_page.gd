@@ -16,13 +16,9 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
 
-## The own toy's share of its frame left free on each side, and how many times a head's size it is painted.
-const TOY_INSET := 0.08
-const TOY_PAINT_TIMES := 2
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
 ## Shares of the safe area: the title's text, the cards' top, the gap above Start, a card's width and the gap between.
@@ -133,36 +129,20 @@ func focus_toy() -> void:
 func show_toy(look: PlayerLook) -> void:
 	if _toy == null:
 		_add_toy()
-	var head: TextureRect = _toy.get_node("Head")
-	head.texture = Face.paint(look.ink(), CarParts.worn(look.hat), false, TOY_PAINT_TIMES)
+	AloneToy.show_look(_toy, look)
 
 
 func _add_toy() -> void:
-	_toy = Parts.button("MyHead", "")
+	_toy = AloneToy.make()
 	_toy.pressed.connect(toy_chosen.emit)
-	var head := TextureRect.new()
-	head.name = "Head"
-	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toy.add_child(head)
 	add_child(_toy)
 	_lay_out_toy()
 	_link_focus()
 
 
-## A square as high as Start, in the bottom left corner.
 func _lay_out_toy() -> void:
-	if _toy == null or not _area.has_area():
-		return
-	var start := Parts.main_rect(_area)
-	var side := start.size.y
-	var at := Vector2(_area.position.x + _area.size.x * Parts.CORNER_SIDE, start.position.y)
-	Parts.place(_toy, Rect2(at, Vector2(side, side)), CARD_TEXT, _area)
-	var head: TextureRect = _toy.get_node("Head")
-	head.position = Vector2.ONE * side * TOY_INSET
-	head.size = Vector2.ONE * side * (1.0 - TOY_INSET * 2.0)
+	if _toy != null and _area.has_area():
+		AloneToy.place(_toy, _area)
 
 
 func _chosen() -> Button:

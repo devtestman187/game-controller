@@ -10,6 +10,7 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 	big = await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(big, "Play")
 	await press(big, "Done")
+	await press(big, "Start")
 	big.host.set_process(false)
 	big.host.party_host.options.laps = 1
 	big.host.party_host.options.car_speed = 5.0

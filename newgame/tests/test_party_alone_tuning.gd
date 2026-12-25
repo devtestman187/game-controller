@@ -25,12 +25,13 @@ func _settings_of_a_tablet() -> void:
 	await press(big, "Settings")
 
 
-## Back to the title, "Play here" and setup's Start, the party's games in this order.
+## Back to the title, "Play here", the lobby's Start and setup's, the party's games in this order.
 func _play_alone(first: Result.Game, second: Result.Game) -> void:
 	await press(big, "Back")
 	await press(big, "Play")
 	await press(big, "Done")
 	big.host.set_process(false)
+	await press(big, "Start")
 	await press(big, "Start")
 	var games: Array[int] = [first, second]
 	big.host.party_host.party.kinds = games

@@ -296,7 +296,8 @@ func _follow() -> void:
 	_points.finger = _game.finger
 	_game.follow_race(host)
 	_game.follow_results(host)
-	_points.follow(host, town)
+	# "Play here"'s board and end are still without the town, and it has no moment.
+	_points.follow(host, town if _hosting == _gates[&"host"] else null)
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
 	_hosting.stand_behind(playing or setup != null or card != null or reward != null or board != null or ending != null, rally)

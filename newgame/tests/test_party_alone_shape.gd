@@ -93,11 +93,17 @@ func _shape() -> ShapeScene:
 	return held if held is ShapeScene else null
 
 
-## From the title to the card, with Shape Race made the first game.
-func _to_shape_card() -> void:
+## From the title through the picking page and the lobby to setup, with a host that only steps when a test says so.
+func _to_setup() -> void:
 	await _press(page.title, "Play")
 	await _press(page, "Done")
+	await _press(page.lobby, "Start")
 	page.host.set_process(false)
+
+
+## From the title to the card, with Shape Race made the first game.
+func _to_shape_card() -> void:
+	await _to_setup()
 	await _press(page.setup, "Start")
 	var first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	_party().kinds = first
@@ -134,9 +140,7 @@ func _to_playing() -> bool:
 
 func test_either_game_can_be_first() -> void:
 	await _title()
-	await _press(page.title, "Play")
-	await _press(page, "Done")
-	page.host.set_process(false)
+	await _to_setup()
 	var firsts := {}
 	for seed_value in 20:
 		page.host.rng.seed = seed_value
@@ -206,9 +210,7 @@ func test_a_puzzle_is_of_the_picked_level_and_never_the_last_one() -> void:
 
 func test_mores_picks_are_used_saved_and_reset() -> void:
 	await _title()
-	await _press(page.title, "Play")
-	await _press(page, "Done")
-	page.host.set_process(false)
+	await _to_setup()
 	await _press(page.setup, "More")
 	await _press(page.more, "puzzles_0")
 	await _press(page.more, "time_0")
@@ -229,9 +231,7 @@ func test_mores_picks_are_used_saved_and_reset() -> void:
 	eq(_shape().game.limit_s, 90.0, "90 s was picked")
 	unmount()
 	await _title(false)
-	await _press(page.title, "Play")
-	await _press(page, "Done")
-	page.host.set_process(false)
+	await _to_setup()
 	await _press(page.setup, "More")
 	eq(SetupFile.new().puzzles(), "easy", "a new shell finds Easy")
 	await _press(page.more, "Normal")
@@ -451,9 +451,7 @@ func test_after_going_on_the_ending_can_still_be_skipped() -> void:
 ## To the board with these two games taking turns, `played` of the party's games behind it.
 func _to_board(kinds: Array[int], screen: Array, played := 0) -> bool:
 	await _title(true, screen)
-	await _press(page.title, "Play")
-	await _press(page, "Done")
-	page.host.set_process(false)
+	await _to_setup()
 	await _press(page.setup, "Start")
 	_party().kinds = kinds
 	_party().games_played = played

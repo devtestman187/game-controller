@@ -180,6 +180,7 @@ func _frames(seconds: float) -> void:
 func _to_game(first: Result.Game, second: Result.Game) -> void:
 	await _press(page.title, "Play")
 	await _press(page, "Done")
+	await _press(page.lobby, "Start")
 	page.host.set_process(false)
 	await _press(page.setup, "Start")
 	var kinds: Array[int] = [first, second]
