@@ -42,20 +42,20 @@ func steps(lots: Array[ViewLot], layout: Layout, pieces: Pieces) -> Array[Step]:
 		var holder := _holder("Lot%d" % i)
 		if i >= count:
 			if holder != null:
-				out.append(Step.new("gone", _free.bind(holder)))
+				out.append(Step.new("gone", _free.bind(holder), true))
 		elif holder == null or holder.get_meta(STANDS) != _key(lots[i]):
 			out.append_array(_lot_steps(i, lots[i], layout, pieces))
 		else:
 			if holder.get_meta(PLACED) != layout.count:
-				out.append(Step.new("moved", _place.bind(holder, i, lots[i], layout, pieces)))
+				out.append(Step.new("moved", _place.bind(holder, i, lots[i], layout, pieces), true))
 			# The lead is no part of what stands: it only shows or hides the crown the toy already has.
 			# Nor is a champion's walk: their toy is hidden while they stand in front, and then comes back.
 			var toy := holder.get_node_or_null("Toy") as Node3D
 			if toy != null and toy.visible == lots[i].champion:
-				out.append(Step.new("toy walks", _walk.bind(toy, i, lots[i].champion, pieces)))
+				out.append(Step.new("toy walks", _walk.bind(toy, i, lots[i].champion, pieces), true))
 			var crown := holder.get_node_or_null("Toy/Crown") as Node3D
 			if crown != null and crown.visible != lots[i].leads:
-				out.append(Step.new("crown", crown.set_visible.bind(lots[i].leads)))
+				out.append(Step.new("crown", crown.set_visible.bind(lots[i].leads), true))
 	return out
 
 
@@ -114,7 +114,7 @@ func _lot_steps(index: int, lot: ViewLot, layout: Layout, pieces: Pieces) -> Arr
 	if not lot.free:
 		out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here))
 		out.append(Step.new("toy", _toy.bind(holder, lot)))
-	out.append(Step.new("lot", _finish.bind(holder, index, lot, layout, pieces)))
+	out.append(Step.new("lot", _finish.bind(holder, index, lot, layout, pieces), true))
 	return out
 
 

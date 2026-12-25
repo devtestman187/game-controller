@@ -26,6 +26,10 @@ const NEAR := 0.1
 const UNDER_TOP := -1.0
 ## How high the foot lies under the stand's top in the made-up models, as in the built ones.
 const BASE := 4.6
+## The most a statue on a lawn may cost to draw, by the job (town E, S3).
+const MOST_TRIANGLES := 2500
+## The puzzles with a finished model.
+const MODELS := 18
 
 
 func _models() -> Array[String]:
@@ -144,6 +148,35 @@ func test_every_model_in_the_folder_comes_to_the_common_size() -> void:
 	for id in ids:
 		var statue := _made(id)
 		_fills(id, statue, Rewards.load_model(id))
+		statue.free()
+
+
+# Everything a statue draws, its stand with it: three indices, or three corners without them, make a triangle.
+static func _triangles(node: Node) -> int:
+	var out := 0
+	var part := node as MeshInstance3D
+	if part != null:
+		for surface in part.mesh.get_surface_count():
+			var arrays := part.mesh.surface_get_arrays(surface)
+			# No index array is read as null.
+			var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var count := corners.size()
+			if typeof(arrays[Mesh.ARRAY_INDEX]) == TYPE_PACKED_INT32_ARRAY:
+				var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				count = order.size()
+			out += count / 3
+	for child in node.get_children():
+		out += _triangles(child)
+	return out
+
+
+func test_no_lawn_statue_has_more_triangles_than_the_limit() -> void:
+	var ids := _models()
+	eq(ids.size(), MODELS, "models found")
+	for id in ids:
+		var statue := _made(id)
+		var count := _triangles(statue)
+		check(count > 0 and count <= MOST_TRIANGLES, "%s: %d triangles, most %d" % [id, count, MOST_TRIANGLES])
 		statue.free()
 
 

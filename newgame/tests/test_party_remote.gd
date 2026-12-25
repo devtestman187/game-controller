@@ -119,6 +119,34 @@ func _walk_the_pause(at: String) -> void:
 	check(big.pause == null, at + ": Keep playing closes it")
 
 
+## OK at once, with no wait for the page to have been seen.
+func _ok_at_once() -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ENTER
+		event.pressed = down
+		_view().push_input(event)
+	await settle()
+
+
+func test_a_tv_with_nobody_reaches_settings_and_an_ok_just_after_the_lobby_came_does_nothing() -> void:
+	await open_big(Page.Kind.TV)
+	var opens: Array[int] = [0]
+	big.lobby.settings_chosen.connect(func() -> void: opens[0] += 1)
+	check(_held() == null, "nothing focused")
+	# Arrows are no presses: the focus moves at once, the OK waits like every first press on a page.
+	var arrow := InputEventKey.new()
+	arrow.keycode = KEY_DOWN
+	arrow.pressed = true
+	_view().push_input(arrow)
+	await settle()
+	check(_held() != null and _held() == seen(big, "Settings"), "the first arrow reaches Settings, got %s" % _held())
+	await _ok_at_once()
+	eq(opens[0], 0, "the lobby has only just come")
+	await _key(KEY_ENTER)
+	eq(opens[0], 1, "OK after the page was seen")
+
+
 func test_a_remote_alone_works_every_page_of_a_tv() -> void:
 	await open_big(Page.Kind.TV)
 	# No phone pages here: Godot takes the focus from every other page of the window when one of them grabs it, which

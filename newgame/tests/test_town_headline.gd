@@ -10,6 +10,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Readability := preload("res://tests/readability.gd")
+const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]
 const WIDE_NAME := "WWWWWWWWWW"
@@ -169,6 +170,31 @@ func _check_covers_nothing(view: View, moment: Moment, headline: Control, said: 
 			if box.intersects(things[part]):
 				worst.append("%s at %.1f: %s over %s" % [part, time, box, things[part]])
 	eq(worst.slice(0, 2), [], said)
+
+
+func test_the_words_keep_clear_of_the_others_where_they_can_and_are_still_said_where_not() -> void:
+	# As the game has it: the room the board keeps free above and below, on a TV.
+	var room := BoardPage.room_of(Rect2(Vector2.ZERO, SCREENS[3]), SCREENS[3].y, false)
+	var lots := _lots(4, Message.REWARD_STATUE, "Mia")
+	var view: View = await _town(lots, SCREENS[3])
+	view.show_town(lots, room.x, room.y)
+	for winner in 4:
+		var moment := Moment.new(view, lots, [Win.new(winner, 7)] as Array[Win], room.x, room.y)
+		for step in moment.steps():
+			step.run.call()
+		moment.pose(4.0)
+		var seen := _seen_headlines(view)
+		eq(seen.size(), 1, "%d: shown" % winner)
+		# The outer lots have open street beside them; the middle two have a neighbour on both sides and no such place.
+		for headline: Control in seen:
+			for lot in 4:
+				if lot == winner or winner in [1, 2]:
+					continue
+				for part: String in ["Toy", "Reward0"]:
+					var node := view.get_node("Built/Lot%d/%s" % [lot, part]) as Node3D
+					check(not headline.get_global_rect().intersects(_on_screen(view, node)),
+						"%d: the words over %d %s" % [winner, lot, part])
+		moment.finish()
 
 
 func test_several_winners_get_one_each_by_their_own_lot_or_none() -> void:

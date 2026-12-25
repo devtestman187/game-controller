@@ -1,5 +1,5 @@
-## Where a set can be chosen at a big screen while a party exists: nowhere. Back from the lobby ends hosting and leads to
-## the title's Settings, and the next lobby there tells its phones the choice.
+## The way to a set through the title: Back from the lobby ends hosting and leads to the title's Settings, and the next
+## lobby there tells its phones the choice.
 extends "res://tests/party_whole_case.gd"
 
 const ColorHelp := preload("res://scripts/party/color_help.gd")
@@ -7,7 +7,7 @@ const ColorHelp := preload("res://scripts/party/color_help.gd")
 
 func test_the_way_to_the_setting_closes_the_party_and_the_next_one_tells_the_choice() -> void:
 	await open_big(Page.Kind.TV)
-	eq(seen(big, "Settings"), null, "no Settings in the lobby")
+	check(seen(big, "Settings") != null, "the lobby has a Settings button")
 	var first := await add_phone("Mia")
 	eq(first.joining.phone.player.client.party().colors, 0, "off at first")
 	check(big.go_back(), "from the lobby to the title")

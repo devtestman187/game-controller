@@ -130,7 +130,7 @@ func _options() -> Options:
 	return Sliders.load_from(_race)
 
 
-## "Color help" is there to set on every screen, also one with no picture switch.
+## "Colorblind mode" is there to set on every screen, also one with no picture switch.
 func test_every_title_has_settings() -> void:
 	# [kind, screen hz, has MetalFX]
 	for row: Array in [[Page.Kind.PHONE, 60.0, false], [Page.Kind.BIG, 60.0, false],

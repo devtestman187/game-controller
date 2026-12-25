@@ -24,36 +24,11 @@ func _disabled() -> String:
 	return "(none)" if b == null else str(b.disabled)
 
 
-func _focused() -> String:
-	var held := lobby.get_viewport().gui_get_focus_owner()
-	return str(held.name) if held != null else "(none)"
-
-
-func _key(code: Key, downs: Array = [true, false]) -> void:
-	for down: bool in downs:
-		var e := InputEventKey.new()
-		e.keycode = code
-		e.pressed = down
-		lobby.get_viewport().push_input(e)
-	await settle()
-
-
-func _click(at: Vector2) -> void:
-	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = at
-		e.global_position = at
-		e.pressed = down
-		lobby.get_viewport().push_input(e)
-	await settle()
-
-
 func test_an_empty_lobby_shows_the_join_words_the_code_free_places_and_a_greyed_start() -> void:
 	await _lobby()
 	var code := host.code()
 	eq(code.length(), 4, "a code to join with")
-	var want: Array[String] = [code, "Back", "Join on your phone", "Or type the code:", "Start"]
+	var want: Array[String] = [code, "Back", "Join on your phone", "Or type the code:", "Settings", "Start"]
 	want.sort()
 	eq(_texts(), want, "words")
 	eq(_text("JoinCard/Code"), code, "the code on the card")
@@ -97,8 +72,8 @@ func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> v
 			var at := "%d players at %s" % [count, size]
 			var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Three texts on the card and two buttons; the town's name cards are not the page's (test_town_signs_fit.gd).
-			eq(r.seen, 5, "texts seen " + at)
+			# Three texts on the card and three buttons; the town's name cards are not the page's (test_town_signs_fit.gd).
+			eq(r.seen, 6, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
 
@@ -135,13 +110,19 @@ func test_a_click_or_a_tap_presses_start_and_back() -> void:
 	eq(_backs, 1, "Back")
 
 
-func test_a_remote_goes_up_to_back_and_down_to_start() -> void:
+func test_a_remote_goes_from_start_up_to_settings_and_across_to_back() -> void:
 	await _lobby()
-	for step: Array in [[KEY_LEFT, "Start"], [KEY_RIGHT, "Start"], [KEY_DOWN, "Start"], [KEY_UP, "Back"],
-			[KEY_UP, "Back"], [KEY_LEFT, "Back"], [KEY_RIGHT, "Back"], [KEY_DOWN, "Start"]]:
+	for step: Array in [[KEY_LEFT, "Start"], [KEY_RIGHT, "Start"], [KEY_DOWN, "Start"], [KEY_UP, "Settings"],
+			[KEY_UP, "Settings"], [KEY_LEFT, "Settings"], [KEY_RIGHT, "Back"], [KEY_RIGHT, "Back"], [KEY_UP, "Back"],
+			[KEY_LEFT, "Settings"], [KEY_DOWN, "Start"]]:
 		await _key(step[0])
 		eq(_focused(), step[1], "after key %d" % step[0])
 	await _key(KEY_UP)
+	await _key(KEY_RIGHT)
+	await _key(KEY_DOWN)
+	eq(_focused(), "Start", "down from Back")
+	await _key(KEY_UP)
+	await _key(KEY_RIGHT)
 	await _key(KEY_ENTER)
 	eq(_backs, 1, "OK on Back")
 
@@ -180,7 +161,7 @@ func test_a_host_that_cannot_start_shows_only_the_words_and_back() -> void:
 	for screen: Array in SCREENS:
 		await _lobby(screen, holder.get_local_port())
 		var size: Vector2i = screen[0]
-		eq(_texts(), ["Back", CANT] as Array[String], "words at %s" % size)
+		eq(_texts(), ["Back", CANT, "Settings"] as Array[String], "words at %s" % size)
 		var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 		eq(r.faults, [] as Array[String], "readability at %s" % size)
 		eq(_focused(), "(none)", "focus does not land on Back by itself")
@@ -247,7 +228,8 @@ func test_a_tv_lobby_shows_start_only_with_a_phone_in_and_focuses_it_then() -> v
 	eq(_disabled(), "false", "Start with a phone in")
 	eq(_focused(), "Start", "focus")
 	await _key(KEY_UP)
-	eq(_focused(), "Back", "up to Back")
+	eq(_focused(), "Settings", "up to Settings")
+	await _key(KEY_RIGHT)
 	host.party_host.party.set_here(1, false)
 	lobby.refresh()
 	eq(_disabled(), "(none)", "hidden again")

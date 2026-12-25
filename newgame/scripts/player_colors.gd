@@ -33,7 +33,7 @@ static func of(color: int) -> Color:
 	return _SETS[_active][color]
 
 
-## The color in a set that need not be the one in use: for showing the choices of "Color help" side by side.
+## The color in a set that need not be the one in use: for showing the choices of "Colorblind mode" side by side.
 static func of_set(set_number: int, color: int) -> Color:
 	return _SETS[set_number][color]
 

@@ -1,12 +1,14 @@
 ## What of a party a page last showed: the turn, the games and each player's number, seat, name, points, gain,
-## look and whether they are here. Compared in place, so that a picture with nothing new builds nothing.
+## look and whether they are here; and the color set in use, as another one paints all of it anew. Compared in place,
+## so that a picture with nothing new builds nothing.
 extends RefCounted
 
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## The numbers kept of the party, then of each player.
-const OF_PARTY := 3
+const OF_PARTY := 4
 const OF_PLAYER := 6
 
 var _numbers := PackedInt32Array()
@@ -25,6 +27,7 @@ func changed(party: Party) -> bool:
 	differs = _keep(0, party.turn) or differs
 	differs = _keep(1, party.games_played) or differs
 	differs = _keep(2, party.length) or differs
+	differs = _keep(3, PlayerColors.active()) or differs
 	for i in count:
 		var player: Player = party.players[i]
 		var at := OF_PARTY + i * OF_PLAYER

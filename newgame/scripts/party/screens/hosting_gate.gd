@@ -6,6 +6,8 @@ extends RefCounted
 signal changed
 ## The lobby's Back.
 signal back_chosen
+## The lobby's Settings.
+signal settings_chosen
 ## A page was added and needs its place.
 signal added
 ## The lobby's town came onto the screen or left it.
@@ -112,6 +114,7 @@ func _open_lobby(tv: bool) -> void:
 	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.back_chosen.connect(back_chosen.emit)
 	lobby.start_chosen.connect(_on_start)
+	lobby.settings_chosen.connect(settings_chosen.emit)
 	lobby.town_changed.connect(town_changed.emit)
 	_shell.add_child(lobby)
 	added.emit()

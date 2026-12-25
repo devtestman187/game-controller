@@ -285,8 +285,9 @@ func _way_on() -> Button:
 		# The picking page, or the name page over it, that a tap on the own toy brought up goes on with Done.
 		if seen(big, "Done") != null:
 			return seen(big, "Done") as Button
-		# More stands in front of the setup, and its Back leaves only More.
-		return seen(big, "Back" if seen(big, "Normal") != null else "Start") as Button
+		# More stands in front of the setup, and its Back leaves only More; Settings' Back likewise only Settings.
+		var over := seen(big, "Normal") != null or big.settings.page != null
+		return seen(big, "Back" if over else "Start") as Button
 	return null
 
 
@@ -298,7 +299,9 @@ func _buttons() -> Array[Button]:
 			var button := node as Button
 			if not button.is_visible_in_tree() or button.disabled or button.is_queued_for_deletion():
 				continue
-			var leaves := str(button.name) in LEAVING or (button.name == "Back" and party().phase == Party.Phase.LOBBY)
+			var settings_back := big.settings.page != null and big.settings.page.is_ancestor_of(button)
+			var leaves := str(button.name) in LEAVING \
+					or (button.name == "Back" and party().phase == Party.Phase.LOBBY and not settings_back)
 			if not leaves:
 				out.append(button)
 	return out

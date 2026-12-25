@@ -107,11 +107,46 @@ func _text(path: String) -> String:
 	return "(none)" if found == null else str(found.get("text"))
 
 
-## The card, Start and Back are inside the safe area and apart; the card holds its texts apart; the digits
+func _focused() -> String:
+	var held := lobby.get_viewport().gui_get_focus_owner()
+	return str(held.name) if held != null else "(none)"
+
+
+func _key(code: Key, downs: Array = [true, false]) -> void:
+	for down: bool in downs:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		lobby.get_viewport().push_input(e)
+	await settle()
+
+
+func _click(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = down
+		lobby.get_viewport().push_input(e)
+	await settle()
+
+
+## Where the lobby's two corner buttons stand: 2% of the safe width from the side and 3% of the safe height from the
+## top like every corner button, as high as one, and 15% of the width, narrower than one (20%).
+func _corners(safe: Rect2) -> Array[Rect2]:
+	var high := Parts.corner_rect(safe).size.y
+	var size := Vector2(safe.size.x * 0.15, high)
+	var top := safe.position.y + safe.size.y * 0.03
+	return [Rect2(Vector2(safe.position.x + safe.size.x * 0.02, top), size),
+		Rect2(Vector2(safe.end.x - safe.size.x * 0.02 - size.x, top), size)]
+
+
+## The card, Start and the corner buttons are inside the safe area and apart; the card holds its texts apart; the digits
 ## are three times the words or more, to read from a sofa.
 func _check_boxes(safe: Rect2, at: String) -> void:
 	var boxes: Array[Rect2] = []
-	for path: String in ["JoinCard", "Back", "Start"]:
+	for path: String in ["JoinCard", "Back", "Start", "Settings"]:
 		var c := _part(path)
 		if c == null:
 			check(false, "no %s %s" % [path, at])
@@ -122,7 +157,12 @@ func _check_boxes(safe: Rect2, at: String) -> void:
 			check(not box.intersects(other), "%s overlaps %s" % [path, at])
 		boxes.append(box)
 	check(boxes[2].is_equal_approx(Parts.main_rect(safe)), "Start at the main button's place " + at)
-	check(boxes[1].is_equal_approx(Parts.corner_rect(safe)), "Back in the corner " + at)
+	var corners := _corners(safe)
+	check(boxes[1].is_equal_approx(corners[1]), "Back at the top right, got %s %s" % [boxes[1], at])
+	check(boxes[3].is_equal_approx(corners[0]), "Settings at the top left, got %s %s" % [boxes[3], at])
+	for button: Rect2 in [boxes[1], boxes[3]]:
+		check(not boxes[0].grow_individual(safe.size.x * 0.01, 0, safe.size.x * 0.01, 0).intersects(button),
+			"the card stands clear of a corner button " + at)
 	var inside: Array[Rect2] = []
 	var on_card: Array[String] = ["JoinCard/Join", "JoinCard/Type", "JoinCard/Code"]
 	if _part("JoinCard/Number") != null:

@@ -62,8 +62,8 @@ func test_the_number_reads_and_fits_under_the_widest_code_at_four_screens() -> v
 			var at := "%d players at %s" % [count, size]
 			var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Four texts on the card and two buttons.
-			eq(r.seen, 6, "texts seen " + at)
+			# Four texts on the card and three buttons.
+			eq(r.seen, 7, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			_check_number_is_small_and_under(at)
 			unmount()

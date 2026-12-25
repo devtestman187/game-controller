@@ -1,5 +1,5 @@
-## In a party the big screen's "Color help" counts for every phone; a phone's own counts again when it has left, and its
-## file is never written. Host and phones run in one process here, so the host's set is given by `color_set`.
+## In a party the big screen's "Colorblind mode" counts for every phone; a phone's own counts again when it has left,
+## and its file is never written. Host and phones run in one process here, so the host's set is given by `color_set`.
 extends "res://tests/party_phone_case.gd"
 
 const ColorHelp := preload("res://scripts/party/color_help.gd")

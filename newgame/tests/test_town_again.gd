@@ -143,21 +143,6 @@ func _ids(view: View, lot: int) -> Array[int]:
 	return out
 
 
-# Whether any corner of any mesh under the node is painted `ink`, or a statue's paint is told that winner color.
-func _painted(node: Node, ink: Color) -> bool:
-	if node is MeshInstance3D:
-		var part := node as MeshInstance3D
-		if part.material_override is ShaderMaterial:
-			var told: Variant = (part.material_override as ShaderMaterial).get_shader_parameter("winner")
-			return told == Vector4(ink.r, ink.g, ink.b, ink.a)
-		var colors: PackedColorArray = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-		for color in colors:
-			# Vertex colors are kept in 8 bits a channel.
-			if absf(color.r - ink.r) < 0.01 and absf(color.g - ink.g) < 0.01 and absf(color.b - ink.b) < 0.01:
-				return true
-	return node.get_children().any(func(child: Node) -> bool: return _painted(child, ink))
-
-
 func test_another_color_and_hat_rebuild_that_lot_alone_with_statue_and_cup() -> void:
 	var view := await _view()
 	var lots := _lots([1, 2])
@@ -174,8 +159,8 @@ func test_another_color_and_hat_rebuild_that_lot_alone_with_statue_and_cup() -> 
 	var ink := changed[0].look.ink()
 	for part: String in ["Toy", "Reward0", "Reward1"]:
 		var node := view.get_node("Built/Lot0/" + part)
-		check(_painted(node, ink), part + " in the new color")
-		check(not _painted(node, old_ink), part + " not in the old color")
+		check(State.painted(node, ink), part + " in the new color")
+		check(not State.painted(node, old_ink), part + " not in the old color")
 	eq(State.differences(State.of(view), await _alone(changed)), [] as Array[String], "as built from nothing")
 
 
@@ -190,7 +175,7 @@ func test_a_middle_player_leaves_and_the_later_lots_move_up() -> void:
 	eq([view.get_node("Built/Lot1").get_child_count(), view.get_node("Built/Lot2").get_child_count()], [2, 4],
 		"each lot's own things")
 	check(not view.has_node("Built/Lot3"), "no fourth lot")
-	check(not _painted(view.get_node("Built/Lot1"), gone), "nothing of who left")
+	check(not State.painted(view.get_node("Built/Lot1"), gone), "nothing of who left")
 
 
 func test_a_lot_becomes_free_in_place() -> void:

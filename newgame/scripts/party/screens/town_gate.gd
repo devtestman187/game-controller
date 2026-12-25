@@ -11,6 +11,7 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownView := preload("res://scripts/town/town_view.gd")
 const Drop := preload("res://scripts/town/town_drop.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## The town itself: a page takes `ahead.done` from it, and plays the reward moment on it once it stands.
 var view := TownView.new()
@@ -215,7 +216,8 @@ func _forget() -> void:
 
 
 static func _values(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> Array:
-	var out: Array = [above_px, below_px, sides]
+	# The color set too: the same lots are another town in another set.
+	var out: Array = [above_px, below_px, sides, PlayerColors.active()]
 	for lot in lots:
 		if lot.free:
 			out.append([lot.seat])

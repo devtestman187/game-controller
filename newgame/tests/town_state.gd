@@ -65,6 +65,21 @@ static func _mesh(mesh: Mesh) -> int:
 	return _meshes[id]
 
 
+## Whether any corner of any mesh under the node is painted `ink`, or a statue's paint is told that winner color.
+static func painted(node: Node, ink: Color) -> bool:
+	if node is MeshInstance3D:
+		var part := node as MeshInstance3D
+		if part.material_override is ShaderMaterial:
+			var told: Variant = (part.material_override as ShaderMaterial).get_shader_parameter("winner")
+			return told == Vector4(ink.r, ink.g, ink.b, ink.a)
+		var colors: PackedColorArray = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		for color in colors:
+			# Vertex colors are kept in 8 bits a channel.
+			if absf(color.r - ink.r) < 0.01 and absf(color.g - ink.g) < 0.01 and absf(color.b - ink.b) < 0.01:
+				return true
+	return node.get_children().any(func(child: Node) -> bool: return painted(child, ink))
+
+
 ## Where the two differ, a few lines; none when they are the same.
 static func differences(got: Dictionary, want: Dictionary) -> Array[String]:
 	var out: Array[String] = []

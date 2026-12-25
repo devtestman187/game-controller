@@ -60,7 +60,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 	var out: Array[Step] = []
 	for i in Layout.LOTS_MOST:
 		if not won.has(i) and _champion(i) != null:
-			out.append(Step.new("champion gone", _free.bind(i)))
+			out.append(Step.new("champion gone", _free.bind(i), true))
 	for place in won.size():
 		var index := won[place]
 		var lot := lots[index]
@@ -70,7 +70,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 		var old := _champion(index)
 		if old != null and old.get_meta(MADE_FROM) == made_from:
 			if old.transform != spot:
-				out.append(Step.new("champion moved", old.set_transform.bind(spot)))
+				out.append(Step.new("champion moved", old.set_transform.bind(spot), true))
 			continue
 		out.append_array(_toys.ready_steps(lot.look, true, not lot.here))
 		if rich:
@@ -78,7 +78,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 			out.append_array(_rewards.ready_steps(Reward.new(Message.REWARD_CUP), lot.look, true, asked))
 		else:
 			out.append(Step.new("champion cup", _rewards.champion_cup_mesh.bind(lot.look)))
-		out.append(Step.new("champion", _make.bind(index, lot, spot, made_from)))
+		out.append(Step.new("champion", _make.bind(index, lot, spot, made_from), true))
 	return out
 
 

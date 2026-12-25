@@ -1,5 +1,5 @@
-## The title's "Settings": it adds the button, opens the page over the hidden title, and the name page from there.
-## Every screen has something to set: "Color help" if nothing else.
+## "Settings": it adds the title's button, opens the page over the hidden title or lobby, and the name page from there.
+## Every screen has something to set: "Colorblind mode" if nothing else.
 extends RefCounted
 
 const Graphics := preload("res://scripts/graphics.gd")
@@ -20,8 +20,9 @@ var page: SettingsPage
 var namer: NamePage
 
 var _shell: Control
-var _title: Title
-var _button: Button
+## The page Settings covers, and what takes the focus back there; unset unless open.
+var _behind: Control
+var _refocus: Callable
 var _phone := false
 var _graphics: Graphics
 var _safe: Variant = null
@@ -34,19 +35,18 @@ func _init(shell: Control) -> void:
 
 ## Returns the graphics choices to share with the rest of the party: the given ones, else the saved ones.
 func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: RaceFile) -> Graphics:
-	_title = title
 	_phone = phone
 	_graphics = graphics if graphics != null else Graphics.new(GraphicsFile.new(default_graphics_path))
 	_safe = safe
 	_race = race
-	_button = title.add_settings()
-	_button.pressed.connect(_open)
+	var button := title.add_settings()
+	button.pressed.connect(open_over.bind(title, button.grab_focus))
 	_shell.resized.connect(_lay_out)
 	return _graphics
 
 
-## One step back: from the typed name to the list, from the name page to Settings, from Settings to the title. False
-## when Settings is not open.
+## One step back: from the typed name to the list, from the name page to Settings, from Settings to the page under it.
+## False when Settings is not open.
 func go_back() -> bool:
 	if namer != null:
 		namer.go_back()
@@ -57,8 +57,10 @@ func go_back() -> bool:
 	return true
 
 
-func _open() -> void:
-	_title.visible = false
+func open_over(behind: Control, refocus: Callable) -> void:
+	_behind = behind
+	_refocus = refocus
+	_behind.visible = false
 	page = SettingsPage.new(_phone, _graphics, _race, GraphicsFile.new(default_tuning_path), NameFile.new())
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.back_chosen.connect(_close)
@@ -68,12 +70,30 @@ func _open() -> void:
 	page.show_page()
 
 
+## The party starts under it: the pages go, and what they covered stays hidden.
+func drop() -> void:
+	if namer != null:
+		_drop_namer()
+	if page != null:
+		_drop_page()
+
+
 func _close() -> void:
+	_drop_page()
+	_behind.visible = true
+	_refocus.call()
+
+
+func _drop_page() -> void:
 	_shell.remove_child(page)
 	page.queue_free()
 	page = null
-	_title.visible = true
-	_button.grab_focus()
+
+
+func _drop_namer() -> void:
+	_shell.remove_child(namer)
+	namer.queue_free()
+	namer = null
 
 
 func _open_namer() -> void:
@@ -99,9 +119,7 @@ func _keep(name: String) -> void:
 
 
 func _close_namer() -> void:
-	_shell.remove_child(namer)
-	namer.queue_free()
-	namer = null
+	_drop_namer()
 	page.visible = true
 	page.refresh()
 	page.show_page()

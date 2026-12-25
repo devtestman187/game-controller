@@ -8,6 +8,9 @@ const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
+const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 ## The town: the lawn, the road in 3, the start line and pads, the worn earth in 3 a side, the hedge in 2, and the
 ## houses and trees with the meshes' packing.
@@ -109,6 +112,52 @@ func test_a_phone_s_start_at_once_leaves_the_rest_to_the_card() -> void:
 	check(big.card.ahead.left() >= CARD - HEARD_PICTURES, "nearly all is left to the card: %d" % big.card.ahead.left())
 	_to_race(big)
 	eq(Poses.builds, 4, "outlines")
+
+
+## The moment after a won game, on the big screen, with the race's pieces all still to do: a player who picked a new
+## hat leaves some, and here nothing was made.
+func _to_the_moment() -> bool:
+	await open_big()
+	for i in 2:
+		party().join(i + 1, i + 1)
+		party().player(i + 1).name = ["Ava", "Sam"][i]
+	big.lobby.refresh()
+	await press(big, "Start")
+	await press(big, "Start")
+	party().step(Party.CARD_MS)
+	big.host.picture(FRAME_MS)
+	await settle()
+	var result := Result.new()
+	result.places = [1, 2] as Array[int]
+	check(party().game_done(result), "the game is taken")
+	await heard()
+	await press(big, "Next")
+	eq(party().phase, Party.Phase.REWARD, "the moment")
+	# The town stands, so that it is not what holds the race's pieces back.
+	TownState.run(big.town.view)
+	_forget()
+	big.ahead = RaceAhead.new(true)
+	big.ahead.follow(party().players)
+	return party().phase == Party.Phase.REWARD
+
+
+func test_no_race_piece_is_made_while_the_moment_plays_and_the_race_is_whole_all_the_same() -> void:
+	if not await _to_the_moment():
+		return
+	var whole: int = big.ahead.left()
+	check(whole > 0, "there is something to make")
+	eq(await _shell_pictures(big, 10), 0, "nothing made in the moment")
+	# Both buttons are pressed as early as they count: "Go on" after the moment's 1.5 s, "Next game" at once.
+	pictures(MOMENT_DEAF_PICTURES)
+	await press(big, "GoOn")
+	eq(party().phase, Party.Phase.BOARD, "the board")
+	TownState.run(big.town.view)
+	check(await _shell_pictures(big, 3) == 3, "on the board it goes on, a piece every picture")
+	check(big.board.next.is_visible_in_tree() and not big.board.next.disabled, "Next game can be pressed")
+	big.board.next.pressed.emit()
+	await settle()
+	check(big.card != null, "Get ready")
+	_to_race(big)
 
 
 ## A party with one phone, started and so saved, and then left; returns its port.

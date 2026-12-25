@@ -232,7 +232,7 @@ func test_no_card_or_button_covers_a_toy_or_a_name_card() -> void:
 		page.host.picture(17)
 		await _stand()
 		var covers: Array[Rect2] = [_card().get_global_rect(), _button("Start").get_global_rect(),
-			_button("Back").get_global_rect()]
+			_button("Back").get_global_rect(), _button("Settings").get_global_rect()]
 		for i in 4:
 			if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Card%d" % i) == null:
 				check(false, "no toy or card %d at %s" % [i, screen[0]])
