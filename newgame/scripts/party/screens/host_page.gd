@@ -8,6 +8,10 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
 const PartyHost := preload("res://scripts/party/party_host.gd")
+const LocalAddress := preload("res://scripts/join/local_address.gd")
+## The addresses are asked anew this often, in picture time: Wi-Fi joined or changed while the lobby stands then shows
+## within about 5 s, without asking the system every picture.
+const ADDRESSES_EVERY_MS := 5000
 const RaceFile := preload("res://scripts/race/race_file.gd")
 ## The server's name for every network the device is on.
 const ALL_INTERFACES := "*"
@@ -15,12 +19,15 @@ const ALL_INTERFACES := "*"
 ## After each picture's step, for a page that is shown to read what changed.
 signal stepped
 
-## What a new host page takes; tests replace all three, so none touches the network or the player's saved party.
+## What a new host page takes; tests replace all four, so none touches the network or the player's saved party.
 static var default_bind := ALL_INTERFACES
 static var default_port := HostServer.DEFAULT_PORT
 static var default_save_path := "user://party.json"
+static var default_addresses := func() -> PackedStringArray: return IP.get_local_addresses()
 
 ## Set before start().
+## Returns the device's addresses as a PackedStringArray.
+var addresses := default_addresses
 var bind_address := default_bind
 var port := default_port
 var save_path := default_save_path
@@ -35,6 +42,9 @@ var party_host: PartyHost
 var passed_s := 0.0
 
 var _problem := ""
+var _join_number := ""
+## The picture time since the addresses were last asked.
+var _asked_ms := 0
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
 
@@ -61,6 +71,7 @@ func start() -> bool:
 	# Children leave the tree last added first, so this comes while the server still listens: the bye gives the reason
 	# of the party, not only that of a closing server.
 	party_host.tree_exiting.connect(party_host.leave)
+	_ask_addresses()
 	return true
 
 
@@ -93,6 +104,11 @@ func code() -> String:
 	return server.code()
 
 
+## The number a phone may type in place of the address; "" without one.
+func join_number() -> String:
+	return _join_number
+
+
 ## Whether this device's screen shows the race as the race for one does; `finger`: it can be touched. Not a screen
 ## the players' phones steer at: it shows the whole track to all of them.
 func draws_race_for_one(_finger: bool) -> bool:
@@ -121,7 +137,15 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	party_host.step(delta_ms, exact_s)
 	passed_s = HostRace.seconds_of(delta_ms, exact_s)
+	_asked_ms += delta_ms
+	if _asked_ms >= ADDRESSES_EVERY_MS:
+		_ask_addresses()
 	stepped.emit()
+
+
+func _ask_addresses() -> void:
+	_asked_ms = 0
+	_join_number = LocalAddress.join_number(LocalAddress.pick(addresses.call()))
 
 
 func _listen() -> bool:

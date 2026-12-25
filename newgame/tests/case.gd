@@ -60,6 +60,8 @@ func _init() -> void:
 	NetSavedJson.remove(NetSetupFile.default_path)
 	NetPartyPage.default_race_file = func() -> NetRaceFile: return NetFakeRaceFile.new()
 	NetHostPage.default_bind = "127.0.0.1"
+	# A lobby must not read this device's real addresses; a test that wants the join number gives made-up ones.
+	NetHostPage.default_addresses = func() -> PackedStringArray: return PackedStringArray()
 	NetHostPage.default_port = 0
 	NetHostPage.default_save_path = run_path("hosted_party.json")
 	# A party left from an earlier test would be asked about.

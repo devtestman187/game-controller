@@ -1,96 +1,11 @@
 ## The big screen's lobby: the row, the join card with the code, Start and Back. Read at four screens, worked with a
 ## remote, a finger or a mouse, written only where something changed and left alone while hidden.
-extends "res://tests/join_net_case.gd"
+extends "res://tests/party_lobby_case.gd"
 
-const Readability := preload("res://tests/readability.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
-const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Party := preload("res://scripts/party/party.gd")
 
-## Screens and their safe areas (956x440 loses 62 px at both sides and 21 at the bottom).
-const SCREENS: Array = [
-	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
-	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],
-	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
-	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
-]
-const LONG_NAME := "WWWWWWWWWW"
 const CANT := "Can't host now.\nClose the other game."
-
-var host: HostPage
-var lobby: Lobby
-## What the lobby asked for, in order.
-var _starts: Array[int] = []
-var _backs := 0
-
-
-func unmount() -> void:
-	for client in clients:
-		client.socket.close(-1)
-	clients.clear()
-	if host != null:
-		host.get_parent().remove_child(host)
-		host.free()
-		host = null
-	# The server here is the host's own, freed with it.
-	server = null
-	super()
-
-
-func tick(delta_ms: int) -> void:
-	host.picture(delta_ms)
-	for client in clients:
-		client.poll()
-	OS.delay_msec(1)
-
-
-## A lobby with its host and an open party that only steps when a test says so. A port of 0 is free; a held port makes a
-## host that cannot start.
-func _lobby(screen: Array = SCREENS[1], port := 0, tv := false) -> Lobby:
-	host = HostPage.new()
-	host.port = port
-	host.save_path = "res://build/probe/party_lobby.json"
-	host.rng.seed = 1
-	tree.root.add_child(host)
-	server = host.server
-	if host.start():
-		host.open_party()
-	host.set_process(false)
-	var page := Control.new()
-	var paper := Parts.paper()
-	paper.size = Vector2(screen[0])
-	page.add_child(paper)
-	lobby = Lobby.new()
-	lobby.tv = tv
-	page.add_child(lobby)
-	_starts.clear()
-	_backs = 0
-	lobby.start_chosen.connect(func(turn: int) -> void: _starts.append(turn))
-	lobby.back_chosen.connect(func() -> void: _backs += 1)
-	await mount(page, screen[0])
-	lobby.lay_out(screen[1])
-	lobby.show_host(host)
-	await settle()
-	return lobby
-
-
-func _seat(seat: int, called: String, ready := false) -> void:
-	var p := host.party_host.party.join(seat, seat)
-	p.name = called
-	p.ready = ready
-	lobby.refresh()
-
-
-func _part(path: String) -> Control:
-	var found := lobby.get_node_or_null(path) as Control
-	return found if found != null and found.is_visible_in_tree() else null
-
-
-func _text(path: String) -> String:
-	var found := _part(path)
-	return "(none)" if found == null else str(found.get("text"))
 
 
 func _texts() -> Array[String]:
@@ -205,38 +120,6 @@ func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> v
 			eq(r.seen, 5 + count, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
-
-
-## The card, the places, Start and Back are inside the safe area and apart; the card holds its texts apart; the digits
-## are three times the words or more, to read from a sofa.
-func _check_boxes(safe: Rect2, at: String) -> void:
-	var boxes: Array[Rect2] = []
-	for path: String in ["JoinCard", "Back", "Start", "Row/Place0", "Row/Place1", "Row/Place2", "Row/Place3"]:
-		var c := _part(path)
-		if c == null:
-			check(false, "no %s %s" % [path, at])
-			return
-		var box := c.get_global_rect()
-		check(safe.grow(0.5).encloses(box), "%s %s outside the safe area %s" % [path, box, at])
-		for other in boxes:
-			check(not box.intersects(other), "%s overlaps %s" % [path, at])
-		boxes.append(box)
-	check(boxes[2].is_equal_approx(Parts.main_rect(safe)), "Start at the main button's place " + at)
-	check(boxes[1].is_equal_approx(Parts.corner_rect(safe)), "Back in the corner " + at)
-	var inside: Array[Rect2] = []
-	for path: String in ["JoinCard/Join", "JoinCard/Type", "JoinCard/Code"]:
-		var c := _part(path)
-		if c == null:
-			check(false, "no %s %s" % [path, at])
-			return
-		var box := c.get_global_rect()
-		check(boxes[0].grow(0.5).encloses(box), "%s %s leaves the card %s %s" % [path, box, boxes[0], at])
-		for other in inside:
-			check(not box.intersects(other), "%s overlaps on the card %s" % [path, at])
-		inside.append(box)
-	var words := (_part("JoinCard/Join") as Label).get_theme_font_size("font_size")
-	var digits := (_part("JoinCard/Code") as Label).get_theme_font_size("font_size")
-	check(digits >= words * 3, "digits %d px beside words %d px %s" % [digits, words, at])
 
 
 func test_ok_on_start_asks_in_the_turn_shown_and_a_greyed_start_asks_nothing() -> void:

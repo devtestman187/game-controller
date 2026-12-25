@@ -5,6 +5,7 @@ extends Control
 
 const Codec := preload("res://scripts/join/codec.gd")
 const Style := preload("res://scripts/style.gd")
+const LocalAddress := preload("res://scripts/join/local_address.gd")
 
 const TAKEN_COLOR := Style.INK
 const FREE_COLOR := Style.CARD
@@ -83,10 +84,10 @@ func lay_out(area: Rect2) -> void:
 	_lay_out_seats(area)
 
 
-## The join number is the last part of the address: what a player types in place of all of it.
+## Shows the address and, beside the code, its join number.
 func show_address(address: String) -> void:
 	_address.text = "Address: " + address if address != "" else "No Wi-Fi address"
-	_number.text = address.get_slice(".", 3) if address != "" else ""
+	_number.text = LocalAddress.join_number(address)
 	_number_caption.visible = address != ""
 	_number.visible = address != ""
 	_lay_out_code()

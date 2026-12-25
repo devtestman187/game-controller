@@ -15,6 +15,11 @@ static func pick(found: PackedStringArray) -> String:
 	return best
 
 
+## The last part of an address: what a player types in place of all of it, on the same network. "" for "".
+static func join_number(address: String) -> String:
+	return address.get_slice(".", 3)
+
+
 ## 0 is the likeliest to be the Wi-Fi's; -1 is not a private IPv4 address. The numbers are RFC 1918's ranges.
 static func private_rank(address: String) -> int:
 	var numbers := _numbers(address)

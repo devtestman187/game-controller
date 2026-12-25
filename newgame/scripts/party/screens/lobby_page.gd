@@ -25,6 +25,10 @@ const CARD_PAD := 0.03
 const CARD_GAP := 0.05
 const WORDS_TEXT := 0.055
 const CODE_TEXT := 0.18
+## The join number under the digits, in small print. With it the card starts higher and is as high as the two lines, so
+## that it still ends above the row of players.
+const NUMBER_TEXT := 0.04
+const NUMBERED_CARD_TOP := 0.008
 ## The gap the card keeps to the corner button, as a share of the safe width.
 const CARD_CLEAR := 0.02
 ## The card is sized for four of a wide digit, so it does not move with the code.
@@ -49,6 +53,7 @@ var _card := Panel.new()
 var _join: Label
 var _type: Label
 var _code: Label
+var _number: Label
 var _problem: Label
 var _row := PlayerRow.new()
 var _start := Parts.main_button("Start", "Start")
@@ -114,6 +119,7 @@ func refresh() -> void:
 	if _code.text != _host.code():
 		_code.text = _host.code()
 		_writes += 1
+	_show_number(_host.join_number())
 	var party: Party = _host.party_host.party
 	# No party yet: the page waits while a question stands before it.
 	if party == null:
@@ -126,6 +132,17 @@ func refresh() -> void:
 	if _start.disabled != off:
 		Parts.set_off(_start, off)
 		_writes += 1
+
+
+## Without a number there is no line, and the card is the smaller one.
+func _show_number(number: String) -> void:
+	var words := "Number: %s" % number if number != "" else ""
+	if _number.text == words:
+		return
+	_number.text = words
+	_number.visible = words != ""
+	_writes += 1
+	_lay_out_card()
 
 
 ## A TV's Start is there only with a phone in. It takes the focus when nothing has it, else the focus stays put.
@@ -157,6 +174,8 @@ func _build_card() -> void:
 	_join = _line(_card, "Join", "Join on your phone", Style.title_font())
 	_type = _line(_card, "Type", "Or type the code:", Style.number_font())
 	_code = _line(_card, "Code", "", Style.title_font())
+	_number = _line(_card, "Number", "", Style.number_font())
+	_number.visible = false
 
 
 func _line(on: Control, node_name: String, words: String, font: Font) -> Label:
@@ -167,9 +186,12 @@ func _line(on: Control, node_name: String, words: String, font: Font) -> Label:
 	return line
 
 
-## The two lines of words at the left, the digits at the right; centered on the screen unless that would reach the
-## corner button.
+## The two lines of words at the left, the digits at the right with the join number under them; centered on the screen
+## unless that would reach the corner button.
 func _lay_out_card() -> void:
+	# The number can be known before the page has its size.
+	if not _area.has_area():
+		return
 	var high := _area.size.y
 	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	for words: Label in [_join, _type]:
@@ -181,14 +203,22 @@ func _lay_out_card() -> void:
 	var column := maxf(_join.size.x, _type.size.x)
 	var pad := high * CARD_PAD
 	var gap := high * CARD_GAP
-	_card.size = Vector2(pad * 2.0 + column + gap + _code.size.x, high * CARD_HIGH)
+	var numbered := _number.text != ""
+	var card_high := high * CARD_HIGH
+	if numbered:
+		_number.add_theme_font_size_override("font_size", int(high * NUMBER_TEXT))
+		Style.fit(_number)
+		card_high = _code.size.y + _number.size.y
+	_card.size = Vector2(pad * 2.0 + column + gap + _code.size.x, card_high)
 	var clear := Parts.corner_rect(_area).position.x - _area.size.x * CARD_CLEAR
 	var left := minf(_area.get_center().x - _card.size.x / 2.0, clear - _card.size.x)
-	_card.position = Vector2(left, _area.position.y + high * CARD_TOP)
+	_card.position = Vector2(left, _area.position.y + high * (NUMBERED_CARD_TOP if numbered else CARD_TOP))
 	var top := (_card.size.y - _join.size.y - _type.size.y) / 2.0
 	_join.position = Vector2(pad + (column - _join.size.x) / 2.0, top)
 	_type.position = Vector2(pad + (column - _type.size.x) / 2.0, top + _join.size.y)
-	_code.position = Vector2(pad + column + gap, (_card.size.y - _code.size.y) / 2.0)
+	var code_top := 0.0 if numbered else (_card.size.y - _code.size.y) / 2.0
+	_code.position = Vector2(pad + column + gap, code_top)
+	_number.position = Vector2(_code.position.x + (_code.size.x - _number.size.x) / 2.0, _code.size.y)
 
 
 ## Arrows go between Start and Back; every other edge stops. Where there is no Start, Back keeps the focus.
