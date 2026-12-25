@@ -73,7 +73,8 @@ static func _mesh(mesh: Mesh) -> int:
 
 ## Whether any corner of any mesh under the node is painted `ink`, or a statue's paint is told that winner color.
 static func painted(node: Node, ink: Color) -> bool:
-	if node is MeshInstance3D:
+	# A house keeps empty nodes for the parts it does not show.
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
 		var part := node as MeshInstance3D
 		if part.material_override is ShaderMaterial:
 			var told: Variant = (part.material_override as ShaderMaterial).get_shader_parameter("winner")
