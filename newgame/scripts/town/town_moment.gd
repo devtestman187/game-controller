@@ -58,12 +58,13 @@ func steps() -> Array[Step]:
 		out.append_array(show.steps())
 	out.append(Step.new("moment", _take_places))
 	for step in out:
-		step.run = _unless_over.bind(step.run)
+		# A Callable does not hold its object; the bound self does, so a step can run after its page let the moment go.
+		step.run = _unless_over.bind(step.run, self)
 		step.dropped = finish
 	return out
 
 
-func _unless_over(run: Callable) -> void:
+func _unless_over(run: Callable, _keeps: RefCounted) -> void:
 	if not _over:
 		run.call()
 

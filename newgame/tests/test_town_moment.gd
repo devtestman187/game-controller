@@ -306,6 +306,25 @@ func test_cut_short_at_any_time_it_stands_as_without_a_moment() -> void:
 			view.queue_free()
 
 
+## The town's queue may still hold the steps of a moment its page has ended and let go.
+func test_the_steps_of_a_moment_nobody_holds_any_more_do_nothing() -> void:
+	var lots := _lots(2, 1, Message.REWARD_CUP)
+	var view: View = await _town(lots)
+	var moment: Moment = Moment.new(view, lots, [Win.new(0, 7)] as Array[Win], 0.0, 0.0)
+	var steps := moment.steps()
+	var want := _seen(view)
+	moment.finish()
+	moment = null
+	var ran := 0
+	for step in steps:
+		check(step.run.is_valid(), "step %d can still be called" % ran)
+		if step.run.is_valid():
+			step.run.call()
+		ran += 1
+	check(ran > 1, "steps looked at: %d" % ran)
+	_same(_seen(view), want, "nothing moved")
+
+
 func test_at_eight_seconds_it_is_the_standing_town() -> void:
 	var lots := _lots(4, 4, Message.REWARD_CUP)
 	var plain: View = await _town(lots)
