@@ -22,6 +22,7 @@ const SAVE := "res://build/probe/alone_shape.json"
 const NAME := "res://build/probe/alone_shape_name.json"
 const CHOICES := "res://build/probe/alone_shape_setup.json"
 const Readability := preload("res://tests/readability.gd")
+const ShapePlayer := preload("res://tests/shape_player.gd")
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
 	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],
@@ -264,6 +265,27 @@ func _to_results() -> void:
 	# The end card stands a few seconds, then the party hears of the result.
 	_frames(int(5.0 / FRAME_S))
 	await settle()
+
+
+## Solved through the round's own steps, so that the time on the card is the round's, not a phase set by hand.
+func test_a_puzzle_solved_by_play_shows_its_time_on_the_end_card() -> void:
+	await _title()
+	if not await _to_shape():
+		return
+	var player := ShapePlayer.new(_shape())
+	for i in MOST_PICTURES:
+		if _shape().flow.screen == Flow.Screen.PLAY:
+			break
+		player.wait(1)
+	player.finish()
+	for i in 400:
+		if _shape().flow.screen == Flow.Screen.END:
+			break
+		player.wait(1)
+	eq(_shape().game.phase, Round.Phase.FINISHED, "solved")
+	# The player counts the steps it played; each is DT long.
+	var taken := floori(player.steps * ShapePlayer.DT)
+	eq(_shape().ending.time.text, "%d:%02d" % [floori(taken / 60.0), taken % 60], "the time taken")
 
 
 func test_a_finished_puzzle_shows_its_end_card_then_the_results() -> void:
