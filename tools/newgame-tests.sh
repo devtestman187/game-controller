@@ -57,7 +57,9 @@ fi
 # A fresh checkout has no import cache, and the tests need it (class names, fonts).
 timeout 120 "$GODOT" --headless --path newgame --import || { echo "FAIL newgame: the import failed"; exit 1; }
 
-all_logs=()   # every temp log, removed on exit
+# Every group's log, in one folder, removed on exit. A process costs much on Windows, so the work per group is done with
+# the shell's own commands where it can be.
+logs="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-newgame-XXXXXX")" || exit 2
 job_label=()  # one entry per group, in the order of the list
 job_filter=() # its runner filters, space-separated (no filter holds a space)
 job_log=()    # this and the ones below are set as the group starts and ends
@@ -70,12 +72,12 @@ failed=0
 
 # Stopping the script (or any exit) kills the runs still going by their process ids and removes the logs.
 cleanup() {
-  local pid log
+  local pid
   local -a left=()
   mapfile -t left < <(jobs -rp)
   for pid in "${left[@]}"; do kill "$pid" 2>/dev/null; done
   for pid in "${left[@]}"; do wait "$pid" 2>/dev/null; done
-  for log in "${all_logs[@]}"; do rm -f "$log"; done
+  rm -rf "$logs"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -90,11 +92,9 @@ add_group() {
 # start_group <index>: starts that group in the background, into its own temp log. The runner has its own 100 s
 # limit; the timeout is for a Godot that hangs before or after it.
 start_group() {
-  local i="$1" log
+  local i="$1" log="$logs/$1"
   local -a filters=()
   read -ra filters <<< "${job_filter[i]}"
-  log="$(mktemp "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-newgame-XXXXXX")" || exit 2
-  all_logs+=("$log")
   timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "${filters[@]}" > "$log" 2>&1 &
   job_pid[i]=$!
   job_log[i]="$log"
@@ -104,10 +104,15 @@ start_group() {
 # finish_group <label> <log> <Godot exit code>: prints the whole output of one group, then counts it. A group that
 # gives no passing result counts as one failure.
 finish_group() {
-  local label="$1" log="$2" rc="$3" result verdict first total
-  cat "$log"
+  local label="$1" log="$2" rc="$3" line result="" verdict first total
+  local said='^RESULT: (PASS [0-9]+|FAIL [0-9]+ of [0-9]+)'$'\r''?$'
+  local -a lines=()
+  mapfile -t lines < "$log"
+  [ ${#lines[@]} -eq 0 ] || printf '%s\n' "${lines[@]}"
   # check.sh counts a suite from the last line, so the Godot result is said that way too.
-  result="$(tr -d '\r' < "$log" | grep -E '^RESULT: (PASS [0-9]+|FAIL [0-9]+ of [0-9]+)$' | tail -n 1)"
+  for line in "${lines[@]}"; do
+    [[ $line =~ $said ]] && result="${line%$'\r'}"
+  done
   read -r _ verdict first _ total <<< "$result"
   if [ "$verdict" = FAIL ]; then
     passed=$((passed + total - first))

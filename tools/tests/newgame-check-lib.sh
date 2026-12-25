@@ -53,8 +53,9 @@ echo ".dart_tool/" > "$repo/.gitignore"
 git init -q "$repo"
 git -C "$repo" add . > /dev/null 2>&1
 
+# The stub names bash directly: by way of env it would cost one process more for each of the thirty groups.
 cat > "$tmp/godot" << 'EOF'
-#!/usr/bin/env bash
+#!/bin/bash
 case " $* " in
   *" --import "*)
     echo import >> "${STUB_LOG:?}"

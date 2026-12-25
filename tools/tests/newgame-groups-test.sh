@@ -2,7 +2,7 @@
 # Tests the runner groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): every test file is in
 # exactly one group, the groups run four at a time, and each group's failure, silence or zero-test answer fails the
 # check. This file has the first two of those, the three join groups, the third race party group and the sixth group of
-# party files; the other twenty-four groups are in newgame-groups2-, 3-, 4- and 5-test.sh, so each script stays inside its
+# party files; the other twenty-five groups are in newgame-groups2-, 3-, 4- and 5-test.sh, so each script stays inside its
 # 120 s limit. The shared setup (the stub, the copy, group_cases) is in newgame-check-lib.sh. The other newgame cases
 # are in newgame-check-test.sh.
 #
@@ -13,7 +13,7 @@ set -u
 
 # The runner is run 30 times (test_party_ in thirteen groups, test_race_ in four and its party files in three, test_join_
 # and every other file in three each, test_rally_ and test_shape_ in two each).
-group_cases join join2 join3 party3 partyfiles6 partyfiles8
+group_cases join join2 join3 party3 partyfiles6
 
 # Every test file is in exactly one group: the filters of one run of all groups, applied to each real file name, and to
 # a made-up new one in each family, the way tests/run.gd applies them (--only first, then --skip, both by the start of
@@ -21,12 +21,8 @@ group_cases join join2 join3 party3 partyfiles6 partyfiles8
 export STUB_FILTERS="$tmp/filters.txt"
 : > "$STUB_FILTERS"
 run --no-cache newgame
-starts_with_any() { # starts_with_any <name> <comma-separated prefixes>
-  local prefix prefixes
-  IFS=, read -ra prefixes <<< "$2"
-  for prefix in "${prefixes[@]}"; do [[ "$1" == "$prefix"* ]] && return 0; done
-  return 1
-}
+# Each prefix list is kept as one pattern (a|b|c), so that a name is matched without a new process: some 14000 matches.
+shopt -s extglob
 onlys=()
 skips=()
 while read -r -a words; do
@@ -37,8 +33,8 @@ while read -r -a words; do
       --skip=*) skip="${word#--skip=}" ;;
     esac
   done
-  onlys+=("$only")
-  skips+=("$skip")
+  onlys+=("${only//,/|}")
+  skips+=("${skip//,/|}")
 done < "$STUB_FILTERS"
 names=(test_zz_new.gd test_join_zz_new.gd test_party_zz_new.gd test_rally_zz_new.gd test_shape_zz_new.gd
   test_race_zz_new.gd test_race_party_zz_new.gd)
@@ -47,8 +43,8 @@ wrong=""
 for name in "${names[@]}"; do
   count=0
   for i in "${!onlys[@]}"; do
-    [ -n "${onlys[i]}" ] && ! starts_with_any "$name" "${onlys[i]}" && continue
-    [ -n "${skips[i]}" ] && starts_with_any "$name" "${skips[i]}" && continue
+    [ -n "${onlys[i]}" ] && [[ $name != @(${onlys[i]})* ]] && continue
+    [ -n "${skips[i]}" ] && [[ $name == @(${skips[i]})* ]] && continue
     count=$((count + 1))
   done
   [ "$count" = 1 ] || wrong="$wrong $name:$count"

@@ -102,7 +102,7 @@ if changed; then r=0; else r=1; fi
 report "a new untracked newgame/ file counts as a change: FAIL" "$r"
 
 STUB_MODE=fail run --no-cache newgame
-if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(58 passed,' "$out" &&
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(60 passed,' "$out" && # all 30 groups fail, 2 passed each
   grep -q 'FAIL test_a.gd test_the_rule: got 1, want 2' "$out"; then r=0; else r=1; fi
 report "a failing Godot test fails the check and names it" "$r"
 
@@ -191,7 +191,8 @@ case "${filter##*-- }" in
     for n in 1 2 3 4 5 6; do echo "TIME test_b$n.gd ${n}000"; done
     if [ -n "${STUB_BAD:-}" ]; then echo "RESULT: FAIL 1 of 3"; exit 1; fi ;;
 esac
-echo "RESULT: PASS 3"
+# With a CR, as Godot ends its lines on Windows.
+printf 'RESULT: PASS 3\r\n'
 EOF
 chmod +x "$tmp/timed-godot"
 slowest="newgame: the ten slowest test files:
