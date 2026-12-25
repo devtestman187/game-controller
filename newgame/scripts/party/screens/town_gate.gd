@@ -1,0 +1,141 @@
+## Owns the big screen's one town. It makes the town's lots from the party (nothing else does), and has the town built
+## a piece a picture: only for a change, and not at all while the town is put away. A page asks with build(); when that
+## says true it may wait for view.ahead.done and then ask is_standing(), but it shows its words without the town too.
+extends Node
+
+const Party := preload("res://scripts/party/party.gd")
+const Rewards := preload("res://scripts/party/party_rewards.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Limits := preload("res://scripts/limits.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const TownView := preload("res://scripts/town/town_view.gd")
+
+## The town itself: a page takes `ahead.done` from it, and plays the reward moment on it once it stands.
+var view := TownView.new()
+
+var _lots: Array[ViewLot] = []
+var _above_px := 0.0
+var _below_px := 0.0
+## Whether what was asked last still counts: not after a cancel.
+var _asking := false
+## What was asked last, and what the steps queued or run are for, as plain values that can be compared.
+var _wanted: Array = []
+var _built_for: Array = []
+var _built_screen := Vector2.ZERO
+## The last of the queued steps has run.
+var _standing := false
+
+
+func _init() -> void:
+	add_child(view)
+
+
+func _notification(what: int) -> void:
+	# A town asked for before the gate was in the tree starts now.
+	if what == NOTIFICATION_POST_ENTER_TREE:
+		_start()
+	# A town put away is nobody's child, so it goes with the gate only by hand.
+	elif what == NOTIFICATION_PREDELETE and view.get_parent() == null:
+		view.free()
+
+
+## The party's lots in seat order, one for each seat up to the party's size or the highest seat taken; an empty seat is
+## a free lot. A win's lot is a place in this list.
+static func lots_of(party: Party) -> Array[ViewLot]:
+	var count := Limits.PARTY_PLAYERS
+	for player in party.players:
+		count = maxi(count, player.seat)
+	var out: Array[ViewLot] = []
+	for i in count:
+		var lot := ViewLot.new()
+		lot.seat = i + 1
+		lot.free = true
+		out.append(lot)
+	var best := party.champions()
+	# The result, not `rewarded`, which is for the results and the reward alone.
+	var winners: Array = [] if party.last_result == null else Rewards.earned(party.last_result).keys()
+	for player in party.players:
+		var lot := out[player.seat - 1]
+		lot.free = false
+		lot.name = player.name
+		lot.look = PlayerLook.new(player.look.color, player.look.hat)
+		lot.points = player.points
+		lot.rewards = player.rewards.duplicate()
+		lot.here = player.here
+		lot.ready = party.phase == Party.Phase.LOBBY and player.ready
+		lot.leads = player.points > 0 and best.has(player.number)
+		lot.champion = party.phase == Party.Phase.END and best.has(player.number)
+		lot.cheers = winners.has(player.number)
+	return out
+
+
+## Has the town built to these lots; asking again for the same changes nothing. True while there is something to wait
+## for. A reward moment playing on the town must be finished before lots that differ are given.
+func build(lots: Array[ViewLot], above_px: float, below_px: float) -> bool:
+	_lots = lots
+	_above_px = above_px
+	_below_px = below_px
+	_wanted = _values(lots, above_px, below_px)
+	_asking = true
+	_start()
+	return not is_standing()
+
+
+## Whether the town stands as it was last asked for.
+func is_standing() -> bool:
+	return _standing and (not _asking or _wanted == _built_for)
+
+
+## For get ready, a game and its countdown: the town leaves the tree, so nothing of it is drawn, moved or built, and
+## comes back as it was.
+func set_shown(on: bool) -> void:
+	if on == (view.get_parent() == self):
+		return
+	if on:
+		add_child(view)
+		_start()
+	else:
+		remove_child(view)
+
+
+## Gives up what is not built yet; `ahead.done` lets go whoever waits.
+func cancel() -> void:
+	_asking = false
+	view.ahead.cancel()
+
+
+func _start() -> void:
+	# The town's steps need the screen's size, so they are made only with the town in the tree.
+	if not _asking or not view.is_inside_tree():
+		return
+	var screen := view.get_viewport().get_visible_rect().size
+	if _wanted == _built_for and screen == _built_screen:
+		return
+	var steps := view.steps(_lots, _above_px, _below_px)
+	var last := Step.new("stands", set.bind("_standing", true))
+	last.dropped = _forget
+	steps.append(last)
+	# This throws out any list that waits, and with it what that one was for.
+	view.ahead.build(steps)
+	_built_for = _wanted
+	_built_screen = screen
+	_standing = false
+
+
+# The queued steps were thrown out before the last of them: the town is only partly changed.
+func _forget() -> void:
+	_built_for = []
+	_standing = false
+
+
+static func _values(lots: Array[ViewLot], above_px: float, below_px: float) -> Array:
+	var out: Array = [above_px, below_px]
+	for lot in lots:
+		if lot.free:
+			out.append([lot.seat])
+			continue
+		var won := lot.rewards.map(func(reward: ViewLot.Reward) -> String: return reward.text())
+		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.leads,
+			lot.champion, lot.cheers])
+	return out
