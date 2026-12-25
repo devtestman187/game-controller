@@ -244,6 +244,12 @@ func countdown_remaining_s() -> float:
 	return _countdown_left_s if phase == Phase.COUNTDOWN else 0.0
 
 
+## Gives a countdown that is still running its whole length again; nothing once the race runs.
+func restart_countdown() -> void:
+	if phase == Phase.COUNTDOWN:
+		_countdown_left_s = Rules.COUNTDOWN_S
+
+
 ## Seconds of the last call left; 0 when it has not started or has ended.
 func last_call_remaining_s() -> float:
 	return _last_call_left_s

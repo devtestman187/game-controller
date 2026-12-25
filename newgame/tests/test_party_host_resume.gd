@@ -1,6 +1,9 @@
 ## Going on in a game: a race that had begun to move is held for a 3-2-1 of 3 s of picture time, which is 30 pictures
-## of 100 ms; the phones are heard all along. A new pause starts it over, and no other going on has a count.
+## of 100 ms; the phones are heard all along. A new pause starts it over. A race still in its start count begins that
+## count again from 3, and no other going on has a count.
 extends "res://tests/party_host_case.gd"
+
+const RaceSession := preload("res://scripts/race/race_session.gd")
 
 ## The count of 3 s in pictures of 100 ms.
 const COUNT_PICTURES := 30
@@ -74,6 +77,66 @@ func test_a_race_still_in_its_start_countdown_goes_on_without_a_count() -> void:
 	var left_s := hosting.race.session.countdown_left_s()
 	picture()
 	check(hosting.race.session.countdown_left_s() < left_s, "the countdown goes on at once")
+
+
+## A game whose start count has `steps` of the race's steps left.
+func _with_start_steps_left(steps: int) -> void:
+	open_room(1)
+	to_game()
+	# Half a step over, so that a float's slack does not count one step too many.
+	while hosting.race.session.countdown_left_s() > RaceSession.STEP_S * (steps + 0.5):
+		hosting.step(ceili(RaceSession.STEP_S * 1000.0), RaceSession.STEP_S)
+	eq(roundi(hosting.race.session.countdown_left_s() / RaceSession.STEP_S), steps, "steps left")
+
+
+# The whole 3 s again: 30 pictures of 100 ms without a car moving, then the cars go.
+func _counts_again(from: String) -> void:
+	eq([hosting.resume_left_ms, hosting.race.session.countdown_left_s()], [0, 3.0], "%s: one count, from 3" % from)
+	for i in COUNT_PICTURES:
+		picture()
+		eq(_race_s(), 0.0, "%s: held in picture %d" % [from, i + 1])
+	picture()
+	check(_race_s() > 0.0, "%s: then the cars go" % from)
+
+
+func test_a_pause_on_the_last_step_of_the_start_count_counts_again() -> void:
+	_with_start_steps_left(1)
+	_pause_and_go_on()
+	_counts_again("last step")
+
+
+func test_a_pause_one_step_before_the_last_of_the_start_count_counts_again() -> void:
+	_with_start_steps_left(2)
+	_pause_and_go_on()
+	_counts_again("two steps left")
+
+
+func test_a_phone_s_pause_on_the_last_step_of_the_start_count_counts_again() -> void:
+	_with_start_steps_left(1)
+	say_ask(clients[0], "pause")
+	# On the line before the next step of the race, which would be the count's last.
+	OS.delay_msec(LINE_MS)
+	check(until(func() -> bool: return hosting.party.paused), "the phone's pause is heard")
+	say_ask(clients[0], "go_on")
+	check(until(func() -> bool: return not hosting.party.paused), "the phone's go on is heard")
+	# Short pictures ran while the go on was on the line, so a little of the new 3 s may be gone.
+	var left_s := hosting.race.session.countdown_left_s()
+	check(left_s > 2.5 and left_s <= 3.0, "counts again: %.3f s left" % left_s)
+	eq([hosting.resume_left_ms, _race_s()], [0, 0.0], "one count, the cars stand")
+	for i in floori(left_s * 10.0) - 1:
+		picture()
+		eq(_race_s(), 0.0, "held in picture %d" % (i + 1))
+	for i in 3:
+		picture()
+	check(_race_s() > 0.0, "then the cars go")
+
+
+func test_a_pause_one_step_after_go_is_held_for_the_count() -> void:
+	_with_start_steps_left(1)
+	hosting.step(ceili(RaceSession.STEP_S * 1000.0), RaceSession.STEP_S)
+	eq(hosting.race.session.countdown_left_s(), 0.0, "go")
+	_pause_and_go_on()
+	eq(hosting.resume_left_ms, 3000, "the count begins")
 
 
 func test_going_on_outside_a_game_has_no_count() -> void:

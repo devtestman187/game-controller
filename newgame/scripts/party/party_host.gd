@@ -224,11 +224,15 @@ func _follow_next_party() -> void:
 	_was_over = over
 
 
-# After a request: a game that goes on with its cars already driving is held for the count first. A race still in its
-# start countdown has that to warn its players.
+# After a request: the players get a count again before the cars go. A race still in its start countdown begins that
+# one anew, so that there is never a second count after it; one whose cars are driving is held for a count first.
 func _follow_going_on(was_paused: bool) -> void:
 	var went_on := was_paused and not party.paused and party.phase == Party.Phase.GAME
-	if went_on and race.session != null and race.session.countdown_left_s() <= 0.0:
+	if not went_on or race.session == null:
+		return
+	if race.session.countdown_left_s() > 0.0:
+		race.session.restart_countdown()
+	else:
 		resume_left_ms = RESUME_MS
 
 
