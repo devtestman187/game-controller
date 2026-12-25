@@ -14,6 +14,9 @@ const Kit := preload("res://scripts/speed_kit.gd")
 var view := TownView.new()
 ## The town's own world and picture, so that it meets no other light and can be left undrawn.
 var picture := SubViewport.new()
+## Shares of the height the town is framed clear of, above and below.
+var above_share := 0.0
+var below_share := 0.0
 ## How often a new drawing was asked for.
 var draws := 0
 
@@ -69,6 +72,11 @@ func show_lot(lot: ViewLot) -> void:
 	_start()
 
 
+## The lot last asked for; null before the first.
+func shown_lot() -> ViewLot:
+	return _lot
+
+
 ## Off while the player steers: out of the tree, nothing built. On again, it comes back as it was.
 func set_shown(on: bool) -> void:
 	visible = on
@@ -96,7 +104,7 @@ func _start() -> void:
 	if is_standing():
 		return
 	var lots: Array[ViewLot] = [_lot]
-	var steps := view.steps(lots, 0.0, 0.0)
+	var steps := view.steps(lots, size.y * above_share, size.y * below_share)
 	# Kept drawn while it builds, so that a shader's first use falls in these pictures.
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var asked := _wanted + [picture.size]

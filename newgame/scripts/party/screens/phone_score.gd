@@ -11,6 +11,7 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
+const TextCard := preload("res://scripts/party/screens/text_card.gd")
 
 const LOOK_WORDS := "Look at the big screen"
 const NEXT_WORDS := "Next game"
@@ -21,6 +22,8 @@ const HEAD_TOP := 0.17
 const HEAD_SIDE := 0.4
 const GAP := 0.02
 const NUMBERS_WIDE := 0.3
+## The board and the end stand over the lot: the head at the left edge and the points at the right, clear of the toy.
+const EDGE_WIDE := 0.22
 ## Each number's top and text on the results; the pages with the points only have them larger, level with the head.
 const PLACE_TOP := 0.1
 const PLACE_TEXT := 0.2
@@ -50,6 +53,8 @@ var _look := Parts.line("LookUp", LOOK_WORDS)
 ## "Next game", or "Play again" at the end.
 var _main: Button
 var _fresh := Parts.button("Fresh", FRESH_WORDS)
+## The cards under the words that stand over the lot; the results stand on paper and have none.
+var _cards: Array[TextCard] = []
 
 
 func _init(kind: Kind) -> void:
@@ -63,7 +68,9 @@ func _init(kind: Kind) -> void:
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_crown.name = "Crown"
 	_crown.show_mark(PlayerMark.Mark.CROWN)
-	for node: Control in [_head, _crown, _place, _gain, _points, _look, _main, _fresh]:
+	if kind != Kind.RESULTS:
+		_cards = [TextCard.new(_points), TextCard.new(_look)]
+	for node: Control in _cards + [_head, _crown, _place, _gain, _points, _look, _main, _fresh]:
 		add_child(node)
 	for node: Control in [_crown, _place, _gain, _look, _main, _fresh]:
 		node.visible = false
@@ -78,12 +85,17 @@ func lay_out(area: Rect2) -> void:
 	var side := high * HEAD_SIDE
 	var middle := area.get_center().x
 	var gap := area.size.x * GAP
-	_head.position = Vector2(middle - gap - side, area.position.y + high * HEAD_TOP)
+	var results := _kind == Kind.RESULTS
+	var left := middle - gap - side if results else area.position.x + gap
+	_head.position = Vector2(left, area.position.y + high * HEAD_TOP)
 	_head.size = Vector2(side, side)
+	for card in _cards:
+		card.high = high
 	var crown := PlayerMark.crown_on(Rect2(_head.position, _head.size))
 	_crown.position = crown.position
 	_crown.size = crown.size
-	var column := Rect2(middle + gap, area.position.y, area.size.x * NUMBERS_WIDE, high)
+	var wide := area.size.x * (NUMBERS_WIDE if results else EDGE_WIDE)
+	var column := Rect2(middle + gap if results else area.end.x - gap - wide, area.position.y, wide, high)
 	Parts.place_line(_place, column, PLACE_TOP, int(high * PLACE_TEXT))
 	Parts.place_line(_gain, column, GAIN_TOP, int(high * SMALL_TEXT))
 	if _kind == Kind.RESULTS:

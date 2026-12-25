@@ -12,6 +12,14 @@ const PhoneGame := preload("res://scripts/party/screens/phone_game.gd")
 const PhoneScore := preload("res://scripts/party/screens/phone_score.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PhoneReward := preload("res://scripts/party/screens/phone_reward.gd")
+const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
+
+## The phases whose page stands on this player's lot.
+const LOT_PHASES: Array[String] = ["lobby", "reward", "board", "end"]
+## Shares of the screen the lot's picture keeps free for the words above and the button below.
+const LOT_ABOVE := 0.14
+const LOT_BELOW := 0.27
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()
@@ -20,6 +28,9 @@ var results := PhoneScore.new(PhoneScore.Kind.RESULTS)
 var board := PhoneScore.new(PhoneScore.Kind.BOARD)
 var ended := PhoneScore.new(PhoneScore.Kind.END)
 var pause := PausePage.new()
+var reward := PhoneReward.new()
+## This player's own lot, behind the lobby, the reward, the board and the end.
+var lot := PhoneLot.new()
 
 var _player: PlayerPage
 ## What the race page left unsteered before the game, today's Back.
@@ -30,11 +41,16 @@ var _phase := ""
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for page: Control in [lobby, card, game, results, board, ended, pause]:
+	for page: Control in [lot, lobby, card, game, results, reward, board, ended, pause]:
 		page.visible = false
 		add_child(page)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
 	card.corner.visible = false
+	# Away until a page over it shows, so nothing of the town is built before that.
+	lot.set_shown(false)
+	# The buttons at the bottom and the words at the top stay off the lot.
+	lot.above_share = LOT_ABOVE
+	lot.below_share = LOT_BELOW
 	game.visibility_changed.connect(_on_game_shown)
 	pause.go_on_chosen.connect(_ask.bind("go_on"))
 	pause.skip_chosen.connect(_ask.bind("skip"))
@@ -48,6 +64,8 @@ func setup(player: PlayerPage) -> void:
 	game.client = player.client
 	for page: PhoneScore in [results, board, ended]:
 		page.client = player.client
+	reward.client = player.client
+	player.client.lot_received.connect(func(_message: Message) -> void: _show_lot())
 
 
 func show_told(message: Message) -> void:
@@ -57,9 +75,11 @@ func show_told(message: Message) -> void:
 	card.visible = open == "card"
 	game.visible = open == "game"
 	results.visible = open == "results"
+	reward.visible = open == "reward"
 	board.visible = open == "board"
 	ended.visible = open == "end"
 	pause.visible = message.paused
+	_show_lot()
 	if card.visible:
 		card.show_game(message.game, message.games)
 	if message.paused:
@@ -77,7 +97,24 @@ func show_looks() -> void:
 	if pause.visible and told != null:
 		show_told(told)
 	else:
+		_show_lot()
 		refresh()
+
+
+## Up to date behind the pages that stand on it, else put away. It is not asked while the reward is still to come, so
+## the lot never shows it early.
+func _show_lot() -> void:
+	var client := _player.client
+	var told := client.party()
+	var on := told != null and not told.paused and LOT_PHASES.has(told.phase) and client.seat() >= 1
+	lot.set_shown(on)
+	if not on:
+		return
+	var mine := PhoneLot.lot_of(client.looks(), client.seat(), client.wire_name(), told.points, client.lot())
+	# At the end place 1 is the champion's; on the reward it only says whose the reward is.
+	mine.champion = told.phase == "end" and told.place == 1
+	mine.leads = mine.champion
+	lot.show_lot(mine)
 
 
 ## The page that shows takes the last party message; the others do nothing.
@@ -85,6 +122,7 @@ func refresh() -> void:
 	lobby.refresh()
 	game.refresh()
 	results.refresh()
+	reward.refresh()
 	board.refresh()
 	ended.refresh()
 
@@ -94,7 +132,7 @@ func front() -> Control:
 	if pause.visible:
 		# "End this party?" is a page of its own, told apart by its "No".
 		return pause.no if pause.questioning else pause
-	for page: Control in [lobby, card, results, board, ended]:
+	for page: Control in [lobby, card, results, reward, board, ended]:
 		if page.visible:
 			return page
 	return null
@@ -111,8 +149,12 @@ func back() -> void:
 
 ## In this control's own coordinates.
 func lay_out(area: Rect2) -> void:
-	for page: Control in [lobby, card, game, results, board, ended, pause]:
+	for page: Control in [lobby, card, game, results, reward, board, ended, pause]:
 		page.size = area.size
+	# The lot fills the whole screen, past the safe area.
+	lot.position = -position
+	lot.size = get_viewport_rect().size if is_inside_tree() else area.size
+	reward.lay_out(area)
 	lobby.lay_out(area)
 	card.lay_out(area)
 	game.lay_out(area)

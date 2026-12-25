@@ -21,6 +21,13 @@ static func own(looks: Message, seat: int) -> PlayerLook:
 	return PlayerLook.of_seat(seat) if looks == null else PlayerLook.new(looks.color, looks.hat)
 
 
+## The look of the player who holds `color`, from the host's last looks; that color's own hat until they have come.
+static func held(looks: Message, color: int) -> PlayerLook:
+	var mark := "" if looks == null else looks.heads.substr(color, 1)
+	var hat := CarParts.PICKABLE_HATS[int(mark)] if mark.is_valid_int() else PlayerLook.of_seat(color + 1).hat
+	return PlayerLook.new(color, hat)
+
+
 ## Where only the seat (1 to 8) is known: the title's row of heads.
 static func of(seat: int, away := false) -> Texture2D:
 	return for_look(PlayerLook.of_seat(seat), away)

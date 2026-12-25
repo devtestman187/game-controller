@@ -100,7 +100,9 @@ func swallows_back() -> bool:
 
 func _watch() -> void:
 	var front := _front()
-	_fresh.see(front, Fresh.END_FRESH_S if front == pages.ended else Fresh.FRESH_S)
+	# What was won is always seen: the end and the reward take no press for longer.
+	var long := front == pages.ended or front == pages.reward
+	_fresh.see(front, Fresh.END_FRESH_S if long else Fresh.FRESH_S)
 
 
 ## The page a press would land on; null on the steering page and the running game, while a name page hides this one, and

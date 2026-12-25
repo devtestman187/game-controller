@@ -11,6 +11,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
+const TextCard := preload("res://scripts/party/screens/text_card.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 
@@ -29,8 +30,9 @@ const NAME_TEXT := 0.08
 const TICK_SIDE := 0.16
 ## Share of the head's frame left free on each side, so that the frame does not touch the toy.
 const HEAD_INSET := 0.06
-## Shares of the safe width: the name's width, and the gap beside the head, the main button and the edge.
-const NAME_WIDE := 0.5
+## Shares of the safe width: the name's width, and the gap beside the head, the main button and the edge. The head and
+## the name stand in a column at the left, so that the toy on the lot behind stays clear.
+const NAME_WIDE := 0.26
 const GAP := 0.02
 
 ## Set before adding to the tree; the lobby asks through it.
@@ -48,6 +50,7 @@ var _tick := PlayerMark.new()
 var _name := Parts.button("MyName", "")
 var _go := Parts.main_button("ImReady", NOT_READY_WORDS)
 var _start := Parts.button("Start", "Start")
+var _card := TextCard.new(_title)
 
 
 func _init() -> void:
@@ -60,7 +63,7 @@ func _init() -> void:
 	_tick.visible = false
 	_tick.show_mark(PlayerMark.Mark.READY)
 	_start.visible = false
-	for node: Control in [_title, _mine, _head, _tick, _name, _go, _start]:
+	for node: Control in [_card, _title, _mine, _head, _tick, _name, _go, _start]:
 		add_child(node)
 	_mine.pressed.connect(look_chosen.emit)
 	_name.pressed.connect(name_chosen.emit)
@@ -75,7 +78,8 @@ func lay_out(area: Rect2) -> void:
 	var high := area.size.y
 	Parts.place_line(_title, area, TITLE_TOP, int(high * TITLE_TEXT))
 	var side := high * HEAD_SIDE
-	var at := Vector2(area.get_center().x - side / 2.0, area.position.y + high * HEAD_TOP)
+	var at := Vector2(area.position.x + area.size.x * GAP, area.position.y + high * HEAD_TOP)
+	_card.high = high
 	Parts.place(_mine, Rect2(at, Vector2(side, side)), NAME_TEXT, area)
 	_head.position = at + Vector2.ONE * side * HEAD_INSET
 	_head.size = Vector2.ONE * side * (1.0 - HEAD_INSET * 2.0)
@@ -156,6 +160,6 @@ func _place_name() -> void:
 	if _area.size.y <= 0.0:
 		return
 	var size := Vector2(_area.size.x * NAME_WIDE, maxf(_area.size.y * NAME_HIGH, SpeedLog.MIN_TOUCH_PX))
-	var at := Vector2(_area.get_center().x - size.x / 2.0, _area.position.y + _area.size.y * NAME_TOP)
+	var at := Vector2(_area.position.x + _area.size.x * GAP, _area.position.y + _area.size.y * NAME_TOP)
 	var px := mini(int(_area.size.y * NAME_TEXT), Parts.name_px(_name.text, size.x))
 	Parts.place(_name, Rect2(at, size), float(px) / _area.size.y, _area)
