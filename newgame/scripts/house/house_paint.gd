@@ -104,7 +104,7 @@ static func _made() -> ShaderMaterial:
 		"period_per": Vector2(Motion.PERIOD_PER_COLOR, Motion.PERIOD_PER_PART),
 		"phase_per": Vector2(Motion.PHASE_PER_COLOR, Motion.PHASE_PER_PART),
 		"depth_kept": Motion.DEPTH_KEPT, "light_depth": Motion.LIGHT_DEPTH, "turn_flat": Motion.TURN_FLAT,
-		"turn_most": deg_to_rad(Motion.TURN_DEG),
+		"turn_most": deg_to_rad(Motion.TURN_DEG), "shown_most": deg_to_rad(Motion.SHOWN_MOST_DEG),
 		"turn_period_least_s": Motion.TURN_PERIOD_LEAST_S, "turn_period_spread_s": Motion.TURN_PERIOD_SPREAD_S,
 		"turn_period_per": Vector2(Motion.TURN_PERIOD_PER_COLOR, Motion.TURN_PERIOD_PER_PART),
 		"turn_phase_per": Vector2(Motion.TURN_PHASE_PER_COLOR, Motion.TURN_PHASE_PER_PART),
