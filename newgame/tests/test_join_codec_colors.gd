@@ -6,7 +6,8 @@ const Codec := preload("res://scripts/join/codec.gd")
 
 ## A good party message without "colors".
 const PARTY := {"v": 4, "t": "party", "turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false,
-	"can_start": false, "game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": ""}
+	"can_start": false, "game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": "",
+	"who_color": -1}
 ## Missing is tried apart. Each is no set, or no whole number.
 const BAD: Array = [-1, 3, 1.5, "1", true, null, [1]]
 ## The longest wire form of a name (ten "é"), and 2^31 - 1.
@@ -51,6 +52,7 @@ func test_the_longest_party_message_stays_under_256_bytes() -> void:
 	message.points = 999
 	message.gain = 99
 	message.who = LONGEST
+	message.who_color = 7
 	message.colors = 2
 	var text := Codec.encode(message)
 	check(text.contains('"colors":2'), "it carries the set")

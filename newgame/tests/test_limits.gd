@@ -30,5 +30,5 @@ func test_the_race_message_takes_eight_cars_and_eight_colors() -> void:
 
 ## No two players have one color.
 func test_there_is_a_color_for_every_seat() -> void:
-	check(Limits.SEATS <= PlayerColors.COLORS.size(),
-		"%d seats and %d colors" % [Limits.SEATS, PlayerColors.COLORS.size()])
+	check(Limits.SEATS <= PlayerColors.all().size(),
+		"%d seats and %d colors" % [Limits.SEATS, PlayerColors.all().size()])

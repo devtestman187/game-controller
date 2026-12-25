@@ -14,8 +14,6 @@ const Reward := preload("res://scripts/town/town_reward.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const Message := preload("res://scripts/join/message.gd")
-const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const TitlePage := preload("res://scripts/party/screens/title_page.gd")
@@ -132,23 +130,6 @@ func test_the_picking_pages_cells_follow_the_set() -> void:
 func _swatch(page: LookPage) -> String:
 	var box := (page.get_node("Color0/Swatch") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
 	return box.bg_color.to_html(false)
-
-
-func test_a_row_already_shown_takes_the_new_set() -> void:
-	var row := PlayerRow.new(false)
-	await mount(row, SIZES[1])
-	var players: Array[RowPlayer] = [RowPlayer.new(1, "Ada", RowPlayer.Mark.NONE)]
-	row.lay_out(Rect2(0, 300, 1280, 300), Rect2(Vector2.ZERO, Vector2(SIZES[1])))
-	row.show_players(players, false)
-	eq(_edge(row), FIRST, "the first edge")
-	PlayerColors.use(1)
-	row.show_players(players, false)
-	eq(_edge(row), SECOND, "the new edge")
-
-
-func _edge(row: PlayerRow) -> String:
-	var box := (row.get_node("Place0") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
-	return box.border_color.to_html(false)
 
 
 func test_what_is_made_ahead_of_a_race_is_made_again_for_a_new_set() -> void:
