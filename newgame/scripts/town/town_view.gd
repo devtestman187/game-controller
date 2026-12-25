@@ -2,7 +2,10 @@
 ## It is built as a list of small steps; each lot's nodes are under that lot's own holder. Nothing casts a shadow.
 extends Node3D
 
-const Kit := preload("res://scripts/speed_kit.gd")
+## A lot was built or swapped in by a step.
+signal lot_stood(index: int, holder: Node3D)
+
+const Kit:= preload("res://scripts/speed_kit.gd")
 const Layout := preload("res://scripts/town/town_layout.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Pieces := preload("res://scripts/town/town_pieces.gd")
@@ -46,6 +49,7 @@ var _built := Node3D.new()
 func _init() -> void:
 	var toys := Toy.new(_kit)
 	_lots = Lots.new(_built, toys, _rewards)
+	_lots.stood.connect(lot_stood.emit)
 	_champions = Champions.new(_built, toys, _rewards)
 	_pieces = Pieces.new(_built)
 	_built.name = "Built"

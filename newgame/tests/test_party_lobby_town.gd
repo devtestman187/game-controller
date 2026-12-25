@@ -297,3 +297,120 @@ func test_a_town_put_away_half_built_does_not_hold_up_the_race() -> void:
 	var left := page.ahead.left()
 	page._process(0.0)
 	eq(page.ahead.left(), left - 1, "one race piece under setup")
+
+
+func _toy_height(index: int) -> float:
+	return (_lot(index).get_node("Toy") as Node3D).position.y
+
+
+# Leo stands on the revealed town, then Ava joins and the town is built, with no picture passing: the drop is run by
+# hand from here on.
+func _ava_joins_a_standing_town() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	_join(2, "Ava")
+	TownState.run(page.town.view)
+	page.town.drop.set_process(false)
+
+
+func test_a_newcomer_drops_onto_their_lot_with_one_bounce_and_then_nothing_moves() -> void:
+	await _ava_joins_a_standing_town()
+	# Leo's toy shows where a toy stands.
+	var ground := _toy_height(0)
+	check(_toy_height(1) > ground + 1.0, "Ava starts above: %s over %s" % [_toy_height(1), ground])
+	var heights: Array[float] = [_toy_height(1)]
+	# Short: a second at the very most, in pictures of a fiftieth.
+	for i in 50:
+		page.town.drop.advance(0.02)
+		heights.append(_toy_height(1))
+	var rises := 0
+	var rising := false
+	for i in range(1, heights.size()):
+		var up := heights[i] > heights[i - 1] + 0.001
+		if up and not rising:
+			rises += 1
+		rising = up
+	eq(rises, 1, "one bounce")
+	eq(heights.min(), ground, "never under the ground")
+	eq(heights[-1], ground, "stands at the end")
+	eq(_toy_height(0), ground, "Leo never moved")
+	await settle()
+	check(not page.town.drop.is_processing(), "nothing runs after it")
+
+
+func test_a_toy_does_not_drop_when_the_town_is_first_shown() -> void:
+	await _open(TV, ["Leo"])
+	_join(2, "Ava")
+	TownState.run(page.town.view)
+	page.town.drop.set_process(false)
+	eq(_toy_height(1), _toy_height(0), "Ava stands")
+
+
+func test_who_joined_under_another_page_does_not_drop_on_the_way_back() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	_button("Start").pressed.emit()
+	await settle()
+	_join(2, "Ava")
+	page.go_back()
+	TownState.run(page.town.view)
+	page.town.drop.set_process(false)
+	eq(_toy_height(1), _toy_height(0), "Ava stands")
+
+
+func test_a_town_put_away_mid_drop_leaves_no_toy_hanging() -> void:
+	await _ava_joins_a_standing_town()
+	page.town.drop.advance(0.1)
+	check(_toy_height(1) > _toy_height(0), "in the air")
+	page.town.set_shown(false)
+	page.town.set_shown(true)
+	eq(_toy_height(1), _toy_height(0), "stands")
+	check(not page.town.drop.is_processing(), "nothing runs")
+
+
+func test_a_pause_mid_drop_leaves_no_toy_hanging() -> void:
+	for what: int in [Node.NOTIFICATION_PAUSED, Node.NOTIFICATION_APPLICATION_PAUSED]:
+		await _ava_joins_a_standing_town()
+		check(_toy_height(1) > _toy_height(0), "in the air")
+		page.town.propagate_notification(what)
+		eq(_toy_height(1), _toy_height(0), "stands after %d" % what)
+		page.get_parent().remove_child(page)
+		page.free()
+		unmount()
+
+
+func test_a_lot_changed_mid_drop_stands_its_new_toy() -> void:
+	await _ava_joins_a_standing_town()
+	page.town.drop.advance(0.1)
+	_party().player(2).look.color = 5
+	page.lobby.refresh()
+	TownState.run(page.town.view)
+	page.town.drop.advance(0.1)
+	eq(_toy_height(1), _toy_height(0), "the new toy stands")
+
+
+func test_a_look_change_changes_that_toy_alone_with_no_fade_again() -> void:
+	await _open(TV, ["Leo", "Ava"])
+	await _stand()
+	await tree.create_timer(FADE_LIMIT_S).timeout
+	var leo := _lot(0)
+	var toy := _lot(1).get_node("Toy")
+	_party().player(2).look.color = 5
+	page.lobby.refresh()
+	TownState.run(page.town.view)
+	page.town.drop.set_process(false)
+	check(_lot(0) == leo, "Leo's lot is not built again")
+	check(_lot(1).get_node("Toy") != toy, "Ava's toy is new")
+	eq(_toy_height(1), _toy_height(0), "and does not drop")
+	eq(_lawn().modulate.a, 0.0, "no lawn again")
+	eq(page.town.view.signs.modulate.a, 1.0, "the signs stay")
+
+
+func test_getting_ready_in_the_shown_lobby_puts_the_check_on_the_card() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	check(not (_sign("Card0").get_node("Tick") as Control).visible, "not ready yet")
+	_party().player(1).ready = true
+	page.lobby.refresh()
+	await _stand()
+	check((_sign("Card0").get_node("Tick") as Control).visible, "ready")

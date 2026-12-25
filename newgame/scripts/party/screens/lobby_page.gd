@@ -190,7 +190,9 @@ func _build_town(party: Party) -> void:
 	var high := get_viewport_rect().size.y
 	var above := _card.position.y + _card.size.y - high * EMPTY_SKY
 	var below := high - Parts.main_rect(_area).position.y
-	if not _town.build(TownGate.lots_of(party), above, below):
+	var lots := TownGate.lots_of(party)
+	_town.welcome(lots, _revealed)
+	if not _town.build(lots, above, below):
 		_reveal()
 
 

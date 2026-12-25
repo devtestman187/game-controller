@@ -10,9 +10,12 @@ const Limits := preload("res://scripts/limits.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownView := preload("res://scripts/town/town_view.gd")
+const Drop := preload("res://scripts/town/town_drop.gd")
 
 ## The town itself: a page takes `ahead.done` from it, and plays the reward moment on it once it stands.
 var view := TownView.new()
+## Who joins falls onto their lot.
+var drop := Drop.new()
 
 var _lots: Array[ViewLot] = []
 var _above_px := 0.0
@@ -25,10 +28,15 @@ var _built_for: Array = []
 var _built_screen := Vector2.ZERO
 ## The last of the queued steps has run.
 var _standing := false
+## The lots that had a player when the shown page last asked, and whether that still holds.
+var _taken: Array[int] = []
+var _taken_known := false
 
 
 func _init() -> void:
 	add_child(view)
+	add_child(drop)
+	view.lot_stood.connect(drop.land)
 
 
 func _notification(what: int) -> void:
@@ -92,6 +100,20 @@ func is_building() -> bool:
 	return view.is_inside_tree() and view.ahead.is_processing()
 
 
+## Told the lots by a page that watches who joins, before they are built. A player on a lot that was free when it last
+## asked drops onto it, if the town is seen (`seen`: not still coming up). The first asking after the town was put away
+## only takes note.
+func welcome(lots: Array[ViewLot], seen: bool) -> void:
+	var taken: Array[int] = []
+	for i in lots.size():
+		if not lots[i].free:
+			taken.append(i)
+			if seen and _taken_known and not _taken.has(i):
+				drop.expect(i)
+	_taken = taken
+	_taken_known = true
+
+
 ## For get ready, a game and its countdown: the town leaves the tree, so nothing of it is drawn, moved or built, and
 ## comes back as it was.
 func set_shown(on: bool) -> void:
@@ -101,6 +123,8 @@ func set_shown(on: bool) -> void:
 		add_child(view)
 		_start()
 	else:
+		drop.finish()
+		_taken_known = false
 		remove_child(view)
 
 

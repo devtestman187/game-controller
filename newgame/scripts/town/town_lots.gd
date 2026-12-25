@@ -3,7 +3,10 @@
 ## Another number of lots only moves what stands.
 extends RefCounted
 
-const Layout := preload("res://scripts/town/town_layout.gd")
+## A new lot took its place and is shown.
+signal stood(index: int, holder: Node3D)
+
+const Layout:= preload("res://scripts/town/town_layout.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Pieces := preload("res://scripts/town/town_pieces.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
@@ -146,6 +149,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, layout: Layout, pieces: P
 	_place(holder, index, lot, layout, pieces)
 	holder.visible = true
 	holder.set_meta(STANDS, _key(lot))
+	stood.emit(index, holder)
 
 
 func _place(holder: Node3D, index: int, lot: ViewLot, layout: Layout, pieces: Pieces) -> void:
