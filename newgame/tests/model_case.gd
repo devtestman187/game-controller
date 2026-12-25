@@ -1,9 +1,8 @@
 ## What every finished model must fulfill. A model's own test extends this and names its puzzle in _id(); the model is
 ## found by that name (tools/models/<id>.gd and data/shape/models/<id>.res).
-extends "res://tests/picture_case.gd"
+extends "res://tests/paint_case.gd"
 
 const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
-const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const Sizes := preload("res://tools/models/kit/model_sizes.gd")
 
 const WINNER := Color("#e84393")
@@ -122,15 +121,28 @@ func test_the_trophys_stand_wears_the_winners_color() -> void:
 	check(accented > 0, "accented corners on the stand: got %d" % accented)
 
 
-## Per part, how many corners carry what a small model must not lose: the winner's color, a window's light, and what
-## only a trophy has.
-func _marked(data: ModelData) -> Array[Vector3i]:
-	var out: Array[Vector3i] = []
+func test_a_one_color_model_paints_as_its_rule_says_and_others_not_at_all() -> void:
+	var reveal := await _shown_reveal()
+	if reveal == null:
+		return
+	if reveal.model.data.from_piece_colors:
+		var puzzle := _puzzle(_id())
+		_check_paint(reveal, puzzle, _done(puzzle))
+		return
+	reveal.pose(THICK_S)
+	eq(reveal.model.material.get_shader_parameter("paint_parts"), 0, "parts in a piece's color")
+
+
+## Per part, how many corners carry what a small model must not lose: the winner's color, a window's light, what only
+## a trophy has, and the face.
+func _marked(data: ModelData) -> Array[Vector4i]:
+	var out: Array[Vector4i] = []
 	out.resize(data.parts.size())
 	var marks: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
 	var more: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV2]
 	for i in marks.size():
-		out[int(marks[i].x + 0.5)] += Vector3i(int(marks[i].y > 0.0), int(more[i].y > 0.9), int(more[i].x > 0.5))
+		out[int(marks[i].x + 0.5)] += Vector4i(int(marks[i].y > 0.0), int(more[i].y > 0.9), int(more[i].x > 0.5),
+			int(more[i].x < -0.5))
 	return out
 
 
@@ -145,7 +157,7 @@ func test_the_light_size_has_every_part_and_keeps_its_accents_and_glow() -> void
 	var kept := _marked(small)
 	for i in data.parts.size():
 		check(counts[i] > 0, "light corners for %s: got 0, want some" % data.parts[i])
-		for k in 3:
+		for k in 4:
 			check(big[i][k] == 0 or kept[i][k] > 0, "%s mark %d: got 0 in the light size" % [data.parts[i], k])
 
 

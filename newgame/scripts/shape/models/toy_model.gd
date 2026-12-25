@@ -16,6 +16,9 @@ const OWN_LEAST := Glow.LEAST_LIGHT * 0.2
 const OWN_SHARE := Glow.OWN_LIGHT * 0.2
 ## The light in windows and cloth until set_lights() says otherwise.
 const DAY_LIGHT := 0.35
+## The soft edge of a one-color animal's running paint, in model units: wide enough to read as wet paint on a part a
+## dozen units high, not as a line.
+const RUN_SOFT := 4.0
 
 ## Turns of the spinning parts, in radians, clockwise from the front.
 var sail_angle := 0.0: set = _set_sail_angle
@@ -23,6 +26,10 @@ var turns_by_itself := true
 var data: ModelData
 var material: ShaderMaterial
 var _parts: Array[Node3D] = []
+## A one-color animal: each part's piece color and paint height as the shader takes them, and the lowest and highest
+## corner of each part, between which the paint runs.
+var _paint_rows := PackedVector4Array()
+var _spans := PackedVector2Array()
 
 
 ## One triangle with the model's shader and corner format. Drawing it once, inside the camera's view, compiles the
@@ -56,6 +63,7 @@ static func _paint(of: ModelData, winner: Color) -> ShaderMaterial:
 	out.set_shader_parameter("hub", of.hub)
 	out.set_shader_parameter("axle", of.axle)
 	out.set_shader_parameter("spin_parts", of.spin_parts)
+	out.set_shader_parameter("paint_parts", 0)
 	out.set_shader_parameter("winner", Vector4(winner.r, winner.g, winner.b, winner.a))
 	out.set_shader_parameter("window_light", DAY_LIGHT)
 	out.set_shader_parameter("cloth_light", DAY_LIGHT)
@@ -90,6 +98,42 @@ func _init(from: ModelData, winner := Color(0, 0, 0, 0)) -> void:
 func _process(delta: float) -> void:
 	if turns_by_itself and data.spin_turn_s > 0.0:
 		sail_angle = fposmod(sail_angle + TAU * delta / data.spin_turn_s, TAU)
+
+
+## For a one-color animal: each part's piece color, by part number; an alpha of 0 leaves a part in its own paint. The
+## others and the face show their piece's color until set_paint().
+func set_piece_colors(colors: Array[Color]) -> void:
+	_find_spans()
+	var painted := 0
+	_paint_rows.resize(ModelData.MOST_PARTS)
+	for i in colors.size():
+		if colors[i].a > 0.0:
+			painted |= 1 << i
+			_paint_rows[i] = Vector4(colors[i].r, colors[i].g, colors[i].b, 0.0)
+	material.set_shader_parameter("paint_parts", painted)
+	material.set_shader_parameter("run_soft", RUN_SOFT)
+	var none := PackedFloat32Array()
+	none.resize(_spans.size())
+	set_paint(none, 0.0)
+
+
+## After set_piece_colors(): how far the own paint has run down each part, by part number, and how far the face has
+## taken its paint; 0 to 1.
+func set_paint(runs: PackedFloat32Array, face: float) -> void:
+	for i in _spans.size():
+		_paint_rows[i].w = lerpf(_spans[i].y + RUN_SOFT * 0.5, _spans[i].x - RUN_SOFT * 0.5, runs[i])
+	material.set_shader_parameter("part_paint", _paint_rows)
+	material.set_shader_parameter("face_paint", face)
+
+
+func _find_spans() -> void:
+	_spans.resize(data.parts.size())
+	_spans.fill(Vector2(INF, -INF))
+	var points: PackedVector3Array = data.arrays[Mesh.ARRAY_VERTEX]
+	var marks: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
+	for i in points.size():
+		var k := int(marks[i].x + 0.5)
+		_spans[k] = Vector2(minf(_spans[k].x, points[i].y), maxf(_spans[k].y, points[i].y))
 
 
 ## The part's number in the mesh, or -1.

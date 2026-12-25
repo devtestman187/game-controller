@@ -25,6 +25,9 @@ const STAND := "extra"
 @export var middles := PackedVector3Array()
 ## Each part's piece: the height of its back and how thick it gets on the reveal's stand. Unused for STAND.
 @export var back_thick := PackedVector2Array()
+## A one-color animal: in the ending each part comes in the color of its piece, and the model's own paint then runs over
+## it (shape_reveal.gd). The corners the builder marked as the face come last.
+@export var from_piece_colors := false
 ## Where the reveal's stand holds the model, on the stage.
 @export var pivot := Vector3.ZERO
 ## The stand's top edge as the reveal sees it, and how far under it the stand's foot is.

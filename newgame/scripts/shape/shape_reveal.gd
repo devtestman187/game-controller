@@ -22,6 +22,11 @@ const SINK_LONG_S := 0.13
 const BASE_AFTER_S := 0.45
 const BASE_LONG_S := 0.5
 const BASE_PAST := 1.4
+## A one-color animal's own paint starts on a part once it is well out in its piece's color, and the face follows the
+## last part. With the most pieces (11) all is done by 2.09 s, just before the first firework bursts at 2.1.
+const PAINT_AFTER_S := 0.18
+const PAINT_LONG_S := 0.22
+const FACE_LONG_S := 0.1
 ## What spins starts softly and then turns slowly on.
 const SPIN_AFTER_S := 0.95
 const SPIN_EASE_S := 0.5
@@ -32,6 +37,8 @@ var model: ToyModel
 ## For each piece its part of the model.
 var _parts: Array[Node3D] = []
 var _base: Node3D
+## A one-color animal: how far the paint has run down each part, by part number.
+var _runs := PackedFloat32Array()
 
 
 ## data: the model's, loaded on a worker thread, or null if it is not there. Data without a part for every piece gives
@@ -53,6 +60,8 @@ func add_model(data: ModelData, trophy := Color(0, 0, 0, 0)) -> void:
 		var deep := data.back_thick[model.part_index(_ids[i])]
 		_back[i] = deep.x
 		_thick[i] = deep.y
+	if data.from_piece_colors:
+		_color_parts()
 	_place_bursts()
 
 
@@ -66,6 +75,25 @@ func frame(view: Vector2, layout: Layout) -> void:
 func _place_bursts() -> void:
 	if model != null:
 		model.material.set_shader_parameter("burst_at", fireworks.places_through(stage.transform * fireworks.transform))
+
+
+## Each piece's color on its part; the stand keeps its own.
+func _color_parts() -> void:
+	var colors: Array[Color] = []
+	colors.resize(model.data.parts.size())
+	colors.fill(Color(0, 0, 0, 0))
+	for i in _ids.size():
+		colors[model.part_index(_ids[i])] = Color(_colors[i], 1.0)
+	_runs.resize(colors.size())
+	model.set_piece_colors(colors)
+
+
+## The paint runs over the parts in the order the pieces were placed.
+func _paint_over(t_s: float) -> void:
+	for i in _ids.size():
+		_runs[model.part_index(_ids[i])] = part(t_s, _round_at(i) + PAINT_AFTER_S, PAINT_LONG_S)
+	var face_at := _round_at(_ids.size() - 1) + PAINT_AFTER_S + PAINT_LONG_S
+	model.set_paint(_runs, part(t_s, face_at, FACE_LONG_S))
 
 
 ## When piece i's part starts to swell.
@@ -92,6 +120,8 @@ func _change(t_s: float, dark: float, lift: Color) -> void:
 		_parts[i].scale = Vector3(wide, wide, deep)
 	_base.scale = Vector3.ONE * maxf(_bouncy(part(t_s, CHANGE_AT_S + BASE_AFTER_S, BASE_LONG_S), BASE_PAST), UNSEEN)
 	model.place_parts()
+	if data.from_piece_colors:
+		_paint_over(t_s)
 	# The windows come on softly at both ends of the dusk.
 	model.set_lights(lerpf(data.window_day, data.window_dusk, soft(dark)), lerpf(data.cloth_day, data.cloth_dusk, dark))
 	model.set_dusk_lift(lift)

@@ -25,6 +25,8 @@ var accent := 0.0
 var trophy_only := 0.0
 ## How much a shape shines by itself, as a lit window does.
 var glow := 0.0
+## True for a one-color animal's eyes and smile: they are painted after everything else.
+var face := false
 ## For block(): false leaves the upper face open; top_light darkens its upper edge.
 var closed_top := true
 var top_light := 1.0
@@ -249,4 +251,4 @@ func _tri(p: Array[Vector3], n: Array[Vector3], color: Color, light: Array[float
 		_normals.append((turned * n[i]).normalized())
 		_colors.append(Color(color, light[i]))
 		_marks.append(Vector2(part, accent))
-		_marks_2.append(Vector2(trophy_only, glow))
+		_marks_2.append(Vector2(-1.0 if face else trophy_only, glow))

@@ -10,6 +10,14 @@ uniform float sail_angle = 0.0;
 uniform int spin_parts = 0;
 // Three rows of each part's own place, twelve parts.
 uniform vec4 rows[36];
+// A one-color animal: bit i set, part i comes in its piece's color and its own paint runs down over it.
+uniform int paint_parts = 0;
+// Per part: the piece's color, and in w the height (the part's own, unmoved) the own paint has run down to.
+uniform vec4 part_paint[12];
+// How high the running paint's soft edge is.
+uniform float run_soft = 1.0;
+// The same for the marked face (eyes, smile), which keeps the piece's color until the end of it all.
+uniform float face_paint = 0.0;
 // The winner's color; an alpha of 0 is the finished model in its own colors.
 uniform vec4 winner = vec4(0.0);
 // The lit windows, and apart from them the light that comes through the sails' cloth.
@@ -61,6 +69,7 @@ void vertex() {
 	vec4 b = rows[part * 3 + 1];
 	vec4 c = rows[part * 3 + 2];
 	vec4 p = vec4(VERTEX, 1.0);
+	float unmoved_y = VERTEX.y;
 	VERTEX = vec3(dot(a, p), dot(b, p), dot(c, p));
 	// The normal's own matrix: right for a part that is still flat, too.
 	NORMAL = normalize(vec3(dot(cross(b.xyz, c.xyz), NORMAL), dot(cross(c.xyz, a.xyz), NORMAL),
@@ -79,6 +88,11 @@ void vertex() {
 	vec3 paint = COLOR.rgb;
 	if (accent > 0.0 && winner.a > 0.5) {
 		paint = accent > 1.0 ? mix(winner.rgb, vec3(1.0), accent - 1.0) : winner.rgb * accent;
+	}
+	if (((paint_parts >> part) & 1) == 1) {
+		float own = UV2.x < -0.5 ? face_paint
+				: clamp((unmoved_y - part_paint[part].w) / run_soft + 0.5, 0.0, 1.0);
+		paint = mix(part_paint[part].rgb, paint, own);
 	}
 	base = paint * COLOR.a;
 	// The sky is over the model's own head, however its stand is turned toward the camera.
