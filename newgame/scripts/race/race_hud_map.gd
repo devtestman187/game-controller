@@ -31,6 +31,10 @@ const BASELINE_DOWN := 0.36
 ## How far the card is drawn past the map's box, as a share of the digit's size: a dot on a road near the edge then
 ## still lies on the card. Under the margin the box keeps to Back and the screen's edge.
 const CARD_PAST := 0.35
+## The disc every dot is drawn with: its side, a few times the largest dot, and how far out it is solid before its
+## edge fades.
+const DISC_PX := 128
+const DISC_SOLID := 0.95
 
 ## The player's own car, drawn larger, on top and in the color of the race for one; set before the first picture.
 var player_id := RaceSession.PLAYER_ID
@@ -50,6 +54,7 @@ var digit_px := DIGIT_LEAST_PX
 var _places: Array[String] = []
 var _font := Style.number_font()
 var _card := StyleBoxFlat.new()
+var _disc := _make_disc()
 
 
 ## The box for a board at this height: as wide as the board's tiles ask, so that the board fills it.
@@ -166,11 +171,30 @@ func _draw_dots() -> void:
 func _draw_dot(id: String) -> void:
 	var at := dot_at(id)
 	var radius := dot_radius(id)
-	_dots.draw_circle(at, radius, Style.INK)
-	_dots.draw_circle(at, radius - digit_px * DOT_EDGE, dot_color(id))
-	_dots.draw_circle(at, light_radius(id), Style.CARD)
+	_draw_disc(at, radius, Style.INK)
+	_draw_disc(at, radius - digit_px * DOT_EDGE, dot_color(id))
+	_draw_disc(at, light_radius(id), Style.CARD)
 	_dots.draw_string(_font, at + Vector2(-radius, digit_px * BASELINE_DOWN), str(number_of(id)),
 		HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, digit_px, Style.INK)
+
+
+## One tinted texture, not a circle shape: a car's three discs then cost one draw call, where shapes cost one each.
+func _draw_disc(at: Vector2, radius: float, color: Color) -> void:
+	_dots.draw_texture_rect(_disc, Rect2(at, Vector2.ZERO).grow(radius), false, color)
+
+
+static func _make_disc() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, DISC_SOLID, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)])
+	var disc := GradientTexture2D.new()
+	disc.gradient = fade
+	disc.width = DISC_PX
+	disc.height = DISC_PX
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(1.0, 0.5)
+	return disc
 
 
 ## The board fills the box in the direction that runs out first, at one scale both ways; the spare room is split evenly.
