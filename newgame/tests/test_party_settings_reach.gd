@@ -27,6 +27,7 @@ func _page(kind: Page.Kind, size: Vector2i) -> Page:
 
 
 func _key(code: Key) -> void:
+	past_fresh(big)
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code

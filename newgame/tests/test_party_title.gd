@@ -84,6 +84,7 @@ func _focused(page: Control) -> String:
 
 
 func _pad(page: Control, button: JoyButton) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var e := InputEventJoypadButton.new()
 		e.button_index = button
@@ -93,6 +94,7 @@ func _pad(page: Control, button: JoyButton) -> void:
 
 
 func _click(page: Control, at: Vector2) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
@@ -228,6 +230,7 @@ func test_a_remote_reaches_every_button_and_ok_presses_it() -> void:
 	# Read before OK: hosting then hides the title.
 	var frame := _button(page, "Host").get_theme_stylebox("focus") as StyleBoxFlat
 	check(frame.border_width_left >= 8, "the focus frame is thick")
+	past_fresh(page)
 	await _pad(start, JOY_BUTTON_A)
 	eq(_asked, [&"host"] as Array[StringName], "OK asked")
 

@@ -57,6 +57,10 @@ var _shade := ColorRect.new()
 var _host: HostPage
 var _turn := 0
 var _asking := false
+## Whether "End this party?" stands instead of the pause.
+var questioning: bool:
+	get:
+		return _asking
 ## The focus links are due: on the first showing, and when a button came or went.
 var _relink := true
 var _area := Rect2()

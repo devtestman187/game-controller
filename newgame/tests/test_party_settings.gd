@@ -106,6 +106,7 @@ func _press(node_name: String) -> void:
 	check(b != null, "no button to press: " + node_name)
 	if b == null:
 		return
+	past_fresh(b)
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT

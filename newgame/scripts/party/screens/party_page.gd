@@ -36,6 +36,7 @@ const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
+const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -110,6 +111,8 @@ var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_av
 ## This device joining somebody's party.
 var joining := PhoneGate.new(self)
 var settings := SettingsGate.new(self)
+## When a press on the page in front counts.
+var _fresh := Fresh.new()
 var _paper := Parts.paper()
 var _gates: Dictionary[StringName, HostingGate] = {&"host": HostingGate.new(self), &"play": AloneGate.new(self)}
 ## The one of the party that is open, or was last.
@@ -149,9 +152,25 @@ func _ready() -> void:
 
 ## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
 ## lobby and setup. The card sees to the rest.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# With a party, its host's pictures are the pages' time; before one, the engine's.
+	if host == null or host.party_host.party == null:
+		pass_time(delta)
 	if card == null and rally == null and shape == null and (title.visible or host != null):
 		ahead.step()
+
+
+# Ahead of the GUI. A child gets an event first; none that steers takes it from here.
+func _input(event: InputEvent) -> void:
+	_watch()
+	if _fresh.swallows(event):
+		get_viewport().set_input_as_handled()
+
+
+## Lets the pages' own time pass.
+func pass_time(delta_s: float) -> void:
+	_fresh.step(delta_s)
+	_watch()
 
 
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
@@ -200,11 +219,34 @@ func _on_asked(choice: StringName) -> void:
 		_hosting = _gates[choice]
 		_hosting.open(kind == Kind.TV)
 		host.stepped.connect(_follow)
+		# After _follow, so that a page this picture brought up is seen with its whole wait ahead.
+		host.stepped.connect(func() -> void: pass_time(host.passed_s))
 
 
 func _show_title() -> void:
 	title.visible = true
 	title.main.grab_focus()
+
+
+func _watch() -> void:
+	var front := _front()
+	var is_end := front != null and front == ending
+	_fresh.see(front, Fresh.END_FRESH_S if is_end else Fresh.FRESH_S)
+
+
+## The page a press would land on; null on a running game, and on a joining phone's pages, which keep their own watch.
+func _front() -> Control:
+	if pause != null:
+		# "End this party?" is a page of its own, told apart by its "No".
+		return pause.no if pause.questioning else pause
+	if results_page != null:
+		return results_page
+	if rally != null or shape != null:
+		return null
+	for page: Control in [card, more, setup, ending, board, _hosting.question, lobby, settings.namer, settings.page, title]:
+		if page != null and page.is_visible_in_tree():
+			return page
+	return null
 
 
 ## Puts the pages of the party's phase on the screen, whoever changed it: the card before a game, the race in it, the

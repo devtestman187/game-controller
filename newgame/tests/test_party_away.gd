@@ -191,6 +191,7 @@ func _shell(names: Array[String], screen: Array = SCREENS[1]) -> void:
 
 
 func _press(button: Control) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT

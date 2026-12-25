@@ -105,6 +105,7 @@ func _tap(node_name: String) -> void:
 	check(button != null, node_name + " can be seen")
 	if button == null:
 		return
+	past_fresh(page)
 	var at := button.get_global_rect().get_center()
 	for down: bool in [true, false]:
 		var click := InputEventMouseButton.new()
@@ -118,6 +119,7 @@ func _tap(node_name: String) -> void:
 
 ## One press of a remote's key.
 func _key(key: Key) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var e := InputEventKey.new()
 		e.keycode = key

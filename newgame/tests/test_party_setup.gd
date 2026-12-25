@@ -93,6 +93,8 @@ func _focused(page: Control) -> String:
 
 
 func _key(page: Control, code: Key, downs: Array = [true, false]) -> void:
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventKey.new()
 		e.keycode = code
@@ -102,6 +104,8 @@ func _key(page: Control, code: Key, downs: Array = [true, false]) -> void:
 
 
 func _click(page: Control, at: Vector2, downs: Array = [true, false]) -> void:
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT

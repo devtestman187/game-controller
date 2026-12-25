@@ -16,6 +16,7 @@ func _held() -> Control:
 
 
 func _key(code: Key) -> void:
+	past_fresh(big)
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code

@@ -87,6 +87,7 @@ func _press(on: Control, node_name: String) -> void:
 
 
 func _finger_tap(at: Vector2) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var mouse := InputEventMouseButton.new()
 		mouse.button_index = MOUSE_BUTTON_LEFT

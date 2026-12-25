@@ -335,6 +335,7 @@ func test_an_unfinished_puzzle_has_no_winner() -> void:
 
 ## A finger reaches a screen as the mouse event Godot makes from it and as its touch.
 func _finger_tap(at: Vector2) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var mouse := InputEventMouseButton.new()
 		mouse.button_index = MOUSE_BUTTON_LEFT
@@ -351,6 +352,7 @@ func _finger_tap(at: Vector2) -> void:
 
 
 func _key(code: Key) -> void:
+	past_fresh(page)
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code

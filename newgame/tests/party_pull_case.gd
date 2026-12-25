@@ -116,6 +116,7 @@ func push(button: Button, node_name: String) -> void:
 		return
 	var heard_it: Array[bool] = [false]
 	button.pressed.connect(func() -> void: heard_it[0] = true, CONNECT_ONE_SHOT)
+	past_fresh(button)
 	var view := button.get_viewport()
 	var place := button.get_global_rect().get_center()
 	for down: bool in [true, false]:

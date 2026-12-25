@@ -170,6 +170,7 @@ func _tap(button: Control) -> void:
 	if button == null:
 		check(false, "no button to tap")
 		return
+	past_fresh(button)
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT

@@ -97,6 +97,9 @@ func _picture() -> void:
 
 
 func _click(at: Vector2, downs: Array = [true, false]) -> void:
+	# A release alone is for a press begun before.
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
@@ -108,6 +111,8 @@ func _click(at: Vector2, downs: Array = [true, false]) -> void:
 
 
 func _key(key: Key, downs: Array = [true, false]) -> void:
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventKey.new()
 		e.keycode = key

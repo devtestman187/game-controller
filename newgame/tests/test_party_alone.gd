@@ -247,6 +247,18 @@ func test_keys_and_a_finger_steer_and_the_corner_button_does_not() -> void:
 	eq(_held(), Steer.Kind.NONE, "a finger on Pause")
 
 
+## The half second a new page takes no press for is not for the steering.
+func test_a_finger_put_down_in_the_first_half_second_of_a_race_steers() -> void:
+	await _title()
+	if not await _play_here():
+		return
+	await _press(page.setup, "Start")
+	if not await _to_phase(Party.Phase.GAME):
+		return
+	_touch(Vector2(SCREEN.x * 0.75, SCREEN.y * 0.75), true)
+	eq(_held(), Steer.Kind.RIGHT, "a finger in the race's first picture")
+
+
 func test_pause_stands_the_race_still_and_counts_three_two_one() -> void:
 	await _title()
 	if not await _play_here() or not await _to_driving():

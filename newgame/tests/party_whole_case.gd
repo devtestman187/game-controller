@@ -146,6 +146,7 @@ func tap(button: Button) -> bool:
 	var taken: Array[bool] = [false]
 	var note := func() -> void: taken[0] = true
 	button.pressed.connect(note)
+	past_fresh(button)
 	finger(button.get_viewport(), button.get_global_rect().get_center())
 	if is_instance_valid(button) and button.pressed.is_connected(note):
 		button.pressed.disconnect(note)

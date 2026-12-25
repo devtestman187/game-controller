@@ -112,6 +112,8 @@ func _pictures(count: int) -> void:
 
 
 func _click(at: Vector2, downs: Array = [true, false]) -> void:
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
@@ -123,6 +125,8 @@ func _click(at: Vector2, downs: Array = [true, false]) -> void:
 
 
 func _ok(downs: Array = [true, false]) -> void:
+	if downs[0]:
+		past_fresh(page)
 	for down: bool in downs:
 		var e := InputEventKey.new()
 		e.keycode = KEY_ENTER

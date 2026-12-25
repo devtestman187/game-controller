@@ -20,6 +20,7 @@ const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
+const NetFresh := preload("res://scripts/party/screens/fresh_guard.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -70,6 +71,18 @@ func check(ok: bool, what: String) -> void:
 
 func eq(got: Variant, want: Variant, what: String) -> void:
 	check(typeof(got) == typeof(want) and got == want, "%s: got %s, want %s" % [what, got, want])
+
+
+## A page of the party that has just come up takes no press for a moment. Lets that moment pass, on the shell that
+## holds `on`, for the longest wait there is; a node under no such shell has none.
+func past_fresh(on: Node) -> void:
+	var node := on
+	while node != null and not node.has_method("pass_time"):
+		node = node.get_parent()
+	if node != null:
+		# The first call sees the page in front, the second is its wait.
+		node.call("pass_time", 0.0)
+		node.call("pass_time", NetFresh.END_FRESH_S)
 
 
 ## Adds the node to a viewport of that size and waits for the layout.

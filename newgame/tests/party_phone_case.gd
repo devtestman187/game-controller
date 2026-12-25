@@ -123,6 +123,8 @@ func _touch(finger: int, at: Vector2, down: bool) -> void:
 
 ## The mouse a phone makes of its first finger.
 func _mouse(at: Vector2, down: bool) -> void:
+	if down:
+		past_fresh(shell)
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = at
