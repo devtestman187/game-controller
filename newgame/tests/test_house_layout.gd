@@ -86,11 +86,13 @@ func test_the_taken_places_are_the_plate_and_the_buttons() -> void:
 				check(got[i].is_equal_approx(want[i]), "rect %d at %s: %s, want %s" % [i, view, got[i], want[i]])
 
 
-# Every house as tall as the tallest one: in the picture, under no plate or button, and as large as can be: it
-# stands on the line over the button and reaches the plate's line or the side.
-func _check_row(view: Vector2, houses: int, roof: float) -> void:
-	var what := "%s, %d houses, roof %.1f" % [view, houses, roof]
-	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view)), view)
+# Every house as tall as the tallest one: in the picture, under no plate or button that is shown, and as large as
+# can be: it stands on the line over the button and reaches the plate's line or the side, or, where the buttons
+# leave it room between them, on the line 4 px over the lower edge and reaches the plate's line or a button.
+func _check_row(view: Vector2, houses: int, roof: float, ended: bool) -> void:
+	var what := "%s, %d houses, roof %.1f, ended %s" % [view, houses, roof, ended]
+	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view), ended), view)
+	var shown := _taken(view).slice(0, 3 if ended else 2)
 	var all := Rect2()
 	var feet := Layout.places(houses)
 	for i in houses:
@@ -98,12 +100,17 @@ func _check_row(view: Vector2, houses: int, roof: float) -> void:
 		for part in _house(camera, x, houses, roof):
 			all = part if all.size == Vector2.ZERO else all.merge(part)
 			check(Rect2(Vector2.ZERO, view).grow(0.5).encloses(part), "%s: in the picture %s" % [what, part])
-			for taken in _taken(view):
+			for taken: Rect2 in shown:
 				check(not taken.grow(-0.5).intersects(part), "%s: %s under %s" % [what, part, taken])
 	check(feet.size() == houses, what + ": places")
 	var s := view.y / 1080.0
-	check(absf(all.end.y - (view.y - 100.0 * s)) < 2.0, "%s: stands at %.1f" % [what, all.end.y])
-	check(all.position.y - 96.0 * s < 2.0 or all.position.x - 0.015 * view.x < 2.0,
+	var on_button_line := absf(all.end.y - (view.y - 100.0 * s)) < 2.0
+	var on_low_line := absf(all.end.y - (view.y - 4.0 * s)) < 2.0
+	check(on_button_line or on_low_line, "%s: stands at %.1f" % [what, all.end.y])
+	# The leftmost button, and as far the other way from the middle.
+	var button_x: float = _taken(view)[2 if ended else 1].position.x
+	var by_button := on_low_line and (absf(all.end.x - button_x) < 2.0 or absf(all.position.x - (view.x - button_x)) < 2.0)
+	check(all.position.y - 96.0 * s < 2.0 or all.position.x - 0.015 * view.x < 2.0 or by_button,
 		"%s: not as large as can be, %s" % [what, all])
 	unmount()
 
@@ -113,7 +120,22 @@ func test_every_house_is_whole_and_clear_of_plate_and_buttons() -> void:
 		for houses in range(1, 9):
 			for floors: int in [1, 4, 6, 8]:
 				for stars: int in [1, 3]:
-					_check_row(view, houses, _roof(floors, stars))
+					for ended: bool in [false, true]:
+						_check_row(view, houses, _roof(floors, stars), ended)
+
+
+## 8 floors are 7 games with the double last one. With the houses down between the plate's line and the lower edge,
+## 980 lines are free instead of 884: the 41.8 px of all 2 stars become 46, the 35.1 px of all 3 stars 38.5 or more.
+## Up to 6 houses are narrow enough to stand left of "Next game"; with "New party" beside it, one house is.
+func test_towers_that_clear_the_buttons_come_down_and_grow() -> void:
+	var view := Vector2(1920, 1080)
+	for houses in range(1, 7):
+		var two := _least_opening(view, houses, _roof(8, 2))
+		check(two >= 46.0, "%d houses, all 2 stars: %.1f px" % [houses, two])
+		var worst := _least_opening(view, houses, _roof(8, 3))
+		check(worst >= 38.5, "%d houses, all 3 stars: %.1f px" % [houses, worst])
+	var at_end := _least_opening(view, 1, _roof(8, 2), true)
+	check(at_end >= 46.0, "one house at the end: %.1f px" % at_end)
 
 
 # The opening of a 1-star floor at the middle of a house's depth, in picture px.
@@ -122,8 +144,8 @@ func _opening_px(camera: Camera3D, x: float, low: float) -> float:
 
 
 # The smallest 1-star opening of a house in the row, over the heights where it can stand.
-func _least_opening(view: Vector2, houses: int, roof: float) -> float:
-	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view)), view)
+func _least_opening(view: Vector2, houses: int, roof: float, ended := false) -> float:
+	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view), ended), view)
 	var least := INF
 	for low: float in [BASE, roof - ROOF - OPENING]:
 		least = minf(least, _opening_px(camera, 0.0, low))

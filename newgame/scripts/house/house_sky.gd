@@ -16,8 +16,15 @@ const Layout := preload("res://scripts/house/house_layout.gd")
 ## No sky or hill color is near a player's color (test).
 const SKY := Color("#8bd2fd")
 const SKY_LOW := Color("#c8ebfd")
-const FAR_HILL := Color("#b4dcb0")
-const NEAR_HILLS: Array[Color] = [Color("#8cc97c"), Color("#a3d68d")]
+const FAR_HILL := Color("#9fd49c")
+const NEAR_HILLS: Array[Color] = [Color("#74bd5e"), Color("#8ccc70")]
+## The town's lawn and street are made for a near camera and look faded from here: this much more color and this much
+## of their brightness.
+const RICHER := 1.45
+const DIMMED := 0.93
+## A tree on every near hill, this far to the side of its top and toward the front, a little washed out.
+const HILL_TREE_AT := Vector2(3.0, 2.0)
+const HILL_TREE_PALE := 0.12
 ## The sky is a wall behind everything, wider and taller than any camera sees: its half width, then the heights
 ## where its color is set.
 const SKY_Z := -80.0
@@ -33,10 +40,10 @@ const STREET_AT := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3
 ## The row behind: its depth, how far apart and how many each side of the middle, how large, and how far its colors
 ## are washed toward the sky so that it does not compete with the players' houses.
 const ROW_Z := -22.0
-const ROW_APART := 10.0
+const ROW_APART := 11.0
 const ROW_EACH_SIDE := 7
-const ROW_SCALE := 0.9
-const PALE := 0.4
+const ROW_SCALE := 1.4
+const PALE := 0.18
 ## A cloud: its puffs as x, y from its middle and radius; and the clouds as x, height and size. The lower ones are
 ## for near cameras, the higher ones for far ones.
 const CLOUD_Z := -42.0
@@ -96,7 +103,8 @@ static func _unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:
 
 # Everything on the ground in one draw.
 static func _land(kit: Kit) -> ArrayMesh:
-	var meshes: Array[Mesh] = [_grass_and_hills(kit), Ground.lawn(kit), Ground.street(kit)]
+	var meshes: Array[Mesh] = [_grass_and_hills(kit), _toned(Ground.lawn(kit), kit.material),
+		_toned(Ground.street(kit), kit.material)]
 	var places: Array[Transform3D] = [Transform3D.IDENTITY,
 		Transform3D(Basis.from_scale(Vector3(HALF * 2.0, 1, 1)), Vector3(0, -0.02, MOWN_Z)), STREET_AT]
 	_row(kit, meshes, places)
@@ -106,24 +114,35 @@ static func _land(kit: Kit) -> ArrayMesh:
 static func _grass_and_hills(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.quad([Vector3(-HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, FRONT_Z),
-		Vector3(-HALF, -0.03, FRONT_Z)], Kit.GRASS)
+		Vector3(-HALF, -0.03, FRONT_Z)], _richer(Kit.GRASS))
 	# Domes sunk a little into the lawn, overlapping, so that together they close the view.
 	for i in range(-7, 8):
 		m.ball(Vector3(i * 18.0, -1.0, BACK_Z), Vector3(15.0, 10.0 + posmod(i * 5, 4), 7.0), FAR_HILL,
 			Vector2i(16, 6), PI * 0.55)
+	var parts: Array[Mesh] = []
+	var places: Array[Transform3D] = []
+	var tree := _pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
 	for i in range(-10, 11):
-		m.ball(Vector3(i * 12.0 + posmod(i, 3), -1.0, -34.0 - posmod(i, 2) * 3.0),
-			Vector3(10.0, 5.5 + posmod(i * 3, 4) * 0.7, 5.0), NEAR_HILLS[posmod(i, 2)], Vector2i(16, 6), PI * 0.55)
-	return m.mesh(kit.material)
+		var at := Vector3(i * 12.0 + posmod(i, 3), -1.0, -34.0 - posmod(i, 2) * 3.0)
+		var radii := Vector3(10.0, 5.5 + posmod(i * 3, 4) * 0.7, 5.0)
+		m.ball(at, radii, NEAR_HILLS[posmod(i, 2)], Vector2i(16, 6), PI * 0.55)
+		# On the dome's surface: its height there, from the ellipsoid.
+		var side := HILL_TREE_AT.x * (1 if posmod(i, 2) == 0 else -1)
+		var up := radii.y * sqrt(1.0 - pow(side / radii.x, 2.0) - pow(HILL_TREE_AT.y / radii.z, 2.0))
+		parts.append(tree)
+		places.append(Transform3D(Basis.IDENTITY, at + Vector3(side, up - 0.3, HILL_TREE_AT.y)))
+	parts.append(m.mesh(kit.material))
+	places.append(Transform3D.IDENTITY)
+	return TownMesh.joined(parts, places, kit.material)
 
 
 # The small houses with a tree or a bush between two of them, added to the lists to be joined.
 static func _row(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
 	var houses: Array[Mesh] = []
 	for roof in Houses.ROOFS:
-		houses.append(_pale(Houses.mesh(kit, roof), kit.material))
-	var tree := _pale(Plants.far_tree(kit), kit.material)
-	var bush := _pale(Plants.bush(kit), kit.material)
+		houses.append(_pale(Houses.mesh(kit, roof), kit.material, PALE))
+	var tree := _pale(Plants.far_tree(kit), kit.material, PALE)
+	var bush := _pale(Plants.bush(kit), kit.material, PALE)
 	var size := Basis.from_scale(Vector3.ONE * ROW_SCALE)
 	for i in range(-ROW_EACH_SIDE, ROW_EACH_SIDE + 1):
 		var x := i * ROW_APART
@@ -136,11 +155,24 @@ static func _row(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> v
 			places.append(Transform3D(size, Vector3(x + ROW_APART * 0.4, 0, ROW_Z + 7.0)))
 
 
-static func _pale(mesh: ArrayMesh, material: Material) -> ArrayMesh:
+static func _pale(mesh: ArrayMesh, material: Material, share: float) -> ArrayMesh:
+	return _recolored(mesh, material, func(color: Color) -> Color: return color.lerp(SKY_LOW, share))
+
+
+static func _toned(mesh: ArrayMesh, material: Material) -> ArrayMesh:
+	return _recolored(mesh, material, _richer)
+
+
+static func _richer(color: Color) -> Color:
+	return Color.from_hsv(color.h, minf(color.s * RICHER, 1.0), color.v * DIMMED, color.a)
+
+
+# A copy of a mesh of one surface with every corner's color changed by `change`.
+static func _recolored(mesh: ArrayMesh, material: Material, change: Callable) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	for i in colors.size():
-		colors[i] = colors[i].lerp(SKY_LOW, PALE)
+		colors[i] = change.call(colors[i])
 	arrays[Mesh.ARRAY_COLOR] = colors
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

@@ -32,6 +32,8 @@ const BUTTON_EDGE_PX := Vector2(12, 10)
 const BUTTON_GAP_PX := 16.0
 ## The share of the width left free at each side.
 const SIDE_SHARE := 0.015
+## Under houses that stand beside the buttons: the least that keeps a 1-star opening 46 px after 7 games.
+const LOW_EDGE_PX := 4.0
 
 ## A phone's left share, kept for the card with the name and the stars.
 const CARD_SHARE := 0.36
@@ -66,12 +68,19 @@ static func reserved(view: Vector2, safe: Rect2, ended: bool) -> Array[Rect2]:
 
 
 ## The camera for the whole row. `tallest` is HouseSizes.height of the tallest house as it will be after the coming
-## floor. The houses stand on the line over the buttons, as large as the width and the height allow.
-static func row(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+## floor; `ended` when "New party" is shown too. The houses stand on the line over the buttons, as large as the width
+## and the height allow. Where they are larger left of the buttons and down at the lower edge (few houses with high
+## towers), they stand there.
+static func row(houses: int, tallest: float, view: Vector2, safe: Rect2, ended := false) -> Transform3D:
 	var points: Array[Vector3] = []
 	for foot in places(houses):
 		points.append_array(_house_corners(foot, clampi(houses, 1, HOUSES_MOST), 0.0, tallest))
-	return _fit(points, _between(view, safe), view, ANCHOR_FOOT)
+	var over := _fit(points, _between(view, safe), view, ANCHOR_FOOT)
+	var frame := _beside(view, safe, ended)
+	if frame.size.x <= 0.0:
+		return over
+	var beside := _fit(points, frame, view, ANCHOR_FOOT)
+	return beside if _away(beside) < _away(over) else over
 
 
 ## The height at which the newest `newest` floors start: 0, the ground, when there are no older ones.
@@ -110,6 +119,23 @@ static func _between(view: Vector2, safe: Rect2) -> Rect2:
 	var top := safe.position.y + PLATE_PX.y * s
 	var bottom := safe.end.y - (BUTTON_PX.y + BUTTON_EDGE_PX.y) * s
 	return Rect2(safe.position.x + side, top, safe.size.x - 2.0 * side, bottom - top)
+
+
+# The part under the title plate and between the buttons: from the middle as far to each side as the nearest button
+# is, and down to the buttons' distance from the lower edge. No width when a button reaches past the middle.
+static func _beside(view: Vector2, safe: Rect2, ended: bool) -> Rect2:
+	var frame := _between(view, safe)
+	var middle := safe.get_center().x
+	var half := frame.size.x * 0.5
+	for button: Rect2 in reserved(view, safe, ended).slice(1):
+		half = minf(half, button.position.x - middle)
+	var bottom := safe.end.y - LOW_EDGE_PX * view.y / SCREEN_HIGH_PX
+	return Rect2(middle - half, frame.position.y, 2.0 * half, bottom - frame.position.y)
+
+
+# How far back a camera stands along its own view: the less, the larger the houses.
+static func _away(eye: Transform3D) -> float:
+	return (eye.basis.inverse() * eye.origin).z
 
 
 # The corners of one house between the heights `low` and `high` (its roof's top), with what stands on the roof.
