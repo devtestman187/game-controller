@@ -152,6 +152,19 @@ func test_the_camera_pressed_in_settings_is_the_next_race_s() -> void:
 		eq(page.rally.world.camera_view(), CameraAbove.View.FAR, "view")
 
 
+func test_the_saved_car_size_sizes_the_cars_and_not_the_rules() -> void:
+	# 70% is a step of the race's "Car size" slider; the rules' own size is 1.
+	choices.text = JSON.stringify({"car_size": 0.7})
+	await _title()
+	if not await _to_race_alone():
+		return
+	_drive()
+	for body: Node3D in page.rally.world.cars.values():
+		var scale := body.basis.get_scale()
+		check(scale.is_equal_approx(Vector3.ONE * 0.7), "car scale %s, want 0.7" % scale)
+	eq(page.host.party_host.race.session.sim.settings.car_size, 1.0, "the rules' car size")
+
+
 func test_a_big_screen_without_a_finger_keeps_the_whole_track() -> void:
 	_save_choice(CameraAbove.View.BEHIND, 70)
 	await _title(Page.Kind.BIG)

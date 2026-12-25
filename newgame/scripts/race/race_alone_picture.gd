@@ -40,7 +40,7 @@ func lay_out(safe: Rect2) -> void:
 
 func show_session(session: RaceSession) -> void:
 	var mine := session.players[0].id
-	world = RaceWorld.new(Options.CAR_SIZE_MAX, mine, session.players)
+	world = RaceWorld.new(_options.car_size, mine, session.players)
 	_page.add_child(world)
 	world.set_camera_view(_options.camera_view, _options.camera_tilt_deg)
 	world.update(session)
