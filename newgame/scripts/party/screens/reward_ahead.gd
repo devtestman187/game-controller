@@ -91,8 +91,14 @@ func _make() -> void:
 		return
 	_moment = Moment.new(_town.view, lots, _wins, above_px, below_px)
 	var steps := _moment.steps()
-	steps.append(Step.new("moment ready", set.bind("_built", true)))
+	steps.append(Step.new("moment ready", _now_built.bind(_moment)))
 	_town.view.ahead.build(steps)
+
+
+# drop() leaves the queue as it is, so this step can run for a moment that was let go.
+func _now_built(moment: Moment) -> void:
+	if moment == _moment:
+		_built = true
 
 
 static func _wins_of(party: Party) -> Array[Win]:
