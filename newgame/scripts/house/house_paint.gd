@@ -1,5 +1,6 @@
-## The one material of every trophy house (house_paint.gdshader) and the two things that are written to it: the clock,
-## once a picture however many houses there are, and every few seconds the one prize of the street that hops.
+## The one material of every trophy house (house_paint.gdshader) and what is written to it: the clock, once a picture
+## however many houses there are, every few seconds the one prize of the street that hops, and, only while the street
+## comes to rest or starts again, how much it moves.
 extends RefCounted
 
 const Motion := preload("res://scripts/house/house_motion.gd")
@@ -7,6 +8,8 @@ const SHADER := preload("res://scripts/house/house_paint.gdshader")
 
 ## The hops are drawn from this seed, so that a run can be made again.
 const SEED := 20261225
+## From moving to rest and back: quick, and no snap.
+const EASE_S := 0.33
 
 static var _material: ShaderMaterial
 ## One per house in the tree; each answers with the ids of the prizes it shows.
@@ -17,6 +20,8 @@ static var _next_hop := Motion.HOP_EVERY_S
 static var _hop := Vector2(Motion.NO_PRIZE, 0.0)
 static var _frame := -1
 static var _still := false
+## 1 moving, 0 at rest.
+static var _ease := 1.0
 
 
 static func material() -> ShaderMaterial:
@@ -25,10 +30,10 @@ static func material() -> ShaderMaterial:
 	return _material
 
 
-## Holds every prize and flag where it rests, and the clock with them: for a pause, and while a new floor falls in.
+## Brings every prize and flag to rest, and holds the clock: for a pause, and while a new floor falls in. They ease
+## there and back over EASE_S of the pictures that follow.
 static func still(on: bool) -> void:
 	_still = on
-	material().set_shader_parameter("moving", 0.0 if on else 1.0)
 
 
 static func is_still() -> bool:
@@ -46,9 +51,15 @@ static func leave(ids: Callable) -> void:
 
 ## Moves the clock on by a picture's time; every house calls this and the first one of a picture counts.
 static func tick(delta_s: float, frame: int) -> void:
-	if _still or frame == _frame:
+	if frame == _frame:
 		return
 	_frame = frame
+	var want := 0.0 if _still else 1.0
+	if _ease != want:
+		_ease = move_toward(_ease, want, delta_s / EASE_S)
+		material().set_shader_parameter("moving", _ease)
+	if _still:
+		return
 	_clock += delta_s
 	if _clock >= _next_hop:
 		_next_hop = _clock + Motion.HOP_EVERY_S
@@ -84,8 +95,15 @@ static func _made() -> ShaderMaterial:
 		"period_least_s": Motion.PERIOD_LEAST_S, "period_spread_s": Motion.PERIOD_SPREAD_S,
 		"period_per": Vector2(Motion.PERIOD_PER_COLOR, Motion.PERIOD_PER_PART),
 		"phase_per": Vector2(Motion.PHASE_PER_COLOR, Motion.PHASE_PER_PART),
-		"hop_seconds": Motion.HOP_SECONDS, "hop_squash": Motion.HOP_SQUASH, "hop_lift": Motion.HOP_LIFT,
-		"hop_crouch": Motion.HOP_CROUCH, "gleam_every_s": Motion.GLEAM_EVERY_S,
+		"depth_kept": Motion.DEPTH_KEPT, "light_depth": Motion.LIGHT_DEPTH, "turn_flat": Motion.TURN_FLAT,
+		"turn_most": deg_to_rad(Motion.TURN_DEG),
+		"turn_period_least_s": Motion.TURN_PERIOD_LEAST_S, "turn_period_spread_s": Motion.TURN_PERIOD_SPREAD_S,
+		"turn_period_per": Vector2(Motion.TURN_PERIOD_PER_COLOR, Motion.TURN_PERIOD_PER_PART),
+		"turn_phase_per": Vector2(Motion.TURN_PHASE_PER_COLOR, Motion.TURN_PHASE_PER_PART),
+		"pivot_reach": Motion.PIVOT_REACH, "pivot_steps": Motion.PIVOT_STEPS, "lift_steps": Motion.LIFT_STEPS,
+		"hop_lift_most": Motion.HOP_LIFT_MOST, "hop_seconds": Motion.HOP_SECONDS, "hop_crouch": Motion.HOP_CROUCH,
+		"hop_squash": Motion.HOP_SQUASH, "hop_tuck": Motion.HOP_TUCK, "hop_land": Motion.HOP_LAND,
+		"hop_spring": Motion.HOP_SPRING, "gleam_every_s": Motion.GLEAM_EVERY_S,
 		"gleam_seconds": Motion.GLEAM_SECONDS, "gleam_slant": Motion.GLEAM_SLANT, "gleam_reach": Motion.GLEAM_REACH,
 		"gleam_wide": Motion.GLEAM_WIDE, "gleam_strength": Motion.GLEAM_STRENGTH, "flag_wave": Motion.FLAG_WAVE,
 		"flag_deep": Motion.FLAG_DEEP, "flag_hz": Motion.FLAG_HZ, "flag_waves": Motion.FLAG_WAVES,
