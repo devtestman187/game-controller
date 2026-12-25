@@ -75,6 +75,13 @@ func _one_second() -> Array[float]:
 	return _xs.duplicate()
 
 
+## 100 ms of pictures, in which a new side is said again at once; _one_second() then counts a held one.
+func _past_the_repeats() -> void:
+	for i in 6:
+		joiner.picture(PICTURES[i % 3])
+		server.step(0)
+
+
 func _all(value: float, count: int) -> Array[float]:
 	var out: Array[float] = []
 	out.resize(count)
@@ -149,9 +156,11 @@ func test_the_way_held_is_sent_every_100_ms() -> void:
 	# 1000 ms / 100 ms = 10 sends while the way held does not change.
 	eq(_one_second(), _all(0.0, 10), "nothing held")
 	_touch(0, _left(), true)
+	_past_the_repeats()
 	eq(_one_second(), _all(-1.0, 10), "left held")
 	_touch(0, _left(), false)
 	_touch(1, _right(), true)
+	_past_the_repeats()
 	eq(_one_second(), _all(1.0, 10), "right held")
 
 
@@ -159,6 +168,7 @@ func test_the_count_sends_too() -> void:
 	await _seated()
 	await _sends(_race(Message.PHASE_COUNT), true)
 	_touch(0, _right(), true)
+	_past_the_repeats()
 	# 1000 ms / 100 ms = 10 sends.
 	eq(_one_second(), _all(1.0, 10), "during the count")
 

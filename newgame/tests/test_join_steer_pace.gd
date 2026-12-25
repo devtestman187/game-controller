@@ -25,30 +25,87 @@ func _delta(pattern: Array[int], from: int) -> int:
 	return pattern[from % pattern.size()]
 
 
-## Sends in one second (60 pictures at 60, 120 at 120) of the pace on its own.
+## Sends in the second after the first 100 ms (so past the repeats of a first side) of the pace on its own.
 func _sends_in_a_second(pattern: Array[int], x: float, steering: bool) -> int:
 	var pace := SendPace.new()
 	var count := 0
 	var total := 0
 	var i := 0
-	while total < 1000:
+	while total < 1100:
 		var delta_ms := _delta(pattern, i)
 		total += delta_ms
 		i += 1
 		if pace.wants(delta_ms, x, steering):
 			pace.sent(x)
-			count += 1
+			count += int(total > 100)
 	return count
 
 
-## Sends at 16, 116, 216 ... 916 ms: ten.
+## When a pace in a race says its side, in ms of picture time up to `end_ms`. Each change is [ms, side]: the side held
+## from the first picture that ends at that time or later, straight before the first. A change to null is a let-go sent
+## past the pace after the last picture before that time, straight from then on.
+func _times(pattern: Array[int], changes: Array[Array], end_ms: int) -> Array[int]:
+	var pace := SendPace.new()
+	var times: Array[int] = []
+	var x := 0.0
+	var next := 0
+	var total := 0
+	var i := 0
+	while total + _delta(pattern, i) <= end_ms:
+		var delta_ms := _delta(pattern, i)
+		total += delta_ms
+		i += 1
+		while next < changes.size() and changes[next][0] <= total:
+			if changes[next][1] == null:
+				x = 0.0
+				pace.sent(x)
+			else:
+				x = changes[next][1]
+			next += 1
+		if pace.wants(delta_ms, x, true):
+			pace.sent(x)
+			times.append(total)
+	return times
+
+
+## Pictures of 60 a second end at 16, 33, 50, 66, 83, 100, 116 ... ms. The change at 133 is said at once, again at the
+## next three, then 100 ms after 183.
+func test_a_change_of_side_is_said_again_at_the_next_3_turns() -> void:
+	eq(_times(AT_60, [[133, 1.0]], 400), [16, 116, 133, 150, 166, 183, 283, 383], "times")
+
+
+## Left again at 166, after one repeat of the right: three more from there (183, 200, 216), then 316.
+func test_a_new_change_starts_the_3_repeats_anew() -> void:
+	eq(_times(AT_60, [[133, 1.0], [166, -1.0]], 400), [16, 116, 133, 150, 166, 183, 200, 216, 316], "times")
+
+
+## A side held from the first turn is a change from straight: 16, then 33, 50, 66, then 166. The let-go after the
+## picture at 183 is said past the pace, again at 200, 216 and 233, then 333.
+func test_a_let_go_past_the_pace_is_said_again_at_the_next_3_turns() -> void:
+	eq(_times(AT_60, [[0, 1.0], [190, null]], 350), [16, 33, 50, 66, 166, 200, 216, 233, 333], "times")
+
+
+## Pictures end at 33, 66, 100, 133 ... 400, 433, 466 ms and each is a turn. The change at 266 is repeated at 300, 333
+## and 366, then said at 466.
+func test_at_30_pictures_the_repeats_are_the_next_3_pictures() -> void:
+	var at_30: Array[int] = [33, 33, 34]
+	eq(_times(at_30, [[266, 1.0]], 500), [33, 133, 233, 266, 300, 333, 366, 466], "times")
+
+
+## Turns at 120 are every other picture: 16, 33, 50 ... ms. The change in the picture at 125 is said at the turn at
+## 133, again at 150, 166 and 183, then 283.
+func test_at_120_pictures_the_repeats_are_the_next_3_turns() -> void:
+	eq(_times(AT_120, [[125, 1.0]], 300), [16, 116, 133, 150, 166, 183, 283], "times")
+
+
+## Sends at 116, 216 ... 1016 ms: ten.
 func test_a_held_side_is_sent_10_times_a_second_at_60_pictures() -> void:
-	eq(_sends_in_a_second(AT_60, 1.0, true), 10, "sends in 1000 ms")
+	eq(_sends_in_a_second(AT_60, 1.0, true), 10, "sends from 100 to 1100 ms")
 
 
-## The same times: the first turn ends at 16 ms and every 100 ms after it is the end of a picture.
+## The same count with turns at every other picture.
 func test_a_held_side_is_sent_10_times_a_second_at_120_pictures() -> void:
-	eq(_sends_in_a_second(AT_120, 1.0, true), 10, "sends in 1000 ms")
+	eq(_sends_in_a_second(AT_120, 1.0, true), 10, "sends from 100 to 1100 ms")
 
 
 func test_straight_in_a_race_is_sent_10_times_a_second() -> void:
@@ -224,6 +281,9 @@ func test_the_page_sends_a_held_side_10_times_a_second_in_a_race() -> void:
 	await _open_racing()
 	_touch_right(true)
 	eq(joiner.race.x(), 1.0, "right held")
+	# 100 ms of pictures: past the repeats of the new side.
+	for i in 6:
+		tick(_delta(AT_60, i))
 	eq(_page_sends_in_a_second(), 10, "inputs in 1000 ms")
 
 
