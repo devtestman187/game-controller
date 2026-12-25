@@ -12,6 +12,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 
 const GAME_OF := "Game %d of %d"
 const LAST_GAME := "Last game! Double points!"
@@ -32,6 +33,8 @@ const GAME_WIDE := 0.52
 var finger := false
 ## Changes made to what is on screen.
 var writes := 0
+## What the race after this card will need, made while it stands.
+var ahead := RaceAhead.new()
 ## Times the page's words were worked out: only when what they say changed.
 var builds := 0
 var corner := Parts.button("PauseCard", "Pause")
@@ -78,6 +81,7 @@ func show_host(host: HostPage) -> void:
 	_host = host
 	corner.visible = finger
 	host.stepped.connect(refresh)
+	host.stepped.connect(_make_ahead)
 	refresh()
 
 
@@ -127,9 +131,17 @@ func show_game(number: int, length: int) -> void:
 		writes += 1
 
 
+## One piece a picture of what the race will need. Nothing while the party waits, and a puzzle needs none of it.
+func _make_ahead() -> void:
+	# The step that closes the page still reaches it.
+	if _host != null and not covered and _host.party_host.party.kind() != Result.Game.SHAPE_RACE:
+		ahead.step()
+
+
 func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
+		_host.stepped.disconnect(_make_ahead)
 		_host = null
 
 

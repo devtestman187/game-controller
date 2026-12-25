@@ -207,10 +207,15 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	var looks: Array[CarLook] = []
 	for id: String in session.sim.cars.keys():
 		var color: int = color_of[id] if color_of.has(id) else free.pop_front()
-		# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
-		var hat := SpeedCars.HATS[color]
-		looks.append(CarLook.new(id, color, SpeedCars.CAP_SIDE if hat == "cap" else hat))
+		looks.append(look_of(id, color))
 	return looks
+
+
+## The look of car `id` in this color: each color has its own hat.
+static func look_of(id: String, color: int) -> CarLook:
+	# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
+	var hat := SpeedCars.HATS[color]
+	return CarLook.new(id, color, SpeedCars.CAP_SIDE if hat == "cap" else hat)
 
 
 # Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. The points

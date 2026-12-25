@@ -30,8 +30,29 @@ const TONGUE_RADIUS := Vector2(11, 7)
 const TONGUE_PINK := Color("#f28b8b")
 
 
-## `happy` is the face with laughing eyes and an open mouth.
+## Every picture painted so far, by what it shows: a handful of colors and hats, so it stays small.
+static var _painted: Dictionary[String, Texture2D] = {}
+
+
+## Drops the kept pictures, so that a test sees what gets painted from then on.
+static func forget() -> void:
+	_painted.clear()
+
+
+static func kept() -> int:
+	return _painted.size()
+
+
+## The head, painted the first time and the same picture after that. `happy` is the face with laughing eyes and an
+## open mouth.
 static func paint(color: Color, hat: String, happy := false) -> Texture2D:
+	var key := "%s %s %s" % [color.to_html(), hat, happy]
+	if not _painted.has(key):
+		_painted[key] = _new_picture(color, hat, happy)
+	return _painted[key]
+
+
+static func _new_picture(color: Color, hat: String, happy: bool) -> Texture2D:
 	var image := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
 	var deep := color.darkened(0.2)
 	# Ears sit behind the head; the other hats lie on it.

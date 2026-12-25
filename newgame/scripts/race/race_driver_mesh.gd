@@ -32,24 +32,44 @@ const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.
 const LEFT_SLOT := DriverState.Kind.WIN + 1
 
+## The meshes of one car: one a slot.
+const SLOTS := LEFT_SLOT + 1
+
+## Every mesh built so far, by color, hat and slot: a later race takes them as they are.
+static var _built: Dictionary[String, ArrayMesh] = {}
+
 var _material: Material
+var _cars: SpeedCars
 var _meshes: Dictionary[String, Array] = {}
 
 
 func _init(kit: Kit, looks: Array[CarLook]) -> void:
 	_material = kit.material
-	var cars := SpeedCars.new(kit)
+	_cars = SpeedCars.new(kit)
 	for look in looks:
-		var color := Kit.COLORS[look.color]
 		var slots: Array[ArrayMesh] = []
-		slots.resize(LEFT_SLOT + 1)
-		slots[DriverState.Kind.PLAIN] = cars.driver_mesh(color, look.hat)
-		slots[DriverState.Kind.TURN] = _posed(look, DriverState.Kind.TURN, 1)
-		slots[LEFT_SLOT] = _posed(look, DriverState.Kind.TURN, -1)
-		for pose: DriverState.Kind in [DriverState.Kind.GAIN, DriverState.Kind.BUMP, DriverState.Kind.BUMPED,
-				DriverState.Kind.WIN]:
-			slots[pose] = _posed(look, pose, 1)
+		for slot in SLOTS:
+			slots.append(mesh_in(look, slot))
 		_meshes[look.id] = slots
+
+
+## Drops the kept meshes, so that a test sees what gets built from then on.
+static func forget() -> void:
+	_built.clear()
+
+
+static func kept() -> int:
+	return _built.size()
+
+
+## The mesh of this look in one of the SLOTS, built the first time; it wears this kit's one material.
+func mesh_in(look: CarLook, slot: int) -> ArrayMesh:
+	var key := "%d %s %d" % [look.color, look.hat, slot]
+	if not _built.has(key):
+		_built[key] = _build(look, slot)
+	var out := _built[key]
+	out.surface_set_material(0, _material)
+	return out
 
 
 ## The mesh of car `id` in `pose`. `side` is race_driver_state.gd's and counts for a turn only; a turn that leans to
@@ -59,6 +79,14 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 	if pose == DriverState.Kind.TURN and side <= 0:
 		slot = LEFT_SLOT if side < 0 else DriverState.Kind.PLAIN
 	return _meshes[id][slot]
+
+
+func _build(look: CarLook, slot: int) -> ArrayMesh:
+	if slot == DriverState.Kind.PLAIN:
+		return _cars.driver_mesh(Kit.COLORS[look.color], look.hat)
+	if slot == LEFT_SLOT:
+		return _posed(look, DriverState.Kind.TURN, -1)
+	return _posed(look, slot as DriverState.Kind, 1)
 
 
 # `side` mirrors the pose: 1 as written, -1 the other way round.
