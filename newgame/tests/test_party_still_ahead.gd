@@ -222,6 +222,9 @@ func test_play_here_makes_pieces_on_the_title_and_the_card_finishes() -> void:
 	await settle()
 	(seen(page, "Done") as Button).pressed.emit()
 	await settle()
+	# The lobby's Start, which brings setup.
+	(seen(page, "Start") as Button).pressed.emit()
+	await settle()
 	page.host.set_process(false)
 	# Alone, the first game may be a puzzle, which needs none of this.
 	var rallies: Array[int] = [0, 0, 0]

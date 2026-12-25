@@ -5,6 +5,7 @@
 extends Control
 
 const Message := preload("res://scripts/join/message.gd")
+const JoinClient := preload("res://scripts/join/join_client.gd")
 const PlayerPage := preload("res://scripts/join/player_page.gd")
 const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
@@ -17,9 +18,12 @@ const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 
 ## The phases whose page stands on this player's lot.
 const LOT_PHASES: Array[String] = ["lobby", "reward", "board", "end"]
-## Shares of the screen the lot's picture keeps free for the words above and the button below.
-const LOT_ABOVE := 0.14
-const LOT_BELOW := 0.27
+## Shares of the screen the lot's picture keeps free for the words above and the button below. The lot's front yard may
+## go behind the button: the toy and the rewards stand well back, and there is no small card there to keep clear.
+const LOT_ABOVE := 0.1
+const LOT_BELOW := 0.16
+## A champion stands out on the street, so the picture ends over the button.
+const LOT_BELOW_CHAMPION := 0.27
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()
@@ -37,6 +41,10 @@ var _player: PlayerPage
 var _below: Control
 ## The last party message's phase: what the page that shows is about.
 var _phase := ""
+## The same, forgotten with the line, so that a phone that comes back is told late.
+var _seen_phase := ""
+## This phone saw the reward begin and its lot has not been asked for it yet.
+var _drop_due := false
 
 
 func _init() -> void:
@@ -66,10 +74,14 @@ func setup(player: PlayerPage) -> void:
 		page.client = player.client
 	reward.client = player.client
 	player.client.lot_received.connect(func(_message: Message) -> void: _show_lot())
+	player.client.state_changed.connect(_on_state)
 
 
 func show_told(message: Message) -> void:
 	_phase = message.phase
+	if _phase != _seen_phase:
+		_drop_due = _phase == "reward" and _seen_phase == "results"
+		_seen_phase = _phase
 	var open := "" if message.paused else _phase
 	lobby.visible = open == "lobby"
 	card.visible = open == "card"
@@ -114,7 +126,19 @@ func _show_lot() -> void:
 	# At the end place 1 is the champion's; on the reward it only says whose the reward is.
 	mine.champion = told.phase == "end" and told.place == 1
 	mine.leads = mine.champion
-	lot.show_lot(mine)
+	mine.cheers = told.phase == "reward" and told.place == 1
+	lot.below_share = LOT_BELOW_CHAMPION if mine.champion else LOT_BELOW
+	lot.show_lot(mine, _drop_due and mine.cheers and not mine.rewards.is_empty())
+	_drop_due = false
+
+
+# A lost line: what comes after it is told late, and nothing drops.
+func _on_state(state: JoinClient.State) -> void:
+	if state == JoinClient.State.PLAYING:
+		return
+	_seen_phase = ""
+	_drop_due = false
+	lot.finish_drop()
 
 
 ## The page that shows takes the last party message; the others do nothing.

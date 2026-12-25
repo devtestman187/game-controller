@@ -1,42 +1,47 @@
-## "Play here" over the shell: the hosting of one player on this device. First the picking page; there is no lobby, so
-## setup stands next, comes back with a New party, carries the own toy that opens the picking page again, and its Back
-## leads to the title.
+## "Play here" over the shell: the hosting of one player on this device. First the picking page, then the lobby in the
+## town (alone_lobby.gd), which is built while one picks. The own toy, on the lobby and on setup, opens the picking
+## page again.
 extends "res://scripts/party/screens/hosting_gate.gd"
 
 const AloneHost := preload("res://scripts/party/screens/alone_host.gd")
+const AloneLobby := preload("res://scripts/party/screens/alone_lobby.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
+const Party := preload("res://scripts/party/party.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
+
+## Where "Done" on the picking page leads, when not to setup: the first time and from the lobby's toy.
+var _picked_from_lobby := false
 
 
 func open(_tv: bool) -> void:
 	_open_host(AloneHost.new())
+	_open_lobby(false)
 	_open_picking()
+	_lobby().build_ahead()
 
 
-## From the name page to the picking page, from there to setup if it came from there; More to setup; else to the title.
+## From the name page to the picking page, from there to where it was opened from; the first time to the title. Else as
+## hosting: More, setup, the lobby.
 func go_back() -> bool:
 	if namer != null:
 		namer.go_back()
 		return true
-	if more != null:
-		_close_more()
-		return true
-	if picking != null:
-		if setup != null:
+	if picking != null and more == null:
+		if setup != null or _picked_from_lobby:
 			_close_picking()
 			return true
 		_drop_picking()
-	if setup != null:
-		close_setup()
-	_close_host()
-	return false
+	return super()
 
 
 func stand_behind(covered: bool, rally: RallyPage) -> void:
 	var alone: AloneHost = host
 	alone.corner = null if rally == null else rally.corner
-	if not covered and picking == null:
-		_open_setup()
+	super(covered or picking != null, rally)
+	var phase: Party.Phase = alone.party_host.party.phase
+	# A town that was built unseen behind the picking page is still in the tree.
+	if phase == Party.Phase.CARD or phase == Party.Phase.GAME:
+		town.set_backstage(false)
 
 
 func lay_out(area: Rect2) -> void:
@@ -51,8 +56,27 @@ func _plays_alone() -> bool:
 	return true
 
 
-func _leave_setup() -> void:
-	back_chosen.emit()
+## Hidden until the picking page is done.
+func _open_lobby(_tv: bool) -> void:
+	town = TownGate.new()
+	town.set_shown(false)
+	_shell.add_child(town)
+	var page := AloneLobby.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.visible = false
+	page.back_chosen.connect(back_chosen.emit)
+	page.start_chosen.connect(_on_start)
+	page.toy_chosen.connect(_on_lobby_toy)
+	page.town_changed.connect(town_changed.emit)
+	lobby = page
+	_shell.add_child(page)
+	added.emit()
+	page.show_host(host, town)
+	page.show_toy(_alone().me().look)
+
+
+func _lobby() -> AloneLobby:
+	return lobby
 
 
 func _open_setup() -> void:
@@ -67,6 +91,12 @@ func _alone() -> PartyAlone:
 
 func _on_toy() -> void:
 	setup.visible = false
+	_open_picking()
+
+
+func _on_lobby_toy() -> void:
+	_picked_from_lobby = true
+	lobby.visible = false
 	_open_picking()
 
 
@@ -89,15 +119,21 @@ func _drop_picking() -> void:
 	picking = null
 
 
-## "Done": on to setup, or back to it.
+## "Done": back to setup, or on to the lobby.
 func _close_picking() -> void:
 	_drop_picking()
-	if setup == null:
-		_open_setup()
+	_lobby().show_toy(_alone().me().look)
+	if setup != null:
+		setup.visible = true
+		setup.show_toy(_alone().me().look)
+		setup.focus_toy()
 		return
-	setup.visible = true
-	setup.show_toy(_alone().me().look)
-	setup.focus_toy()
+	lobby.visible = true
+	if _picked_from_lobby:
+		_picked_from_lobby = false
+		_lobby().focus_toy()
+	else:
+		lobby.focus_start()
 
 
 func _on_picked(color: int, hat: String) -> void:
@@ -105,6 +141,7 @@ func _on_picked(color: int, hat: String) -> void:
 	# In the party all the same; only the next start of the app would not know it.
 	if error != OK:
 		push_warning("The look was not kept: error %d" % error)
+	_lobby().build_ahead()
 
 
 func _open_namer() -> void:
@@ -123,6 +160,7 @@ func _on_named(player_name: String) -> void:
 	if error != OK:
 		push_warning("The name was not kept: error %d" % error)
 	_alone().rename(player_name)
+	_lobby().build_ahead()
 	_close_namer()
 
 

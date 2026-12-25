@@ -10,6 +10,7 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 	big = await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(big, "Play")
 	await press(big, "Done")
+	await press(big, "Start")
 	big.host.set_process(false)
 	big.host.party_host.options.laps = 1
 	big.host.party_host.options.car_speed = 5.0
@@ -23,6 +24,7 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 			await _solve()
 		await to_phase(Party.Phase.RESULTS)
 		await push(big.results_page.next, "results' Next")
+		await go_on_after_moment(big)
 		if game_number < 2:
 			await push(big.board.next, "points' Next")
 	eq(party().phase, Party.Phase.END, "the end")

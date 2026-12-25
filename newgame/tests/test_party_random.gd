@@ -77,6 +77,7 @@ func test_random_taps_alone_pause_the_shape_races_ending() -> void:
 	big = await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(big, "Play")
 	await press(big, "Done")
+	await press(big, "Start")
 	big.host.set_process(false)
 	big.host.party_host.options.laps = 1
 	big.host.party_host.options.car_speed = 5.0

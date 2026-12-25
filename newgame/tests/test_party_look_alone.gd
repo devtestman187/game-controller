@@ -130,12 +130,22 @@ func _on_setup() -> bool:
 	return page.setup != null and page.setup.is_visible_in_tree()
 
 
-func test_play_here_shows_the_picking_page_and_done_goes_on_to_setup() -> void:
+func _on_lobby() -> bool:
+	return page.lobby != null and page.lobby.is_visible_in_tree()
+
+
+## "Done" on the picking page, then the lobby's Start.
+func _to_setup() -> void:
+	await _tap("Done")
+	await _tap("Start")
+
+
+func test_play_here_shows_the_picking_page_and_done_goes_on_to_the_lobby() -> void:
 	if not await _play():
 		return
-	check(_on_picking() and not _on_setup(), "the picking page first")
+	check(_on_picking() and not _on_lobby(), "the picking page first")
 	await _tap("Done")
-	check(not _on_picking() and _on_setup(), "setup after Done")
+	check(not _on_picking() and _on_lobby() and not _on_setup(), "the lobby after Done")
 
 
 func test_a_pick_goes_into_the_party_and_is_kept() -> void:
@@ -192,7 +202,7 @@ func test_back_from_the_name_page_returns_to_the_picking_page() -> void:
 func test_ones_own_toy_on_setup_opens_the_page_again() -> void:
 	if not await _play():
 		return
-	await _tap("Done")
+	await _to_setup()
 	var mine := _seen("MyHead") as Button
 	check(mine != null, "the own toy is a button")
 	if mine == null:
@@ -215,12 +225,17 @@ func test_ones_own_toy_on_setup_opens_the_page_again() -> void:
 func test_back_leaves_to_where_the_page_came_from() -> void:
 	if not await _play():
 		return
-	await _tap("Done")
+	await _to_setup()
 	await _tap("MyHead")
 	await _back()
 	check(not _on_picking() and _on_setup(), "from setup back to setup")
 	await _back()
-	check(page.title.visible and page.host == null, "setup's Back to the title")
+	check(_on_lobby() and not _on_setup(), "setup's Back to the lobby")
+	await _tap("MyHead")
+	await _back()
+	check(_on_lobby() and not _on_picking(), "from the lobby's picking page back to the lobby")
+	await _back()
+	check(page.title.visible and page.host == null, "the lobby's Back to the title")
 	await _tap("Play")
 	page.host.set_process(false)
 	check(_on_picking(), "the picking page again")
@@ -234,12 +249,15 @@ func test_a_page_just_come_up_takes_no_back() -> void:
 	check(_on_picking() and page.swallows_back(), "Back waits on the picking page")
 
 
-## Every button that can be seen is the picking page's own, the first time and from setup.
+## Every button that can be seen is the picking page's own: the first time, from the lobby and from setup.
 func test_nothing_shows_under_the_picking_page() -> void:
 	if not await _play():
 		return
 	_check_only_the_picking_pages_buttons("at first")
 	await _tap("Done")
+	await _tap("MyHead")
+	_check_only_the_picking_pages_buttons("from the lobby")
+	await _to_setup()
 	await _tap("MyHead")
 	_check_only_the_picking_pages_buttons("from setup")
 
@@ -257,18 +275,19 @@ func _check_only_the_picking_pages_buttons(what: String) -> void:
 	eq(under, [] as Array[String], what + ": buttons under the page")
 
 
-func test_a_new_party_goes_to_setup_with_the_own_toy() -> void:
+func test_a_new_party_goes_to_the_lobby_with_the_own_toy() -> void:
 	if not await _play():
 		return
 	await _tap("Color%d" % PICK_COLOR)
-	await _tap("Done")
+	await _to_setup()
 	await _tap("Start")
 	page.host.party_host.ask(Asks.What.END, _party().turn)
 	page.host.party_host.ask(Asks.What.FRESH, _party().turn)
 	eq(_party().phase, Party.Phase.LOBBY, "a new party")
 	page.host.stepped.emit()
 	await settle()
-	check(_on_setup() and not _on_picking() and _seen("MyHead") != null, "setup with the own toy")
+	check(_on_lobby() and not _on_setup() and not _on_picking() and _seen("MyHead") != null,
+		"the lobby with the own toy")
 
 
 func test_a_remote_picks_and_goes_on_and_comes_again() -> void:
@@ -282,6 +301,15 @@ func test_a_remote_picks_and_goes_on_and_comes_again() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	eq(_focus_name(), "Done", "down to Done")
+	await _key(KEY_ENTER)
+	check(_on_lobby(), "the lobby")
+	eq(_focus_name(), "Start", "the focus on Start")
+	await _key(KEY_LEFT)
+	eq(_focus_name(), "MyHead", "left of the lobby's Start is the own toy")
+	await _key(KEY_UP)
+	eq(_focus_name(), "Back", "up to Back")
+	await _key(KEY_DOWN)
+	eq(_focus_name(), "Start", "down to Start")
 	await _key(KEY_ENTER)
 	check(_on_setup(), "setup")
 	for i in MOST_KEYS:
@@ -303,6 +331,8 @@ func test_a_pad_picks_and_goes_on_and_comes_again() -> void:
 	eq(_party().players[0].look.color, 1, "A picks")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	check(_on_lobby(), "the lobby")
 	await _pad(JOY_BUTTON_A)
 	check(_on_setup(), "setup")
 	await _pad(JOY_BUTTON_DPAD_DOWN)

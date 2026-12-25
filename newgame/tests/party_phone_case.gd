@@ -18,6 +18,8 @@ const CARD_PICTURES := 40
 
 var shell: Shell
 var other: JoinClient
+## What the phone under test is called.
+var my_name := "Mia"
 
 
 func tick(delta_ms: int) -> void:
@@ -72,7 +74,7 @@ func _words(node_name: String) -> String:
 ## The phone under test in the lobby of a party of `games`, with another phone beside it so that the party goes on.
 ## Whichever of the two joins first leads.
 func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true, picked := true) -> void:
-	NameFile.new().keep("Mia")
+	NameFile.new().keep(my_name)
 	open_room(0)
 	hosting.party.length = games
 	if not leads:

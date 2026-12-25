@@ -330,7 +330,7 @@ func test_playing_alone_is_not_asked() -> void:
 	await _tap("Play")
 	eq(_words("GoOnTitle"), "", "no question")
 	await _tap("Done")
-	check(page.setup != null, "setup")
+	check(page.lobby != null and page.lobby.is_visible_in_tree(), "the lobby")
 
 
 func test_the_question_reads_well_on_every_screen() -> void:

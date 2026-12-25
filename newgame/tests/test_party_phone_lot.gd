@@ -72,12 +72,16 @@ func test_the_rewards_not_told_are_counted_on_the_lot() -> void:
 	eq(more.text if more != null else "", "+5", "the sign")
 
 
-func test_the_lot_stands_with_its_toy_and_its_name_card() -> void:
+## The page's own card says the name and points once; the lot's small card is never seen on a phone.
+func test_the_lot_stands_with_its_toy_and_no_small_card() -> void:
 	var page := await _shown_lot(_lot(1, "cup"))
 	check(page.is_standing(), "standing")
 	check(page.view.get_node_or_null("Built/Lot0/Toy") != null, "the toy")
-	var name_label := page.view.signs.get_node_or_null("Card0/Name") as Label
-	eq(name_label.text if name_label != null else "", "Mia", "the name")
+	var card := page.view.signs.get_node_or_null("Card0") as Control
+	check(card == null or not card.visible, "no small card")
+	page.show_lot(_lot(2, "cup,car"))
+	await _until_standing(page)
+	check(card == null or not card.visible, "none after the lot changed")
 
 
 func test_a_lot_put_away_is_out_of_the_tree_and_builds_nothing() -> void:

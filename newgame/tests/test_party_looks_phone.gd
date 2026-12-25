@@ -3,6 +3,7 @@
 extends "res://tests/party_phone_case.gd"
 
 const Face := preload("res://scripts/race/race_party_face.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## Color 7 and color 6 of the eight, and color 0, which is seat 1's with its ears.
 const GREEN := "#2a8448"
@@ -87,10 +88,22 @@ func test_the_results_the_board_and_the_end_show_the_picked_head() -> void:
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.END, "end")
 	_says(7, "antenna")
-	check(_shows("Head") == _head(GREEN, "antenna"), "end: the green head with the antenna")
+	_check_over_the_lot(GREEN, "antenna", "end")
 
 
-func test_the_board_shows_the_picked_head() -> void:
+## Over the lot there is no flat head: the toy wears the look, and the card is edged in its color.
+func _check_over_the_lot(color: String, hat: String, what: String) -> void:
+	check(_seen("Head") == null, what + ": no flat head")
+	var look := _phone().pages.lot.shown_lot().look
+	eq([PlayerColors.of(look.color), look.hat], [Color(color), hat], what + ": the toy's look")
+	var card := _seen("MyCard") as Panel
+	check(card != null, what + ": a card")
+	if card != null:
+		var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
+		eq(edge.border_color, Color(color), what + ": the card's edge")
+
+
+func test_the_board_shows_the_picked_look_at_once() -> void:
 	await _to_game()
 	await _finish([1, 2] as Array[int])
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
@@ -98,7 +111,10 @@ func test_the_board_shows_the_picked_head() -> void:
 	await _watch_moment()
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
-	_check_picked("Head", "board")
+	_says(7, "antenna")
+	_check_over_the_lot(GREEN, "antenna", "board")
+	_says(6, "ears")
+	_check_over_the_lot(RED, "ears", "board, a new looks")
 
 
 ## A page that was hidden when the looks came shows them when it comes up.
