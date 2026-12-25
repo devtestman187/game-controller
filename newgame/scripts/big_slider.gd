@@ -6,6 +6,7 @@
 extends Range
 
 const Style := preload("res://scripts/style.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 ## The least height of the control with a bar.
 const MIN_HEIGHT_PX := 64.0
@@ -29,6 +30,7 @@ var _suffix := ""
 ## What each value reads as, from value 0 on; empty when the value reads as a number.
 var _texts := PackedStringArray()
 var _pressed := false
+var _stick := StickLatch.new()
 
 
 func _init(with_buttons := false) -> void:
@@ -125,6 +127,8 @@ func _add_bar() -> void:
 	add_child(number_label)
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
+	# A stick let go while the focus is elsewhere is never heard here.
+	focus_exited.connect(_stick.clear)
 	resized.connect(_place)
 
 
@@ -152,6 +156,7 @@ func _bar() -> Rect2:
 func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	var motion := event as InputEventMouseMotion
+	var stick := event as InputEventJoypadMotion
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		_pressed = button.pressed
 		if _pressed:
@@ -161,11 +166,23 @@ func _gui_input(event: InputEvent) -> void:
 	elif motion != null and _pressed:
 		_take(motion.position.x)
 		accept_event()
+	elif stick != null and stick.axis == JOY_AXIS_LEFT_X:
+		_on_stick(stick)
 	elif event.is_action_pressed("ui_left", true):
 		value -= step
 		accept_event()
 	elif event.is_action_pressed("ui_right", true):
 		value += step
+		accept_event()
+
+
+# A stick sends an event for every move while it is pushed; only the start of a push steps. All of the push is taken,
+# so the focus stays on the bar.
+func _on_stick(motion: InputEventJoypadMotion) -> void:
+	var way := StickLatch.way_of(motion)
+	if not _stick.repeats(motion):
+		value += way * step
+	if way != 0:
 		accept_event()
 
 

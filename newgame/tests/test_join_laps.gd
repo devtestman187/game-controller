@@ -242,6 +242,18 @@ func test_one_push_of_a_stick_is_one_step() -> void:
 	eq(_focused(), _laps() as Control, "focus stays on the row")
 
 
+# 0.5 is where a push begins; 0.45 and 0.35 are under it but not at rest, 0.2 is at rest.
+func test_a_stick_dithering_where_a_push_begins_is_one_step() -> void:
+	await _hosting()
+	await _press("ui_up")
+	for value: float in [0.55, 0.45, 0.55, 0.35, 0.55]:
+		await _stick(value)
+	eq(_saved(), 7, "one step from 5 for one push")
+	await _stick(0.2)
+	await _stick(0.55)
+	eq(_saved(), 10, "after rest it steps again")
+
+
 func test_a_stick_thrown_the_other_way_steps_at_once() -> void:
 	await _hosting()
 	await _press("ui_up")

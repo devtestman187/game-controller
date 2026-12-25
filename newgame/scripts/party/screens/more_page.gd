@@ -16,6 +16,7 @@ const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const Clock := preload("res://scripts/shape/shape_clock.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 ## The words of SetupFile.PUZZLES, in its order.
 const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
@@ -50,6 +51,7 @@ var _puzzles: Row
 var _time: Row
 ## The race's rows by their names in its file.
 var _race_rows: Dictionary[String, SliderRow] = {}
+var _stick := StickLatch.new()
 
 
 func _init() -> void:
@@ -70,11 +72,20 @@ func _init() -> void:
 	_normal.pressed.connect(_back_to_normal)
 	add_child(_normal)
 	visibility_changed.connect(refresh)
+	# A stick let go while the page is hidden is never heard here.
+	visibility_changed.connect(_stick.clear)
 
 
 func _ready() -> void:
 	_puzzles.visible = alone
 	_time.visible = alone
+
+
+## Ahead of the engine's own move of the focus, which takes each crossing of the stick's push point for a new push.
+func _input(event: InputEvent) -> void:
+	var motion := event as InputEventJoypadMotion
+	if motion != null and motion.axis == JOY_AXIS_LEFT_X and is_visible_in_tree() and _stick.repeats(motion):
+		get_viewport().set_input_as_handled()
 
 
 ## Once, in the tree and laid out. The first row's chosen button has the focus.
