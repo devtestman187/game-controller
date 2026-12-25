@@ -5,13 +5,14 @@ extends "res://tests/party_host_case.gd"
 const NameFile := preload("res://scripts/party/name_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
 
 
 func test_the_shared_files_are_in_this_processes_own_folder() -> void:
 	var own := "res://build/probe/run_%d/" % OS.get_process_id()
 	mount_host()
 	var paths: Array[String] = [NameFile.default_path, SetupFile.default_path, HostPage.default_save_path,
-		hosting.save_path]
+		hosting.save_path, JoinParty.default_look_path]
 	for path in paths:
 		check(path.begins_with(own), "%s is under %s" % [path, own])
 

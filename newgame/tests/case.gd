@@ -21,6 +21,7 @@ const NetNameFile := preload("res://scripts/party/name_file.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 const NetFresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const NetJoinParty := preload("res://scripts/join/join_party.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -35,7 +36,8 @@ static func run_path(file_name: String) -> String:
 
 
 ## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
-## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
+## saved name, wished look or saved picture settings: every Join scene, join client and party host gets these, however
+## it is opened.
 ## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(RunFolder.path)
@@ -45,6 +47,8 @@ func _init() -> void:
 	DirAccess.remove_absolute(NetSettings.default_graphics_path)
 	NetNameFile.default_path = run_path("phone_name.json")
 	NetSavedJson.remove(NetNameFile.default_path)
+	NetJoinParty.default_look_path = run_path("phone_look.json")
+	NetSavedJson.remove(NetJoinParty.default_look_path)
 	NetSetupFile.default_path = run_path("hosted_setup.json")
 	# What one test chose must not be the next one's length.
 	NetSavedJson.remove(NetSetupFile.default_path)
