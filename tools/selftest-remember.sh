@@ -1,10 +1,10 @@
 # The remembered passes of tools/selftest.sh: sourced by it, never run on its own, and only inside a cached check
-# (check-cache.sh exports SELFTEST_PASSES) over tools/tests. A script's key covers tools/, the four check files and
+# (check-cache.sh exports SELFTEST_PASSES) over tools/tests. A script's key covers tools/, the check files and
 # the paths of its row in tools/tests/outside-reads.txt, the whole repo for a * row, no row or no table
 # (affected.sh --script-reads). A script whose key equals that of a recorded pass is not run: its line says when it
 # passed. Only an exit 0 is recorded, and only when the key taken again after the run is still the same.
 # Uses selftest.sh's variables: scripts, passes, remembered; needs bash 4.
-# The file is one "<script><TAB><key><TAB><epoch>" line per script (check-cache.sh's cache_record).
+# The file is the memory every worktree shares: one "<script><TAB><key><TAB><epoch>" line per pass (check-memory.sh).
 
 root="$(pwd)"
 . tools/check-cache.sh

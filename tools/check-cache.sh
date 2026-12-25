@@ -1,33 +1,36 @@
 # The result cache of tools/check.sh: sourced by check.sh when caching is on (the default; --no-cache or
 # CHECK_CACHE=0 turn it off), never run on its own. A suite is skipped when its key equals the key of a
-# recorded passing run of it. The key hashes the path and content of the suite's inputs: the files of its
+# recorded passing run of it, in this or any other worktree of the repo (tools/check-memory.sh holds the passes).
+# The key hashes the path and the bytes on disk (line endings too) of the suite's inputs: the files of its
 # package and of every package it depends on (tools/affected.sh --deps-all, read once per check), plus
-# tools/check.sh, tools/check-par.sh, tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an
+# the check scripts, pubspec.yaml and pubspec.lock. A dirty tree counts, so an
 # uncommitted edit or a rename changes the key. phone's key leaves out controller_app/ios/GodotMap/.
+# Of the git-ignored files, two kinds count: a pubspec_overrides.yaml in a listed folder, and, for newgame and
+# iospack, the names of those under newgame/ (the pack test looks at them).
 # The tools suite's tests read repo files outside tools/, so its folders are tools/ and the paths that
 # tools/tests/outside-reads.txt lists (affected.sh --deps-all, as for every suite). A script with no row, a * row or
 # no table makes it the whole repo. Files are those `git ls-files -co --exclude-standard` lists (tracked, changed
 # and new untracked files; a deleted file is left out).
 # The runner suite (the frozen runner's script self-tests) keys on tools/ only: the path and content of every
-# file under tools/, plus the same four files; an edit outside tools/ does not rerun it.
-# Every key also holds the tool versions (version_line). format and analyze are never cached. A key is complete over
-# repo files and those versions only: git-ignored files, the date, other tools, HOME and the machine lock are outside.
+# file under tools/, plus the same check files; an edit outside tools/ does not rerun it.
+# A tools or runner run narrowed by SELFTEST_ONLY (runner: or SELFTEST_SKIP) has no key: it is never a pass.
+# Every key also holds the tool versions (version_line); when those cannot be read, the worktree's own path too, so
+# nothing is shared. format and analyze are never cached. Outside every key: other git-ignored files, the date, other
+# tools, HOME, the worktree's path and the machine lock.
 # Race: a suite is recorded only when its key, taken again after it passed, equals the key taken before the
 # run (cache_record_if_same), so an edit made during the run is never recorded as a pass.
-# The cache file is .dart_tool/check-cache.tsv: one "<suite><TAB><key><TAB><epoch>" line per suite.
 # Inside the tools suite, selftest.sh also remembers each script's pass under that script's own key
-# (tools/selftest-remember.sh, .dart_tool/selftest-passes.tsv), so a rerun runs only what did not pass.
+# (tools/selftest-remember.sh, in the same shared file), so a rerun runs only what did not pass.
 # Uses check.sh's variables: root, cached.
 
-cache_file="$root/.dart_tool/check-cache.tsv"
-SECS_PER_MIN=60
-SECS_PER_HOUR=3600
-SECS_PER_DAY=86400
+. "${BASH_SOURCE[0]%/*}/check-memory.sh" # cache_file, cache_find, cache_record, cached_line, ago_text
 cached=0 # the suites skipped so far, for the summary line
 # The files every key covers beside its folders (tools/newgame-tests.sh reads this list too).
-key_files=(tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock)
-# tools/selftest.sh remembers each script's pass in this file; without the variable (--no-cache) it runs them all.
-export SELFTEST_PASSES="$root/.dart_tool/selftest-passes.tsv"
+key_files=(tools/check.sh tools/check-par.sh tools/check-cache.sh tools/check-memory.sh pubspec.yaml pubspec.lock)
+# tools/selftest.sh remembers each script's pass in the same file; without the variable (--no-cache) it runs them all.
+export SELFTEST_PASSES="$cache_file"
+# content_key's line endings, read once per folder list (bash 4; only selftest-remember.sh calls it).
+[ "${BASH_VERSINFO[0]}" -lt 4 ] || declare -A eol_memo=()
 
 # load_suite_folders: one `affected.sh --deps-all` pass for the whole check.sh process: it sets
 # cache_deps_<suite> to the suite's folders, one per line (what `affected.sh --deps <suite>` prints). Later
@@ -63,7 +66,7 @@ suite_key() {
   fi
   # No git work tree, or no folders from affected.sh: no safe key, so the suite is never cached. Nor is the tools
   # suite while a script of it has a ! row (it reads git state): selftest.sh then runs, and remembers the rest.
-  if [ ${#folders[@]} -eq 0 ] || { [ "$1" = tools ] && reads_git_state; } ||
+  if [ ${#folders[@]} -eq 0 ] || { [ "$1" = tools ] && reads_git_state; } || narrowed "$1" ||
     ! git -C "$root" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
     cache_key=""
     return 0
@@ -77,11 +80,39 @@ suite_key() {
     [ -f "$root/$f" ] && files+=("$f")
   done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" "${key_files[@]}" \
     ${left_out[@]+"${left_out[@]}"})
+  override_files "${folders[@]}"
+  files+=(${overrides[@]+"${overrides[@]}"})
+  local ignored=""
+  case "$1" in newgame | iospack) ignored="$(ignored_sources)" ;; esac
   # The versions line, then one "<blob> <path>" line per file: a rename changes the key even when the order of the
   # contents does not.
   version_line
-  cache_key="$(cd "$root" && { echo "$cache_versions" && { [ ${#files[@]} -eq 0 ] || blob_lines "${files[@]}"; }; } |
-    git hash-object --stdin)"
+  cache_key="$(cd "$root" && { echo "$cache_versions" && echo "$ignored" &&
+    { [ ${#files[@]} -eq 0 ] || blob_lines "${files[@]}"; }; } | git hash-object --stdin)"
+}
+
+# override_files <folder>...: sets overrides to the git-ignored pubspec_overrides.yaml files of the root and folders.
+override_files() {
+  local folder f; overrides=()
+  for folder in . "$@"; do
+    f="${folder#./}/pubspec_overrides.yaml"
+    [ ! -f "$root/${f#./}" ] || overrides+=("${f#./}")
+  done
+}
+
+# narrowed <suite>: 0 when the caller's environment makes selftest.sh leave scripts of the suite out.
+narrowed() {
+  case "$1" in
+    tools) [ -n "${SELFTEST_ONLY:-}" ] ;;
+    runner) [ -n "${SELFTEST_ONLY:-}${SELFTEST_SKIP:-}" ] ;;
+    *) return 1 ;;
+  esac
+}
+
+# ignored_sources: the git-ignored files under newgame/ that a pack could take (no dot folder, not build/).
+ignored_sources() {
+  git -C "$root" -c core.quotePath=off ls-files -o -i --exclude-standard -- newgame |
+    awk '!/\/\./ && !/^newgame\/build\// { print "ignored " $0 }'
 }
 
 # reads_git_state: 0 when a row of the outside-reads table has ! among its paths.
@@ -91,14 +122,17 @@ reads_git_state() {
 }
 
 # version_line: sets cache_versions to the line of tool versions every remembered key holds, read once per process:
-# Flutter and Dart from the SDK's version files (starting flutter is slow), git, bash, and the file name of the Godot
-# program when GODOT is set. What cannot be read is "unknown".
+# Flutter and Dart from the SDK's version files (starting flutter is slow), git, bash, the system, the file name and
+# size of the Godot program when GODOT is set, and CHECK_TEST_CONCURRENCY when set. What cannot be read is "unknown";
+# then, or when dart is not the one beside flutter, the line holds this worktree's path, so no other one shares it.
 cache_versions=""
 version_line() {
   [ -z "$cache_versions" ] || return 0
-  local bin f text flutter=unknown dart=unknown git=""
+  local bin f text flutter=unknown dart=unknown git="" dart_bin size
   bin="$(command -v "${CHECK_FLUTTER:-flutter}" 2> /dev/null)"
   [ ! -L "$bin" ] || bin="$(readlink -f "$bin")"
+  dart_bin="$(command -v "${CHECK_DART:-dart}" 2> /dev/null)"
+  [ ! -L "$dart_bin" ] || dart_bin="$(readlink -f "$dart_bin")"
   case "$bin" in
     */bin/*)
       bin="${bin%/*}"
@@ -111,16 +145,26 @@ version_line() {
   esac
   git="$(git --version 2> /dev/null)"
   cache_versions="versions flutter=$flutter dart=$dart git=${git:-unknown} bash=${BASH_VERSION:-unknown}"
-  [ -z "${GODOT:-}" ] || cache_versions+=" godot=${GODOT##*[/\\]}"
+  cache_versions+=" os=${OSTYPE:-unknown}"
+  if [ -n "${GODOT:-}" ]; then
+    size=""
+    [ ! -r "$GODOT" ] || size="$(wc -c < "$GODOT")"
+    cache_versions+=" godot=${GODOT##*[/\\]}:${size//[[:space:]]/}"
+  fi
+  [ -z "${CHECK_TEST_CONCURRENCY:-}" ] || cache_versions+=" concurrency=$CHECK_TEST_CONCURRENCY"
+  if [ "$flutter" = unknown ] || [ "$dart" = unknown ] || [ "$bin" != "${dart_bin%/*}" ]; then
+    cache_versions+=" only-in=$root"
+  fi
   cache_versions="${cache_versions//[$'\r\n']/ }"
 }
 
-# blob_lines <file>...: one "<blob> <path>" line per file (the current directory is the repository root).
+# blob_lines <file>...: one "<blob> <path>" line per file, of the bytes on disk, so another line ending is another blob
+# (the current directory is the repository root).
 blob_lines() {
-  printf '%s\n' "$@" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$@")
+  printf '%s\n' "$@" | git hash-object --no-filters --stdin-paths | paste -d ' ' - <(printf '%s\n' "$@")
 }
 
-# content_key <folder>...: sets cache_key to a hash of one "<blob> <path>" line per file under the folders and the four
+# content_key <folder>...: sets cache_key to a hash of one "<blob> <path>" line per file under the folders and the
 # check files, as suite_key does, but quicker (selftest-remember.sh takes it after every script): a clean file's blob
 # comes from the index, only changed and untracked files are read. Empty, so nothing is remembered, when git fails,
 # a path needs quoting, or a file is marked assume-unchanged or skip-worktree (git would not notice its change).
@@ -135,8 +179,27 @@ content_key() {
     cache_key=""
     return 0
   }
+  override_files "$@"
+  [ ${#overrides[@]} -eq 0 ] || cache_key+=$'\n'"$(cd "$root" && blob_lines "${overrides[@]}")"
   version_line
-  cache_key="$(git hash-object --stdin <<< "$cache_versions"$'\n'"$cache_key")"
+  # The index's blobs say nothing about the line endings on disk, so those are part of the key.
+  local folders="${spec[*]}"
+  if [ -z "${eol_memo[$folders]:-}" ]; then
+    eol_memo[$folders]="$(cd "$root" && eol_lines "${spec[@]}" | git hash-object --stdin)"
+  fi
+  cache_key="$(git hash-object --stdin <<< "$cache_versions"$'\n'"$cache_key"$'\n'"${eol_memo[$folders]}")"
+}
+
+# eol_lines <pathspec>...: one "<line ending on disk> <path>" line per file; a file of mixed endings also gives the
+# hash of its bytes.
+eol_lines() {
+  local list f
+  list="$(git -c core.quotePath=off ls-files --eol -co --exclude-standard -- "$@" |
+    awk -F '\t' '{ split($1, a, / +/); print a[2] "\t" $2 }' | LC_ALL=C sort -u)"
+  printf '%s\n' "$list"
+  while IFS= read -r f; do
+    [ -z "$f" ] || git hash-object --no-filters -- "$f"
+  done < <(awk -F '\t' '$1 == "w/mixed" { print $2 }' <<< "$list")
 }
 
 # key_lines <pathspec>...: content_key's lines, unsorted; 1 when no safe key exists.
@@ -174,45 +237,6 @@ cache_lookup() {
   suite_key "$1"
   [ -n "$cache_key" ] || return 1
   cache_find "$1" "$cache_key"
-}
-
-# cache_find <name> <key>: 0 when the cache file records that pass; sets cache_epoch.
-cache_find() {
-  cache_epoch="$(awk -F '\t' -v s="$1" -v k="$2" \
-    '$1 == s && $2 == k && $3 ~ /^[0-9]+$/ { t = $3 } END { if (t != "") print t }' "$cache_file" 2> /dev/null)"
-  [ -n "$cache_epoch" ]
-}
-
-# cached_line <suite>: prints the CACHED line for a suite that cache_lookup found, and counts it.
-cached_line() {
-  printf 'CACHED  %-11s (passed %s)\n' "$1" "$(ago_text $(($(date +%s) - cache_epoch)))"
-  cached=$((cached + 1))
-}
-
-# ago_text <secs>: how long ago, as "42s ago", "7m ago", "3h ago" or "2d ago".
-ago_text() {
-  if [ "$1" -lt "$SECS_PER_MIN" ]; then
-    echo "$1s ago"
-  elif [ "$1" -lt "$SECS_PER_HOUR" ]; then
-    echo "$(($1 / SECS_PER_MIN))m ago"
-  elif [ "$1" -lt "$SECS_PER_DAY" ]; then
-    echo "$(($1 / SECS_PER_HOUR))h ago"
-  else
-    echo "$(($1 / SECS_PER_DAY))d ago"
-  fi
-}
-
-# cache_record <suite> <key>: after a passing run, rewrites the cache file with the suite's row and the
-# other valid rows kept. It writes a temporary file and moves it over, so a reader never sees half a file.
-# Only the parent shell records, one suite at a time.
-cache_record() {
-  [ -n "$2" ] || return 0
-  mkdir -p "$root/.dart_tool" &&
-    {
-      [ -f "$cache_file" ] && awk -F '\t' -v s="$1" 'NF == 3 && $1 != s && $3 ~ /^[0-9]+$/' "$cache_file"
-      printf '%s\t%s\t%s\n' "$1" "$2" "$(date +%s)"
-    } > "$cache_file.tmp" && mv "$cache_file.tmp" "$cache_file" ||
-    echo "check: could not write the result cache $cache_file (the suite still passed)" >&2
 }
 
 # cache_record_if_same <suite> <key>: after a passing run, records the suite under <key> (taken before the

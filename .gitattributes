@@ -1,5 +1,6 @@
-# Normalize line endings in the repo; check out shell scripts with LF for CI (macOS/Linux).
-* text=auto
+# Every text file has LF in the repo and on disk, on Windows too: the editing tools write LF, and a worktree with a
+# mix of endings shares no passed checks with the others (tools/check-cache.sh hashes the bytes on disk).
+* text=auto eol=lf
 *.sh text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf

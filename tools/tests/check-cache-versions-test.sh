@@ -15,7 +15,7 @@ trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"
 sdk="$tmp/sdk"
 mkdir -p "$repo/tools" "$sdk/bin/cache/dart-sdk" "$tmp/bin" || exit 2
-cp "$src/tools/check-cache.sh" "$repo/tools/" || exit 2
+cp "$src/tools/check-cache.sh" "$src/tools/check-memory.sh" "$repo/tools/" || exit 2
 git init -q "$repo"
 git -C "$repo" add tools 2> /dev/null
 
@@ -31,7 +31,7 @@ if [ "\${1:-}" = --version ] && [ -n "\${FAKE_GIT_VERSION:-}" ]; then echo "git 
 exec "$real_git" "\$@"
 EOF
 chmod +x "$sdk/bin/flutter" "$tmp/bin/git"
-unset GODOT CHECK_FLUTTER FAKE_GIT_VERSION
+unset GODOT CHECK_FLUTTER FAKE_GIT_VERSION CHECK_TEST_CONCURRENCY
 
 # keys [NAME=value ...]: the two keys of the copy, "<suite key> <script key>": suite_key's and content_key's.
 keys() {
@@ -85,6 +85,14 @@ report "another Godot file name gives other keys" "$r"
 now="$(keys GODOT=/y/godot_4_console)"
 if [ "$now" = "$godot" ]; then r=0; else r=1; fi
 report "the folder of the Godot program does not count" "$r"
+printf 'abc' > "$tmp/godot_4_console"
+godot="$(keys GODOT="$tmp/godot_4_console")"
+printf 'abcd' > "$tmp/godot_4_console"
+now="$(keys GODOT="$tmp/godot_4_console")"
+if [ "${now% *}" != "${godot% *}" ] && [ "${now#* }" != "${godot#* }" ]; then r=0; else r=1; fi
+report "a Godot program of another size gives other keys" "$r"
+differs "another system gives other keys" OSTYPE=another-system
+differs "a set test concurrency gives other keys" CHECK_TEST_CONCURRENCY=2
 
 rm -f "$sdk/bin/cache/flutter.version.json" "$sdk/bin/cache/dart-sdk/version"
 differs "version files that cannot be read still give keys, others than before"

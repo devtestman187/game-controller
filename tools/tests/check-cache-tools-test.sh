@@ -26,7 +26,7 @@ fails=0
 cases=0
 out="$tmp/out.txt"
 repo="$tmp/repo"
-cache="$repo/.dart_tool/check-cache.tsv"
+cache="$repo/.git/check-memory.tsv"
 
 # report <case> <0 passed | 1 failed>: on a failure, show what check.sh printed.
 report() {
@@ -41,7 +41,7 @@ report() {
 }
 
 mkdir -p "$repo/tools" "$repo/packages/protocol/lib" "$repo/packages/protocol/test" "$repo/docs"
-for script in check.sh check-par.sh check-cache.sh affected.sh affected-reads.sh; do
+for script in check.sh check-par.sh check-cache.sh check-memory.sh affected.sh affected-reads.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 printf 'name: protocol\n' > "$repo/packages/protocol/pubspec.yaml"
