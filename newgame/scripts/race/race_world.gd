@@ -49,11 +49,14 @@ var _drivers: Dictionary[String, MeshInstance3D] = {}
 var _poses: Poses
 ## The race whose drivers are shown.
 var _session: RaceSession
+## The player's car in the rules: the camera follows it.
+var _mine: String
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn.
-func _init(car_scale := 1.0) -> void:
-	_cars = Cars.new(_kit, car_scale, self)
+func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID) -> void:
+	_mine = player_id
+	_cars = Cars.new(_kit, car_scale, self, Cars.grid_looks(player_id))
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
@@ -110,11 +113,11 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
-	_pieces.place(session.sim, RaceSession.PLAYER_ID, time_s)
+	_pieces.place(session.sim, _mine, time_s)
 	# The camera goes by the same place and time as the drawn car, or the car would slide against it.
-	var to := session.blend.to_of(RaceSession.PLAYER_ID, session.sim)
-	var from := session.blend.from_of(RaceSession.PLAYER_ID, to)
-	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
+	var to := session.blend.to_of(_mine, session.sim)
+	var from := session.blend.from_of(_mine, to)
+	var car: RallyCar = session.sim.cars[_mine]
 	var progress := lerpf(from.distance, to.distance, share)
 	_camera.follow(session.sim.track, progress, car.cruise, time_s)
 	_behind = camera.transform
@@ -124,12 +127,12 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 
 
 func _marker() -> Node3D:
-	return cars[RaceSession.PLAYER_ID].get_node("Marker") as Node3D
+	return cars[_mine].get_node("Marker") as Node3D
 
 
 # The camera and the pointer for the view that is on, from where the cars were last placed.
 func _stand_camera() -> void:
-	var car := cars[RaceSession.PLAYER_ID]
+	var car := cars[_mine]
 	if _above.view == CameraAbove.View.BEHIND:
 		camera.fov = RaceCamera.FOV_DEG
 		camera.transform = _behind

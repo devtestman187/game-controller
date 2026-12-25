@@ -87,6 +87,8 @@ func _init() -> void:
 ## Once, in the tree and laid out.
 func show_host(host: HostPage) -> void:
 	_host = host
+	if host.draws_race_for_one(finger):
+		ahead = RaceAhead.new(false, true)
 	corner.visible = finger
 	host.stepped.connect(refresh)
 	host.stepped.connect(_make_ahead)

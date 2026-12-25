@@ -17,6 +17,8 @@ const LOOP_POINTS := 64
 const PLAYER_DOT := 0.075
 const OTHER_DOT := 0.05
 
+## The player's own car, drawn larger, on top and in the color of the race for one; set before the first picture.
+var player_id := RaceSession.PLAYER_ID
 ## Car places in tiles, by id, as last shown.
 var _cars: Dictionary[String, Vector2] = {}
 ## The loop in tiles, closed; the track never changes during a race.
@@ -63,11 +65,11 @@ func dot_at(id: String) -> Vector2:
 
 
 func dot_radius(id: String) -> float:
-	return size.y * (PLAYER_DOT if id == RaceSession.PLAYER_ID else OTHER_DOT)
+	return size.y * (PLAYER_DOT if id == player_id else OTHER_DOT)
 
 
 func dot_color(id: String) -> Color:
-	return Kit.COLORS[RaceCars.COLOR_OF_CAR[id]]
+	return Kit.COLORS[RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]]
 
 
 func _draw() -> void:
@@ -87,10 +89,10 @@ func road_px() -> float:
 # The player last, on top of any car beside them.
 func _draw_dots() -> void:
 	for id: String in _cars:
-		if id != RaceSession.PLAYER_ID:
+		if id != player_id:
 			_draw_dot(id)
-	if _cars.has(RaceSession.PLAYER_ID):
-		_draw_dot(RaceSession.PLAYER_ID)
+	if _cars.has(player_id):
+		_draw_dot(player_id)
 
 
 func _draw_dot(id: String) -> void:

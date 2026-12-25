@@ -1,8 +1,6 @@
-## The party race's picture: the 3D view and what lies flat over it, put as children on the page that shows a race.
-## The page says when the race moved; its buttons and what happens to them are its own.
-extends RefCounted
+## The party race's picture: the whole track from above, with the party's ranking over it.
+extends "res://scripts/race/race_picture.gd"
 
-const RaceSession := preload("res://scripts/race/race_session.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
@@ -11,11 +9,13 @@ const RaceHud := preload("res://scripts/race/race_hud.gd")
 var view: PartyView
 var hud: Hud
 
-var _page: Control
+var _places_card: bool
 
 
-func _init(page: Control) -> void:
-	_page = page
+## Without `places_card` the page shows the places itself.
+func _init(page: Control, places_card := true) -> void:
+	super(page)
+	_places_card = places_card
 
 
 func open(safe: Rect2) -> void:
@@ -24,6 +24,7 @@ func open(safe: Rect2) -> void:
 	hud = Hud.new()
 	_page.add_child(hud)
 	hud.lay_out(safe)
+	hud.places_card = _places_card
 
 
 func close() -> void:
@@ -33,6 +34,10 @@ func close() -> void:
 			part.queue_free()
 	view = null
 	hud = null
+
+
+func lay_out(safe: Rect2) -> void:
+	hud.lay_out(safe)
 
 
 func show_session(session: RaceSession) -> void:
@@ -57,4 +62,15 @@ func place_corner(corner: Button, safe: Rect2, session: RaceSession, finger: boo
 	corner.add_theme_font_size_override("font_size", roundi(safe.size.y * RaceHud.TEXT_HIGH))
 	corner.position = rect.position
 	corner.size = rect.size
-	hud.keep_clear(rect if finger else Rect2())
+	keep_clear(rect if finger else Rect2())
+
+
+func keep_clear(taken: Rect2) -> void:
+	hud.keep_clear(taken)
+
+
+func start_span() -> Vector2:
+	var span := Vector2(INF, -INF)
+	for box in view.car_boxes:
+		span = Vector2(minf(span.x, box.position.x), maxf(span.y, box.end.x))
+	return span

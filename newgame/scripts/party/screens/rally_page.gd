@@ -1,5 +1,6 @@
-## The party's race on the big screen: the race picture, and a finger's "Pause" in the corner. It moves in the game
-## while the race does, and stands still while the party waits and under the results. It holds no rules.
+## The party's race on the screen: the race picture, and a finger's "Pause" in the corner. The picture is the whole
+## track, or for one player on their own phone or tablet the race for one. It moves in the game while the race does, and
+## stands still while the party waits and under the results. It holds no rules.
 extends Control
 
 ## The corner button, or Back.
@@ -9,10 +10,16 @@ const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
-const Picture := preload("res://scripts/race/race_party_picture.gd")
+const Picture := preload("res://scripts/race/race_picture.gd")
+const PartyPicture := preload("res://scripts/race/race_party_picture.gd")
+const AlonePicture := preload("res://scripts/race/race_alone_picture.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const Sliders := preload("res://scripts/race/race_sliders.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const RaceWorld := preload("res://scripts/race/race_world.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
@@ -25,12 +32,24 @@ const COUNT_TEXT := 0.25
 var graphics: Graphics
 var finger := false
 
+## The whole track and its overlay; null on a screen that shows the race for one.
 var view: PartyView:
 	get:
-		return _picture.view
+		var party := _picture as PartyPicture
+		return null if party == null else party.view
 var hud: Hud:
 	get:
-		return _picture.hud
+		var party := _picture as PartyPicture
+		return null if party == null else party.hud
+## The race for one and its overlay; null on a screen that shows the whole track.
+var world: RaceWorld:
+	get:
+		var alone := _picture as AlonePicture
+		return null if alone == null else alone.world
+var race_hud: RaceHud:
+	get:
+		var alone := _picture as AlonePicture
+		return null if alone == null else alone.hud
 var corner := Parts.button("PauseRace", "Pause")
 ## The 3-2-1 after going on, large over the race.
 var count_chip := Panel.new()
@@ -48,7 +67,8 @@ var covered := false:
 			away.visible = not covered
 			_draw_picture()
 
-var _picture := Picture.new(self)
+## Null until show_host.
+var _picture: Picture
 ## Where the cars stand at the start, from left to right: who is away keeps off it.
 var _grid := Vector2.ZERO
 var _host: HostPage
@@ -73,12 +93,10 @@ func _init() -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	graphics.apply(get_viewport())
+	_picture = _picture_for(host)
 	_picture.open(_area)
-	hud.places_card = false
 	_picture.show_session(host.party_host.race.session)
-	_grid = Vector2(INF, -INF)
-	for box in view.car_boxes:
-		_grid = Vector2(minf(_grid.x, box.position.x), maxf(_grid.y, box.end.x))
+	_grid = _picture.start_span()
 	add_child(corner)
 	corner.visible = finger
 	_place_corner()
@@ -94,7 +112,7 @@ func lay_out(area: Rect2) -> void:
 		return
 	_area = area
 	if _host != null:
-		hud.lay_out(area)
+		_picture.lay_out(area)
 		_place_corner()
 		_place_count()
 		_place_away()
@@ -107,6 +125,15 @@ func _exit_tree() -> void:
 	_host = null
 	_picture.close()
 	graphics.restore()
+
+
+## The saved camera is read for each race, so that a change counts from the next one.
+func _picture_for(host: HostPage) -> Picture:
+	if not host.draws_race_for_one(finger):
+		# The results page shows the places.
+		return PartyPicture.new(self, false)
+	var options := Options.new() if host.race_file == null else Sliders.load_from(host.race_file)
+	return AlonePicture.new(self, options)
 
 
 func _draw_picture() -> void:
@@ -157,5 +184,5 @@ func _place_corner() -> void:
 	var right := corner.position.x + corner.size.x
 	corner.size.x = maxf(corner.size.x, _area.size.y * PAUSE_WIDE)
 	corner.position.x = right - corner.size.x
-	hud.keep_clear(Rect2(corner.position, corner.size) if finger else Rect2())
+	_picture.keep_clear(Rect2(corner.position, corner.size) if finger else Rect2())
 	Parts.frame(corner, _area.size.y)
