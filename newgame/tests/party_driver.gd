@@ -233,7 +233,12 @@ func _cross() -> void:
 func _finish_game() -> Dictionary[String, int]:
 	var playing := _party.phase == Party.Phase.GAME and not _party.paused
 	var result := Stand.make(_party.players, _crossed, _party.kind(), _rng)
-	var due := Plan.gains(result, _party.games_played == _party.length - 1)
+	var last := _party.games_played == _party.length - 1
+	var due := Plan.gains(result, last)
+	# Every player takes part in every game: one named nowhere gets 1 point, doubled in the last game.
+	for player in _party.players:
+		if not due.has(player.number):
+			due[player.number] = 2 if last else 1
 	# Added before the call, so that the save taken inside it has a ledger to agree with.
 	if playing:
 		for number: int in due:
@@ -344,7 +349,7 @@ func _check_players() -> void:
 		best = maxi(best, _ledger.get(p.number, 0))
 	var champions: Array[int] = []
 	for p in _party.players:
-		if _ledger.get(p.number, 0) == best:
+		if best > 0 and _ledger.get(p.number, 0) == best:
 			champions.append(p.number)
 	_want("champions", _party.champions(), champions, "champions")
 

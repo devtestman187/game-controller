@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Player := preload("res://scripts/party/party_player.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 
 ## Points for the first four places of a Rally; alone, computer cars hold places too.
@@ -16,51 +17,69 @@ const WIN_POINTS := 3
 const LOSS_POINTS := 1
 const DRAW_POINTS := 2
 const AWAY_POINTS := 1
+## A player of the party whom the result names with no place and not as away: they took part too.
+const UNNAMED_POINTS := 1
 ## The last game counts this many times over, the away point too.
 const LAST_GAME_TIMES := 2
 
 
-## What each player gets for one game, by player number. Computer cars get no entry.
+## What each player the result names gets for one game, by player number. Computer cars get nothing.
 static func gains(result: Result, last_game: bool) -> Dictionary[int, int]:
-	var gained: Dictionary[int, int] = {}
-	if result.skipped:
-		return gained
-	if result.teams == Result.Teams.SIDES:
-		_add_sides(result, gained)
-	elif result.teams == Result.Teams.TOGETHER:
-		_add_together(result, gained)
-	elif result.kind == Result.Game.RALLY:
-		_add_places(result, gained)
-	else:
-		for number in result.places:
-			gained[number] = FINISHED_POINTS if result.finished else UNFINISHED_POINTS
-	for number in result.away:
-		gained[number] = AWAY_POINTS
+	var gained := _stars(result)
 	if last_game:
 		for number: int in gained:
 			gained[number] *= LAST_GAME_TIMES
 	return gained
 
 
-## Adds one game's points to the players and returns what was gained.
+## Gives every player in the party one entry and its points, one that the result names nowhere too, and returns what
+## was gained. A skipped game gives nothing.
 static func award(players: Array[Player], result: Result, last_game: bool) -> Dictionary[int, int]:
-	var gained := gains(result, last_game)
+	var gained: Dictionary[int, int] = {}
+	if result.skipped:
+		return gained
+	var stars := _stars(result)
+	var puzzle := result.puzzle if result.kind == Result.Game.SHAPE_RACE else ""
 	for player in players:
-		if gained.has(player.number):
-			player.points += gained[player.number]
+		if not stars.has(player.number):
+			stars[player.number] = UNNAMED_POINTS
+		player.entries.append(Entry.of(puzzle, stars[player.number], last_game))
+	for number: int in stars:
+		gained[number] = stars[number] * (LAST_GAME_TIMES if last_game else 1)
+	for player in players:
+		player.points += gained[player.number]
 	return gained
 
 
-## The numbers of everybody with the most points: equal points share the win.
+## The numbers of everybody with the most points: equal points share the win. With no points there is no champion.
 static func champions(players: Array[Player]) -> Array[int]:
 	var best := 0
 	for player in players:
 		best = maxi(best, player.points)
 	var numbers: Array[int] = []
 	for player in players:
-		if player.points == best:
+		if best > 0 and player.points == best:
 			numbers.append(player.number)
 	return numbers
+
+
+## One game's points before the last game's doubling, which are the stars of the entry.
+static func _stars(result: Result) -> Dictionary[int, int]:
+	var stars: Dictionary[int, int] = {}
+	if result.skipped:
+		return stars
+	if result.teams == Result.Teams.SIDES:
+		_add_sides(result, stars)
+	elif result.teams == Result.Teams.TOGETHER:
+		_add_together(result, stars)
+	elif result.kind == Result.Game.RALLY:
+		_add_places(result, stars)
+	else:
+		for number in result.places:
+			stars[number] = FINISHED_POINTS if result.finished else UNFINISHED_POINTS
+	for number in result.away:
+		stars[number] = AWAY_POINTS
+	return stars
 
 
 ## An away player has no place, so whoever came after them moves up.

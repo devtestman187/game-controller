@@ -117,7 +117,11 @@ func test_equal_points_are_all_champions() -> void:
 	var party := _at_card(3)
 	_ask(party, 1, Asks.What.END)
 	eq(party.phase, Party.Phase.END, "phase")
-	eq(party.champions(), [1, 2, 3] as Array[int], "champions")
+	# Nobody has a point: nobody wins. Equal points after a game still share it.
+	eq(party.champions(), [] as Array[int], "champions")
+	for player in party.players:
+		player.points = 4
+	eq(party.champions(), [1, 2, 3] as Array[int], "champions on equal points")
 
 
 func test_skip_counts_as_played_gives_no_points_and_goes_to_the_board() -> void:

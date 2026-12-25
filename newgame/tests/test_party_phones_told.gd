@@ -173,7 +173,9 @@ func test_a_party_ended_in_its_first_game_played_none() -> void:
 	_start()
 	phones.asked(1, "end", party.turn)
 	_tick()
-	_expect(1, {"phase": "end", "game": 0, "kind": "", "place": 1, "who": ""}, "end")
+	# Nobody has a point, so there is no champion and no phone shows place 1 and its crown.
+	_expect(1, {"phase": "end", "game": 0, "kind": "", "place": 0, "who": ""}, "end")
+	_expect(3, {"place": 0}, "end")
 
 
 func test_a_skipped_game_leaves_the_board_without_a_winner() -> void:

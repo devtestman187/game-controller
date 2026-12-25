@@ -290,6 +290,7 @@ func _clear_points() -> void:
 	for candidate in players:
 		candidate.points = 0
 		candidate.rewards.clear()
+		candidate.entries.clear()
 
 
 func _forget_last_game() -> void:

@@ -162,14 +162,16 @@ func test_a_skipped_game_gives_nobody_anything() -> void:
 
 func test_award_adds_to_the_points_already_there() -> void:
 	var players := _players([5, 4, 7])
-	# Player 3 is not in this game; 2 wins and 1 is second.
-	eq(Points.award(players, _rally([2, 1]), false), {2: 3, 1: 2}, "gains")
-	eq(_points_of(players), [7, 7, 7] as Array[int], "5+2, 4+3, 7+0")
+	# 2 wins and 1 is second; 3 is in the party and named nowhere, so gets the 1 star's point.
+	eq(Points.award(players, _rally([2, 1]), false), {2: 3, 1: 2, 3: 1}, "gains")
+	eq(_points_of(players), [7, 7, 8] as Array[int], "5+2, 4+3, 7+1")
 
 
 func test_the_most_points_is_champion() -> void:
 	eq(Points.champions(_players([4, 9, 8])), [2] as Array[int], "one champion")
-	eq(Points.champions(_players([0])), [1] as Array[int], "one player, no points")
+	eq(Points.champions(_players([0])), [] as Array[int], "one player, no points")
+	eq(Points.champions(_players([0, 0, 0])), [] as Array[int], "nobody above 0")
+	eq(Points.champions(_players([0, 1])), [2] as Array[int], "one point is enough")
 
 
 func test_equal_points_share_the_win() -> void:
