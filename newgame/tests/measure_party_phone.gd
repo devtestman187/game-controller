@@ -1,5 +1,5 @@
 ## One scripted phone of measure_party.gd: a real join client that steers its car as a computer driver would, sends
-## its side on every pace tick as the phone page does, and counts what goes each way.
+## its side when the pace wants it as the phone page does, and counts what goes each way.
 extends RefCounted
 
 const JoinClient := preload("res://scripts/join/join_client.gd")
@@ -39,11 +39,14 @@ func _init() -> void:
 
 func step(delta_ms: int, race: TimedRace) -> void:
 	client.step(delta_ms)
-	if race.session != null and not race.session.race_over():
+	var steering := race.session != null and not race.session.race_over()
+	if steering:
 		_steer(race)
-	if not _pace.due(delta_ms) or client.state() != JoinClient.State.PLAYING:
+	if not _pace.wants(delta_ms, _x, steering) or client.state() != JoinClient.State.PLAYING:
 		return
 	var seq := client.send_input(_x, 0.0, 0)
+	if seq > 0:
+		_pace.sent(_x)
 	if seq > 0 and _counting:
 		_up += Codec.encode(Message.input(seq, _x, 0.0, 0)).length() + HEAD_UP_BYTES
 		_up_count += 1

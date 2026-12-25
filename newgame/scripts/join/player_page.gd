@@ -101,8 +101,8 @@ func _notification(what: int) -> void:
 ## A finger's lift may never reach a phone that left the app or a page that was covered, so the car is told now to go
 ## straight.
 func let_go() -> void:
-	if race.release():
-		client.send_input(0.0, 0.0, 0)
+	if race.release() and client.send_input(0.0, 0.0, 0) > 0:
+		_pace.sent(0.0)
 
 
 func _process(delta: float) -> void:
@@ -117,7 +117,8 @@ func take_ms(delta_s: float) -> int:
 	return whole
 
 
-## One picture's work. The input is the way held on the race page, straight without one, and it measures the link.
+## One picture's work. The input is the way held on the race page, straight without one, and it measures the link. The
+## pace says which pictures send: fewer while the halves steer a race.
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	client.step(delta_ms)
@@ -128,8 +129,12 @@ func picture(delta_ms: int) -> void:
 	if stats == null:
 		return
 	# Asked every picture, so the pace is that of the time, not of the seat.
-	if _pace.due(delta_ms) and client.state() == JoinClient.State.PLAYING:
-		stats.sent(client.send_input(race.x(), 0.0, 0), _now_ms)
+	var x := race.x()
+	if _pace.wants(delta_ms, x, race.driving()) and client.state() == JoinClient.State.PLAYING:
+		var seq := client.send_input(x, 0.0, 0)
+		if seq > 0:
+			_pace.sent(x)
+		stats.sent(seq, _now_ms)
 	stats.step(_now_ms)
 	play.show_numbers(stats.run, states_received)
 
