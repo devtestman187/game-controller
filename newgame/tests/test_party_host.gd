@@ -47,6 +47,24 @@ func test_play_again_keeps_joining_closed_and_new_party_opens_it() -> void:
 	eq(hosting.party.players.size(), 2, "both in")
 
 
+## Four phones fill the cap of 4 (CAP). One goes away in the first game; the party is played out by three skips (the
+## shortest length is 3), then New party. The three still here hold 3 seats, so a newcomer is the 4th and is welcomed.
+## Without New party freeing the seat of the one away, 3 + 1 = 4 holders and the newcomer is turned away as full.
+func test_new_party_frees_a_dropped_players_seat_for_a_newcomer() -> void:
+	open_room(4)
+	check(hosting.set_length(3), "three games")
+	check(screen(Asks.What.START), "started")
+	drop(clients[3], 4)
+	for i in 2:
+		check(screen(Asks.What.SKIP), "skipped")
+		check(screen(Asks.What.NEXT), "the next card")
+	check(screen(Asks.What.SKIP), "the last game skipped")
+	eq(hosting.party.phase, Party.Phase.END, "the party is at its end")
+	check(screen(Asks.What.FRESH), "new party")
+	eq(first_answer(arrive(join_text())).type, Message.WELCOME, "the newcomer is welcomed, not full")
+	eq(hosting.party.players.size(), 4, "three still here and the newcomer")
+
+
 func test_the_big_screen_asks_with_the_turn_it_shows() -> void:
 	open_room(1)
 	var shown := hosting.party.turn
