@@ -6,6 +6,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Readability := preload("res://tests/readability.gd")
+const Style := preload("res://scripts/style.gd")
 
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
@@ -286,6 +287,72 @@ func test_the_lobby_is_readable_with_the_longest_name() -> void:
 			check(ready_button != null and ready_button.get_global_rect().is_equal_approx(Parts.main_rect(safe)),
 				what + ": ready is in the main place")
 			_stands_apart(safe, what)
+		unmount()
+
+
+## [screen, safe area, thin frame, corner, focus frame] in px: the party's shares 0.005, 0.03 and 0.021 of the safe
+## height, rounded. 1600: 8, 48, 33.6. 419: 2.1, 12.57, 8.8.
+const CODE_SCREENS: Array = [
+	[Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600), 8, 48, 34],
+	[Vector2i(956, 440), Rect2(62, 0, 832, 419), 2, 13, 9],
+]
+
+
+## The page with a found screen on it, before the code is sent.
+func _to_code_page(screen: Array) -> void:
+	await _title(screen)
+	await _to_join_page()
+	(shell.joining.phone.player.finder as Object).call("say",
+		{"address": LOOPBACK, "port": server.port(), "name": "Den"})
+	await _heard()
+
+
+func _normal(control: Control) -> StyleBoxFlat:
+	return control.get_theme_stylebox("normal") as StyleBoxFlat
+
+
+func _frame_is(control: Control, edge: int, radius: int, what: String) -> void:
+	var box := _normal(control)
+	eq([box.border_width_left, box.border_width_bottom, box.corner_radius_top_left], [edge, edge, radius],
+		"%s: frame and corner, %s" % [control.name, what])
+	var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
+	eq(focus.corner_radius_top_left, radius, "%s: focus corner, %s" % [control.name, what])
+
+
+func test_the_code_page_wears_the_partys_buttons_with_join_as_the_main_one() -> void:
+	for screen: Array in CODE_SCREENS:
+		await _to_code_page(screen)
+		var what := str(screen[0])
+		var view := shell.joining.phone.player.found_view
+		for control: Control in [view.join_button, view.type_button, view.code]:
+			_frame_is(control, screen[2], screen[3], what)
+			var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
+			eq(focus.border_width_left, screen[4], "%s: focus frame, %s" % [control.name, what])
+		eq(_normal(view.join_button).bg_color, Style.INK, "Join is filled, " + what)
+		eq(view.join_button.get_theme_color("font_color"), Style.CARD, "Join's words are white, " + what)
+		eq(_normal(view.type_button).bg_color, Style.CARD, "Type it stays white, " + what)
+		# The typed numbers stand clear of the frame and its round corner.
+		eq(int(_normal(view.code).get_margin(SIDE_LEFT)), screen[3], "room left of the numbers, " + what)
+		unmount()
+
+
+func test_the_code_page_is_readable_in_the_middle_and_clear_of_the_keyboard() -> void:
+	for screen: Array in CODE_SCREENS:
+		await _to_code_page(screen)
+		var size_px: Vector2i = screen[0]
+		var safe: Rect2 = screen[1]
+		var view := shell.joining.phone.player.found_view
+		var found: Dictionary = Readability.check(shell, Vector2(size_px))
+		eq(found.faults, [] as Array[String], "faults at %s" % size_px)
+		# The words, Code, Join, Type it and Back.
+		eq(found.seen, 5, "texts at %s" % size_px)
+		var block := view.code_caption.get_global_rect()
+		for node: Control in [view.code, view.join_button, view.type_button]:
+			block = block.merge(node.get_global_rect())
+			check(node.size.y >= 48.0, "%s is %s px high at %s" % [node.name, node.size.y, size_px])
+			check(safe.encloses(node.get_global_rect()), "%s outside the safe area at %s" % [node.name, size_px])
+		check(absf(block.get_center().x - size_px.x / 2.0) <= 1.0, "middle %s at %s" % [block.get_center().x, size_px])
+		check(view.code.get_global_rect().end.y <= size_px.y * 765.0 / 1600.0, "field clear at %s" % size_px)
 		unmount()
 
 

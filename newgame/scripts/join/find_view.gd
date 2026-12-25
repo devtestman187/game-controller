@@ -21,8 +21,9 @@ const ROW_TOPS: Array[float] = [0.03, 0.18, 0.34, 0.50]
 const ROW_SHARE := 0.13
 const FONT_SHARE := 0.07
 ## [left, width], as shares of the area's width.
-const CAPTION_SPAN := Vector2(0.08, 0.24)
-const FIELD_SPAN := Vector2(0.35, 0.45)
+## Caption and field make one block, from 0.14 to 0.86, so it stands in the middle like the lines above it.
+const CAPTION_SPAN := Vector2(0.14, 0.24)
+const FIELD_SPAN := Vector2(0.41, 0.45)
 const MIDDLE_SPAN := Vector2(0.25, 0.5)
 const LIST_SPANS: Array[Vector2] = [Vector2(0.08, 0.4), Vector2(0.52, 0.4)]
 

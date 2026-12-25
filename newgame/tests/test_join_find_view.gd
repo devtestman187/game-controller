@@ -305,6 +305,34 @@ func _look(size: Vector2i, state: String, texts: int) -> void:
 		check(view.code.get_global_rect().end.y <= size.y * 0.5, "code field over the keyboard's half, %s" % at)
 
 
+## The code page's block, from the word "Code" to the right end of Join.
+func _block() -> Rect2:
+	var block := view.code_caption.get_global_rect()
+	for node: Control in [view.code, view.join_button, view.type_button]:
+		block = block.merge(node.get_global_rect())
+	return block
+
+
+func test_the_code_block_stands_in_the_middle_of_the_screen() -> void:
+	for size: Vector2i in FOUR_SIZES + [Vector2i(2560, 1600)]:
+		await _open(size)
+		await _show([_host("10.1.2.37", "TV")])
+		var middle := _block().get_center().x
+		check(absf(middle - size.x / 2.0) <= 1.0, "block's middle at %s of %s wide" % [middle, size.x])
+		# A tablet's keyboard starts at y 765 of 1600.
+		var low := view.code.get_global_rect().end.y
+		check(low <= size.y * 765.0 / 1600.0, "field down to %s at %s" % [low, size])
+		unmount()
+
+
+func test_the_code_block_is_in_the_middle_between_equal_side_insets() -> void:
+	# A 956x440 phone with 62 pt at both sides: the safe area's middle is the screen's, 478.
+	await _open(Vector2i(956, 440), Rect2(62, 0, 832, 419))
+	await _show([_host("10.1.2.37", "TV")])
+	var middle := _block().get_center().x
+	check(absf(middle - 478.0) <= 1.0, "block's middle at %s" % middle)
+
+
 func test_everything_stays_inside_a_safe_area() -> void:
 	var area := Rect2(60, 20, 724, 350)
 	await _open(Vector2i(844, 390), area)

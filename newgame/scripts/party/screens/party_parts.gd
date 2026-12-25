@@ -61,11 +61,16 @@ static func button(node_name: String, words: String) -> Button:
 ## The page's one main button: filled in ink with white words, where the others are white.
 static func main_button(node_name: String, words: String) -> Button:
 	var b := button(node_name, words)
+	make_main(b)
+	return b
+
+
+## Turns a button made elsewhere into its page's main one; frame() then fills it.
+static func make_main(b: Button) -> void:
 	b.set_meta(MAIN_META, true)
 	for state: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
 			"font_hover_pressed_color"]:
 		b.add_theme_color_override(state, Style.CARD)
-	return b
 
 
 ## Greys a button out or brings it back. It can keep the focus while grey, so its focus frame turns grey too.
@@ -99,9 +104,23 @@ static func frame(b: Button, high: float) -> void:
 	for state: String in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(state, live)
 	b.add_theme_stylebox_override("disabled", box(Style.PAPER, Style.DISABLED_INK, edge_px(high), high))
-	var focus := box(Style.CARD, _focus_color(b.disabled), roundi(high * FOCUS_SHARE), high)
+	b.add_theme_stylebox_override("focus", _focus_box(_focus_color(b.disabled), high))
+
+
+## Gives a typing field the same frames as the buttons beside it, with what is typed clear of the round corner.
+static func frame_field(field: LineEdit, high: float) -> void:
+	var card := box(Style.CARD, Style.INK, edge_px(high), high)
+	card.content_margin_left = radius_px(high)
+	card.content_margin_right = radius_px(high)
+	field.add_theme_stylebox_override("normal", card)
+	field.add_theme_stylebox_override("focus", _focus_box(Style.ACCENT, high))
+
+
+## The remote's frame, drawn over a control without filling it.
+static func _focus_box(color: Color, high: float) -> StyleBoxFlat:
+	var focus := box(Style.CARD, color, roundi(high * FOCUS_SHARE), high)
 	focus.draw_center = false
-	b.add_theme_stylebox_override("focus", focus)
+	return focus
 
 
 static func _focus_color(off: bool) -> Color:
