@@ -10,8 +10,11 @@ const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const TownPlants := preload("res://scripts/town/town_plants.gd")
 
 const GOLD := Color("#f2ad00")
+## The top of a golden front face, which runs from GOLD at its foot: a shine no player's flat color has.
+const GOLD_SHINE := Color("#fff08a")
 const GOLD_WALL := Color("#ffd24a")
 const GOLD_RAY := Color("#ffe98a")
 const CREAM := Color("#fff6e4")
@@ -45,14 +48,18 @@ const STAR_APART := 0.93
 const STAR_UP := 0.37
 ## The inner corners of a star against its outer ones.
 const STAR_WAIST := 0.5
-## The pale floors: how much of their frame, wall and sparkles one sees, and the frame's lighter gold, which stays
-## yellow and not olive over a blue sky.
-const PALE_FRAME := 0.6
-const PALE_WALL := 0.28
+## The pale floors: how much of their frame, wall and sparkles one sees. Over a blue sky a yellow mixes to olive
+## green, so the frame is a warmer gold than a solid one and the wall is white glass, not gold.
+const PALE_FRAME := 0.7
+const PALE_WALL := 0.4
 const PALE_SPARK := 0.65
-const PALE_GOLD := Color("#ffe14d")
+const PALE_GOLD := Color("#ffc400")
+const PALE_TRIM := Color("#ffc733")
 
 static var _pale: StandardMaterial3D
+## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that
+## they are seen as bright as their paint: a face to the front alone would look gray. Light as data, no lamps.
+static var _lit := -TownPlants.SUN_WAY.normalized()
 
 
 ## A finished house in one surface.
@@ -155,7 +162,7 @@ static func pale_floor(houses: int) -> ArrayMesh:
 	var made := HouseMesh.new()
 	var half := Sizes.width(houses) * 0.5
 	var high := Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_LEAST)
-	var light := Color(GOLD_WALL, PALE_WALL)
+	var light := Color(CREAM, PALE_WALL)
 	made._wall(Rect2(-half, Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), light, Color(WARM, PALE_WALL))
 	made._frame(Rect2(-half, 0, half * 2.0, high), Color(PALE_GOLD, PALE_FRAME), true)
 	for side: float in [-0.5, 0.5]:
@@ -180,25 +187,33 @@ func _frame(area: Rect2, color: Color, golden: bool) -> void:
 	var low := area.position.y + Sizes.LEDGE
 	var high := area.end.y - low
 	var thick := PILLAR_GOLD if golden else PILLAR
+	# A solid golden floor's fronts shine.
+	var shine := golden and color.a == 1.0
 	for side: float in [-1.0, 1.0]:
 		var x := side * (half - thick * 0.5)
 		_block(AABB(Vector3(x - thick * 0.5, low, WALL), Vector3(thick, high, thick)), color.darkened(0.15), false)
 	_block(AABB(Vector3(-half, area.position.y, WALL - 0.03), Vector3(area.size.x, Sizes.LEDGE, FRONT - WALL + 0.03)),
-		color, true)
-	_front(Rect2(-half, low - TRIM, area.size.x, TRIM), FRONT + 0.005, Color(CREAM, color.a))
+		color, true, shine)
+	var trim := Color.WHITE if golden else CREAM
+	if color.a < 1.0:
+		trim = PALE_TRIM
+	_front(Rect2(-half, low - TRIM, area.size.x, TRIM), FRONT + 0.005, Color(trim, color.a))
 	for side: float in [-1.0, 1.0]:
 		var x := side * (half - thick * 0.5)
-		_block(AABB(Vector3(x - thick * 0.5, low, FRONT - thick), Vector3(thick, high, thick)), color, false)
+		_block(AABB(Vector3(x - thick * 0.5, low, FRONT - thick), Vector3(thick, high, thick)), color, false, shine)
 	if golden:
 		_block(AABB(Vector3(-half + thick, area.end.y - HEADER, FRONT - thick),
-			Vector3(area.size.x - thick * 2.0, HEADER, thick)), color, true)
+			Vector3(area.size.x - thick * 2.0, HEADER, thick)), color, true, shine)
 
 
 # The faces one can see of a box: front, sides and, with `caps`, top and underside; lighter above, darker beside.
-func _block(box: AABB, color: Color, caps: bool) -> void:
+func _block(box: AABB, color: Color, caps: bool, shine := false) -> void:
 	var a := box.position
 	var b := box.end
-	_front(Rect2(a.x, a.y, box.size.x, box.size.y), b.z, color)
+	if shine:
+		_shining_front(Rect2(a.x, a.y, box.size.x, box.size.y), b.z, color)
+	else:
+		_front(Rect2(a.x, a.y, box.size.x, box.size.y), b.z, color)
 	for x: float in [a.x, b.x]:
 		quad([Vector3(x, a.y, b.z), Vector3(x, a.y, a.z), Vector3(x, b.y, a.z), Vector3(x, b.y, b.z)],
 			color.darkened(0.2), Vector3(-1.0 if x == a.x else 1.0, 0, 0))
@@ -215,6 +230,21 @@ func _front(area: Rect2, z: float, color: Color) -> void:
 	quad([Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)], color, Vector3.BACK)
 
 
+# A front face in gold that runs light toward the top, lit by the sun.
+func _shining_front(area: Rect2, z: float, color: Color) -> void:
+	var a := area.position
+	var b := area.end
+	var low_left := Vector3(a.x, a.y, z)
+	var high_right := Vector3(b.x, b.y, z)
+	# Clockwise seen from the front, which is Godot's front face.
+	_add(low_left, _lit, color)
+	_add(Vector3(a.x, b.y, z), _lit, GOLD_SHINE)
+	_add(high_right, _lit, GOLD_SHINE)
+	_add(low_left, _lit, color)
+	_add(high_right, _lit, GOLD_SHINE)
+	_add(Vector3(b.x, a.y, z), _lit, color)
+
+
 # The back wall as eight triangles around a light middle, the color running from corner to corner.
 func _wall(area: Rect2, edge: Color, middle: Color) -> void:
 	var at := area.get_center() + Vector2(0, -area.size.y * 0.08)
@@ -228,9 +258,9 @@ func _wall(area: Rect2, edge: Color, middle: Color) -> void:
 	for i in 8:
 		var next := (i + 1) % 8
 		# Clockwise seen from the front, which is Godot's front face.
-		_add(Vector3(at.x, at.y, WALL), Vector3.BACK, middle)
-		_add(Vector3(x[ring[next].x], y[ring[next].y], WALL), Vector3.BACK, shades[next])
-		_add(Vector3(x[ring[i].x], y[ring[i].y], WALL), Vector3.BACK, shades[i])
+		_add(Vector3(at.x, at.y, WALL), _lit, middle)
+		_add(Vector3(x[ring[next].x], y[ring[next].y], WALL), _lit, shades[next])
+		_add(Vector3(x[ring[i].x], y[ring[i].y], WALL), _lit, shades[i])
 
 
 # Sun rays and four sparkles on a golden floor's wall, so that it is gold even in a yellow house.
@@ -244,7 +274,7 @@ func _shine(area: Rect2) -> void:
 			var way := Vector2.from_angle(angle)
 			var far := minf(reach.x / maxf(absf(way.x), 0.001), reach.y / maxf(absf(way.y), 0.001))
 			ends.append(Vector3(at.x + way.x * far, at.y + way.y * far, WALL + 0.005))
-		flat(Vector3(at.x, at.y, WALL + 0.005), ends[0], ends[1], GOLD_RAY, Vector3.BACK)
+		tri([Vector3(at.x, at.y, WALL + 0.005), ends[0], ends[1]], GOLD_RAY, [_lit, _lit, _lit])
 	for corner: Vector2 in [Vector2(-0.8, 0.6), Vector2(0.8, 0.6), Vector2(-0.68, -0.4), Vector2(0.68, -0.4)]:
 		var spot := Vector3(at.x + corner.x * reach.x, at.y + corner.y * reach.y, WALL + 0.012)
 		_sparkle(spot, Color.WHITE)

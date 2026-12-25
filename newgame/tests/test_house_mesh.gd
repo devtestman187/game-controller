@@ -86,6 +86,56 @@ func test_a_golden_floor_is_framed_in_gold_and_not_the_players_color() -> void:
 	check(_has_color(golden, Color("#f2ad00")), "a golden floor has gold")
 
 
+# Prizes must stand out from their walls: under the town's daylight the whole back wall is lit fully (at least 0.95
+# of its paint). A wall facing the front gets 0.5 * 0.93 + 0.62 * 0.95 * 0.62 = 0.83 and looks gray.
+func test_a_back_wall_is_lit_as_bright_as_its_paint() -> void:
+	for golden: bool in [false, true]:
+		var mesh := HouseMesh.one_floor(HouseFloor.of("", 2, golden), PlayerLook.of_color(0), 4,
+			StandardMaterial3D.new())
+		var points := _points(mesh)
+		var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+		var least := 9.0
+		for i in points.size():
+			# Not the sides of the back pillars, which end at the wall's depth.
+			if absf(points[i].z + 1.42) < NEAR and absf(normals[i].x) < 0.5:
+				least = minf(least, _light_on(normals[i]))
+		check(least >= 0.95 and least < 9.0, "golden %s: the wall's light %s" % [golden, least])
+
+
+# In a yellow house gold must still be seen as gold: a golden floor's front edge is lighter than a yellow one's by
+# a clear step (0.12 of luminance, as the eye gets it under the town's daylight).
+func test_a_golden_ledge_shines_over_a_yellow_one() -> void:
+	var yellow := PlayerLook.of_color(5)
+	var plain := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2), yellow, 4, StandardMaterial3D.new()))
+	var golden := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2, true), yellow, 4, StandardMaterial3D.new()))
+	check(golden >= plain + 0.12, "golden %s, yellow %s" % [golden, plain])
+
+
+# Over the sky (#8ad2fb) a see-through color mixes toward blue: a yellow frame turns olive green. The frame must stay
+# gold (red over green by 0.06) and the wall must not turn green (blue at least as strong as green).
+func test_the_pale_floor_stays_gold_over_the_sky() -> void:
+	var sky := Color("#8ad2fb")
+	var mesh := HouseMesh.pale_floor(4)
+	var points := _points(mesh)
+	var colors := _colors(mesh)
+	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var frames := 0
+	for i in points.size():
+		var c := colors[i]
+		var seen := sky.lerp(Color(c, 1.0), c.a)
+		if points[i].z > 1.0 and normals[i].z > 0.5:
+			frames += 1
+			# The iPhone's renderer mixes in linear light, which washes a see-through color out more.
+			var phone := sky.srgb_to_linear().lerp(Color(c, 1.0).srgb_to_linear(), c.a).linear_to_srgb()
+			if seen.r < seen.g + 0.06 or phone.r < phone.g + 0.06:
+				check(false, "the frame is seen as %s and %s" % [seen, phone])
+				return
+		elif absf(points[i].z + 1.42) < NEAR and absf(normals[i].x) < 0.5 and seen.b < seen.g:
+			check(false, "the wall is seen as %s" % seen)
+			return
+	check(frames > 0, "a frame")
+
+
 func test_the_pale_floor_is_see_through_and_as_high_as_a_one_star_floor() -> void:
 	for houses: int in [1, 8]:
 		var mesh := HouseMesh.pale_floor(houses)
@@ -132,6 +182,28 @@ func test_the_writing_has_a_place_on_the_foundations_front() -> void:
 		near(middle.z, 1.5, "on the front")
 		near(size.x, 5.17 if houses == 4 else 3.7, "as wide as the foundation")
 		check(size.y >= 0.9 and middle.y - size.y * 0.5 >= 0.0 and middle.y + size.y * 0.5 <= 1.19, "within it")
+
+
+# The town's daylight on a face with this normal, as a share of its paint: the light from all around (0.5 of a
+# #e8eeff) and the sun (0.62 of a #fff2da, coming from (-0.5, 0.95, 0.85)); the green channel stands for both.
+func _light_on(normal: Vector3) -> float:
+	return 0.5 * 0.933 + 0.62 * 0.949 * maxf(0.0, normal.dot(Vector3(-0.5, 0.95, 0.85).normalized()))
+
+
+# How light the front of a floor's ledge is seen, on average over its corners (the faces at the front, z = 1.42,
+# below the ledge's top at 0.615; the cream trim is apart, at 1.425).
+func _ledge_light(mesh: ArrayMesh) -> float:
+	var points := _points(mesh)
+	var colors := _colors(mesh)
+	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var sum := 0.0
+	var count := 0
+	for i in points.size():
+		if absf(points[i].z - 1.42) < NEAR and points[i].y < 0.616 and absf(normals[i].y) < 0.9 \
+				and absf(normals[i].x) < 0.5:
+			sum += colors[i].get_luminance() * _light_on(normals[i])
+			count += 1
+	return sum / maxi(count, 1)
 
 
 func near(got: float, want: float, what: String) -> void:
