@@ -1,0 +1,269 @@
+## The trophy house's mesh, painted at its corners: foundation, open floors with their stars, and the pale golden
+## floors of the last game (roof and flag: house_roof.gd). It is a Mesher, so that a builder can put floors into one
+## draw one at a time; whole() makes a finished house. The origin is the middle of the foundation's foot, the open
+## side is +z, and all of it lies within Sizes.DEEP.
+extends "res://scripts/models.gd".Mesher
+
+const Models := preload("res://scripts/models.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseRoof := preload("res://scripts/house/house_roof.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+
+const GOLD := Color("#f2ad00")
+const GOLD_WALL := Color("#ffd24a")
+const GOLD_RAY := Color("#ffe98a")
+const CREAM := Color("#fff6e4")
+const INK := Color("#2a2140")
+## Brighter than the frame's gold: the town's light dims what faces the front.
+const STAR := Color("#ffe52e")
+const STAR_ON_GOLD := Color("#fff95c")
+const BEAD := Color("#ffe27a")
+## The middle of a back wall, a warm light.
+const WARM := Color("#fffdf0")
+## How far a wall is its player's color lifted toward warm white: light enough for a prize to stand out.
+const WALL_LIFT := 0.76
+
+## Depths (z): the front of ledge and pillars, the back wall behind them, and the stars in front.
+const FRONT := 1.42
+const WALL := -1.42
+const STAR_EDGE_Z := 1.46
+const STAR_Z := 1.49
+## Pillars' thickness; a golden frame's are stouter, and it has a beam over its room.
+const PILLAR := 0.2
+const PILLAR_GOLD := 0.3
+const HEADER := 0.12
+const TRIM := 0.08
+## The darker stripe at the foundation's foot.
+const BASE_STRIPE := 0.12
+## A star's outer radius with and without its dark edge, the middles' distance, and their height over the floor's
+## foot. Larger than the ledge is high, so that a child can count them from the sofa.
+const STAR_EDGE := 0.49
+const STAR_FILL := 0.37
+const STAR_APART := 0.93
+const STAR_UP := 0.37
+## The inner corners of a star against its outer ones.
+const STAR_WAIST := 0.5
+## The pale floors: how much of their frame, wall and sparkles one sees, and the frame's lighter gold, which stays
+## yellow and not olive over a blue sky.
+const PALE_FRAME := 0.6
+const PALE_WALL := 0.28
+const PALE_SPARK := 0.65
+const PALE_GOLD := Color("#ffe14d")
+
+static var _pale: StandardMaterial3D
+
+
+## A finished house in one surface.
+static func whole(floors: Array[HouseFloor], look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
+	var made := HouseMesh.new()
+	made.add_base(look, houses)
+	var foot := Sizes.BASE_HIGH
+	for each in floors:
+		foot = made.add_floor(each, look, houses, foot)
+	made.add_roof(look, houses, foot)
+	return made.mesh(paint)
+
+
+## One floor alone, its foot at 0.
+static func one_floor(each: HouseFloor, look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
+	var made := HouseMesh.new()
+	made.add_floor(each, look, houses, 0.0)
+	return made.mesh(paint)
+
+
+static func floor_top(each: HouseFloor, foot: float) -> float:
+	return foot + Sizes.PART * each.parts()
+
+
+## The room for a prize in a floor standing at `foot`: nothing of the frame is in it.
+static func inside(each: HouseFloor, houses: int, foot: float) -> AABB:
+	var half := Sizes.width(houses) * 0.5 - (PILLAR_GOLD if each.golden else PILLAR)
+	var low := foot + Sizes.LEDGE
+	var high := floor_top(each, foot) - (HEADER if each.golden else 0.0)
+	return AABB(Vector3(-half, low, WALL + 0.02), Vector3(half * 2.0, high - low, FRONT - WALL - 0.04))
+
+
+## Where the toy stands: on the roof.
+static func toy_spot(floors: Array[HouseFloor]) -> Vector3:
+	return Vector3(0, Sizes.height(floors), 0.4)
+
+
+## The middle of the foundation's front, where the name and the star count go.
+static func writing_middle(_houses: int) -> Vector3:
+	return Vector3(0, (BASE_STRIPE + Sizes.BASE_HIGH - TRIM) * 0.5, Sizes.DEEP * 0.5)
+
+
+static func writing_size(houses: int) -> Vector2:
+	return Vector2(Sizes.width(houses) + Sizes.BASE_MORE, Sizes.BASE_HIGH - TRIM - BASE_STRIPE)
+
+
+func add_base(look: PlayerLook, houses: int) -> void:
+	var color := look.ink().darkened(0.12)
+	var half := (Sizes.width(houses) + Sizes.BASE_MORE) * 0.5
+	var z := Sizes.DEEP * 0.5
+	var high := Sizes.BASE_HIGH
+	_front(Rect2(-half, 0, half * 2.0, BASE_STRIPE), z, color.darkened(0.25))
+	_front(Rect2(-half, BASE_STRIPE, half * 2.0, high - TRIM - BASE_STRIPE), z, color)
+	_front(Rect2(-half, high - TRIM, half * 2.0, TRIM), z, CREAM)
+	quad([Vector3(-half, high, z), Vector3(half, high, z), Vector3(half, high, -z), Vector3(-half, high, -z)],
+		color.lightened(0.25), Vector3.UP)
+	for side: float in [-1.0, 1.0]:
+		var x := side * half
+		quad([Vector3(x, 0, z), Vector3(x, 0, -z), Vector3(x, high, -z), Vector3(x, high, z)], color.darkened(0.2),
+			Vector3(side, 0, 0))
+
+
+## One floor standing at `foot`; returns its top.
+func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> float:
+	var color := GOLD if each.golden else look.ink()
+	var room := inside(each, houses, foot)
+	var top := floor_top(each, foot)
+	var half := Sizes.width(houses) * 0.5
+	if each.golden:
+		_wall(Rect2(-half, room.position.y, half * 2.0, top - room.position.y), GOLD_WALL, WARM)
+		_shine(Rect2(room.position.x, room.position.y, room.size.x, room.size.y))
+	else:
+		_wall(Rect2(-half, room.position.y, half * 2.0, top - room.position.y), color.lerp(WARM, WALL_LIFT), WARM)
+	_frame(Rect2(-half, foot, half * 2.0, top - foot), color, each.golden)
+	if not each.golden:
+		for side: float in [-1.0, 1.0]:
+			_diamond(Vector3(side * (half - PILLAR * 0.5), top - 0.14, FRONT + 0.01),
+				Vector2(PILLAR, PILLAR * 1.2) * 0.48, BEAD)
+	_stars(each, foot)
+	return top
+
+
+func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
+	HouseRoof.add(self, Sizes.width(houses), look.ink(), foot)
+
+
+## A golden floor to come: see-through, without stars, its foot at 0.
+static func pale_floor(houses: int) -> ArrayMesh:
+	var made := HouseMesh.new()
+	var half := Sizes.width(houses) * 0.5
+	var high := Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_LEAST)
+	var light := Color(GOLD_WALL, PALE_WALL)
+	made._wall(Rect2(-half, Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), light, Color(WARM, PALE_WALL))
+	made._frame(Rect2(-half, 0, half * 2.0, high), Color(PALE_GOLD, PALE_FRAME), true)
+	for side: float in [-0.5, 0.5]:
+		var spot := Vector3(side * half, (Sizes.LEDGE + high) * 0.5 + side * 0.3, WALL + 0.02)
+		made._sparkle(spot, Color(Color.WHITE, PALE_SPARK))
+	return made.mesh(pale_paint())
+
+
+static func pale_paint() -> StandardMaterial3D:
+	if _pale == null:
+		_pale = StandardMaterial3D.new()
+		_pale.vertex_color_use_as_albedo = true
+		_pale.vertex_color_is_srgb = true
+		_pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _pale
+
+
+# Ledge and pillars of the floor that fills `area` of the front; a golden one has a beam on top.
+func _frame(area: Rect2, color: Color, golden: bool) -> void:
+	var half := area.size.x * 0.5
+	var low := area.position.y + Sizes.LEDGE
+	var high := area.end.y - low
+	var thick := PILLAR_GOLD if golden else PILLAR
+	for side: float in [-1.0, 1.0]:
+		var x := side * (half - thick * 0.5)
+		_block(AABB(Vector3(x - thick * 0.5, low, WALL), Vector3(thick, high, thick)), color.darkened(0.15), false)
+	_block(AABB(Vector3(-half, area.position.y, WALL - 0.03), Vector3(area.size.x, Sizes.LEDGE, FRONT - WALL + 0.03)),
+		color, true)
+	_front(Rect2(-half, low - TRIM, area.size.x, TRIM), FRONT + 0.005, Color(CREAM, color.a))
+	for side: float in [-1.0, 1.0]:
+		var x := side * (half - thick * 0.5)
+		_block(AABB(Vector3(x - thick * 0.5, low, FRONT - thick), Vector3(thick, high, thick)), color, false)
+	if golden:
+		_block(AABB(Vector3(-half + thick, area.end.y - HEADER, FRONT - thick),
+			Vector3(area.size.x - thick * 2.0, HEADER, thick)), color, true)
+
+
+# The faces one can see of a box: front, sides and, with `caps`, top and underside; lighter above, darker beside.
+func _block(box: AABB, color: Color, caps: bool) -> void:
+	var a := box.position
+	var b := box.end
+	_front(Rect2(a.x, a.y, box.size.x, box.size.y), b.z, color)
+	for x: float in [a.x, b.x]:
+		quad([Vector3(x, a.y, b.z), Vector3(x, a.y, a.z), Vector3(x, b.y, a.z), Vector3(x, b.y, b.z)],
+			color.darkened(0.2), Vector3(-1.0 if x == a.x else 1.0, 0, 0))
+	if caps:
+		quad([Vector3(a.x, b.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z)],
+			color.lightened(0.3), Vector3.UP)
+		quad([Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, a.y, a.z), Vector3(a.x, a.y, a.z)],
+			color.darkened(0.3), Vector3.DOWN)
+
+
+func _front(area: Rect2, z: float, color: Color) -> void:
+	var a := area.position
+	var b := area.end
+	quad([Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)], color, Vector3.BACK)
+
+
+# The back wall as eight triangles around a light middle, the color running from corner to corner.
+func _wall(area: Rect2, edge: Color, middle: Color) -> void:
+	var at := area.get_center() + Vector2(0, -area.size.y * 0.08)
+	var x: Array[float] = [area.position.x, at.x, area.end.x]
+	var y: Array[float] = [area.position.y, at.y, area.end.y]
+	var ring: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(2, 1), Vector2i(2, 2),
+		Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 1)]
+	# Under the floor above the light is dimmer.
+	var shades: Array[Color] = [edge, edge.lerp(middle, 0.45), edge, edge.lerp(middle, 0.45), edge.darkened(0.08),
+		edge.lerp(middle, 0.2), edge.darkened(0.08), edge.lerp(middle, 0.45)]
+	for i in 8:
+		var next := (i + 1) % 8
+		# Clockwise seen from the front, which is Godot's front face.
+		_add(Vector3(at.x, at.y, WALL), Vector3.BACK, middle)
+		_add(Vector3(x[ring[next].x], y[ring[next].y], WALL), Vector3.BACK, shades[next])
+		_add(Vector3(x[ring[i].x], y[ring[i].y], WALL), Vector3.BACK, shades[i])
+
+
+# Sun rays and four sparkles on a golden floor's wall, so that it is gold even in a yellow house.
+func _shine(area: Rect2) -> void:
+	var at := area.get_center()
+	var reach := area.size * 0.5
+	for i in 8:
+		var a := TAU * i / 8.0
+		var ends: Array[Vector3] = []
+		for angle: float in [a - 0.16, a + 0.16]:
+			var way := Vector2.from_angle(angle)
+			var far := minf(reach.x / maxf(absf(way.x), 0.001), reach.y / maxf(absf(way.y), 0.001))
+			ends.append(Vector3(at.x + way.x * far, at.y + way.y * far, WALL + 0.005))
+		flat(Vector3(at.x, at.y, WALL + 0.005), ends[0], ends[1], GOLD_RAY, Vector3.BACK)
+	for corner: Vector2 in [Vector2(-0.8, 0.6), Vector2(0.8, 0.6), Vector2(-0.68, -0.4), Vector2(0.68, -0.4)]:
+		var spot := Vector3(at.x + corner.x * reach.x, at.y + corner.y * reach.y, WALL + 0.012)
+		_sparkle(spot, Color.WHITE)
+
+
+func _sparkle(at: Vector3, color: Color) -> void:
+	_diamond(at, Vector2(0.05, 0.22), color)
+	_diamond(at + Vector3(0, 0, 0.001), Vector2(0.18, 0.05), color)
+
+
+func _diamond(at: Vector3, radius: Vector2, color: Color) -> void:
+	quad([at + Vector3(0, radius.y, 0), at + Vector3(radius.x, 0, 0), at - Vector3(0, radius.y, 0),
+		at - Vector3(radius.x, 0, 0)], color, Vector3.BACK)
+
+
+func _stars(each: HouseFloor, foot: float) -> void:
+	for n in each.stars:
+		var at := Vector3((n - (each.stars - 1) * 0.5) * STAR_APART, foot + STAR_UP, STAR_EDGE_Z)
+		_star(at, STAR_EDGE, INK)
+		_star(Vector3(at.x, at.y, STAR_Z), STAR_FILL, STAR_ON_GOLD if each.golden else STAR)
+
+
+# Five points and the pentagon between them: eight triangles.
+func _star(at: Vector3, radius: float, color: Color) -> void:
+	var inner: Array[Vector3] = []
+	for i in 5:
+		var a := TAU * (i + 0.5) / 5.0
+		inner.append(at + Vector3(sin(a), cos(a), 0) * radius * STAR_WAIST)
+	for i in 5:
+		var a := TAU * i / 5.0
+		flat(at + Vector3(sin(a), cos(a), 0) * radius, inner[i], inner[(i + 4) % 5], color, Vector3.BACK)
+	for i in range(1, 4):
+		flat(inner[0], inner[i], inner[i + 1], color, Vector3.BACK)
