@@ -228,6 +228,31 @@ func _join_by_code() -> void:
 	await _heard()
 
 
+## The try made by itself finds nothing; the screen is back later and its code is typed wrong. The kept secret, sent
+## with the code, is what says who this is.
+func test_a_wrong_code_typed_by_hand_still_gives_the_seat_back_by_the_secret() -> void:
+	await _played_and_closed()
+	var points := hosting.party.player(1).points
+	_port = server.port()
+	phones.clear()
+	other.free()
+	other = null
+	drop_host()
+	await _open_app()
+	await _run_alone()
+	_todays_page("the unasked try failed")
+	mount_host()
+	check(hosting.go_on_saved(), "goes on")
+	var player := _phone().player
+	(player.finder as Object).call("say", {"address": LOOPBACK, "port": server.port(), "name": "Den"})
+	await _heard()
+	var wrong := "%04d" % ((server.code().to_int() + 1) % 10000)
+	check(wrong != server.code(), "the code is wrong")
+	player.found_view.code.text = wrong
+	await _press("JoinNow")
+	await _back_in(points)
+
+
 ## Mia in the lobby, then out by Back and "Join a party" once more.
 func _left_the_lobby_and_came_again() -> void:
 	_keep_files()
