@@ -1,0 +1,95 @@
+## A player's toy as it stands in the town: Rally's head and hat on a small body with feet. The arms are nodes of their
+## own, "ArmLeft" (+X, as the toy faces +Z) and "ArmRight", each from its shoulder along its +Y, so that they can be
+## moved. Every mesh is made once for its look and shared.
+extends RefCounted
+
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const SpeedCars := preload("res://scripts/speed_cars.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const TownMesh := preload("res://scripts/town/town_mesh.gd")
+
+## The driver's neck sits this high over the ground.
+const NECK_HIGH := 0.85
+const SHOULDER := Vector3(0.5, 1.25, 0.05)
+## Where the hands are, the one on -X first: hanging, and thrown up with the left one higher, past the hat.
+const HANDS_DOWN: Array[Vector3] = [Vector3(-1.02, 0.72, 0.3), Vector3(1.02, 0.72, 0.3)]
+const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.8, 3.4, 0.15)]
+## An arm's radius at the shoulder and at the hand, and the hand's: thrown up they are bigger, to read from far.
+const ARM_DOWN := Vector3(0.2, 0.17, 0.27)
+const ARM_UP := Vector3(0.24, 0.21, 0.4)
+const ARM_SHADE := 0.25
+
+static var _built: Dictionary[String, ArrayMesh] = {}
+
+var _kit: Kit
+var _cars: SpeedCars
+
+
+func _init(kit: Kit) -> void:
+	_kit = kit
+	_cars = SpeedCars.new(kit)
+
+
+## The toy with its feet at the node's origin, facing +Z.
+func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
+	var out := Node3D.new()
+	out.name = "Toy"
+	var key := "%d %s %s %s" % [look.color, look.hat, arms_up, away]
+	TownMesh.node(out, "Body", _kept("body " + key, away, _body.bind(look, arms_up)))
+	for i in 2:
+		var side := 0 if i == 0 else 1
+		var hand := HANDS_UP[side] if arms_up else HANDS_DOWN[side]
+		var from := SHOULDER * Vector3(signf(hand.x), 1, 1)
+		var way := hand - from
+		var name := "ArmRight" if side == 0 else "ArmLeft"
+		var mesh := _kept("arm %d %s %s %s" % [look.color, side, arms_up, away], away,
+			_arm.bind(look, way.length(), ARM_UP if arms_up else ARM_DOWN))
+		var arm := TownMesh.node(out, name, mesh)
+		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), from)
+	return out
+
+
+func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
+	if not _built.has(key):
+		var mesh: ArrayMesh = build.call()
+		_built[key] = TownMesh.gray(mesh, _kit.material) if away else mesh
+	return _built[key]
+
+
+func _body(look: PlayerLook, wins: bool) -> ArrayMesh:
+	var color := look.ink()
+	var body := Models.Mesher.new()
+	body.cylinder(Vector3(0, 0.62, 0), Vector3(0.78, 0.6, 0.95), color, 12)
+	body.cylinder(Vector3(0, 0.2, 0), Vector3(0.7, 0.78, 0.14), color.darkened(0.18), 12)
+	for x: float in [-0.36, 0.36]:
+		body.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
+	var head := _laughing(look) if wins else _cars.driver_mesh(color, look.hat)
+	return TownMesh.joined([body.mesh(_kit.material), head],
+		[Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0))], _kit.material)
+
+
+# The winner's head: the race driver's with eyes shut in laughing and an open mouth.
+func _laughing(look: PlayerLook) -> ArrayMesh:
+	var color := look.ink()
+	var m := Models.Mesher.new()
+	SpeedCars.add_torso(m, color)
+	SpeedCars.add_skull(m, color)
+	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
+		var eye := SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.95)
+		for half: float in [-1.0, 1.0]:
+			m.box(eye + Vector3(half * 0.09, 0, 0), Vector3(0.24, 0.07, 0.07), Kit.INK,
+				Basis(Vector3.BACK, -half * 0.7))
+		SpeedCars.add_cheek(m, x)
+	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
+	m.ball(mouth, Vector3(0.23, 0.17, 0.1), Kit.INK, Vector2i(10, 5))
+	m.ball(mouth + Vector3(0, -0.07, 0.06), Vector3(0.13, 0.08, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
+	SpeedCars.add_hat(m, color, look.hat)
+	return m.mesh(_kit.material)
+
+
+func _arm(look: PlayerLook, length: float, radii: Vector3) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	m.cylinder(Vector3(0, length * 0.5, 0), Vector3(radii.x, radii.y, length), look.ink().darkened(ARM_SHADE), 7)
+	m.ball(Vector3(0, length, 0), Vector3.ONE * radii.z, Kit.WHITE, Vector2i(8, 5))
+	return m.mesh(_kit.material)

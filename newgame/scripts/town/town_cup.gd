@@ -1,0 +1,139 @@
+## Rally's rewards in the stand's units: the gold cup with the player's own car and toy riding on it, the light cup for
+## the small ones in front, and the car alone, which is the lesser reward.
+extends RefCounted
+
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Stand := preload("res://scripts/town/town_stand.gd")
+const TownMesh := preload("res://scripts/town/town_mesh.gd")
+
+const GOLD := Color("#F5B81F")
+const LIGHT_GOLD := Color("#FFD95A")
+const DEEP_GOLD := Color("#D8921A")
+const TIMBER := Color("#8a5a34")
+## The dish the car stands on, over the stand.
+const DISH_HIGH := 36.0
+## The car against its own size in a race: riding the cup, and alone, where it is much smaller than a cup.
+const CAR_ON_CUP := 7.6
+const CAR_ALONE := 6.0
+const CAR_TURN_DEG := 128.0
+const CAR_NOSE_UP_DEG := 9.0
+
+static var _cars_built: Dictionary[String, ArrayMesh] = {}
+
+var _kit: Kit
+var _cars: SpeedCars
+
+
+func _init(kit: Kit) -> void:
+	_kit = kit
+	_cars = SpeedCars.new(kit)
+
+
+func full(look: PlayerLook) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	Stand.add(m, look.ink(), Stand.GRASS, 17.0)
+	# A plinth of wood with a name band in the player's color, then the foot, the knob and the bowl.
+	_turned(m, Vector3(13.6, 13.2, 3.4), 4.6, TIMBER.darkened(0.15), 16)
+	_turned(m, Vector3(11.2, 11.2, 4.4), 8.0, look.ink(), 16)
+	_turned(m, Vector3(11.8, 10.6, 2.0), 12.4, DEEP_GOLD, 16)
+	_turned(m, Vector3(9.6, 3.0, 4.6), 14.4, GOLD, 16)
+	_turned(m, Vector3(4.6, 4.6, 2.2), 19.0, LIGHT_GOLD, 12)
+	_turned(m, Vector3(2.8, 10.8, 4.4), 21.2, DEEP_GOLD, 16)
+	_turned(m, Vector3(10.8, 15.0, 4.6), 25.6, GOLD, 20)
+	_turned(m, Vector3(15.0, 16.4, 8.4), 30.2, GOLD, 20)
+	_turned(m, Vector3(17.8, 17.8, 2.4), Stand.HIGH + DISH_HIGH - 2.0, LIGHT_GOLD, 20)
+	for side: float in [-1.0, 1.0]:
+		_handle(m, side)
+	_star(m)
+	return TownMesh.joined([m.mesh(_kit.material), car(look)],
+		[Transform3D.IDENTITY, _car_place(Stand.HIGH + DISH_HIGH + 0.4, CAR_ON_CUP)], _kit.material)
+
+
+## The same cup with about 800 triangles: a box of a car in the player's color with their toy's head and hat.
+func light(look: PlayerLook) -> ArrayMesh:
+	var color := look.ink()
+	var m := Models.Mesher.new()
+	Stand.add(m, color, Stand.GRASS, 17.0)
+	_turned(m, Vector3(13.6, 12.0, 8.8), 4.6, TIMBER, 12)
+	_turned(m, Vector3(8.0, 2.6, 12.0), 13.4, DEEP_GOLD, 10)
+	_turned(m, Vector3(3.0, 17.0, 16.0), 25.4, GOLD, 16)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 17.0, 35.0, 0), Vector3(7.0, 3.0, 3.0), LIGHT_GOLD)
+		m.box(Vector3(side * 19.5, 30.0, 0), Vector3(3.0, 11.0, 3.0), LIGHT_GOLD)
+		for z: float in [-7.0, 7.0]:
+			m.ball(Vector3(side * 8.0, 44.0, z), Vector3(3.8, 3.8, 3.0), Kit.INK, Vector2i(6, 3))
+	m.box(Vector3(0, 46.0, 0), Vector3(14.0, 6.0, 21.0), color)
+	var head := Models.Mesher.new()
+	SpeedCars.add_skull(head, color)
+	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
+		head.ball(SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.9), Vector3(0.18, 0.22, 0.1), Kit.INK, Vector2i(5, 3))
+	SpeedCars.add_hat(head, color, look.hat)
+	var size := 8.0
+	var sit := Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(0, 55.0 - SpeedCars.HEAD_AT.y * size, -2.0))
+	return TownMesh.joined([m.mesh(_kit.material), head.mesh(_kit.material)], [Transform3D.IDENTITY, sit],
+		_kit.material)
+
+
+## The player's own car on its stand, without a cup.
+func small_car(look: PlayerLook) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	Stand.add(m, look.ink(), Stand.GRASS, 14.0)
+	return TownMesh.joined([m.mesh(_kit.material), car(look)],
+		[Transform3D.IDENTITY, _car_place(Stand.HIGH + 0.4, CAR_ALONE)], _kit.material)
+
+
+static func _car_place(high: float, size: float) -> Transform3D:
+	var turn := Basis(Vector3.UP, deg_to_rad(CAR_TURN_DEG)) * Basis(Vector3.RIGHT, deg_to_rad(CAR_NOSE_UP_DEG))
+	return Transform3D(turn, Vector3(0, high, 0)).scaled_local(Vector3.ONE * size)
+
+
+# A round piece whose foot is at `foot`; shape is (bottom radius, top radius, height).
+static func _turned(m: Models.Mesher, shape: Vector3, foot: float, color: Color, sides: int) -> void:
+	m.cylinder(Vector3(0, foot + shape.z * 0.5, 0), shape, color, sides)
+
+
+static func _handle(m: Models.Mesher, side: float) -> void:
+	var path: Array[Vector3] = []
+	for i in 6:
+		var a := lerpf(-1.25, 1.25, i / 5.0)
+		path.append(Vector3(side * (13.4 + cos(a) * 9.4), 33.2 + sin(a) * 6.4, 0))
+	for i in path.size() - 1:
+		var way := path[i + 1] - path[i]
+		# A little longer than the step, so that the bends stay closed.
+		m.cylinder(path[i] + way * 0.5, Vector3(1.6, 1.6, way.length() + 1.0), LIGHT_GOLD, 6,
+			Basis(Quaternion(Vector3.UP, way.normalized())))
+
+
+# A white star on the cup's front.
+static func _star(m: Models.Mesher) -> void:
+	var middle := Vector3(0, 33.2, 16.4)
+	for i in 10:
+		var a := Vector2.from_angle(PI / 2.0 + TAU * i / 10.0) * (5.4 if i % 2 == 0 else 2.6)
+		var b := Vector2.from_angle(PI / 2.0 + TAU * (i + 1) / 10.0) * (2.6 if i % 2 == 0 else 5.4)
+		m.flat(middle + Vector3(0, 0, 0.6), middle + Vector3(a.x, a.y, 0), middle + Vector3(b.x, b.y, 0), Kit.WHITE,
+			Vector3.BACK)
+
+
+## The player's car with their toy at the wheel, made once. A step of its own: the full cup and the small car use it.
+func car(look: PlayerLook) -> ArrayMesh:
+	var key := "%d %s" % [look.color, look.hat]
+	if not _cars_built.has(key):
+		_cars_built[key] = _build_car(look)
+	return _cars_built[key]
+
+
+func _build_car(look: PlayerLook) -> ArrayMesh:
+	var meshes: Array[Mesh] = [_cars.body_mesh(look.ink())]
+	var places: Array[Transform3D] = [Transform3D.IDENTITY]
+	var wheel := _cars.wheel_mesh()
+	for at: Vector3 in CarParts.WHEEL_AT:
+		meshes.append(wheel)
+		places.append(Transform3D(Basis.IDENTITY, at))
+	meshes.append(_cars.driver_mesh(look.ink(), look.hat))
+	var face := Basis(Vector3.UP, PI).scaled_local(Vector3.ONE * SpeedCars.DRIVER_SCALE)
+	places.append(Transform3D(face, CarParts.DRIVER_AT))
+	return TownMesh.joined(meshes, places, _kit.material)
