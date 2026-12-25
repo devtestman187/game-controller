@@ -1,5 +1,5 @@
-## Hosting over the shell: the host, the lobby, setup and its More. It opens and closes them; the shell says which of
-## them shows and hears what the party was asked here.
+## Hosting over the shell: the host, the lobby, setup and its More, and before them the question about a saved party.
+## It opens and closes them; the shell says which of them shows and hears what the party was asked here.
 extends RefCounted
 
 ## The party changed here, or a page over the lobby closed: the pages have to follow.
@@ -17,10 +17,13 @@ const More := preload("res://scripts/party/screens/more_page.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
+const GoOnPage := preload("res://scripts/party/screens/go_on_page.gd")
 
 ## Null until open().
 var host: HostPage
 var lobby: Lobby
+## Null unless a saved party is being asked about; there is then no lobby and no party yet.
+var question: GoOnPage
 ## Null unless open.
 var setup: Setup
 var more: More
@@ -34,10 +37,13 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
-## Hosts a new party and opens its lobby.
+## Hosts a new party and opens its lobby; with a saved party it asks first.
 func open(tv: bool) -> void:
-	_open_host(HostPage.new())
-	_open_lobby(tv)
+	_open_host(HostPage.new(), true)
+	if host.problem() == "" and host.party_host.party == null:
+		_open_question(tv)
+	else:
+		_open_lobby(tv)
 
 
 ## One step back: More, then setup, then hosting itself. False when that last step was taken.
@@ -48,6 +54,10 @@ func go_back() -> bool:
 	if setup != null:
 		_leave_setup()
 		return true
+	if question != null:
+		_close_question()
+		_close_host()
+		return false
 	_shell.remove_child(lobby)
 	lobby.queue_free()
 	lobby = null
@@ -78,6 +88,8 @@ func lay_out(area: Rect2) -> void:
 		setup.lay_out(area)
 	if more != null:
 		more.lay_out(area)
+	if question != null:
+		question.lay_out(area)
 
 
 func _open_lobby(tv: bool) -> void:
@@ -91,13 +103,51 @@ func _open_lobby(tv: bool) -> void:
 	lobby.show_host(host)
 
 
-func _open_host(page: HostPage) -> void:
+## With `ask`, a saved party is left to the question: the server takes its seats only before the first step.
+func _open_host(page: HostPage, ask := false) -> void:
 	host = page
 	host.race_file = race_file
 	_shell.add_child(host)
-	# A saved party is not offered yet, so every party is a new one.
-	if host.start():
+	if host.start() and not (ask and host.has_saved()):
 		host.open_party()
+
+
+func _open_question(tv: bool) -> void:
+	question = GoOnPage.new()
+	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	question.go_on_chosen.connect(_on_go_on.bind(tv))
+	question.new_chosen.connect(_on_new_party.bind(tv))
+	question.back_chosen.connect(back_chosen.emit)
+	_shell.add_child(question)
+	added.emit()
+	question.focus_start()
+
+
+func _close_question() -> void:
+	_shell.remove_child(question)
+	question.queue_free()
+	question = null
+
+
+## The question stays when going on failed and can be tried again.
+func _on_go_on(tv: bool) -> void:
+	if host.go_on():
+		_close_question()
+		_open_lobby(tv)
+		changed.emit()
+	elif host.problem() != "" or not host.has_saved():
+		_start_new(tv)
+
+
+func _on_new_party(tv: bool) -> void:
+	host.party_host.forget_saved()
+	_start_new(tv)
+
+
+func _start_new(tv: bool) -> void:
+	_close_question()
+	host.open_party()
+	_open_lobby(tv)
 
 
 # Out of the tree at once, so the phones are told and the port is free before anything else happens.

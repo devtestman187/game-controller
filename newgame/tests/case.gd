@@ -39,6 +39,8 @@ func _init() -> void:
 	NetHostPage.default_bind = "127.0.0.1"
 	NetHostPage.default_port = 0
 	NetHostPage.default_save_path = "res://build/probe/hosted_party.json"
+	# A party left from an earlier test would be asked about.
+	NetSavedJson.remove(NetHostPage.default_save_path)
 	NetPage.default_finder = func(_interfaces: Callable) -> NetFinder: return NetFakeFinder.new()
 	NetPage.default_interfaces = func() -> Array: return []
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()

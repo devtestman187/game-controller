@@ -135,6 +135,8 @@ func test_nothing_is_written_while_nothing_changes() -> void:
 
 ## The shell on a big touch screen, its lobby open with these players, under a host that only steps when told.
 func _shell(names: Array[String], screen: Array = SCREENS[1]) -> void:
+	# The screen before this one left its party saved.
+	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.BIG
 	page.safe = screen[1]
