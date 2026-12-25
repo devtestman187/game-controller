@@ -20,7 +20,7 @@ func check_lot(page: Page, lot: int, player: Party.Player, at: String) -> void:
 		return
 	var card: Dictionary = cards(page).get(lot, {})
 	eq([card.get("name"), card.get("away")], [player.name, false], at + ": the card as the moment began")
-	eq(rewards_on(page, lot), maxi(player.rewards.size(), 1), at + ": rewards on the lot")
+	check_house(page, lot, player, at)
 
 
 ## Frames enough for a page's town to be built anew, so that what is checked is not the page before it.

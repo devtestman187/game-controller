@@ -7,7 +7,9 @@ extends "res://tests/party_whole_case.gd"
 
 const Reward := preload("res://scripts/party/party_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
-const TownView := preload("res://scripts/town/town_view.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+## What the town still has to build; the big screen's houses and a phone's lot both have one.
+const Ahead := preload("res://scripts/town/town_ahead.gd")
 
 ## Past the moment's fall and words, well inside its 8 s (in pictures of 100 ms).
 const MOMENT_SEEN_PICTURES := 50
@@ -159,7 +161,7 @@ func town(page: Page) -> Node3D:
 	return null
 
 
-## The town's name cards, by lot: {name, points, away}. Empty while the town is not to be seen.
+## What is written on the houses, by lot: {name, points, away}. Empty while the town is not to be seen.
 func cards(page: Page) -> Dictionary[int, Dictionary]:
 	var out: Dictionary[int, Dictionary] = {}
 	var view := town(page)
@@ -170,11 +172,11 @@ func cards(page: Page) -> Dictionary[int, Dictionary]:
 		return out
 	for child in signs.get_children():
 		var card := child as Control
-		if not card.visible or not String(card.name).begins_with("Card"):
+		if not card.visible or not String(card.name).begins_with("Writing"):
 			continue
-		var points := card.get_node("Points") as Label
-		out[int(String(card.name).substr(4))] = {"name": (card.get_node("Name") as Label).text,
-			"points": points.text if points.visible else "", "away": (card.get_node("AwayWords") as Label).visible}
+		var points := card.get_node("Count") as Label
+		out[int(String(card.name).substr(7))] = {"name": (card.get_node("Name") as Label).text,
+			"points": points.text if points.visible else "", "away": (card.get_node("Away") as Label).visible}
 	return out
 
 
@@ -208,11 +210,16 @@ func _crowned(page: Page) -> bool:
 ## changes a piece a frame, so until then it may show what stood before).
 func wait_for_town(page: Page, lots: int) -> void:
 	for i in TOWN_FRAMES:
-		if cards(page).size() == lots and (town(page) as TownView).ahead.left() == 0:
+		if cards(page).size() == lots and _left_to_build(page) == 0:
 			return
 		tick(0)
 		await tree.process_frame
 	check(false, "the town with %d name cards came up" % lots)
+
+
+func _left_to_build(page: Page) -> int:
+	var ahead: Ahead = town(page).get("ahead")
+	return ahead.left()
 
 
 # --- Checks shared by the pages.
@@ -247,19 +254,26 @@ static func _kinds(rewards: Array) -> Array:
 	return rewards.map(func(reward: Reward) -> Array: return [reward.kind, reward.puzzle])
 
 
-## One lot of the town against the party's player: name card, toy's look, rewards.
+## One house of the big screen's town against the party's player: the writing, the toy's look, the floors.
 func check_lot(page: Page, lot: int, player: Party.Player, at: String) -> void:
 	var card: Dictionary = cards(page).get(lot, {})
-	eq(card.get("name"), player.name, at + ": name on the lot")
-	eq(card.get("away"), not player.here, at + ": away on the lot")
-	eq(card.get("points"), str(player.points) if player.here else "", at + ": points on the lot")
-	eq(rewards_on(page, lot), maxi(player.rewards.size(), 1), at + ": rewards on the lot (the stand counts as 1)")
+	eq(card.get("name"), player.name, at + ": name on the house")
+	eq(card.get("away"), not player.here, at + ": away on the house")
+	eq(card.get("points"), str(player.points) if player.here else "", at + ": points on the house")
+	check_house(page, lot, player, at)
 	var stands: Array = town(page).get_node("Built/Lot%d" % lot).get_meta("stands")
 	eq(stands.slice(0, 2), [player.look.paint_key(), player.look.hat], at + ": the toy's look")
-	eq(stands[4], _kinds(player.rewards), at + ": which rewards")
 
 
-## The big screen's town: one card a player at the seat's lot, nothing on the free lots.
+## A house with the toy on it, built from every game the player has an entry for.
+func check_house(page: Page, lot: int, player: Party.Player, at: String) -> void:
+	var holder := town(page).get_node("Built/Lot%d" % lot)
+	check(holder.has_node("House") and holder.has_node("Toy"), at + ": a house with the toy")
+	var played := player.entries.map(func(entry: Entry) -> String: return entry.text())
+	eq(holder.get_meta("stands")[4], played, at + ": a floor for every game")
+
+
+## The big screen's town: one writing a player at the seat's house, nothing on the free places.
 func check_town_big(at: String) -> void:
 	await wait_for_town(big, party().players.size())
 	eq(cards(big).size(), party().players.size(), at + ": name cards")

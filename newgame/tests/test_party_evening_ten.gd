@@ -77,7 +77,9 @@ func _play_one() -> bool:
 	await wait_for_town(big, party().players.size())
 	pictures(MOMENT_SEEN_PICTURES)
 	await go_on_after_moment(big)
-	return party().phase == Party.Phase.BOARD or party().phase == Party.Phase.END
+	var moved_on := party().phase == Party.Phase.BOARD or party().phase == Party.Phase.END
+	check(moved_on, "\"Go on\" leads to the board or the end, got phase %d" % party().phase)
+	return moved_on
 
 
 func _still() -> void:
@@ -90,8 +92,11 @@ func _still() -> void:
 ## What is left out of the level counts, held to what the design allows.
 func _check_designed_growth(at: String) -> void:
 	var now := _walked()
-	# The big screen's lots and each phone's one.
-	eq(now.rewards.size(), Limits.PARTY_PLAYERS + phones.size(), at + ": lots with something standing")
+	# Each phone's one lot; the big screen's houses have no reward objects and are in the level counts.
+	eq(now.rewards.size(), phones.size(), at + ": lots with something standing")
+	for player in party().players:
+		check(town(big) != null and town(big).has_node("Built/Lot%d/House" % (player.seat - 1)),
+			"%s: a house for seat %d" % [at, player.seat])
 	for standing: int in now.rewards.values():
 		check(standing <= REWARDS_SHOWN, "%s: %d rewards on a lot" % [at, standing])
 	check(now.reward_meshes.size() <= REWARD_MESHES_MOST, "%s: %d reward meshes" % [at, now.reward_meshes.size()])
