@@ -30,8 +30,9 @@ func test_a_phones_pause_stops_the_race_in_the_picture_it_is_heard() -> void:
 		return
 	say_ask(clients[0], "pause")
 	_stops_in_the_picture_that_pauses("the pause heard")
-	var left := hosting.race.session.countdown_left_s()
 	check(screen(Asks.What.GO_ON), "go on")
+	# Read after going on, which begins the start count again.
+	var left := hosting.race.session.countdown_left_s()
 	picture()
 	eq(hosting.race.paused, false, "going on")
 	check(hosting.race.session.countdown_left_s() < left, "time passes")

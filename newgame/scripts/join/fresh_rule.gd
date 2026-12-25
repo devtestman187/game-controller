@@ -1,5 +1,5 @@
-## When a press counts on a page of the party, one rule for the pages (screens/fresh_guard.gd) and for the party's own
-## reward. A page that has just come up, or was just uncovered, takes no press for a moment, and a press also has to
+## When a press counts on a page, one rule for the party's pages (party/screens/fresh_guard.gd), the party's own reward
+## and the list of found games (find_view.gd). It lives here as the lowest of those who use it. A page that has just come up, or was just uncovered, takes no press for a moment, and a press also has to
 ## come after a pause from the last one that was swallowed: so neither a child's second press nor steady tapping runs
 ## on through the pages. Call see() with the page in front, step() with the time that passes, and press() for each press.
 extends RefCounted
@@ -26,6 +26,11 @@ func see(front: Object, wait_s: float = FRESH_S) -> void:
 	if id == _front_id:
 		return
 	_front_id = id
+	_wait_s = wait_s
+
+
+## What lies under a finger has changed on the page in front: its wait starts again.
+func renew(wait_s: float = FRESH_S) -> void:
 	_wait_s = wait_s
 
 

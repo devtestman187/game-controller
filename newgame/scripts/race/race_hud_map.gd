@@ -135,8 +135,10 @@ func draw_order() -> Array[String]:
 	return order
 
 
+## A car of the race has the race's color for it, whatever it is called; the usual colors stand in before a race shows.
 func dot_color(id: String) -> Color:
-	var usual := RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID if id == player_id else id]
+	var name_of_car := RaceSession.PLAYER_ID if id == player_id else id
+	var usual: int = RaceCars.COLOR_OF_CAR.get(name_of_car, RaceCars.COLOR_OF_CAR[RaceSession.PLAYER_ID])
 	return PlayerLook.of_color(_colors.get(id, usual)).ink()
 
 

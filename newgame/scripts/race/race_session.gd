@@ -209,6 +209,11 @@ func countdown_left_s() -> float:
 	return sim.countdown_remaining_s()
 
 
+## A start countdown that is still running begins again, whole.
+func restart_countdown() -> void:
+	sim.restart_countdown()
+
+
 ## The lap the first player is on, from 1 to the race's laps.
 func lap() -> int:
 	return lap_of(players[0].id)

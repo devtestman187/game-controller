@@ -43,12 +43,16 @@ func load_puzzle(id: String) -> Puzzle:
 	return parse(FileAccess.get_file_as_string(path), id)
 
 
-## The first puzzle that loads, going on through PUZZLE_IDS from start_id and round to its start once; null when none
-## loads, so that a library with no good file ends the search.
+## The puzzle start_id, or when its file cannot be read the next that can, going once round the library in its index's
+## order; an id the library does not list is looked for through PUZZLE_IDS from their start. Null when none loads, so
+## that a library with no good file ends the search.
 func load_next(start_id: String) -> Puzzle:
-	var first := maxi(PUZZLE_IDS.find(start_id), 0)
-	for step in PUZZLE_IDS.size():
-		var puzzle := load_puzzle(PUZZLE_IDS[(first + step) % PUZZLE_IDS.size()])
+	var ids := library_ids()
+	if not ids.has(start_id):
+		ids = PUZZLE_IDS
+	var first := maxi(ids.find(start_id), 0)
+	for step in ids.size():
+		var puzzle := load_puzzle(ids[(first + step) % ids.size()])
 		if puzzle != null:
 			return puzzle
 	return null

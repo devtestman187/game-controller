@@ -347,6 +347,8 @@ func test_picking_a_game_ends_the_try() -> void:
 	var deaf := await _open_app_while_the_last_host_is_deaf()
 	await _say(LOOPBACK)
 	await _say("192.168.0.9")
+	# The list's half second: a list that has just appeared takes no press.
+	_phone().player.picture(500)
 	await _press("Host1")
 	eq(_phone().player.client.state(), JoinClient.State.IDLE, "the try is over")
 	check(_seen("CodeField") != null, "the picked game's code box")

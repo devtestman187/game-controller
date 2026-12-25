@@ -133,6 +133,7 @@ func picture(delta_ms: int) -> void:
 	finder.step(delta_ms)
 	trial_log.watch(finder)
 	_await_ms = maxi(_await_ms - delta_ms, 0)
+	found_view.pass_list_time(delta_ms / 1000.0)
 	_show_found()
 	if stats == null:
 		return

@@ -8,11 +8,12 @@ const FinderWords := preload("res://scripts/join/finder_words.gd")
 const HostChoice := preload("res://scripts/join/host_choice.gd")
 const JoinForm := preload("res://scripts/join/join_form.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const FreshRule := preload("res://scripts/join/fresh_rule.gd")
 const Style := preload("res://scripts/style.gd")
 
 enum Page { SEARCHING, ONE, SEVERAL, NONE }
 
-## The most a phone screen holds readably; more is offered as none.
+## The most a phone screen holds readably. Of more, the first heard are listed; "Type it" reaches the others.
 const MOST_LISTED := 4
 ## The kinds a host calls itself. The name is another device's text, so nothing else of it is shown.
 const KINDS: Array[String] = FinderWords.KINDS
@@ -52,6 +53,10 @@ var _listed: Array[FoundHost] = []
 var _picked := false
 ## The address the typed code is meant for.
 var _code_address := ""
+## When a press counts on each entry of the list: not as its game has just come under the finger.
+var _fresh: Array[FreshRule] = []
+## The entries whose press, as it goes down now, is to do nothing.
+var _dead: Array[bool] = []
 
 
 func _ready() -> void:
@@ -68,7 +73,12 @@ func _ready() -> void:
 	for i in MOST_LISTED:
 		var button := Style.button("")
 		button.name = "Host%d" % (i + 1)
-		button.pressed.connect(_pick.bind(i))
+		button.button_down.connect(_on_entry_down.bind(i))
+		button.pressed.connect(_on_entry_pressed.bind(i))
+		var rule := FreshRule.new()
+		rule.see(button)
+		_fresh.append(rule)
+		_dead.append(false)
 		host_buttons.append(button)
 		add_child(button)
 	for node: Control in [line, code_caption, code, join_button, message, type_button, again_button]:
@@ -81,6 +91,12 @@ func _ready() -> void:
 	_set_page(Page.SEARCHING)
 
 
+## Lets the entries' waits run; the page that holds the view calls it with each picture's time.
+func pass_list_time(delta_s: float) -> void:
+	for rule in _fresh:
+		rule.step(delta_s)
+
+
 func show_searching() -> void:
 	_set_page(Page.SEARCHING)
 
@@ -90,14 +106,12 @@ func show_choice(choice: HostChoice) -> void:
 	match choice.kind:
 		HostChoice.Kind.ONE:
 			_show_one(choice.host)
-		HostChoice.Kind.SEVERAL:
+		HostChoice.Kind.SEVERAL, HostChoice.Kind.TOO_MANY when not choice.hosts.is_empty():
 			var held := _held(choice.hosts)
 			if held != null:
 				_show_one(held)
-			elif choice.hosts.size() <= MOST_LISTED:
-				_show_list(choice.hosts)
 			else:
-				_set_page(Page.NONE)
+				_show_list(choice.hosts.slice(0, MOST_LISTED))
 		_:
 			_set_page(Page.NONE)
 
@@ -189,23 +203,42 @@ func _show_one(host: FoundHost) -> void:
 
 
 func _show_list(hosts: Array[FoundHost]) -> void:
+	var before := _addresses() if _page == Page.SEVERAL else PackedStringArray()
 	var focused := ""
-	for i in _listed.size():
-		if _page == Page.SEVERAL and host_buttons[i].has_focus():
-			focused = _listed[i].address
+	for i in before.size():
+		if host_buttons[i].has_focus():
+			focused = before[i]
 	_listed = hosts.duplicate()
 	for i in _listed.size():
 		host_buttons[i].text = _title(_listed[i])
 	line.text = "Pick one"
+	var now := _addresses()
+	for i in now.size():
+		if i >= before.size() or before[i] != now[i]:
+			_renew(i)
 	_set_page(Page.SEVERAL)
 	if focused == "":
 		return
-	# The same device keeps the focus, wherever it now is in the list.
-	var now := 0
-	for i in _listed.size():
-		if _listed[i].address == focused:
-			now = i
-	host_buttons[now].grab_focus()
+	# The same device keeps the focus, wherever it now is in the list. One that has left hands it to the first entry,
+	# which is then new under an OK meant for the one that left.
+	var at := now.find(focused)
+	if at < 0:
+		_renew(0)
+	host_buttons[maxi(at, 0)].grab_focus()
+
+
+func _addresses() -> PackedStringArray:
+	var out := PackedStringArray()
+	for host in _listed:
+		out.append(host.address)
+	return out
+
+
+func _renew(index: int) -> void:
+	_fresh[index].renew()
+	# A finger or OK already down was meant for what stood here before.
+	if host_buttons[index].is_pressed():
+		_dead[index] = true
 
 
 ## The host on the one-host page, as now listed, when the player has a claim on it; else null.
@@ -221,6 +254,16 @@ func _held(hosts: Array[FoundHost]) -> FoundHost:
 func _title(host: FoundHost) -> String:
 	var kind := host.name if KINDS.has(host.name) else "Game"
 	return "%s %s" % [kind, host.address.get_slice(".", 3)]
+
+
+## A press is judged as it goes down, like the pages' presses (fresh_rule.gd).
+func _on_entry_down(index: int) -> void:
+	_dead[index] = _fresh[index].press()
+
+
+func _on_entry_pressed(index: int) -> void:
+	if not _dead[index]:
+		_pick(index)
 
 
 func _pick(index: int) -> void:

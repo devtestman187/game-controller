@@ -43,6 +43,27 @@ func test_with_buttons_the_buttons_take_the_focus_and_the_finger() -> void:
 	row.free()
 
 
+# Values 0 to 10 in steps of 1, from 5. 0.5 is where a push begins; 0.45 is under it but not at rest, 0.0 is at rest.
+func test_one_push_of_a_stick_moves_a_bar_one_step() -> void:
+	var bar := BigSlider.new()
+	bar.max_value = 10
+	bar.step = 1
+	bar.setup("Word", "")
+	bar.put(5)
+	var view: SubViewport = await mount(bar, Vector2i(844, 390))
+	bar.grab_focus()
+	var seen: Array[float] = []
+	for value: float in [0.6, 0.8, 1.0, 0.45, 0.55, 0.0, 1.0, -1.0, -0.8]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = JOY_AXIS_LEFT_X
+		event.axis_value = value
+		view.push_input(event)
+		await settle()
+		seen.append(bar.value)
+	eq(seen, [6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 7.0, 6.0, 6.0] as Array[float], "one step a push")
+	eq(view.gui_get_focus_owner(), bar as Control, "focus stays on the bar")
+
+
 func test_one_line_holds_the_word_minus_the_value_and_plus() -> void:
 	var row := _row()
 	await mount(row, Vector2i(844, 390))

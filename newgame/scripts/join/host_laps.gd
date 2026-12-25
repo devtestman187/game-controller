@@ -7,6 +7,7 @@ const Style := preload("res://scripts/style.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 ## The row's place in the safe area's top left corner, beside the page's title: width and height as shares.
 const WIDE_SHARE := 0.24
@@ -19,8 +20,7 @@ const MIN_TOUCH_PX := 48.0
 var button := Style.button("")
 
 var _file: RaceFile
-## The way each gamepad's stick is pushed on the row, -1 or 1, and 0 once let go.
-var _pushed: Dictionary[int, int] = {}
+var _stick := StickLatch.new()
 
 
 func _init() -> void:
@@ -28,7 +28,7 @@ func _init() -> void:
 	button.pressed.connect(_next)
 	button.gui_input.connect(_on_button_input)
 	# A stick let go while the focus is elsewhere is never heard here.
-	button.focus_exited.connect(func() -> void: _pushed.clear())
+	button.focus_exited.connect(_stick.clear)
 
 
 func use_file(file: RaceFile) -> void:
@@ -67,10 +67,9 @@ func _on_button_input(event: InputEvent) -> void:
 
 # A stick sends an event for every move while it is pushed; only the start of a push steps.
 func _on_stick(motion: InputEventJoypadMotion) -> void:
-	var way := int(motion.is_action_pressed("ui_right")) - int(motion.is_action_pressed("ui_left"))
-	if way != 0 and way != _pushed.get(motion.device, 0):
+	var way := StickLatch.way_of(motion)
+	if not _stick.repeats(motion) and way != 0:
 		_step(way)
-	_pushed[motion.device] = way
 
 
 func _step(by: int) -> void:

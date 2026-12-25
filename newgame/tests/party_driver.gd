@@ -10,24 +10,14 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Save := preload("res://scripts/party/party_save.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Checks := preload("res://tests/party_driver_checks.gd")
+const Report := preload("res://tests/party_driver_report.gd")
+const Plan := preload("res://tests/party_driver_plan.gd")
+const Stand := preload("res://tests/party_driver_stand_in.gd")
 
 ## Enough for most parties of 7 games with 8 players to reach the end once.
 const STEPS := 150
 const NAMES: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino", "Fox", "Jelly", "Lucky", "Moon",
 		"Pepper", "Pickle", "Rocket", "Star", "Tiger", "Zippy"]
-## The plan's tables, written out again so that the scripts' own constants are not the expected values.
-const PLACES: Array[int] = [3, 2, 1, 1]
-
-
-## What a run of parties found: the first failure of each rule, and how often things happened.
-class Report extends RefCounted:
-	var broken: Dictionary[String, String] = {}
-	var counts: Dictionary[String, int] = {}
-
-	func count(what: String) -> void:
-		counts[what] = counts.get(what, 0) + 1
-
-
 var _seed: int
 var _step := 0
 var _rng := RandomNumberGenerator.new()
@@ -240,79 +230,10 @@ func _cross() -> void:
 			_crossed.append(player.number)
 
 
-## The stand-in game's result: whoever crossed the line first, the rest by chance; away unless here at the finish.
-func _result() -> Result:
-	var result := Result.new()
-	var numbers: Array[int] = []
-	for player in _party.players:
-		numbers.append(player.number)
-		if not player.here and not _crossed.has(player.number):
-			result.away.append(player.number)
-	var rest := numbers.filter(func(n: int) -> bool: return not _crossed.has(n))
-	if numbers.size() == 1:
-		for i in 3:
-			rest.append(Player.COMPUTER)
-	for i in range(rest.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var held: int = rest[i]
-		rest[i] = rest[j]
-		rest[j] = held
-	result.kind = _party.kind() as Result.Game
-	result.finished = _rng.randi_range(0, 1) == 0
-	# A Shape Race always says which puzzle it was; a statue is saved with its id.
-	result.puzzle = "house" if result.kind == Result.Game.SHAPE_RACE else ""
-	if result.kind == Result.Game.RALLY:
-		result.places.assign(_crossed + rest)
-	elif numbers.size() == 1:
-		result.places = numbers
-	else:
-		_make_teams(result, numbers)
-	return result
-
-
-func _make_teams(result: Result, numbers: Array[int]) -> void:
-	if _rng.randi_range(0, 2) == 0:
-		result.teams = Result.Teams.TOGETHER
-		result.sides.append(PackedInt32Array(numbers))
-		return
-	result.teams = Result.Teams.SIDES
-	result.sides.append(PackedInt32Array(numbers.slice(0, numbers.size() / 2)))
-	result.sides.append(PackedInt32Array(numbers.slice(numbers.size() / 2)))
-	result.winner = _rng.randi_range(Result.DRAW, 1)
-
-
-## The plan's "Points", worked out apart from party_points.gd.
-func _expected_gains(result: Result, last_game: bool) -> Dictionary[int, int]:
-	var due: Dictionary[int, int] = {}
-	if result.teams == Result.Teams.SIDES:
-		for side in 2:
-			for number in result.sides[side]:
-				due[number] = 2 if result.winner == Result.DRAW else (3 if result.winner == side else 1)
-	elif result.teams == Result.Teams.TOGETHER:
-		for number in result.sides[0]:
-			due[number] = 3 if result.finished else 1
-	elif result.kind == Result.Game.RALLY:
-		var place := 0
-		for number in result.places:
-			if result.away.has(number):
-				continue
-			if number != Player.COMPUTER:
-				due[number] = PLACES[place] if place < PLACES.size() else 1
-			place += 1
-	else:
-		due[result.places[0]] = 3 if result.finished else 1
-	for number in result.away:
-		due[number] = 1
-	if last_game:
-		for number: int in due:
-			due[number] *= 2
-	return due
-
-
 func _finish_game() -> Dictionary[String, int]:
 	var playing := _party.phase == Party.Phase.GAME and not _party.paused
-	var result := _result()
-	var due := _expected_gains(result, _party.games_played == _party.length - 1)
+	var result := Stand.make(_party.players, _crossed, _party.kind(), _rng)
+	var due := Plan.gains(result, _party.games_played == _party.length - 1)
 	# Added before the call, so that the save taken inside it has a ledger to agree with.
 	if playing:
 		for number: int in due:

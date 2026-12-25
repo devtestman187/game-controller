@@ -50,6 +50,9 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 	scene.pause_asked.connect(pause.emit)
 	scene.party_over.connect(alone.shape_done)
 	_shell.add_child(scene)
+	# Entering the tree dealt the round; the reward names what is on the board, which a broken file can change.
+	if scene.game != null:
+		alone.last_puzzle = scene.game.board.puzzle.id
 
 
 func cover(covered: bool) -> void:

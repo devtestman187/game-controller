@@ -9,7 +9,7 @@ const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Rewards := preload("res://scripts/party/party_rewards.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
-const FreshRule := preload("res://scripts/party/fresh_rule.gd")
+const FreshRule := preload("res://scripts/join/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
 
 ## REWARD came last and stays last: a phone is told the phase by its place here (Message.PARTY_PHASES).
