@@ -10,6 +10,9 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const TEXT_LEAST_PX := 24
 const TEXT_MOST_PX := 40
 const SCREEN_HIGH_PX := 1080.0
+## A picture under this high is a phone's: the text is never under this many px there.
+const PHONE_UNDER_PX := 600.0
+const PHONE_LEAST_PX := 14
 ## The text's size as a share of the foundation's front as seen.
 const FOUNDATION_SHARE := 0.75
 ## Room kept between two neighbors and to the picture's edges.
@@ -50,8 +53,8 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> 
 	for i in lots.size():
 		if not lots[i].free:
 			taken.append(i)
-	var least := ceili(TEXT_LEAST_PX * s)
-	var px := clampi(roundi(high * FOUNDATION_SHARE), least, ceili(TEXT_MOST_PX * s))
+	var least := PHONE_LEAST_PX if screen.y < PHONE_UNDER_PX else ceili(TEXT_LEAST_PX * s)
+	var px := clampi(roundi(high * FOUNDATION_SHARE), least, maxi(least, ceili(TEXT_MOST_PX * s)))
 	var room := slot - APART_PX * s
 	# Long names first make all text smaller, down to the least; then they stand at two heights.
 	while px > least and _widest_name(taken, px) > room:

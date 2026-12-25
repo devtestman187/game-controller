@@ -1,5 +1,6 @@
 ## The writing on one house's foundation: the name, the star count beside a gold star and the ready tick, or the
-## game's words for an away player. White with an ink edge, so that it reads on every player color.
+## game's words for an away player. White with an ink edge on a plate of the player's color, darkened so that white
+## reads on every one of them.
 extends Control
 
 const Style := preload("res://scripts/style.gd")
@@ -11,7 +12,11 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 ## The ink edge and the room between two things, as shares of the text's size.
 const EDGE_SHARE := 0.3
 const GAP_SHARE := 0.22
+## How far the plate is darkened from the player's color: white on the lightest one (yellow) still stands out.
+const PLATE_DARK := 0.6
 
+var _plate := Panel.new()
+var _fill := StyleBoxFlat.new()
 var _title := Style.title_font()
 var _name := _white(_title)
 var _count := _white(Style.number_font())
@@ -27,12 +32,17 @@ func _init() -> void:
 	_away.name = "Away"
 	_star.name = "Star"
 	_tick.name = "Tick"
+	_plate.name = "Plate"
+	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_theme_stylebox_override("panel", _fill)
 	_away.text = (AwaySign.WORDS % "").strip_edges()
-	for part: Control in [_name, _count, _away, _star, _tick]:
+	# The plate first: it is drawn behind the rest.
+	for part: Control in [_plate, _name, _count, _away, _star, _tick]:
 		add_child(part)
 
 
 func say(lot: ViewLot) -> void:
+	_fill.bg_color = lot.look.ink().darkened(PLATE_DARK)
 	_name.text = lot.name
 	_count.text = str(lot.points)
 	_away.visible = not lot.here
@@ -72,6 +82,12 @@ func arrange(px: int, two_rows: bool) -> void:
 			part.size = Vector2(px, px)
 		part.position = Vector2(x, roundf(y + (line - part.size.y) * 0.5))
 		x += part.size.x + roundf(px * GAP_SHARE)
+	# Around all that shows: the number's line may be higher than the name's.
+	var around := _name.get_rect()
+	for part in second:
+		around = around.merge(part.get_rect())
+	_plate.position = around.position
+	_plate.size = around.size
 	_tick.show_mark(PlayerMark.Mark.READY)
 	_star.queue_redraw()
 

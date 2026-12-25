@@ -9,7 +9,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
-const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const TownState := preload("res://tests/town_state.gd")
 
@@ -125,11 +125,6 @@ func _on_screen(index: int, part_name: String) -> Rect2:
 	return out
 
 
-func _crowned(index: int) -> bool:
-	var crown := _lot(index).get_node_or_null("Toy/Crown") as Node3D
-	return crown != null and crown.visible
-
-
 func test_the_board_is_the_whole_town_with_everyone_on_their_lot() -> void:
 	if not await _to_board(2):
 		return
@@ -139,32 +134,17 @@ func test_the_board_is_the_whole_town_with_everyone_on_their_lot() -> void:
 	await _stand()
 	check(_named("Row") == null, "no row of players")
 	check(page.town.view.is_inside_tree(), "the town is in the tree")
-	for i in 4:
-		check(_lot(i) != null, "lot %d" % i)
-	check(_lot(0) != null and _lot(0).has_node("Toy") and _lot(1).has_node("Toy"), "seats 1 and 2 have toys")
-	check(_lot(2) != null and not _lot(2).has_node("Toy"), "seat 3 is free")
-	var first := _sign("Card0")
-	var second := _sign("Card1")
+	for i in 2:
+		check(_lot(i) != null and _lot(i).has_node("House") and _lot(i).has_node("Toy"), "seat %d's house" % (i + 1))
+	check(_lot(2) == null and _lot(3) == null, "free places stay empty")
+	var first := _sign("Writing0")
+	var second := _sign("Writing1")
 	if first == null or second == null:
-		check(false, "no name cards")
+		check(false, "no writings")
 		return
 	eq([first.get_node("Name").get("text"), second.get_node("Name").get("text")], ["WWWWWWWWWW", "Ava"], "by seat")
 	check(first.position.x < second.position.x, "seat 1 left of seat 2, whoever leads")
 	check(not (page.get_node("Paper") as ColorRect).visible, "no paper over the town")
-
-
-func test_the_crown_is_on_each_leader_and_on_nobody_at_no_points() -> void:
-	if not await _to_board(3):
-		return
-	await _stand()
-	eq([_crowned(0), _crowned(1), _crowned(2)], [false, false, false], "nobody leads at 0")
-	# Two share the most points.
-	_party().player(1).points = 7
-	_party().player(2).points = 3
-	_party().player(3).points = 7
-	await _picture()
-	await _stand()
-	eq([_crowned(0), _crowned(1), _crowned(2)], [true, false, true], "both leaders")
 
 
 func test_an_away_player_is_away_as_in_the_town() -> void:
@@ -173,9 +153,9 @@ func test_an_away_player_is_away_as_in_the_town() -> void:
 	_party().set_here(2, false)
 	await _picture()
 	await _stand()
-	var card := _sign("Card1")
-	check(card != null and (card.get_node("AwayWords") as Control).visible, "said to be away")
-	check(card != null and (card.get_node("AwayFace") as Control).visible, "with their gray head")
+	var writing := _sign("Writing1")
+	check(writing != null and (writing.get_node("Away") as Control).visible, "said to be away")
+	check(writing != null and not (writing.get_node("Count") as Control).visible, "in place of the count")
 
 
 func test_the_next_games_words_are_on_a_card_over_the_town_with_next_game_under_it() -> void:
@@ -219,6 +199,7 @@ func test_between_games_nothing_moves_and_nothing_is_built_again() -> void:
 		return
 	await _stand()
 	var writes: int = page.town.view.signs.writes
+	check(writes > 0, "written when the town stood")
 	var builds := page.board.builds
 	for i in 10:
 		page.host.picture(17)
@@ -288,8 +269,11 @@ func test_the_lobby_after_a_board_waits_under_the_lawn_for_its_own_town() -> voi
 	_party().skip()
 	await _picture()
 	await _stand()
+	# A floor that New party takes down again: the lobby's town has a house to build.
+	_party().player(1).entries = [Entry.of("", 3)] as Array[Entry]
 	_party().end_party()
 	await _picture()
+	await _stand()
 	check(page.host.party_host.ask(Asks.What.FRESH, _party().turn), "New party is taken")
 	await _picture()
 	check(page.lobby.is_visible_in_tree(), "back in the lobby")
@@ -311,15 +295,15 @@ func test_every_name_card_stays_inside_the_side_safe_area() -> void:
 	await _stand()
 	var safe: Rect2 = DEEP_CUT[1]
 	for i in 4:
-		var card := _sign("Card%d" % i)
-		if card == null:
-			check(false, "no card %d" % i)
+		var writing := _sign("Writing%d" % i)
+		if writing == null:
+			check(false, "no writing %d" % i)
 			continue
-		var rect := card.get_global_rect()
-		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "card %d inside: %s" % [i, rect])
+		var rect := writing.get_global_rect()
+		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "writing %d inside: %s" % [i, rect])
 
 
-func test_no_card_or_button_covers_a_face_a_name_card_or_a_newest_reward() -> void:
+func test_no_card_or_button_covers_a_face_a_writing_or_a_newest_floor() -> void:
 	for screen: Array in [TV, SMALL, PHONE, TABLET]:
 		for players: int in [2, 4]:
 			if await _to_board(players, screen):
@@ -332,7 +316,7 @@ func test_no_card_or_button_covers_a_face_a_name_card_or_a_newest_reward() -> vo
 func _check_clear(players: int, screen: Array) -> void:
 	for i in players:
 		_party().player(i + 1).points = 999
-		_party().player(i + 1).rewards = [Reward.new(Message.REWARD_CUP), Reward.new(Message.REWARD_CAR)]
+		_party().player(i + 1).entries = [Entry.of("", 3), Entry.of("rocket", 1)] as Array[Entry]
 	# The last game: the taller card.
 	_party().games_played = 4
 	await _picture()
@@ -346,10 +330,12 @@ func _check_clear(players: int, screen: Array) -> void:
 	var covers: Array[Rect2] = [card.get_global_rect(), page.board.next.get_global_rect(),
 		page.board.corner.get_global_rect()]
 	for i in players:
-		if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Card%d" % i) == null:
-			check(false, "no toy or card %d at %s" % [i, at])
+		if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Writing%d" % i) == null:
+			check(false, "no toy or writing %d at %s" % [i, at])
 			return
-		for part: Rect2 in [_on_screen(i, "Toy"), _on_screen(i, "Reward0"), _sign("Card%d" % i).get_global_rect()]:
+		var floor_seen := _on_screen(i, "House/Newest")
+		check(floor_seen.has_area(), "a newest floor to look at")
+		for part: Rect2 in [_on_screen(i, "Toy"), floor_seen, _sign("Writing%d" % i).get_global_rect()]:
 			for cover in covers:
 				check(not part.intersects(cover), "lot %d %s under %s at %s" % [i, part, cover, at])
 	eq(Readability.check(page, Vector2(screen[0])).faults, [] as Array[String], "readable at " + at)
