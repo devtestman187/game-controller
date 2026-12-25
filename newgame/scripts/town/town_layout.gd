@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Lot := preload("res://scripts/town/town_lot.gd")
+const End := preload("res://scripts/town/town_end.gd")
 
 const LOTS_MOST := 8
 ## Up to this many lots are wide, with the older rewards beside the newest: letters and toys can be large then.
@@ -24,26 +25,10 @@ const SIDE_SHARE := 0.015
 
 const WIDE_SCALES := Vector3(0.1, 0.04, 1.35)
 const NARROW_SCALES := Vector3(0.082, 0.035, 0.95)
-## The end of the party. The cards stay at their lots and a champion stands in front of them: their feet as far
-## forward of the card as the card's own depth plus the ground their height hides, per unit of size.
-const CARD_DEPTH := 6.3
-## With more lots than FEW_LOTS the cards stand in two rows.
-const CARD_ROW_DEPTH := 10.0
-const FEW_LOTS := 4
-const CHAMPION_RISE := 6.3
-## Larger than a lot's own toy, with one lot or two and with more.
-const CHAMPION_SCALE_WIDE := 1.65
-const CHAMPION_SCALE_NARROW := 1.4
-## From a champion's left hand to the far side of the cup at their foot, in the toy's units.
-const CHAMPION_SPAN := Vector2(-2.35, 2.9)
-## How far before a champion's feet the cup's stand reaches, in the toy's units.
-const CHAMPION_FRONT := 2.3
-## Of the screen's height, kept over the town at the end.
-const END_HEAD_SHARE := 0.015
-
 ## Where each champion's feet stand, left to right, and their size; empty while the party goes on.
 var champions: Array[Vector3] = []
 var champion_scale := 0.0
+var end: End
 var count: int
 var wide: bool
 ## From one lot's middle to the next.
@@ -52,35 +37,21 @@ var lots: Array[Lot] = []
 
 
 ## A phone, which shows its own lot alone, asks for one lot. A number outside 1 to 8 is held to it.
-## `champion_count` above 0 is the end of the party: room is made for that many champions in front.
-func _init(lot_count: int, champion_count := 0) -> void:
+func _init(lot_count: int) -> void:
 	count = clampi(lot_count, 1, LOTS_MOST)
 	wide = count <= WIDE_MOST
 	apart = APART_WIDE if wide else APART_NARROW
 	for i in count:
 		var at := Vector3((i - (count - 1) * 0.5) * apart, LAWN_Y, 0.0)
 		lots.append(_wide_lot(at) if wide else _narrow_lot(at))
-	if champion_count > 0:
-		_make_room(champion_count)
 
 
-# The champions stand side by side in the middle, before the cards, smaller only when the row is too short for them.
-func _make_room(champion_count: int) -> void:
-	champion_scale = CHAMPION_SCALE_WIDE if wide else CHAMPION_SCALE_NARROW
-	var span := CHAMPION_SPAN.y - CHAMPION_SPAN.x
-	champion_scale *= minf(1.0, count * apart / (champion_count * span * champion_scale))
-	var off_middle := (CHAMPION_SPAN.x + CHAMPION_SPAN.y) * 0.5
-	var cards := CARD_DEPTH + (0.0 if count <= FEW_LOTS else CARD_ROW_DEPTH)
-	var feet := lots[0].card.z + cards + CHAMPION_RISE * champion_scale
-	for i in champion_count:
-		var middle := (i - (champion_count - 1) * 0.5) * span - off_middle
-		champions.append(Vector3(middle * champion_scale, LAWN_Y, feet))
-	var front := feet + CHAMPION_FRONT * champion_scale
-	for lot in lots:
-		lot.corners.append(Vector3(lot.middle_x, 0, front))
-	# The row of champions may be wider than the lots' own ground.
-	lots[0].corners.append(Vector3(champions[0].x + CHAMPION_SPAN.x * champion_scale, 0, front))
-	lots[-1].corners.append(Vector3(champions[-1].x + CHAMPION_SPAN.y * champion_scale, 0, front))
+## The end of the party: the champions of the lots `winners` stand large on the street, and the camera is the end's
+## own. `at_home` are the lots whose own toy still stands; `below_px` is what the page keeps under the picture.
+func stage(winners: Array[int], at_home: Array[int], size: Vector2, below_px: float) -> void:
+	end = End.new(lots, winners, at_home, Vector3(size.x, size.y, below_px), FOV_DEG)
+	champions = end.feet
+	champion_scale = end.scale
 
 
 ## From the middle of the row to its end.
@@ -91,13 +62,14 @@ func row_half() -> float:
 ## Where the camera stands, at its fixed angle, so that the named lots (all of them when none is named) are inside
 ## the screen less what is taken above and below it, and as large as can be. FOV_DEG is its upright angle.
 func camera(size: Vector2, above_px: float, below_px: float, only: Array[int] = []) -> Transform3D:
+	if end != null and only.is_empty():
+		return end.eye
 	var basis := Basis(Vector3.RIGHT, deg_to_rad(-PITCH_DEG))
 	var tan_v := tan(deg_to_rad(FOV_DEG) * 0.5)
 	# The slopes of the free part's edges, as seen from the camera.
 	var right := (1.0 - 2.0 * SIDE_SHARE) * tan_v * size.x / size.y
 	# Close up on named lots the picture keeps room over them: there the new reward falls in.
-	var head := 0.0 if champions.is_empty() else END_HEAD_SHARE
-	var high := (1.0 - 2.0 * (above_px / size.y + head)) * tan_v
+	var high := (1.0 - 2.0 * above_px / size.y) * tan_v
 	var low := (2.0 * below_px / size.y - 1.0) * tan_v
 	var above := -INF
 	var below := INF

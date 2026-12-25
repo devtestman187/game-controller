@@ -17,6 +17,9 @@ const PAD := Color("#5fae68")
 const PEBBLE := Color("#d3cbbb")
 ## The street runs out of every picture.
 const WAY := 200.0
+## The end's square reaches past the picture's lower edge; its joints are this far apart.
+const SQUARE_TO := 34.0
+const SQUARE_STONE := 2.4
 const POND := Vector3(0.0, 0.03, 9.6)
 
 
@@ -39,6 +42,17 @@ static func street(kit: Kit) -> ArrayMesh:
 		_patch(m, Vector3(-59.0 + i * 2.0, 0.06, (road.x + road.y) * 0.5), Vector2(1.0, 0.16), Kit.WHITE)
 		_patch(m, Vector3(-58.0 + i * 2.0, 0.045, (pave.x + pave.y) * 0.5), Vector2(0.05, pave.y - pave.x),
 			PAVING.darkened(0.08))
+	return m.mesh(kit.material)
+
+
+## The square before the street at the end of the party, so that no empty lawn lies under the champions.
+static func square(kit: Kit) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	var from := Layout.STREET_Z.y + 0.2
+	_patch(m, Vector3(0, 0.035, (from + SQUARE_TO) * 0.5), Vector2(WAY, SQUARE_TO - from), PAVING)
+	var rows := int((SQUARE_TO - from) / SQUARE_STONE)
+	for k in rows:
+		_patch(m, Vector3(0, 0.05, from + SQUARE_STONE * (k + 0.7)), Vector2(WAY, 0.07), PAVING.darkened(0.08))
 	return m.mesh(kit.material)
 
 

@@ -8,19 +8,30 @@ const Toy := preload("res://scripts/town/town_toy.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const RewardMaker := preload("res://scripts/town/town_reward.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const End := preload("res://scripts/town/town_end.gd")
+const Plants := preload("res://scripts/town/town_plants.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Reward := preload("res://scripts/party/party_reward.gd")
+const Message := preload("res://scripts/join/message.gd")
 
 ## What a champion was built from.
 const MADE_FROM := "made_from"
-## The cup beside the toy, in the toy's units: at its right foot and in front, under the raised hand.
-const CUP_AT := Vector3(1.7, 0, 0.9)
 const CUP_SCALE := 0.047
+## Up to this many champions hold the lots' own cup, with its car and toy; more hold the plain one, for the
+## triangles.
+const RICH_MOST := 2
+## The painted shade under a champion, as (foot radius, height) in the toy's units.
+const SHADE := Vector2(0.9, 2.2)
 
 var _under: Node3D
 var _toys: Toy
 var _rewards: RewardMaker
+var _kit: Kit
+var _shade: ArrayMesh
 
 
 func _init(under: Node3D, toys: Toy, rewards: RewardMaker) -> void:
+	_kit = Kit.new()
 	_under = under
 	_toys = toys
 	_rewards = rewards
@@ -35,6 +46,15 @@ static func winners(lots: Array[ViewLot], count: int) -> Array[int]:
 	return out
 
 
+## The lots whose own toy stands at home: with a player who did not win.
+static func at_home(lots: Array[ViewLot], count: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in mini(lots.size(), count):
+		if not lots[i].champion and not lots[i].free:
+			out.append(i)
+	return out
+
+
 func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 	var won := winners(lots, layout.count)
 	var out: Array[Step] = []
@@ -45,14 +65,19 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 		var index := won[place]
 		var lot := lots[index]
 		var spot := Transform3D(Basis.from_scale(Vector3.ONE * layout.champion_scale), layout.champions[place])
-		var made_from := [lot.look.color, lot.look.hat, lot.here]
+		var rich := won.size() <= RICH_MOST
+		var made_from := [lot.look.color, lot.look.hat, lot.here, rich]
 		var old := _champion(index)
 		if old != null and old.get_meta(MADE_FROM) == made_from:
 			if old.transform != spot:
 				out.append(Step.new("champion moved", old.set_transform.bind(spot)))
 			continue
 		out.append_array(_toys.ready_steps(lot.look, true, not lot.here))
-		out.append(Step.new("champion cup", _rewards.champion_cup.bind(lot.look)))
+		if rich:
+			var asked: Dictionary[String, bool] = {}
+			out.append_array(_rewards.ready_steps(Reward.new(Message.REWARD_CUP), lot.look, true, asked))
+		else:
+			out.append(Step.new("champion cup", _rewards.champion_cup_mesh.bind(lot.look)))
 		out.append(Step.new("champion", _make.bind(index, lot, spot, made_from)))
 	return out
 
@@ -75,11 +100,15 @@ func _make(index: int, lot: ViewLot, spot: Transform3D, made_from: Array) -> voi
 	var toy := _toys.make(lot.look, true, not lot.here)
 	Crown.put_on(toy, _toys.material(), not lot.here).visible = true
 	out.add_child(toy)
-	var cup := _rewards.champion_cup(lot.look)
+	var rich: bool = made_from[3]
+	var cup := _rewards.make(Reward.new(Message.REWARD_CUP), lot.look, true) if rich else _rewards.champion_cup(lot.look)
 	cup.name = "Cup"
-	cup.position = CUP_AT
+	cup.position = End.CUP_AT
 	cup.scale = Vector3.ONE * CUP_SCALE
 	out.add_child(cup)
+	if _shade == null:
+		_shade = Plants.shade(_kit, SHADE.x, SHADE.y, Kit.ROAD)
+	_kit.instance(_shade, "Shade", false, out)
 	out.transform = spot
 	out.set_meta(MADE_FROM, made_from)
 	_under.add_child(out)

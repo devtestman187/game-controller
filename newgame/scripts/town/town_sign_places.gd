@@ -26,6 +26,41 @@ static func cards(sizes: Array[Vector2], spots: Array[Vector2], free: Rect2, row
 	return out
 
 
+## Cards that hang under their own spot, for the end of the party. `split` is how many of the first are the champions'
+## (x) and the number of rows (y): theirs hang right under their spot, every other one a card lower with two rows. The
+## others move off `taken` and off each other.
+static func hung(sizes: Array[Vector2], spots: Array[Vector2], split: Vector2i, free: Rect2,
+		taken: Array[Rect2]) -> Array[Rect2]:
+	var standing := split.x
+	var rows := split.y
+	var out: Array[Rect2] = []
+	var used := taken.duplicate()
+	for i in sizes.size():
+		var lower := (i % rows) * (sizes[i].y + GAP_PX) if i < standing else 0.0
+		var box := inside(Rect2(spots[i] + Vector2(-sizes[i].x * 0.5, lower), sizes[i]), free)
+		if i >= standing:
+			box = clear_of(box, used, free)
+		out.append(box)
+		used.append(box)
+	return out
+
+
+## Whether every card after the first `standing` covers nothing of `taken`.
+static func apart(rects: Array[Rect2], taken: Array[Rect2], standing: int) -> bool:
+	for i in range(standing, rects.size()):
+		if _hits(rects[i], taken):
+			return false
+	return true
+
+
+## Whether every card's top middle is within `most` px of its own spot.
+static func within(rects: Array[Rect2], spots: Array[Vector2], most: float) -> bool:
+	for i in rects.size():
+		if (rects[i].position + Vector2(rects[i].size.x * 0.5, 0)).distance_to(spots[i]) > most:
+			return false
+	return true
+
+
 ## Whether no card covers another and all are inside `free`.
 static func fits(rects: Array[Rect2], free: Rect2) -> bool:
 	for i in rects.size():
