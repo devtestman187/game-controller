@@ -16,6 +16,8 @@ const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const PhoneParty := preload("res://scripts/party/screens/phone_party.gd")
 const LostPage := preload("res://scripts/party/screens/lost_page.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PhoneLook := preload("res://scripts/party/screens/phone_look.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -31,6 +33,8 @@ var player := PlayerPage.new()
 ## Where the lobby and the pages after Start go; shown while this phone is seated in a party.
 var pages := PhoneParty.new()
 var lobby: PhoneLobby = pages.lobby
+## The picking page, over the lobby.
+var look := PhoneLook.new()
 
 var _cover := Control.new()
 var _paper := Parts.paper()
@@ -51,16 +55,21 @@ func _ready() -> void:
 	add_child(_cover)
 	# Nothing under the cover can be touched.
 	_paper.mouse_filter = Control.MOUSE_FILTER_STOP
-	for node: Control in [_paper, pages, _words, _back, _lost]:
+	for node: Control in [_paper, pages, look, _words, _back, _lost]:
 		_cover.add_child(node)
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pages.setup(player)
+	look.client = player.client
+	look.closed.connect(_on_look_closed)
+	lobby.look_chosen.connect(_on_look_chosen)
+	lobby.hold_ready(true)
 	Parts.make_main(player.found_view.join_button)
 	Parts.make_main(player.form.button)
 	_back.pressed.connect(_leave)
 	_lost.back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
 	player.client.party_received.connect(_on_party)
+	player.client.looks_received.connect(_on_looks)
 	# After the player page's own, so the race controls have taken the message.
 	player.client.race_received.connect(_on_race)
 	_show("")
@@ -77,10 +86,13 @@ func _input(event: InputEvent) -> void:
 func pass_time(delta_s: float) -> void:
 	_fresh.step(delta_s)
 	_watch()
+	look.pass_time(delta_s)
 
 
 ## Asked before the system's Back, which is no input event.
 func swallows_back() -> bool:
+	if look.visible:
+		return look.swallows_back()
 	_watch()
 	return _fresh.press()
 
@@ -90,9 +102,10 @@ func _watch() -> void:
 	_fresh.see(front, Fresh.END_FRESH_S if front == pages.ended else Fresh.FRESH_S)
 
 
-## The page a press would land on; null on the steering page and the running game, and while a name page hides this one.
+## The page a press would land on; null on the steering page and the running game, while a name page hides this one, and
+## on the picking page, which keeps its own watch.
 func _front() -> Control:
-	if not is_visible_in_tree() or racing() or (player.race.driving() and not _cover.visible):
+	if not is_visible_in_tree() or look.visible or racing() or (player.race.driving() and not _cover.visible):
 		return null
 	if _lost.visible:
 		return _lost
@@ -118,6 +131,7 @@ func lay_out(area: Rect2) -> void:
 	pages.size = area.size
 	pages.lay_out(Rect2(Vector2.ZERO, area.size))
 	_lost.lay_out(area)
+	look.lay_out(area)
 	Parts.place_line(_words, area, WORDS_TOP, int(area.size.y * WORDS_TEXT))
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 
@@ -153,11 +167,34 @@ func turned_away() -> bool:
 func _on_party(message: Message) -> void:
 	_in_party = true
 	_looking = false
-	_lost.show_seat(player.client.seat())
+	_keep_face()
 	pages.show_told(message)
 	_show("")
 	# Again, for a first message that found the pages not yet up.
 	pages.refresh()
+
+
+func _on_looks(_message: Message) -> void:
+	_keep_face()
+	pages.show_looks()
+	look.tell()
+
+
+func _on_look_chosen() -> void:
+	look.open()
+	changed.emit()
+
+
+func _on_look_closed() -> void:
+	lobby.hold_ready(not look.done_once)
+	lobby.refresh()
+	changed.emit()
+
+
+## The lost page's face is drawn while this phone is still seated, so it keeps the last look known.
+func _keep_face() -> void:
+	var seat := player.client.seat()
+	_lost.show_seat(seat, Heads.own(player.client.looks(), seat))
 
 
 func _on_race(_message: Message) -> void:
@@ -211,6 +248,7 @@ func _show(words: String) -> void:
 	pages.visible = up
 	_lost.visible = _looking
 	_cover.visible = away or up or _looking
+	look.follow(up and lobby.visible)
 	_show_race()
 	if away:
 		_back.grab_focus()

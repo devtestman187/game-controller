@@ -19,13 +19,15 @@ enum Kind {
 	HELLO,
 	## The player of `number` asks for something: `message` holds what, and in which turn.
 	ASK,
+	## The player of `number` wishes a look: `message` holds the color and hat.
+	LOOK,
 }
 
 var kind := Kind.SEND
 var connection := 0
-## 1 to 8 for JOINED, GONE, INPUT, HELLO and ASK; 0 otherwise.
+## 1 to 8 for JOINED, GONE, INPUT, HELLO, ASK and LOOK; 0 otherwise.
 var seat := 0
-## The player number of a HELLO or ASK, known from the connection alone; 0 otherwise.
+## The player number of a HELLO, ASK or LOOK, known from the connection alone; 0 otherwise.
 var number := 0
 ## A HELLO's name, decoded and checked.
 var name := ""

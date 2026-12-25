@@ -120,6 +120,7 @@ func _rostered(roster: Array[Entry]) -> Array[Phone]:
 		if not phone.connected:
 			phone.seat = entry.seat
 			phone.away = true
+		phone.look = entry.look
 		out.append(phone)
 	return out
 
@@ -165,12 +166,14 @@ func _clear_cars() -> void:
 	for player: int in _phones.keys():
 		var phone := _phones[player]
 		phone.car = ""
+		phone.look = null
 		phone.away = false
 		if not phone.connected:
 			_phones.erase(player)
 
 
-# A seat within the colors keeps its own, so it is the same race after race; the others take the lowest left.
+# A roster names each look. Without one, a seat within the race's colors keeps its own, so it is the same race after
+# race; the others take the lowest left.
 func _give_cars(seated: Array[Phone]) -> Array[RacePlayer]:
 	var free: Array[int] = []
 	# A race has a color a car, fewer than the messages take.
@@ -180,9 +183,13 @@ func _give_cars(seated: Array[Phone]) -> Array[RacePlayer]:
 	var players: Array[RacePlayer] = []
 	for phone in seated:
 		phone.car = "s%d" % phone.seat
-		var own := PlayerLook.of_seat(phone.seat).color
-		phone.color = own if own < Limits.RACE_CARS else free.pop_front()
-		players.append(RacePlayer.new(phone.car, phone.color))
+		var own := phone.look
+		if own == null:
+			own = PlayerLook.of_seat(phone.seat)
+			if own.color >= Limits.RACE_CARS:
+				own = PlayerLook.of_color(free.pop_front())
+		phone.color = own.color
+		players.append(RacePlayer.new(phone.car, own.color, own.hat))
 	return players
 
 

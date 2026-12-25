@@ -98,7 +98,7 @@ func _light_cup(look: PlayerLook) -> ArrayMesh:
 	SpeedCars.add_skull(head, color)
 	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
 		head.ball(SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.9), Vector3(0.18, 0.22, 0.1), Kit.INK, Vector2i(5, 3))
-	SpeedCars.add_hat(head, color, look.hat)
+	SpeedCars.add_hat(head, color, CarParts.worn(look.hat))
 	var size := 8.0
 	var sit := Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(0, 55.0 - SpeedCars.HEAD_AT.y * size, -2.0))
 	return TownMesh.joined([m.mesh(_kit.material), head.mesh(_kit.material)], [Transform3D.IDENTITY, sit],
@@ -195,7 +195,7 @@ func _body(look: PlayerLook) -> ArrayMesh:
 func _driver(look: PlayerLook) -> ArrayMesh:
 	var key := "driver %d %s" % [look.color, look.hat]
 	if not _parts.has(key):
-		_parts[key] = _cars.driver_mesh(look.ink(), look.hat)
+		_parts[key] = _cars.driver_mesh(look.ink(), CarParts.worn(look.hat))
 	return _parts[key]
 
 

@@ -164,7 +164,7 @@ func refresh() -> void:
 	_turn = party.turn
 	var who: Player = party.player(party.paused_by)
 	_who = "" if who == null else who.name
-	_head = null if who == null else Heads.of(who.seat, not who.here)
+	_head = null if who == null else Heads.for_look(who.look, not who.here)
 	_may_skip = party.phase == Party.Phase.CARD or party.phase == Party.Phase.GAME
 	_show()
 

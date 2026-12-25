@@ -8,6 +8,8 @@ var seat := 0
 var connected := false
 ## The last message the link took; null after a welcome, so that the phone is told whatever it was told before.
 var sent: Message
+## The last looks the link took; null when the phone is owed one: after a welcome, its wish or a return to the lobby.
+var looks: Message
 ## The plain name behind sent.who.
 var sent_who := ""
 ## When a message was last tried, taken or not.

@@ -1,7 +1,10 @@
 ## The party of "Play here": the party host with one player on this device, over a server that never listens. Nothing of
-## it is saved, and a saved hosted party is left as it is. The Rally and the Shape Race take turns.
+## it is saved (the player's name and look are the device's own files), and a saved hosted party is left as it is. The
+## Rally and the Shape Race take turns.
 extends "res://scripts/party/party_host.gd"
 
+const JoinParty := preload("res://scripts/join/join_party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const PartyShape := preload("res://scripts/party/party_shape.gd")
 
@@ -16,8 +19,26 @@ func open_alone(player_name: String) -> void:
 	var both: Array[int] = [Result.Game.RALLY, Result.Game.SHAPE_RACE]
 	party.kinds = both
 	party.join(SEAT, SEAT)
-	party.player(SEAT).name = player_name
+	rename(player_name)
+	var kept := JoinParty.saved_look()
+	if kept != null:
+		party.wish(SEAT, kept.color, kept.hat)
 	race.joined(SEAT, SEAT)
+
+
+## The one player, as the party knows them.
+func me() -> Player:
+	return party.player(SEAT)
+
+
+func rename(player_name: String) -> void:
+	me().name = player_name
+
+
+## Puts the picked toy into the party and keeps it as this device's; nothing is sent. The keeping's result.
+func pick_look(color: int, hat: String) -> Error:
+	party.wish(SEAT, color, hat)
+	return JoinParty.new().wish(color, hat, Callable())
 
 
 ## What the player holds, for the next step of the race.

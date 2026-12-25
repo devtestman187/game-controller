@@ -131,4 +131,6 @@ func test_a_tablet_with_a_finger_keyboard_walks_settings_stick_back_and_play() -
 	await _key(KEY_RIGHT)
 	if not await _remote_presses("Play"):
 		return
+	if not await _remote_presses("Done"):
+		return
 	check(seen(big, "Start") != null, "Play here opens the setup page with Start")

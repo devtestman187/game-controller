@@ -7,7 +7,7 @@ const Parts := preload("res://scripts/car_hats_and_places.gd")
 
 ## Blue, orange, purple, teal, pink, yellow, red, green.
 const HEX: Array[String] = ["2e86de", "f08a24", "8e5cc9", "1aa59a", "e84393", "f2c230", "d63031", "7cc242"]
-const PICKABLE: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown"]
+const PICKABLE: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
 
 
 func test_the_eight_colors_in_car_order() -> void:
@@ -27,7 +27,7 @@ func test_the_sign_for_being_in_the_lead_is_a_crown() -> void:
 
 func test_each_color_starts_with_its_own_hat() -> void:
 	# The first six take the six hats in turn; green and red wear the cap and the bow again.
-	eq(Parts.DEFAULT_HAT_BY_COLOR, ["ears", "antenna", "bow", "cap", "tuft", "crown", "cap", "bow"] as Array[String],
+	eq(Parts.DEFAULT_HAT_BY_COLOR, ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"] as Array[String],
 		"default hats")
 
 

@@ -35,11 +35,12 @@ func test_a_phone_that_is_gone_is_not_told() -> void:
 
 func test_at_most_ten_a_second_go_to_a_phone() -> void:
 	_room(1)
-	# A change in every picture of one second, 100 pictures of 10 ms: told at 10, 110, ... 910 ms.
+	# A change in every picture of one second, 100 pictures of 10 ms: told at 10, 110, ... 910 ms. The looks take one
+	# of those ten turns.
 	for i in 100:
 		party.set_length(5 if i % 2 == 0 else 3)
 		phones.step(10)
-	eq(_count(1), 10, "messages in a second")
+	eq(_count(1) + looked_to.count(1), 10, "messages in a second")
 
 
 func test_a_welcome_does_not_break_the_ten_a_second() -> void:
@@ -91,11 +92,13 @@ func test_nothing_changed_makes_no_message() -> void:
 
 
 func _costs_nothing(when: String) -> void:
+	# The party's news, then in the next turn any looks still owed.
+	_tick()
 	_tick()
 	var made := phones.made
 	var encodings := Codec.encodings
-	var messages := sent.size()
+	var messages := sent.size() + looked.size()
 	check(made > 0 and messages > 0, "%s: the phones were told first, got %d made" % [when, made])
 	for i in 100:
 		phones.step(16)
-	eq([phones.made - made, Codec.encodings - encodings, sent.size() - messages], [0, 0, 0], when)
+	eq([phones.made - made, Codec.encodings - encodings, sent.size() + looked.size() - messages], [0, 0, 0], when)

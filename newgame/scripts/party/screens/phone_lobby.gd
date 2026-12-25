@@ -1,9 +1,11 @@
-## The phone's lobby: "You're in!", this player's head in their seat's color with a tick once ready, their name, which
-## opens the name page, the ready button and, for the leader, Start. It shows the party's last message and asks through
-## the client; it holds no rules. A hidden lobby is not refreshed, and only what changed is written.
+## The phone's lobby: "You're in!", this player's head in their seat's color with a tick once ready, framed as it opens
+## the picking page, their name, which opens the name page, the ready button and, for the leader, Start. It shows the
+## party's last message and asks through the client; it holds no rules. A hidden lobby is not refreshed, and only what
+## changed is written.
 extends Control
 
 signal name_chosen
+signal look_chosen
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
@@ -26,6 +28,8 @@ const NAME_TOP := 0.58
 const NAME_HIGH := 0.14
 const NAME_TEXT := 0.08
 const TICK_SIDE := 0.16
+## Share of the head's frame left free on each side, so that the frame does not touch the toy.
+const HEAD_INSET := 0.06
 ## Shares of the safe width: the name's width, and the gap beside the head, the main button and the edge.
 const NAME_WIDE := 0.5
 const GAP := 0.02
@@ -37,8 +41,11 @@ var refreshes := 0
 
 var _turn := 0
 var _ready_told := false
+## "Ready" is off until the player has picked their toy.
+var _held := false
 var _area := Rect2()
 var _title := Parts.line("YoureIn", YOURE_IN_WORDS)
+var _mine := Parts.button("MyHead", "")
 var _head := TextureRect.new()
 var _tick := PlayerMark.new()
 var _name := Parts.button("MyName", "")
@@ -56,8 +63,9 @@ func _init() -> void:
 	_tick.visible = false
 	_tick.show_mark(RowPlayer.Mark.READY)
 	_start.visible = false
-	for node: Control in [_title, _head, _tick, _name, _go, _start]:
+	for node: Control in [_title, _mine, _head, _tick, _name, _go, _start]:
 		add_child(node)
+	_mine.pressed.connect(look_chosen.emit)
 	_name.pressed.connect(name_chosen.emit)
 	_go.pressed.connect(_on_ready_pressed)
 	_start.pressed.connect(_on_start_pressed)
@@ -70,10 +78,12 @@ func lay_out(area: Rect2) -> void:
 	var high := area.size.y
 	Parts.place_line(_title, area, TITLE_TOP, int(high * TITLE_TEXT))
 	var side := high * HEAD_SIDE
-	_head.position = Vector2(area.get_center().x - side / 2.0, area.position.y + high * HEAD_TOP)
-	_head.size = Vector2(side, side)
+	var at := Vector2(area.get_center().x - side / 2.0, area.position.y + high * HEAD_TOP)
+	Parts.place(_mine, Rect2(at, Vector2(side, side)), NAME_TEXT, area)
+	_head.position = at + Vector2.ONE * side * HEAD_INSET
+	_head.size = Vector2.ONE * side * (1.0 - HEAD_INSET * 2.0)
 	var tick := high * TICK_SIDE
-	_tick.position = Vector2(_head.position.x + side + area.size.x * GAP, _head.position.y + (side - tick) / 2.0)
+	_tick.position = Vector2(at.x + side + area.size.x * GAP, at.y + (side - tick) / 2.0)
 	_tick.size = Vector2(tick, tick)
 	Parts.place(_go, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	var main := Parts.main_rect(area)
@@ -81,6 +91,11 @@ func lay_out(area: Rect2) -> void:
 	var start := Rect2(left, main.position.y, area.end.x - area.size.x * GAP - left, main.size.y)
 	Parts.place(_start, start, Parts.MAIN_TEXT, area)
 	_place_name()
+
+
+## Holds "Ready" back, or lets it go; "I'm ready" already said can always be taken back.
+func hold_ready(held: bool) -> void:
+	_held = held
 
 
 ## The name this phone said to the party.
@@ -102,7 +117,7 @@ func refresh() -> void:
 	refreshes += 1
 	_turn = told.turn
 	_ready_told = told.ready
-	_show_head(Heads.of(seat))
+	_show_head(Heads.for_look(Heads.own(client.looks(), seat)))
 	_show_ready(told)
 	_show_start(told)
 
@@ -124,6 +139,10 @@ func _show_ready(told: Message) -> void:
 	if _go.text != words:
 		_go.text = words
 		_tick.visible = told.ready
+		writes += 1
+	var off := _held and not told.ready
+	if _go.disabled != off:
+		Parts.set_off(_go, off)
 		writes += 1
 
 

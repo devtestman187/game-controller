@@ -179,6 +179,7 @@ func _frames(seconds: float) -> void:
 ## From the title past the card into the first game of the party, which is this one.
 func _to_game(first: Result.Game, second: Result.Game) -> void:
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	await _press(page.setup, "Start")
 	var kinds: Array[int] = [first, second]

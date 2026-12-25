@@ -64,11 +64,20 @@ func show_told(message: Message) -> void:
 		card.show_game(message.game, message.games)
 	if message.paused:
 		var mine := game.is_pauser(message)
-		var head := Heads.of(_player.client.seat()) if mine else null
+		var head := Heads.for_look(Heads.own(_player.client.looks(), _player.client.seat())) if mine else null
 		pause.show_told(message, message.lead or mine, head)
 	else:
 		pause.close()
 	refresh()
+
+
+## New looks: the page that shows draws this phone's head again. Pause takes its head with the party's message.
+func show_looks() -> void:
+	var told := _player.client.party()
+	if pause.visible and told != null:
+		show_told(told)
+	else:
+		refresh()
 
 
 ## The page that shows takes the last party message; the others do nothing.

@@ -5,6 +5,7 @@ extends RefCounted
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Look := preload("res://scripts/party/party_look.gd")
+const Looks := preload("res://scripts/party/party_looks.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Result := preload("res://scripts/party/party_result.gd")
@@ -56,6 +57,7 @@ static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 	var players := _players(data["players"], int(data["highest"]), int(data["played"]))
 	if players.is_empty():
 		return null
+	Looks.settle(players)
 	var party := Party.new(kinds, rng)
 	party.length = int(length)
 	party.turn = int(data["turn"]) + RESTORED_TURN_STEP

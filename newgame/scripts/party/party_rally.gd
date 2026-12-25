@@ -27,7 +27,7 @@ var _result: Result
 func start(race: HostRace, options: Options, race_seed: int, players: Array[Player]) -> bool:
 	var roster: Array[Entry] = []
 	for player in players:
-		roster.append(Entry.new(player.number, player.seat, player.points))
+		roster.append(Entry.new(player.number, player.seat, player.points, player.look))
 	options.track_id = TRACK_ID
 	if roster.is_empty() or not race.start(options, race_seed, roster):
 		return false

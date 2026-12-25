@@ -115,8 +115,8 @@ func test_the_secret_hash_is_empty_or_64_lowercase_hex() -> void:
 func test_a_look_is_one_of_the_colors_and_one_of_the_hats() -> void:
 	_accept(["players", 0, "parts", "color"], [0, 7.0])
 	_refuse(["players", 0, "parts", "color"], [-1, 8, 0.5, "0", null])
-	_accept(["players", 0, "parts", "hat"], ["ears", "antenna", "bow", "cap", "tuft", "crown"])
-	_refuse(["players", 0, "parts", "hat"], ["", "Ears", "cap_side", 0, null, ["ears"]])
+	_accept(["players", 0, "parts", "hat"], ["ears", "antenna", "bow", "cap", "tuft", "party"])
+	_refuse(["players", 0, "parts", "hat"], ["", "Ears", "cap_side", "crown", 0, null, ["ears"]])
 	_refuse(["players", 0, "parts"], [[], null, {}])
 
 

@@ -105,7 +105,7 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	_turn = told.turn
-	_show_head(Heads.of(seat))
+	_show_head(Heads.for_look(Heads.own(client.looks(), seat)))
 	_show_numbers(told)
 	_show(_main, told.lead)
 	_show(_fresh, told.lead and _kind == Kind.END)

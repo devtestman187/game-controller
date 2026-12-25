@@ -105,6 +105,8 @@ func _set_up_field() -> void:
 	_field.max_length = Names.MAX_CHARS
 	# A refused name must leave the keyboard up.
 	_field.keep_editing_on_text_submit = true
+	# Whoever picks the field types over the old name; a second tap places the cursor.
+	_field.select_all_on_focus = true
 	_field.text_submitted.connect(func(_text: String) -> void: _finish())
 	_field.editing_toggled.connect(func(on: bool) -> void:
 		if on:

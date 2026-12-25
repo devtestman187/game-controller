@@ -75,7 +75,7 @@ func test_an_away_toy_is_gray_all_over() -> void:
 
 
 func test_the_hat_is_the_players() -> void:
-	var one := _toy(PlayerLook.new(0, "crown"))
+	var one := _toy(PlayerLook.new(0, "party"))
 	var other := _toy(PlayerLook.new(0, "ears"))
 	check(_part(one, "Body").mesh.get_faces() != _part(other, "Body").mesh.get_faces(),
 		"a crown is another shape than ears")

@@ -157,6 +157,8 @@ func _process(delta: float) -> void:
 	if host == null or not host.runs_party():
 		pass_time(delta)
 	if card == null and rally == null and shape == null and (title.visible or host != null):
+		if host != null and host.party_host != null and host.party_host.party != null:
+			ahead.follow(host.party_host.party.players)
 		ahead.step()
 
 
@@ -171,6 +173,8 @@ func _input(event: InputEvent) -> void:
 func pass_time(delta_s: float) -> void:
 	_fresh.step(delta_s)
 	_watch()
+	if _hosting.picking != null:
+		_hosting.picking.pass_time(delta_s)
 	if joining.phone != null:
 		joining.phone.pass_time(delta_s)
 
@@ -179,6 +183,8 @@ func pass_time(delta_s: float) -> void:
 func swallows_back() -> bool:
 	if joining.phone != null and joining.namer == null:
 		return joining.phone.swallows_back()
+	if _hosting.picking != null and _hosting.picking.is_visible_in_tree():
+		return _hosting.picking.swallows_back()
 	_watch()
 	return _fresh.press()
 
@@ -254,7 +260,7 @@ func _front() -> Control:
 	if rally != null or shape != null:
 		return null
 	for page: Control in [card, more, setup, ending, board, _hosting.question, lobby, settings.namer, settings.page,
-			joining.namer, title]:
+			joining.namer, _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null

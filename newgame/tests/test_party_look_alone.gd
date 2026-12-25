@@ -1,0 +1,291 @@
+## The picking page in "Play here": after the title and the name, before setup, and again from one's own toy there.
+## Every press is a real one through the viewport: a mouse, a remote's keys or a pad's buttons.
+extends "res://tests/case.gd"
+
+const Page := preload("res://scripts/party/screens/party_page.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
+const NameFile := preload("res://scripts/party/name_file.gd")
+const SavedJson := preload("res://scripts/party/saved_json.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+const SCREEN := Vector2i(844, 390)
+## A color and a hat that the first seat does not start with, so that a pick is a change.
+const PICK_COLOR := 6
+const PICK_HAT := 2
+const MOST_KEYS := 30
+## The smallest a finger's target may be, in logical px.
+const FINGER_PX := 48.0
+
+var page: Page
+
+
+func unmount() -> void:
+	super()
+	page = null
+
+
+## The shell as a phone's title, with the name "Mia" kept.
+func _title() -> void:
+	NameFile.new().keep("Mia")
+	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
+	page.kind = Page.Kind.PHONE
+	page.safe = Rect2(Vector2.ZERO, SCREEN)
+	page.graphics = Graphics.new(FakeGraphicsFile.new(""))
+	page.has_touch = func() -> bool: return true
+	await mount(page, SCREEN)
+
+
+## The node of this name that can be seen, or null.
+func _seen(node_name: String) -> Control:
+	for node: Node in page.find_children(node_name, "", true, false):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and not control.is_queued_for_deletion():
+			return control
+	return null
+
+
+func _tap(node_name: String) -> void:
+	var control := _seen(node_name)
+	check(control != null, node_name + " shows")
+	if control == null:
+		return
+	var at := control.get_global_rect().get_center()
+	past_fresh(page)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.pressed = down
+		page.get_viewport().push_input(event)
+	await settle()
+
+
+func _key(code: Key) -> void:
+	past_fresh(page)
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		page.get_viewport().push_input(event)
+	await settle()
+
+
+func _pad(button: JoyButton) -> void:
+	past_fresh(page)
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = down
+		page.get_viewport().push_input(event)
+	await settle()
+
+
+## start.gd, which these tests do not run, makes a pad's A an OK.
+func _add_pad_ok() -> void:
+	var ok := InputEventJoypadButton.new()
+	ok.button_index = JOY_BUTTON_A
+	ok.device = -1
+	if not InputMap.action_has_event("ui_accept", ok):
+		InputMap.action_add_event("ui_accept", ok)
+
+
+func _focus_name() -> String:
+	var at := page.get_viewport().gui_get_focus_owner()
+	return "" if at == null else str(at.name)
+
+
+## "Play" up to whatever page it brings, with a host that only steps when a test says so.
+func _play() -> bool:
+	await _title()
+	await _tap("Play")
+	check(page.host != null, "a party")
+	if page.host == null:
+		return false
+	page.host.set_process(false)
+	return true
+
+
+## The system's Back, as start.gd hands it on once the page has stood.
+func _back() -> void:
+	past_fresh(page)
+	check(not page.swallows_back(), "Back counts after the wait")
+	check(page.go_back(), "Back is used")
+	await settle()
+
+
+func _party() -> Party:
+	return page.host.party_host.party
+
+
+func _on_picking() -> bool:
+	return _seen("ChangeName") != null and _seen("Color0") != null
+
+
+func _on_setup() -> bool:
+	return page.setup != null and page.setup.is_visible_in_tree()
+
+
+func test_play_here_shows_the_picking_page_and_done_goes_on_to_setup() -> void:
+	if not await _play():
+		return
+	check(_on_picking() and not _on_setup(), "the picking page first")
+	await _tap("Done")
+	check(not _on_picking() and _on_setup(), "setup after Done")
+
+
+func test_a_pick_goes_into_the_party_and_is_kept() -> void:
+	if not await _play():
+		return
+	await _tap("Color%d" % PICK_COLOR)
+	await _tap("Hat%d" % PICK_HAT)
+	var hat := CarParts.PICKABLE_HATS[PICK_HAT]
+	eq(_party().players[0].look.color, PICK_COLOR, "the party's color")
+	eq(_party().players[0].look.hat, hat, "the party's hat")
+	var held := SavedJson.read(JoinParty.default_look_path, 1)
+	eq(held.get("hat"), hat, "kept as the phone's")
+	eq(int(held.get("color", -1)), PICK_COLOR, "with the color")
+
+
+func test_the_kept_look_is_the_next_time_s() -> void:
+	var hat := CarParts.PICKABLE_HATS[PICK_HAT]
+	eq(JoinParty.new().wish(PICK_COLOR, hat, Callable()), OK, "kept before")
+	if not await _play():
+		return
+	eq(_party().players[0].look.color, PICK_COLOR, "the party's color")
+	eq(_party().players[0].look.hat, hat, "the party's hat")
+	var cell := _seen("Color%d" % PICK_COLOR)
+	check(cell != null and _focus_name() == "Color%d" % PICK_COLOR, "the page starts on it")
+
+
+func test_change_name_comes_back_with_the_new_name() -> void:
+	if not await _play():
+		return
+	await _tap("ChangeName")
+	var field := _seen("NameField") as LineEdit
+	check(field != null and not _on_picking(), "the name page")
+	if field == null:
+		return
+	field.text = "Star"
+	await _tap("Done")
+	check(_seen("NameField") == null and _on_picking(), "the picking page again")
+	eq(_party().players[0].name, "Star", "the player's name")
+	eq(NameFile.new().saved(), "Star", "kept")
+
+
+func test_back_from_the_name_page_returns_to_the_picking_page() -> void:
+	if not await _play():
+		return
+	await _tap("ChangeName")
+	# "Mia" is a typed name, so one step back goes from the field to the list and the next one leaves the page.
+	await _back()
+	check(not _on_picking(), "still on the name page")
+	await _back()
+	check(_seen("NameField") == null and _on_picking(), "the picking page again")
+	eq(_party().players[0].name, "Mia", "the same name")
+
+
+func test_ones_own_toy_on_setup_opens_the_page_again() -> void:
+	if not await _play():
+		return
+	await _tap("Done")
+	var mine := _seen("MyHead") as Button
+	check(mine != null, "the own toy is a button")
+	if mine == null:
+		return
+	check(mine.size.x >= FINGER_PX and mine.size.y >= FINGER_PX, "large enough for a finger: %s" % mine.size)
+	check(Rect2(Vector2.ZERO, SCREEN).encloses(mine.get_global_rect()), "on the screen")
+	for other: String in ["Start", "Short", "Medium", "Long"]:
+		check(not mine.get_global_rect().intersects(_seen(other).get_global_rect()), "clear of " + other)
+	var box := mine.get_theme_stylebox("normal") as StyleBoxFlat
+	check(box != null and box.border_width_left > 0, "framed, so that it looks tappable")
+	await _tap("MyHead")
+	check(_on_picking() and not _on_setup(), "the picking page again")
+	await _tap("Color%d" % PICK_COLOR)
+	await _tap("Done")
+	check(not _on_picking() and _on_setup(), "back on setup")
+	eq(_party().players[0].look.color, PICK_COLOR, "the pick holds")
+	eq(_focus_name(), "MyHead", "the focus where it was")
+
+
+func test_back_leaves_to_where_the_page_came_from() -> void:
+	if not await _play():
+		return
+	await _tap("Done")
+	await _tap("MyHead")
+	await _back()
+	check(not _on_picking() and _on_setup(), "from setup back to setup")
+	await _back()
+	check(page.title.visible and page.host == null, "setup's Back to the title")
+	await _tap("Play")
+	page.host.set_process(false)
+	check(_on_picking(), "the picking page again")
+	await _back()
+	check(page.title.visible and page.host == null and not _on_picking(), "from the first page to the title")
+
+
+func test_a_page_just_come_up_takes_no_back() -> void:
+	if not await _play():
+		return
+	check(_on_picking() and page.swallows_back(), "Back waits on the picking page")
+
+
+func test_a_new_party_goes_to_setup_with_the_own_toy() -> void:
+	if not await _play():
+		return
+	await _tap("Color%d" % PICK_COLOR)
+	await _tap("Done")
+	await _tap("Start")
+	page.host.party_host.ask(Asks.What.END, _party().turn)
+	page.host.party_host.ask(Asks.What.FRESH, _party().turn)
+	eq(_party().phase, Party.Phase.LOBBY, "a new party")
+	page.host.stepped.emit()
+	await settle()
+	check(_on_setup() and not _on_picking() and _seen("MyHead") != null, "setup with the own toy")
+
+
+func test_a_remote_picks_and_goes_on_and_comes_again() -> void:
+	if not await _play():
+		return
+	eq(_focus_name(), "Color0", "the focus starts on the own color")
+	await _key(KEY_RIGHT)
+	eq(_focus_name(), "Color1", "right")
+	await _key(KEY_ENTER)
+	eq(_party().players[0].look.color, 1, "OK picks")
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	eq(_focus_name(), "Done", "down to Done")
+	await _key(KEY_ENTER)
+	check(_on_setup(), "setup")
+	for i in MOST_KEYS:
+		if _focus_name() == "Start":
+			break
+		await _key(KEY_DOWN)
+	await _key(KEY_LEFT)
+	eq(_focus_name(), "MyHead", "left of Start is the own toy")
+	await _key(KEY_ENTER)
+	check(_on_picking(), "the picking page again")
+
+
+func test_a_pad_picks_and_goes_on_and_comes_again() -> void:
+	_add_pad_ok()
+	if not await _play():
+		return
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	eq(_party().players[0].look.color, 1, "A picks")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	check(_on_setup(), "setup")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	eq(_focus_name(), "Start", "down from the marked card")
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	await _pad(JOY_BUTTON_A)
+	check(_on_picking(), "the picking page again")
+	await _pad(JOY_BUTTON_DPAD_UP)
+	eq(_focus_name(), "ChangeName", "up to Change name")

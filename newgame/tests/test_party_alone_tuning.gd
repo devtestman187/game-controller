@@ -29,6 +29,7 @@ func _settings_of_a_tablet() -> void:
 func _play_alone(first: Result.Game, second: Result.Game) -> void:
 	await press(big, "Back")
 	await press(big, "Play")
+	await press(big, "Done")
 	big.host.set_process(false)
 	await press(big, "Start")
 	var games: Array[int] = [first, second]

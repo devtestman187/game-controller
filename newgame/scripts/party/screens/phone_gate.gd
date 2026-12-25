@@ -60,7 +60,7 @@ func go_back() -> bool:
 		namer.go_back()
 	elif phone == null:
 		return false
-	elif not phone.pause_asked() and not phone.player.step_back():
+	elif not phone.look.close() and not phone.pause_asked() and not phone.player.step_back():
 		_left_on_purpose = _left_on_purpose or phone.seated()
 		_leave()
 	return true
@@ -108,6 +108,7 @@ func _open_phone() -> void:
 	# Later, as the client also changes state while the page is leaving the tree, when no child can be taken out.
 	phone.changed.connect(_on_phone_changed, CONNECT_DEFERRED)
 	phone.lobby.name_chosen.connect(_open_namer)
+	phone.look.change_name.connect(_open_namer)
 	phone.lobby.show_name(_name)
 	player.race.driving_changed.connect(_on_driving_changed)
 	_back = Parts.button("LeaveJoin", "Back")
@@ -175,7 +176,7 @@ func _on_driving_changed() -> void:
 ## In the lobby Back is in the left corner; under today's pages it is where the Join scene has it, and in a race without
 ## a party in the right corner. After a party's Start there is none. The words for a phone turned away have their own.
 func _place_back() -> void:
-	_back.visible = namer == null and not phone.turned_away() and not phone.started()
+	_back.visible = namer == null and not phone.turned_away() and not phone.started() and not phone.look.visible
 	if phone.seated():
 		Parts.place(_back, Parts.left_corner_rect(_area), Parts.CORNER_TEXT, _area)
 		# What today's search linked to Back is covered now.

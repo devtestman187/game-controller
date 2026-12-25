@@ -295,7 +295,7 @@ func test_without_the_crown_a_hat_is_as_it_was_and_comes_back() -> void:
 		var toy := await _crowned(hat)
 		var crown := toy.get_node("Crown") as Node3D
 		var moved := _body(toy) != _body(plain)
-		eq(moved, hat in ["bow", "cap", "crown"], hat + ": worn another way under the crown")
+		eq(moved, hat in ["bow", "cap"], hat + ": worn another way under the crown")
 		crown.visible = false
 		check(_body(toy) == _body(plain), hat + ": the crown gone, the hat as ever")
 		crown.visible = true

@@ -38,7 +38,7 @@ var finger := false
 ## Changes made to what is on screen.
 var writes := 0
 ## What the race after this card will need, made while it stands.
-var ahead := RaceAhead.new()
+var ahead: RaceAhead
 ## Times the page's words were worked out: only when what they say changed.
 var builds := 0
 var corner := Parts.button("PauseCard", "Pause")
@@ -87,8 +87,7 @@ func _init() -> void:
 ## Once, in the tree and laid out.
 func show_host(host: HostPage) -> void:
 	_host = host
-	if host.draws_race_for_one(finger):
-		ahead = RaceAhead.new(false, true)
+	ahead = RaceAhead.new(false, host.draws_race_for_one(finger), host.party_host.party.players)
 	corner.visible = finger
 	host.stepped.connect(refresh)
 	host.stepped.connect(_make_ahead)
@@ -171,6 +170,7 @@ func show_game(number: int, length: int) -> void:
 func _make_ahead() -> void:
 	# The step that closes the page still reaches it.
 	if _host != null and not covered and _host.party_host.party.kind() != Result.Game.SHAPE_RACE:
+		ahead.follow(_host.party_host.party.players)
 		ahead.step()
 
 

@@ -18,7 +18,13 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const GoOnPage := preload("res://scripts/party/screens/go_on_page.gd")
+const LookPage := preload("res://scripts/party/screens/look_page.gd")
+const NamePage := preload("res://scripts/party/screens/name_page.gd")
 
+## The picking page and the name page over it, in "Play here" only; null unless open. The picking page keeps its own
+## quick-tap guard, so the shell lets its time pass and asks it about Back.
+var picking: LookPage
+var namer: NamePage
 ## Null until open().
 var host: HostPage
 var lobby: Lobby

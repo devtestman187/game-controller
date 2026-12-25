@@ -4,6 +4,7 @@ extends Control
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 const FINDING_WORDS := "Finding the screen…"
 const SAFE_WORDS := "Your place is safe."
@@ -32,9 +33,10 @@ func _init() -> void:
 		add_child(node)
 
 
-## The seat this phone had, 1 to 4, taken while it was still seated.
-func show_seat(seat: int) -> void:
-	var head := Heads.of(seat)
+## The seat this phone had, 1 to 4, taken while it was still seated; `look` is the player's, where the phone knows
+## it, else the seat's is shown.
+func show_seat(seat: int, look: PlayerLook = null) -> void:
+	var head := Heads.of(seat) if look == null else Heads.for_look(look)
 	if _face.texture != head:
 		_face.texture = head
 

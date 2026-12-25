@@ -75,6 +75,7 @@ func test_random_taps_alone_pause_the_shape_races_ending() -> void:
 	NameFile.new().keep("Mia")
 	big = await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(big, "Play")
+	await press(big, "Done")
 	big.host.set_process(false)
 	big.host.party_host.options.laps = 1
 	big.host.party_host.options.car_speed = 5.0
@@ -278,6 +279,9 @@ func _way_on() -> Button:
 	if big.board != null and party().phase == Party.Phase.BOARD:
 		return big.board.next
 	if party().phase == Party.Phase.LOBBY:
+		# The picking page, or the name page over it, that a tap on the own toy brought up goes on with Done.
+		if seen(big, "Done") != null:
+			return seen(big, "Done") as Button
 		# More stands in front of the setup, and its Back leaves only More.
 		return seen(big, "Back" if seen(big, "Normal") != null else "Start") as Button
 	return null

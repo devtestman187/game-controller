@@ -26,8 +26,9 @@ signal state_changed(state: State)
 signal state_received(seq: int, ack: int)
 ## The host's word on the party race, while seated.
 signal race_received(message: Message)
-## Where the party is, while seated.
+## Where the party is, and who holds which color, while seated.
 signal party_received(message: Message)
+signal looks_received(message: Message)
 
 ## Tests swap this, so none touches the device's own file.
 static var default_secret_file := func() -> SecretFile: return SecretFile.new()
@@ -92,7 +93,7 @@ func set_player_name(text: String) -> bool:
 	if not _party.rename(text):
 		return false
 	if _state == State.PLAYING and _party.wire_name != before:
-		_say_hello()
+		_send(Message.hello(_party.wire_name))
 	return true
 
 
@@ -110,6 +111,15 @@ func ask(what: String, turn: int) -> bool:
 ## The host's last word on the party, or null.
 func party() -> Message:
 	return _party.last
+
+
+func looks() -> Message:
+	return _party.looks
+
+
+## The color and hat wished: kept, said after every welcome and at once while seated. See JoinParty.wish.
+func wish_look(color: int, hat: String) -> Error:
+	return _party.wish(color, hat, _send if _state == State.PLAYING else Callable())
 
 
 ## `address` is an IP address. Without a code, and without a seat on this host from before, the state becomes
@@ -142,7 +152,7 @@ func _point_at(address: String, port: int) -> void:
 	_claim.file = secret_file
 	_claim.point_at(address, port)
 	if _claim.url != before:
-		_party.last = null
+		_party.forget()
 
 
 static func _is_target(address: String, port: int) -> bool:
@@ -293,10 +303,10 @@ func _receive(packet: PackedByteArray) -> void:
 			# One that comes before the welcome changes nothing; the host says it again.
 			if _state == State.PLAYING:
 				race_received.emit(message)
-		Message.PARTY:
+		Message.PARTY, Message.LOOKS:
 			if _state == State.PLAYING:
-				_party.last = message
-				party_received.emit(message)
+				_party.keep(message)
+				(looks_received if message.type == Message.LOOKS else party_received).emit(message)
 		# The host ends the party on purpose, so there is nothing to look for.
 		Message.BYE when _state == State.PLAYING:
 			_fail(message.reason)
@@ -313,16 +323,9 @@ func _welcome(message: Message) -> void:
 	_problem = ""
 	_retries.reset()
 	_state_seq = 0
-	# The host says where the party is after every welcome.
-	_party.last = null
 	# Ahead of the signal, so an ask made on it reaches a host that knows the name.
-	_say_hello()
+	_party.welcomed(_send)
 	_set_state(State.PLAYING)
-
-
-func _say_hello() -> void:
-	if _party.wire_name != "":
-		_send(Message.hello(_party.wire_name))
 
 
 func _refused(reason: String) -> void:

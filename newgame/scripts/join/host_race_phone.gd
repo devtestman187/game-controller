@@ -3,6 +3,7 @@ extends RefCounted
 
 const Steer := preload("res://scripts/rally/steer.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## A time so long ago that whatever it stamps counts as old.
 const NEVER_MS := -1000000
@@ -14,6 +15,8 @@ var away := false
 ## The car's id, or "" for a phone that waits for the next race.
 var car := ""
 var color := 0
+## The look the roster of this race named; null without a roster, when it follows from the seat.
+var look: PlayerLook
 ## The newest input, when it came, and whether a step has yet to take its time.
 var held := Steer.Kind.NONE
 var heard_ms := NEVER_MS

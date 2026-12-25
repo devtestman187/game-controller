@@ -1,0 +1,71 @@
+## Who has which look: no two players of a party have one color; the same hat is fine. Rules only, on the players given.
+extends RefCounted
+
+const Player := preload("res://scripts/party/party_player.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Message := preload("res://scripts/join/message.gd")
+
+## What "holder" says of a color nobody has: players count from 1.
+const NO_HOLDER := 0
+
+
+## The number of the player who has this color, or NO_HOLDER.
+static func holder(players: Array[Player], color: int) -> int:
+	for player in players:
+		if player.look.color == color:
+			return player.number
+	return NO_HOLDER
+
+
+## The first color none of these players has, with that color's hat. There are as many colors as seats.
+static func give(player: Player, players: Array[Player]) -> void:
+	for color in PlayerColors.COLORS.size():
+		if holder(players, color) == NO_HOLDER:
+			player.look.color = color
+			player.look.hat = CarParts.DEFAULT_HAT_BY_COLOR[color]
+			return
+
+
+## False, and nothing changed (the hat neither), for a color or hat that cannot be or a color another player has.
+static func wish(players: Array[Player], player: Player, color: int, hat: String) -> bool:
+	if color < 0 or color >= PlayerColors.COLORS.size() or not CarParts.PICKABLE_HATS.has(hat):
+		return false
+	var owner := holder(players, color)
+	if owner != NO_HOLDER and owner != player.number:
+		return false
+	player.look.color = color
+	player.look.hat = hat
+	return true
+
+
+## Message's "heads": for each color the holder's hat as its place in the pickable hats, or that it is free.
+static func heads(players: Array[Player]) -> String:
+	var marks := PackedStringArray()
+	marks.resize(PlayerColors.COLORS.size())
+	marks.fill(Message.HEAD_FREE)
+	for player in players:
+		marks[player.look.color] = str(CarParts.PICKABLE_HATS.find(player.look.hat))
+	return "".join(marks)
+
+
+## Whether these heads are still these players'. It builds nothing, since it is asked in every picture.
+static func says(heads_said: String, players: Array[Player]) -> bool:
+	if heads_said.count(Message.HEAD_FREE) != PlayerColors.COLORS.size() - players.size():
+		return false
+	for player in players:
+		var mark := "0".unicode_at(0) + CarParts.PICKABLE_HATS.find(player.look.hat)
+		if heads_said.unicode_at(player.look.color) != mark:
+			return false
+	return true
+
+
+## For players read from a file, which may give two of them one color: the earlier seat keeps it.
+static func settle(players: Array[Player]) -> void:
+	var by_seat := players.duplicate()
+	by_seat.sort_custom(func(a: Player, b: Player) -> bool: return a.seat < b.seat)
+	var kept: Array[Player] = []
+	for player: Player in by_seat:
+		if holder(kept, player.look.color) != NO_HOLDER:
+			give(player, players)
+		kept.append(player)

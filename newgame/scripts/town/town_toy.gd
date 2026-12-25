@@ -105,7 +105,7 @@ func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayM
 func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
 	var key := "head %d %s %s" % [look.color, look.hat, wins]
 	if not _built.has(key):
-		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), look.hat)
+		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), CarParts.worn(look.hat))
 	return _built[key]
 
 
@@ -143,7 +143,7 @@ func _laughing(look: PlayerLook) -> ArrayMesh:
 	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
 	m.ball(mouth, Vector3(0.23, 0.17, 0.1), Kit.INK, Vector2i(10, 5))
 	m.ball(mouth + Vector3(0, -0.07, 0.06), Vector3(0.13, 0.08, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
-	SpeedCars.add_hat(m, color, look.hat)
+	SpeedCars.add_hat(m, color, CarParts.worn(look.hat))
 	return m.mesh(_kit.material)
 
 

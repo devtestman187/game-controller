@@ -5,7 +5,6 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const Models := preload("res://scripts/models.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -23,8 +22,12 @@ const HOUSES: Array[Vector3] = [
 	Vector3(8.43, -1.40, -20), Vector3(9.45, -0.64, -34), Vector3(10.37, 0.28, -34), Vector3(11.48, 0.64, 0),
 	Vector3(12.78, 0.64, 0),
 ]
-## Indices in PlayerColors.COLORS: red, yellow, pink and green, none of them a player's car color.
-const ROOFS: Array[int] = [6, 5, 4, 7]
+## The town look's soft roof colors: none can be taken for a player's color.
+const ROOF_BRICK := Color("#c96a5b")
+const ROOF_MUSTARD := Color("#d9a441")
+const ROOF_SLATE := Color("#7fa7b8")
+const ROOF_LILAC := Color("#a98bb8")
+const ROOFS: Array[Color] = [ROOF_BRICK, ROOF_MUSTARD, ROOF_SLATE, ROOF_LILAC]
 const HOUSE_WIDTH_UNITS := 2.8
 ## The game's house is drawn this much smaller, so that a row fits between the hedge and the screen's edge.
 const HOUSE_SCALE := 0.64
@@ -146,7 +149,7 @@ static func _mesh(kit: Kit, node_name: String) -> ArrayMesh:
 	if node_name == "Bushes":
 		return Town.bush_mesh(kit)
 	var m := Models.Mesher.new()
-	Town.house(m, Vector3.ZERO, PlayerColors.COLORS[ROOFS[node_name.to_int()]], HOUSE_WIDTH_UNITS)
+	Town.house(m, Vector3.ZERO, ROOFS[node_name.to_int()], HOUSE_WIDTH_UNITS)
 	return m.mesh(kit.material)
 
 

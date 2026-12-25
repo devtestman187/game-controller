@@ -65,7 +65,7 @@ func _words(node_name: String) -> String:
 
 ## The phone under test in the lobby of a party of `games`, with another phone beside it so that the party goes on.
 ## Whichever of the two joins first leads.
-func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true) -> void:
+func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true, picked := true) -> void:
 	NameFile.new().keep("Mia")
 	open_room(0)
 	hosting.party.length = games
@@ -89,6 +89,19 @@ func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true) -> void:
 	if leads:
 		other = join_phone("Leo")
 	await _heard()
+	if picked:
+		await _done_picking()
+
+
+## The picking page stands before the lobby; a real press on its "Done".
+func _done_picking() -> void:
+	var done := _seen("Done")
+	if done == null:
+		return
+	var at := done.get_global_rect().get_center()
+	_mouse(at, true)
+	_mouse(at, false)
+	await _frames()
 
 
 func _to_card(screen: Array = SCREENS[0], games := 5, leads := true) -> void:
