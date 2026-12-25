@@ -9,6 +9,8 @@ const RankInput := preload("res://scripts/rally/rank_input.gd")
 
 ## How often the cars have been sorted.
 var sorts := 0
+## How often the order has been worked out from the cars, sorted again or not.
+var reads := 0
 
 ## The cars' facts, from first place to last as last sorted, and their ids in that order.
 var _standing: Array[RankInput] = []
@@ -17,6 +19,7 @@ var _ids: Array[String] = []
 
 ## The list is the caller's own.
 func ids(sim: RallySim) -> Array[String]:
+	reads += 1
 	if _standing.is_empty():
 		for id: String in sim.cars:
 			_standing.append(RankInput.new(id, _standing.size(), 0.0, 0))
