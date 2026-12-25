@@ -49,6 +49,17 @@ static func heads(players: Array[Player]) -> String:
 	return "".join(marks)
 
 
+## Whether these heads are still these players'. It builds nothing, since it is asked in every picture.
+static func says(heads_said: String, players: Array[Player]) -> bool:
+	if heads_said.count(Message.HEAD_FREE) != PlayerColors.COLORS.size() - players.size():
+		return false
+	for player in players:
+		var mark := "0".unicode_at(0) + CarParts.PICKABLE_HATS.find(player.look.hat)
+		if heads_said.unicode_at(player.look.color) != mark:
+			return false
+	return true
+
+
 ## For players read from a file, which may give two of them one color: the earlier seat keeps it.
 static func settle(players: Array[Player]) -> void:
 	var by_seat := players.duplicate()

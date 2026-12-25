@@ -8,6 +8,7 @@ const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
+const Looks := preload("res://scripts/party/party_looks.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
 
@@ -23,6 +24,8 @@ var _send: Callable
 ## By player number.
 var _phones: Dictionary[int, Phone] = {}
 var _now_ms := 0
+## The party's phase at the last picture.
+var _phase := Party.Phase.LOBBY
 
 
 func _init(party: Party, send: Callable) -> void:
@@ -49,6 +52,7 @@ func came(seat: int, number: int) -> void:
 	phone.seat = seat
 	phone.connected = true
 	phone.sent = null
+	phone.looks = null
 
 
 func gone(seat: int) -> void:
@@ -82,25 +86,55 @@ func asked(number: int, what: String, turn: int) -> void:
 	Asks.take(_party, number, at as Asks.What, turn)
 
 
-## One picture: every phone whose news changed is told, at most once in GAP_MS.
+## A wished color and hat, in the lobby only; the party's rules judge it. There it is answered even if it changed
+## nothing, so that the phone learns what it has.
+func looked(number: int, color: int, hat: String) -> void:
+	var phone: Phone = _phones.get(number)
+	if phone == null or _party.phase != Party.Phase.LOBBY:
+		return
+	_party.wish(number, color, hat)
+	phone.looks = null
+
+
+## One picture: every phone whose news changed is sent one message, at most once in GAP_MS. The party's news goes
+## first, the looks in the next free turn.
 func step(delta_ms: int) -> void:
 	_now_ms += delta_ms
+	var back_in_lobby := _party.phase == Party.Phase.LOBBY and _phase != Party.Phase.LOBBY
+	_phase = _party.phase
 	for number: int in _phones:
 		var phone := _phones[number]
+		if back_in_lobby:
+			phone.looks = null
 		var player := _party.player(number)
 		if phone.connected and player != null and _now_ms - phone.tried_ms >= GAP_MS:
-			_tell(player, phone)
+			if not _tell(player, phone):
+				_tell_looks(player, phone)
 
 
 # Nothing is queued: a message the link did not take is made anew from the party as it then stands.
-func _tell(player: Player, phone: Phone) -> void:
+# False when there is no news, so nothing was tried.
+func _tell(player: Player, phone: Phone) -> bool:
 	if _says_the_same(player, phone):
-		return
+		return false
 	var message := _message_for(player)
 	phone.tried_ms = _now_ms
 	if _send.call(player.number, message):
 		phone.sent = message
 		phone.sent_who = Told.value("who", _party, player)
+	return true
+
+
+func _tell_looks(player: Player, phone: Phone) -> void:
+	var last := phone.looks
+	if last != null and last.color == player.look.color and last.hat == player.look.hat \
+			and Looks.says(last.heads, _party.players):
+		return
+	made += 1
+	var message := Message.looks(player.look.color, player.look.hat, Looks.heads(_party.players))
+	phone.tried_ms = _now_ms
+	if _send.call(player.number, message):
+		phone.looks = message
 
 
 # Field by field: this is asked in every picture, and a message is made only of what is to be sent.

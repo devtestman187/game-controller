@@ -137,13 +137,13 @@ func receive(connection: int, packet: PackedByteArray) -> Array[HostEvent]:
 			return _join(connection, message)
 		Message.INPUT:
 			return _input(connection, peer, message)
-		Message.HELLO, Message.ASK when peer.seat != 0:
+		Message.HELLO, Message.ASK, Message.LOOK when peer.seat != 0:
 			return [_request(connection, peer.seat, message)]
 		Message.PING:
 			if message.reply:
 				return []
 			return [_send(connection, Message.ping(message.id, true))]
-	# A second join, a hello or ask before a seat, or a message only a host sends.
+	# A second join, a hello, ask or look before a seat, or a message only a host sends.
 	return _turn_away(connection, Message.BAD_MESSAGE)
 
 
@@ -244,12 +244,16 @@ func _input(connection: int, peer: Peer, message: Message) -> Array[HostEvent]:
 	return [event]
 
 
-## A seated phone's hello or ask, handed up unjudged. Who sent it comes from the connection alone.
+## A seated phone's hello, ask or look, handed up unjudged. Who sent it comes from the connection alone.
 func _request(connection: int, seat: int, message: Message) -> HostEvent:
-	var hello := message.type == Message.HELLO
-	var event := _event(HostEvent.Kind.HELLO if hello else HostEvent.Kind.ASK, connection, seat)
+	var kind := HostEvent.Kind.ASK
+	if message.type == Message.HELLO:
+		kind = HostEvent.Kind.HELLO
+	elif message.type == Message.LOOK:
+		kind = HostEvent.Kind.LOOK
+	var event := _event(kind, connection, seat)
 	event.number = _seats.number_of(connection)
-	if hello:
+	if kind == HostEvent.Kind.HELLO:
 		event.name = Names.from_wire(message.name)
 	else:
 		event.message = message

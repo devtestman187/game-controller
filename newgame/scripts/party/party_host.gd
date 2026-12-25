@@ -74,6 +74,7 @@ func _enter_tree() -> void:
 	_server.player_input.connect(_on_input)
 	_server.player_named.connect(_on_named)
 	_server.player_asked.connect(_on_asked)
+	_server.player_looked.connect(_on_looked)
 
 
 func _exit_tree() -> void:
@@ -82,6 +83,7 @@ func _exit_tree() -> void:
 	_server.player_input.disconnect(_on_input)
 	_server.player_named.disconnect(_on_named)
 	_server.player_asked.disconnect(_on_asked)
+	_server.player_looked.disconnect(_on_looked)
 
 
 # The big screen's app left the front: nobody can see a game, so it waits.
@@ -344,6 +346,11 @@ func _on_input(seat: int, message: Message) -> void:
 
 func _on_named(player: int, wire_name: String) -> void:
 	_phones.named(player, wire_name)
+
+
+# A look changes neither the phase nor who may join, so there is nothing to follow.
+func _on_looked(player: int, color: int, hat: String) -> void:
+	_phones.looked(player, color, hat)
 
 
 # Followed at once: the next packet of the same picture may be a join, which a start has to turn away.

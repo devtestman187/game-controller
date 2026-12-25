@@ -12,10 +12,16 @@ var phones: Phones
 var taking := true
 var sent: Array[Message] = []
 var sent_to: Array[int] = []
+## The looks messages, kept apart: `sent` holds the party messages.
+var looked: Array[Message] = []
+var looked_to: Array[int] = []
 
 
 func _send(number: int, message: Message) -> bool:
-	if taking:
+	if taking and message.type == Message.LOOKS:
+		looked_to.append(number)
+		looked.append(message)
+	elif taking:
 		sent_to.append(number)
 		sent.append(message)
 	return taking
