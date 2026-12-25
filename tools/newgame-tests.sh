@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd 28 times,AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# tests/run.gd 29 times,AT_ONCE runs at a time (a free place is filled by the next group at once), because
 # the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
 # the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
 # the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
 # else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
-# Runs per family: join 3, the party's files 11, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
+# Runs per family: join 3, the party's files 12, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
 # tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
 #
@@ -179,6 +179,7 @@ FILES_8=test_party_board_town,test_party_end_town,test_party_fresh,test_party_jo
 FILES_9=test_party_evening.
 FILES_10=test_party_evening_f
 FILES_11=test_party_evening_l,test_party_evening_p,test_party_evening_r
+FILES_12=test_party_evening_t
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
 SHAPE=test_shape_
@@ -193,12 +194,13 @@ add_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_2,$PARTY_3"
 add_group "second $RALLY tests" "--only=$RALLY_2"
 add_group "second tests without $rest" "--only=$REST_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
-add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12"
 add_group "eighth $FILES tests" "--only=$FILES_8"
 add_group "second $FILES tests" "--only=$FILES_2"
 add_group "ninth $FILES tests" "--only=$FILES_9"
 add_group "tenth $FILES tests" "--only=$FILES_10"
 add_group "eleventh $FILES tests" "--only=$FILES_11"
+add_group "twelfth $FILES tests" "--only=$FILES_12"
 add_group "first $SHAPE tests" "--only=$SHAPE" "--skip=$SHAPE_2"
 add_group "fifth $FILES tests" "--only=$FILES_5"
 add_group "fourth $RACE tests" "--only=$RACE_4"

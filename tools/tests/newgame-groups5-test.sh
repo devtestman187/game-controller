@@ -8,7 +8,7 @@ set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-group_cases partyfiles9 partyfiles10 partyfiles11
+group_cases partyfiles9 partyfiles10 partyfiles11 partyfiles12
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
