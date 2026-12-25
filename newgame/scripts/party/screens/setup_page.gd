@@ -63,6 +63,13 @@ func _init() -> void:
 	visibility_changed.connect(refresh)
 
 
+## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
+func _exit_tree() -> void:
+	if _host != null:
+		_host.stepped.disconnect(refresh)
+		_host = null
+
+
 ## Once, in the tree. The card of the party's length has the focus.
 func show_host(host: HostPage) -> void:
 	_host = host

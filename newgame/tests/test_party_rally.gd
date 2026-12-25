@@ -7,7 +7,6 @@ const HostRace := preload("res://scripts/join/host_race.gd")
 const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
-const RaceSession := preload("res://scripts/race/race_session.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
@@ -204,21 +203,3 @@ func test_the_result_stays_as_it_was_judged() -> void:
 	_picture()
 	eq(result.away, [] as Array[int], "judged once")
 
-
-func test_the_race_for_one_without_a_host_gives_the_same_kind_of_result() -> void:
-	_players(1)
-	rally.watch_alone(11)
-	var session := RaceSession.new(_options(), SEED)
-	session.set_away(RaceSession.PLAYER_ID, true)
-	for i in MOST_PICTURES:
-		session.run_for(0.1)
-		result = rally.read(session, players)
-		if result != null:
-			break
-	check(result != null, "a result")
-	if result == null:
-		return
-	var sorted_places := result.places.duplicate()
-	sorted_places.sort()
-	eq(sorted_places, [0, 0, 0, 11] as Array[int], "the player among three computer cars")
-	eq(result.away, [] as Array[int], "here")

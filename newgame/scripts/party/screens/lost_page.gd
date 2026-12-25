@@ -2,7 +2,6 @@
 ## they know their seat is kept, and a small Back. It holds no rules; who shows it decides when.
 extends Control
 
-const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 

@@ -1,5 +1,5 @@
 ## One Rally of the party: who is in it, and the result it gives back by player number. Car ids become player numbers
-## here and nowhere else. It reads a RaceSession, so it works for a race with phones and for the race alone.
+## here and nowhere else. It reads a RaceSession, so it works for a race with phones.
 ## No scene and no clock: read() is asked after every step of the race.
 extends RefCounted
 
@@ -35,12 +35,6 @@ func start(race: HostRace, options: Options, race_seed: int, players: Array[Play
 	for player in players:
 		_numbers[race.car_of(player.number)] = player.number
 	return true
-
-
-## For the race alone, which the page starts itself: its one player is this number.
-func watch_alone(number: int) -> void:
-	_forget()
-	_numbers[RaceSession.PLAYER_ID] = number
 
 
 ## Null while the race runs; then its result, the same every time. A player is judged away or not once: when their car

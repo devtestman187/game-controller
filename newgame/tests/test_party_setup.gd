@@ -422,3 +422,19 @@ func test_no_length_is_set_or_kept_outside_the_lobby() -> void:
 	host.party_host.party.start()
 	check(not host.party_host.set_length(7), "under way")
 	eq(host.party_host.setup.length(), 3, "kept")
+
+
+# How many of the host's picture signals call this page: a page that is gone must not be called from them.
+func _hears(page: Object) -> int:
+	return host.stepped.get_connections().filter(
+		func(one: Dictionary) -> bool:
+			var callable: Callable = one["callable"]
+			return callable.get_object() == page).size()
+
+
+func test_a_setup_out_of_the_tree_stops_hearing_the_host() -> void:
+	var page_setup := await _setup()
+	eq(_hears(page_setup), 1, "heard while shown")
+	page_setup.get_parent().remove_child(page_setup)
+	eq(_hears(page_setup), 0, "not heard once out of the tree")
+	page_setup.free()

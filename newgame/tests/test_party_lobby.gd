@@ -337,3 +337,19 @@ func test_the_first_picture_back_in_a_new_lobby_asks_at_once() -> void:
 	eq(_asked, before + 1, "the first picture of the new lobby asks at once")
 	host.picture(PICTURE_MS)
 	eq(_asked, before + 1, "the next picture does not")
+
+
+# How many of the host's picture signals call this page: a page that is gone must not be called from them.
+func _hears(page: Object) -> int:
+	return host.stepped.get_connections().filter(
+		func(one: Dictionary) -> bool:
+			var callable: Callable = one["callable"]
+			return callable.get_object() == page).size()
+
+
+func test_a_lobby_out_of_the_tree_stops_hearing_the_host() -> void:
+	var shown := await _lobby()
+	eq(_hears(shown), 1, "heard while shown")
+	shown.get_parent().remove_child(shown)
+	eq(_hears(shown), 0, "not heard once out of the tree")
+	shown.free()
