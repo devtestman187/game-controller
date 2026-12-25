@@ -1,10 +1,11 @@
-## The big screen's lobby: the row, the join card with the code, Start and Back. Read at four screens, worked with a
+## The big screen's lobby: the town, the join card with the code, Start and Back. Read at four screens, worked with a
 ## remote, a finger or a mouse, written only where something changed and left alone while hidden.
 extends "res://tests/party_lobby_case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 const CANT := "Can't host now.\nClose the other game."
 
@@ -56,20 +57,23 @@ func test_an_empty_lobby_shows_the_join_words_the_code_free_places_and_a_greyed_
 	want.sort()
 	eq(_texts(), want, "words")
 	eq(_text("JoinCard/Code"), code, "the code on the card")
+	TownState.run(town.view)
 	for i in 4:
-		check(_part("Row/Place%d" % i) != null, "free place %d" % i)
+		var lot := town.view.get_node_or_null("Built/Lot%d" % i)
+		check(lot != null and lot.has_node("Reward0") and not lot.has_node("Toy"), "free lot %d has its stand" % i)
 	eq(_disabled(), "true", "Start greyed with nobody here")
 	eq(_focused(), "Start", "focus")
 
 
-func test_a_phone_that_joins_takes_a_place_and_start_lights_up() -> void:
+func test_a_phone_that_joins_takes_a_lot_and_start_lights_up() -> void:
 	await _lobby()
 	var client := connect_client()
 	client.socket.send_text(join_text())
 	check(got(client, 1), "join answered")
 	host.picture(PICTURE_MS)
 	eq(_disabled(), "false", "Start")
-	check(_part("Row/Place0/Face") != null, "a face in place 0")
+	TownState.run(town.view)
+	check(town.view.get_node_or_null("Built/Lot0/Toy") != null, "a toy on lot 0")
 	eq(_focused(), "Start", "focus stays")
 
 
@@ -80,30 +84,6 @@ func test_start_is_greyed_again_when_the_only_player_is_away() -> void:
 	host.party_host.party.set_here(1, false)
 	lobby.refresh()
 	eq(_disabled(), "true", "away")
-
-
-func test_players_stand_in_seat_order_with_a_tick_when_ready() -> void:
-	await _lobby()
-	_seat(3, "Sam", true)
-	_seat(1, "Leo")
-	eq(_text("Row/Place0/Name"), "Leo", "seat 1 first")
-	eq(_text("Row/Place1/Name"), "Sam", "seat 3 next")
-	check(_part("Row/Place0/Mark") == null, "no tick for Leo")
-	check(_part("Row/Place1/Mark") != null, "tick for Sam")
-
-
-func test_an_away_player_is_grey() -> void:
-	await _lobby()
-	_seat(1, "Leo")
-	host.party_host.party.set_here(1, false)
-	lobby.refresh()
-	var face := _part("Row/Place0/Face") as TextureRect
-	if face == null:
-		check(false, "no face")
-		return
-	var image := face.texture.get_image()
-	# The ring at the head's left side, where no hat lies.
-	eq(image.get_pixel(23, 76).to_html(false), "a6a6a6", "ring of the face")
 
 
 func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> void:
@@ -117,8 +97,8 @@ func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> v
 			var at := "%d players at %s" % [count, size]
 			var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Three texts on the card, two buttons and one name a player.
-			eq(r.seen, 5 + count, "texts seen " + at)
+			# Three texts on the card and two buttons; the town's name cards are not the page's (test_town_signs_fit.gd).
+			eq(r.seen, 5, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
 
@@ -171,11 +151,13 @@ func test_the_same_again_writes_nothing() -> void:
 	_seat(1, "Leo")
 	var written := lobby.writes
 	check(written > 0, "the first values are written")
+	TownState.run(town.view)
 	lobby.refresh()
 	host.picture(PICTURE_MS)
 	eq(lobby.writes, written, "nothing changed")
+	eq(town.view.ahead.left(), 0, "nothing built again")
 	_seat(2, "Ava")
-	check(lobby.writes > written, "a new player is written")
+	check(town.view.ahead.left() > 0, "a new player is built")
 
 
 func test_a_hidden_lobby_is_not_refreshed() -> void:

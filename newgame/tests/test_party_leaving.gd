@@ -73,6 +73,9 @@ func _pages() -> Array[String]:
 
 
 func _only(want: Array[String], at: String) -> void:
+	# The town's gate is no page, but it comes with the hosting and goes with it.
+	if want.has("host_page"):
+		want.append("town_gate")
 	want.sort()
 	eq(_pages(), want, "pages " + at)
 

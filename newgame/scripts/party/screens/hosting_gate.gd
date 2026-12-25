@@ -8,6 +8,8 @@ signal changed
 signal back_chosen
 ## A page was added and needs its place.
 signal added
+## The lobby's town came onto the screen or left it.
+signal town_changed
 
 const Asks := preload("res://scripts/party/party_asks.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
@@ -20,6 +22,7 @@ const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const GoOnPage := preload("res://scripts/party/screens/go_on_page.gd")
 const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 
 ## The picking page and the name page over it, in "Play here" only; null unless open. The picking page keeps its own
 ## quick-tap guard, so the shell lets its time pass and asks it about Back.
@@ -28,6 +31,8 @@ var namer: NamePage
 ## Null until open().
 var host: HostPage
 var lobby: Lobby
+## The big screen's one town, from the lobby until hosting ends; null before that. Put away until a page shows it.
+var town: TownGate
 ## Null unless a saved party is being asked about; there is then no lobby and no party yet.
 var question: GoOnPage
 ## Null unless open.
@@ -99,14 +104,18 @@ func lay_out(area: Rect2) -> void:
 
 
 func _open_lobby(tv: bool) -> void:
+	town = TownGate.new()
+	town.set_shown(false)
+	_shell.add_child(town)
 	lobby = Lobby.new()
 	lobby.tv = tv
 	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.back_chosen.connect(back_chosen.emit)
 	lobby.start_chosen.connect(_on_start)
+	lobby.town_changed.connect(town_changed.emit)
 	_shell.add_child(lobby)
 	added.emit()
-	lobby.show_host(host)
+	lobby.show_host(host, town)
 
 
 ## With `ask`, a saved party is left to the question: the server takes its seats only before the first step.
@@ -161,6 +170,10 @@ func _close_host() -> void:
 	_shell.remove_child(host)
 	host.queue_free()
 	host = null
+	if town != null:
+		_shell.remove_child(town)
+		town.queue_free()
+		town = null
 
 
 ## The lobby's Start: how many games, before the party starts.

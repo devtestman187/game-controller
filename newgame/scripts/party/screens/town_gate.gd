@@ -87,6 +87,11 @@ func is_standing() -> bool:
 	return _standing and (not _asking or _wanted == _built_for)
 
 
+## Whether pieces of the town are being built, a picture each; a town put away builds none.
+func is_building() -> bool:
+	return view.is_inside_tree() and view.ahead.is_processing()
+
+
 ## For get ready, a game and its countdown: the town leaves the tree, so nothing of it is drawn, moved or built, and
 ## comes back as it was.
 func set_shown(on: bool) -> void:

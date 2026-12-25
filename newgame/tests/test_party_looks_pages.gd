@@ -13,6 +13,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Away := preload("res://scripts/party/screens/away_heads.gd")
 const LostPage := preload("res://scripts/party/screens/lost_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 const SCREEN_SIZE := Vector2i(844, 390)
 const FRAME_MS := 100
@@ -98,17 +99,33 @@ func _edge(on: Control) -> Color:
 	return (place.get_theme_stylebox("panel") as StyleBoxFlat).border_color
 
 
-func test_the_lobby_shows_the_picked_head_and_each_new_pick_at_once() -> void:
+# What the first lot's holder says it was built with (town_lots.gd): [color, hat, ...].
+func _stands() -> Array:
+	TownState.run(page.town.view)
+	var lot := page.town.view.get_node_or_null("Built/Lot0")
+	if lot == null:
+		return []
+	var stands: Array = lot.get_meta("stands")
+	return stands.slice(0, 2)
+
+
+# The edge of the first lot's name card.
+func _town_edge() -> Color:
+	var card := page.town.view.signs.get_node_or_null("Card0") as Panel
+	return Color.BLACK if card == null else (card.get_theme_stylebox("panel") as StyleBoxFlat).border_color
+
+
+func test_the_lobby_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
 	await _to_lobby()
-	check(_face(page.lobby) == _head(GREEN, "antenna"), "the green head with the antenna")
-	eq(_edge(page.lobby), Color(GREEN), "a green card edge")
+	eq(_stands(), [7, "antenna"], "the green toy with the antenna")
+	eq(_town_edge(), Color(GREEN), "a green card edge")
 	_pick(7, "ears")
 	await _picture()
-	check(_face(page.lobby) == _head(GREEN, "ears"), "a new hat shows")
+	eq(_stands(), [7, "ears"], "a new hat shows")
 	_pick(6, "ears")
 	await _picture()
-	check(_face(page.lobby) == _head(RED, "ears"), "a new color shows")
-	eq(_edge(page.lobby), Color(RED), "a red card edge")
+	eq(_stands(), [6, "ears"], "a new color shows")
+	eq(_town_edge(), Color(RED), "a red card edge")
 
 
 func test_the_board_shows_the_picked_head_and_a_changed_one() -> void:
@@ -193,7 +210,7 @@ func test_a_puzzles_results_show_the_picked_head() -> void:
 ## The race wears a cap peak to the side; the pages show that same picture, painted once.
 func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
 	Face.forget()
-	await _to_lobby("cap")
+	await _to_board("cap")
 	var race := Face.paint(Color(GREEN), "cap_side")
-	var shown := (page.lobby.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
+	var shown := (page.board.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
 	check(shown == race, "the very picture the race paints")

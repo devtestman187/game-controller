@@ -62,8 +62,8 @@ func test_the_number_reads_and_fits_under_the_widest_code_at_four_screens() -> v
 			var at := "%d players at %s" % [count, size]
 			var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Four texts on the card, two buttons and one name a player.
-			eq(r.seen, 6 + count, "texts seen " + at)
+			# Four texts on the card and two buttons.
+			eq(r.seen, 6, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			_check_number_is_small_and_under(at)
 			unmount()
@@ -97,9 +97,8 @@ func test_the_number_keeps_as_much_room_below_as_the_words_keep_at_the_side() ->
 		var ascent := number.get_theme_font("font").get_ascent(number.get_theme_font_size("font_size"))
 		var under := card.end.y - (number.get_global_rect().position.y + ascent)
 		check(under >= side - 1.0, "%.1f under the number, %.1f beside the words, %s" % [under, side, at])
-		# Apart from the row of players, and on the screen.
+		# On the screen; that it covers nothing in the town is test_party_lobby_town.gd's.
 		check(card.position.y >= 0.0, "card off the top: %s %s" % [card, at])
-		check(card.end.y < _part("Row/Place0").get_global_rect().position.y, "card on the row: %s %s" % [card, at])
 		unmount()
 
 

@@ -137,6 +137,8 @@ func test_a_start_that_cannot_be_used_is_pale_and_grey_and_keeps_the_focus() -> 
 
 ## By name: [frame width, corner radius] of each framed thing of the lobby and setup at this screen.
 func _frames(screen: Array) -> Dictionary[String, Vector2]:
+	# The screen before left a started party, which would be asked about.
+	NetSavedJson.remove(run_path("party_look.json"))
 	var page := await _hosting(screen)
 	await _join_one(page)
 	var out: Dictionary[String, Vector2] = {}
@@ -144,15 +146,22 @@ func _frames(screen: Array) -> Dictionary[String, Vector2]:
 	for spec: Array in buttons:
 		var box := _box(_find(page.lobby, spec[1]), spec[2])
 		out[spec[0]] = Vector2(box.border_width_left, box.corner_radius_top_left)
-	for spec: Array in [["join card", "JoinCard"], ["player box", "Place0"]]:
-		var box := _box(_find(page.lobby, spec[1]), "panel")
-		out[spec[0]] = Vector2(box.border_width_left, box.corner_radius_top_left)
+	var card := _box(_find(page.lobby, "JoinCard"), "panel")
+	out["join card"] = Vector2(card.border_width_left, card.corner_radius_top_left)
 	(_find(page.lobby, "Start") as Button).pressed.emit()
 	await settle()
 	# 5 games are chosen: Short is unmarked, Medium marked.
 	for spec: Array in [["setup card", "Short"], ["chosen card", "Medium"]]:
 		var box := _box(_find(page.setup, spec[1]), "normal")
 		out[spec[0]] = Vector2(box.border_width_left, box.corner_radius_top_left)
+	# The row's boxes are the board's now.
+	(_find(page.setup, "Start") as Button).pressed.emit()
+	await settle()
+	page.host.party_host.party.skip()
+	page.host.picture(100)
+	await settle()
+	var place := _box(_find(page.board, "Place0"), "panel")
+	out["player box"] = Vector2(place.border_width_left, place.corner_radius_top_left)
 	unmount()
 	return out
 
@@ -221,15 +230,3 @@ func test_a_new_name_takes_its_own_size() -> void:
 	eq(_name(row, 0).get_theme_font_size("font_size"), OLD_NAME_PX[1], "longer: the old size")
 	row.show_players([RowPlayer.new(1, "Leo", RowPlayer.Mark.NONE)] as Array[RowPlayer], false)
 	eq(_name(row, 0).get_theme_font_size("font_size"), short_px, "shorter again: large")
-
-
-func test_the_lobby_has_air_over_the_row_and_over_the_faces() -> void:
-	var page := await _hosting()
-	await _join_one(page)
-	var card := _find(page.lobby, "JoinCard").get_global_rect()
-	var place := _find(page.lobby, "Place0")
-	# 4% of the 390 px height between the card and the row.
-	check(place.get_global_rect().position.y - card.end.y >= 15.0,
-		"gap %.1f" % (place.get_global_rect().position.y - card.end.y))
-	var face := _find(place, "Face")
-	check(face.position.y >= place.size.y * 0.06, "face %.1f down a box %.1f high" % [face.position.y, place.size.y])

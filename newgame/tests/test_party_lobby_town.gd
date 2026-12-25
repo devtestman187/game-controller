@@ -1,0 +1,299 @@
+## The big screen's lobby shows the town in place of a row of players, through the real shell: who joined stands on
+## their lot, the page is never empty while the town builds, nothing covers a toy, and nothing of the town is in the
+## tree once a game is near.
+extends "res://tests/join_net_case.gd"
+
+const Page := preload("res://scripts/party/screens/party_page.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Colors := preload("res://scripts/player_colors.gd")
+const TownState := preload("res://tests/town_state.gd")
+
+const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
+const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
+## The least a toy may be of the screen's height with four lots on a TV.
+const TOY_LEAST_SHARE := 0.14
+## Long enough for the lawn's fade, which takes well under a second.
+const FADE_LIMIT_S := 1.0
+
+var page: Page
+var _port := 0
+var _save := ""
+
+
+func unmount() -> void:
+	super()
+	if page != null:
+		HostPage.default_port = _port
+		HostPage.default_save_path = _save
+		page = null
+	server = null
+
+
+## The shell with its lobby open, under a host that only steps when a test says so.
+func _open(screen: Array, names: Array[String] = [], kind := Page.Kind.TV) -> void:
+	_port = HostPage.default_port
+	_save = HostPage.default_save_path
+	HostPage.default_port = 0
+	HostPage.default_save_path = run_path("party_lobby_town.json")
+	NetSavedJson.remove(HostPage.default_save_path)
+	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
+	page.kind = kind
+	page.safe = screen[1]
+	await mount(page, screen[0])
+	if kind != Page.Kind.TV:
+		page.title.main.pressed.emit()
+	page.host.set_process(false)
+	for i in names.size():
+		_join(i + 1, names[i])
+	await settle()
+
+
+func _join(seat: int, called: String) -> void:
+	var player := _party().join(seat, seat)
+	player.name = called
+	page.lobby.refresh()
+
+
+func _party() -> Party:
+	return page.host.party_host.party
+
+
+func _stand() -> void:
+	TownState.run(page.town.view)
+	await settle()
+
+
+func _lot(index: int) -> Node3D:
+	return page.town.view.get_node_or_null("Built/Lot%d" % index) as Node3D
+
+
+func _sign(path: String) -> Control:
+	var found := page.town.view.signs.get_node_or_null(path) as Control
+	return found if found != null and found.visible else null
+
+
+func _lawn() -> ColorRect:
+	return page.lobby.get_node_or_null("Lawn") as ColorRect
+
+
+func _button(called: String) -> Button:
+	return page.lobby.find_child(called, true, false) as Button
+
+
+func _card() -> Control:
+	return page.lobby.find_child("JoinCard", true, false) as Control
+
+
+# The toy's own vertices as the camera sees them.
+func _toy_on_screen(index: int) -> Rect2:
+	var camera: Camera3D = page.town.view.camera
+	var toy := _lot(index).get_node("Toy") as Node3D
+	var out := Rect2()
+	var first := true
+	for node: Node in toy.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if not part.is_visible_in_tree():
+			continue
+		for surface in part.mesh.get_surface_count():
+			for at: Vector3 in part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var seen := camera.unproject_position(part.global_transform * at)
+				out = Rect2(seen, Vector2.ZERO) if first else out.expand(seen)
+				first = false
+	return out
+
+
+func test_the_lobby_shows_the_town_with_the_players_on_their_lots_in_seat_order() -> void:
+	await _open(TV)
+	_join(3, "Sam")
+	_join(1, "Leo")
+	await _stand()
+	check(page.lobby.find_child("Row", true, false) == null, "no row of players")
+	check(page.town.view.is_inside_tree(), "the town is in the tree")
+	for i in 4:
+		check(_lot(i) != null, "lot %d" % i)
+	# Seats 1 and 3 are taken; 2 and 4 have only their wooden stand.
+	for i: int in [0, 2]:
+		check(_lot(i) != null and _lot(i).has_node("Toy"), "a toy on lot %d" % i)
+	for i: int in [1, 3]:
+		check(_lot(i) != null and not _lot(i).has_node("Toy") and _lot(i).has_node("Reward0"), "a stand on %d" % i)
+	var leo := _sign("Card0")
+	var sam := _sign("Card2")
+	if leo == null or sam == null:
+		check(false, "no name cards")
+		return
+	eq(leo.get_node("Name").get("text"), "Leo", "seat 1's card")
+	eq(sam.get_node("Name").get("text"), "Sam", "seat 3's card")
+	check(leo.position.x < sam.position.x, "seat 1 stands left of seat 3")
+
+
+func test_a_ready_player_has_a_check_and_an_away_one_is_said_to_be_away() -> void:
+	await _open(TV, ["Leo", "Ava"])
+	_party().player(1).ready = true
+	_party().set_here(2, false)
+	page.lobby.refresh()
+	await _stand()
+	var leo := _sign("Card0")
+	var ava := _sign("Card1")
+	if leo == null or ava == null:
+		check(false, "no name cards")
+		return
+	check((leo.get_node("Tick") as Control).visible, "Leo is ready")
+	check(not (ava.get_node("Tick") as Control).visible, "Ava is not")
+	check((ava.get_node("AwayWords") as Control).visible, "Ava is away")
+	check((ava.get_node("AwayFace") as Control).visible, "with their gray head")
+
+
+func test_each_card_is_edged_in_its_players_color() -> void:
+	await _open(TV, ["Leo", "Ava"])
+	_party().player(1).look.color = 5
+	_party().player(2).look.color = 2
+	page.lobby.refresh()
+	await _stand()
+	for i in 2:
+		var card := _sign("Card%d" % i) as Panel
+		if card == null:
+			check(false, "no card %d" % i)
+			return
+		var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
+		eq(edge.border_color, Colors.COLORS[[5, 2][i]], "card %d" % i)
+
+
+func test_while_the_town_builds_the_words_and_buttons_stand_on_plain_lawn() -> void:
+	await _open(TV, ["Leo"])
+	var lawn := _lawn()
+	if lawn == null:
+		check(false, "no lawn")
+		return
+	check(page.town.view.ahead.left() > 0, "still building")
+	check(lawn.is_visible_in_tree() and lawn.modulate.a == 1.0, "plain lawn over the half built town")
+	eq(lawn.color, Kit.GRASS, "the lawn's color")
+	eq(lawn.size, Vector2(1920, 1080), "the whole screen")
+	eq(page.town.view.signs.modulate.a, 0.0, "no sign before the town")
+	check(_card().is_visible_in_tree() and _button("Start").is_visible_in_tree(), "words and Start")
+	check(_button("Back").is_visible_in_tree(), "Back")
+
+
+func test_the_town_fades_in_when_it_stands() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	if _lawn() == null:
+		check(false, "no lawn")
+		return
+	await tree.create_timer(FADE_LIMIT_S).timeout
+	eq(_lawn().modulate.a, 0.0, "the lawn is gone from over the town")
+	eq(page.town.view.signs.modulate.a, 1.0, "the signs are there")
+
+
+func test_the_paper_is_off_the_town_and_back_on_the_title() -> void:
+	await _open(TV, ["Leo"], Page.Kind.BIG)
+	var paper := page.get_node("Paper") as ColorRect
+	check(not paper.visible, "no paper over the town")
+	page.go_back()
+	await settle()
+	check(paper.visible, "the title's paper")
+
+
+func test_the_same_party_is_not_built_again() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	var writes: int = page.town.view.signs.writes
+	for i in 5:
+		page.lobby.refresh()
+		page.host.picture(17)
+	eq(page.town.view.ahead.left(), 0, "nothing queued")
+	eq(page.town.view.signs.writes, writes, "no sign written")
+
+
+func test_with_four_lots_a_toy_is_large_on_a_tv() -> void:
+	# A TV at home has the join number too, which makes the card the taller one.
+	HostPage.default_addresses = func() -> PackedStringArray: return PackedStringArray(["192.168.1.103"])
+	await _open(TV, ["Leo", "Ava", "Sam", "Mia"])
+	page.host.picture(17)
+	await _stand()
+	var least := INF
+	for i in 4:
+		if _lot(i) == null or not _lot(i).has_node("Toy"):
+			check(false, "no toy %d" % i)
+			return
+		least = minf(least, _toy_on_screen(i).size.y)
+	var share := least / 1080.0
+	check(share >= TOY_LEAST_SHARE, "smallest toy %.1f%% of the height" % (share * 100.0))
+
+
+func test_no_card_or_button_covers_a_toy_or_a_name_card() -> void:
+	# With the join number, the taller card.
+	HostPage.default_addresses = func() -> PackedStringArray: return PackedStringArray(["192.168.1.103"])
+	for screen: Array in [TV, PHONE]:
+		await _open(screen, ["WWWWWWWWWW", "Ava", "Sam", "Mia"])
+		page.host.picture(17)
+		await _stand()
+		var covers: Array[Rect2] = [_card().get_global_rect(), _button("Start").get_global_rect(),
+			_button("Back").get_global_rect()]
+		for i in 4:
+			if _lot(i) == null or not _lot(i).has_node("Toy") or _sign("Card%d" % i) == null:
+				check(false, "no toy or card %d at %s" % [i, screen[0]])
+				return
+			for part: Rect2 in [_toy_on_screen(i), _sign("Card%d" % i).get_global_rect()]:
+				for cover in covers:
+					check(not part.intersects(cover), "lot %d under %s at %s" % [i, cover, screen[0]])
+		page.get_parent().remove_child(page)
+		page.free()
+		unmount()
+
+
+func test_nothing_of_the_town_waits_or_stands_in_the_tree_from_get_ready_on() -> void:
+	await _open(TV, ["Leo"])
+	var town: Node = page.town
+	check(page.town.view.ahead.left() > 0, "still building when Start is pressed")
+	_button("Start").pressed.emit()
+	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	eq(_party().phase, Party.Phase.CARD, "get ready")
+	check(not page.town.view.is_inside_tree(), "out of the tree on the card")
+	eq(page.town.view.ahead.left(), 0, "nothing waits on the card")
+	for i in 40:
+		page.host.picture(100)
+	eq(_party().phase, Party.Phase.GAME, "the race")
+	check(town.is_inside_tree() and not page.town.view.is_inside_tree(), "out of the tree in the race")
+	eq(page.town.view.ahead.left(), 0, "nothing waits in the race")
+
+
+func test_setup_over_the_lobby_puts_the_town_away_and_back_brings_it() -> void:
+	await _open(TV, ["Leo"])
+	await _stand()
+	_button("Start").pressed.emit()
+	await settle()
+	check(not page.town.view.is_inside_tree(), "away under setup")
+	check((page.get_node("Paper") as ColorRect).visible, "setup has its paper")
+	page.go_back()
+	await settle()
+	check(page.town.view.is_inside_tree(), "back with the lobby")
+	check(not (page.get_node("Paper") as ColorRect).visible, "and no paper over it")
+
+
+func test_the_races_preparing_waits_for_the_town() -> void:
+	await _open(TV, ["Leo"])
+	if not page.town.view.is_inside_tree():
+		check(false, "no town")
+		return
+	var left := page.ahead.left()
+	check(left > 0 and page.town.view.ahead.left() > 0, "both have pieces to do")
+	# Pictures by hand: the town's own are not run meanwhile.
+	for i in 3:
+		page._process(0.0)
+	eq(page.ahead.left(), left, "no race piece while the town builds")
+	await _stand()
+	left = page.ahead.left()
+	page._process(0.0)
+	eq(page.ahead.left(), left - 1, "one race piece once the town stands")
+
+
+func test_a_town_put_away_half_built_does_not_hold_up_the_race() -> void:
+	await _open(TV, ["Leo"])
+	_button("Start").pressed.emit()
+	await settle()
+	check(page.setup != null, "setup is up")
+	var left := page.ahead.left()
+	page._process(0.0)
+	eq(page.ahead.left(), left - 1, "one race piece under setup")

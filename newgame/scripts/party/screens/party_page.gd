@@ -37,6 +37,7 @@ const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -61,6 +62,10 @@ var host: HostPage:
 var lobby: Lobby:
 	get:
 		return _hosting.lobby
+## The big screen's town; null where no lobby was opened.
+var town: TownGate:
+	get:
+		return _hosting.town
 ## The page before a party starts, over the lobby; null unless open.
 var setup: Setup:
 	get:
@@ -151,7 +156,7 @@ func _ready() -> void:
 
 
 ## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
-## lobby and setup. The card sees to the rest.
+## lobby and setup, and only once a town on the screen is built. The card sees to the rest.
 func _process(delta: float) -> void:
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
@@ -159,7 +164,8 @@ func _process(delta: float) -> void:
 	if card == null and rally == null and shape == null and (title.visible or host != null):
 		if host != null and host.party_host != null and host.party_host.party != null:
 			ahead.follow(host.party_host.party.players)
-		ahead.step()
+		if town == null or not town.is_building():
+			ahead.step()
 
 
 # Ahead of the GUI. A child gets an event first; none that steers takes it from here.
@@ -214,6 +220,7 @@ func _connect_gates() -> void:
 		gate.added.connect(_layout)
 		gate.changed.connect(_follow)
 		gate.back_chosen.connect(go_back)
+		gate.town_changed.connect(_show_paper)
 	_game.added.connect(_layout)
 	_game.pause.connect(_pause.press)
 	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
@@ -287,7 +294,10 @@ func _follow() -> void:
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
 	_hosting.stand_behind(playing or setup != null or card != null or board != null or ending != null, rally)
-	_paper.visible = not playing
+	# From get ready on, what the town still had to build is given up, not only put off.
+	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
+		town.cancel()
+	_show_paper()
 	var behind: Button = null
 	if results_page != null:
 		behind = results_page.next
@@ -296,6 +306,11 @@ func _follow() -> void:
 	_pause.follow(host, behind)
 	_game.cover(pause != null)
 	_points.cover(pause != null)
+
+
+## The paper is under every page but a game and a lobby with its town.
+func _show_paper() -> void:
+	_paper.visible = rally == null and shape == null and not (lobby != null and lobby.shows_town)
 
 
 ## A page's button, asked with the turn that page showed.

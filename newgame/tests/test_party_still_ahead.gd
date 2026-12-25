@@ -69,6 +69,12 @@ func _to_race(page: Page) -> void:
 func test_the_big_screen_s_start_finds_all_made_in_the_lobby() -> void:
 	_forget()
 	await open_big()
+	# The town comes first, a piece a picture; the race's pieces start once it stands.
+	for i in CARD_PICTURES:
+		if not big.town.is_building():
+			break
+		await tree.process_frame
+	check(not big.town.is_building(), "the town stands")
 	check(await _shell_pictures(big, 10) == 10, "a lobby that stands makes a piece every picture")
 	await _shell_pictures(big, EARLY)
 	eq(big.ahead.left(), 0, "all made in the lobby")

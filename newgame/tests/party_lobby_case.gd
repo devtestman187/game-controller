@@ -6,6 +6,7 @@ const Readability := preload("res://tests/readability.gd")
 const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 
 ## Screens and their safe areas (956x440 loses 62 px at both sides and 21 at the bottom).
 const SCREENS: Array = [
@@ -18,6 +19,7 @@ const LONG_NAME := "WWWWWWWWWW"
 
 var host: HostPage
 var lobby: Lobby
+var town: TownGate
 ## What the lobby asked for, in order.
 var _starts: Array[int] = []
 var _backs := 0
@@ -33,11 +35,13 @@ func unmount() -> void:
 	clients.clear()
 	if host != null:
 		host.get_parent().remove_child(host)
-		host.free()
-		host = null
 	# The server here is the host's own, freed with it.
 	server = null
+	# The pages leave while their host still is there.
 	super()
+	if host != null:
+		host.free()
+		host = null
 
 
 func tick(delta_ms: int) -> void:
@@ -58,15 +62,17 @@ func _lobby(screen: Array = SCREENS[1], port := 0, tv := false) -> Lobby:
 	host.addresses = func() -> PackedStringArray:
 		_asked += 1
 		return PackedStringArray(_addresses)
-	tree.root.add_child(host)
-	server = host.server
-	if host.start():
-		host.open_party()
-	host.set_process(false)
+	# As under the shell: the host and its town are on the same screen as the lobby.
 	var page := Control.new()
 	var paper := Parts.paper()
 	paper.size = Vector2(screen[0])
 	page.add_child(paper)
+	await mount(page, screen[0])
+	page.add_child(host)
+	server = host.server
+	if host.start():
+		host.open_party()
+	host.set_process(false)
 	lobby = Lobby.new()
 	lobby.tv = tv
 	page.add_child(lobby)
@@ -74,9 +80,12 @@ func _lobby(screen: Array = SCREENS[1], port := 0, tv := false) -> Lobby:
 	_backs = 0
 	lobby.start_chosen.connect(func(turn: int) -> void: _starts.append(turn))
 	lobby.back_chosen.connect(func() -> void: _backs += 1)
-	await mount(page, screen[0])
+	await settle()
 	lobby.lay_out(screen[1])
-	lobby.show_host(host)
+	town = TownGate.new()
+	town.set_shown(false)
+	page.add_child(town)
+	lobby.show_host(host, town)
 	await settle()
 	return lobby
 
@@ -98,11 +107,11 @@ func _text(path: String) -> String:
 	return "(none)" if found == null else str(found.get("text"))
 
 
-## The card, the places, Start and Back are inside the safe area and apart; the card holds its texts apart; the digits
+## The card, Start and Back are inside the safe area and apart; the card holds its texts apart; the digits
 ## are three times the words or more, to read from a sofa.
 func _check_boxes(safe: Rect2, at: String) -> void:
 	var boxes: Array[Rect2] = []
-	for path: String in ["JoinCard", "Back", "Start", "Row/Place0", "Row/Place1", "Row/Place2", "Row/Place3"]:
+	for path: String in ["JoinCard", "Back", "Start"]:
 		var c := _part(path)
 		if c == null:
 			check(false, "no %s %s" % [path, at])

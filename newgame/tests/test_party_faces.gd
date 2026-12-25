@@ -119,10 +119,7 @@ func test_the_title_shows_the_four_race_heads() -> void:
 		check(_shows(page.title.find_child("Face%d" % i, true, false)) == _head(i + 1), "title head %d" % i)
 
 
-func test_lobby_board_and_end_show_each_players_race_head() -> void:
-	await _to_lobby(4)
-	_check_row(page.lobby, [1, 2, 3, 4], [], "lobby")
-	unmount()
+func test_board_and_end_show_each_players_race_head() -> void:
 	await _to_board(4)
 	_check_row(page.board, [1, 2, 3, 4], [], "board")
 	unmount()
@@ -149,14 +146,14 @@ func test_an_away_players_race_head_is_gray() -> void:
 
 func test_a_head_is_painted_once_for_every_page_and_picture() -> void:
 	await _to_lobby(2)
-	var first: Texture2D = (_place(page.lobby, 1, "Face") as TextureRect).texture
+	var first: Texture2D = (page.title.find_child("Face1", true, false) as TextureRect).texture
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	_party().skip()
 	await _picture()
-	check((_place(page.board, 1, "Face") as TextureRect).texture == first, "the board has the lobby's picture")
+	check((_place(page.board, 1, "Face") as TextureRect).texture == first, "the board has the title's picture")
 	await _picture()
 	check((_place(page.board, 1, "Face") as TextureRect).texture == first, "still the same picture")
 

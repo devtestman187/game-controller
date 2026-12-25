@@ -1,25 +1,27 @@
-## The big screen's lobby: the card that says how to join, the row of players and Start; or, when this device cannot
-## host, why. Back is in the corner. It shows what the host's party says and asks for nothing itself: the shell hears
-## start_chosen and back_chosen. A hidden lobby is not refreshed, and only what changed is written.
+## The big screen's lobby: the town with everyone who joined on their lot, the card that says how to join over it and
+## Start under it; or, when this device cannot host, why. Back is in the corner. It shows what the host's party says and
+## asks for nothing itself: the shell hears start_chosen and back_chosen. A hidden lobby is not refreshed, and only what
+## changed is written. The town is the one it is shown with (town_gate.gd); while it builds, plain lawn color lies over
+## it.
 extends Control
 
 ## With the turn that was on screen.
 signal start_chosen(turn: int)
 signal back_chosen
+## The town came onto the screen or left it, so the shell's paper has to make way or come back.
+signal town_changed
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Ink := preload("res://scripts/ink.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const Party := preload("res://scripts/party/party.gd")
-const Player := preload("res://scripts/party/party_player.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 
-## The join card stands above the row, since four places of long names need the whole width. Shares of the safe height:
-## its top and height, the room at its sides, the gap between the words and the digits, and the text sizes. The digits
-## are read from a sofa.
+## The join card stands above the town. Shares of the safe height: its top and height, the room at its sides, the gap
+## between the words and the digits, and the text sizes. The digits are read from a sofa.
 const CARD_TOP := 0.015
 const CARD_HIGH := 0.23
 const CARD_PAD := 0.03
@@ -27,9 +29,9 @@ const CARD_GAP := 0.05
 const WORDS_TEXT := 0.055
 const CODE_TEXT := 0.18
 ## The join number under the digits, in small print. With it the card starts higher, and the code's line ends at the
-## digits' baseline (no digit hangs below it), so that the card still ends above the row of players. Under the digits'
-## baseline the card is this share higher than the number's own line reaches, and the number's ink stands in the middle
-## of the room between the digits' ink and the card's frame.
+## digits' baseline (no digit hangs below it), so that the card stays low enough to leave the town its room. Under the
+## digits' baseline the card is this share higher than the number's own line reaches, and the number's ink stands in the
+## middle of the room between the digits' ink and the card's frame.
 const NUMBER_TEXT := 0.04
 const NUMBERED_CARD_TOP := 0.008
 const NUMBER_ROOM := 0.045
@@ -40,19 +42,27 @@ const WIDE_CODE := "8888"
 ## Why there is no hosting: its top and text size, as shares of the safe height.
 const PROBLEM_TOP := 0.4
 const PROBLEM_TEXT := 0.07
+## The town keeps room at its top for a newest reward. A lobby has none (a party's rewards are cleared before it), so
+## that much of the town may reach up behind the card, as a share of the screen's height; the toys are larger for it.
+const EMPTY_SKY := 0.1
+## How long the lawn takes to make way for the town once it stands: short, but seen as a change and not as a jump.
+const FADE_S := 0.4
 
 ## Set before show_host on a TV, where Start is hidden until a phone is in.
 var tv := false
 var refreshes := 0
 ## Changes made to what is on screen.
-var writes: int:
-	get:
-		return _writes + _row.writes
+var writes := 0
+## Whether the town is on the screen behind this page.
+var shows_town := false
 
-var _writes := 0
 var _host: HostPage
+var _town: TownGate
 var _turn := 0
 var _area := Rect2()
+var _lawn := ColorRect.new()
+## The town has stood under this page once: from then on its changes are seen as they happen.
+var _revealed := false
 var _card := Panel.new()
 var _join: Label
 var _type: Label
@@ -61,16 +71,18 @@ var _code: Label
 var _code_font: FontVariation = Style.title_font()
 var _number: Label
 var _problem: Label
-var _row := PlayerRow.new()
 var _start := Parts.main_button("Start", "Start")
 var _back := Parts.button("Back", "Back")
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lawn.name = "Lawn"
+	_lawn.color = Kit.GRASS
+	_lawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lawn.visible = false
+	add_child(_lawn)
 	_build_card()
-	_row.name = "Row"
-	add_child(_row)
 	_problem = _line(self, "Problem", "", Style.number_font())
 	_problem.visible = false
 	Parts.set_off(_start, true)
@@ -78,29 +90,33 @@ func _init() -> void:
 	add_child(_start)
 	_back.pressed.connect(back_chosen.emit)
 	add_child(_back)
-	visibility_changed.connect(refresh)
+	visibility_changed.connect(_on_visibility)
 
 
-## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
+## Out of the tree the page stops listening to the host, as the host's pictures would still call it, and puts the town
+## away.
 func _exit_tree() -> void:
 	if _host != null:
+		_show_town(false)
 		_host.stepped.disconnect(refresh)
+		_town.view.ahead.done.disconnect(_reveal)
 		_host = null
 
 
 ## Once, in the tree, after the host was told to start. Start has the focus, greyed or not, so that it never moves;
 ## where there is no Start nothing has it, as Back is not to be pressed by a stray OK.
-func show_host(host: HostPage) -> void:
+func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_town = town
 	host.stepped.connect(refresh)
+	town.view.ahead.done.connect(_reveal)
 	var hosting := host.problem() == ""
 	_problem.text = host.problem()
 	_problem.visible = not hosting
-	for node: Control in [_card, _row]:
-		node.visible = hosting
+	_card.visible = hosting
 	_start.visible = hosting and not tv
 	_link_focus()
-	refresh()
+	_on_visibility()
 	focus_start()
 
 
@@ -114,7 +130,7 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
-	_row.lay_out(Parts.players_rect(area), area)
+	_lawn.size = get_viewport_rect().size
 	_lay_out_card()
 	_problem.add_theme_font_size_override("font_size", int(area.size.y * PROBLEM_TEXT))
 	_problem.position = Vector2(area.position.x, area.position.y + area.size.y * PROBLEM_TOP)
@@ -131,20 +147,60 @@ func refresh() -> void:
 		return
 	if _code.text != _host.code():
 		_code.text = _host.code()
-		_writes += 1
+		writes += 1
 	_show_number(_host.join_number())
 	var party: Party = _host.party_host.party
 	# No party yet: the page waits while a question stands before it.
 	if party == null:
 		return
 	_turn = party.turn
-	_row.show_players(_in_seat_order(party), true)
+	if party.phase == Party.Phase.LOBBY:
+		_build_town(party)
 	if tv:
 		_show_start(party.anyone_here())
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
 	if _start.disabled != off:
 		Parts.set_off(_start, off)
-		_writes += 1
+		writes += 1
+
+
+func _on_visibility() -> void:
+	_show_town(_host != null and _host.problem() == "" and is_visible_in_tree())
+	refresh()
+
+
+## Brings the town behind this page, or puts it away, so that nothing of it is drawn or built under another page.
+func _show_town(on: bool) -> void:
+	if on == shows_town:
+		return
+	shows_town = on
+	_town.set_shown(on)
+	_lawn.visible = on
+	if on and not _revealed:
+		_town.view.signs.modulate.a = 0.0
+	town_changed.emit()
+
+
+## The toys and name cards are kept clear of the card above them and of Start's place below them, also on a TV before
+## Start is there.
+func _build_town(party: Party) -> void:
+	# The room is not known before the page has its size.
+	if not _area.has_area():
+		return
+	var high := get_viewport_rect().size.y
+	var above := _card.position.y + _card.size.y - high * EMPTY_SKY
+	var below := high - Parts.main_rect(_area).position.y
+	if not _town.build(TownGate.lots_of(party), above, below):
+		_reveal()
+
+
+func _reveal() -> void:
+	if _revealed or not _town.is_standing():
+		return
+	_revealed = true
+	var fade := create_tween().set_parallel()
+	fade.tween_property(_lawn, "modulate:a", 0.0, FADE_S)
+	fade.tween_property(_town.view.signs, "modulate:a", 1.0, FADE_S)
 
 
 ## Without a number there is no line, and the card is the smaller one.
@@ -154,7 +210,7 @@ func _show_number(number: String) -> void:
 		return
 	_number.text = words
 	_number.visible = words != ""
-	_writes += 1
+	writes += 1
 	_lay_out_card()
 
 
@@ -163,22 +219,10 @@ func _show_start(shown: bool) -> void:
 	if _start.visible == shown:
 		return
 	_start.visible = shown
-	_writes += 1
+	writes += 1
 	_link_focus()
 	if shown and get_viewport().gui_get_focus_owner() == null:
 		_start.grab_focus()
-
-
-func _in_seat_order(party: Party) -> Array[RowPlayer]:
-	var players: Array[Player] = party.players.duplicate()
-	players.sort_custom(func(a: Player, b: Player) -> bool: return a.seat < b.seat)
-	var out: Array[RowPlayer] = []
-	for p in players:
-		var shown := RowPlayer.new(p.seat, p.name, RowPlayer.Mark.READY if p.ready else RowPlayer.Mark.NONE)
-		shown.away = not p.here
-		shown.look = p.look
-		out.append(shown)
-	return out
 
 
 func _build_card() -> void:
