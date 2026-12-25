@@ -314,6 +314,18 @@ func _press_pause_and_go_on() -> void:
 		await _run(1)
 
 
+## Short names would fit three signs side by side on a big screen; with three away still only the newest has one.
+func test_three_away_have_one_sign_even_where_three_would_fit() -> void:
+	await _shell(SHORT, SCREENS[3])
+	await _to_game()
+	for number: int in [1, 2]:
+		await _here([number], false)
+	eq(_lines(page.rally), _is_away_lines(["Abe", "Bo"]), "two away keep their signs")
+	await _here([3], false)
+	eq(_chips(page.rally).size(), 3, "three heads")
+	eq(_lines(page.rally), _is_away_lines(["Cal"]), "one sign, for the newest")
+
+
 ## Where a centered line's letters really are.
 func _ink(label: Label) -> Rect2:
 	var wide := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
