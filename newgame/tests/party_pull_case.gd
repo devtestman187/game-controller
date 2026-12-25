@@ -15,6 +15,10 @@ const PAGE_OF: Dictionary[Party.Phase, String] = {Party.Phase.LOBBY: "lobby", Pa
 		Party.Phase.GAME: "game", Party.Phase.RESULTS: "results", Party.Phase.BOARD: "board",
 		Party.Phase.END: "ended"}
 
+## The big screen's step while a reconnect is waited for: the link takes real time, which a busy PC stretches, and the
+## card or the 3-2-1 must not run out over it.
+const WAITING_BIG_MS := 1
+
 ## Each phone's own name and secret file.
 var _names: Dictionary[Page, String] = {}
 var _secrets: Dictionary[Page, SecretFile] = {}
@@ -182,6 +186,7 @@ func come_back(phone: Page) -> void:
 
 
 func until_back(phone: Page) -> void:
+	big_step_ms = WAITING_BIG_MS
 	for i in MOST_PICTURES:
 		var player := mine(phone)
 		if player != null and player.here and client(phone).state() == JoinClient.State.PLAYING \
@@ -189,6 +194,7 @@ func until_back(phone: Page) -> void:
 			break
 		tick(FRAME_MS)
 		OS.delay_msec(2)
+	big_step_ms = 0
 	check(mine(phone) != null and mine(phone).here, _names[phone] + " is back")
 	await heard()
 

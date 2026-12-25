@@ -23,6 +23,8 @@ var big: Page
 var phones: Array[Page] = []
 ## Phones that are not fed pictures, as a phone put away is not.
 var away: Array[Page] = []
+## The big screen's own step per picture, when its clock is to run slower than the phones'; 0 for the same.
+var big_step_ms := 0
 ## The longest of the page changes measured, in ms, and what it was.
 var slowest_ms := 0.0
 var slowest := ""
@@ -38,7 +40,7 @@ func unmount() -> void:
 
 func tick(delta_ms: int) -> void:
 	if big != null and big.host != null:
-		big.host.picture(delta_ms)
+		big.host.picture(delta_ms if big_step_ms == 0 else big_step_ms)
 	for phone in phones:
 		if not away.has(phone) and phone.joining.phone != null:
 			phone.joining.phone.player.picture(delta_ms)
