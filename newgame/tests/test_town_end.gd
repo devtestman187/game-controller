@@ -363,7 +363,7 @@ func test_champions_stand_on_the_street_and_no_green_lies_before_them() -> void:
 func test_nothing_of_a_champion_and_no_card_lies_under_the_pages_things() -> void:
 	for size in SCREENS:
 		var area := Rect2(Vector2.ZERO, size)
-		var page: Array[Rect2] = [Rect2(TITLE.position * area.size, TITLE.size * area.size), Parts.main_rect(area),
+		var page: Array[Rect2] = [Rect2(TITLE.position * area.size, TITLE.size * area.size), Parts.flat_rect(area),
 			Parts.corner_rect(area)]
 		for case: Array in [[1, [0]], [2, [0]], [4, [1]], [4, [0, 3]], [4, [0, 1, 2, 3]], [8, [3]]]:
 			var view := await _view(_named(case[0], case[1]), size, _below(size))

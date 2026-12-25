@@ -26,15 +26,22 @@ const TOY_DEEP_HALF := 1.0
 const SCREEN_HIGH_PX := 1080.0
 ## The title plate, centered at the top; wide enough for the longest title.
 const PLATE_PX := Vector2(900, 96)
-## The one flat button in the bottom right corner, and "New party" of the same size to its left at the end.
-const BUTTON_PX := Vector2(380, 90)
-## The button's distance to the right and bottom edges, and between the two buttons.
+## The one flat button in the bottom right corner: 12 % of the screen's height, and wide enough for "Play again" in
+## words 8 % of it.
+const BUTTON_PX := Vector2(440, 129.6)
+## The button's distance to the right and bottom edges.
 const BUTTON_EDGE_PX := Vector2(12, 10)
-const BUTTON_GAP_PX := 16.0
 ## The share of the width left free at each side.
 const SIDE_SHARE := 0.015
-## Under houses that stand beside the buttons: the least that keeps a 1-star opening 46 px after 7 games.
-const LOW_EDGE_PX := 4.0
+## Under the feet of houses beside the button, for the writing: more would leave a 1-star opening under 46 px after
+## 7 games.
+const FEET_UNDER_PX := 100.0
+## The least gap between the houses and the button, as a share of the screen's width.
+const BESIDE_GAP_SHARE := 0.02
+## Where a fit puts the spare room at a side: the points on the frame's right edge.
+const SIDE_RIGHT := 1.0
+## Two camera distances this near are the same size of house: the fits round differently.
+const SAME_AWAY := 0.001
 
 ## The big screens the party is played on: the TV's and two tablets' shapes. A camera's distance goes by the shape,
 ## so whoever asks for the nearest and farthest cameras (house_sight.gd) asks on these.
@@ -61,30 +68,27 @@ static func places(houses: int) -> Array[Vector3]:
 	return out
 
 
-## The title plate and the button, and at the end of the party "New party" as a third.
-static func reserved(view: Vector2, safe: Rect2, ended: bool) -> Array[Rect2]:
+## The title plate and the button.
+static func reserved(view: Vector2, safe: Rect2) -> Array[Rect2]:
 	var s := view.y / SCREEN_HIGH_PX
 	var plate := PLATE_PX * s
 	var button := BUTTON_PX * s
-	var corner := safe.end - button - BUTTON_EDGE_PX * s
-	var out: Array[Rect2] = [Rect2(Vector2(safe.get_center().x - plate.x * 0.5, safe.position.y), plate),
-		Rect2(corner, button)]
-	if ended:
-		out.append(Rect2(corner - Vector2(button.x + BUTTON_GAP_PX * s, 0), button))
-	return out
+	return [Rect2(Vector2(safe.get_center().x - plate.x * 0.5, safe.position.y), plate),
+		Rect2(safe.end - button - BUTTON_EDGE_PX * s, button)]
 
 
 ## The camera for the whole row. `tallest` is HouseSizes.height of the tallest house as it will be after the coming
-## floor; `ended` when "New party" is shown too. The houses stand on the line over the buttons, as large as the width
-## and the height allow. Where they are larger left of the buttons and down at the lower edge (few houses with high
-## towers), they stand there.
-static func row(houses: int, tallest: float, view: Vector2, safe: Rect2, ended := false) -> Transform3D:
-	var high := over(houses, tallest, view, safe)
-	var frame := _beside(view, safe, ended)
-	if frame.size.x <= 0.0:
-		return high
-	var beside := _fit(_row_corners(houses, tallest), frame, view, ANCHOR_FOOT)
-	return beside if _away(beside) < _away(high) else high
+## floor. The houses stand beside the button, their feet where the writing under them still fits, as large as the
+## height and the room left of the button allow. They stand in the middle of the screen; a row too wide for that moves
+## left until it ends on the button's line, and gets smaller only when it is too wide for that too.
+static func row(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+	var points := _row_corners(houses, tallest)
+	var room := _beside(view, safe)
+	var half := room.end.x - safe.get_center().x
+	var middle := Rect2(safe.get_center().x - half, room.position.y, 2.0 * half, room.size.y)
+	var centered := _fit(points, middle, view, ANCHOR_FOOT)
+	var pushed := _fit(points, room, view, ANCHOR_FOOT, SIDE_RIGHT)
+	return centered if _away(centered) < _away(pushed) + SAME_AWAY else pushed
 
 
 ## row() for a page whose own button is wider or taller than the layout's: the houses stand on the line over it.
@@ -99,13 +103,12 @@ static func _row_corners(houses: int, tallest: float) -> Array[Vector3]:
 	return points
 
 
-## Where row() stands on every screen, with and without "New party", for a tallest house of each of these heights.
+## Where row() stands on every screen, for a tallest house of each of these heights.
 static func row_eyes(houses: int, heights: Array[float]) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for view in SCREENS:
 		for tallest in heights:
-			for ended: bool in [false, true]:
-				out.append(row(houses, tallest, view, Rect2(Vector2.ZERO, view), ended).origin)
+			out.append(row(houses, tallest, view, Rect2(Vector2.ZERO, view)).origin)
 	return out
 
 
@@ -169,16 +172,15 @@ static func _between(view: Vector2, safe: Rect2) -> Rect2:
 	return Rect2(safe.position.x + side, top, safe.size.x - 2.0 * side, bottom - top)
 
 
-# The part under the title plate and between the buttons: from the middle as far to each side as the nearest button
-# is, and down to the buttons' distance from the lower edge. No width when a button reaches past the middle.
-static func _beside(view: Vector2, safe: Rect2, ended: bool) -> Rect2:
+# The part under the title plate and left of the button, down to the line the feet stand on. It reaches the safe
+# part's left edge: a house's corners already keep room for a toy's arm, so the houses themselves stay clear of it,
+# and 8 houses need the width for their 46 px.
+static func _beside(view: Vector2, safe: Rect2) -> Rect2:
 	var frame := _between(view, safe)
-	var middle := safe.get_center().x
-	var half := frame.size.x * 0.5
-	for button: Rect2 in reserved(view, safe, ended).slice(1):
-		half = minf(half, button.position.x - middle)
-	var bottom := safe.end.y - LOW_EDGE_PX * view.y / SCREEN_HIGH_PX
-	return Rect2(middle - half, frame.position.y, 2.0 * half, bottom - frame.position.y)
+	frame.position.x = safe.position.x
+	frame.end.x = reserved(view, safe)[1].position.x - BESIDE_GAP_SHARE * view.x
+	frame.end.y = safe.end.y - FEET_UNDER_PX * view.y / SCREEN_HIGH_PX
+	return frame
 
 
 # How far back a camera stands along its own view: the less, the larger the houses.
@@ -201,9 +203,10 @@ static func _house_corners(foot: Vector3, houses: int, low: float, high: float) 
 	return out
 
 
-# The nearest camera that holds the points inside `frame` (px of `view`). Spare room sideways is shared; spare room
-# in the height goes by `anchor`.
-static func _fit(points: Array[Vector3], frame: Rect2, view: Vector2, anchor: float) -> Transform3D:
+# The nearest camera that holds the points inside `frame` (px of `view`). Spare room sideways goes by `side`
+# (ANCHOR_MIDDLE shares it, SIDE_RIGHT puts the points on the right edge), spare room in the height by `anchor`.
+static func _fit(points: Array[Vector3], frame: Rect2, view: Vector2, anchor: float,
+		side := ANCHOR_MIDDLE) -> Transform3D:
 	var basis := Basis(Vector3.RIGHT, deg_to_rad(-PITCH_DEG))
 	var tan_v := tan(deg_to_rad(FOV_DEG) * 0.5)
 	# The slopes of the frame's edges as seen from the camera.
@@ -223,5 +226,5 @@ static func _fit(points: Array[Vector3], frame: Rect2, view: Vector2, anchor: fl
 		east = maxf(east, q.x + right * q.z)
 		west = minf(west, q.x + left * q.z)
 	var far := maxf((above - below) / (high - low), (east - west) / (right - left))
-	return Transform3D(basis, basis * Vector3((east - right * far + west - left * far) * 0.5,
+	return Transform3D(basis, basis * Vector3(lerpf(west - left * far, east - right * far, side),
 		lerpf(below - low * far, above - high * far, anchor), far))

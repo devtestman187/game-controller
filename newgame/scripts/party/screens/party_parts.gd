@@ -4,6 +4,7 @@ extends RefCounted
 
 const Style := preload("res://scripts/style.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
 
 ## The one main button of a page is bottom center on every page, so a child always finds it in the same place.
 const MAIN_WIDE := 0.42
@@ -141,6 +142,12 @@ static func main_rect(area: Rect2) -> Rect2:
 	var size := Vector2(area.size.x * MAIN_WIDE, _finger(area.size.y * MAIN_HIGH))
 	var top := area.end.y - area.size.y * MAIN_BOTTOM - size.y
 	return Rect2(Vector2(area.get_center().x - size.x / 2.0, top), size)
+
+
+## The flat button of the pages over the town, in the bottom right corner so that the towers grow into the room
+## beside it. The houses' layout keeps the same place free.
+static func flat_rect(area: Rect2) -> Rect2:
+	return Layout.reserved(area.size, area)[1]
 
 
 static func corner_rect(area: Rect2) -> Rect2:

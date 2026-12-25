@@ -27,6 +27,8 @@ const SUN_COLOR := Color("#fff2da")
 const SUN_ENERGY := 0.62
 const AIR_COLOR := Color("#e8eeff")
 const AIR_ENERGY := 0.5
+## More than this share of the screen's height kept over the layout's button means a button of the page's own.
+const OWN_BUTTON_SHARE := 0.06
 ## A holder's metas: what stands in it (set by its last step), and what its toy was made for.
 const STANDS := "stands"
 const TOY_FOR := "toy_for"
@@ -144,9 +146,10 @@ func _eye() -> Transform3D:
 	var s := view.y / Layout.SCREEN_HIGH_PX
 	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * s)
 	var bottom := maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
-	var safe := Rect2(0, top, view.x, view.y - top - bottom)
-	# A page that keeps more than the layout's button has a button of its own there, which no house may stand beside.
-	var held := bottom > 0.0
+	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
+	# A page that keeps much more than the layout's button (a phone's inset is less) has a taller button of its own
+	# there, which no house may stand beside.
+	var held := bottom > view.y * OWN_BUTTON_SHARE
 	if _crown:
 		return Surround.start_camera(_houses(), tallest(), view, safe, held)
 	if held:
