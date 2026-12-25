@@ -1,5 +1,6 @@
 ## The gold crown a toy wears: an open carved ring with six points and jewels, on the head over whatever hat is there.
 ## It is a child of the toy, so it goes where the toy goes. Put on hidden; who leads decides whether it is seen.
+## While it is seen, the toy's hat is worn as it goes under a crown.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -40,7 +41,21 @@ static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstan
 	var out := TownMesh.node(toy, "Crown", _built[away])
 	out.position = Vector3(0, HEAD_TOP, 0)
 	out.visible = false
+	_dress_under(toy, out)
 	return out
+
+
+# The toy's body follows whether the crown is seen, whoever shows or hides it. A crown shown before the toy is in the
+# tree tells nobody, so its coming into the tree counts too.
+static func _dress_under(toy: Node3D, crown: MeshInstance3D) -> void:
+	var body := toy.get_node_or_null("Body") as MeshInstance3D
+	if body == null or not body.has_meta(Toy.UNDER_CROWN):
+		return
+	var bare := body.mesh
+	var under: Mesh = body.get_meta(Toy.UNDER_CROWN)
+	var dress := func() -> void: body.mesh = under if crown.visible else bare
+	crown.visibility_changed.connect(dress)
+	crown.tree_entered.connect(dress)
 
 
 # A place on the ring: `turn` in radians from the front (+Z).

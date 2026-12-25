@@ -7,6 +7,7 @@ const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 
@@ -20,6 +21,8 @@ const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.8, 3.4, 
 const ARM_DOWN := Vector3(0.2, 0.17, 0.27)
 const ARM_UP := Vector3(0.24, 0.21, 0.4)
 const ARM_SHADE := 0.25
+## On a toy's body: the body it has under the crown, where its hat is worn another way there.
+const UNDER_CROWN := &"body_under_crown"
 
 static var _built: Dictionary[String, ArrayMesh] = {}
 
@@ -36,10 +39,14 @@ func _init(kit: Kit) -> void:
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 	if _built.has("body %d %s %s %s" % [look.color, look.hat, arms_up, away]):
 		return []
-	return [Step.new("toy head", _head.bind(look, arms_up)),
-		Step.new("toy body", _body_mesh.bind(look, arms_up, away)),
-		Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
-		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))]
+	var out: Array[Step] = []
+	for worn: PlayerLook in [look, _under_crown(look)]:
+		if out.is_empty() or worn.hat != look.hat:
+			out.append(Step.new("toy head", _head.bind(worn, arms_up)))
+			out.append(Step.new("toy body", _body_mesh.bind(worn, arms_up, away)))
+	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
+		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
+	return out
 
 
 ## What the toys are drawn with, for a part put on one.
@@ -51,12 +58,19 @@ func material() -> Material:
 func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Toy"
-	TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
+	var body := TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
+	var under := _under_crown(look)
+	if under.hat != look.hat:
+		body.set_meta(UNDER_CROWN, _body_mesh(under, arms_up, away))
 	for side in 2:
 		var way := _way(side, arms_up)
 		var arm := TownMesh.node(out, "ArmRight" if side == 0 else "ArmLeft", _arm_mesh(look, side, arms_up, away))
 		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), _from(side, arms_up))
 	return out
+
+
+static func _under_crown(look: PlayerLook) -> PlayerLook:
+	return PlayerLook.new(look.color, CarParts.under_crown(look.hat))
 
 
 static func _from(side: int, arms_up: bool) -> Vector3:
