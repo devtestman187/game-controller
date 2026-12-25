@@ -1,5 +1,5 @@
-## The town and the drivers' outlines are the same for every race of a party: each is built once and kept, and the
-## setup page, which stands still before the first card, builds them ahead, one step a picture.
+## The town and the drivers' outlines are the same for every race of a party: each is built once and kept, the town in
+## pieces (test_party_still_ahead.gd says who builds them ahead).
 extends "res://tests/join_net_case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
@@ -18,8 +18,6 @@ const SIZE := Vector2i(956, 440)
 const FRAME_MS := 16
 ## A rally has one car of each of four colors.
 const CARS := 4
-## The town, and one step for each car's driver.
-const STEPS := 1 + CARS
 
 var page: Page
 var _port := 0
@@ -167,30 +165,33 @@ func test_a_second_race_builds_neither_again() -> void:
 	eq(Poses.builds, CARS, "outlines after the second race")
 
 
-func test_setup_builds_ahead_one_step_a_picture_and_the_race_takes_it() -> void:
-	await _to_setup()
-	var ahead: RefCounted = page.setup.ahead
-	eq(ahead.call("left"), STEPS, "to build")
-	_pictures(1)
-	eq(Scenery.builds, 1, "the town first")
-	eq(Poses.builds, 0, "no outlines in the same picture")
-	for i in CARS:
-		_pictures(1)
-		eq(Poses.builds, i + 1, "one car a picture")
-	eq(ahead.call("left"), 0, "all built")
-	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
-	await settle()
-	_to_race()
-	eq(Scenery.builds, 1, "towns")
-	eq(Poses.builds, CARS, "outlines")
+## The town begun in pieces and left is finished by the next who asks, not begun again.
+func test_a_town_left_half_built_is_finished_by_the_next_race() -> void:
+	_forget()
+	var track: RallyTrack = RallyTrack.by_id("loop_b")
+	var first := Scenery.new(Kit.new(), track)
+	first.keep_piece()
+	first.keep_piece()
+	eq(Scenery.kept(), 0, "not kept yet")
+	var board := _built(Kit.new(), track)
+	eq(Scenery.builds, 1, "towns begun")
+	eq(first.pieces_left(), 0, "nothing left for the first")
+	check(board.find_child("Standing", false, false) != null, "the town stands")
+	board.free()
 
 
-func test_a_setup_left_early_builds_nothing_more_after() -> void:
+## While the card and the race are up the shell makes nothing.
+func test_the_shell_makes_nothing_during_a_game() -> void:
 	await _to_setup()
-	var ahead: RefCounted = page.setup.ahead
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
+	check(page.card != null, "the card is up")
+	_forget()
+	var left: int = page.ahead.left()
+	await settle()
+	eq(page.ahead.left(), left, "nothing under the card")
 	_to_race()
-	_pictures(10)
-	eq(ahead.call("left"), STEPS, "none of setup's steps ran after it")
-	eq(Scenery.builds, 1, "the race built its own town")
+	_forget()
+	left = page.ahead.left()
+	await settle()
+	eq(page.ahead.left(), left, "nothing under the race")

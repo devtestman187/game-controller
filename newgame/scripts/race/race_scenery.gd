@@ -25,12 +25,19 @@ const PLANT_CLEAR_TILES := 1.9
 const HOUSE_CLEAR_TILES := 2.2
 ## The same town every race.
 const TOWN_SEED := 14
+## The town is built in pieces short enough to hide in a picture, on a TV too. The road, the worn earth along each
+## side of it and the hedge are the dear parts, each cut into this many.
+const ROAD_PIECES := 3
+const EARTH_PIECES_A_SIDE := 3
+const HEDGE_PIECES := 2
 
-## Times a town was built.
+## Times a town was begun.
 static var builds := 0
 ## Each track object's town, built once: its nodes packed, so that every race after wears the same meshes.
 static var _kept: Dictionary[RallyTrack, PackedScene] = {}
 static var _kept_spots: Dictionary[RallyTrack, Array] = {}
+## The pieces still to do of a town that was begun: whoever asks next goes on where it stands.
+static var _begun: Dictionary[RallyTrack, Array] = {}
 
 ## Where the things of the town stand, in tiles.
 var spots: Array[Vector2] = []
@@ -48,6 +55,7 @@ func _init(kit: Kit, track: RallyTrack) -> void:
 static func forget() -> void:
 	_kept.clear()
 	_kept_spots.clear()
+	_begun.clear()
 	builds = 0
 
 
@@ -72,13 +80,59 @@ func build(parent: Node) -> MeshInstance3D:
 	return ramps
 
 
-## Builds this track's town unless it is kept already.
+## Builds this track's town, or what is left of it, unless it is kept already.
 func keep() -> void:
+	while pieces_left() > 0:
+		keep_piece()
+
+
+## The pieces still to do before the town is kept.
+func pieces_left() -> int:
 	if _kept.has(_track):
+		return 0
+	if not _begun.has(_track):
+		builds += 1
+		_begun[_track] = _pieces_of_the_town()
+	return _begun[_track].size()
+
+
+## One piece of the town; nothing once it is kept.
+func keep_piece() -> void:
+	if pieces_left() == 0:
 		return
-	builds += 1
+	var piece: Callable = _begun[_track].pop_front()
+	piece.call()
+	if _begun[_track].is_empty():
+		_begun.erase(_track)
+
+
+# A lambda holds on to this Scenery, so the pieces can be done after whoever began has gone. They fill one mesh, in
+# the order given here.
+func _pieces_of_the_town() -> Array[Callable]:
+	var m := Models.Mesher.new()
+	var out: Array[Callable] = [func() -> void: Town.ground(m)]
+	for part in ROAD_PIECES:
+		out.append(func() -> void: _road(m, part))
+	out.append(func() -> void:
+		_start_line(m)
+		_pads(m))
+	# loop_b has worn earth and a hedge beside its road.
+	if _track.id == "loop_b":
+		out.append_array(LoopBTown.ground_pieces(m, _track, EARTH_PIECES_A_SIDE, HEDGE_PIECES))
+	out.append(func() -> void: _finish(m))
+	return out
+
+
+# The things that stand, then the meshes, packed. The node lives only within this piece.
+func _finish(m: Models.Mesher) -> void:
 	var town := Node3D.new()
-	_make(town)
+	# loop_b's town is planned place by place; other loops get the random lots.
+	if _track.id == "loop_b":
+		spots = LoopBTown.build(_kit, _track, town)
+	else:
+		_town(m, town)
+	_kit.instance(m.mesh(_kit.material), "Standing", false, town)
+	_kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, town)
 	for node in town.get_children():
 		node.owner = town
 	var packed := PackedScene.new()
@@ -94,27 +148,13 @@ func _wear(node: Node) -> void:
 	mesh.surface_set_material(0, _kit.material)
 
 
-func _make(parent: Node) -> void:
-	var m := Models.Mesher.new()
-	Town.ground(m)
-	_road(m)
-	_start_line(m)
-	_pads(m)
-	# loop_b's town is planned place by place; other loops get the random lots.
-	if _track.id == "loop_b":
-		spots = LoopBTown.build(_kit, m, _track, parent)
-	else:
-		_town(m, parent)
-	_kit.instance(m.mesh(_kit.material), "Standing", false, parent)
-	_kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, parent)
-
-
-func _road(m: Models.Mesher) -> void:
+# One of the ROAD_PIECES parts of the road, `part` counting from 0.
+func _road(m: Models.Mesher, part: int) -> void:
 	var half := _track.road_width / 2.0
 	var pieces := ceili(_track.length() / PIECE_TILES)
 	var step := _track.length() / pieces
 	var red := Color("#d63031")
-	for i in pieces:
+	for i in range(pieces * part / ROAD_PIECES, pieces * (part + 1) / ROAD_PIECES):
 		var span := Vector2(i * step, (i + 1) * step)
 		Map.strip(m, _track, span, Vector3(-half, half, 0.04), Kit.ROAD)
 		var curb := red if i % 4 < 2 else Kit.WHITE

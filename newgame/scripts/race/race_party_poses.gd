@@ -31,6 +31,8 @@ var _longest: Dictionary[String, float] = {}
 static var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
 static var _head_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
 static var _longest_of: Dictionary[ArrayMesh, float] = {}
+## By each pose's mesh: how far its furthest point is.
+static var _far_of: Dictionary[ArrayMesh, float] = {}
 ## The furthest points of the mesh each driver wears.
 var _shown: Dictionary[String, PackedVector3Array] = {}
 ## By car id, the pose each wears, as kind and side in one number.
@@ -113,11 +115,26 @@ static func forget() -> void:
 	_outline_of.clear()
 	_head_of.clear()
 	_longest_of.clear()
+	_far_of.clear()
 	builds = 0
 
 
 static func kept() -> int:
 	return _outline_of.size()
+
+
+## One of POSES ahead of `keep`, which then has less to do in its picture; returns the mesh it is kept by.
+static func keep_pose(meshes: DriverMesh, id: String, pose: Vector2i) -> ArrayMesh:
+	var mesh := meshes.mesh_of(id, pose.x as DriverState.Kind, pose.y)
+	if _outline_of.has(mesh):
+		return mesh
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_outline_of[mesh] = Frame.furthest(points)
+	var far := 0.0
+	for p in points:
+		far = maxf(far, p.length())
+	_far_of[mesh] = far
+	return mesh
 
 
 ## Works out car `id`'s outlines unless its look's are kept already; returns the plain mesh they are kept by.
@@ -128,11 +145,7 @@ static func keep(meshes: DriverMesh, id: String) -> ArrayMesh:
 	builds += 1
 	var far := 0.0
 	for pose in POSES:
-		var mesh := meshes.mesh_of(id, pose.x as DriverState.Kind, pose.y)
-		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		_outline_of[mesh] = Frame.furthest(points)
-		for p in points:
-			far = maxf(far, p.length())
+		far = maxf(far, _far_of[keep_pose(meshes, id, pose)])
 	_longest_of[plain] = far
 	# The plain driver is the body without arms; a turn brings the head and its hat round by as much as this.
 	var body: PackedVector3Array = _outline_of[plain]

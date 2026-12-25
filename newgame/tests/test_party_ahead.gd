@@ -11,6 +11,8 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
 
 const SIZE := Vector2i(956, 440)
 ## A screen's picture at 60 a second.
@@ -20,7 +22,10 @@ const FRAME_MS := 16
 const CARS := 4
 const FACES := CARS * 2
 const DRIVERS := CARS * 7
-const PIECES := FACES + DRIVERS
+## With nothing made before, the card also builds the town, in 14 pieces (see test_party_still_ahead.gd), and works
+## out the outline of each pose's driver and then each car's own.
+const TOWN := 14
+const PIECES := TOWN + FACES + DRIVERS + DRIVERS + CARS
 const PIECE_LIMIT_MS := 15.0
 ## The card stands 3 s: 188 pictures of 16 ms. Well inside that.
 const CARD_PICTURES := 100
@@ -58,6 +63,8 @@ func _to_card() -> CardPage:
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	Face.forget()
 	DriverMesh.forget()
+	Scenery.forget()
+	Poses.forget()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	check(page.card != null, "the card is up")

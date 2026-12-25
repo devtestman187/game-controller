@@ -35,6 +35,7 @@ const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
+const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -49,6 +50,8 @@ var safe: Variant = null
 ## Set before adding to the tree to stand for another device (tests, pictures).
 var kind: Kind = device_kind()
 var title: Title = Title.new()
+## What every race shares.
+var ahead := RaceAhead.new(true)
 ## The party being hosted; null on the title.
 var host: HostPage:
 	get:
@@ -142,6 +145,13 @@ func _ready() -> void:
 	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it.
 	if kind == Kind.TV:
 		asked.emit(&"host")
+
+
+## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
+## lobby and setup. The card sees to the rest.
+func _process(_delta: float) -> void:
+	if card == null and rally == null and shape == null and (title.visible or host != null):
+		ahead.step()
 
 
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
