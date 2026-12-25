@@ -26,6 +26,8 @@ const DOT := 0.4
 const DOT_LINE := 0.05
 ## The check mark: its box as a share of the words' height, its strokes in points of that box and their width.
 const TICK_SIDE := 0.8
+## The room the mark takes before the words, as a share of its box: the box and a space.
+const TICK_ROOM := 1.25
 const TICK: PackedVector2Array = [Vector2(0.1, 0.55), Vector2(0.4, 0.85), Vector2(0.92, 0.18)]
 const TICK_WIDE := 0.16
 ## The meta of a button's dots that says how large they came out, for the tests.
@@ -108,7 +110,7 @@ func _add_choice(set_number: int) -> void:
 	b.add_child(dots)
 
 
-## Words with the mark's room before them, the dots under both, the two centered in the button inside the widest frame.
+## Words over the dots, the two centered in the button inside the widest frame; _center_words sets the words sideways.
 ## The dots stand in one line or two, whichever makes them larger.
 func _lay_out_choice(b: Button) -> void:
 	var words := b.get_node("Words") as Label
@@ -131,15 +133,11 @@ func _lay_out_choice(b: Button) -> void:
 			columns = wanted
 	var block := Vector2(columns, ceili(float(PLAYERS) / columns)) * cell
 	var top := inner.position.y + (inner.size.y - line - gap - block.y) / 2.0
-	var mark := Vector2.ONE * line * TICK_SIDE
-	var left := inner.get_center().x - (mark.x * 1.25 + words.size.x) / 2.0
-	tick.position = Vector2(left, top + (line - mark.y) / 2.0)
-	tick.size = mark
-	words.position = Vector2(left + mark.x * 1.25, top)
+	tick.position.y = top + line * (1.0 - TICK_SIDE) / 2.0
+	words.position.y = top
 	dots.position = Vector2(inner.get_center().x - block.x / 2.0, top + line + gap)
 	dots.size = block
 	dots.set_meta(DOT_META, cell * DOT * 2.0)
-	tick.queue_redraw()
 	dots.queue_redraw()
 
 
@@ -149,6 +147,19 @@ func _show() -> void:
 	for i in buttons.size():
 		Parts.mark(buttons[i], i == _chosen, _high)
 		(buttons[i].get_node("Tick") as Control).visible = i == _chosen
+		_center_words(buttons[i], i == _chosen)
+
+
+## Over the middle of the dots: the words alone, or the check mark and the words together when chosen.
+func _center_words(b: Button, marked: bool) -> void:
+	var words := b.get_node("Words") as Label
+	var tick := b.get_node("Tick") as Control
+	# A hidden mark has no size, so that it takes no room beside long words.
+	tick.size = Vector2.ONE * words.size.y * TICK_SIDE if marked else Vector2.ZERO
+	var mark_room := tick.size.x * TICK_ROOM
+	words.position.x = b.size.x / 2.0 - (mark_room + words.size.x) / 2.0 + mark_room
+	tick.position.x = words.position.x - mark_room
+	tick.queue_redraw()
 
 
 func _draw_tick(tick: Control) -> void:

@@ -37,6 +37,9 @@ const SWITCH_HIGH_UNDER_CARDS := 0.13
 const SWITCH_TEXT := 0.05
 ## "Color help" on a big screen: the most of the safe height its card takes.
 const COLOR_HIGH := 0.42
+## Under cards, the "Color help" line's height in card lines: more than one, so that its dots are large enough to
+## point at. Less where the other cards would lose their finger's room.
+const COLOR_LINES := 1.25
 ## The least room between a switch's words and each of its sides, as a share of its width.
 const SWITCH_ROOM := 0.04
 const FLOATING_WORDS := "Floating stick"
@@ -278,12 +281,14 @@ func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
 	var gap := area.size.y * CARD_GAP
 	# The last line is "Color help", as wide as two cards.
 	var lines := ceili(_cards.size() / 2.0) + 1
-	var size := Vector2((area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0, (bottom - top - gap * (lines - 1)) / lines)
+	var space := bottom - top - gap * (lines - 1)
+	var high := maxf(space / (lines - 1 + COLOR_LINES), minf(space / lines, Row.least_high(area)))
+	var size := Vector2((area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0, high)
 	var left := area.position.x + area.size.x * SIDE
 	for i in _cards.size():
 		var at := Vector2(left + (size.x + between) * (i % 2), top + (size.y + gap) * floorf(i / 2.0))
 		_cards[i].lay_out(Rect2(at, size), area)
-	var last := Rect2(left, top + (size.y + gap) * (lines - 1), size.x * 2.0 + between, size.y)
+	var last := Rect2(left, top + (size.y + gap) * (lines - 1), size.x * 2.0 + between, space - high * (lines - 1))
 	_colors.lay_out(last, area, true)
 
 

@@ -237,3 +237,31 @@ func _fits_inside(b: Button, floor_px: int, what: String) -> void:
 	var least := b.get_viewport_rect().size.y * 0.03
 	var across: float = dots.get_meta("dot_px", 0.0)
 	check(across >= least, "dots %.1f px, want %.1f, %s" % [across, least, what])
+
+
+## The words stand over the middle of their dots; a chosen one's check mark and words stand there together.
+func test_each_choices_words_stand_over_the_middle_of_its_dots() -> void:
+	for form: Array in FORMS:
+		for screen: Array in SCREENS:
+			await _open(form, screen)
+			await _press("Settings")
+			for chosen in CHOICES.size():
+				await _press(CHOICES[chosen])
+				for i in CHOICES.size():
+					var b := _seen(CHOICES[i])
+					var words := (b.get_node("Words") as Control).get_global_rect()
+					var dots := (b.get_node("Dots") as Control).get_global_rect()
+					if i == chosen:
+						words = words.merge((b.get_node("Tick") as Control).get_global_rect())
+					var off := words.get_center().x - dots.get_center().x
+					check(absf(off) <= 1.0, "%s is %.1f px off, %d chosen, %s at %s" % [CHOICES[i], off, chosen,
+						form[0], screen[0]])
+			unmount()
+
+
+## On the 1280x800 tablet a dot is at least 0.045 of the screen's height across: 36 px.
+func test_a_tablets_dots_are_large() -> void:
+	await _open(FORMS[1], SCREENS[2])
+	await _press("Settings")
+	var across: float = _seen(CHOICES[0]).get_node("Dots").get_meta("dot_px", 0.0)
+	check(across >= 36.0, "dots %.1f px, want 36" % across)
