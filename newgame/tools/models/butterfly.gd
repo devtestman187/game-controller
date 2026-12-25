@@ -139,8 +139,18 @@ static func _body(m: Mesher) -> void:
 	skin.lay(m, Vector3(-11, 10, -9), Vector3(11, 43, 13), BODY_CELL)
 	for y in STRIPES_Y:
 		var radius := remap(y, BODY_TOP_Y, BODY_FOOT_Y, BODY_RADII.x, BODY_RADII.y) + 0.6
-		Bits.collar(m, Transform3D(Basis.IDENTITY, Vector3(0, y, 2.3)), radius, 1.2, LIGHT)
+		if Mesher.tiny:
+			_flat_stripe(m, y, radius)
+		else:
+			Bits.collar(m, Transform3D(Basis.IDENTITY, Vector3(0, y, 2.3)), radius, 1.2, LIGHT)
 	_bow(m)
+
+
+## By hand for the tiny size, where the rings are too fine to be kept: a flat band across the front.
+static func _flat_stripe(m: Mesher, y: float, radius: float) -> void:
+	var half := radius * 0.8
+	m.prism([Vector2(-half, y - 1.1), Vector2(half, y - 1.1), Vector2(half, y + 1.1), Vector2(-half, y + 1.1)],
+		Vector3(2.3 + radius - 1.0, 2.3 + radius + 0.4, 0.0), LIGHT)
 
 
 ## The bow is the winner's.
