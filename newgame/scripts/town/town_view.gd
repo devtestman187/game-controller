@@ -112,7 +112,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var data: Array[SignData] = []
 	for i in mini(lots.size(), layout.count):
 		data.append(_sign_of(lots[i], layout.lots[i]))
-	var said := _said(data, [screen, above_px, below_px, layout.count, winners])
+	var said := _said(data, [screen, above_px, below_px, signs.sides, layout.count, winners])
 	if said != _signed or not signs.is_whole():
 		# Not known until the list has run: one thrown out after the signs were written must write them again.
 		_signed = []

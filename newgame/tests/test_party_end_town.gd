@@ -289,6 +289,48 @@ func _check_clear(points: Array[int], screen: Array) -> void:
 	eq(Readability.check(page, Vector2(screen[0])).faults, [] as Array[String], "readable at " + at)
 
 
+## With two champions, the two players at home keep their cards by their own lot, level with each other.
+func test_the_cards_of_those_at_home_are_level_and_by_their_own_lot() -> void:
+	for screen: Array in [TV, SMALL]:
+		if await _to_end([12, 12, 5, 6], screen):
+			await _check_level(screen)
+		page.get_parent().remove_child(page)
+		page.free()
+		unmount()
+
+
+func _check_level(screen: Array) -> void:
+	for i in 4:
+		_party().player(i + 1).name = ["Leo", "Ava", "Maximilian", "Mia"][i]
+		_party().player(i + 1).rewards = [Reward.new(Message.REWARD_CUP), Reward.new(Message.REWARD_CAR)]
+	await _picture()
+	await _stand()
+	var cards: Array[Rect2] = []
+	for i in 4:
+		var card := _sign("Card%d" % i)
+		if card == null:
+			check(false, "no card %d at %s" % [i, screen[0]])
+			return
+		cards.append(card.get_global_rect())
+	check(absf(cards[2].position.y - cards[3].position.y) <= 1.0, "level at %s: %s %s" % [screen[0], cards[2], cards[3]])
+	for i: int in [2, 3]:
+		var toy := _on_screen(_built("Lot%d/Toy" % i))
+		check(absf(cards[i].get_center().x - toy.get_center().x) <= cards[i].size.x,
+			"card %d by its lot at %s: %s %s" % [i, screen[0], cards[i], toy])
+		for other in 4:
+			var champion := _built("Champ%d" % other)
+			var at := "card %d at %s: %s" % [i, screen[0], cards[i]]
+			if champion != null:
+				check(not cards[i].intersects(_on_screen(champion)), "champion %d under %s" % [other, at])
+			else:
+				# The head: the upper half of a standing toy.
+				var head := _on_screen(_built("Lot%d/Toy" % other))
+				head.size.y *= 0.5
+				check(not cards[i].intersects(head), "face %d under %s" % [other, at])
+			check(not cards[i].intersects(_on_screen(_built("Lot%d/Reward0" % other))), "reward %d under %s" % [other, at])
+			check(other == i or not cards[i].intersects(cards[other]), "card %d under %s" % [other, at])
+
+
 func test_a_name_on_a_card_is_no_smaller_than_the_old_pages_name() -> void:
 	var screens: Array = [TV, SMALL, PHONE, TABLET]
 	for n in screens.size():

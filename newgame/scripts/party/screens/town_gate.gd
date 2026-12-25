@@ -20,6 +20,7 @@ var drop := Drop.new()
 var _lots: Array[ViewLot] = []
 var _above_px := 0.0
 var _below_px := 0.0
+var _sides := Vector2.ZERO
 ## Whether what was asked last still counts: not after a cancel.
 var _asking := false
 ## What was asked last, and what the steps queued or run are for, as plain values that can be compared.
@@ -79,13 +80,19 @@ static func lots_of(party: Party) -> Array[ViewLot]:
 	return out
 
 
+## What a page keeps free of the town's signs at the left (x) and right (y), for its safe area on a screen this wide.
+static func sides_of(area: Rect2, wide: float) -> Vector2:
+	return Vector2(area.position.x, wide - area.end.x)
+
+
 ## Has the town built to these lots; asking again for the same changes nothing. True while there is something to wait
 ## for. A reward moment playing on the town must be finished before lots that differ are given.
-func build(lots: Array[ViewLot], above_px: float, below_px: float) -> bool:
+func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vector2.ZERO) -> bool:
 	_lots = lots
 	_above_px = above_px
 	_below_px = below_px
-	_wanted = _values(lots, above_px, below_px)
+	_sides = sides
+	_wanted = _values(lots, above_px, below_px, sides)
 	_asking = true
 	_start()
 	return not is_standing()
@@ -156,6 +163,7 @@ func _start() -> void:
 	var screen := view.get_viewport().get_visible_rect().size
 	if _wanted == _built_for and screen == _built_screen:
 		return
+	view.signs.sides = _sides
 	var steps := view.steps(_lots, _above_px, _below_px)
 	var last := Step.new("stands", set.bind("_standing", true))
 	last.dropped = _forget
@@ -173,8 +181,8 @@ func _forget() -> void:
 	_standing = false
 
 
-static func _values(lots: Array[ViewLot], above_px: float, below_px: float) -> Array:
-	var out: Array = [above_px, below_px]
+static func _values(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> Array:
+	var out: Array = [above_px, below_px, sides]
 	for lot in lots:
 		if lot.free:
 			out.append([lot.seat])

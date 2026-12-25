@@ -12,6 +12,8 @@ const TownState := preload("res://tests/town_state.gd")
 
 const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
+## A phone with a wider cut at both sides, which reaches where the outer lots' cards would stand.
+const DEEP_CUT: Array = [Vector2i(956, 440), Rect2(160, 0, 636, 419)]
 ## The least a toy may be of the screen's height with four lots on a TV.
 const TOY_LEAST_SHARE := 0.14
 ## Long enough for the lawn's fade, which takes well under a second.
@@ -241,6 +243,19 @@ func test_no_card_or_button_covers_a_toy_or_a_name_card() -> void:
 		page.get_parent().remove_child(page)
 		page.free()
 		unmount()
+
+
+func test_every_name_card_stays_inside_the_side_safe_area() -> void:
+	await _open(DEEP_CUT, ["WWWWWWWWWW", "Ava", "Sam", "WWWWWWWWWW"])
+	await _stand()
+	var safe: Rect2 = DEEP_CUT[1]
+	for i in 4:
+		var card := _sign("Card%d" % i)
+		if card == null:
+			check(false, "no card %d" % i)
+			continue
+		var rect := card.get_global_rect()
+		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "card %d inside: %s" % [i, rect])
 
 
 func test_nothing_of_the_town_waits_or_stands_in_the_tree_from_get_ready_on() -> void:

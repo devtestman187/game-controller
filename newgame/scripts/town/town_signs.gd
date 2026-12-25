@@ -25,6 +25,8 @@ const ONE_ROW_OVER_FLOOR := 1.25
 ## the text gets smaller first.
 const CARD_STRAY := 0.2
 
+## Kept free of signs at the left (x) and right (y) edge of the screen, in px. Set before the signs' steps are made.
+var sides := Vector2.ZERO
 ## How often the signs were written: it stays while nothing changes.
 var writes := 0
 
@@ -79,7 +81,8 @@ func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: floa
 
 
 func _state(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: float, below_px: float) -> Array:
-	var state: Array = [get_viewport_rect().size, above_px, below_px, eye.global_transform, eye.fov, layout.count]
+	var state: Array = [get_viewport_rect().size, above_px, below_px, sides, eye.global_transform, eye.fov,
+		layout.count]
 	for one in signs:
 		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat])
 	return state
@@ -92,7 +95,7 @@ func _begin(signs: Array[SignData], layout: Layout, eye: Camera3D, kept: Vector2
 	size = get_viewport_rect().size
 	_layout = layout
 	_eye = eye
-	_free = Rect2(0.0, kept.x, size.x, size.y - kept.x - kept.y)
+	_free = Rect2(sides.x, kept.x, size.x - sides.x - sides.y, size.y - kept.x - kept.y)
 	var wanted: Array[String] = []
 	for i in signs.size():
 		if not signs[i].taken:
@@ -176,9 +179,14 @@ func _place_end_cards(signs: Array[SignData]) -> void:
 	for k in end.won.size():
 		order.append(end.won[k])
 		spots.append(_eye.unproject_position(end.feet[k] + Vector3(0, 0, End.CARD_AHEAD * end.scale)))
+	# Under their toys and under the front of every newest reward, so that they are level with each other.
+	var under := 0.0
+	for reward in end.newest:
+		under = maxf(under, reward.end.y + Places.GAP_PX)
 	for i in end.others:
 		order.append(i)
-		spots.append(_eye.unproject_position(_layout.lots[i].toy))
+		var spot := _eye.unproject_position(_layout.lots[i].toy)
+		spots.append(Vector2(spot.x, maxf(spot.y, under)))
 	var cards: Array[Card] = []
 	cards.resize(signs.size())
 	for i in order:
@@ -198,7 +206,7 @@ func _place_end_cards(signs: Array[SignData]) -> void:
 
 # The places for the end's cards, the champions' first, at the largest text that lets all stand well; sets that size.
 func _hang(cards: Array[Card], spots: Array[Vector2], end: End) -> Array[Rect2]:
-	var taken: Array[Rect2] = end.taken + end.faces
+	var taken: Array[Rect2] = end.taken + end.faces + end.newest
 	# The page's title and corner button lie at the top: no card by a toy goes up there.
 	taken.append(Rect2(0.0, 0.0, size.x, size.y * End.TITLE_SHARE))
 	var high := get_viewport_rect().size.y

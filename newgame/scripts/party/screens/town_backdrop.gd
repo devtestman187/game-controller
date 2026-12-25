@@ -55,15 +55,16 @@ func show_over(on: bool) -> void:
 	changed.emit()
 
 
-## Has the town built for this page, which keeps `above_px` and `below_px` of the screen for itself.
-func ask(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
+## Has the town built for this page, which keeps `above_px` and `below_px` of the screen for itself; `sides` is what
+## its safe area keeps at the left and right.
+func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> void:
 	if _town == null:
 		return
 	if _came_out and revealed and _town.room() != Vector2(above_px, below_px):
 		revealed = false
 		_set_seen(false)
 	_came_out = false
-	if not _town.build(lots, above_px, below_px) and shows and not revealed:
+	if not _town.build(lots, above_px, below_px, sides) and shows and not revealed:
 		revealed = true
 		_set_seen(true)
 

@@ -17,6 +17,8 @@ const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const SMALL: Array = [Vector2i(844, 390), Rect2(0, 0, 844, 390)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
 const TABLET: Array = [Vector2i(1280, 800), Rect2(0, 0, 1280, 800)]
+## A phone with a wider cut at both sides, which reaches where the outer lots' cards would stand.
+const DEEP_CUT: Array = [Vector2i(956, 440), Rect2(160, 0, 636, 419)]
 const FRAME_MS := 100
 ## Longer than the lawn's fade.
 const FADE_LIMIT_S := 1.0
@@ -297,6 +299,24 @@ func test_the_lobby_after_a_board_waits_under_the_lawn_for_its_own_town() -> voi
 	await _stand()
 	await tree.create_timer(FADE_LIMIT_S).timeout
 	eq([lawn.modulate.a, page.town.view.signs.modulate.a], [0.0, 1.0], "then it fades in")
+
+
+func test_every_name_card_stays_inside_the_side_safe_area() -> void:
+	if not await _to_board(4, DEEP_CUT):
+		return
+	for i in 4:
+		_party().player(i + 1).points = 999
+	_party().player(4).name = NAMES[0]
+	await _picture()
+	await _stand()
+	var safe: Rect2 = DEEP_CUT[1]
+	for i in 4:
+		var card := _sign("Card%d" % i)
+		if card == null:
+			check(false, "no card %d" % i)
+			continue
+		var rect := card.get_global_rect()
+		check(rect.position.x >= safe.position.x and rect.end.x <= safe.end.x, "card %d inside: %s" % [i, rect])
 
 
 func test_no_card_or_button_covers_a_face_a_name_card_or_a_newest_reward() -> void:

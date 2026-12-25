@@ -65,6 +65,8 @@ var others: Array[int] = []
 ## On the screen, in px: what the champions take, and the faces of the toys at home.
 var taken: Array[Rect2] = []
 var faces: Array[Rect2] = []
+## On the screen, in px: every player's newest reward at home with the front of its round base.
+var newest: Array[Rect2] = []
 
 var _lots: Array[Lot] = []
 var _rewards: Array[Rect2] = []
@@ -90,6 +92,17 @@ func _init(lots: Array[Lot], winners: Array[int], at_home: Array[int], screen: V
 		share = LEAST_SHARE
 		while not _try(share, false) and share > SHARE_STEP:
 			share -= SHARE_STEP
+	_see_the_newest()
+
+
+func _see_the_newest() -> void:
+	for i in won + others:
+		var lot := _lots[i]
+		var half := REWARD_HALF * lot.newest_scale
+		var box := _box(lot.newest + Vector3(0, half.y, 0), half)
+		# Seen from above, the base reaches lower than its middle.
+		box.size.y += box.size.x * 0.5 * sin(deg_to_rad(PITCH_DEG))
+		newest.append(box)
 
 
 ## Stands everything for this share of the height; false when the champions find no places that cover no face.

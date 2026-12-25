@@ -172,7 +172,7 @@ func _build_town(party: Party) -> void:
 	var below := high - Parts.main_rect(_area).position.y
 	var lots := TownGate.lots_of(party)
 	_town.welcome(lots, _lawn.revealed)
-	_lawn.ask(lots, above, below)
+	_lawn.ask(lots, above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
 ## Without a number there is no line, and the card is the smaller one.

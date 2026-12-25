@@ -39,10 +39,29 @@ static func hung(sizes: Array[Vector2], spots: Array[Vector2], split: Vector2i, 
 		var lower := (i % rows) * (sizes[i].y + GAP_PX) if i < standing else 0.0
 		var box := inside(Rect2(spots[i] + Vector2(-sizes[i].x * 0.5, lower), sizes[i]), free)
 		if i >= standing:
-			box = clear_of(box, used, free)
+			var level := beside(box, used, free, box.size.x)
+			box = level if level.has_area() else clear_of(box, used, free)
 		out.append(box)
 		used.append(box)
 	return out
+
+
+## `box` at its own height, moved sideways by `most` at the most until it covers none of the `taken` ones; empty when
+## there is no such place.
+static func beside(box: Rect2, taken: Array[Rect2], free: Rect2, most: float) -> Rect2:
+	var from := inside(box, free)
+	if not _hits(from, taken):
+		return from
+	var best := Rect2()
+	var near := most
+	for other in taken:
+		for x: float in [other.position.x - from.size.x - GAP_PX, other.end.x + GAP_PX]:
+			var tried := inside(Rect2(Vector2(x, from.position.y), from.size), free)
+			var away := absf(tried.position.x - from.position.x)
+			if away <= near and not _hits(tried, taken):
+				best = tried
+				near = away
+	return best
 
 
 ## Whether every card after the first `standing` covers nothing of `taken`.

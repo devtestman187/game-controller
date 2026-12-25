@@ -139,7 +139,7 @@ func _show_title(party: Party) -> void:
 func _build_town(party: Party) -> void:
 	var above := maxf(_card.position.y + _card.size.y, Parts.corner_rect(_area).end.y)
 	var below := get_viewport_rect().size.y - Parts.main_rect(_area).position.y
-	_lawn.ask(TownGate.lots_of(party), above, below)
+	_lawn.ask(TownGate.lots_of(party), above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
 ## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner
