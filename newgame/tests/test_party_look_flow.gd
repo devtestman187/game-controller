@@ -98,20 +98,28 @@ func test_ones_own_toy_in_the_lobby_is_framed_and_opens_the_page_again() -> void
 	check(not _on_look(), "and away")
 
 
-func test_ready_stays_off_until_done_was_pressed_once() -> void:
+## The leader's lobby holds the most: the own toy, the name, "Ready" and "Start".
+func test_nothing_of_the_lobby_shows_under_the_picking_page() -> void:
+	await _on_the_page()
+	check(_on_look(), "the picking page")
+	for node_name: String in ["YoureIn", "MyHead", "MyName", "ImReady", "Start"]:
+		check(_seen(node_name) == null, node_name + " is hidden under the page")
+	await _tap("Done")
+	for node_name: String in ["YoureIn", "MyHead", "MyName", "ImReady", "Start"]:
+		check(_seen(node_name) != null, node_name + " shows after Done")
+
+
+func test_back_on_the_picking_page_counts_as_done() -> void:
 	await _on_the_page()
 	check(shell.go_back(), "Back is used")
 	await _frames()
 	check(not _on_look(), "Back leaves the page")
+	_check_ready_on("after Back")
+
+
+func _check_ready_on(what: String) -> void:
 	var ready := _seen("ImReady") as Button
-	check(ready != null and ready.disabled, "Ready is off before Done")
-	await _tap("MyHead")
-	await _tap("Done")
-	check(ready != null and not ready.disabled, "Ready is on after Done")
-	await _tap("MyHead")
-	shell.go_back()
-	await _frames()
-	check(ready != null and not ready.disabled, "it stays on")
+	check(ready != null and not ready.disabled, "Ready is on " + what)
 
 
 func test_a_pick_shows_at_once_and_goes_to_the_host() -> void:
@@ -152,9 +160,12 @@ func test_change_name_comes_back_to_the_picking_page() -> void:
 func test_start_closes_the_page_and_a_return_to_the_lobby_does_not_force_it() -> void:
 	await _on_the_page()
 	check(_on_look(), "open before the start")
+	await _tap("Color%d" % PICK_COLOR)
+	await _heard()
 	hosting.ask(Asks.What.START, hosting.party.turn)
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.CARD, "started")
+	eq(hosting.party.players[0].look.color, PICK_COLOR, "they play with the look they have")
 	check(not _on_look(), "the page is closed")
 	hosting.ask(Asks.What.END, hosting.party.turn)
 	await _heard()
@@ -163,6 +174,7 @@ func test_start_closes_the_page_and_a_return_to_the_lobby_does_not_force_it() ->
 	eq(hosting.party.phase, Party.Phase.LOBBY, "the lobby again")
 	check(not _on_look(), "not forced open")
 	eq(_words("YoureIn"), "You're in!", "the lobby shows")
+	_check_ready_on("in the next lobby")
 
 
 func test_a_lost_link_closes_the_page_and_the_return_does_not_force_it() -> void:
@@ -172,4 +184,5 @@ func test_a_lost_link_closes_the_page_and_the_return_does_not_force_it() -> void
 	check(not _on_look(), "closed with the link")
 	check(until(func() -> bool: return _phone().player.client.state() == JoinClient.State.PLAYING), "back")
 	await _heard()
-	check(_seen("ImReady") != null and not _on_look(), "the lobby, not the page")
+	check(not _on_look(), "the lobby, not the page")
+	_check_ready_on("after the loss")

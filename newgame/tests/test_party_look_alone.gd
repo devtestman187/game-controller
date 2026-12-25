@@ -234,6 +234,29 @@ func test_a_page_just_come_up_takes_no_back() -> void:
 	check(_on_picking() and page.swallows_back(), "Back waits on the picking page")
 
 
+## Every button that can be seen is the picking page's own, the first time and from setup.
+func test_nothing_shows_under_the_picking_page() -> void:
+	if not await _play():
+		return
+	_check_only_the_picking_pages_buttons("at first")
+	await _tap("Done")
+	await _tap("MyHead")
+	_check_only_the_picking_pages_buttons("from setup")
+
+
+func _check_only_the_picking_pages_buttons(what: String) -> void:
+	var picking := _seen("LookPage")
+	check(picking != null, what + ": the picking page")
+	if picking == null:
+		return
+	var under: Array[String] = []
+	for node: Node in page.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button.is_visible_in_tree() and not picking.is_ancestor_of(button):
+			under.append(str(button.name))
+	eq(under, [] as Array[String], what + ": buttons under the page")
+
+
 func test_a_new_party_goes_to_setup_with_the_own_toy() -> void:
 	if not await _play():
 		return

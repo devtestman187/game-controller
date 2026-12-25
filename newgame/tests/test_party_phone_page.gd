@@ -91,9 +91,23 @@ func test_a_party_message_covers_the_play_view() -> void:
 	await _open()
 	_in_a_party()
 	eq(phone.player.client.state(), JoinClient.State.PLAYING, "seated")
-	check(phone.pages.is_visible_in_tree(), "party page")
 	check(not phone.player.play.is_visible_in_tree(), "play view covered")
 	eq([_words(), _back()], ["", null], "nothing on it yet")
+	await settle()
+	_press_done()
+	check(phone.pages.is_visible_in_tree(), "party page")
+
+
+## A finger on the picking page's "Done", once the page has stood.
+func _press_done() -> void:
+	var done := phone.find_child("Done", true, false) as Button
+	past_fresh(done)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = done.get_global_rect().get_center()
+		click.pressed = down
+		phone.get_viewport().push_input(click)
 
 
 func _told(phase: String) -> Message:

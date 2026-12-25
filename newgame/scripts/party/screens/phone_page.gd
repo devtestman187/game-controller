@@ -50,6 +50,8 @@ var _colors := PhoneColors.new()
 var _looking := false
 ## The host of this join has said where its party is.
 var _in_party := false
+## This phone is in a party whose pages are the ones to show, though the picking page may stand over them.
+var _seated := false
 
 
 func _ready() -> void:
@@ -65,7 +67,6 @@ func _ready() -> void:
 	look.client = player.client
 	look.closed.connect(_on_look_closed)
 	lobby.look_chosen.connect(_on_look_chosen)
-	lobby.hold_ready(true)
 	Parts.make_main(player.found_view.join_button)
 	Parts.make_main(player.form.button)
 	_back.pressed.connect(_leave)
@@ -157,9 +158,9 @@ func uncover() -> void:
 	_show_race()
 
 
-## Whether today's page, or the words, are away and the party's pages are up.
+## Whether today's page, or the words, are away and the party's pages are up, or the picking page over them.
 func seated() -> bool:
-	return pages.visible
+	return _seated
 
 
 ## Whether a page with its own Back is up: the words for why this phone is out, or the lost line's.
@@ -190,13 +191,18 @@ func _on_looks(_message: Message) -> void:
 
 func _on_look_chosen() -> void:
 	look.open()
+	_place_pages()
 	changed.emit()
 
 
 func _on_look_closed() -> void:
-	lobby.hold_ready(not look.done_once)
-	lobby.refresh()
+	_place_pages()
 	changed.emit()
+
+
+## A page under the picking page is hidden, so that nothing of the lobby can be seen or pressed there.
+func _place_pages() -> void:
+	pages.visible = _seated and not look.visible
 
 
 ## The lost page's face is drawn while this phone is still seated, so it keeps the last look known.
@@ -254,10 +260,12 @@ func _show(words: String) -> void:
 	_words.text = words
 	_words.visible = away
 	_back.visible = away
-	pages.visible = up
+	_seated = up
 	_lost.visible = _looking
 	_cover.visible = away or up or _looking
+	# Before the pages show, so that nothing under an open picking page takes the focus for a moment.
 	look.follow(up and lobby.visible)
+	_place_pages()
 	_show_race()
 	if away:
 		_back.grab_focus()

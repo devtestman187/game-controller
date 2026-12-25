@@ -195,6 +195,7 @@ func test_a_phone_that_does_not_lead_has_no_start() -> void:
 	join_phone("Leo")
 	await _to_join_page()
 	await _join_the_host()
+	await _press("Done")
 	check(_seen("ImReady") != null, "the lobby")
 	check(_seen("Start") == null, "no Start")
 
