@@ -99,15 +99,18 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var out: Array[Step] = []
 	var eye := layout.camera(screen, above_px, below_px)
 	if camera.transform != eye:
-		out.append(Step.new("camera", camera.set_transform.bind(eye)))
+		out.append(Step.new("camera", camera.set_transform.bind(eye), true))
 	if not _built.has_node("Warm"):
 		out.append(Step.new("warm", _warm))
 	# The pond makes way for the champions, so their number places the pieces too.
 	var places := Vector2i(layout.count, won)
 	if _pieces_for != places:
 		_pieces_for = Vector2i.ZERO
-		out.append_array(_pieces.steps(layout))
-		out.append(Step.new("pieces", set.bind("_pieces_for", places)))
+		var pieces := _pieces.steps(layout)
+		for piece in pieces:
+			piece.shows = true
+		out.append_array(pieces)
+		out.append(Step.new("pieces", set.bind("_pieces_for", places), true))
 	out.append_array(_lots.steps(lots, layout, _pieces))
 	out.append_array(_champions.steps(lots, layout))
 	var data: Array[SignData] = []
@@ -118,8 +121,30 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 		# Not known until the list has run: one thrown out after the signs were written must write them again.
 		_signed = []
 		out.append_array(signs.steps(data, layout, camera, above_px, below_px))
-		out.append(Step.new("signed", set.bind("_signed", said)))
+		out.append(Step.new("signed", set.bind("_signed", said), true))
+	# The end of the party over a town that stands: its large toys and all with them come in one picture.
+	if layout.end != null and _built.has_node("Lot0"):
+		return _at_once(out)
 	return out
+
+
+# What only gets things ready stays a piece a picture; what changes the picture follows it in one step, in its order.
+static func _at_once(steps_in: Array[Step]) -> Array[Step]:
+	var out: Array[Step] = []
+	var shown: Array[Step] = []
+	for step in steps_in:
+		if step.shows:
+			shown.append(step)
+		else:
+			out.append(step)
+	if not shown.is_empty():
+		out.append(Step.new("change", _run_all.bind(shown), true))
+	return out
+
+
+static func _run_all(steps_in: Array[Step]) -> void:
+	for step in steps_in:
+		step.run.call()
 
 
 static func _said(data: Array[SignData], screen: Array) -> Array:

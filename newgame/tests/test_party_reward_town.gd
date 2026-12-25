@@ -270,6 +270,50 @@ func test_after_the_last_game_the_moment_then_the_end() -> void:
 	check(_headline() == null, "the moment is finished")
 
 
+## The champions seen large on the street.
+func _large_toys() -> int:
+	var out := 0
+	for i in 8:
+		var champion := page.town.view.get_node_or_null("Built/Champ%d" % i) as Node3D
+		out += 1 if champion != null and champion.visible else 0
+	return out
+
+
+func test_after_the_last_game_the_moments_picture_stands_until_the_whole_end_is_there() -> void:
+	# The third and last of 5 is the fifth: 4 are played.
+	if not await _to_reward(true, 4):
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	await _at(5500)
+	# A tie, so that there are two large toys: with one, none could come before the other.
+	_party().player(2).points = _party().player(1).points
+	var view: View = page.town.view
+	# The queue is run by hand here, one piece a picture.
+	view.ahead.process_mode = Node.PROCESS_MODE_DISABLED
+	await _click(page.reward.go_on)
+	var before := TownState.of(view)
+	var last := before
+	var large: Array[int] = [_large_toys()]
+	var changes := 0
+	var pieces := 0
+	while view.ahead.is_processing():
+		TownState.run(view, 1)
+		pieces += 1
+		var now := TownState.of(view)
+		changes += 0 if TownState.differences(now, last).is_empty() else 1
+		last = now
+		large.append(_large_toys())
+		for seat in 2:
+			# None is empty: each player's toy is at home or large on the street.
+			var home := view.get_node("Built/Lot%d/Toy" % seat) as Node3D
+			check(home.visible or large[-1] == 2, "seat %d is nowhere after piece %d" % [seat + 1, pieces])
+	check(pieces > 2, "the end is built in pieces: %d" % pieces)
+	eq(large.filter(func(count: int) -> bool: return count != 0 and count != 2), [], "some large toys but not all")
+	eq([large[0], large[-1]], [0, 2], "none before, both after")
+	eq(changes, 1, "pictures in which the town changed")
+	eq(_lawn_alpha(page.ending), 0.0, "no lawn over it")
+
+
 func test_without_a_built_town_the_words_and_button_stand_on_lawn_and_time_moves_on() -> void:
 	if not await _to_reward(false):
 		return

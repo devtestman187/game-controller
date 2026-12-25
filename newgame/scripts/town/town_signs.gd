@@ -65,7 +65,7 @@ func is_whole() -> bool:
 ## written. `eye` need only stand right when the steps run.
 func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: float, below_px: float) -> Array[Step]:
 	var shown := signs.slice(0, mini(signs.size(), layout.lots.size()))
-	var out: Array[Step] = [Step.new("signs", _begin.bind(shown, layout, eye, Vector2(above_px, below_px))),
+	var out: Array[Step] = [Step.new("signs", _begin.bind(shown, layout, eye, Vector2(above_px, below_px)), true),
 		Step.new("name font", Card.load_name_font), Step.new("number font", Card.load_number_font)]
 	for i in shown.size():
 		if shown[i].taken and shown[i].away:
@@ -73,11 +73,11 @@ func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: floa
 	for i in shown.size():
 		if shown[i].taken:
 			out.append(Step.new("card", _ready_card.bind(i, shown[i])))
-	out.append(Step.new("cards", _place_cards.bind(shown)))
+	out.append(Step.new("cards", _place_cards.bind(shown), true))
 	for i in shown.size():
 		if shown[i].taken and shown[i].more > 0:
-			out.append(Step.new("more", _more.bind(i, shown[i].more)))
-	out.append(Step.new("signs", _end.bind(signs, layout, eye, above_px, below_px)))
+			out.append(Step.new("more", _more.bind(i, shown[i].more), true))
+	out.append(Step.new("signs", _end.bind(signs, layout, eye, above_px, below_px), true))
 	return out
 
 

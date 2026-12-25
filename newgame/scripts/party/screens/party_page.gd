@@ -161,7 +161,8 @@ func _ready() -> void:
 
 
 ## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
-## lobby and setup, and only once a town on the screen is built. The card sees to the rest.
+## lobby, setup and the board, and only once a town on the screen is built. None while the moment plays, which is to run
+## smoothly. The card sees to the rest.
 func _process(delta: float) -> void:
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
@@ -169,7 +170,7 @@ func _process(delta: float) -> void:
 	if card == null and rally == null and shape == null and (title.visible or host != null):
 		if host != null and host.party_host != null and host.party_host.party != null:
 			ahead.follow(host.party_host.party.players)
-		if town == null or not town.is_building():
+		if reward == null and (town == null or not town.is_building()):
 			ahead.step()
 
 
