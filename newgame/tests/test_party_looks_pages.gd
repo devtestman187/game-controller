@@ -128,15 +128,16 @@ func test_the_lobby_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick(
 	eq(_town_edge(), Color(RED), "a red card edge")
 
 
-func test_the_board_shows_the_picked_head_and_a_changed_one() -> void:
+func test_the_board_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
 	await _to_board()
-	check(_face(page.board) == _head(GREEN, "antenna"), "the green head with the antenna")
+	eq(_stands(), [7, "antenna"], "the green toy with the antenna")
 	_pick(7, "ears")
 	await _picture()
-	check(_face(page.board) == _head(GREEN, "ears"), "a new hat shows")
+	eq(_stands(), [7, "ears"], "a new hat shows")
 	_pick(6, "ears")
 	await _picture()
-	check(_face(page.board) == _head(RED, "ears"), "a new color shows")
+	eq(_stands(), [6, "ears"], "a new color shows")
+	eq(_town_edge(), Color(RED), "a red card edge")
 
 
 func test_the_end_page_shows_the_picked_head_and_a_changed_one() -> void:
@@ -211,6 +212,9 @@ func test_a_puzzles_results_show_the_picked_head() -> void:
 func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
 	Face.forget()
 	await _to_board("cap")
+	_party().player(1).points = 5
+	_party().end_party()
+	await _picture()
 	var race := Face.paint(Color(GREEN), "cap_side")
-	var shown := (page.board.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
+	var shown := (page.ending.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
 	check(shown == race, "the very picture the race paints")

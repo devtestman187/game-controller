@@ -1,18 +1,23 @@
-## The big screen's points between two games: what comes next, the players by place with their points, "Next game" and,
-## before the last game, the warning that it counts double. It asks for nothing itself: the shell hears next_chosen and
-## pause. A hidden board is not refreshed, and only what changed is written.
+## The big screen's points between two games: the whole town, standing still, with everyone on their lot and the crown on
+## the leaders; over it what comes next and, before the last game, the warning that it counts double; under it "Next
+## game". It asks for nothing itself: the shell hears next_chosen and pause. A hidden board is not refreshed, and only
+## what changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
+## (town_backdrop.gd).
 extends Control
 
 ## With the turn that was on screen.
 signal next_chosen(turn: int)
 ## The corner button, or Back.
 signal pause
+## The town came onto the screen or left it, so the shell's paper has to make way or come back.
+signal town_changed
 
+const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
-const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
+const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Player := preload("res://scripts/party/party_player.gd")
@@ -22,23 +27,25 @@ const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 ## What the first line says before each game.
 const NEXT := "Next: Rally"
 const NEXT_PUZZLE := "Next: Shape Race"
-## Tops and text sizes as shares of the safe height.
-const NEXT_TOP := 0.02
-const NEXT_TEXT := 0.1
-const LAST_TOP := 0.17
-const LAST_TEXT := 0.07
-## The first line's share of the safe width: centered, it stays clear of the corner button.
-const NEXT_WIDE := 0.52
+## The words stand on a card above the town. Shares of the safe height: its top, the room above and under its words
+## and at their sides, and the text sizes.
+const CARD_TOP := 0.015
+const CARD_PAD_HIGH := 0.008
+const CARD_PAD_WIDE := 0.04
+const NEXT_TEXT := 0.09
+const LAST_TEXT := 0.065
 
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
 var refreshes := 0
-## Times the row was worked out: only when what it shows changed.
+## Times the page was worked out: only when what it shows changed.
 var builds := 0
 ## Changes made to what is on screen.
-var writes: int:
+var writes := 0
+## Whether the town is on the screen behind this page.
+var shows_town: bool:
 	get:
-		return _writes + _row.writes
+		return _lawn.shows
 var next := Parts.main_button("Next", "Next game")
 var corner := Parts.button("PauseBoard", "Pause")
 ## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
@@ -48,14 +55,14 @@ var covered := false:
 			covered = value
 			refresh()
 
-var _writes := 0
 var _host: HostPage
 var _turn := 0
 var _shown := ShownParty.new()
 var _area := Rect2()
+var _lawn := TownBackdrop.new()
+var _card := Panel.new()
 var _next_line := Parts.line("Next", NEXT)
 var _last_line := Parts.line("Last", CardPage.LAST_GAME)
-var _row := PlayerRow.new()
 
 
 ## The players, best place first and in seat order within a place; the places are those the phones are told.
@@ -70,9 +77,13 @@ static func by_place(party: Party) -> Array[Player]:
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.name = "Row"
-	for node: Control in [_next_line, _last_line, _row]:
-		add_child(node)
+	_lawn.changed.connect(town_changed.emit)
+	add_child(_lawn)
+	_card.name = "NextCard"
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card)
+	_card.add_child(_next_line)
+	_card.add_child(_last_line)
 	_last_line.visible = false
 	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
 	add_child(next)
@@ -84,15 +95,16 @@ func _init() -> void:
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
-	visibility_changed.connect(refresh)
+	visibility_changed.connect(_on_visibility)
 
 
 ## Once, in the tree and laid out. "Next game" has the focus.
-func show_host(host: HostPage) -> void:
+func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_lawn.attach(town)
 	corner.visible = finger
 	host.stepped.connect(refresh)
-	refresh()
+	_on_visibility()
 	next.grab_focus()
 
 
@@ -100,12 +112,13 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
-	var high := area.size.y
-	Parts.place_line(_next_line, area, NEXT_TOP, int(high * NEXT_TEXT), NEXT_WIDE)
-	Parts.place_line(_last_line, area, LAST_TOP, int(high * LAST_TEXT))
-	_row.lay_out(Parts.players_rect(area), area)
+	_lawn.size = get_viewport_rect().size
 	Parts.place(next, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	_lay_out_card()
+	# The town is asked again, for the new room.
+	_shown = ShownParty.new()
+	refresh()
 
 
 func refresh() -> void:
@@ -120,22 +133,57 @@ func refresh() -> void:
 	if not _shown.changed(party):
 		return
 	builds += 1
+	_show_words(party)
+	_build_town(party)
+
+
+func _on_visibility() -> void:
+	_lawn.show_over(_host != null and is_visible_in_tree())
+	refresh()
+
+
+func _show_words(party: Party) -> void:
 	var words := NEXT_PUZZLE if party.kind() == Result.Game.SHAPE_RACE else NEXT
-	if _next_line.text != words:
-		_next_line.text = words
-		_writes += 1
 	var last := party.games_played == party.length - 1
-	if _last_line.visible != last:
-		_last_line.visible = last
-		_writes += 1
-	var places: Array[RowPlayer] = []
-	for player in by_place(party):
-		var one := RowPlayer.new(player.seat, player.name, RowPlayer.Mark.POINTS)
-		one.points = player.points
-		one.away = not player.here
-		one.look = player.look
-		places.append(one)
-	_row.show_players(places, false)
+	if _next_line.text == words and _last_line.visible == last:
+		return
+	writes += 1
+	_next_line.text = words
+	_last_line.visible = last
+	_lay_out_card()
+
+
+## The toys, name cards and newest rewards are kept clear of the card and the corner button above them and of "Next
+## game" below.
+func _build_town(party: Party) -> void:
+	var above := maxf(_card.position.y + _card.size.y, Parts.corner_rect(_area).end.y)
+	var below := get_viewport_rect().size.y - Parts.main_rect(_area).position.y
+	_lawn.ask(TownGate.lots_of(party), above, below)
+
+
+## The card holds its lines and no more, centered on the screen.
+func _lay_out_card() -> void:
+	# The words can be known before the page has its size.
+	if not _area.has_area():
+		return
+	var high := _area.size.y
+	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+	var lines: Array[Label] = [_next_line]
+	if _last_line.visible:
+		lines.append(_last_line)
+	_next_line.add_theme_font_size_override("font_size", int(high * NEXT_TEXT))
+	_last_line.add_theme_font_size_override("font_size", int(high * LAST_TEXT))
+	var wide := 0.0
+	for line in lines:
+		Style.fit(line)
+		wide = maxf(wide, line.size.x)
+	var down := high * CARD_PAD_HIGH
+	for line in lines:
+		line.position = Vector2(high * CARD_PAD_WIDE, down)
+		line.size.x = wide
+		down += line.size.y
+	_card.size = Vector2(wide + high * CARD_PAD_WIDE * 2.0, down + high * CARD_PAD_HIGH)
+	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _area.position.y + high * CARD_TOP)
 
 
 func _exit_tree() -> void:

@@ -6,6 +6,7 @@ const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 const SCREEN_SIZE := Vector2i(844, 390)
 const SAFE := Rect2(0, 0, 844, 390)
@@ -102,15 +103,18 @@ func _redraws(under: Control) -> int:
 	return count[0]
 
 
-func test_the_row_writes_nothing_while_names_and_sizes_stay() -> void:
+func test_the_board_writes_nothing_while_names_and_sizes_stay() -> void:
 	await _to_board()
+	TownState.run(page.town.view)
 	var writes := page.board.writes
+	var signs: int = page.town.view.signs.writes
 	await _pictures()
-	eq(page.board.writes, writes, "writes over 60 pictures")
+	eq([page.board.writes, page.town.view.signs.writes], [writes, signs], "writes over 60 pictures")
 	_party().player(1).name = "WWWWWWWWWW"
 	await _picture()
-	# One name changed is one write: its size and words together.
-	eq(page.board.writes, writes + 1, "a new name")
+	TownState.run(page.town.view)
+	check(page.town.view.signs.writes > signs, "a new name is written on the lot's card")
+	eq(page.board.writes, writes, "the page's own words stay")
 
 
 func test_an_uncovered_card_is_not_redrawn_or_rebuilt() -> void:

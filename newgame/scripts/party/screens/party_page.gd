@@ -225,6 +225,7 @@ func _connect_gates() -> void:
 	_game.pause.connect(_pause.press)
 	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
 	_points.added.connect(_layout)
+	_points.town_changed.connect(_show_paper)
 	_points.pause.connect(_pause.press)
 	_points.asked.connect(_ask)
 	_pause.asked.connect(_ask)
@@ -289,7 +290,7 @@ func _follow() -> void:
 	_points.finger = _game.finger
 	_game.follow_race(host)
 	_game.follow_results(host)
-	_points.follow_board(host)
+	_points.follow_board(host, town)
 	_points.follow_end(host)
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
@@ -308,9 +309,10 @@ func _follow() -> void:
 	_points.cover(pause != null)
 
 
-## The paper is under every page but a game and a lobby with its town.
+## The paper is under every page but a game and a page with the town.
 func _show_paper() -> void:
-	_paper.visible = rally == null and shape == null and not (lobby != null and lobby.shows_town)
+	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town)
+	_paper.visible = rally == null and shape == null and not town_shown
 
 
 ## A page's button, asked with the turn that page showed.

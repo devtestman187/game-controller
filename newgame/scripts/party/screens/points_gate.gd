@@ -8,7 +8,10 @@ signal pause
 signal asked(turn: int, what: Asks.What)
 ## A page was added and needs its place.
 signal added
+## A page's town came onto the screen or left it.
+signal town_changed
 
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Party := preload("res://scripts/party/party.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
@@ -28,7 +31,8 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
-func follow_board(host: HostPage) -> void:
+## `town` is the hosting's one town, which the board shows.
+func follow_board(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.BOARD
 	if shown == (board != null):
 		return
@@ -42,9 +46,10 @@ func follow_board(host: HostPage) -> void:
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.next_chosen.connect(_ask.bind(Asks.What.NEXT))
 	board.pause.connect(pause.emit)
+	board.town_changed.connect(town_changed.emit)
 	_shell.add_child(board)
 	added.emit()
-	board.show_host(host)
+	board.show_host(host, town)
 
 
 func follow_end(host: HostPage) -> void:

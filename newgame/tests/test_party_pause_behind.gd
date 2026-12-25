@@ -3,6 +3,7 @@ extends "res://tests/party_pause_case.gd"
 
 const Ink := preload("res://tests/count_ink.gd")
 const Readability := preload("res://tests/readability.gd")
+const TownState := preload("res://tests/town_state.gd")
 const COVERED_PICTURES := 60
 
 
@@ -115,11 +116,14 @@ func test_the_covered_board_is_not_redrawn_and_is_up_to_date_when_it_closes() ->
 	await _to_board()
 	if not await _paused_by(Party.SCREEN):
 		return
+	TownState.run(page.town.view)
+	var signs: Control = page.town.view.signs
 	_party().player(1).name = "Mia"
-	eq(await _redraws(page.board), 0, "redraws while covered")
-	eq(_lines(page.board, "Mia"), 0, "held while covered")
+	eq(await _redraws(page.board) + await _redraws(signs), 0, "redraws while covered")
+	eq(_lines(signs, "Mia"), 0, "held while covered")
 	page.pause.keep.pressed.emit()
-	eq(_lines(page.board, "Mia"), 1, "shown when Pause closes")
+	TownState.run(page.town.view)
+	eq(_lines(signs, "Mia"), 1, "shown when Pause closes")
 
 
 ## How often anything on `under` is drawn anew over the covered pictures, each given its frame.

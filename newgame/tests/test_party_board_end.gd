@@ -1,5 +1,6 @@
-## The big screen's row between games and its end page: what they say, who is where in the row and who wears a crown,
-## that they ask with the turn they show, that no press carries over to them, and that a child can read them.
+## The big screen's points between games and its end page: what they say, who is where (the board's lots, the end's
+## row) and who wears a crown, that they ask with the turn they show, that no press carries over to them, and that a
+## child can read them.
 extends "res://tests/join_net_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
@@ -9,6 +10,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
@@ -149,16 +151,27 @@ func _row(on: Control, part: String) -> Array[String]:
 	return out
 
 
-func test_the_board_shows_points_by_place_the_next_game_and_next_game_button() -> void:
+## What the town's name cards say, by seat.
+func _cards(part: String) -> Array[String]:
+	TownState.run(page.town.view)
+	var out: Array[String] = []
+	for i in 4:
+		var card := page.town.view.signs.get_node_or_null("Card%d" % i) as Control
+		if card != null and card.visible:
+			out.append(card.get_node(part).get("text"))
+	return out
+
+
+func test_the_board_shows_points_on_the_lots_the_next_game_and_next_game_button() -> void:
 	if not await _to_board(4):
 		return
 	_give([2, 5, 5, 0])
 	await _picture()
 	eq(_words(page.board, "Next"), "Next: Rally", "what comes next")
 	eq(_words(page.board, "Last"), "", "not the last game yet")
-	# Most points first; Bo and Cal share 5 and keep their seats' order.
-	eq(_row(page.board, "Name"), ["Bo", "Cal", "Abe", "Dee"] as Array[String], "order")
-	eq(_row(page.board, "Points"), ["5", "5", "2", "0"] as Array[String], "points")
+	# The lots stand in seat order, whoever leads.
+	eq(_cards("Name"), ["Abe", "Bo", "Cal", "Dee"] as Array[String], "order")
+	eq(_cards("Points"), ["2", "5", "5", "0"] as Array[String], "points")
 	var next := page.board.next
 	eq(next.text, "Next game", "button")
 	var want := Parts.main_rect(SCREENS[1][1])
@@ -173,12 +186,15 @@ func test_the_board_shows_points_by_place_the_next_game_and_next_game_button() -
 func test_the_board_writes_only_what_changed_and_is_not_refreshed_hidden() -> void:
 	if not await _to_board(2):
 		return
+	TownState.run(page.town.view)
 	var writes := page.board.writes
+	var signs: int = page.town.view.signs.writes
 	await _picture()
-	eq(page.board.writes, writes, "nothing written again")
+	eq([page.board.writes, page.town.view.signs.writes], [writes, signs], "nothing written again")
 	_party().player(1).points = 4
 	await _picture()
-	check(page.board.writes > writes, "new points are written")
+	TownState.run(page.town.view)
+	check(page.town.view.signs.writes > signs, "new points are written")
 	page.board.visible = false
 	var refreshes := page.board.refreshes
 	await _picture()

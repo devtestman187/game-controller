@@ -31,6 +31,7 @@ var _standing := false
 ## The lots that had a player when the shown page last asked, and whether that still holds.
 var _taken: Array[int] = []
 var _taken_known := false
+var _holders: Array[Object] = []
 
 
 func _init() -> void:
@@ -126,6 +127,20 @@ func set_shown(on: bool) -> void:
 		drop.finish()
 		_taken_known = false
 		remove_child(view)
+
+
+## A page's own saying that it shows the town behind it, or no longer does. One page may come up before the last one is
+## hidden, so the town is put away only when no page shows it.
+func hold(page: Object, on: bool) -> void:
+	_holders.erase(page)
+	if on:
+		_holders.append(page)
+	set_shown(not _holders.is_empty())
+
+
+## What the town is built, or being built, to keep free above and below, as (above, below); (-1, -1) for none.
+func room() -> Vector2:
+	return Vector2(-1, -1) if _built_for.is_empty() else Vector2(_built_for[0], _built_for[1])
 
 
 ## Gives up what is not built yet; `ahead.done` lets go whoever waits.
