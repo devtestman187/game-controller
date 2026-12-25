@@ -96,25 +96,94 @@ func test_each_champion_stands_with_crown_cup_and_arms_up() -> void:
 			check(champ.has_node("Cup/Mesh"), "champion %d has a cup" % i)
 			var arm := champ.get_node("Toy/ArmRight") as Node3D
 			check(arm.basis.y.normalized().y > 0.5, "champion %d arm up: %s" % [i, arm.basis.y])
-			check(view.has_node("Built/Lot%d/Toy" % i), "lot %d keeps its own toy" % i)
-			check((view.get_node("Built/Lot%d/Toy/Crown" % i) as Node3D).visible, "lot %d keeps its crown" % i)
 
 
-func test_champions_stand_on_the_street_larger_than_the_lots_toys_side_by_side() -> void:
-	for champions: Array in [[1], [0, 1], [0, 1, 2, 3]]:
-		var view := await _view(_lots(4, champions))
-		eq(_standing(view), champions, "champions")
-		var last := -INF
-		for i: int in _standing(view):
-			var toy := view.get_node("Built/Champ%d/Toy" % i) as Node3D
-			var z := toy.global_position.z
-			check(z > STREET.x and z < STREET.y, "champion %d on the street: z %.2f" % [i, z])
-			var own := (view.get_node("Built/Lot%d/Toy" % i) as Node3D).scale.y
-			check(toy.global_basis.get_scale().y > own * 1.2, "champion %d is large: %.2f against %.2f" % [i,
-				toy.global_basis.get_scale().y, own])
-			var box := _on_screen(view, view.get_node("Built/Champ%d" % i))
-			check(box.position.x > last, "champion %d beside the one before: %.0f after %.0f" % [i, box.position.x, last])
-			last = box.end.x
+func test_the_champions_toy_walks_out_of_its_lot_and_comes_back_the_same() -> void:
+	var view := await _view(_lots(4, []))
+	var toys: Array[Node3D] = []
+	for i in 4:
+		toys.append(view.get_node("Built/Lot%d/Toy" % i) as Node3D)
+	view.show_town(_lots(4, [0, 2]), 0.0, 0.0)
+	for i in 4:
+		var there := i == 1 or i == 3
+		eq(toys[i].is_visible_in_tree(), there, "lot %d's toy at home" % i)
+		eq((toys[i].get_node("Crown") as Node3D).is_visible_in_tree(), false, "lot %d: no crown left" % i)
+	eq((view.get_node("Built/ShadeToys") as MultiMeshInstance3D).multimesh.visible_instance_count, 2,
+		"shade only under the toys at home")
+	view.show_town(_lots(4, []), 0.0, 0.0)
+	for i in 4:
+		check(view.get_node("Built/Lot%d/Toy" % i) == toys[i], "lot %d: the same toy" % i)
+		check(toys[i].is_visible_in_tree(), "lot %d: the toy is back" % i)
+	eq((view.get_node("Built/ShadeToys") as MultiMeshInstance3D).multimesh.visible_instance_count, 4, "shades back")
+
+
+# The crown is the same mesh on both, so its height on screen measures the size. 1.5 is the owner's "large"; four
+# have to share the row, where 1.35 is what fits.
+func test_champions_are_large_side_by_side() -> void:
+	for size in SCREENS:
+		for case: Array in [[[1], 1.5], [[0, 1], 1.5], [[0, 1, 2, 3], 1.35]]:
+			var champions: Array = case[0]
+			var view := await _view(_lots(4, champions), size, roundf(size.y * BELOW_SHARE))
+			eq(_standing(view), champions, "champions")
+			var home := view.get_node("Built/Lot%d/Toy" % champions[0]) as Node3D
+			home.visible = true
+			var own := _on_screen(view, home.get_node("Crown") as Node3D).size.y
+			var last := -INF
+			for i: int in _standing(view):
+				var crown := view.get_node("Built/Champ%d/Toy/Crown" % i) as Node3D
+				var share := _on_screen(view, crown).size.y / own
+				check(share >= case[1], "%s: champion %d of %d is %.2f times a lot toy" % [size, i, champions.size(),
+					share])
+				var box := _on_screen(view, view.get_node("Built/Champ%d" % i))
+				check(box.position.x > last, "champion %d beside the one before: %.0f after %.0f" % [i, box.position.x,
+					last])
+				last = box.end.x
+
+
+# "Right under the lot": a card's middle is no nearer to the camera than the street's near edge, and above the
+# champion that stands in its column.
+func test_the_name_cards_stay_under_their_lots_and_over_the_champions() -> void:
+	for size in SCREENS:
+		for champions: Array in [[1], [0, 1], [0, 1, 2, 3]]:
+			var view := await _view(_lots(4, champions), size, roundf(size.y * BELOW_SHARE))
+			var cards := _cards(view)
+			eq(cards.size(), 4, "cards")
+			for k in cards.size():
+				var lot := view.get_node("Built/Lot%d/Reward0" % k) as Node3D
+				var edge := view.camera.unproject_position(Vector3(lot.global_position.x, 0, STREET.y))
+				check(cards[k].get_center().y <= edge.y, "%s: card %d at %.0f, street edge at %.0f" % [size, k,
+					cards[k].get_center().y, edge.y])
+				for i: int in _standing(view):
+					var box := _on_screen(view, view.get_node("Built/Champ%d" % i))
+					if box.position.x < cards[k].end.x and box.end.x > cards[k].position.x:
+						check(cards[k].end.y <= box.position.y, "%s: card %d over champion %d" % [size, k, i])
+
+
+func test_nothing_across_the_street_stands_before_a_champion() -> void:
+	for size in SCREENS:
+		for case: Array in [[4, [1]], [4, [0, 3]], [4, [0, 1, 2, 3]], [8, [0, 1, 2, 3, 4, 5, 6, 7]]]:
+			var view := await _view(_lots(case[0], case[1]), size, roundf(size.y * BELOW_SHARE))
+			check(not (view.get_node("Built/Pond") as Node3D).visible, "no pond under the champions")
+			for i: int in _standing(view):
+				var champ := view.get_node("Built/Champ%d" % i) as Node3D
+				var box := _on_screen(view, champ)
+				for called: String in ["Trees", "Bushes"]:
+					var many := (view.get_node("Built/" + called) as MultiMeshInstance3D).multimesh
+					for n in many.visible_instance_count:
+						var at := many.get_instance_transform(n)
+						if at.origin.z < champ.position.z:
+							continue
+						var low := Vector2(INF, INF)
+						var high := Vector2(-INF, -INF)
+						for point in many.mesh.get_faces():
+							var seen := view.camera.unproject_position(at * point)
+							low = low.min(seen)
+							high = high.max(seen)
+						check(not box.intersects(Rect2(low, high - low)), "%s: %s %d before champion %d" % [size,
+							called, n, i])
+	var back := await _view(_lots(4, [0]))
+	back.show_town(_lots(4, []), 0.0, 0.0)
+	check((back.get_node("Built/Pond") as Node3D).visible, "the pond is back")
 
 
 func test_no_champion_covers_a_name_card_and_all_stays_in_the_picture() -> void:
@@ -170,19 +239,19 @@ func _triangles(node: Node) -> int:
 	return sum
 
 
-# Each champion is a crowned toy and the light cup, nothing else; the laughing head and raised arms may add 150.
-func test_a_champion_costs_no_more_than_a_crowned_toy_and_a_light_cup() -> void:
+# 53000 is the town's limit. A champion's cup has no car, so it is cheaper than the light cup of the lots.
+func test_the_town_with_champions_stays_inside_its_triangles() -> void:
 	for champions: Array in [[0], [0, 1], [0, 1, 2, 3]]:
 		var view := await _view(_lots(4, champions))
 		var sum := _triangles(view)
 		print("town triangles, 4 rich lots, %d champions: %d" % [champions.size(), sum])
+		check(sum <= 53000, "%d champions: %d triangles" % [champions.size(), sum])
 		eq(_standing(view), champions, "champions")
 		for i: int in _standing(view):
-			var toy := _triangles(view.get_node("Built/Lot%d/Toy" % i))
-			var own := _triangles(view.get_node("Built/Champ%d" % i))
 			# The lot's second reward is an older cup, so the light one.
-			var cup := _triangles(view.get_node("Built/Lot%d/Reward1" % i))
-			check(absi(own - toy - cup) <= 150, "champion %d: %d, toy %d, light cup %d" % [i, own, toy, cup])
+			var light := _triangles(view.get_node("Built/Lot%d/Reward1" % i))
+			var cup := _triangles(view.get_node("Built/Champ%d/Cup" % i))
+			check(cup < light * 3 / 4, "champion %d's cup: %d, a light cup %d" % [i, cup, light])
 
 
 func test_without_champions_again_they_are_gone_and_the_town_is_as_before() -> void:

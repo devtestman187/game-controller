@@ -121,6 +121,11 @@ func make(reward: Reward, look: PlayerLook, newest: bool) -> Node3D:
 	return _standing(_ready_mesh(reward, look, newest))
 
 
+## The cup a champion holds up beside them: gold, and without a car or a head in it.
+func champion_cup(look: PlayerLook) -> Node3D:
+	return _standing(_kept("champion cup %d" % look.color, _cup.plain.bind(look.ink())))
+
+
 ## The empty stand: of a player who has not won yet, or wooden for a lot without a player.
 func stand(look: PlayerLook = null) -> Node3D:
 	if look == null:

@@ -24,30 +24,26 @@ const SIDE_SHARE := 0.015
 
 const WIDE_SCALES := Vector3(0.1, 0.04, 1.35)
 const NARROW_SCALES := Vector3(0.082, 0.035, 0.95)
-## The end of the party. A champion stands on the near side of the street: far enough forward that their head stays
-## under the newest rewards at the back.
-const CHAMPION_Z := 5.5
+## The end of the party. The cards stay at their lots and a champion stands in front of them: their feet as far
+## forward of the card as the card's own depth plus the ground their height hides, per unit of size.
+const CARD_DEPTH := 6.3
+## With more lots than FEW_LOTS the cards stand in two rows.
+const CARD_ROW_DEPTH := 10.0
+const FEW_LOTS := 4
+const CHAMPION_RISE := 6.3
 ## Larger than a lot's own toy, with one lot or two and with more.
-const CHAMPION_SCALE_WIDE := 1.75
-const CHAMPION_SCALE_NARROW := 1.35
+const CHAMPION_SCALE_WIDE := 1.65
+const CHAMPION_SCALE_NARROW := 1.4
 ## From a champion's left hand to the far side of the cup at their foot, in the toy's units.
 const CHAMPION_SPAN := Vector2(-2.35, 2.9)
 ## How far before a champion's feet the cup's stand reaches, in the toy's units.
-const CHAMPION_FRONT := 1.8
-## The cards go down before the champions: their spot is far forward, and the picture keeps this share of the
-## screen's height under the champions for them, in one row and with more lots than FEW_LOTS in two.
-const END_CARD_Z := 13.0
-const CARD_SHARE := 0.19
-const CARDS_SHARE := 0.28
-const FEW_LOTS := 4
+const CHAMPION_FRONT := 2.3
 ## Of the screen's height, kept over the town at the end.
 const END_HEAD_SHARE := 0.015
 
 ## Where each champion's feet stand, left to right, and their size; empty while the party goes on.
 var champions: Array[Vector3] = []
 var champion_scale := 0.0
-## The share of the screen's height the camera keeps free at the bottom for the cards.
-var cards_share := 0.0
 var count: int
 var wide: bool
 ## From one lot's middle to the next.
@@ -68,20 +64,19 @@ func _init(lot_count: int, champion_count := 0) -> void:
 		_make_room(champion_count)
 
 
-# The champions stand side by side in the middle, smaller only when the row is too short for them; the cards go down
-# before their feet.
+# The champions stand side by side in the middle, before the cards, smaller only when the row is too short for them.
 func _make_room(champion_count: int) -> void:
 	champion_scale = CHAMPION_SCALE_WIDE if wide else CHAMPION_SCALE_NARROW
 	var span := CHAMPION_SPAN.y - CHAMPION_SPAN.x
 	champion_scale *= minf(1.0, count * apart / (champion_count * span * champion_scale))
 	var off_middle := (CHAMPION_SPAN.x + CHAMPION_SPAN.y) * 0.5
+	var cards := CARD_DEPTH + (0.0 if count <= FEW_LOTS else CARD_ROW_DEPTH)
+	var feet := lots[0].card.z + cards + CHAMPION_RISE * champion_scale
 	for i in champion_count:
 		var middle := (i - (champion_count - 1) * 0.5) * span - off_middle
-		champions.append(Vector3(middle * champion_scale, LAWN_Y, CHAMPION_Z))
-	cards_share = CARD_SHARE if count <= FEW_LOTS else CARDS_SHARE
-	var front := CHAMPION_Z + CHAMPION_FRONT * champion_scale
+		champions.append(Vector3(middle * champion_scale, LAWN_Y, feet))
+	var front := feet + CHAMPION_FRONT * champion_scale
 	for lot in lots:
-		lot.card.z = END_CARD_Z
 		lot.corners.append(Vector3(lot.middle_x, 0, front))
 	# The row of champions may be wider than the lots' own ground.
 	lots[0].corners.append(Vector3(champions[0].x + CHAMPION_SPAN.x * champion_scale, 0, front))

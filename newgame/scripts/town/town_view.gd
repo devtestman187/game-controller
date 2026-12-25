@@ -35,8 +35,8 @@ var _rewards := RewardMaker.new(_kit)
 var _lots: Lots
 var _pieces: Pieces
 var _champions: Champions
-## The number of lots the pieces stand for; 0 while they are being moved.
-var _pieces_for := 0
+## The numbers of lots and champions the pieces stand for; zero while they are being moved.
+var _pieces_for := Vector2i.ZERO
 ## What the standing signs say.
 var _signed: Array = []
 ## The scenery and the lots.
@@ -91,15 +91,17 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var layout := Layout.new(lots.size(), won)
 	var screen := get_viewport().get_visible_rect().size
 	var out: Array[Step] = []
-	var eye := layout.camera(screen, above_px, below_px + layout.cards_share * screen.y)
+	var eye := layout.camera(screen, above_px, below_px)
 	if camera.transform != eye:
 		out.append(Step.new("camera", camera.set_transform.bind(eye)))
 	if not _built.has_node("Warm"):
 		out.append(Step.new("warm", _warm))
-	if _pieces_for != layout.count:
-		_pieces_for = 0
+	# The pond makes way for the champions, so their number places the pieces too.
+	var places := Vector2i(layout.count, won)
+	if _pieces_for != places:
+		_pieces_for = Vector2i.ZERO
 		out.append_array(_pieces.steps(layout))
-		out.append(Step.new("pieces", set.bind("_pieces_for", layout.count)))
+		out.append(Step.new("pieces", set.bind("_pieces_for", places)))
 	out.append_array(_lots.steps(lots, layout, _pieces))
 	out.append_array(_champions.steps(lots, layout))
 	var data: Array[SignData] = []

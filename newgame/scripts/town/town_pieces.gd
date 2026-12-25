@@ -29,12 +29,14 @@ var _layout: Layout
 ## For each lot: how many older rewards it holds and whether it holds a newest one.
 var _older := PackedInt32Array()
 var _rewarded: Array[bool] = []
+var _out: Array[bool] = []
 
 
 func _init(holder: Node3D) -> void:
 	_holder = holder
 	_older.resize(Layout.LOTS_MOST)
 	_rewarded.resize(Layout.LOTS_MOST)
+	_out.resize(Layout.LOTS_MOST)
 
 
 ## All steps for this layout, in the order a picture of the town would want them.
@@ -43,7 +45,7 @@ func steps(layout: Layout) -> Array[Step]:
 	var out: Array[Step] = [
 		Step.new("ground", _fixed.bind("Ground", Ground.grass)),
 		Step.new("street", _fixed.bind("Street", Ground.street)),
-		Step.new("pond", _fixed.bind("Pond", Ground.pond)),
+		Step.new("pond", _pond),
 		Step.new("lawns", _lawns),
 		Step.new("flowers", _flowers),
 		Step.new("pickets", _pickets),
@@ -70,6 +72,19 @@ func set_held(lot: int, older: int, rewarded: bool) -> void:
 		_tall_shades()
 	if _holder.has_node("ShadeLow"):
 		_low_shades()
+
+
+## Whether a lot's toy has walked out, so that no shade stays where it stood.
+func set_out(lot: int, out: bool) -> void:
+	_out[lot] = out
+	if _holder.has_node("ShadeToys"):
+		_toy_shades()
+
+
+# The champions stand where the pond is.
+func _pond() -> void:
+	_fixed("Pond", Ground.pond)
+	(_holder.get_node("Pond") as Node3D).visible = _layout.champions.is_empty()
 
 
 func _fixed(node_name: String, make: Callable) -> void:
@@ -152,8 +167,9 @@ func _shade_mesh(foot: Vector2) -> Callable:
 
 func _toy_shades() -> void:
 	var places: Array[Transform3D] = []
-	for lot in _layout.lots:
-		places.append(_shade_at(lot.toy, lot.toy_scale))
+	for i in _layout.count:
+		if not _out[i]:
+			places.append(_shade_at(_layout.lots[i].toy, _layout.lots[i].toy_scale))
 	_put(_many("ShadeToys", _shade_mesh(TOY_SHADE), Layout.LOTS_MOST), places)
 
 

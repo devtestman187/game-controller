@@ -105,6 +105,23 @@ func _light_cup(look: PlayerLook) -> ArrayMesh:
 		_kit.material)
 
 
+## The light cup's outline with fewer sides and nothing riding on it: a champion's, seen beside their toy.
+func plain(color: Color) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	# A stand of its own: the lots' stand is round enough for its larger size and costs more.
+	_turned(m, Vector3(Stand.RADIUS, Stand.RADIUS, Stand.HIGH), 0.0, color, 12)
+	m.disc(Vector3(0, Stand.HIGH + 0.1, 0), Vector2(22.0, 22.0), Stand.GRASS, 12)
+	_turned(m, Vector3(11.2, 11.2, 8.0), 4.6, color, 8)
+	_turned(m, Vector3(11.8, 3.6, 9.0), 12.4, DEEP_GOLD, 8)
+	_turned(m, Vector3(3.6, 13.0, 6.0), 21.4, DEEP_GOLD, 8)
+	_turned(m, Vector3(13.0, 16.4, 12.0), 27.4, GOLD, 10)
+	_turned(m, Vector3(17.8, 17.8, 3.0), 39.4, LIGHT_GOLD, 10)
+	for side: float in [-1.0, 1.0]:
+		_handle(m, side, 3, 4)
+	_star(m)
+	return m.mesh(_kit.material)
+
+
 ## The player's own car on its stand, without a cup.
 func small_car(look: PlayerLook) -> ArrayMesh:
 	var m := Models.Mesher.new()

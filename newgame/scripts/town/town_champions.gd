@@ -8,8 +8,6 @@ const Toy := preload("res://scripts/town/town_toy.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const RewardMaker := preload("res://scripts/town/town_reward.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
-const Reward := preload("res://scripts/party/party_reward.gd")
-const Message := preload("res://scripts/join/message.gd")
 
 ## What a champion was built from.
 const MADE_FROM := "made_from"
@@ -43,9 +41,6 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 	for i in Layout.LOTS_MOST:
 		if not won.has(i) and _champion(i) != null:
 			out.append(Step.new("champion gone", _free.bind(i)))
-	var cup := Reward.new(Message.REWARD_CUP)
-	# Meshes two champions share are asked for once.
-	var asked: Dictionary[String, bool] = {}
 	for place in won.size():
 		var index := won[place]
 		var lot := lots[index]
@@ -57,7 +52,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 				out.append(Step.new("champion moved", old.set_transform.bind(spot)))
 			continue
 		out.append_array(_toys.ready_steps(lot.look, true, not lot.here))
-		out.append_array(_rewards.ready_steps(cup, lot.look, false, asked))
+		out.append(Step.new("champion cup", _rewards.champion_cup.bind(lot.look)))
 		out.append(Step.new("champion", _make.bind(index, lot, spot, made_from)))
 	return out
 
@@ -80,7 +75,7 @@ func _make(index: int, lot: ViewLot, spot: Transform3D, made_from: Array) -> voi
 	var toy := _toys.make(lot.look, true, not lot.here)
 	Crown.put_on(toy, _toys.material(), not lot.here).visible = true
 	out.add_child(toy)
-	var cup := _rewards.make(Reward.new(Message.REWARD_CUP), lot.look, false)
+	var cup := _rewards.champion_cup(lot.look)
 	cup.name = "Cup"
 	cup.position = CUP_AT
 	cup.scale = Vector3.ONE * CUP_SCALE

@@ -46,6 +46,10 @@ func steps(lots: Array[ViewLot], layout: Layout, pieces: Pieces) -> Array[Step]:
 			if holder.get_meta(PLACED) != layout.count:
 				out.append(Step.new("moved", _place.bind(holder, i, lots[i], layout, pieces)))
 			# The lead is no part of what stands: it only shows or hides the crown the toy already has.
+			# Nor is a champion's walk: their toy is hidden while they stand in front, and then comes back.
+			var toy := holder.get_node_or_null("Toy") as Node3D
+			if toy != null and toy.visible == lots[i].champion:
+				out.append(Step.new("toy walks", _walk.bind(toy, i, lots[i].champion, pieces)))
 			var crown := holder.get_node_or_null("Toy/Crown") as Node3D
 			if crown != null and crown.visible != lots[i].leads:
 				out.append(Step.new("crown", crown.set_visible.bind(lots[i].leads)))
@@ -154,9 +158,19 @@ func _place(holder: Node3D, index: int, lot: ViewLot, layout: Layout, pieces: Pi
 		var place := shelf.places[n]
 		var node := holder.get_node("Reward%d" % n) as Node3D
 		_at(node, place.at, Fit.size_on_lot(node, place.at.x, place.scale, at.middle_x, layout.apart))
-	if not lot.free:
-		_at(holder.get_node("Toy") as Node3D, at.toy, at.toy_scale)
+	var out := not lot.free and lot.champion
+	if lot.free:
+		pieces.set_out(index, false)
+	else:
+		var toy := holder.get_node("Toy") as Node3D
+		_at(toy, at.toy, at.toy_scale)
+		_walk(toy, index, out, pieces)
 	holder.set_meta(PLACED, layout.count)
+
+
+static func _walk(toy: Node3D, index: int, out: bool, pieces: Pieces) -> void:
+	toy.visible = not out
+	pieces.set_out(index, out)
 
 
 static func _at(node: Node3D, place: Vector3, size: float) -> void:
