@@ -8,6 +8,7 @@ extends SceneTree
 
 const LIMIT_SECONDS := 100.0
 const Case := preload("res://tests/case.gd")
+const RunFolder := preload("res://tests/run_folder.gd")
 
 
 ## Collects engine and script errors, so a test that stops on an error cannot pass.
@@ -37,7 +38,7 @@ func _initialize() -> void:
 func _on_limit() -> void:
 	print("FAIL runner: over %d s" % int(LIMIT_SECONDS))
 	print("RESULT: FAIL %d of %d" % [_failed + 1, _passed + _failed + 1])
-	Case.remove_folder(Case.run_folder)
+	RunFolder.remove(RunFolder.path)
 	quit(1)
 
 
@@ -78,7 +79,7 @@ func _run() -> void:
 	else:
 		print("RESULT: PASS %d" % _passed)
 	OS.remove_logger(_catcher)
-	Case.remove_folder(Case.run_folder)
+	RunFolder.remove(RunFolder.path)
 	quit(0 if _failed == 0 and total > 0 else 1)
 
 

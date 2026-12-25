@@ -19,12 +19,9 @@ const NetRaceFile := preload("res://scripts/race/race_file.gd")
 const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
+const RunFolder := preload("res://tests/run_folder.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
-
-## This process's own folder for the files its tests write: two runs in one project at once must not read or delete
-## each other's saved party, choices or settings. The runner removes it at the end.
-static var run_folder: String = "res://build/probe/run_%d" % OS.get_process_id()
 
 var tree: SceneTree
 var checks := 0
@@ -33,22 +30,14 @@ var _mounted: Array[Node] = []
 
 
 static func run_path(file_name: String) -> String:
-	return run_folder.path_join(file_name)
-
-
-static func remove_folder(folder: String) -> void:
-	for inner in DirAccess.get_directories_at(folder):
-		remove_folder(folder.path_join(inner))
-	for file_name in DirAccess.get_files_at(folder):
-		DirAccess.remove_absolute(folder.path_join(file_name))
-	DirAccess.remove_absolute(folder)
+	return RunFolder.path.path_join(file_name)
 
 
 ## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
 ## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
 ## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
 func _init() -> void:
-	DirAccess.make_dir_recursive_absolute(run_folder)
+	DirAccess.make_dir_recursive_absolute(RunFolder.path)
 	NetSettings.default_tuning_path = run_path("any_tuning.json")
 	DirAccess.remove_absolute(NetSettings.default_tuning_path)
 	NetSettings.default_graphics_path = run_path("any_graphics.json")

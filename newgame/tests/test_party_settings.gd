@@ -303,7 +303,7 @@ func test_a_test_page_writes_no_file_of_the_players() -> void:
 	NameFile.new().keep("Mia")
 	# Each really wrote, and into this run's own folder: nothing else is left for the player's file to be.
 	for path: String in [Gate.default_tuning_path, Gate.default_graphics_path, NameFile.default_path]:
-		check(path.begins_with(run_folder + "/") and FileAccess.file_exists(path), "a test did not write " + path)
+		check(path.begins_with(RunFolder.path + "/") and FileAccess.file_exists(path), "a test did not write " + path)
 
 
 func _read(what: String, screen: Array) -> void:
