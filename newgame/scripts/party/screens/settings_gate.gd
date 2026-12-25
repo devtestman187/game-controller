@@ -13,6 +13,8 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 
 ## Tests replace it, so none touches the player's stick.
 static var default_tuning_path := "user://shape_tuning.json"
+## The picture choices when the shell has none; tests replace it too.
+static var default_graphics_path := "user://graphics.json"
 
 var page: SettingsPage
 var namer: NamePage
@@ -34,7 +36,7 @@ func _init(shell: Control) -> void:
 func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: RaceFile) -> Graphics:
 	_title = title
 	_phone = phone
-	_graphics = graphics if graphics != null else Graphics.new()
+	_graphics = graphics if graphics != null else Graphics.new(GraphicsFile.new(default_graphics_path))
 	_safe = safe
 	_race = race
 	if phone or _graphics.offers_high() or _graphics.offers_upscale():

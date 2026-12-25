@@ -30,6 +30,11 @@ const SIDE := 0.03
 const COLUMN_GAP := 0.03
 const SWITCH_HIGH := 0.16
 const SWITCH_TEXT := 0.05
+## The least room between a switch's words and each of its sides, as a share of its width.
+const SWITCH_ROOM := 0.04
+const FLOATING_WORDS := "Floating stick"
+const MOTION_WORDS := "Extra smooth"
+const UPSCALE_WORDS := "Sharper picture"
 ## A switch alone on a big screen: its share of the safe width.
 const SWITCH_WIDE := 0.4
 
@@ -103,11 +108,11 @@ func lay_out(area: Rect2) -> void:
 
 
 func refresh() -> void:
-	var switches := {_motion: ["Extra smooth", _graphics.high_fps()],
-		_upscale: ["Sharper picture", _graphics.upscaling()]}
+	var switches := {_motion: [MOTION_WORDS, _graphics.high_fps()],
+		_upscale: [UPSCALE_WORDS, _graphics.upscaling()]}
 	if _phone:
 		_refresh_cards()
-		switches[_floating] = ["Floating stick", _read_tuning().floating_stick]
+		switches[_floating] = [FLOATING_WORDS, _read_tuning().floating_stick]
 	for b: Button in switches:
 		b.text = "%s: %s" % [switches[b][0], "On" if switches[b][1] else "Off"]
 
@@ -219,6 +224,19 @@ func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
 			size.x = area.size.x * SWITCH_WIDE
 			at = Vector2(area.get_center().x - size.x / 2.0, top + step * (i - (shown.size() - 1) / 2.0))
 		Parts.place(shown[i], Rect2(at, size), SWITCH_TEXT, area)
+	_fit_switches(shown, int(area.size.y * SWITCH_TEXT))
+
+
+## One text size for all the switches: the largest, up to px, that leaves every one its room in its longer state.
+func _fit_switches(shown: Array[Button], px: int) -> void:
+	for b in shown:
+		var words: String = {_floating: FLOATING_WORDS, _motion: MOTION_WORDS, _upscale: UPSCALE_WORDS}[b]
+		var font := b.get_theme_font("font")
+		while px > 1 and font.get_string_size(words + ": Off", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+				> b.size.x * (1.0 - SWITCH_ROOM * 2.0):
+			px -= 1
+	for b in shown:
+		b.add_theme_font_size_override("font_size", px)
 
 
 func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:

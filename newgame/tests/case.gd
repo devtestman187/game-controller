@@ -18,6 +18,7 @@ const NetPartyPage := preload("res://scripts/party/screens/party_page.gd")
 const NetRaceFile := preload("res://scripts/race/race_file.gd")
 const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
+const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -29,7 +30,13 @@ var _mounted: Array[Node] = []
 
 ## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
 ## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
+## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
 func _init() -> void:
+	DirAccess.make_dir_recursive_absolute("res://build/probe")
+	NetSettings.default_tuning_path = "res://build/probe/any_tuning.json"
+	DirAccess.remove_absolute(NetSettings.default_tuning_path)
+	NetSettings.default_graphics_path = "res://build/probe/any_graphics.json"
+	DirAccess.remove_absolute(NetSettings.default_graphics_path)
 	NetNameFile.default_path = "res://build/probe/phone_name.json"
 	NetSavedJson.remove(NetNameFile.default_path)
 	NetSetupFile.default_path = "res://build/probe/hosted_setup.json"

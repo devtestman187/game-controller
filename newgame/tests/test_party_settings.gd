@@ -261,6 +261,48 @@ func test_title_and_settings_read_at_four_screens() -> void:
 			unmount()
 
 
+## The room between a button's words and each of its sides, as a share of its width.
+func _room(b: Button, words: String) -> float:
+	var wide := b.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		b.get_theme_font_size("font_size")).x
+	return (b.size.x - wide) / 2.0 / b.size.x
+
+
+## At least 4% of the width on each side; a switch is measured in both its states.
+func _has_room(b: Button, screen: Array) -> void:
+	var states: Array[String] = [b.text]
+	if b.text.ends_with(": On") or b.text.ends_with(": Off"):
+		var label := b.text.get_slice(":", 0)
+		states = [label + ": On", label + ": Off"]
+	for words in states:
+		check(_room(b, words) >= 0.04, "%s at %s: '%s' has %.3f of the width at each side, want 0.04"
+			% [b.name, screen[0], words, _room(b, words)])
+
+
+func test_settings_words_stay_clear_of_their_buttons_sides() -> void:
+	for screen: Array in SCREENS:
+		for kind: Page.Kind in [Page.Kind.PHONE, Page.Kind.BIG]:
+			await _open(kind, 120.0, true, screen, "WWWWWWWWWW")
+			await _press("Settings")
+			check(_seen("Motion") != null, "Settings is open")
+			for node: Node in _page.find_children("*", "Button", true, false):
+				if (node as Button).is_visible_in_tree():
+					_has_room(node as Button, screen)
+			unmount()
+
+
+## Random taps reach Settings from any test: what it writes there must not be the player's.
+func test_a_test_page_writes_no_file_of_the_players() -> void:
+	for path: String in [Gate.default_tuning_path, Gate.default_graphics_path, NameFile.default_path]:
+		check(path.begins_with("res://build/probe/"), "a test writes to " + path)
+	var page := (load("res://scenes/party.tscn") as PackedScene).instantiate() as Page
+	page.kind = Page.Kind.PHONE
+	await mount(page, SCREENS[1][0])
+	page.graphics.set_high_fps(true)
+	check(FileAccess.file_exists(Gate.default_graphics_path),
+		"the shell's own picture choices are not kept in " + Gate.default_graphics_path)
+
+
 func _read(what: String, screen: Array) -> void:
 	var found := Readability.check(_page, Vector2(screen[0]))
 	eq(found.faults, [] as Array[String], "%s at %s" % [what, screen[0]])
