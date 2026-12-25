@@ -59,7 +59,7 @@ func test_each_taken_lot_has_a_card_with_name_and_points_and_a_free_lot_none() -
 	eq(_text(signs, "Card0/Name"), "Ada", "the first name")
 	eq(_text(signs, "Card0/Points"), "12", "the first points")
 	eq(_text(signs, "Card2/Name"), "Cy", "the third name")
-	eq(_text(signs, "Card2/Points"), "3", "the third points")
+	check(_shown(signs, "Card2/Points") == null, "the third is away: no points")
 	check(_shown(signs, "Card3") == null, "a free lot has no card")
 
 
@@ -95,7 +95,7 @@ func test_only_a_ready_player_has_a_tick_and_only_an_away_one_the_away_sign() ->
 	check(signs.get_node_or_null("Away2") == null, "no sign of its own")
 
 
-func test_an_away_player_has_the_head_where_the_tick_stands_and_no_tick() -> void:
+func test_an_away_player_has_the_head_and_no_tick() -> void:
 	var signs := await _mounted_signs(4)
 	var data := _three()
 	data[1].away = true
@@ -105,6 +105,26 @@ func test_an_away_player_has_the_head_where_the_tick_stands_and_no_tick() -> voi
 	data[1].away = false
 	_show(signs, data)
 	check(_shown(signs, "Card1/AwayFace") == null and _shown(signs, "Card1/Tick") != null, "back again")
+
+
+# A star and a number before "is away" read as "3 is away".
+func test_an_away_card_is_the_name_over_the_gray_head_and_is_away_and_the_points_come_back() -> void:
+	var signs := await _mounted_signs(4)
+	var data := _three()
+	_show(signs, data)
+	check(_shown(signs, "Card2/Points") == null and _shown(signs, "Card2/Star") == null, "no star, no points")
+	var name_label := _shown(signs, "Card2/Name")
+	var head := _shown(signs, "Card2/AwayFace")
+	var words := _shown(signs, "Card2/AwayWords")
+	check(name_label != null and head != null and words != null, "name, head and words")
+	if name_label != null and head != null and words != null:
+		eq(head.position.x, name_label.position.x, "the head starts where the name does")
+		check(head.position.y >= name_label.position.y + name_label.size.y - 4.0, "under the name")
+		check(words.position.x >= head.position.x + head.size.x, "then the words")
+	data[2].away = false
+	_show(signs, data)
+	eq(_text(signs, "Card2/Points"), "3", "back: the points")
+	check(_shown(signs, "Card2/Star") != null, "back: the star")
 
 
 func test_the_plus_sign_stands_in_the_cards_row_not_on_the_rewards() -> void:

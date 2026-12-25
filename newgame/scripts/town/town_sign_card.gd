@@ -1,6 +1,6 @@
 ## One player's name card: white, edged in their color, the name over the star and the points, and a tick after them
-## when they are ready. Away, their gray head stands where the tick does, with "is away" after it: under the name it
-## reads as the game's "<name> is away".
+## when they are ready. Away, only their gray head and "is away" stand under the name, so that it reads as the game's
+## "<name> is away" and never as "<points> is away".
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
@@ -69,6 +69,8 @@ func set_player(data: SignData) -> void:
 	_color = data.color
 	_away = data.away
 	_ready_mark = data.ready and not _away
+	_star.visible = not _away
+	_points.visible = not _away
 	_face.visible = _away
 	_away_words.visible = _away
 	if _away:
@@ -81,7 +83,7 @@ func size_at(px: int) -> Vector2:
 	if _ready_mark:
 		row += px * (1.0 + GAP)
 	if _away:
-		row += px * GAP * 2.0 + _head_side(px) + _wide(_title, _away_words.text, px)
+		row = _head_side(px) + px * GAP + _wide(_title, _away_words.text, px)
 	var wide := maxf(_wide(_title, _name.text, px), row)
 	return Vector2(ceilf(wide + px * (EDGE_LEFT + PAD_SIDE * 2.0)),
 		_line(_title, px) + _line(_number, px) + ceilf(px * PAD_HIGH) * 2.0)
@@ -105,7 +107,7 @@ func arrange(px: int) -> void:
 	_tick.visible = _ready_mark
 	_tick.show_mark(RowPlayer.Mark.READY)
 	var side := _head_side(px)
-	_face.position = Vector2(_tick.position.x, roundf(middle - side * 0.5))
+	_face.position = Vector2(left, roundf(middle - side * 0.5))
 	_face.size = Vector2(side, side)
 	_away_words.position = Vector2(_face.position.x + side + roundf(px * GAP), second)
 	_star.queue_redraw()
