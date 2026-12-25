@@ -43,6 +43,14 @@ const PIVOT := Vector3(-16.5, -5.0, 0.0)
 ## Higher than the car's: the wide field and wheels would otherwise leave a phone's picture at the bottom as they swell.
 const GROUND := -17.5
 const BASE_HEIGHT := 4.6
+## The round stand of the other models, made this much wider to reach under both ends of the tractor. No deeper: a
+## deeper one would sink into the board while the stand tips up.
+const STAND_WIDENING := 1.3
+## The stand's middle: toward the back, where the big wheels and their fenders reach further than the nose does.
+const STAND_X := 2.0
+## The top of the grass on the kit's stand, and on this one, where it meets the lowest lugs.
+const KIT_GRASS_TOP := 0.5
+const GRASS_TOP := 1.65
 ## Half the width of the box around the toy, and its height.
 const REACH := 36.0
 const HEIGHT := 66.0
@@ -231,17 +239,25 @@ static func _wheel(m: Mesher, at: Vector3, size: Vector3, color: Color) -> void:
 		m.prism(line, Vector3(at.z - size.y * 0.5, at.z + size.y * 0.5, 0.45), lug, false, true)
 
 
-## The stand with its grass, two furrows of little cabbages and a daisy at each side.
+## The stand with its grass, two furrows of little cabbages and a daisy at each side. The round stand is stretched, set
+## under the tractor's middle and made higher below the grass (its foot stays), so that all four wheels stand on it.
 static func _base(m: Mesher) -> void:
+	var tall := (GRASS_TOP + BASE_HEIGHT) / (KIT_GRASS_TOP + BASE_HEIGHT)
+	m.place = Transform3D(Basis.from_scale(Vector3(STAND_WIDENING, tall, 1.0)),
+		Vector3(STAND_X, BASE_HEIGHT * (tall - 1.0), 0))
 	Stand.ring_and_grass(m)
 	Stand.grass_middle(m)
+	# What grows on the grass goes up with it, unstretched.
+	var raised := Transform3D(Basis.IDENTITY, Vector3.UP * (GRASS_TOP - KIT_GRASS_TOP))
+	m.place = raised
 	for z: float in [-17.4, 17.4]:
 		m.prism([Vector2(-13.0, 0.4), Vector2(13.0, 0.4), Vector2(12.0, 1.9), Vector2(-12.0, 1.9)],
 			Vector3(z - 2.4, z + 2.4, 0.7), Palette.TIMBER, true)
 		for x: float in [-6.0, 6.0]:
-			m.place = Transform3D(Basis.IDENTITY, Vector3(x, 0, z))
+			m.place = raised.translated(Vector3(x, 0, z))
 			m.lathe([Vector2(1.3, 1.7), Vector2(2.4, 3.0), Vector2(1.5, 4.3), Vector2(0.0, 4.9)],
 				[Palette.GREEN, Palette.GREEN.lightened(0.15), Palette.GREEN.lightened(0.35)], 7, true)
-		m.place = Transform3D.IDENTITY
+		m.place = raised
 	for at: Vector2 in [Vector2(1.0, -9.0), Vector2(-9.0, 13.6)]:
 		Props.daisy(m, at)
+	m.place = Transform3D.IDENTITY
