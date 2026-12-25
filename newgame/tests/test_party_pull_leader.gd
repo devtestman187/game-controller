@@ -79,3 +79,115 @@ func test_with_everybody_gone_from_a_card_it_waits_and_then_starts_by_itself() -
 	check_lands(leo, "the first one back")
 	await to_phase(Party.Phase.GAME)
 	check_lands(leo, "the game")
+
+
+## Both phones go and the party waits where it is, however long; each lands back on it with nothing lost.
+func _all_out_and_in(both: Array[Page], what: String) -> void:
+	var before := who()
+	var at: Array = [party().phase, party().paused, party().paused_by]
+	await drop(both[0])
+	await drop(both[1])
+	pictures(WAIT_PICTURES)
+	await settle()
+	eq([party().phase, party().paused, party().paused_by], at, what + ": it waits")
+	await come_back(both[1])
+	check_lands(both[1], what + ", the first back")
+	await come_back(both[0])
+	check_lands(both[0], what + ", the second back")
+	eq(who(), before, what + ": numbers, seats, names and points")
+
+
+func test_with_everybody_gone_from_the_lobby_results_board_or_end_it_waits() -> void:
+	var both := await two_in_the_lobby()
+	var leo := both[1]
+	await _all_out_and_in(both, "lobby")
+	await start_short(both)
+	await to_phase(Party.Phase.RESULTS)
+	check(mine(leo).points > 0, "points to lose")
+	await _all_out_and_in(both, "results")
+	await push(big.results_page.next, "results' Next")
+	await _all_out_and_in(both, "board")
+	await push(big.board.next, "points' Next")
+	for game_number in 2:
+		await to_phase(Party.Phase.RESULTS)
+		await push(big.results_page.next, "results' Next")
+		if game_number == 0:
+			await push(big.board.next, "points' Next")
+	eq(party().phase, Party.Phase.END, "the end")
+	await _all_out_and_in(both, "end")
+
+
+func test_with_everybody_gone_from_an_asked_pause_it_stays_the_askers_pause() -> void:
+	var both := await two_in_the_lobby()
+	var mia := both[0]
+	await start_short(both)
+	await to_phase(Party.Phase.GAME)
+	await race_on()
+	await press(mia, "PausePhone")
+	eq([party().paused, party().paused_by], [true, mine(mia).number], "Mia paused")
+	await _all_out_and_in(both, "asked pause")
+	await press(mia, "Keep")
+	eq(party().paused, false, "goes on")
+
+
+func test_with_everybody_gone_during_the_count_the_party_pauses_itself() -> void:
+	var both := await two_in_the_lobby()
+	var mia := both[0]
+	var leo := both[1]
+	await start_short(both)
+	await to_phase(Party.Phase.GAME)
+	await race_on()
+	await press(mia, "PausePhone")
+	await press(big, "Keep")
+	check(big.host.party_host.resume_left_ms > 0, "the 3-2-1 is counting")
+	var before := who()
+	await drop(mia)
+	await drop(leo)
+	pictures(WAIT_PICTURES)
+	await settle()
+	eq([party().phase, party().paused, party().paused_by], [Party.Phase.GAME, true, Party.NOBODY], "paused itself")
+	await come_back(leo)
+	check_lands(leo, "the first back")
+	await press(leo, "Keep")
+	eq(party().paused, false, "goes on")
+	await come_back(mia)
+	check_lands(mia, "the second back")
+	eq(who(), before, "numbers, seats, names and points")
+
+
+## Mia leads; she goes on the card, which runs out as ever, and Leo has the leader's buttons until she is back.
+func test_the_leader_gone_from_a_card_leaves_it_running_and_leo_leads() -> void:
+	var both := await two_in_the_lobby()
+	var mia := both[0]
+	var leo := both[1]
+	await start_short(both)
+	var before := who()
+	await drop(mia)
+	await to_phase(Party.Phase.GAME)
+	await press(leo, "PausePhone")
+	check(seen(leo, "Skip") != null and seen(leo, "End") != null, "Leo has the leader's Skip and End")
+	await press(leo, "Keep")
+	await come_back(mia)
+	check_lands(mia, "Mia back")
+	eq(who(), before, "numbers, seats, names and points")
+
+
+func test_the_leader_gone_from_her_own_pause_lets_leo_go_on() -> void:
+	var both := await two_in_the_lobby()
+	var mia := both[0]
+	var leo := both[1]
+	await start_short(both)
+	await to_phase(Party.Phase.GAME)
+	await race_on()
+	await press(mia, "PausePhone")
+	var asker := mine(mia).number
+	var before := who()
+	check(seen(leo, "Keep") == null, "Leo has no Keep while Mia is there")
+	await drop(mia)
+	eq([party().paused, party().paused_by], [true, asker], "still Mia's pause")
+	check(seen(leo, "Skip") != null and seen(leo, "End") != null, "Leo has Skip and End")
+	await press(leo, "Keep")
+	eq(party().paused, false, "Leo went on")
+	await come_back(mia)
+	check_lands(mia, "Mia back")
+	eq(who(), before, "numbers, seats, names and points")
