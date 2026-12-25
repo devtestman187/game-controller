@@ -4,7 +4,7 @@ extends "res://tests/case.gd"
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 
-const PATH := "res://build/probe/party_setup_file.json"
+var PATH := run_path("party_setup_file.json")
 
 
 func _file() -> SetupFile:

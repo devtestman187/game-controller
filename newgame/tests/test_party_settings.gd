@@ -28,8 +28,8 @@ const SCREENS: Array = [
 	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 ]
-const TUNING_PATH := "res://build/probe/settings_tuning.json"
-const NAME_PATH := "res://build/probe/settings_name.json"
+var TUNING_PATH := run_path("settings_tuning.json")
+var NAME_PATH := run_path("settings_name.json")
 const PHONE_ROWS: Array[String] = ["name_0", "stick_size_minus", "stick_size_plus", "camera_view_0",
 	"camera_view_2", "camera_tilt_deg_minus", "camera_tilt_deg_plus", "FloatingStick", "Motion", "Upscale", "Back"]
 
@@ -68,7 +68,7 @@ func _graphics(hz: float, sharper: bool) -> Graphics:
 func _open(kind: Page.Kind, hz := 120.0, sharper := true, screen: Array = SCREENS[1], name := "") -> Page:
 	DirAccess.remove_absolute(TUNING_PATH)
 	DirAccess.remove_absolute(NAME_PATH)
-	DirAccess.make_dir_recursive_absolute("res://build/probe")
+	DirAccess.make_dir_recursive_absolute(RunFolder.path)
 	if _old_name == "":
 		_old_name = NameFile.default_path
 		_old_tuning = Gate.default_tuning_path

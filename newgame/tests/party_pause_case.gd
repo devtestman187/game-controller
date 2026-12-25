@@ -38,7 +38,7 @@ func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG) -> void:
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
-	HostPage.default_save_path = "res://build/probe/party_pause.json"
+	HostPage.default_save_path = run_path("party_pause.json")
 	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = kind

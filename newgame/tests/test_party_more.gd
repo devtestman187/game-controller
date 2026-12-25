@@ -20,7 +20,7 @@ const SCREENS: Array = [
 	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 ]
-const PATH := "res://build/probe/party_more_setup.json"
+var PATH := run_path("party_more_setup.json")
 ## The least height a finger hits.
 const FINGER_PX := 48.0
 

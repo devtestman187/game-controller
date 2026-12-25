@@ -39,7 +39,7 @@ func _to_card(players: int, screen: Array = SCREENS[1], kind := Page.Kind.BIG) -
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
-	HostPage.default_save_path = "res://build/probe/party_board_end.json"
+	HostPage.default_save_path = run_path("party_board_end.json")
 	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = kind

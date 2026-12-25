@@ -19,9 +19,9 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const FakeRaceFile := preload("res://tests/fake_race_file.gd")
 
-const SAVE := "res://build/probe/pause_dim.json"
-const NAME := "res://build/probe/pause_dim_name.json"
-const CHOICES := "res://build/probe/pause_dim_setup.json"
+var SAVE := run_path("pause_dim.json")
+var NAME := run_path("pause_dim_name.json")
+var CHOICES := run_path("pause_dim_setup.json")
 const MOST_PICTURES := 200
 const FRAME_MS := 100
 const FRAME_S := 0.05

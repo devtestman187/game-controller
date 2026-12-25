@@ -52,7 +52,7 @@ func tick(delta_ms: int) -> void:
 func _lobby(screen: Array = SCREENS[1], port := 0, tv := false) -> Lobby:
 	host = HostPage.new()
 	host.port = port
-	host.save_path = "res://build/probe/party_lobby.json"
+	host.save_path = run_path("party_lobby.json")
 	host.rng.seed = 1
 	_asked = 0
 	host.addresses = func() -> PackedStringArray:

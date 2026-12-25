@@ -39,7 +39,7 @@ func _open(screen: Array = SCREENS[1]) -> void:
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
-	HostPage.default_save_path = "res://build/probe/party_faces.json"
+	HostPage.default_save_path = run_path("party_faces.json")
 	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.BIG

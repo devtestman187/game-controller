@@ -12,7 +12,7 @@ const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 
-const PATH := "res://build/probe/party_race_choices.json"
+var PATH := run_path("party_race_choices.json")
 const FRAME_MS := 100
 ## The card lasts 3 s: far more pictures of 100 ms than that.
 const MOST_PICTURES := 60

@@ -18,9 +18,9 @@ const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const Puzzles := preload("res://scripts/party/party_puzzles.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
 
-const SAVE := "res://build/probe/alone_shape.json"
-const NAME := "res://build/probe/alone_shape_name.json"
-const CHOICES := "res://build/probe/alone_shape_setup.json"
+var SAVE := run_path("alone_shape.json")
+var NAME := run_path("alone_shape_name.json")
+var CHOICES := run_path("alone_shape_setup.json")
 const Readability := preload("res://tests/readability.gd")
 const ShapePlayer := preload("res://tests/shape_player.gd")
 const SCREENS: Array = [

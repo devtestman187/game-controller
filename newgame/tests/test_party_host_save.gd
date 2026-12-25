@@ -2,7 +2,7 @@
 extends "res://tests/party_host_case.gd"
 
 ## A folder that is never made, so that no file can be written in it.
-const NOWHERE_PATH := "res://build/probe/party_host_no_such_folder/party.json"
+var NOWHERE_PATH := run_path("party_host_no_such_folder/party.json")
 ## Host time for one turn of the lapse below: under the server's 4 s of silence.
 const LAPSE_TURN_MS := 3000
 ## Turns until a gone phone is past the lobby's 30 s: 11 x 3 s = 33 s.

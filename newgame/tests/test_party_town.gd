@@ -44,7 +44,7 @@ func _to_setup() -> void:
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
-	HostPage.default_save_path = "res://build/probe/party_town.json"
+	HostPage.default_save_path = run_path("party_town.json")
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.BIG
 	await mount(page, SIZE)

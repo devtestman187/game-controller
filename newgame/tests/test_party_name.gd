@@ -7,7 +7,7 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Readability := preload("res://tests/readability.gd")
 
-const PATH := "res://build/probe/name_test.json"
+var PATH := run_path("name_test.json")
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
 	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],

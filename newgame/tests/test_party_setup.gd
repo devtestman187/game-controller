@@ -44,7 +44,7 @@ func unmount() -> void:
 func _setup(screen: Array = SCREENS[1], length := 5) -> Setup:
 	host = HostPage.new()
 	host.port = 0
-	host.save_path = "res://build/probe/party_setup_party.json"
+	host.save_path = run_path("party_setup_party.json")
 	host.rng.seed = 1
 	tree.root.add_child(host)
 	check(host.start(), "hosting")
@@ -384,7 +384,7 @@ func test_the_last_choice_is_the_length_of_the_next_party_and_of_a_start_by_a_ph
 	unmount()
 	host = HostPage.new()
 	host.port = 0
-	host.save_path = "res://build/probe/party_setup_party.json"
+	host.save_path = run_path("party_setup_party.json")
 	tree.root.add_child(host)
 	server = host.server
 	check(host.start(), "hosting")

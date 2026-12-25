@@ -44,7 +44,7 @@ func _lobby(screen: Array = SCREENS[1], kind := Page.Kind.BIG, finger := true) -
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
-	HostPage.default_save_path = "res://build/probe/party_race_page.json"
+	HostPage.default_save_path = run_path("party_race_page.json")
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = kind
 	page.safe = screen[1]

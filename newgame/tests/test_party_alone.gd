@@ -14,8 +14,8 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 
-const SAVE := "res://build/probe/party_alone.json"
-const CHOICES := "res://build/probe/party_alone_choices.json"
+var SAVE := run_path("party_alone.json")
+var CHOICES := run_path("party_alone_choices.json")
 const SCREEN := Vector2i(844, 390)
 const FRAME_MS := 100
 ## Far past the end of a one-lap race, and of the card before it.
