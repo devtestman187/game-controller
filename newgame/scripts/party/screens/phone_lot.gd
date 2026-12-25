@@ -185,6 +185,8 @@ func _start() -> void:
 	var asked := _wanted + [picture.size]
 	steps.append(Step.new("stands", func() -> void: _standing = asked))
 	view.ahead.build(steps)
+	# What stood is changed a piece at a time from here: asked for again before the new lot stands, it is built again.
+	_standing = []
 
 
 # One last drawing of the town as it stands, then none.

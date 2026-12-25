@@ -120,3 +120,32 @@ func test_heads_say_the_players_only_when_every_mark_agrees() -> void:
 		"--------": false}
 	for heads: String in cases:
 		eq(Looks.says(heads, party.players), cases[heads], heads)
+
+
+## Color and hat of each player, in the players' order.
+func _worn() -> Array:
+	return party.players.map(func(p: Player) -> Array: return [p.look.color, p.look.hat])
+
+
+func test_a_remembered_look_whose_color_is_taken_keeps_the_hat_on_a_free_color() -> void:
+	_room(3)
+	# The first look after the welcome is the remembered one; color 1 is player 2's.
+	phones.looked(3, 1, "party")
+	eq(_worn(), [[0, "ears"], [1, "antenna"], [2, "party"]], "the joiner's own color, the remembered hat")
+
+
+func test_a_later_pick_of_a_taken_color_changes_nothing() -> void:
+	_room(2)
+	# Told the looks: from here on a look is a pick.
+	_settle()
+	phones.looked(2, 0, "party")
+	eq(_worn(), [[0, "ears"], [1, "antenna"]], "a pick is refused whole")
+
+
+func test_a_phone_welcomed_again_says_its_remembered_look_anew() -> void:
+	_room(2)
+	_settle()
+	phones.gone(2)
+	phones.came(2, 2)
+	phones.looked(2, 0, "cap")
+	eq(_worn(), [[0, "ears"], [1, "cap"]], "the hat, on the color they have")

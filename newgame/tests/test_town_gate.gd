@@ -11,6 +11,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const View := preload("res://scripts/town/town_view.gd")
 const TownState := preload("res://tests/town_state.gd")
+const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 
 const SCREEN := Vector2i(1280, 720)
 
@@ -236,3 +237,43 @@ func test_a_gate_freed_while_the_town_is_away_frees_the_town() -> void:
 	gate.set_shown(false)
 	gate.free()
 	eq(is_instance_valid(view), false, "nothing left behind")
+
+
+func _colored(color: int) -> Array[ViewLot]:
+	var party := _party()
+	party.player(1).look.color = color
+	return Gate.lots_of(party)
+
+
+## A phone sends another look at every picture, three times as long as one building takes.
+func test_a_look_changed_at_every_picture_still_lets_the_town_stand_and_shows_the_last() -> void:
+	var gate := await _gate()
+	var lawn := TownBackdrop.new()
+	gate.get_parent().add_child(lawn)
+	lawn.attach(gate)
+	lawn.show_over(true)
+	lawn.ask(_colored(3), 0.0, 0.0, Vector2.ZERO)
+	var pictures := gate.view.ahead.left() * 3
+	for i in pictures:
+		lawn.ask(_colored(3 if i % 2 == 0 else 5), 0.0, 0.0, Vector2.ZERO)
+		await tree.process_frame
+	eq(lawn.revealed, true, "the town has stood under the page")
+	lawn.ask(_colored(6), 0.0, 0.0, Vector2.ZERO)
+	for i in pictures:
+		if gate.is_standing():
+			break
+		await tree.process_frame
+	eq(gate.is_standing(), true, "the last look stands")
+	var view := View.new()
+	await mount(view, SCREEN)
+	view.show_town(_colored(6), 0.0, 0.0)
+	eq(TownState.differences(TownState.of(gate.view), TownState.of(view)), [] as Array[String], "in color 6")
+
+
+func test_a_change_of_more_than_a_look_replaces_a_half_built_town() -> void:
+	var gate := await _gate()
+	gate.build(_lots(), 0.0, 0.0)
+	var all := gate.view.ahead.left()
+	TownState.run(gate.view, 3)
+	gate.build(_lots(4), 0.0, 0.0)
+	check(gate.view.ahead.left() > all - 3, "begun again, not waited for")

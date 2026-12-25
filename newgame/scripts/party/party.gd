@@ -96,12 +96,12 @@ func join(seat: int, number: int) -> Player:
 
 
 ## A player picks a color and a hat. False, and nothing changed, outside the lobby, for a number nobody has, or for
-## what Looks.wish refuses.
-func wish(number: int, color: int, hat: String) -> bool:
+## what Looks.wish refuses, which also says what a `remembered` look keeps.
+func wish(number: int, color: int, hat: String, remembered := false) -> bool:
 	var wisher := player(number)
 	if phase != Phase.LOBBY or wisher == null:
 		return false
-	return Looks.wish(players, wisher, color, hat)
+	return Looks.wish(players, wisher, color, hat, remembered)
 
 
 ## One of 0 to count - 1 by the party's chance, for what is drawn beside the party's own rules.

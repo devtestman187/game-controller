@@ -317,3 +317,31 @@ func test_a_lobby_out_of_the_tree_stops_hearing_the_host() -> void:
 	shown.get_parent().remove_child(shown)
 	eq(_hears(shown), 0, "not heard once out of the tree")
 	shown.free()
+
+
+func test_a_still_lobby_makes_no_new_lot_list_and_every_change_makes_one() -> void:
+	await _lobby()
+	_seat(1, "Leo")
+	var made := lobby.lot_lists
+	for i in 5:
+		lobby.refresh()
+	eq(lobby.lot_lists, made, "five still pictures")
+	var party := host.party_host.party
+	var changes: Dictionary[String, Callable] = {
+		"a name": func() -> void: party.player(1).name = "Ava",
+		"a color": func() -> void: party.player(1).look.color = 5,
+		"a hat": func() -> void: party.player(1).look.hat = "cap",
+		"ready": func() -> void: party.player(1).ready = true,
+		"a newcomer": func() -> void: party.join(2, 2),
+		"a player away": func() -> void: party.set_here(2, false),
+	}
+	for what: String in changes:
+		made = lobby.lot_lists
+		changes[what].call()
+		lobby.refresh()
+		lobby.refresh()
+		eq(lobby.lot_lists, made + 1, what)
+	made = lobby.lot_lists
+	lobby.hide()
+	lobby.show()
+	eq(lobby.lot_lists, made + 1, "back on the screen")

@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Message := preload("res://scripts/join/message.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 const SCREEN := Vector2i(832, 300)
 ## The job's limit for the town on a phone.
@@ -123,3 +124,17 @@ func test_the_richest_lot_is_within_the_phones_triangles() -> void:
 		print("phone lot triangles %d for %s" % [seen, won])
 		check(seen > 0 and seen <= MOST_TRIANGLES, "%s: %d triangles" % [won, seen])
 		unmount()
+
+
+## A stands, B is queued and partly built, then A is asked for again before B stands.
+func test_back_to_the_standing_lot_before_the_next_one_stands_ends_with_it() -> void:
+	var page := await _shown_lot(_lot(1, "cup"))
+	page.show_lot(_lot(2, "cup,car"))
+	TownState.run(page.view, page.view.ahead.left() - 1)
+	page.show_lot(_lot(1, "cup"))
+	for i in PICTURES:
+		if page.view.ahead.left() == 0 and page.is_standing():
+			break
+		await tree.process_frame
+	var fresh := await _shown_lot(_lot(1, "cup"))
+	eq(TownState.differences(TownState.of(page.view), TownState.of(fresh.view)), [] as Array[String], "the lot with one cup")
