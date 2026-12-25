@@ -150,8 +150,8 @@ func test_several_hosts_are_offered() -> void:
 	eq([_choice().kind, _choice().hosts.size()], [HostChoice.Kind.SEVERAL, 8], "eight")
 
 
-func test_too_many_hosts_offers_none() -> void:
+func test_too_many_hosts_offers_the_listed_ones() -> void:
 	finder.start()
 	_hear(range(1, 10).map(_entry))
 	var choice := _choice()
-	eq([choice.kind, choice.host, choice.hosts.size()], [HostChoice.Kind.TOO_MANY, null, 0], "nine")
+	eq([choice.kind, choice.host, choice.hosts.size()], [HostChoice.Kind.TOO_MANY, null, 8], "nine")

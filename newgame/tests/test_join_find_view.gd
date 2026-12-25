@@ -255,15 +255,44 @@ func test_a_finger_held_down_while_its_entry_changes_picks_nothing() -> void:
 	eq(said, ["picked 10.1.2.50"] as Array[String], "a new tap")
 
 
-func test_four_hosts_are_listed_and_five_are_too_many() -> void:
+## The screen has room for four; the others are reached by "Type it". 9 is one more than the finder keeps.
+func test_more_games_than_fit_show_the_first_four() -> void:
 	await _open()
-	await _show(_phones(4))
-	eq(_shown(), ["Pick one", "Phone 11", "Phone 12", "Phone 13", "Phone 14", "Type it"] as Array[String], "four")
+	var four := ["Pick one", "Phone 11", "Phone 12", "Phone 13", "Phone 14", "Type it"] as Array[String]
+	for found: Array in [[4, false], [5, false], [8, false], [8, true]]:
+		view.show_searching()
+		await _show(_phones(found[0]), found[1])
+		eq(_shown(), four, "%d listed, more unlisted %s" % [found[0], found[1]])
+		eq(_focus(), "Phone 11", "focus, %d listed" % found[0])
+
+
+func test_a_game_from_a_longer_list_can_be_picked_and_stays() -> void:
+	await _open()
+	await _show(_phones(8), true)
+	view.pass_list_time(0.5)
+	await _tap(view.host_buttons[3])
+	eq(said, ["picked 10.1.2.14"] as Array[String], "picked")
+	await _show(_phones(8), true)
+	eq(view.line.text, "Found Phone 14", "stays while more games are about than are listed")
+
+
+func test_the_next_game_moves_up_when_one_of_the_four_leaves() -> void:
+	await _open()
 	await _show(_phones(5))
-	eq(_shown(), ["No game found", "Try again", "Type it"] as Array[String], "five")
+	view.pass_list_time(0.5)
+	await _show(_phones(5).slice(1))
+	eq(_shown(), ["Pick one", "Phone 12", "Phone 13", "Phone 14", "Phone 15", "Type it"] as Array[String], "moved up")
+	await _tap(view.host_buttons[3])
+	eq(said, [] as Array[String], "the game that just came under the finger")
 
 
-func test_none_and_an_overflowed_list_say_no_game_found() -> void:
+func test_one_listed_game_of_a_longer_list_is_offered_as_a_list() -> void:
+	await _open()
+	await _show(_phones(1), true)
+	eq(_shown(), ["Pick one", "Phone 11", "Type it"] as Array[String], "shown")
+
+
+func test_no_listed_game_says_no_game_found() -> void:
 	await _open()
 	for overflowed: bool in [false, true]:
 		view.show_searching()

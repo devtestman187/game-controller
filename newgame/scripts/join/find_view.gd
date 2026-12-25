@@ -13,7 +13,7 @@ const Style := preload("res://scripts/style.gd")
 
 enum Page { SEARCHING, ONE, SEVERAL, NONE }
 
-## The most a phone screen holds readably; more is offered as none.
+## The most a phone screen holds readably. Of more, the first heard are listed; "Type it" reaches the others.
 const MOST_LISTED := 4
 ## The kinds a host calls itself. The name is another device's text, so nothing else of it is shown.
 const KINDS: Array[String] = FinderWords.KINDS
@@ -106,14 +106,12 @@ func show_choice(choice: HostChoice) -> void:
 	match choice.kind:
 		HostChoice.Kind.ONE:
 			_show_one(choice.host)
-		HostChoice.Kind.SEVERAL:
+		HostChoice.Kind.SEVERAL, HostChoice.Kind.TOO_MANY when not choice.hosts.is_empty():
 			var held := _held(choice.hosts)
 			if held != null:
 				_show_one(held)
-			elif choice.hosts.size() <= MOST_LISTED:
-				_show_list(choice.hosts)
 			else:
-				_set_page(Page.NONE)
+				_show_list(choice.hosts.slice(0, MOST_LISTED))
 		_:
 			_set_page(Page.NONE)
 

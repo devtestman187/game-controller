@@ -61,7 +61,11 @@ func test_hosts_show_at_once_and_none_only_after_the_search() -> void:
 	for i in 9:
 		_say("10.1.2.%d" % (40 + i))
 	joiner.picture(100)
-	eq(_line(), "No game found", "too many")
+	eq(_line(), "Pick one", "too many")
+	var offered: Array[String] = []
+	for button: Button in joiner.found_view.host_buttons:
+		offered.append(button.text if button.visible else "")
+	eq(offered, ["TV 37", "TV 12", "TV 40", "TV 41"] as Array[String], "the first four heard of eleven")
 
 
 ## Presses OK on the first entry of the list, through the GUI.
