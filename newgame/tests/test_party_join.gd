@@ -101,6 +101,8 @@ func _in_lobby(screen: Array = SCREENS[1], kept := "Mia") -> void:
 	await _title(screen, kept)
 	await _to_join_page()
 	await _join_the_host()
+	# The picking page stands before the lobby.
+	await _press("Done")
 
 
 func test_join_a_party_leads_from_the_title_to_the_lobby() -> void:
