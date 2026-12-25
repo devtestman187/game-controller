@@ -9,10 +9,17 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const Party := preload("res://scripts/party/party.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
+const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
+
+## The share of the safe width that who is away may take over the Pause's card: left of the race's ranking, which is
+## still seen through the shade.
+const AWAY_WIDE := 0.83
 
 ## Null unless the party waits.
 var page: PausePage
 
+## Who is away, over the card, when the party paused itself; a child of the page, so it goes with it.
+var _away: AwayHeads
 var _shell: Control
 var _area := Rect2()
 ## The party's turn as the pages show it.
@@ -32,6 +39,7 @@ func lay_out(area: Rect2) -> void:
 	_area = area
 	if page != null:
 		page.lay_out(area)
+		_lay_out_away()
 
 
 ## Call after the pages of the phase are in place, so that the Pause goes over them. `behind` takes the focus when the
@@ -40,10 +48,13 @@ func follow(host: HostPage, behind: Button) -> void:
 	var party: Party = host.party_host.party
 	_turn = party.turn
 	var shown := party.paused and party.phase != Party.Phase.LOBBY and party.phase != Party.Phase.END
-	if shown == (page != null):
-		return
-	if shown:
+	if shown and page == null:
 		_open(host)
+	if shown:
+		# A pause somebody asked for says their name, not who is away.
+		_away.visible = party.paused_by == Party.NOBODY
+		_away.show_players(party.players)
+	if shown or page == null:
 		return
 	_shell.remove_child(page)
 	page.queue_free()
@@ -61,6 +72,15 @@ func _open(host: HostPage) -> void:
 	_shell.add_child(page)
 	page.lay_out(_area)
 	page.show_host(host)
+	_away = AwayHeads.new()
+	page.add_child(_away)
+	_lay_out_away()
+
+
+func _lay_out_away() -> void:
+	# Down to the card, which needs no margin of the screen's edge.
+	var high := page.card.position.y - _area.position.y + AwayHeads.margin(_area) - _area.size.y * AwayHeads.GAP_HIGH
+	_away.lay_out(AwayHeads.inside(_area, _area.size.x * AWAY_WIDE, high), _area.size.y, true)
 
 
 func _ask(turn: int, what: Asks.What) -> void:

@@ -340,5 +340,8 @@ func _show_page(shown: bool) -> void:
 	for node: Control in [_back, _title, _hint] + buttons:
 		node.visible = shown
 	motion.visible = shown and graphics.offers_high()
+	# The party's Settings changes the same choices.
+	_name_motion()
+	_name_upscale()
 	upscale.visible = shown and graphics.offers_upscale()
 	_last.visible = shown and not results.list().is_empty()

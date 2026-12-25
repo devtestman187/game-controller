@@ -28,6 +28,8 @@ const ROW_GAP := 0.03
 
 var refreshes := 0
 var main: Button
+## Null until the shell asks for it: a device with nothing to set has none.
+var settings: Button
 
 var _name: Label
 var _faces: Array[TextureRect] = []
@@ -53,6 +55,14 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 	_link_focus()
 
 
+## The top left button, after build().
+func add_settings() -> Button:
+	settings = Parts.button("Settings", "Settings")
+	add_child(settings)
+	_link_focus()
+	return settings
+
+
 func refresh(area: Rect2) -> void:
 	if area == _area:
 		return
@@ -66,6 +76,8 @@ func refresh(area: Rect2) -> void:
 	_place_row(area)
 	Parts.place(main, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(_corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	if settings != null:
+		Parts.place(settings, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 
 
 func _add_face(seat: int) -> void:
@@ -115,9 +127,21 @@ func _link_focus() -> void:
 	var order: Array[Button] = [_corner]
 	order.append_array(_others)
 	order.append(main)
+	if settings != null:
+		_link_settings(above_main)
+		order.push_front(settings)
 	for i in order.size():
 		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
 		order[i].focus_previous = order[i].get_path_to(order[i - 1])
+
+
+## Left of the corner button; down from it goes where down from there would.
+func _link_settings(below: Button) -> void:
+	var under: Button = main if _others.is_empty() else below
+	_neighbors(settings, [settings, settings, _corner, under])
+	_corner.focus_neighbor_left = _corner.get_path_to(settings)
+	if not _others.is_empty():
+		_others[0].focus_neighbor_top = _others[0].get_path_to(settings)
 
 
 ## to: the neighbors to the left, above, to the right and below.

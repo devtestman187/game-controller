@@ -9,6 +9,10 @@ const Result := preload("res://scripts/party/party_result.gd")
 const PartySave := preload("res://scripts/party/party_save.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 
+## The tests' own file, never the game's user://party.json. Under the project, since some build shells cannot create
+## user://; git ignores build/.
+static var SAVE_FOLDER: String = run_path("party_host_test")
+static var SAVE_PATH: String = SAVE_FOLDER + "/party.json"
 ## The longest picture a race makes up in full.
 const RACE_PICTURE_MS := 100
 ## Phones ping this often, in pictures, so that the host's 4 s of silence never pass.
@@ -18,10 +22,6 @@ const MOST_PICTURES := 1000
 ## Long enough for a packet to cross the loopback.
 const LINE_MS := 20
 
-## The tests' own file, never the game's user://party.json. Under the project, since some build shells cannot create
-## user://; git ignores build/.
-static var SAVE_FOLDER := own_folder + "/party_host_test"
-static var SAVE_PATH := SAVE_FOLDER + "/party.json"
 
 var hosting: PartyHost
 var _pictures := 0

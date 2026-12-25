@@ -10,8 +10,8 @@ const PartySave := preload("res://scripts/party/party_save.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 
 ## The tests' own file, never the game's user://party.json; git ignores build/.
-const SAVE_FOLDER := "res://build/probe/party_hosting_test"
-const SAVE_PATH := SAVE_FOLDER + "/party.json"
+static var SAVE_FOLDER: String = run_path("party_hosting_test")
+static var SAVE_PATH: String = SAVE_FOLDER + "/party.json"
 
 var host: HostPage
 
