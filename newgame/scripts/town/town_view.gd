@@ -16,6 +16,7 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Lots := preload("res://scripts/town/town_lots.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Ahead := preload("res://scripts/town/town_ahead.gd")
+const Champions := preload("res://scripts/town/town_champions.gd")
 
 ## The daylight the approved pictures were made with: a warm sun and a cool light from all around.
 const SUN_COLOR := Color("#fff2da")
@@ -33,6 +34,7 @@ var _kit := Kit.new()
 var _rewards := RewardMaker.new(_kit)
 var _lots: Lots
 var _pieces: Pieces
+var _champions: Champions
 ## The number of lots the pieces stand for; 0 while they are being moved.
 var _pieces_for := 0
 ## What the standing signs say.
@@ -42,7 +44,9 @@ var _built := Node3D.new()
 
 
 func _init() -> void:
-	_lots = Lots.new(_built, Toy.new(_kit), _rewards)
+	var toys := Toy.new(_kit)
+	_lots = Lots.new(_built, toys, _rewards)
+	_champions = Champions.new(_built, toys, _rewards)
 	_pieces = Pieces.new(_built)
 	_built.name = "Built"
 	add_child(_built)
@@ -83,10 +87,11 @@ func prepare(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
 
 ## The steps from what stands to this data, to be run in order while in the tree; none when it all stands.
 func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step]:
-	var layout := Layout.new(lots.size())
+	var won := Champions.winners(lots, mini(lots.size(), Layout.LOTS_MOST)).size()
+	var layout := Layout.new(lots.size(), won)
 	var screen := get_viewport().get_visible_rect().size
 	var out: Array[Step] = []
-	var eye := layout.camera(screen, above_px, below_px)
+	var eye := layout.camera(screen, above_px, below_px + layout.cards_share * screen.y)
 	if camera.transform != eye:
 		out.append(Step.new("camera", camera.set_transform.bind(eye)))
 	if not _built.has_node("Warm"):
@@ -96,10 +101,11 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 		out.append_array(_pieces.steps(layout))
 		out.append(Step.new("pieces", set.bind("_pieces_for", layout.count)))
 	out.append_array(_lots.steps(lots, layout, _pieces))
+	out.append_array(_champions.steps(lots, layout))
 	var data: Array[SignData] = []
 	for i in mini(lots.size(), layout.count):
 		data.append(_sign_of(lots[i], layout.lots[i]))
-	var said := _said(data, [screen, above_px, below_px, layout.count])
+	var said := _said(data, [screen, above_px, below_px, layout.count, won])
 	if said != _signed or not signs.is_whole():
 		out.append_array(signs.steps(data, layout, camera, above_px, below_px))
 		out.append(Step.new("signed", set.bind("_signed", said)))

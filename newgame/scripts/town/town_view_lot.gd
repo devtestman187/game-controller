@@ -17,5 +17,7 @@ var here := true
 var ready := false
 ## Said by the caller, never worked out from the points here.
 var leads := false
+## Won the party: also stands large on the street, with crown and cup. Said by the caller.
+var champion := false
 ## The last winner's raised arms.
 var cheers := false

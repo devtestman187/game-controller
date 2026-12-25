@@ -11,18 +11,21 @@ const Win := preload("res://scripts/town/town_moment_win.gd")
 const Span := preload("res://scripts/town/town_moment_time.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Fit := preload("res://scripts/town/town_fit.gd")
+const Room := preload("res://scripts/town/town_room.gd")
 const RewardMaker := preload("res://scripts/town/town_reward.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Message := preload("res://scripts/join/message.gd")
 
 ## The little hop of a reward that moves up, so it does not slide through things.
 const HOP_UNITS := 0.6
-## The new reward starts this high, falls for this share of its span, then bounces this high.
+## The new reward starts at most this high, falls for this share of its span, then bounces this high.
 const DROP_UNITS := 3.0
 const FALL_SHARE := 0.6
 const BOUNCE_UNITS := 0.5
 ## It grows in over this share of the drop, so it never pops up.
 const GROW_SHARE := 0.2
+## Where the picture has no room over it, this share of its height is given up to fall from, growing as it comes down.
+const SMALLER_SHARE := 0.35
 ## How much it flattens as it lands.
 const SQUASH := 0.12
 ## The toy jumps this high, once every JUMP_S; four jumps fill the cheer.
@@ -52,6 +55,10 @@ var _win: Win
 var _at: Layout.Lot
 var _apart: float
 var _newest: Moved
+## How high above its place the new reward starts.
+var _drop := DROP_UNITS
+## The room over the new reward (x) and its height (y), where it comes to rest.
+var _over := Vector2.ZERO
 var _older: Array[Moved] = []
 var _leaving: Moved
 var _stand: Moved
@@ -178,16 +185,24 @@ static func _slide(moved: Moved, share: float) -> void:
 	moved.node.scale = Vector3.ONE * maxf(lerpf(moved.from_size, moved.to_size, share), NONE)
 
 
+## The new reward's whole fall stays in the picture seen from `eye`, where it is watched from: it starts no higher
+## than the room over it and a part of its own height, and is as much smaller up there as that asks.
+func fit_drop(eye: Transform3D) -> void:
+	_over = Room.over(_newest.node, eye, Layout.FOV_DEG)
+	_drop = minf(DROP_UNITS, _over.x + _over.y * SMALLER_SHARE)
+
+
 func _pose_drop(share: float) -> void:
 	var high := 0.0
 	var flat := 0.0
 	if share < FALL_SHARE:
-		high = DROP_UNITS * (1.0 - pow(share / FALL_SHARE, 2.0))
+		high = _drop * (1.0 - pow(share / FALL_SHARE, 2.0))
 	else:
 		var bounce := (share - FALL_SHARE) / (1.0 - FALL_SHARE)
-		high = 4.0 * BOUNCE_UNITS * bounce * (1.0 - bounce)
+		high = 4.0 * minf(BOUNCE_UNITS, _drop) * bounce * (1.0 - bounce)
 		flat = SQUASH * sin(PI * minf(bounce * 2.0, 1.0))
-	var size := maxf(_newest.to_size * smoothstep(0.0, GROW_SHARE, share), NONE)
+	var fits := (_over.x + _over.y - high) / _over.y if _over.y > 0.0 else 1.0
+	var size := maxf(_newest.to_size * minf(smoothstep(0.0, GROW_SHARE, share), fits), NONE)
 	_newest.node.position = _newest.to + Vector3.UP * high
 	_newest.node.scale = Vector3(1.0 + flat * 0.5, 1.0 - flat, 1.0 + flat * 0.5) * size
 	_newest.node.visible = share > 0.0001

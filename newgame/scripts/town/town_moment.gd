@@ -63,6 +63,8 @@ func _take_places() -> void:
 	var screen := _view.get_viewport().get_visible_rect().size
 	_whole = _view.camera.transform
 	_close = _layout.camera(screen, _kept.x, _kept.y, _winners)
+	for show in _shows:
+		show.fit_drop(_close)
 	_signs = SignShow.new(_view.signs, _layout, _view.camera)
 	for i in _layout.count:
 		_crowns.append(_view.get_node_or_null("Built/Lot%d/Toy/Crown" % i) as Node3D)
