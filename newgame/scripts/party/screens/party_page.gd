@@ -204,6 +204,9 @@ func swallows_back() -> bool:
 func go_back() -> bool:
 	if host == null:
 		return settings.go_back() or joining.go_back()
+	# Settings over the lobby.
+	if settings.go_back():
+		return true
 	# Back in Pause keeps playing, and at its question answers No, as on a phone. From the card to the board it asks
 	# for Pause, as the corner button does; it never leaves the party from there.
 	if pause != null:
@@ -226,6 +229,7 @@ func _connect_gates() -> void:
 		gate.changed.connect(_follow)
 		gate.back_chosen.connect(go_back)
 		gate.town_changed.connect(_show_paper)
+		gate.settings_chosen.connect(func() -> void: settings.open_over(lobby, lobby.focus_settings))
 	_game.added.connect(_layout)
 	_game.pause.connect(_pause.press)
 	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
@@ -285,9 +289,11 @@ func _front() -> Control:
 ## refreshed; one under Pause stays in sight and is not refreshed either.
 func _follow() -> void:
 	var phase: Party.Phase = host.party_host.party.phase
-	# A party that left the lobby, from here or by a phone, has no use for setup.
-	if setup != null and phase != Party.Phase.LOBBY:
-		_hosting.close_setup()
+	# A party that left the lobby, from here or by a phone, has no use for setup or Settings.
+	if phase != Party.Phase.LOBBY:
+		settings.drop()
+		if setup != null:
+			_hosting.close_setup()
 	if graphics == null and phase == Party.Phase.GAME:
 		graphics = Graphics.new()
 	_game.graphics = graphics
@@ -299,7 +305,8 @@ func _follow() -> void:
 	_points.follow(host, town)
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
-	_hosting.stand_behind(playing or setup != null or card != null or reward != null or board != null or ending != null, rally)
+	var covered := playing or settings.page != null or setup != null or card != null
+	_hosting.stand_behind(covered or reward != null or board != null or ending != null, rally)
 	# From get ready on, what the town still had to build is given up, not only put off.
 	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
 		town.cancel()
