@@ -208,6 +208,141 @@ func test_back_during_the_try_goes_to_the_title_and_closes_it() -> void:
 	check(not hosting.party.player(1).here, "never got in")
 
 
+## The big screen is heard by the search and joined with its code, every button pressed.
+func _join_by_code() -> void:
+	var player := _phone().player
+	(player.finder as Object).call("say", {"address": LOOPBACK, "port": server.port(), "name": "Den"})
+	await _heard()
+	player.found_view.code.text = server.code()
+	await _press("JoinNow")
+	check(until(_is_back), "joined by code")
+	await _heard()
+
+
+## Mia in the lobby, then out by Back and "Join a party" once more.
+func _left_the_lobby_and_came_again() -> void:
+	_keep_files()
+	await _in_lobby()
+	_phone().player.set_process(false)
+	await _press("LeaveJoin")
+	check(_phone() == null, "the title")
+	await _press("Join")
+	_phone().player.set_process(false)
+
+
+func test_after_back_from_the_lobby_no_try_is_made_by_itself() -> void:
+	await _left_the_lobby_and_came_again()
+	_todays_page("left on purpose")
+	await _press("LeaveJoin")
+	await _press("Join")
+	_phone().player.set_process(false)
+	_todays_page("and again")
+
+
+func test_the_try_is_back_once_the_player_joins_that_host_again() -> void:
+	await _left_the_lobby_and_came_again()
+	await _join_by_code()
+	await _lose_the_line_and_leave()
+	await _press("Join")
+	eq(_phone().player.client.state(), JoinClient.State.CONNECTING, "tried by itself")
+
+
+func test_after_a_lost_line_the_try_stays() -> void:
+	_keep_files()
+	await _in_lobby()
+	await _lose_the_line_and_leave()
+	await _press("Join")
+	eq(_phone().player.client.state(), JoinClient.State.CONNECTING, "tried by itself")
+
+
+func test_after_the_app_starts_anew_the_try_is_back() -> void:
+	await _left_the_lobby_and_came_again()
+	_close_app()
+	await _open_app()
+	eq(_phone().player.client.state(), JoinClient.State.CONNECTING, "tried by itself")
+
+
+## The host cuts the line and the phone, on "Finding the screen…", leaves by its Back.
+func _lose_the_line_and_leave() -> void:
+	var client := _phone().player.client
+	server._links[server.connection_of(client.seat())].socket.close(-1)
+	for i in TRY_PICTURES:
+		if client.state() != JoinClient.State.PLAYING:
+			break
+		_phone().player.picture(100)
+		OS.delay_msec(1)
+	await _frames()
+	await _press("LostBack")
+	check(_phone() == null, "the title")
+
+
+## The kept secret is for a host that takes the line and never answers, so the try lasts as long as a test needs.
+func _open_app_while_the_last_host_is_deaf() -> TCPServer:
+	var deaf := TCPServer.new()
+	eq(deaf.listen(0, LOOPBACK), OK, "a deaf host")
+	_keep_files()
+	NameFile.new().keep("Mia")
+	open_room(0)
+	_secrets.kept = "ws://%s:%d\n%s" % [LOOPBACK, deaf.get_local_port(), NO_SECRET]
+	await _open_app()
+	eq(_phone().player.client.state(), JoinClient.State.CONNECTING, "trying")
+	return deaf
+
+
+func _say(address: String) -> void:
+	(_phone().player.finder as Object).call("say", {"address": address, "port": server.port(), "name": "Den"})
+	_phone().player.picture(100)
+	await _frames()
+
+
+func test_games_are_shown_during_the_try_and_joining_one_ends_it() -> void:
+	var deaf := await _open_app_while_the_last_host_is_deaf()
+	var player := _phone().player
+	eq([player.found_view.message.text, player.form.message.text], ["", ""], "none of the try's words")
+	await _say(LOOPBACK)
+	check(player.finder.running(), "searching during the try")
+	# A name that is no kind of device reads "Game", then the address's last part.
+	eq(_words("Found"), "Found Game 1", "the game found")
+	_phone().player.found_view.code.text = server.code()
+	await _press("JoinNow")
+	check(until(_is_back), "in the other game")
+	deaf.stop()
+
+
+func test_picking_a_game_ends_the_try() -> void:
+	var deaf := await _open_app_while_the_last_host_is_deaf()
+	await _say(LOOPBACK)
+	await _say("192.168.0.9")
+	await _press("Host1")
+	eq(_phone().player.client.state(), JoinClient.State.IDLE, "the try is over")
+	check(_seen("CodeField") != null, "the picked game's code box")
+	deaf.stop()
+
+
+func test_typing_a_code_ends_the_try() -> void:
+	var deaf := await _open_app_while_the_last_host_is_deaf()
+	await _say(LOOPBACK)
+	await _press("CodeField")
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_1
+		key.unicode = "1".unicode_at(0)
+		key.pressed = down
+		shell.get_viewport().push_input(key)
+	await _frames()
+	eq(_phone().player.found_view.code.text, "1", "typed")
+	eq(_phone().player.client.state(), JoinClient.State.IDLE, "the try is over")
+	deaf.stop()
+
+
+func test_choosing_to_type_the_address_ends_the_try() -> void:
+	var deaf := await _open_app_while_the_last_host_is_deaf()
+	await _press("TypeIt")
+	eq(_phone().player.client.state(), JoinClient.State.IDLE, "the try is over")
+	check(_phone().player.form.is_visible_in_tree(), "the address form")
+	deaf.stop()
+
+
 func test_the_stored_host_is_read_only_from_a_whole_file() -> void:
 	var file := FakeSecretFile.new()
 	file.kept = "ws://192.168.1.20:47810\n" + NO_SECRET

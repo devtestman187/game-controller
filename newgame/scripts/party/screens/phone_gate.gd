@@ -13,6 +13,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const QuietReturn := preload("res://scripts/party/screens/quiet_return.gd")
 const JoinPage := preload("res://scripts/join/join_page.gd")
+const JoinClient := preload("res://scripts/join/join_client.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 
@@ -33,6 +34,9 @@ var _file := NameFile.new()
 var _name := _file.saved()
 var _back: Button
 var _area := Rect2()
+## The player left a lobby by Back and may want another big screen, so no try is made by itself until they are seated
+## again. A new app starts without it.
+var _left_on_purpose := false
 
 
 func _init(shell: Control) -> void:
@@ -57,6 +61,7 @@ func go_back() -> bool:
 	elif phone == null:
 		return false
 	elif not phone.pause_asked() and not phone.player.step_back():
+		_left_on_purpose = _left_on_purpose or phone.seated()
 		_leave()
 	return true
 
@@ -111,7 +116,14 @@ func _open_phone() -> void:
 	added.emit()
 	_back.grab_focus()
 	player.focus_first(_back)
-	QuietReturn.try_once(player)
+	player.client.state_changed.connect(_on_line)
+	if not _left_on_purpose:
+		QuietReturn.try_once(player)
+
+
+func _on_line(state: JoinClient.State) -> void:
+	if state == JoinClient.State.PLAYING:
+		_left_on_purpose = false
 
 
 func _on_named(name: String) -> void:

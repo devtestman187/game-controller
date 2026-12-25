@@ -37,6 +37,20 @@ func test_five_seconds_in_the_lobby_and_in_a_game_change_nothing() -> void:
 	check_lands(leo, "game")
 
 
+func test_the_question_to_end_the_party_is_gone_after_a_lost_line() -> void:
+	var both := await two_in_the_lobby()
+	var mia := both[0]
+	await start_short(both)
+	await to_phase(Party.Phase.GAME)
+	await press(mia, "PausePhone")
+	await press(mia, "End")
+	eq(words(mia, "Title"), "End this party?", "asked")
+	await drop(mia)
+	await come_back(mia)
+	eq(words(mia, "Title"), "Mia paused", "the plain page of the moment")
+	check(seen(mia, "Yes") == null and seen(mia, "End") != null, "no question, End party as before")
+
+
 func test_a_minute_in_the_lobby_keeps_the_seat_and_name() -> void:
 	var both := await two_in_the_lobby()
 	var leo := both[1]

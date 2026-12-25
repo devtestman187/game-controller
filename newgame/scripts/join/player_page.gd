@@ -59,6 +59,8 @@ var _typing := false
 var _listing := false
 ## How much longer a new search waits to hear the host the player has a claim on: a lost host's usual time.
 var _await_ms := 0
+## The try made by itself is going: the search goes on beside it, and none of its words show.
+var _unasked := false
 ## The typed address: its join number fans out to one address per network.
 var _typed_join := TypedJoin.new(client, form)
 
@@ -82,6 +84,8 @@ func _ready() -> void:
 	found_view.join_pressed.connect(_on_found_join)
 	found_view.type_pressed.connect(_type_it)
 	found_view.again_pressed.connect(_search_anew)
+	found_view.host_picked.connect(_end_unasked.unbind(1))
+	found_view.code.text_changed.connect(_end_unasked.unbind(1))
 	finder.last_good = last_host.read()
 	_run_finder()
 
@@ -168,7 +172,7 @@ func _exit_tree() -> void:
 
 ## Searches only while no connection is being made or held, and not behind the form.
 func _run_finder() -> void:
-	if _typing or not client.state() in SEARCH_STATES:
+	if _typing or not (_unasked or client.state() in SEARCH_STATES):
 		trial_log.end_try(finder)
 		finder.stop()
 	elif not finder.running():
@@ -207,6 +211,7 @@ func _awaiting(hosts: Array[FoundHost]) -> bool:
 
 
 func _type_it() -> void:
+	_end_unasked()
 	_typing = true
 	# The message is left from the last try, which the player is leaving to type a new address.
 	form.message.text = ""
@@ -232,8 +237,18 @@ func _search_anew() -> void:
 
 ## A join with no code, by the secret kept for this host, which stays the last one once it welcomes.
 func return_to(host: FoundHost) -> void:
+	# Before the start, which says the first state at once.
+	_unasked = true
 	if client.start(host.address, host.port) == OK:
 		_typed_join.last_address = host.address
+	else:
+		_unasked = false
+
+
+## The player reached for another game or for the address form, so the try made by itself gives way.
+func _end_unasked() -> void:
+	if _unasked:
+		client.close()
 
 
 func _on_found_join(host: FoundHost, code: String) -> void:
@@ -254,6 +269,8 @@ func _local() -> Array:
 
 
 func _on_state(state: JoinClient.State) -> void:
+	# A seat, or a state that shows hosts again, is the end of the try made by itself.
+	_unasked = _unasked and state != JoinClient.State.PLAYING and not state in SEARCH_STATES
 	if state == JoinClient.State.RECONNECTING:
 		_typed_join.try_the_next_network(port)
 	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING, JoinClient.State.WAITING]:
@@ -279,7 +296,7 @@ func _on_state(state: JoinClient.State) -> void:
 	# What the host said before the line was lost is old.
 	if not _playing:
 		race.forget()
-	form.message.text = PlayerWords.of(state, client.problem())
+	form.message.text = "" if _unasked else PlayerWords.of(state, client.problem())
 	found_view.message.text = form.message.text
 	_empty_refused_code(state)
 	form.again.visible = state == JoinClient.State.FAILED

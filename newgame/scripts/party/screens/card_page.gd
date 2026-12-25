@@ -120,12 +120,14 @@ func _lay_out_away() -> void:
 
 
 func refresh() -> void:
-	if _host == null or covered or not is_visible_in_tree():
+	if _host == null or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	# Also while nobody is here and the card waits: it says for whom.
+	# Also while nobody is here and the card waits: it says for whom. And under Pause, where the shade shows it.
 	_show_nobody(not party.players.is_empty() and party.players.all(func(p: Player) -> bool: return not p.here))
 	_away.show_players(party.players)
+	if covered:
+		return
 	show_game(party.games_played + 1, party.length)
 	_show_kind(party.kind() == Result.Game.SHAPE_RACE)
 

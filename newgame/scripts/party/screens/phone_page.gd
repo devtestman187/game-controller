@@ -101,6 +101,9 @@ func _on_state(state: JoinClient.State) -> void:
 	if state in [JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE]:
 		_in_party = false
 	_looking = _in_party and _still_looking(state)
+	# A lost line leaves no question open: the way back is to the plain page.
+	if _looking:
+		pages.pause.close()
 	_show(_turned_away(state))
 	if _looking and state == JoinClient.State.FAILED:
 		# Later, as the client is still in the middle of saying it gave up.

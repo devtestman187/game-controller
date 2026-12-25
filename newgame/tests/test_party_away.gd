@@ -458,3 +458,15 @@ func test_a_pause_somebody_asked_for_shows_no_away_heads() -> void:
 	await _press(page.rally.corner)
 	check(page.pause != null, "paused")
 	eq(_lines(page.pause), [] as Array[String], "no heads on a pause that was asked for")
+
+
+func test_a_card_under_pause_drops_the_away_line_when_the_player_is_back() -> void:
+	await _shell(["Ada", "Leo"])
+	await _start()
+	await _here([2], false)
+	await _press(page.card.corner)
+	await _run(1)
+	check(page.pause != null and page.pause.is_visible_in_tree(), "paused")
+	eq(_lines(page.card), _is_away_lines(["Leo"]), "away, under the shade")
+	await _here([2], true)
+	eq(_lines(page.card), [] as Array[String], "back, under the shade")
