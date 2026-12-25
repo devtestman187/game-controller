@@ -8,7 +8,7 @@ set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-group_cases rally rally2 shape shape2 rest rest2
+group_cases rally rally2 shape shape2 rest rest2 rest3
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"

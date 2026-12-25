@@ -1,5 +1,5 @@
-## The files that several test files write or remove are this process's own: the test groups run two at a time, and on
-## one shared path one run removes what the other has just kept.
+## The files that several test files write or remove are this process's own: several test groups run at once, and on
+## one shared path one run removes what another has just kept.
 extends "res://tests/party_host_case.gd"
 
 const NameFile := preload("res://scripts/party/name_file.gd")

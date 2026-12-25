@@ -6,8 +6,8 @@
 #
 #   bash tools/tests/newgame-check-test.sh
 #
-# The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The twenty runner-group
-# cases (failed, silent and zero groups), the two-at-a-time case and the every-file case are in newgame-groups-test.sh
+# The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The 24 runner-group
+# cases (failed, silent and zero groups), the four-at-a-time case and the every-file case are in newgame-groups-test.sh
 # and newgame-groups2-, 3- and 4-test.sh, so each script stays well inside its 120 s limit. This file keeps the other cases.
 set -u
 
@@ -46,7 +46,7 @@ report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
-if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(60 tests,' "$out" && ran_all &&
+if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(72 tests,' "$out" && ran_all &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
 report "a run without Godot is not cached: with Godot it imports, then runs the tests" "$r"
 
@@ -102,7 +102,7 @@ if changed; then r=0; else r=1; fi
 report "a new untracked newgame/ file counts as a change: FAIL" "$r"
 
 STUB_MODE=fail run --no-cache newgame
-if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(40 passed,' "$out" &&
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(48 passed,' "$out" &&
   grep -q 'FAIL test_a.gd test_the_rule: got 1, want 2' "$out"; then r=0; else r=1; fi
 report "a failing Godot test fails the check and names it" "$r"
 
@@ -154,7 +154,7 @@ printf '#!/usr/bin/env bash\ncase " $* " in *" --import "*) exit 0 ;; esac\nslee
   > "$tmp/slow-godot"
 chmod +x "$tmp/flutter" "$tmp/slow-godot"
 CHECK_DART="$tmp/flutter" GODOT="$tmp/slow-godot" run -j 4 --no-cache newgame protocol
-if [ "$rc" = 0 ] && [ "$(calls)" = "$(printf 'godot-done %.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20)suite" ]; then r=0; else r=1; fi
+if [ "$rc" = 0 ] && [ "$(calls)" = "$(printf 'godot-done %.0s' {1..24})suite" ]; then r=0; else r=1; fi
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1
