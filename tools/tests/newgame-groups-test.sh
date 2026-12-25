@@ -11,7 +11,7 @@ set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-# The runner is run 25 times (test_party_ in eight groups, test_race_ in four and its party files in three, test_join_
+# The runner is run 27 times (test_party_ in ten groups, test_race_ in four and its party files in three, test_join_
 # and every other file in three each, test_rally_ and test_shape_ in two each).
 group_cases join join2 join3 party3 partyfiles6 partyfiles8
 
@@ -53,12 +53,12 @@ for name in "${names[@]}"; do
   done
   [ "$count" = 1 ] || wrong="$wrong $name:$count"
 done
-if [ "${#onlys[@]}" = 25 ] &&[ "${#names[@]}" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
+if [ "${#onlys[@]}" = 27 ] &&[ "${#names[@]}" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
 [ "$r" = 0 ] || echo "groups ${#onlys[@]}, names ${#names[@]}, not in exactly one:$wrong" >> "$out"
-report "every test file, and a new one of each family, is in exactly one of the 25 groups" "$r"
+report "every test file, and a new one of each family, is in exactly one of the 27 groups" "$r"
 unset STUB_FILTERS
 
-# The 25 groups run four at a time, and a free slot is filled at once. The stub's first run sleeps 8 s and every
+# The 27 groups run four at a time, and a free slot is filled at once. The stub's first run sleeps 8 s and every
 # other run 1 s: while the slow one runs, the other three slots keep starting groups, and never more than four runs are
 # on together. Runs that wait for one another in batches start only four before the slow one ends.
 cat > "$tmp/pool-godot" << 'EOF'
@@ -86,13 +86,13 @@ while read -r line; do
   esac
   [ "$running" -gt "$most" ] && most=$running
 done < "$STUB_LOG"
-if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 25 ] && [ "$most" = 4 ] &&
+if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 27 ] && [ "$most" = 4 ] &&
   [ "$before_slow_end" -ge 8 ]; then r=0; else r=1; fi
 [ "$r" = 0 ] || echo "starts $starts, most at once $most, started before the slow run ended $before_slow_end" >> "$out"
-report "the 25 groups run four at a time, and a free slot is filled without waiting for a slow group" "$r"
+report "the 27 groups run four at a time, and a free slot is filled without waiting for a slow group" "$r"
 timed="$(grep -cE '^newgame: the .+ took [0-9]+ s$' "$out")"
-[ "$timed" = 25 ] && r=0 || r=1
-report "each of the 25 groups says how long it took" "$r"
+[ "$timed" = 27 ] && r=0 || r=1
+report "each of the 27 groups says how long it took" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
