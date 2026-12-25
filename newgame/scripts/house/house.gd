@@ -8,9 +8,10 @@ const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
+const HouseMotion := preload("res://scripts/house/house_motion.gd")
+const HousePaint := preload("res://scripts/house/house_paint.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
@@ -18,7 +19,6 @@ const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const PALE_HOVER := HouseRoof.POLE + HouseRoof.KNOB + 0.2
 const PALE_APART := 0.25
 
-static var _kit: Kit
 ## The pale floor of each house width.
 static var _pales: Dictionary[float, ArrayMesh] = {}
 
@@ -48,6 +48,28 @@ func _init() -> void:
 	for i in 2:
 		_pale.append(TownMesh.node(self, "Pale%d" % i, null))
 		_pale[i].visible = false
+
+
+# While in the tree, a house's prizes may be the one of the street that hops, and it moves the paint's clock on.
+func _enter_tree() -> void:
+	HousePaint.join(_prize_ids)
+
+
+func _exit_tree() -> void:
+	HousePaint.leave(_prize_ids)
+
+
+func _process(delta: float) -> void:
+	HousePaint.tick(delta, Engine.get_process_frames())
+
+
+func _prize_ids() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var foot := Sizes.BASE_HIGH
+	for each in _shown:
+		out.append(HouseMotion.prize_id(_look.color, foot))
+		foot = HouseMesh.floor_top(each, foot)
+	return out
 
 
 ## What brings the house to these floors, oldest first, piece by piece; only the last step changes what is seen.
@@ -124,12 +146,6 @@ func _run(all: Array[Step]) -> void:
 		step.run.call()
 
 
-static func _paint() -> Material:
-	if _kit == null:
-		_kit = Kit.new()
-	return _kit.material
-
-
 static func _name(look: PlayerLook, houses: int, what: String) -> String:
 	return "%s %s %d|%s" % [look.paint_key(), look.hat, houses, what]
 
@@ -151,14 +167,14 @@ func _base(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_base(look, houses)
-		_parts[key] = made.mesh(_paint())
+		_parts[key] = made.mesh(HousePaint.material())
 	return _parts[key]
 
 
 func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> ArrayMesh:
 	var key := _floor_name(each, look, houses, foot)
 	if not _parts.has(key):
-		_parts[key] = HousePrizes.floor_with_prize(each, look, houses, _paint(), foot)
+		_parts[key] = HousePrizes.floor_with_prize(each, look, houses, HousePaint.material(), foot)
 	return _parts[key]
 
 
@@ -168,7 +184,7 @@ func _top(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_roof(look, houses, 0.0)
-		_parts[key] = made.mesh(_paint())
+		_parts[key] = made.mesh(HousePaint.material())
 	return _parts[key]
 
 
@@ -191,7 +207,7 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 		_put(made, _top(look, houses), foot)
 		_show(_newest, null, 0.0)
 		_show(_roof, null, 0.0)
-	_show(_body, made.mesh(_paint()), 0.0)
+	_show(_body, made.mesh(HousePaint.material()), 0.0)
 	_shown = floors
 	_shown_houses = houses
 	_shown_key = _key(floors, look, houses, apart)

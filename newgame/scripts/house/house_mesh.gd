@@ -8,6 +8,7 @@ const Models := preload("res://scripts/models.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
+const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const TownPlants := preload("res://scripts/town/town_plants.gd")
@@ -55,6 +56,9 @@ const PALE_WALL := 0.4
 const PALE_SPARK := 0.65
 const PALE_GOLD := Color("#ffd000")
 const PALE_TRIM := Color("#ffdc4d")
+
+## Each corner's mark for house_paint.gdshader (house_motion.gd), as far as one was set; the rest rest.
+var _marks := PackedVector2Array()
 
 static var _pale: StandardMaterial3D
 ## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that
@@ -143,18 +147,46 @@ func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> 
 
 
 ## Corners made elsewhere (house_prizes.gd), arrays in ArrayMesh's layout with three corners a triangle, moved and
-## scaled by `place`. It must not turn them: their normals are taken as they are.
-func add_corners(arrays: Array, place: Transform3D) -> void:
+## scaled by `place`. It must not turn them: their normals are taken as they are. `marks` says how they move; without
+## it the arrays' own marks are kept.
+func add_corners(arrays: Array, place: Transform3D, marks := PackedVector2Array()) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var kept: Variant = arrays[Mesh.ARRAY_TEX_UV2]
+	if marks.is_empty() and kept != null:
+		marks = kept
+	if not marks.is_empty():
+		_marks.resize(_points.size())
+		_marks.append_array(marks)
 	_points.append_array(place * points)
 	_normals.append_array(normals)
 	_colors.append_array(colors)
 
 
+## The mesher's surface with the marks.
+func mesh(material: Material) -> ArrayMesh:
+	_marks.resize(_points.size())
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV2] = _marks
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, material)
+	return out
+
+
 func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
-	HouseRoof.add(self, Sizes.width(houses), look.ink(), foot)
+	var wide := Sizes.width(houses)
+	HouseRoof.add(self, wide, look.ink(), foot)
+	# The flag's cloth comes last, and each of its corners waves by how far it is from the pole.
+	var code := HouseMotion.code(HouseMotion.Kind.FLAG, HouseMotion.prize_id(look.color, Sizes.BASE_HIGH))
+	_marks.resize(_points.size())
+	for i in range(_points.size() - HouseRoof.CLOTH_CORNERS, _points.size()):
+		_marks[i] = Vector2(maxf(0.0, -wide * HouseRoof.POLE_SHARE - _points[i].x), code)
 
 
 ## A golden floor to come: see-through, without stars, its foot at 0.

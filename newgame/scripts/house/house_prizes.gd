@@ -10,6 +10,7 @@ const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseSight := preload("res://scripts/house/house_sight.gd")
+const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
@@ -27,6 +28,8 @@ const LIFT := 0.085
 const CLEAR := 0.01
 ## How far a prize's front stays behind the room's front: as near to the edges as it gets, to be hidden least.
 const BEHIND_FRONT := 0.01
+## What stays free beside a swaying corner: half of CLEAR, which is all a prize fitted to the width has to give.
+const SIDE_CLEAR := 0.005
 
 static var _raw: Dictionary[String, Array] = {}
 static var _boxes: Dictionary[String, AABB] = {}
@@ -59,7 +62,7 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 
 ## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
 static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	_put(made, each, look, HouseMesh.inside(each, houses, foot), HouseSight.slopes(each, houses, foot))
+	_put(made, each, look, HouseMesh.inside(each, houses, foot), Vector2(houses, foot))
 
 
 ## One floor with its prize as a mesh of its own, its foot at 0; `foot` is where it will stand in its house, which
@@ -68,13 +71,62 @@ static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, pa
 		foot := Sizes.BASE_HIGH) -> ArrayMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)
-	_put(made, each, look, HouseMesh.inside(each, houses, 0.0), HouseSight.slopes(each, houses, foot))
+	_put(made, each, look, HouseMesh.inside(each, houses, 0.0), Vector2(houses, foot))
 	return made.mesh(paint)
 
 
-static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB, sight: Vector3) -> void:
+# `room` is where the prize goes in the mesh being made; `stands` is (houses in the row, the foot its floor will have
+# in its house), which says how the camera sees into it and names the prize for the paint.
+static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB, stands: Vector2) -> void:
+	var sight := HouseSight.slopes(each, int(stands.x), stands.y)
+	var id := HouseMotion.prize_id(look.color, stands.y)
 	var corners := raw(each.puzzle, each.stars, look)
-	made.add_corners(corners, _place(_key(each.puzzle, each.stars, look), room, sight))
+	var place := _place(_key(each.puzzle, each.stars, look), room, sight)
+	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
+	points = place * points
+	made.add_corners(corners, place, _marks(points, place.origin.y, _sway_share(points, place.origin.y, room, sight),
+		id, _cup_corners(each, look)))
+
+
+# How each placed corner of a prize moves: all of it sways or all of it bobs, by its height over `foot`. The first
+# `cup` corners are a cup's and gleam too.
+static func _marks(points: PackedVector3Array, foot: float, share: float, id: int, cup: int) -> PackedVector2Array:
+	var kind := HouseMotion.Kind.SWAY
+	# By turns up the house, and from house to house, unless the room is too narrow to sway in.
+	if share < HouseMotion.SWAY_LEAST_SHARE or (id / HouseMotion.ID_COLOR + id % HouseMotion.ID_COLOR) % 2 == 1:
+		kind = HouseMotion.Kind.BOB
+	var plain := HouseMotion.code(kind, id, share)
+	var shiny := HouseMotion.code(kind, id, share, true)
+	var out := PackedVector2Array()
+	out.resize(points.size())
+	for i in points.size():
+		out[i] = Vector2(maxf(0.0, points[i].y - foot), shiny if i < cup else plain)
+	return out
+
+
+# How much of the sway fits, 0 to 1: no corner may come nearer than SIDE_CLEAR to what hides it from the side.
+static func _sway_share(points: PackedVector3Array, foot: float, room: AABB, sight: Vector3) -> float:
+	var front := room.end.z - BEHIND_FRONT
+	var gap := HouseSight.EDGE_Z - front
+	var most := HouseMotion.SWAY_SLOPE
+	for point in points:
+		var high := point.y - foot
+		if high > 0.001:
+			var free := room.size.x * 0.5 - SIDE_CLEAR - sight.z * (gap + front - point.z) - absf(point.x)
+			most = minf(most, free / high)
+	return maxf(0.0, most) / HouseMotion.SWAY_SLOPE
+
+
+# Rally's cup stands before the car in the prize's corners (house_cups.gd); nothing else is a cup.
+static func _cup_corners(each: HouseFloor, look: PlayerLook) -> int:
+	if each.puzzle != "" or each.stars <= HouseFloor.STARS_LEAST:
+		return 0
+	var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
+	var made: HouseStatue = cup.call(look.ink())
+	var points: PackedVector3Array = made.arrays[Mesh.ARRAY_VERTEX]
+	return points.size()
+
+
 
 
 # Where a raw prize goes in this room: as large as it can be with every corner in the camera's sight, its front at the
