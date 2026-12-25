@@ -1,4 +1,4 @@
-## The "Color help" card on Settings: on every kind of screen, readable, by finger and by keys, and at once.
+## The "Colorblind mode" card on Settings: on every kind of screen, readable, by finger and by keys, and at once.
 extends "res://tests/case.gd"
 
 const Readability := preload("res://tests/readability.gd")

@@ -1,4 +1,4 @@
-## The device's "Color help" choice: what the file holds, what counts while a host's set does, and the start.
+## The device's "Colorblind mode" choice: what the file holds, what counts while a host's set does, and the start.
 extends "res://tests/case.gd"
 
 const ColorHelp := preload("res://scripts/party/color_help.gd")

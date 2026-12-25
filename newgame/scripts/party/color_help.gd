@@ -1,5 +1,5 @@
-## "Color help": which of player_colors.gd's sets this device has chosen, kept in one small file, and which one counts
-## now. In somebody's party the host's set counts (follow_host); the device's own choice is saved all the same and is
+## "Colorblind mode": which of player_colors.gd's sets this device has chosen, kept in one small file, and which one
+## counts now. In somebody's party the host's set counts (follow_host); the device's own choice is saved all the same and is
 ## used again after follow_own. A host's set is never written to the file.
 extends RefCounted
 

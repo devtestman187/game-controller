@@ -1,6 +1,6 @@
-## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Color help" and the picture
-## switches this machine offers; on a big screen "Color help" and the switches. It writes the same files as the trial
-## pages, with their own code, and only when a value changes.
+## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Colorblind mode" and the picture
+## switches this machine offers; on a big screen "Colorblind mode" and the switches. It writes the same files as the
+## trial pages, with their own code, and only when a value changes.
 extends Control
 
 signal back_chosen
@@ -279,7 +279,7 @@ func _fit_switches(shown: Array[Button], px: int) -> void:
 func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
 	var between := area.size.x * COLUMN_GAP
 	var gap := area.size.y * CARD_GAP
-	# The last line is "Color help", as wide as two cards.
+	# The last line is "Colorblind mode", as wide as two cards.
 	var lines := ceili(_cards.size() / 2.0) + 1
 	var space := bottom - top - gap * (lines - 1)
 	var high := maxf(space / (lines - 1 + COLOR_LINES), minf(space / lines, Row.least_high(area)))

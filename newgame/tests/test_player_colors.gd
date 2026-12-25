@@ -7,7 +7,7 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const Colors := preload("res://scripts/shape/rules/rules_colors.gd")
 
 const NAMES: Array[String] = ["blue", "orange", "purple", "teal", "pink", "yellow", "red", "green"]
-## The three lines of the job (the color help's "E4"), by set number.
+## The three lines of the job ("Colorblind mode"'s "E4"), by set number.
 const WANT: Array[Array] = [
 	["3494f3", "f58703", "8124bd", "1acfbe", "c8499d", "f6c924", "f20000", "2a8448"],
 	["3899f9", "ff9625", "764dbd", "1cddee", "ec5da3", "fdf540", "96110c", "3e8a4c"],

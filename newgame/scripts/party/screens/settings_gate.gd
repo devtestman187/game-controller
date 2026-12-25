@@ -1,5 +1,5 @@
 ## The title's "Settings": it adds the button, opens the page over the hidden title, and the name page from there.
-## Every screen has something to set: "Color help" if nothing else.
+## Every screen has something to set: "Colorblind mode" if nothing else.
 extends RefCounted
 
 const Graphics := preload("res://scripts/graphics.gd")

@@ -19,7 +19,7 @@ const GAP_MS := 100
 
 ## How many messages were made, so a test can tell that none is made when nothing changed.
 var made := 0
-## The player color set every phone is told: the big screen's "Color help".
+## The player color set every phone is told: the big screen's "Colorblind mode".
 var colors := 0
 
 var _party: Party
