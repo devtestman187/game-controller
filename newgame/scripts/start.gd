@@ -15,6 +15,8 @@ const PartyPage := preload("res://scripts/party/screens/party_page.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 ## The party's scene. It has no row: the app opens it by itself, or --scene=party.
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
+## The trophy street's speed trial: no row either, only --scene=houses.
+const HOUSES := {"name": "houses", "path": "res://scenes/house_trial.tscn"}
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := SpeedLog.MIN_TOUCH_PX
 ## Rows of buttons, as shares of the safe height: from under the title to above the hint.
@@ -103,7 +105,7 @@ func _open_title() -> void:
 
 
 func open(scene_name: String) -> bool:
-	for entry: Dictionary in scenes + [PARTY]:
+	for entry: Dictionary in scenes + [PARTY, HOUSES]:
 		if entry.name == scene_name:
 			close()
 			current = (load(entry.path) as PackedScene).instantiate()

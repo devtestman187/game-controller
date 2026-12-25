@@ -1,36 +1,47 @@
-## How the trophy house's camera sees into a floor, as three slopes: how far a line of sight moves down, up or sideways
-## for each unit it goes back from the front edges. A prize fitted by them is behind no ledge, beam, roof or pillar.
-## The camera looks 6 degrees down from the front, 48 units away, at the middle of the tallest house's height.
+## How the trophy house's cameras see into a floor, as three slopes: how far a line of sight moves down, up or
+## sideways for each unit it goes back from the front edges. A prize fitted by them is behind no ledge, beam, roof or
+## pillar. The cameras are house_layout.gd's: each slope is the steepest of the nearest and the farthest of them.
 extends RefCounted
 
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 
-const FAR := 48.0
-const DOWN_DEG := 6.0
 ## The edge that stands furthest forward, the roof's awning (z): the front of every other edge is just behind it.
 const EDGE_Z := 1.48
-## The most floors a house gets (7 games, the last one counting twice), which gives the highest eye.
+## The most floors a house gets (7 games, the last one counting twice), which gives the farthest camera.
 const FLOORS_MOST := 8
-## From one house's middle to the next, up to Sizes.WIDE_MOST houses and above it: the further out a house stands,
-## the more its pillars hide of one side.
-const APART_WIDE := 6.5
-const APART_NARROW := 4.75
 
 
-## (down, up, sideways) for the floor standing at `foot` in a row of `houses`, each 0 or more. Down counts from the
-## highest eye there can be; up from the lowest one, that of a row in which this house is the tallest.
+## (down, up, sideways) for the floor standing at `foot` in a row of `houses`, each 0 or more.
 static func slopes(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var low := maxf(foot, Sizes.BASE_HIGH)
 	var top := HouseMesh.floor_top(each, low)
 	var ceiling := top - (HouseMesh.HEADER if each.golden else 0.0)
-	var rise := FAR * sin(deg_to_rad(DOWN_DEG))
-	var away := FAR * cos(deg_to_rad(DOWN_DEG)) - EDGE_Z
+	var own := top + Sizes.ROOF_HIGH
 	var most_parts := FLOORS_MOST * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST)
-	var eye_high := (Sizes.BASE_HIGH + Sizes.PART * most_parts + Sizes.ROOF_HIGH) * 0.5 + rise
-	var eye_low := (top + Sizes.ROOF_HIGH) * 0.5 + rise
-	var across := (houses - 1) * 0.5 * (APART_WIDE if houses <= Sizes.WIDE_MOST else APART_NARROW)
+	var tallest := maxf(own, Sizes.BASE_HIGH + Sizes.PART * most_parts + Sizes.ROOF_HIGH)
+	# The house furthest out, whose pillars hide the most of one side.
+	var across := absf(Layout.places(houses)[0].x)
 	var half := HouseMesh.inside(each, houses, low).size.x * 0.5
-	return Vector3(maxf(0.0, eye_high - ceiling), maxf(0.0, low + Sizes.LEDGE - eye_low),
-		maxf(0.0, across - half)) / away
+	var out := Vector3.ZERO
+	for eye in Layout.row_eyes(houses, [own, tallest]):
+		var seen := _from(eye, ceiling, low + Sizes.LEDGE)
+		seen.z = maxf(0.0, across - half) / (eye.z - EDGE_Z)
+		out = out.max(seen)
+	# A closer view and a phone stand right in front of the house: from this floor up to its own roof, to the
+	# tallest one's, or (the phone) three floors of 3 stars on.
+	var near: Array[Vector3] = []
+	for high: float in [own, tallest]:
+		near.append_array(Layout.close_eyes(low, high))
+	var three := Layout.PHONE_FLOORS * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST)
+	near.append_array(Layout.phone_eyes(low, minf(low + Sizes.PART * three + Sizes.ROOF_HIGH, tallest)))
+	for eye in near:
+		out = out.max(_from(eye, ceiling, low + Sizes.LEDGE))
+	return out
+
+
+# (down, up, 0) as seen from `eye`, under the edge at height `ceiling` and over the one at `ledge`.
+static func _from(eye: Vector3, ceiling: float, ledge: float) -> Vector3:
+	return Vector3(maxf(0.0, eye.y - ceiling), maxf(0.0, ledge - eye.y), 0) / (eye.z - EDGE_Z)

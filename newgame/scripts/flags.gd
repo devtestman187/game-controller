@@ -1,5 +1,6 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers. A bad value keeps the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers --moves=<0|1> --shots=<folder>. A bad value keeps
+## the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -24,6 +25,10 @@ var embedded := false
 var host_paces := false
 ## True when the host's race prints its speed line every 5 s (race_timers.gd).
 var timers := false
+## Whether the trophy houses' prizes move (the speed trial measures both ways).
+var moves := true
+## Where the speed trial saves its pictures; empty for none.
+var shots := ""
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -61,6 +66,10 @@ func _take(arg: String) -> void:
 			rules = value
 		"--fps" when value in ["60", "max"]:
 			fps = value
+		"--moves" when value in ["0", "1"]:
+			moves = value == "1"
+		"--shots" when value != "":
+			shots = value
 		"--feed-port", "--feed-token":
 			# The phone app always passes these two. There is no feed here, so only note who started us.
 			embedded = true

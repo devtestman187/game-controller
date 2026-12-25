@@ -1,0 +1,64 @@
+## The room the trophy houses' cameras leave for the toy on the roof, against the toy itself (town_toy.gd) with every
+## hat and the winner's crown, its arms hanging, thrown up, and anywhere on the way, as the toy cheers.
+extends "res://tests/case.gd"
+
+const Layout := preload("res://scripts/house/house_layout.gd")
+const Toy := preload("res://scripts/town/town_toy.gd")
+const Crown := preload("res://scripts/town/town_crown.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+## The places an arm is looked at on its way from hanging to thrown up, both ends with it.
+const ARM_STEPS := 50
+## Measured before: a toy's arm, halfway up, ends this far from its middle.
+const HALF_LEAST := 2.34
+const VIEWS: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 800), Vector2(1024, 768)]
+
+
+func test_the_layout_holds_the_toy_with_every_hat() -> void:
+	var reach := _toy_reach()
+	check(reach.x >= HALF_LEAST, "a toy reaches %.3f to the side" % reach.x)
+	check(Layout.TOY_HALF >= reach.x, "half width %.3f, the toy needs %.3f" % [Layout.TOY_HALF, reach.x])
+	check(Layout.TOY_HIGH >= reach.y, "height %.3f, the toy needs %.3f" % [Layout.TOY_HIGH, reach.y])
+
+
+## The narrow houses' toys reach out further than their flags, so the outer ones decide whether all are in the picture.
+func test_the_outer_toys_are_in_the_picture_of_a_full_street() -> void:
+	var reach := _toy_reach()
+	for view in VIEWS:
+		for roof: float in [3.814, 29.21]:
+			var eye := Layout.row(8, roof, view, Rect2(Vector2.ZERO, view))
+			var far := absf(Layout.places(8)[0].x) + reach.x
+			for x: float in [-far, far]:
+				var q := eye.affine_inverse() * Vector3(x, roof + reach.y * 0.5, 0)
+				var across := q.x / -q.z / (tan(deg_to_rad(13.0)) * view.x / view.y)
+				# 1.5% of the width stays free at each side: 0.97 of the half picture.
+				check(absf(across) <= 0.9701, "%s, roof %.1f: a toy at %.4f of the half width" % [view, roof, across])
+
+
+# (half width, height) of the widest and highest toy, over every hat and every place of its arms.
+func _toy_reach() -> Vector2:
+	var toys := Toy.new(Kit.new())
+	var out := Vector2.ZERO
+	for hat: String in CarParts.PICKABLE_HATS:
+		for built_up: bool in [false, true]:
+			var toy := toys.make(PlayerLook.new(0, hat), built_up)
+			var crown := Crown.put_on(toy, toys.material())
+			out = out.max(_reach(toy.get_node("Body") as MeshInstance3D, Transform3D.IDENTITY))
+			out = out.max(_reach(crown, crown.transform))
+			for side in 2:
+				var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as MeshInstance3D
+				for i in ARM_STEPS + 1:
+					out = out.max(_reach(arm, Toy.arm_at(side, float(i) / ARM_STEPS, built_up)))
+			toy.free()
+	return out
+
+
+func _reach(part: MeshInstance3D, place: Transform3D) -> Vector2:
+	var out := Vector2.ZERO
+	var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for point in points:
+		var p := place * point
+		out = out.max(Vector2(absf(p.x), p.y))
+	return out
