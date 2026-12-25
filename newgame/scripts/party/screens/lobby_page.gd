@@ -25,10 +25,12 @@ const CARD_PAD := 0.03
 const CARD_GAP := 0.05
 const WORDS_TEXT := 0.055
 const CODE_TEXT := 0.18
-## The join number under the digits, in small print. With it the card starts higher and is as high as the two lines, so
-## that it still ends above the row of players.
+## The join number under the digits, in small print. With it the card starts higher, and the code's line ends at the
+## digits' baseline (no digit hangs below it), so that the card still ends above the row of players. Under the number's
+## baseline the card keeps about the room the digits have above them.
 const NUMBER_TEXT := 0.04
 const NUMBERED_CARD_TOP := 0.008
+const NUMBER_ROOM := 0.045
 ## The gap the card keeps to the corner button, as a share of the safe width.
 const CARD_CLEAR := 0.02
 ## The card is sized for four of a wide digit, so it does not move with the code.
@@ -53,6 +55,8 @@ var _card := Panel.new()
 var _join: Label
 var _type: Label
 var _code: Label
+## The title font, the code's own copy, as the card changes how high its line is.
+var _code_font: FontVariation = Style.title_font()
 var _number: Label
 var _problem: Label
 var _row := PlayerRow.new()
@@ -173,7 +177,7 @@ func _build_card() -> void:
 	add_child(_card)
 	_join = _line(_card, "Join", "Join on your phone", Style.title_font())
 	_type = _line(_card, "Type", "Or type the code:", Style.number_font())
-	_code = _line(_card, "Code", "", Style.title_font())
+	_code = _line(_card, "Code", "", _code_font)
 	_number = _line(_card, "Number", "", Style.number_font())
 	_number.visible = false
 
@@ -197,18 +201,21 @@ func _lay_out_card() -> void:
 	for words: Label in [_join, _type]:
 		words.add_theme_font_size_override("font_size", int(high * WORDS_TEXT))
 		Style.fit(words)
-	_code.add_theme_font_size_override("font_size", int(high * CODE_TEXT))
-	var font := _code.get_theme_font("font")
-	_code.size = font.get_string_size(WIDE_CODE, HORIZONTAL_ALIGNMENT_LEFT, -1, int(high * CODE_TEXT)).ceil()
+	var numbered := _number.text != ""
+	var code_px := int(high * CODE_TEXT)
+	_code.add_theme_font_size_override("font_size", code_px)
+	_code_font.spacing_bottom = -int(_code_font.base_font.get_descent(code_px)) if numbered else 0
+	_code.size = _code_font.get_string_size(WIDE_CODE, HORIZONTAL_ALIGNMENT_LEFT, -1, code_px).ceil()
 	var column := maxf(_join.size.x, _type.size.x)
 	var pad := high * CARD_PAD
 	var gap := high * CARD_GAP
-	var numbered := _number.text != ""
 	var card_high := high * CARD_HIGH
 	if numbered:
-		_number.add_theme_font_size_override("font_size", int(high * NUMBER_TEXT))
+		var number_px := int(high * NUMBER_TEXT)
+		_number.add_theme_font_size_override("font_size", number_px)
 		Style.fit(_number)
-		card_high = _code.size.y + _number.size.y
+		var baseline := _code.size.y + _number.get_theme_font("font").get_ascent(number_px)
+		card_high = baseline + high * NUMBER_ROOM
 	_card.size = Vector2(pad * 2.0 + column + gap + _code.size.x, card_high)
 	var clear := Parts.corner_rect(_area).position.x - _area.size.x * CARD_CLEAR
 	var left := minf(_area.get_center().x - _card.size.x / 2.0, clear - _card.size.x)

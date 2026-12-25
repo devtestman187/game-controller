@@ -28,13 +28,16 @@ const WIDEST_LETTER := "W"
 
 var _chosen := ""
 var _typing := false
+## The field was opened for typing: Done stands above the keyboard until the field is left for the names. It stays up
+## when the keyboard closes, so that it never moves under a finger on its way to it.
+var _keys := false
 var _area := Rect2()
 var _title := Style.label("Your name", Style.title_font(), 16)
 var _cells: Array[Button] = []
 var _type := Parts.button("TypeIt", "Type it")
 var _done := Parts.main_button("Done", "Done")
 var _back := Parts.button("Back", "Back")
-## Behind the rest while typing: a tap there closes the keyboard, which covers Done on a phone.
+## Behind the rest while typing: a tap there closes the keyboard.
 var _beside := Control.new()
 var _field := JoinForm.new_field("NameField", LineEdit.KEYBOARD_TYPE_DEFAULT)
 
@@ -79,7 +82,7 @@ func lay_out(area: Rect2) -> void:
 	_area = area
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(_type, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
-	Parts.place(_done, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	_place_done()
 	_beside.position = area.position
 	_beside.size = area.size
 	_lay_out_title()
@@ -103,6 +106,9 @@ func _set_up_field() -> void:
 	# A refused name must leave the keyboard up.
 	_field.keep_editing_on_text_submit = true
 	_field.text_submitted.connect(func(_text: String) -> void: _finish())
+	_field.editing_toggled.connect(func(on: bool) -> void:
+		if on:
+			_raise_done())
 	_field.gui_input.connect(JoinForm.leave_on_up_or_down.bind(_field))
 	add_child(_field)
 
@@ -116,6 +122,19 @@ func _type_it() -> void:
 	_show_state(true)
 	_field.grab_focus()
 	_field.edit()
+
+
+func _raise_done() -> void:
+	_keys = true
+	_place_done()
+
+
+## Bottom center as on every page; with a keyboard up, which covers that, in the top right corner.
+func _place_done() -> void:
+	if not _area.has_area():
+		return
+	var rect := Parts.corner_rect(_area) if _keys else Parts.main_rect(_area)
+	Parts.place(_done, rect, Parts.CORNER_TEXT if _keys else Parts.MAIN_TEXT, _area)
 
 
 func _finish() -> void:
@@ -132,6 +151,8 @@ func _on_beside(event: InputEvent) -> void:
 
 func _show_state(typing: bool) -> void:
 	_typing = typing
+	_keys = false
+	_place_done()
 	# A typed name is shown again; a name from the list leaves the field empty, with nothing to delete first.
 	if typing:
 		_field.text = "" if Names.PICKS.has(_chosen) else _chosen

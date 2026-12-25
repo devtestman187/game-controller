@@ -328,12 +328,59 @@ func test_a_remote_gets_into_and_out_of_the_field() -> void:
 	eq(_focused(), "NameField", "down again")
 
 
-func test_both_states_are_readable_with_done_in_the_main_place() -> void:
+## A real press and release at this point, as a finger does it.
+func _click(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.pressed = down
+		view.push_input(click)
+	await settle()
+
+
+## A tablet's keyboard leaves the upper 765 of 1600 free; phones are held to the same share.
+func test_typing_puts_done_above_the_keyboard() -> void:
+	var screens: Array = SCREENS.duplicate()
+	screens.append([Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)])
+	for screen: Array in screens:
+		var size_px: Vector2i = screen[0]
+		await _open("Tiger", screen)
+		_press("TypeIt")
+		var box := _button("Done").get_global_rect()
+		check(box.end.y <= size_px.y * 765.0 / 1600.0, "%s: Done under the keyboard: %s" % [size_px, box])
+		check(box.size.y >= 48.0, "%s: Done is a finger high: %s" % [size_px, box])
+		unmount()
+
+
+func test_one_tap_on_done_above_the_keyboard_gives_the_typed_name() -> void:
+	await _open("Tiger")
+	_press("TypeIt")
+	_field().text = "Mia"
+	var at := _button("Done").get_global_rect().get_center()
+	# 765 of 1600 of this screen's 390 is 186.
+	check(at.y < 186.0, "Done under the keyboard: %s" % at)
+	await _click(at)
+	eq(names, ["Mia"] as Array[String], "one tap")
+
+
+func test_a_tap_on_a_typed_names_field_raises_done_until_the_field_is_left() -> void:
+	await _open("Zoë")
+	var low := Parts.main_rect(SCREENS[1][1])
+	check(_button("Done").get_global_rect().is_equal_approx(low), "no keyboard yet: main place")
+	await _click(_field().get_global_rect().get_center())
+	var up := _button("Done").get_global_rect()
+	check(up.end.y < 186.0, "Done under the keyboard: %s" % up)
+	_press("Back")
+	check(_button("Done").get_global_rect().is_equal_approx(low), "back in the grid: main place")
+
+
+func test_both_states_are_readable_with_done_in_its_place() -> void:
 	for screen: Array in SCREENS:
 		var size_px: Vector2i = screen[0]
 		var area: Rect2 = screen[1]
 		await _open("Tiger", screen)
-		_check_screen("grid %s" % size_px, screen, 20)
+		_check_screen("grid %s" % size_px, screen, 20, Parts.main_rect(area))
 		var cells: Array[Rect2] = []
 		for node_name: String in PICKS:
 			if _button(node_name) == null:
@@ -351,12 +398,14 @@ func test_both_states_are_readable_with_done_in_the_main_place() -> void:
 		if field != null:
 			field.text = WIDEST
 			await settle()
-			_check_screen("typing %s" % size_px, screen, 3)
+			# The keyboard is up: Done stands in the top right corner.
+			_check_screen("typing %s" % size_px, screen, 3, Parts.corner_rect(area))
+			check(not field.get_global_rect().intersects(_button("Done").get_global_rect()), "field clear of Done")
 			_check_field("typing %s" % size_px, field, size_px)
 		unmount()
 
 
-func _check_screen(what: String, screen: Array, texts: int) -> void:
+func _check_screen(what: String, screen: Array, texts: int, done_at: Rect2) -> void:
 	var size_px: Vector2i = screen[0]
 	# From the holder, so that the paper under the title counts.
 	var found: Dictionary = Readability.check(page.get_parent(), Vector2(size_px))
@@ -366,7 +415,7 @@ func _check_screen(what: String, screen: Array, texts: int) -> void:
 		check(false, what + ": Done shows")
 		return
 	var placed := _button("Done").get_global_rect()
-	check(placed.is_equal_approx(Parts.main_rect(screen[1])), what + ": Done's place %s" % placed)
+	check(placed.is_equal_approx(done_at), what + ": Done's place %s" % placed)
 
 
 ## The readability walk does not look at a LineEdit: the floor, the fit and the keyboard's half are checked here.

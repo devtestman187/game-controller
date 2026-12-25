@@ -80,6 +80,36 @@ func _check_number_is_small_and_under(at: String) -> void:
 			"the number is under the code " + at)
 
 
+## The other lines keep a room to the card's edge: the words stand that far from its left side. The number's digits sit
+## on its baseline (no letter of it hangs below), and keep at least that much to the card's lower edge.
+func test_the_number_keeps_as_much_room_below_as_the_words_keep_at_the_side() -> void:
+	var screens: Array = SCREENS.duplicate()
+	screens.append([Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)])
+	for screen: Array in screens:
+		_addresses = ["192.168.1.103"]
+		await _lobby(screen)
+		var at := str(screen[0])
+		var number := _part("JoinCard/Number") as Label
+		var card := _part("JoinCard").get_global_rect()
+		var side := minf(_part("JoinCard/Join").get_global_rect().position.x,
+				_part("JoinCard/Type").get_global_rect().position.x) - card.position.x
+		var ascent := number.get_theme_font("font").get_ascent(number.get_theme_font_size("font_size"))
+		var under := card.end.y - (number.get_global_rect().position.y + ascent)
+		check(under >= side - 1.0, "%.1f under the number, %.1f beside the words, %s" % [under, side, at])
+		# Apart from the row of players, and on the screen.
+		check(card.position.y >= 0.0, "card off the top: %s %s" % [card, at])
+		check(card.end.y < _part("Row/Place0").get_global_rect().position.y, "card on the row: %s %s" % [card, at])
+		unmount()
+
+
+## The digits stay in the title font's bold weight, 600, however the card sizes their line.
+func test_the_code_keeps_its_bold_digits_with_the_number_under_them() -> void:
+	_addresses = ["192.168.1.103"]
+	await _lobby()
+	var font := (_part("JoinCard/Code") as Label).get_theme_font("font") as FontVariation
+	eq(font.variation_opentype.values(), [600], "the code's weight")
+
+
 func test_without_an_address_the_card_is_as_before() -> void:
 	for screen: Array in SCREENS:
 		await _lobby(screen)
