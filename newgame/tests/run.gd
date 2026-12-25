@@ -69,6 +69,7 @@ func _run() -> void:
 	files.sort()
 	for f in files:
 		await _run_file(dir.path_join(f))
+	Case.remove_folder(Case.own_folder)
 	var total := _passed + _failed
 	if total == 0:
 		print("RESULT: FAIL 0 of 0")

@@ -21,6 +21,10 @@ const NetNameFile := preload("res://scripts/party/name_file.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
+## The files that several test files write or remove, in a folder of this process's own: the groups run two at a
+## time. run.gd removes the folder when its tests are done.
+static var own_folder := "res://build/probe/run_%d" % OS.get_process_id()
+
 var tree: SceneTree
 var checks := 0
 var failures: Array[String] = []
@@ -30,20 +34,32 @@ var _mounted: Array[Node] = []
 ## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
 ## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
 func _init() -> void:
-	NetNameFile.default_path = "res://build/probe/phone_name.json"
+	DirAccess.make_dir_recursive_absolute(own_folder)
+	NetNameFile.default_path = own_folder + "/phone_name.json"
 	NetSavedJson.remove(NetNameFile.default_path)
-	NetSetupFile.default_path = "res://build/probe/hosted_setup.json"
+	NetSetupFile.default_path = own_folder + "/hosted_setup.json"
 	# What one test chose must not be the next one's length.
 	NetSavedJson.remove(NetSetupFile.default_path)
 	NetPartyPage.default_race_file = func() -> NetRaceFile: return NetFakeRaceFile.new()
 	NetHostPage.default_bind = "127.0.0.1"
 	NetHostPage.default_port = 0
-	NetHostPage.default_save_path = "res://build/probe/hosted_party.json"
+	NetHostPage.default_save_path = own_folder + "/hosted_party.json"
 	NetPage.default_finder = func(_interfaces: Callable) -> NetFinder: return NetFakeFinder.new()
 	NetPage.default_interfaces = func() -> Array: return []
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()
 	NetPage.default_graphics = func() -> NetGraphics: return NetGraphics.new(NetFakeGraphicsFile.new())
 	NetClient.default_secret_file = func() -> NetSecretFile: return NetFakeSecretFile.new()
+
+
+## Removes a folder with everything in it; a missing one is nothing to do.
+static func remove_folder(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for sub in DirAccess.get_directories_at(folder):
+		remove_folder(folder.path_join(sub))
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 
 func check(ok: bool, what: String) -> void:
