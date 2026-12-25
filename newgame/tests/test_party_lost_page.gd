@@ -147,13 +147,8 @@ func test_half_a_minute_without_the_host_goes_to_the_title_and_the_secret_gets_b
 	check(_on_title(), "the title")
 	settle()
 	await _press("Join")
-	var player := _phone().player
-	player.set_process(false)
-	(player.finder as Object).call("say", {"address": LOOPBACK, "port": server.port(), "name": "Den"})
-	await _heard()
-	# Today's page asks for 4 numbers; wrong ones show that the kept secret is what lets this phone in.
-	player.found_view.code.text = "0000" if server.code() != "0000" else "1111"
-	await _press("JoinNow")
+	_phone().player.set_process(false)
+	# No host is picked and no code typed: the kept secret and its address are what let this phone in.
 	await _come_back()
 	eq(_phone().player.client.seat(), seat, "the same seat, by the secret")
 	JoinClient.default_secret_file = before

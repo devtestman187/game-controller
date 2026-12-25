@@ -13,7 +13,7 @@ var file: SecretFile
 
 
 func point_at(address: String, port: int) -> void:
-	var next := "ws://%s:%d" % ["[%s]" % address if address.contains(":") else address, port]
+	var next := SecretFile.url_of(address, port)
 	if next != url:
 		secret = ""
 	url = next

@@ -1,0 +1,224 @@
+## Back without a code after the app was closed: the real shell as a phone, "Join a party" really pressed, against a
+## real party host over loopback. One secret file and one last-host file outlive the app.
+extends "res://tests/party_phone_case.gd"
+
+const SecretFile := preload("res://scripts/join/secret_file.gd")
+const FakeLastHost := preload("res://tests/fake_last_host_file.gd")
+const JoinPage := preload("res://scripts/join/join_page.gd")
+
+## Longer than the 4 s one attempt may take, far less than the 30 s of looking for a lost host.
+const TRY_PICTURES := 60
+## A secret no host has given: 32 hex characters.
+const NO_SECRET := "00000000000000000000000000000000"
+
+var _secrets := FakeSecretFile.new()
+var _last := FakeLastHost.new()
+## The port the next host listens on; 0 takes any.
+var _port := 0
+
+
+func start() -> void:
+	server = HostServer.new()
+	eq(server.start(LOOPBACK, _port), OK, "host started")
+
+
+## With the big screen gone, only the phone runs.
+func tick(delta_ms: int) -> void:
+	if hosting != null:
+		super(delta_ms)
+	elif shell != null and shell.joining.phone != null:
+		shell.joining.phone.player.picture(delta_ms)
+
+
+## The app's two files are this test's, so that a second app reads what the first one kept.
+func _keep_files() -> void:
+	JoinClient.default_secret_file = func() -> SecretFile: return _secrets
+	JoinPage.default_last_host = func() -> FakeLastHost: return _last
+
+
+## The app is closed: its page leaves the tree and takes the line with it.
+func _close_app() -> void:
+	var view := shell.get_parent()
+	_mounted.erase(view)
+	tree.root.remove_child(view)
+	view.free()
+	shell = null
+
+
+## The app is opened again and "Join a party" pressed; the player's page is then stepped by the test alone.
+func _open_app() -> void:
+	shell = Shell.new()
+	shell.kind = Shell.Kind.PHONE
+	shell.safe = SCREENS[0][1]
+	await mount(shell, SCREENS[0][0])
+	await _frames()
+	await _press("Join")
+	_phone().player.set_process(false)
+
+
+func _press(node_name: String) -> void:
+	var button := _seen(node_name)
+	check(button != null, node_name + " can be seen")
+	if button == null:
+		return
+	var at := button.get_global_rect().get_center()
+	_mouse(at, true)
+	_mouse(at, false)
+	await _frames()
+
+
+## Only the phone runs, for a host that is not there, until the try is over. The states it went through.
+func _run_alone() -> Array[JoinClient.State]:
+	var client := _phone().player.client
+	var states: Array[JoinClient.State] = []
+	client.state_changed.connect(func(state: JoinClient.State) -> void: states.append(state))
+	for i in TRY_PICTURES:
+		_phone().player.picture(100)
+		OS.delay_msec(1)
+	await _frames()
+	return states
+
+
+## The phone under test (number 1) and another, with one game's points, and then the app closed.
+func _played_and_closed() -> void:
+	_keep_files()
+	await _to_game()
+	check(pictures_to(Party.Phase.RESULTS), "game 1 over")
+	await _heard()
+	check(hosting.party.player(1).points > 0, "points to keep")
+	_close_app()
+	check(until(func() -> bool: return not hosting.party.player(1).here), "the host saw the app go")
+
+
+func _back_in(points: int) -> void:
+	var player := _phone().player
+	check(until(_is_back), "back in")
+	await _heard()
+	if player.client.party() == null:
+		return
+	eq(player.client.seat(), 1, "the same seat")
+	check(hosting.party.player(1).here, "the same player")
+	eq([hosting.party.player(1).points, player.client.party().points], [points, points], "the same points")
+	check(_phone().seated() and _phone().pages.is_visible_in_tree(), "the party's page")
+	eq(player.found_view.code.text, "", "no code typed")
+
+
+func _is_back() -> bool:
+	var client := _phone().player.client
+	return client.state() == JoinClient.State.PLAYING and client.party() != null
+
+
+## Today's join page, searching, with none of the quiet try's words.
+func _todays_page(what: String) -> void:
+	var player := _phone().player
+	eq(player.client.state(), JoinClient.State.IDLE, what + ": no try left")
+	check(player.found_view.is_visible_in_tree() and not player.form.is_visible_in_tree(), what + ": today's page")
+	check(not _phone().turned_away() and not _phone().seated(), what + ": nothing over it")
+	eq([player.found_view.message.text, player.form.message.text], ["", ""], what + ": no words")
+	check(player.finder.running(), what + ": searching")
+
+
+func test_the_app_closed_mid_party_is_back_by_pressing_join() -> void:
+	await _played_and_closed()
+	var points := hosting.party.player(1).points
+	_last.kept = ""
+	await _open_app()
+	await _back_in(points)
+	eq(_last.kept, LOOPBACK, "the host is still the last one")
+
+
+func test_a_restarted_host_that_went_on_lets_the_phone_back() -> void:
+	await _played_and_closed()
+	var points := hosting.party.player(1).points
+	_port = server.port()
+	phones.clear()
+	other.free()
+	other = null
+	drop_host()
+	mount_host()
+	check(hosting.go_on_saved(), "goes on")
+	await _open_app()
+	await _back_in(points)
+
+
+func test_a_host_that_is_gone_gives_todays_page_after_one_try_and_keeps_the_secret() -> void:
+	await _played_and_closed()
+	var kept := _secrets.kept
+	phones.clear()
+	other.free()
+	other = null
+	drop_host()
+	await _open_app()
+	var states := await _run_alone()
+	# One attempt's failure and the end of it: no second attempt. Sorted, since a listener added after the try's own
+	# hears of the close before it hears of the failure that was closed on.
+	states.sort()
+	eq(states, [JoinClient.State.IDLE, JoinClient.State.RECONNECTING], "one try")
+	_todays_page("host gone")
+	eq(_secrets.kept, kept, "the secret is kept")
+
+
+func test_a_broken_secret_file_means_no_try() -> void:
+	_keep_files()
+	NameFile.new().keep("Mia")
+	open_room(0)
+	_secrets.kept = "ws://%s:%d\nnot a secret" % [LOOPBACK, server.port()]
+	await _open_app()
+	_todays_page("broken file")
+	settle()
+	eq(hosting.party.players.size(), 0, "nobody came")
+
+
+func test_an_unknown_secret_gives_todays_page_without_words() -> void:
+	_keep_files()
+	NameFile.new().keep("Mia")
+	open_room(0)
+	_secrets.kept = "ws://%s:%d\n%s" % [LOOPBACK, server.port(), NO_SECRET]
+	await _open_app()
+	check(until(func() -> bool: return _secrets.kept == ""), "the host does not know it: forgotten")
+	await _frames()
+	_todays_page("unknown secret")
+
+
+func test_a_party_that_is_on_and_does_not_know_the_phone_gives_todays_page() -> void:
+	_keep_files()
+	NameFile.new().keep("Mia")
+	open_room(0)
+	join_phone("Leo")
+	await _heard()
+	hosting.ask(Asks.What.START, hosting.party.turn)
+	settle()
+	_secrets.kept = "ws://%s:%d\n%s" % [LOOPBACK, server.port(), NO_SECRET]
+	await _open_app()
+	settle(TRY_PICTURES)
+	await _frames()
+	_todays_page("party on")
+	eq(hosting.party.players.size(), 1, "not let in")
+
+
+func test_back_during_the_try_goes_to_the_title_and_closes_it() -> void:
+	await _played_and_closed()
+	await _open_app()
+	var client := _phone().player.client
+	eq(client.state(), JoinClient.State.CONNECTING, "trying")
+	await _press("LeaveJoin")
+	check(_phone() == null and _seen("Join") != null, "the title")
+	check(not is_instance_valid(client), "the try's line is gone")
+	settle()
+	check(not hosting.party.player(1).here, "never got in")
+
+
+func test_the_stored_host_is_read_only_from_a_whole_file() -> void:
+	var file := FakeSecretFile.new()
+	file.kept = "ws://192.168.1.20:47810\n" + NO_SECRET
+	var host := file.host()
+	eq([host.address, host.port] if host != null else [], ["192.168.1.20", 47810], "an address and port")
+	file.kept = "ws://[fe80::1]:5000\n" + NO_SECRET
+	host = file.host()
+	eq([host.address, host.port] if host != null else [], ["fe80::1", 5000], "brackets off")
+	for broken: String in ["", "ws://192.168.1.20:47810", "192.168.1.20:47810\n" + NO_SECRET,
+			"ws://192.168.1.20:0\n" + NO_SECRET, "ws://192.168.1.20:65536\n" + NO_SECRET,
+			"ws://192.168.1.20:047810\n" + NO_SECRET, "ws://somewhere:47810\n" + NO_SECRET,
+			"ws://192.168.1.20:47810\n" + NO_SECRET.left(31)]:
+		file.kept = broken
+		check(file.host() == null, "no host from " + broken.c_escape())

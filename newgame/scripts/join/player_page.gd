@@ -230,6 +230,12 @@ func _search_anew() -> void:
 	_run_finder()
 
 
+## A join with no code, by the secret kept for this host, which stays the last one once it welcomes.
+func return_to(host: FoundHost) -> void:
+	if client.start(host.address, host.port) == OK:
+		_typed_join.last_address = host.address
+
+
 func _on_found_join(host: FoundHost, code: String) -> void:
 	_typed_join.targets.clear()
 	if client.start(host.address, host.port, code) == OK:

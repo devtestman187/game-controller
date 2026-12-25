@@ -11,6 +11,7 @@ const PhonePage := preload("res://scripts/party/screens/phone_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const QuietReturn := preload("res://scripts/party/screens/quiet_return.gd")
 const JoinPage := preload("res://scripts/join/join_page.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
@@ -108,6 +109,7 @@ func _open_phone() -> void:
 	added.emit()
 	_back.grab_focus()
 	player.focus_first(_back)
+	QuietReturn.try_once(player)
 
 
 func _on_named(name: String) -> void:
