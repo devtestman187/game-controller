@@ -127,9 +127,7 @@ func refresh() -> void:
 	if _kind == Kind.RESULTS:
 		_show_head(Heads.for_look(look))
 		_show_numbers(told)
-	# At the end place 1 is the champion's.
-	elif _card.show_player(Names.from_wire(client.wire_name()), look.color, told.points,
-			_kind == Kind.END and told.place == 1):
+	elif _card.show_player(Names.from_wire(client.wire_name()), look.color, told.points):
 		writes += 1
 	_show(_main, told.lead)
 	_show(_fresh, told.lead and _kind == Kind.END)

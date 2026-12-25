@@ -19,20 +19,16 @@ const PAD := 0.025
 const GAP := 0.015
 ## The colored edge, as a share of the safe height.
 const EDGE := 0.014
-## Where the card goes, as shares of the safe area: at the right, level with the toy, while it starts right of the
-## newest reward (past RIGHT_CLEAR of the width); else, for a long name on a screen that is not wide, up at the left,
-## over the toy's head. A champion's toy stands alone in the middle, so there the right is always clear.
+## Where the card goes, as shares of the safe area: at the left, where the house never stands (house_layout.gd keeps
+## the left share for it), over the buttons.
 const SIDE := 0.02
-const RIGHT_TOP := 0.17
-const RIGHT_CLEAR := 0.65
-const LEFT_TOP := 0.02
+const TOP := 0.2
 
 var name_line := Parts.line("CardName", "")
 var points_line := Parts.line("Points", "")
 var star := Star.new()
 
 var _color := 0
-var _champion := false
 var _area := Rect2()
 
 
@@ -51,13 +47,12 @@ func lay_out(area: Rect2) -> void:
 
 
 ## Writes only what changed; true when something did.
-func show_player(called: String, color: int, points: int, champion: bool) -> bool:
-	if [name_line.text, points_line.text, _color, _champion] == [called, str(points), color, champion]:
+func show_player(called: String, color: int, points: int) -> bool:
+	if [name_line.text, points_line.text, _color] == [called, str(points), color]:
 		return false
 	name_line.text = called
 	points_line.text = str(points)
 	_color = color
-	_champion = champion
 	_arrange()
 	return true
 
@@ -77,7 +72,7 @@ func _arrange() -> void:
 	var row := side + gap + points_size.x
 	var wide := maxf(name_size.x, row) + pad * 2.0
 	size = Vector2(wide, name_size.y + points_size.y + pad * 2.0)
-	position = _place(wide)
+	position = _area.position + _area.size * Vector2(SIDE, TOP)
 	_put(name_line, Rect2(Vector2(pad, pad), Vector2(wide - pad * 2.0, name_size.y)), name_px)
 	var left := roundf((wide - row) / 2.0)
 	var second := pad + name_size.y
@@ -87,14 +82,6 @@ func _arrange() -> void:
 	_put(points_line, Rect2(Vector2(left + side + gap, second), points_size), points_px)
 	add_theme_stylebox_override("panel", Parts.box(Style.CARD, PlayerColors.of(_color),
 		maxi(2, roundi(high * EDGE)), high))
-
-
-func _place(wide: float) -> Vector2:
-	var gap := _area.size.x * SIDE
-	var right := _area.end.x - gap - wide
-	if _champion or right >= _area.position.x + _area.size.x * RIGHT_CLEAR:
-		return Vector2(right, _area.position.y + _area.size.y * RIGHT_TOP)
-	return Vector2(_area.position.x + gap, _area.position.y + _area.size.y * LEFT_TOP)
 
 
 static func _size_of(line: Label, px: int) -> Vector2:

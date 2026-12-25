@@ -15,15 +15,19 @@ const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PhoneReward := preload("res://scripts/party/screens/phone_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
 ## The phases whose page stands on this player's lot.
 const LOT_PHASES: Array[String] = ["lobby", "reward", "board", "end"]
-## Shares of the screen the lot's picture keeps free for the words above and the button below. The lot's front yard may
-## go behind the button: the toy and the rewards stand well back, and there is no small card there to keep clear.
-const LOT_ABOVE := 0.1
-const LOT_BELOW := 0.16
-## A champion stands out on the street, so the picture ends over the button.
-const LOT_BELOW_CHAMPION := 0.27
+## Those in which the camera goes once up the house when the page comes.
+const GLIDE_PHASES: Array[String] = ["board", "end"]
+## Where the house and its toy stand, clear of the name card at the left and of every button, as shares of the safe
+## area. In the lobby the two buttons fill the bottom row, so it stands over them, right of the head and name and under
+## the title; else right of the main button, and at the end under "New party" in the top right corner.
+const LOBBY_LEFT := 0.4
+const LOBBY_TOP := 0.15
+const ROOM_TOP := 0.02
+const ROOM_GAP := 0.01
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()
@@ -54,11 +58,8 @@ func _init() -> void:
 		add_child(page)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
 	card.corner.visible = false
-	# Away until a page over it shows, so nothing of the town is built before that.
+	# Away until a page over it shows, so nothing of the house is built before that.
 	lot.set_shown(false)
-	# The buttons at the bottom and the words at the top stay off the lot.
-	lot.above_share = LOT_ABOVE
-	lot.below_share = LOT_BELOW
 	game.visibility_changed.connect(_on_game_shown)
 	pause.go_on_chosen.connect(_ask.bind("go_on"))
 	pause.skip_chosen.connect(_ask.bind("skip"))
@@ -82,6 +83,8 @@ func show_told(message: Message) -> void:
 	if _phase != _seen_phase:
 		_drop_due = _phase == "reward" and _seen_phase == "results"
 		_seen_phase = _phase
+		if GLIDE_PHASES.has(_phase):
+			lot.glide()
 	var open := "" if message.paused else _phase
 	lobby.visible = open == "lobby"
 	card.visible = open == "card"
@@ -127,9 +130,27 @@ func _show_lot() -> void:
 	mine.champion = told.phase == "end" and told.place == 1
 	mine.leads = mine.champion
 	mine.cheers = told.phase == "reward" and told.place == 1
-	lot.below_share = LOT_BELOW_CHAMPION if mine.champion else LOT_BELOW
-	lot.show_lot(mine, _drop_due and mine.cheers and not mine.rewards.is_empty())
+	lot.room = _room(told.phase)
+	lot.show_lot(mine, _drop_due and mine.cheers and not mine.entries.is_empty())
 	_drop_due = false
+
+
+## The lot's room in this phase, in the lot's own coordinates; nothing before the page is laid out.
+func _room(phase: String) -> Rect2:
+	if size.x < 1.0 or size.y < 1.0:
+		return Rect2()
+	var area := Rect2(Vector2.ZERO, size)
+	var main := Parts.main_rect(area)
+	var gap := size.x * ROOM_GAP
+	var out: Rect2
+	if phase == "lobby":
+		var top := size.y * LOBBY_TOP
+		out = Rect2(size.x * LOBBY_LEFT, top, size.x * (1.0 - LOBBY_LEFT), main.position.y - gap - top)
+	else:
+		var top := Parts.corner_rect(area).end.y + gap if phase == "end" else size.y * ROOM_TOP
+		out = Rect2(main.end.x + gap, top, area.end.x - main.end.x - gap, area.end.y - top)
+	# The lot fills the whole screen, which starts this far up and left of the page.
+	return Rect2(out.position + position, out.size)
 
 
 # A lost line: what comes after it is told late, and nothing drops.
@@ -177,6 +198,7 @@ func lay_out(area: Rect2) -> void:
 		page.size = area.size
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
+	lot.room = _room(_phase)
 	lot.size = get_viewport_rect().size if is_inside_tree() else area.size
 	reward.lay_out(area)
 	lobby.lay_out(area)
