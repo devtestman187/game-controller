@@ -134,6 +134,11 @@ func tallest() -> float:
 	return out
 
 
+## Where the camera stands for the whole row as the town is now; the moment after a game starts and ends there.
+func row_eye() -> Transform3D:
+	return _eye()
+
+
 func _houses() -> int:
 	return clampi(_lots.size(), 1, Layout.HOUSES_MOST)
 
