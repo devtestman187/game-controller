@@ -176,6 +176,7 @@ func _in_seat_order(party: Party) -> Array[RowPlayer]:
 	for p in players:
 		var shown := RowPlayer.new(p.seat, p.name, RowPlayer.Mark.READY if p.ready else RowPlayer.Mark.NONE)
 		shown.away = not p.here
+		shown.look = p.look
 		out.append(shown)
 	return out
 

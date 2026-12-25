@@ -94,6 +94,7 @@ func refresh() -> void:
 		var one := RowPlayer.new(player.seat, player.name, mark)
 		one.points = player.points
 		one.away = not player.here
+		one.look = player.look
 		places.append(one)
 	_row.show_players(places, false)
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.AGAIN)

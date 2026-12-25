@@ -208,8 +208,7 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 
 ## The look of car `id` as this picture shows it.
 static func look_of(id: String, color: int, hat: String) -> CarLook:
-	# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
-	return CarLook.new(id, color, CarParts.CAP_SIDE if hat == "cap" else hat)
+	return CarLook.new(id, color, CarParts.worn(hat))
 
 
 # Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. The points

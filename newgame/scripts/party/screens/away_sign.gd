@@ -5,6 +5,7 @@ extends Control
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 const WORDS := "%s is away"
 ## The same words, broken after the name where one line has no room.
@@ -41,11 +42,12 @@ func _init() -> void:
 		add_child(part)
 
 
-func set_player(seat: int, called: String) -> void:
+## look: null for a sign that is not shown.
+func set_player(called: String, look: PlayerLook) -> void:
 	_called = called
-	visible = seat > 0
+	visible = look != null
 	if visible:
-		face.texture = Heads.of(seat, true)
+		face.texture = Heads.for_look(look, true)
 
 
 func set_look(box: StyleBoxFlat, px: int) -> void:

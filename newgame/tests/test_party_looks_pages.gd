@@ -1,0 +1,200 @@
+## The big screen's pages show the head each player picked, not the one of their seat: a child finds themselves by it.
+## A new pick shows at once; away stays gray with the player's own hat.
+extends "res://tests/join_net_case.gd"
+
+const Face := preload("res://scripts/race/race_party_face.gd")
+const Page := preload("res://scripts/party/screens/party_page.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Looks := preload("res://scripts/party/party_looks.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const Away := preload("res://scripts/party/screens/away_heads.gd")
+const LostPage := preload("res://scripts/party/screens/lost_page.gd")
+const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
+
+const SCREEN_SIZE := Vector2i(844, 390)
+const FRAME_MS := 100
+## Color 7 of the eight. The hats picked with it are not its own (the bow), and are two that a head paints: a tuft and a
+## crown have no flat picture yet, so they could not be told apart.
+const GREEN := "#7cc242"
+## Color 6 of the eight.
+const RED := "#d63031"
+const AWAY := "#a6a6a6"
+
+var page: Page
+var _port := 0
+var _save := ""
+
+
+func unmount() -> void:
+	super()
+	if page != null:
+		HostPage.default_port = _port
+		HostPage.default_save_path = _save
+		page = null
+	server = null
+
+
+## A lobby of two on the big screen, seat 1 with color 7 and `hat`; the host only steps when a test says so.
+func _to_lobby(hat := "antenna") -> void:
+	_port = HostPage.default_port
+	_save = HostPage.default_save_path
+	HostPage.default_port = 0
+	HostPage.default_save_path = run_path("party_looks_pages.json")
+	NetSavedJson.remove(HostPage.default_save_path)
+	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
+	page.kind = Page.Kind.BIG
+	page.safe = Rect2(Vector2.ZERO, SCREEN_SIZE)
+	page.has_touch = func() -> bool: return true
+	await mount(page, SCREEN_SIZE)
+	page.title.main.pressed.emit()
+	page.host.set_process(false)
+	for i in 2:
+		_party().join(i + 1, i + 1)
+		_party().player(i + 1).name = ["Abe", "Bo"][i]
+	_pick(7, hat)
+	await _picture()
+
+
+func _to_board(hat := "antenna") -> void:
+	await _to_lobby(hat)
+	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
+	await settle()
+	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	await settle()
+	_party().skip()
+	await _picture()
+
+
+func _party() -> Party:
+	return page.host.party_host.party
+
+
+func _pick(color: int, hat: String) -> void:
+	check(Looks.wish(_party().players, _party().player(1), color, hat), "the pick is taken")
+
+
+func _picture() -> void:
+	page.host.picture(FRAME_MS)
+	await settle()
+
+
+func _bytes(texture: Texture2D) -> PackedByteArray:
+	return PackedByteArray() if texture == null else texture.get_image().get_data()
+
+
+func _head(color: String, hat: String) -> PackedByteArray:
+	return _bytes(Face.paint(Color(color), hat))
+
+
+func _face(on: Control) -> PackedByteArray:
+	return _bytes((on.find_child("Place0", true, false).get_node("Face") as TextureRect).texture)
+
+
+## The edge of the first player's card, which is in their color too.
+func _edge(on: Control) -> Color:
+	var place := on.find_child("Place0", true, false) as Panel
+	return (place.get_theme_stylebox("panel") as StyleBoxFlat).border_color
+
+
+func test_the_lobby_shows_the_picked_head_and_each_new_pick_at_once() -> void:
+	await _to_lobby()
+	check(_face(page.lobby) == _head(GREEN, "antenna"), "the green head with the antenna")
+	eq(_edge(page.lobby), Color(GREEN), "a green card edge")
+	_pick(7, "ears")
+	await _picture()
+	check(_face(page.lobby) == _head(GREEN, "ears"), "a new hat shows")
+	_pick(6, "ears")
+	await _picture()
+	check(_face(page.lobby) == _head(RED, "ears"), "a new color shows")
+	eq(_edge(page.lobby), Color(RED), "a red card edge")
+
+
+func test_the_board_shows_the_picked_head_and_a_changed_one() -> void:
+	await _to_board()
+	check(_face(page.board) == _head(GREEN, "antenna"), "the green head with the antenna")
+	_pick(7, "ears")
+	await _picture()
+	check(_face(page.board) == _head(GREEN, "ears"), "a new hat shows")
+	_pick(6, "ears")
+	await _picture()
+	check(_face(page.board) == _head(RED, "ears"), "a new color shows")
+
+
+func test_the_end_page_shows_the_picked_head_and_a_changed_one() -> void:
+	await _to_board()
+	_party().player(1).points = 5
+	_party().end_party()
+	await _picture()
+	check(page.ending != null and _face(page.ending) == _head(GREEN, "antenna"), "the green head with the antenna")
+	_pick(7, "ears")
+	await _picture()
+	check(page.ending != null and _face(page.ending) == _head(GREEN, "ears"), "a new hat shows")
+
+
+func test_pause_shows_the_pausers_picked_head_and_it_gray_while_away() -> void:
+	await _to_board()
+	_party().pause(1)
+	await _picture()
+	check(page.pause != null and _bytes(page.pause.face.texture) == _head(GREEN, "antenna"), "their own head")
+	_party().set_here(1, false)
+	await _picture()
+	check(page.pause != null and _bytes(page.pause.face.texture) == _head(AWAY, "antenna"), "gray, with the antenna")
+
+
+## The lost page is a phone's: it is given the look, the seat alone does not say it.
+func test_the_lost_page_shows_the_look_it_is_given() -> void:
+	var lost := LostPage.new()
+	await mount(lost, SCREEN_SIZE)
+	lost.show_seat(1, PlayerLook.new(7, "antenna"))
+	var face := lost.find_child("LostFace", true, false) as TextureRect
+	check(_bytes(face.texture) == _head(GREEN, "antenna"), "the green head with the antenna")
+
+
+func test_the_away_sign_is_gray_with_the_players_own_hat_and_follows_it() -> void:
+	var view := Away.new()
+	await mount(view, Vector2i(1920, 1080))
+	view.lay_out(Rect2(0, 0, 1920, 1080), 1080.0)
+	var player := Player.new()
+	player.seat = 1
+	player.name = "Abe"
+	player.here = false
+	player.look.color = 7
+	player.look.hat = "antenna"
+	var players: Array[Player] = [player]
+	view.show_players(players)
+	var face := view.find_child("AwayFace", true, false) as TextureRect
+	check(_bytes(face.texture) == _head(AWAY, "antenna"), "gray, with the antenna")
+	player.look.hat = "ears"
+	view.show_players(players)
+	check(_bytes(face.texture) == _head(AWAY, "ears"), "a new hat shows")
+
+
+func test_a_puzzles_results_show_the_picked_head() -> void:
+	await _to_lobby()
+	var result := Result.new()
+	result.kind = Result.Game.SHAPE_RACE
+	result.places = [1] as Array[int]
+	result.finished = true
+	_party().last_result = result
+	_party().phase = Party.Phase.RESULTS
+	var results := ResultsPage.new()
+	page.add_child(results)
+	results.lay_out(Rect2(Vector2.ZERO, SCREEN_SIZE), 0.0)
+	results.show_host(page.host)
+	await settle()
+	var want := _head(GREEN, "antenna")
+	var shown := results.find_children("*", "TextureRect", true, false).filter(
+		func(one: TextureRect) -> bool: return _bytes(one.texture) == want)
+	eq(shown.size(), 1, "the green head with the antenna is on the page")
+
+
+## The race wears a cap peak to the side; the pages show that same picture, painted once.
+func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
+	Face.forget()
+	await _to_lobby("cap")
+	var race := Face.paint(Color(GREEN), "cap_side")
+	var shown := (page.lobby.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
+	check(shown == race, "the very picture the race paints")

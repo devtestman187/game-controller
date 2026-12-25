@@ -133,6 +133,7 @@ func refresh() -> void:
 		var one := RowPlayer.new(player.seat, player.name, RowPlayer.Mark.POINTS)
 		one.points = player.points
 		one.away = not player.here
+		one.look = player.look
 		places.append(one)
 	_row.show_players(places, false)
 

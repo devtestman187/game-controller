@@ -14,3 +14,9 @@ const WHEEL_RADIUS := 0.55
 const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
 	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
 const DRIVER_AT := Vector3(0, 1.05, 0.25)
+
+
+## The hat as the race and every head wear it. Seen from above, a peak over the eyes reads as a cross brow: the cap
+## is worn peak to the side.
+static func worn(hat: String) -> String:
+	return CAP_SIDE if hat == "cap" else hat

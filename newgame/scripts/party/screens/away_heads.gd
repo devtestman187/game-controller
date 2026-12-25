@@ -8,6 +8,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Sign := preload("res://scripts/party/screens/away_sign.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Limits := preload("res://scripts/limits.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The most that are shown, the most that play in a party.
 const MOST := Limits.PARTY_PLAYERS
@@ -35,6 +36,8 @@ var _signs: Array[Sign] = []
 ## Who is on each sign now; seat 0 for a sign that is not shown.
 var _seats := PackedInt32Array()
 var _names := PackedStringArray()
+## The hat on each sign; the head is gray, so the color does not show.
+var _hats := PackedStringArray()
 ## The sign of who left last.
 var _newest := 0
 var _region := Rect2()
@@ -50,6 +53,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_seats.resize(MOST)
 	_names.resize(MOST)
+	_hats.resize(MOST)
 	for i in MOST:
 		var one := Sign.new()
 		one.name = "Away%d" % i
@@ -84,13 +88,13 @@ func show_players(players: Array[Player]) -> void:
 	var newest_ms := 0
 	for player in players:
 		if not player.here and at < MOST:
-			changed = _put(at, player.seat, player.name) or changed
+			changed = _put(at, player.seat, player.name, player.look) or changed
 			if at == 0 or player.away_ms <= newest_ms:
 				newest = at
 				newest_ms = player.away_ms
 			at += 1
 	while at < MOST:
-		changed = _put(at, 0, "") or changed
+		changed = _put(at, 0, "", null) or changed
 		at += 1
 	if changed or newest != _newest:
 		_newest = newest
@@ -110,12 +114,14 @@ func _lay(region: Rect2, safe_high: float, large: bool, middle: bool, grid: Vect
 
 
 ## True when this sign had somebody else on it.
-func _put(index: int, seat: int, called: String) -> bool:
-	if _seats[index] == seat and _names[index] == called:
+func _put(index: int, seat: int, called: String, look: PlayerLook) -> bool:
+	var hat := "" if look == null else look.hat
+	if _seats[index] == seat and _names[index] == called and _hats[index] == hat:
 		return false
 	_seats[index] = seat
 	_names[index] = called
-	_signs[index].set_player(seat, called)
+	_hats[index] = hat
+	_signs[index].set_player(called, look)
 	writes += 1
 	return true
 

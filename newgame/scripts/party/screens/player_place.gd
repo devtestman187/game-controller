@@ -1,4 +1,4 @@
-## One of the four places of the row: a card in the seat's color with the seat's head, the name and what the mark says
+## One of the four places of the row: a card in the player's color with the player's head, the name and what the mark says
 ## (nothing, a ready tick, points, or points with a crown on the head), or an empty card with a faint edge for a free
 ## place. It writes only what differs from what it shows.
 extends Panel
@@ -33,6 +33,9 @@ var _mark := PlayerMark.new()
 ## What is on screen now: seat 0 is a free place.
 var _seat := -1
 var _away := false
+## The color and hat shown, kept by value: a pick changes the player's look in place.
+var _color := -1
+var _hat := ""
 var _shows := RowPlayer.Mark.NONE
 ## The smallest and the largest font size of a name at this layout.
 var _name_floor := 0
@@ -64,12 +67,17 @@ func _init(crown_room: bool) -> void:
 func show_player(player: RowPlayer) -> void:
 	var seat := 0 if player == null else player.seat
 	var away := player != null and player.away
-	if seat != _seat:
-		_paint_card(seat)
-	if seat != _seat or away != _away:
-		_paint_face(seat, away)
+	var look: PlayerLook = null if player == null else player.look
+	var color := -1 if look == null else look.color
+	var hat := "" if look == null else look.hat
+	if seat != _seat or color != _color:
+		_paint_card(look)
+	if seat != _seat or away != _away or color != _color or hat != _hat:
+		_paint_face(look, away)
 	_seat = seat
 	_away = away
+	_color = color
+	_hat = hat
 	var called := "" if player == null else player.player_name
 	# Setting a font size draws the label anew, even to the same size; layout sizes it for a new place.
 	if _name.text != called:
@@ -120,16 +128,17 @@ func _text(node_name: String, font: Font) -> Label:
 	return l
 
 
-func _paint_card(seat: int) -> void:
-	_box.bg_color = Style.CARD if seat > 0 else Style.PAPER
-	_box.border_color = PlayerLook.of_seat(seat).ink() if seat > 0 else Color(Style.DISABLED_INK, FREE_EDGE_ALPHA)
+## look: null for a free place.
+func _paint_card(look: PlayerLook) -> void:
+	_box.bg_color = Style.CARD if look != null else Style.PAPER
+	_box.border_color = look.ink() if look != null else Color(Style.DISABLED_INK, FREE_EDGE_ALPHA)
 	writes += 1
 
 
-func _paint_face(seat: int, away: bool) -> void:
-	_face.visible = seat > 0
-	if seat > 0:
-		_face.texture = Heads.of(seat, away)
+func _paint_face(look: PlayerLook, away: bool) -> void:
+	_face.visible = look != null
+	if look != null:
+		_face.texture = Heads.for_look(look, away)
 	writes += 1
 
 

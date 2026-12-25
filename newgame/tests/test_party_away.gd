@@ -123,7 +123,8 @@ func test_one_away_player_has_a_gray_head_and_their_line() -> void:
 	var view := await _view()
 	view.show_players([_player(1, "Ada", true), _player(2, "Leo")] as Array[Player])
 	eq(_lines(view), ["Leo is away"] as Array[String], "one line")
-	eq(_faces(view), [Heads.of(2, true)] as Array[Texture2D], "the gray head of seat 2")
+	# Leo's own hat, not their seat's: a player made by hand has the first look, seat 1's.
+	eq(_faces(view), [Heads.of(1, true)] as Array[Texture2D], "their gray head")
 
 
 func test_four_away_stand_side_by_side_and_no_fifth() -> void:

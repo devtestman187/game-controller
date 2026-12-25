@@ -156,7 +156,7 @@ func _show_puzzle(result: Result, party: Party) -> void:
 	var player: Player = party.player(number)
 	_show_title(WINS % player.name if result.finished else "")
 	# No car: the head alone, filed under the empty car id.
-	_faces[""] = Heads.of(player.seat)
+	_faces[""] = Heads.for_look(player.look)
 	_show_row(0, "1" if result.finished else "", number, "", party)
 	_fill(1)
 
