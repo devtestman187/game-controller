@@ -6,6 +6,8 @@
 extends "res://tests/party_whole_case.gd"
 
 const Reward := preload("res://scripts/party/party_reward.gd")
+const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
+const TownView := preload("res://scripts/town/town_view.gd")
 
 ## Past the moment's fall and words, well inside its 8 s (in pictures of 100 ms).
 const MOMENT_SEEN_PICTURES := 50
@@ -190,10 +192,23 @@ func rewards_on(page: Page, lot: int) -> int:
 	return count
 
 
-## Waits, picture by picture, until the town's name cards are to be seen.
+## Whether a toy in this page's town wears the crown: the champion's out on the street, or on the lot.
+func _crowned(page: Page) -> bool:
+	var view := town(page)
+	if view == null:
+		return false
+	for path: String in ["Built/Champ0/Toy/Crown", "Built/Lot0/Toy/Crown"]:
+		var crown := view.get_node_or_null(path) as Node3D
+		if crown != null and crown.is_visible_in_tree():
+			return true
+	return false
+
+
+## Waits, picture by picture, until the town's name cards are to be seen and nothing of it is left to build (a lot
+## changes a piece a frame, so until then it may show what stood before).
 func wait_for_town(page: Page, lots: int) -> void:
 	for i in TOWN_FRAMES:
-		if cards(page).size() == lots:
+		if cards(page).size() == lots and (town(page) as TownView).ahead.left() == 0:
 			return
 		tick(0)
 		await tree.process_frame
@@ -254,15 +269,29 @@ func check_town_big(at: String) -> void:
 		check_lot(big, player.seat - 1, player, "%s, big screen, seat %d" % [at, player.seat])
 
 
-## A phone's one lot. Only the newest four rewards are told, and the count.
+## Waits until the phone's own lot is to be seen, standing as it was last asked for, a falling reward landed.
+func wait_for_lot(phone: Page) -> bool:
+	for i in TOWN_FRAMES:
+		var view := town(phone)
+		if view != null:
+			var lot := view.get_parent().get_parent() as PhoneLot
+			if lot.is_standing() and not lot.dropping():
+				return true
+			lot.advance(FRAME_MS / 1000.0)
+		tick(0)
+		await tree.process_frame
+	check(false, "the phone's lot came up")
+	return false
+
+
+## A phone's one lot, without a name card: the board and the end say the name and points in their own words, the lobby
+## the name. Only the newest four rewards are told, and the count.
 func check_town_phone(phone: Page, at: String) -> void:
-	await wait_for_town(phone, 1)
-	var player := player_of(phone)
-	if player == null or cards(phone).size() != 1:
+	if not await wait_for_lot(phone):
 		return
-	var card: Dictionary = cards(phone)[0]
-	eq(card["name"], player.name, at + ": own name")
-	eq(card["points"], str(player.points), at + ": own points")
+	var player := player_of(phone)
+	if player == null:
+		return
 	eq(rewards_on(phone, 0), maxi(player.rewards.size(), 1), at + ": own rewards")
 	var stands: Array = town(phone).get_node("Built/Lot0").get_meta("stands")
 	eq(stands.slice(0, 2), [player.look.paint_key(), player.look.hat], at + ": own look")
@@ -364,6 +393,7 @@ func board_page(at: String) -> void:
 	await check_town_big(at + " board")
 	says(big, "Next: Rally", at + " board")
 	for phone in phones:
+		says(phone, player_of(phone).name, at + " board, phone name")
 		says(phone, str(player_of(phone).points), at + " board, phone points")
 		await check_town_phone(phone, at + " board, phone")
 	check_common(at + " board")
@@ -380,9 +410,10 @@ func end_page(at: String) -> void:
 	says(big, "New party", at + " end")
 	for phone in phones:
 		var player := player_of(phone)
+		says(phone, player.name, at + " end, phone name")
 		says(phone, str(player.points), at + " end, phone points")
-		eq(seen(phone, "Crown") != null, champions.has(player.number), at + " end: the crown on the phone")
 		await check_town_phone(phone, at + " end, phone")
+		eq(_crowned(phone), champions.has(player.number), at + " end: the crown on the phone's toy")
 	check_common(at + " end")
 
 
