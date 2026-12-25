@@ -11,7 +11,7 @@ const Look := preload("res://tests/look_parts.gd")
 const SIZE := Vector2i(1280, 720)
 ## Parts of the picture (x, y, wide, high in pixels).
 const PARTS := {"road": Rect2i(700, 250, 60, 40), "grass": Rect2i(900, 600, 60, 60), "tree": Rect2i(120, 375, 40, 30),
-	"red_roof": Rect2i(365, 500, 30, 20), "yellow_roof": Rect2i(405, 325, 30, 20), "car": Rect2i(590, 605, 40, 15),
+	"brick_roof": Rect2i(365, 500, 30, 20), "mustard_roof": Rect2i(405, 325, 30, 20),"car": Rect2i(590, 605, 40, 15),
 	"driver": Rect2i(578, 515, 45, 30)}
 const LIMIT_S := 60.0
 
