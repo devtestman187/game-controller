@@ -119,7 +119,8 @@ static func _grown_over(box: Rect2, eye: Camera3D, node: Node3D) -> Rect2:
 	return out
 
 
-static func _words(lot: ViewLot) -> String:
+## Who won what, from the lot's newest reward.
+static func words_of(lot: ViewLot) -> String:
 	if lot.rewards[lot.rewards.size() - 1].kind == Message.REWARD_STATUE:
 		return "%s won a statue!" % lot.name
 	return "%s won a trophy!" % lot.name
@@ -135,7 +136,7 @@ static func _card(lot: ViewLot, index: int, screen: Vector2) -> Panel:
 	box.set_border_width_all(EDGE_PX)
 	box.set_corner_radius_all(roundi(px * 0.5))
 	card.add_theme_stylebox_override("panel", box)
-	var words := Style.label(_words(lot), Style.title_font(), px)
+	var words := Style.label(words_of(lot),Style.title_font(), px)
 	words.name = "Words"
 	words.add_theme_constant_override("line_spacing", 0)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

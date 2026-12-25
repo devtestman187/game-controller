@@ -16,6 +16,8 @@ const FADE_S := 0.4
 var shows := false
 ## The town has stood under this page: from then on its changes are seen as they happen.
 var revealed := false
+## While on, the lawn stays over a standing town: the page waits for more than the town. reveal() after it goes off.
+var held := false
 
 var _town: TownGate
 var _fade: Tween
@@ -33,13 +35,13 @@ func _init() -> void:
 func attach(town: TownGate) -> void:
 	_town = town
 	if _town != null:
-		_town.view.ahead.done.connect(_reveal)
+		_town.view.ahead.done.connect(reveal)
 
 
 func _exit_tree() -> void:
 	show_over(false)
 	if _town != null:
-		_town.view.ahead.done.disconnect(_reveal)
+		_town.view.ahead.done.disconnect(reveal)
 		_town = null
 
 
@@ -49,6 +51,9 @@ func show_over(on: bool) -> void:
 	shows = on
 	_came_out = on
 	visible = on
+	# Taken over from the moment, which showed this very picture: no lawn comes over it again.
+	if on and _town.hand_over:
+		revealed = true
 	_town.hold(self, on)
 	if on:
 		_set_seen(revealed)
@@ -64,13 +69,14 @@ func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2)
 		revealed = false
 		_set_seen(false)
 	_came_out = false
-	if not _town.build(lots, above_px, below_px, sides) and shows and not revealed:
+	if not _town.build(lots, above_px, below_px, sides) and shows and not revealed and not held:
 		revealed = true
 		_set_seen(true)
 
 
-func _reveal() -> void:
-	if revealed or not shows or not _town.is_standing():
+## The town fades in, if it stands and nothing holds it back.
+func reveal() -> void:
+	if revealed or held or not shows or not _town.is_standing():
 		return
 	revealed = true
 	_fade = create_tween().set_parallel()

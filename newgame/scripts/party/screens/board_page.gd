@@ -75,6 +75,18 @@ static func by_place(party: Party) -> Array[Player]:
 	return players
 
 
+## What this page keeps free of the town above (x) and below (y) on a screen this high: its card and the corner button,
+## and "Next game". `last`: the card also warns of the last game. The moment before this page keeps the same.
+static func room_of(area: Rect2, screen_high: float, last: bool) -> Vector2:
+	var high := area.size.y
+	var font := Style.title_font()
+	var card_foot := area.position.y + high * (CARD_TOP + CARD_PAD_HIGH * 2.0)
+	card_foot += ceilf(font.get_height(int(high * NEXT_TEXT)))
+	if last:
+		card_foot += ceilf(font.get_height(int(high * LAST_TEXT)))
+	return Vector2(maxf(card_foot, Parts.corner_rect(area).end.y), screen_high - Parts.main_rect(area).position.y)
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lawn.changed.connect(town_changed.emit)
@@ -156,9 +168,8 @@ func _show_words(party: Party) -> void:
 ## The toys, name cards and newest rewards are kept clear of the card and the corner button above them and of "Next
 ## game" below.
 func _build_town(party: Party) -> void:
-	var above := maxf(_card.position.y + _card.size.y, Parts.corner_rect(_area).end.y)
-	var below := get_viewport_rect().size.y - Parts.main_rect(_area).position.y
-	_lawn.ask(TownGate.lots_of(party), above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	var room := room_of(_area, get_viewport_rect().size.y, _last_line.visible)
+	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
 ## The card holds its lines and no more, centered on the screen.

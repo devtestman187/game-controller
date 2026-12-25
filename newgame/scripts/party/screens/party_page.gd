@@ -26,6 +26,7 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 const EndPage := preload("res://scripts/party/screens/end_page.gd")
+const RewardPage := preload("res://scripts/party/screens/reward_page.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const PauseGate := preload("res://scripts/party/screens/pause_gate.gd")
 const HostingGate := preload("res://scripts/party/screens/hosting_gate.gd")
@@ -100,6 +101,10 @@ var results_page: ResultsPage:
 var board: BoardPage:
 	get:
 		return _points.board
+## The moment after a game, in place of the lobby; null unless the party is on it.
+var reward: RewardPage:
+	get:
+		return _points.reward
 ## Who won the party, in place of the lobby; null unless the party is over.
 var ending: EndPage:
 	get:
@@ -254,8 +259,9 @@ func _show_title() -> void:
 
 func _watch() -> void:
 	var front := _front()
-	var is_end := front != null and front == ending
-	_fresh.see(front, Fresh.END_FRESH_S if is_end else Fresh.FRESH_S)
+	# What was won is always seen: the end and the moment wait longer.
+	var slow := front != null and (front == ending or front == reward)
+	_fresh.see(front, Fresh.END_FRESH_S if slow else Fresh.FRESH_S)
 
 
 ## The page a press would land on; null on a running game, and on a joining phone's pages, which keep their own watch.
@@ -267,7 +273,7 @@ func _front() -> Control:
 		return results_page
 	if rally != null or shape != null:
 		return null
-	for page: Control in [card, more, setup, ending, board, _hosting.question, lobby, settings.namer, settings.page,
+	for page: Control in [card, more, setup, ending, reward, board,_hosting.question, lobby, settings.namer, settings.page,
 			joining.namer, _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
@@ -290,11 +296,10 @@ func _follow() -> void:
 	_points.finger = _game.finger
 	_game.follow_race(host)
 	_game.follow_results(host)
-	_points.follow_board(host, town)
-	_points.follow_end(host, town)
+	_points.follow(host, town)
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
-	_hosting.stand_behind(playing or setup != null or card != null or board != null or ending != null, rally)
+	_hosting.stand_behind(playing or setup != null or card != null or reward != null or board != null or ending != null, rally)
 	# From get ready on, what the town still had to build is given up, not only put off.
 	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
 		town.cancel()
@@ -302,6 +307,8 @@ func _follow() -> void:
 	var behind: Button = null
 	if results_page != null:
 		behind = results_page.next
+	elif reward != null:
+		behind = reward.go_on
 	elif board != null:
 		behind = board.next
 	_pause.follow(host, behind)
@@ -312,7 +319,7 @@ func _follow() -> void:
 ## The paper is under every page but a game and a page with the town.
 func _show_paper() -> void:
 	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
-		or (ending != null and ending.shows_town)
+		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
 	_paper.visible = rally == null and shape == null and not town_shown
 
 

@@ -52,6 +52,15 @@ var _card := Panel.new()
 var _title := Parts.line("Title", "")
 
 
+## What this page keeps free of the town above (x) and below (y) on a screen this high: its title and the corner button,
+## and "Play again". The moment before this page keeps the same.
+static func room_of(area: Rect2, screen_high: float) -> Vector2:
+	var high := area.size.y
+	var card_foot := area.position.y + high * (CARD_TOP + CARD_PAD_HIGH * 2.0)
+	card_foot += ceilf(Style.title_font().get_height(int(high * TITLE_TEXT)))
+	return Vector2(maxf(card_foot, Parts.corner_rect(area).end.y), screen_high - Parts.main_rect(area).position.y)
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lawn.changed.connect(town_changed.emit)
@@ -137,9 +146,8 @@ func _show_title(party: Party) -> void:
 ## The champions, their name cards and the newest rewards are kept under the card and the corner button and over
 ## "Play again".
 func _build_town(party: Party) -> void:
-	var above := maxf(_card.position.y + _card.size.y, Parts.corner_rect(_area).end.y)
-	var below := get_viewport_rect().size.y - Parts.main_rect(_area).position.y
-	_lawn.ask(TownGate.lots_of(party), above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	var room := room_of(_area, get_viewport_rect().size.y)
+	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
 ## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner

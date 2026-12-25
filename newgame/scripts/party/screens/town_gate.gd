@@ -16,7 +16,12 @@ const Drop := preload("res://scripts/town/town_drop.gd")
 var view := TownView.new()
 ## Who joins falls onto their lot.
 var drop := Drop.new()
+## On while the reward's page gives its picture to the page after it.
+var hand_over := false
 
+## Where the town is built while another picture is on the screen: its own world, so that its light meets no other,
+## and never drawn. Null until first used.
+var _backstage: SubViewport
 var _lots: Array[ViewLot] = []
 var _above_px := 0.0
 var _below_px := 0.0
@@ -98,6 +103,33 @@ func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vect
 	return not is_standing()
 
 
+## Whether build() with these would change the town from what was asked last.
+func would_change(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> bool:
+	return not _asking or _wanted != _values(lots, above_px, below_px, sides)
+
+
+## For the results, over a standing game: the town, shown nowhere, goes where it can be built without being drawn, or
+## comes out of there. A town on the screen stays where it is.
+func set_backstage(on: bool) -> void:
+	var at := view.get_parent()
+	if not on:
+		if at != null and at == _backstage:
+			_backstage.remove_child(view)
+		return
+	if at != null:
+		return
+	if _backstage == null:
+		_backstage = SubViewport.new()
+		_backstage.own_world_3d = true
+		_backstage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_backstage.gui_disable_input = true
+		add_child(_backstage)
+	# The screen's size, which the town's places and words are worked out from.
+	_backstage.size = Vector2i(get_viewport().get_visible_rect().size)
+	_backstage.add_child(view)
+	_start()
+
+
 ## Whether the town stands as it was last asked for.
 func is_standing() -> bool:
 	return _standing and (not _asking or _wanted == _built_for)
@@ -128,6 +160,7 @@ func set_shown(on: bool) -> void:
 	if on == (view.get_parent() == self):
 		return
 	if on:
+		set_backstage(false)
 		add_child(view)
 		_start()
 	else:

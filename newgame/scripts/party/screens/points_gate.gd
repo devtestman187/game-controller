@@ -1,8 +1,8 @@
-## The points pages over the shell: the board between two games and the end of the party, opened and closed as the
-## party's phase says.
+## The points pages over the shell: the moment after a game, the board between two games and the end of the party,
+## opened and closed as the party's phase says. The moment is got ready already under the results.
 extends RefCounted
 
-## The board's "Pause".
+## The board's or the moment's "Pause".
 signal pause
 ## A page's button, with the turn that page showed.
 signal asked(turn: int, what: Asks.What)
@@ -17,22 +17,68 @@ const Party := preload("res://scripts/party/party.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 const EndPage := preload("res://scripts/party/screens/end_page.gd")
+const RewardPage := preload("res://scripts/party/screens/reward_page.gd")
+const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
 
 ## Each null unless it is on the screen.
 var board: BoardPage
 var ending: EndPage
+var reward: RewardPage
 ## Set before follow: whether a finger can press this screen.
 var finger := false
 
 var _shell: Control
+var _ahead := RewardAhead.new()
+var _area := Rect2()
 
 
 func _init(shell: Control) -> void:
 	_shell = shell
 
 
-## `town` is the hosting's one town, which the board and the end show.
-func follow_board(host: HostPage, town: TownGate) -> void:
+## `town` is the hosting's one town, which these pages show. A page that leaves the moment takes its picture over, so
+## the moment is ended before that page asks for its lots, and its page goes only after that one has come.
+func follow(host: HostPage, town: TownGate) -> void:
+	var party: Party = host.party_host.party
+	var in_reward := party.phase == Party.Phase.REWARD
+	if reward != null and not in_reward:
+		_ahead.drop()
+		town.hand_over = reward.town_seen
+	_follow_board(host, town)
+	_follow_end(host, town)
+	if town != null:
+		town.hand_over = false
+	if in_reward and reward == null:
+		_open_reward(host, town)
+		return
+	if reward != null and not in_reward:
+		_shell.remove_child(reward)
+		reward.queue_free()
+		reward = null
+	if town == null or in_reward:
+		return
+	var coming := party.phase == Party.Phase.RESULTS and party.reward_length_ms > 0 and not party.rewarded.is_empty()
+	if coming:
+		town.set_backstage(true)
+		_ahead.follow(town, party, _area)
+	else:
+		_ahead.drop()
+		town.set_backstage(false)
+
+
+func _open_reward(host: HostPage, town: TownGate) -> void:
+	reward = RewardPage.new()
+	reward.finger = finger
+	reward.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	reward.go_chosen.connect(_ask.bind(Asks.What.NEXT))
+	reward.pause.connect(pause.emit)
+	reward.town_changed.connect(town_changed.emit)
+	_shell.add_child(reward)
+	added.emit()
+	reward.show_host(host, town, _ahead)
+
+
+func _follow_board(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.BOARD
 	if shown == (board != null):
 		return
@@ -52,7 +98,7 @@ func follow_board(host: HostPage, town: TownGate) -> void:
 	board.show_host(host, town)
 
 
-func follow_end(host: HostPage, town: TownGate) -> void:
+func _follow_end(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.END
 	if shown == (ending != null):
 		return
@@ -78,21 +124,29 @@ func close_end() -> void:
 	ending = null
 
 
-## Back on the board asks for Pause, as its button does. False where there is no board.
+## Back on the board or the moment asks for Pause, as its button does. False where there is neither.
 func ask_pause() -> bool:
-	if board == null:
+	if reward != null:
+		reward.pause.emit()
+	elif board != null:
+		board.pause.emit()
+	else:
 		return false
-	board.pause.emit()
 	return true
 
 
-## While Pause is over it, the board is not refreshed. The end has no Pause.
+## While Pause is over them, the board and the moment are not refreshed. The end has no Pause.
 func cover(covered: bool) -> void:
 	if board != null:
 		board.covered = covered
+	if reward != null:
+		reward.covered = covered
 
 
 func lay_out(area: Rect2) -> void:
+	_area = area
+	if reward != null:
+		reward.lay_out(area)
 	if board != null:
 		board.lay_out(area)
 	if ending != null:
