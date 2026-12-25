@@ -101,6 +101,8 @@ var lead := false
 ## In the lobby only, else false: whether this player said ready, and whether their Start would be taken now.
 var ready := false
 var can_start := false
+## The big screen's "Color help": which of player_colors.gd's sets everyone in the party sees.
+var colors := 0
 ## The game number of how many games; 0 before the first.
 var game := 0
 var games := 0

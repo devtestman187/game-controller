@@ -43,6 +43,14 @@ var _card_share := PLACE_FONT_SHARE
 var _driving := false
 ## Which half each finger came down on, by the finger's number.
 var _fingers: Dictionary[int, int] = {}
+## The last race message, to paint the page anew.
+var _taken: Message
+
+
+## Paints the page that shows anew: the player color set may have changed since its message.
+func repaint() -> void:
+	if visible:
+		take(_taken)
 
 
 func _ready() -> void:
@@ -56,6 +64,7 @@ func _ready() -> void:
 
 ## A race message from the host. A phone told to wait while no race is on looks as it did before there was one.
 func take(message: Message) -> void:
+	_taken = message
 	match message.phase:
 		Message.PHASE_COUNT, Message.PHASE_RACE:
 			_place.show_text("%s of %d" % [Words.ordinal(message.place), message.of])

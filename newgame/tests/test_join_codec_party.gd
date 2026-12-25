@@ -19,7 +19,7 @@ const GOOD: Dictionary = {
 	"hello": {"name": LEO},
 	"ask": {"what": "next", "turn": 4},
 	"party": {"turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false, "can_start": false,
-		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO},
+		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO, "colors": 0},
 	"bye": {"reason": "ended"},
 }
 ## Each field with a value of the wrong JSON type.
@@ -27,7 +27,7 @@ const WRONG_TYPE: Dictionary = {
 	"hello": {"name": 3},
 	"ask": {"what": 1, "turn": "4"},
 	"party": {"turn": null, "phase": 1, "paused": 0, "lead": "true", "ready": 1, "can_start": "false", "game": [2],
-		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false},
+		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false, "colors": "1"},
 	"bye": {"reason": 1},
 }
 ## [kind, field, value] just outside each range, or not one of the fixed set.
@@ -90,6 +90,7 @@ func _party(numbers: Array, texts: Array, flags: Array) -> Message:
 	message.lead = flags[1]
 	message.ready = flags[2]
 	message.can_start = flags[3]
+	message.colors = 2
 	return message
 
 
@@ -108,8 +109,9 @@ func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end"]:
 		var want := ('{"v":4,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
-				+ '"who":"Wm/Dqw=="}') % phase
+				+ '"who":"Wm/Dqw==","colors":2}') % phase
 		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
+		eq(read.colors, 2, "party, the color set")
 		eq([read.type, read.turn, read.phase, read.paused, read.lead, read.game, read.games],
 				["party", 1004, phase, true, false, 2, 5], "party")
 		eq([read.ready, read.can_start], [true, false], "party, the lobby's two")

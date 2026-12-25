@@ -15,6 +15,8 @@ const _NO_HOST := -1
 static var default_path := "user://color_help.json"
 
 static var _host_set := _NO_HOST
+## The device's own choice as last read or chosen.
+static var _own := PlayerColors.EVERYONE
 
 
 ## The device's own choice; EVERYONE when nothing was saved or the file is broken.
@@ -29,25 +31,32 @@ static func saved() -> int:
 	return int(number)
 
 
+## The device's own choice without reading the file, as last applied or chosen: what a host tells its phones.
+static func own() -> int:
+	return _own
+
+
 ## Saves this device's choice and uses it, unless a host's set counts. A number that is no set changes nothing.
 static func choose(set_number: int) -> Error:
 	if not _is_set(set_number):
 		return ERR_INVALID_PARAMETER
 	var error := SavedJson.write(default_path, VERSION, {SET_KEY: set_number})
+	_own = set_number
 	if _host_set == _NO_HOST:
 		PlayerColors.use(set_number)
 	return error
 
 
-## Puts the colors that count in use: at the game's start, and after a change of who decides.
+## Puts the colors that count in use: at the game's start, and when the device's own counts again.
 static func apply_saved() -> void:
-	PlayerColors.use(saved() if _host_set == _NO_HOST else _host_set)
+	_own = saved()
+	PlayerColors.use(_own if _host_set == _NO_HOST else _host_set)
 
 
 ## The host's set counts from now on. A number that is no set means EVERYONE, as player_colors.gd takes it.
 static func follow_host(set_number: int) -> void:
 	_host_set = set_number if _is_set(set_number) else PlayerColors.EVERYONE
-	apply_saved()
+	PlayerColors.use(_host_set)
 
 
 ## Back to the device's own choice.
