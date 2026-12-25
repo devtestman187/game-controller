@@ -33,6 +33,9 @@ static func _walk(node: Node, path: String, out: Dictionary) -> void:
 	# The warming specks stay deep under the ground, in whatever paint was warmed first.
 	if node.name.begins_with("Warm"):
 		return
+	# The end's square stays hidden, to be used again.
+	if node.name == "Square" and not (node as Node3D).visible:
+		return
 	var said: Array = []
 	if node is Node3D:
 		var at := node as Node3D
