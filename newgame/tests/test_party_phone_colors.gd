@@ -127,6 +127,28 @@ func test_a_phone_that_comes_back_in_a_race_paints_its_race_page_in_the_hosts_se
 	check(color >= 0, "the race page's paper is a color of set 1: %s" % paper.color.to_html())
 
 
+## The line drops without a word, as when a phone walks out of the network's reach: the host's set stays through the
+## search and after the phone is back.
+func test_a_line_lost_in_a_race_keeps_the_hosts_set_until_the_phone_is_back() -> void:
+	_party_on(1, 2)
+	await _to_game()
+	_shows(1, "racing")
+	var client := _phone().player.client
+	server._links[server.connection_of(client.seat())].socket.close(-1)
+	var searched: Array[JoinClient.State] = []
+	# Only the phone runs, so its tries go unanswered: 5 s of pictures, far short of the half minute it gives up after.
+	for i in 50:
+		_phone().player.picture(100)
+		OS.delay_msec(1)
+		if not searched.has(client.state()):
+			searched.append(client.state())
+		_shows(1, "searching, state %d" % client.state())
+	check(searched.has(JoinClient.State.RECONNECTING), "the line was never looked for: %s" % [searched])
+	check(until(func() -> bool: return _phone().player.race.driving()), "racing again")
+	await _heard()
+	_shows(1, "back in the race")
+
+
 func test_after_a_host_restart_the_phone_takes_the_new_hosts_set() -> void:
 	_party_on(1, 0)
 	open_room(0)

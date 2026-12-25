@@ -5,9 +5,9 @@ extends "res://tests/party_phone_case.gd"
 const Face := preload("res://scripts/race/race_party_face.gd")
 
 ## Color 7 and color 6 of the eight, and color 0, which is seat 1's with its ears.
-const GREEN := "#82eba0"
-const RED := "#b21f07"
-const SEAT_BLUE := "#3096f9"
+const GREEN := "#2a8448"
+const RED := "#f20000"
+const SEAT_BLUE := "#3494f3"
 
 
 ## The host's looks reach this phone over the real receive path, with no party message beside them.

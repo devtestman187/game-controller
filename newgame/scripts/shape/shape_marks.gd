@@ -53,7 +53,7 @@ func _init() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	ring.mesh = _ring_mesh()
-	head.mesh = Cars.new(_kit).driver_mesh(PlayerColors.of(PLAYER),Cars.HATS[PLAYER])
+	head.mesh = Cars.new(_kit).driver_mesh(PlayerColors.of(PLAYER), Cars.HATS[PLAYER])
 	# Tipped back, so that the camera above sees the face, with the hat at the top of the screen.
 	head.basis = Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * HEAD_SCALE)
 

@@ -49,7 +49,7 @@ var _taken: Message
 
 ## Paints the page that shows anew: the player color set may have changed since its message.
 func repaint() -> void:
-	if visible:
+	if visible and _taken != null:
 		take(_taken)
 
 

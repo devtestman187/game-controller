@@ -17,9 +17,9 @@ const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 const SCREEN_SIZE := Vector2i(844, 390)
 const FRAME_MS := 100
 ## Color 7 of the eight. The hats picked with it are not its own (the bow).
-const GREEN := "#82eba0"
+const GREEN := "#2a8448"
 ## Color 6 of the eight.
-const RED := "#b21f07"
+const RED := "#f20000"
 const AWAY := "#a6a6a6"
 
 var page: Page

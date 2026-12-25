@@ -14,7 +14,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800),
 	Vector2i(956, 440)]
 ## The seat colors 0 to 3: blue, orange, purple, teal.
-const SEAT_COLORS: Array[Color] = [Color("#3096f9"), Color("#e78e1f"), Color("#8034a4"), Color("#1d8675")]
+const SEAT_COLORS: Array[Color] = [Color("#3494f3"), Color("#f58703"), Color("#8124bd"), Color("#1acfbe")]
 ## The head is a ball in the driver's mesh: its middle over the neck and its half height, in the driver's units.
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_HALF := 0.95

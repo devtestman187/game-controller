@@ -8,6 +8,7 @@ const HudMap := preload("res://scripts/race/race_hud_map.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 ## The screens of test_race_screen.gd, with a notch on each side and a home bar below.
 const SCREENS: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
@@ -102,6 +103,33 @@ func test_every_loop_point_lies_inside_the_loop_b_box() -> void:
 		_inside(map, map.dot_at("you"), "loop point %d" % i)
 	map.free()
 	unmount()
+
+
+## The card is drawn past the map's box by its margin; the player's dot, the largest, lies whole on it wherever a car can
+## be round the loop: on the middle line, and as far to either side as a car's middle gets, the road's half width and the
+## deepest grass (rally_rules.gd). Sampled four times as finely as the loop is drawn.
+func test_every_dot_lies_whole_on_the_card_round_both_loops() -> void:
+	for track_id: String in ["loop_a", "loop_b"]:
+		for screen in SCREENS:
+			var hud: Hud = await _full_hud(track_id, screen)
+			var past := (hud.map.get_theme_stylebox("panel") as StyleBoxFlat).expand_margin_left
+			var card := Rect2(Vector2.ZERO, hud.map.size).grow(past + SLACK_PX)
+			var race := _race(track_id)
+			var track: RallyTrack = race.sim.track
+			var reach := track.road_width / 2.0 + Rules.EDGE_GRASS_DEPTH_TILES
+			var outside := 0
+			for i in HudMap.LOOP_POINTS * 4:
+				var along := track.length() * i / (HudMap.LOOP_POINTS * 4)
+				var at := track.point_at(along)
+				var way := track.tangent_at(along)
+				for side: float in [-reach, 0.0, reach]:
+					race.sim.cars["you"].x = at.x - way.y * side
+					race.sim.cars["you"].y = at.y + way.x * side
+					hud.map.show_cars(race)
+					var dot := Rect2(hud.map.dot_at("you"), Vector2.ZERO).grow(hud.map.dot_radius("you"))
+					outside += 0 if card.encloses(dot) else 1
+			eq(outside, 0, "places where the dot leaves the card, %s at %s" % [track_id, screen])
+			unmount()
 
 
 func test_the_dots_are_sized_for_their_digit_and_the_road_for_the_map() -> void:

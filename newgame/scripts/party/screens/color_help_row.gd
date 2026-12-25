@@ -15,7 +15,8 @@ const TITLE_WORDS := "Color help"
 ## By set number.
 const WORDS: Array[String] = ["Off", "Red-green", "Blue-yellow"]
 const PLAYERS := 8
-## The room above and below as a share of the safe height, and between two buttons as a share of the card's width.
+## The room above and below a low line's buttons, inside the card's border, as a share of the safe height, and between
+## two buttons as a share of the card's width.
 const PAD := 0.004
 const GAP := 0.012
 ## Inside a button: the room between words and dots as a share of the safe height, and the widest a dot's place may be.
@@ -71,7 +72,8 @@ func lay_out(rect: Rect2, area: Rect2, title_beside: bool) -> void:
 	# A low line is two cards wide: half the share keeps its buttons as far in as a card's. A tall card has room to
 	# breathe above and below.
 	var side := rect.size.x * Row.SIDE * (0.5 if title_beside else 1.0)
-	var pad := _high * (PAD if title_beside else Row.PAD_UNDER)
+	# A chosen button's thick frame must not run into the card's own border.
+	var pad := Parts.edge_px(_high) + _high * PAD if title_beside else _high * Row.PAD_UNDER
 	_title.add_theme_font_size_override("font_size", int(_high * Row.NAME_TEXT))
 	Style.fit(_title)
 	var room := Rect2(side, pad, rect.size.x - side * 2.0, rect.size.y - pad * 2.0)

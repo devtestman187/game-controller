@@ -13,7 +13,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const CHIN_UP_RAD := 0.35
 ## Seat 3 is teal, the "green" player, whose hat is the cap.
 const CAP_SEAT := 3
-const TEAL := Color("#1d8675")
+const TEAL := Color("#1acfbe")
 const STEP_S := 1.0 / 60.0
 const MINUTE_STEPS := 3600
 ## In the driver's units from the head's middle. The eyes are balls at height 0.08 with half height 0.19, so their tops

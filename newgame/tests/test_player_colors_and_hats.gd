@@ -6,7 +6,7 @@ const Colors := preload("res://scripts/player_colors.gd")
 const Parts := preload("res://scripts/car_hats_and_places.gd")
 
 ## Blue, orange, purple, teal, pink, yellow, red, green.
-const HEX: Array[String] = ["3096f9", "e78e1f", "8034a4", "1d8675", "fb31b0", "f3c704", "b21f07", "82eba0"]
+const HEX: Array[String] = ["3494f3", "f58703", "8124bd", "1acfbe", "c8499d", "f6c924", "f20000", "2a8448"]
 const PICKABLE: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
 
 

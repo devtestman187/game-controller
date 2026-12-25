@@ -25,8 +25,8 @@ const TownView := preload("res://scripts/town/town_view.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
 ## Seat 1's blue in the everyone set and in the red-green set, from the job's lines.
-const FIRST := "3096f9"
-const SECOND := "4199fe"
+const FIRST := "3494f3"
+const SECOND := "3899f9"
 ## Vertex colors are kept in 8 bits a channel.
 const COLOR_SLACK := 0.005
 ## The head's ring, left of the skin: a point of the 128 px picture.
@@ -230,9 +230,9 @@ func test_no_script_holds_a_sets_color_or_reads_a_set_itself() -> void:
 	var found: Array[String] = []
 	var files := _scripts("res://scripts")
 	check(files.size() > 50, "too few scripts read: %d" % files.size())
-	var values := RegEx.create_from_string("(?i)#?\\b(3096f9|e78e1f|8034a4|1d8675|fb31b0|f3c704|b21f07|82eba0|"
-		+ "4199fe|db7600|754cc2|23eefc|e85ea0|fdfb40|c02534|78d987|"
-		+ "2f99f3|fca44c|a15dc5|027569|ef378d|f6ec5b|a2050d|4df286)\\b")
+	var values := RegEx.create_from_string("(?i)#?\\b(3494f3|f58703|8124bd|1acfbe|c8499d|f6c924|f20000|2a8448|"
+		+ "3899f9|ff9625|764dbd|1cddee|ec5da3|fdf540|96110c|3e8a4c|"
+		+ "279af2|fe984f|a15dc8|0e7666|f7348d|f0d724|a92d2f|52f278)\\b")
 	var reads := RegEx.create_from_string("\\b(PlayerColors|Colors|Kit)\\.(COLORS|_SETS)\\b|\\._SETS\\b")
 	for path in files:
 		if path == "res://scripts/player_colors.gd":

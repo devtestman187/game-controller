@@ -16,7 +16,7 @@ const SCREENS: Array = [
 const FRAME_MS := 100
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
 ## Seats 1 to 4: the colors of their cars and the hats their drivers wear in the race.
-const SEAT_COLORS: Array[String] = ["#3096f9", "#e78e1f", "#8034a4", "#1d8675"]
+const SEAT_COLORS: Array[String] = ["#3494f3", "#f58703", "#8124bd", "#1acfbe"]
 const SEAT_HATS: Array[String] = ["ears", "antenna", "bow", "cap"]
 const AWAY := "#a6a6a6"
 

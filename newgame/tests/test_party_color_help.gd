@@ -153,7 +153,7 @@ func test_the_titles_heads_are_in_the_new_colors_after_back() -> void:
 	await _press("Back")
 	var face := _page.find_child("Face0", true, false) as TextureRect
 	eq(face.texture, Heads.of(1), "the head of the set in use")
-	eq(PlayerColors.of(0).to_html(false), "4199fe", "which is the red-green blue")
+	eq(PlayerColors.of(0).to_html(false), "3899f9", "which is the red-green blue")
 
 
 func test_keys_and_a_remote_reach_and_press_all_three() -> void:
@@ -190,6 +190,25 @@ func test_the_card_reads_and_fits_on_every_screen() -> void:
 			var found := Readability.check(_page, Vector2(screen[0]))
 			eq(found.faults, [] as Array[String], what)
 			_fits(what, screen[1])
+			unmount()
+
+
+## A chosen button's frame is thick: the whole button stays inside the card's own border, clear of it by a pixel at
+## least, and is still a finger's size.
+func test_every_choice_lies_inside_the_cards_border() -> void:
+	for form: Array in FORMS:
+		for screen: Array in SCREENS:
+			await _open(form, screen)
+			await _press("Settings")
+			var card := _page.find_child("Row_color_help", true, false) as Control
+			var safe: Rect2 = screen[1]
+			var edge := Parts.edge_px(safe.size.y)
+			var inside := card.get_global_rect().grow(-(edge + 1.0))
+			for node_name in CHOICES:
+				var box := _seen(node_name).get_global_rect()
+				var what := "%s %s, %s at %s" % [node_name, box, form[0], screen[0]]
+				check(inside.encloses(box), "%s is on the card's border %s" % [what, card.get_global_rect()])
+				check(box.size.y >= Parts.SpeedLog.MIN_TOUCH_PX, what + " is under a finger")
 			unmount()
 
 

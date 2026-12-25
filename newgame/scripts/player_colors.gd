@@ -9,12 +9,12 @@ enum { EVERYONE, RED_GREEN, BLUE_YELLOW }
 
 ## Each set in color number order: blue, orange, purple, teal, pink, yellow, red, green.
 const _SETS: Array[Array] = [
-	[Color("#3096f9"), Color("#e78e1f"), Color("#8034a4"), Color("#1d8675"),
-		Color("#fb31b0"), Color("#f3c704"), Color("#b21f07"), Color("#82eba0")],
-	[Color("#4199fe"), Color("#db7600"), Color("#754cc2"), Color("#23eefc"),
-		Color("#e85ea0"), Color("#fdfb40"), Color("#c02534"), Color("#78d987")],
-	[Color("#2f99f3"), Color("#fca44c"), Color("#a15dc5"), Color("#027569"),
-		Color("#ef378d"), Color("#f6ec5b"), Color("#a2050d"), Color("#4df286")]]
+	[Color("#3494f3"), Color("#f58703"), Color("#8124bd"), Color("#1acfbe"),
+		Color("#c8499d"), Color("#f6c924"), Color("#f20000"), Color("#2a8448")],
+	[Color("#3899f9"), Color("#ff9625"), Color("#764dbd"), Color("#1cddee"),
+		Color("#ec5da3"), Color("#fdf540"), Color("#96110c"), Color("#3e8a4c")],
+	[Color("#279af2"), Color("#fe984f"), Color("#a15dc8"), Color("#0e7666"),
+		Color("#f7348d"), Color("#f0d724"), Color("#a92d2f"), Color("#52f278")]]
 
 static var _active := EVERYONE
 

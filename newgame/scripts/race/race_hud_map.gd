@@ -77,6 +77,7 @@ func _init() -> void:
 func lay_digits(safe_high: float) -> void:
 	digit_px = maxi(DIGIT_LEAST_PX, roundi(safe_high * DIGIT_HIGH))
 	_card.set_expand_margin_all(floorf(digit_px * CARD_PAST))
+	queue_redraw()
 	_dots.queue_redraw()
 
 
@@ -197,9 +198,13 @@ static func _make_disc() -> GradientTexture2D:
 	return disc
 
 
-## The board fills the box in the direction that runs out first, at one scale both ways; the spare room is split evenly.
+## The board fills the box, less the inset, in the direction that runs out first, at one scale both ways; the spare room
+## is split evenly. The inset is what the largest dot's radius has over the card's margin, so that a car anywhere on the
+## board, also out on the grass, has its whole dot on the card.
 func _on_map(tile: Vector2) -> Vector2:
-	var scale_px := minf(size.x / _board.x, size.y / _board.y)
+	var inset := maxf(digit_px * PLAYER_DOT - _card.expand_margin_left, 0.0)
+	var room := size - Vector2.ONE * inset * 2.0
+	var scale_px := minf(room.x / _board.x, room.y / _board.y)
 	return (size - Vector2(_board) * scale_px) * 0.5 + tile * scale_px
 
 

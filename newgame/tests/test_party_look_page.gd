@@ -11,7 +11,7 @@ const Face := preload("res://scripts/race/race_party_face.gd")
 const Readability := preload("res://tests/readability.gd")
 
 ## The colors of the eight, by their place.
-const COLORS: Array[String] = ["#3096f9", "#e78e1f", "#8034a4", "#1d8675", "#fb31b0", "#f3c704", "#b21f07", "#82eba0"]
+const COLORS: Array[String] = ["#3494f3", "#f58703", "#8124bd", "#1acfbe", "#c8499d", "#f6c924", "#f20000", "#2a8448"]
 ## The hats in the order of the message's digits.
 const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
 ## Own color 7 with the antenna (digit 1); color 0 is taken by a cap (digit 3), color 3 by ears (digit 0).

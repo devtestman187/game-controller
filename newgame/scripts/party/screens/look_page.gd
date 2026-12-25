@@ -230,7 +230,7 @@ func _show_color(color: int, high: float) -> void:
 	cell.show_swatch(PlayerColors.of(color), high)
 	var head: Texture2D = null
 	if holder != "":
-		head = Face.paint(PlayerColors.of(color),CarParts.worn(holder), false, _times(cell.head_side()))
+		head = Face.paint(PlayerColors.of(color), CarParts.worn(holder), false, _times(cell.head_side()))
 	cell.show_head(head)
 	var focused := is_inside_tree() and cell.has_focus()
 	cell.mark_state(color == _color, holder != "", high)
