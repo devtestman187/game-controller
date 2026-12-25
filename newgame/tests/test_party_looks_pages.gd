@@ -89,14 +89,14 @@ func _head(color: String, hat: String) -> PackedByteArray:
 	return _bytes(Face.paint(Color(color), hat))
 
 
-func _face(on: Control) -> PackedByteArray:
-	return _bytes((on.find_child("Place0", true, false).get_node("Face") as TextureRect).texture)
-
-
-## The edge of the first player's card, which is in their color too.
-func _edge(on: Control) -> Color:
-	var place := on.find_child("Place0", true, false) as Panel
-	return (place.get_theme_stylebox("panel") as StyleBoxFlat).border_color
+# What the first player's champion on the street was built with: [color, hat].
+func _champion() -> Array:
+	TownState.run(page.town.view)
+	var champion := page.town.view.get_node_or_null("Built/Champ0")
+	if champion == null:
+		return []
+	var made: Array = champion.get_meta("made_from")
+	return made.slice(0, 2)
 
 
 # What the first lot's holder says it was built with (town_lots.gd): [color, hat, ...].
@@ -140,15 +140,16 @@ func test_the_board_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick(
 	eq(_town_edge(), Color(RED), "a red card edge")
 
 
-func test_the_end_page_shows_the_picked_head_and_a_changed_one() -> void:
+func test_the_end_s_champion_is_the_picked_toy_and_follows_a_new_pick() -> void:
 	await _to_board()
 	_party().player(1).points = 5
 	_party().end_party()
 	await _picture()
-	check(page.ending != null and _face(page.ending) == _head(GREEN, "antenna"), "the green head with the antenna")
+	eq(_champion(), [7, "antenna"], "the green toy with the antenna")
+	eq(_town_edge(), Color(GREEN), "a green card edge")
 	_pick(7, "ears")
 	await _picture()
-	check(page.ending != null and _face(page.ending) == _head(GREEN, "ears"), "a new hat shows")
+	eq(_champion(), [7, "ears"], "a new hat shows")
 
 
 func test_pause_shows_the_pausers_picked_head_and_it_gray_while_away() -> void:
@@ -213,8 +214,10 @@ func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
 	Face.forget()
 	await _to_board("cap")
 	_party().player(1).points = 5
+	_party().set_here(1, false)
 	_party().end_party()
 	await _picture()
-	var race := Face.paint(Color(GREEN), "cap_side")
-	var shown := (page.ending.find_child("Place0", true, false).get_node("Face") as TextureRect).texture
-	check(shown == race, "the very picture the race paints")
+	TownState.run(page.town.view)
+	var race := Face.paint(Color(AWAY), "cap_side")
+	var shown := (page.town.view.signs.get_node("Card0/AwayFace") as TextureRect).texture
+	check(shown == race, "the very picture the race paints, gray while away")

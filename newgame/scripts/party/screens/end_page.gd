@@ -1,66 +1,80 @@
-## The big screen's end of a party: who won it, the players by place with a crown on each champion, "Play again" and, in
-## the corner, "New party". Who is a champion is the party's rule, as the phones are told. It asks for nothing itself:
-## the shell hears again_chosen and fresh_chosen. A hidden page is not refreshed, and only what changed is written.
+## The big screen's end of a party: the whole town with the champions large on the street; over it who won, under it
+## "Play again" and, in the corner, "New party". Who is a champion is the party's rule, as the phones are told. It asks
+## for nothing itself: the shell hears again_chosen and fresh_chosen. A hidden page is not refreshed, and only what
+## changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
+## (town_backdrop.gd).
 extends Control
 
 ## With the turn that was on screen.
 signal again_chosen(turn: int)
 signal fresh_chosen(turn: int)
+## The town came onto the screen or left it, so the shell's paper has to make way or come back.
+signal town_changed
 
+const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const Board := preload("res://scripts/party/screens/board_page.gd")
-const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
+const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 
 const WINS := "%s wins the party!"
 const TIE := "It's a tie!"
-## The title stands at the top, centered clear of the corner button, so that the row has the height for the crowns.
-## Shares of the safe height, and of the safe width.
-const TITLE_TOP := 0.02
-const TITLE_TEXT := 0.075
+## The title stands on a card at the top, centered clear of the corner button, and ends above the champions' crowns.
+## Shares of the safe height: the card's top, the room above and under the words and at their sides, and the text.
+## The card's width is at most a share of the safe width.
+const CARD_TOP := 0.01
+const CARD_PAD_HIGH := 0.004
+const CARD_PAD_WIDE := 0.04
+const TITLE_TEXT := 0.07
 const TITLE_WIDE := 0.54
 
 var refreshes := 0
-## Times the title and the row were worked out: only when what they show changed.
+## Times the page was worked out: only when what it shows changed.
 var builds := 0
 ## Changes made to what is on screen.
-var writes: int:
+var writes := 0
+## Whether the town is on the screen behind this page.
+var shows_town: bool:
 	get:
-		return _writes + _row.writes
+		return _lawn.shows
 var again := Parts.main_button("Again", "Play again")
 var new_party := Parts.button("NewParty", "New party")
 
-var _writes := 0
 var _host: HostPage
 var _turn := 0
 var _shown := ShownParty.new()
 var _area := Rect2()
+var _lawn := TownBackdrop.new()
+var _card := Panel.new()
 var _title := Parts.line("Title", "")
-var _row := PlayerRow.new(true)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.name = "Row"
-	add_child(_title)
-	add_child(_row)
+	_lawn.changed.connect(town_changed.emit)
+	add_child(_lawn)
+	_card.name = "TitleCard"
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.visible = false
+	add_child(_card)
+	_card.add_child(_title)
 	again.pressed.connect(func() -> void: again_chosen.emit(_turn))
 	add_child(again)
 	new_party.pressed.connect(func() -> void: fresh_chosen.emit(_turn))
 	add_child(new_party)
-	visibility_changed.connect(refresh)
+	visibility_changed.connect(_on_visibility)
 
 
 ## Once, in the tree and laid out. "Play again" has the focus, greyed or not; only an arrow reaches "New party".
-func show_host(host: HostPage) -> void:
+func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_lawn.attach(town)
 	_link_focus()
 	host.stepped.connect(refresh)
-	refresh()
+	_on_visibility()
 	again.grab_focus()
 
 
@@ -68,10 +82,13 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
-	_place_title(_title.text)
-	_row.lay_out(Parts.end_rect(area), area)
+	_lawn.size = get_viewport_rect().size
 	Parts.place(again, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(new_party, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	_lay_out_card(_title.text)
+	# The town is asked again, for the new room.
+	_shown = ShownParty.new()
+	refresh()
 
 
 func refresh() -> void:
@@ -86,21 +103,17 @@ func refresh() -> void:
 	if not _shown.changed(party):
 		return
 	builds += 1
-	var champions := party.champions()
-	_show_title(party, champions)
-	var places: Array[RowPlayer] = []
-	for player in Board.by_place(party):
-		var mark := RowPlayer.Mark.CROWN if champions.has(player.number) else RowPlayer.Mark.POINTS
-		var one := RowPlayer.new(player.seat, player.name, mark)
-		one.points = player.points
-		one.away = not player.here
-		one.look = player.look
-		places.append(one)
-	_row.show_players(places, false)
+	_show_title(party)
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.AGAIN)
 	if again.disabled != off:
 		Parts.set_off(again, off)
-		_writes += 1
+		writes += 1
+	_build_town(party)
+
+
+func _on_visibility() -> void:
+	_lawn.show_over(_host != null and is_visible_in_tree())
+	refresh()
 
 
 func _exit_tree() -> void:
@@ -110,23 +123,47 @@ func _exit_tree() -> void:
 
 
 ## No title for a party that everybody has left.
-func _show_title(party: Party, champions: Array[int]) -> void:
+func _show_title(party: Party) -> void:
+	var champions := party.champions()
 	var words := TIE if champions.size() > 1 else ""
 	if champions.size() == 1:
 		words = WINS % party.player(champions[0]).name
 	if _title.text == words:
 		return
+	_lay_out_card(words)
+	writes += 1
+
+
+## The champions, their name cards and the newest rewards are kept under the card and the corner button and over
+## "Play again".
+func _build_town(party: Party) -> void:
+	var above := maxf(_card.position.y + _card.size.y, Parts.corner_rect(_area).end.y)
+	var below := get_viewport_rect().size.y - Parts.main_rect(_area).position.y
+	_lawn.ask(TownGate.lots_of(party), above, below)
+
+
+## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner
+## button and its mirror place; the card stays as high for a long name as for a short one, so the town does not move.
+func _lay_out_card(words: String) -> void:
+	_card.visible = words != ""
+	# The words can be known before the page has its size.
+	if not _area.has_area():
+		_title.text = words
+		return
+	var high := _area.size.y
+	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+	var most := int(high * TITLE_TEXT)
+	var wide := _area.size.x * TITLE_WIDE - high * CARD_PAD_WIDE * 2.0
 	# The size first, so that longer words never widen the label.
-	_place_title(words)
+	_title.add_theme_font_size_override("font_size", mini(most, Parts.name_px(words, wide)))
 	_title.text = words
-	_writes += 1
-
-
-## As large as these words fit on one line between the corner button and its mirror place.
-func _place_title(words: String) -> void:
-	var wide := _area.size.x * TITLE_WIDE
-	var px := mini(int(_area.size.y * TITLE_TEXT), Parts.name_px(words, wide))
-	Parts.place_line(_title, _area, TITLE_TOP, px, TITLE_WIDE)
+	Style.fit(_title)
+	var line := ceilf(_title.get_theme_font("font").get_height(most))
+	_title.size.y = line
+	_title.position = Vector2(high * CARD_PAD_WIDE, high * CARD_PAD_HIGH)
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_card.size = _title.size + _title.position * 2.0
+	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _area.position.y + high * CARD_TOP)
 
 
 ## Up and down go between the two buttons; every other edge stops.

@@ -4,7 +4,6 @@ extends "res://tests/party_phone_case.gd"
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 
 
 ## The running Rally ends with these places, first to last, by player number.
@@ -115,7 +114,7 @@ func test_the_champions_phone_wears_the_crown_at_the_end() -> void:
 	check(crown != null, "a crown")
 	if crown == null:
 		return
-	eq(crown.mark, RowPlayer.Mark.CROWN, "drawn as the crown")
+	eq(crown.mark, PlayerMark.Mark.CROWN, "drawn as the crown")
 	var head := _seen("Head").get_global_rect()
 	var box := crown.get_global_rect()
 	_near(box.size.x, head.size.x * 1.05, "width")

@@ -6,7 +6,6 @@ extends Panel
 const Style := preload("res://scripts/style.gd")
 const Colors := preload("res://scripts/player_colors.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const Star := preload("res://scripts/town/town_star.gd")
 const SignData := preload("res://scripts/town/town_sign_data.gd")
 const Chip := preload("res://scripts/town/town_sign_chip.gd")
@@ -74,7 +73,7 @@ func set_player(data: SignData) -> void:
 	_face.visible = _away
 	_away_words.visible = _away
 	if _away:
-		_face.texture = Heads.of(data.seat, true)
+		_face.texture = Heads.for_look(data.head_look(), true)
 
 
 ## The card's size for text of `px`.
@@ -105,7 +104,7 @@ func arrange(px: int) -> void:
 	_tick.size = Vector2(px, px)
 	_tick.position = Vector2(_points.position.x + _points.size.x + roundf(px * GAP), _star.position.y)
 	_tick.visible = _ready_mark
-	_tick.show_mark(RowPlayer.Mark.READY)
+	_tick.show_mark(PlayerMark.Mark.READY)
 	var side := _head_side(px)
 	_face.position = Vector2(left, roundf(middle - side * 0.5))
 	_face.size = Vector2(side, side)

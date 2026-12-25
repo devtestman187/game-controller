@@ -11,7 +11,6 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 
 const LOOK_WORDS := "Look at the big screen"
 const NEXT_WORDS := "Next game"
@@ -63,7 +62,7 @@ func _init(kind: Kind) -> void:
 	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_crown.name = "Crown"
-	_crown.show_mark(RowPlayer.Mark.CROWN)
+	_crown.show_mark(PlayerMark.Mark.CROWN)
 	for node: Control in [_head, _crown, _place, _gain, _points, _look, _main, _fresh]:
 		add_child(node)
 	for node: Control in [_crown, _place, _gain, _look, _main, _fresh]:

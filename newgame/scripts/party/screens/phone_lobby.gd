@@ -11,7 +11,6 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 
@@ -59,7 +58,7 @@ func _init() -> void:
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tick.name = "Tick"
 	_tick.visible = false
-	_tick.show_mark(RowPlayer.Mark.READY)
+	_tick.show_mark(PlayerMark.Mark.READY)
 	_start.visible = false
 	for node: Control in [_title, _mine, _head, _tick, _name, _go, _start]:
 		add_child(node)

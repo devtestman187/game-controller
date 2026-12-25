@@ -66,7 +66,7 @@ func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: floa
 		Step.new("name font", Card.load_name_font), Step.new("number font", Card.load_number_font)]
 	for i in shown.size():
 		if shown[i].taken and shown[i].away:
-			out.append(Step.new("away head", _ready_head.bind(shown[i].seat)))
+			out.append(Step.new("away head", _ready_head.bind(shown[i])))
 	for i in shown.size():
 		if shown[i].taken:
 			out.append(Step.new("card", _ready_card.bind(i, shown[i])))
@@ -81,7 +81,7 @@ func steps(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: floa
 func _state(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: float, below_px: float) -> Array:
 	var state: Array = [get_viewport_rect().size, above_px, below_px, eye.global_transform, eye.fov, layout.count]
 	for one in signs:
-		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away])
+		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat])
 	return state
 
 
@@ -111,8 +111,8 @@ func _end(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: float
 
 
 # The gray head is painted the first time it is asked for.
-func _ready_head(seat: int) -> void:
-	Heads.of(seat, true)
+func _ready_head(data: SignData) -> void:
+	Heads.for_look(data.head_look(), true)
 
 
 # A new card is made, filled and measured, unseen until it is placed: the first use of its fonts is its own.
@@ -229,7 +229,7 @@ func _arrange(signs: Array[SignData], cards: Array[Card], rects: Array[Rect2]) -
 		if cards[i] == null:
 			continue
 		var one := signs[i]
-		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, _px]):
+		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, one.hat, _px]):
 			cards[i].arrange(_px)
 		_show_at(cards[i], rects[i].position.round())
 		_taken.append(cards[i].get_rect())

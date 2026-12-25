@@ -1,13 +1,10 @@
 ## How the party pages look: the main button filled in ink with white words, the others white with a thin ink frame,
-## frames and corners that grow with the screen like the text does, and short names large in their place.
+## and frames and corners that grow with the screen like the text does.
 extends "res://tests/join_net_case.gd"
 
-const Readability := preload("res://tests/readability.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 
 const SCREENS: Array = [
@@ -21,8 +18,6 @@ const WHITE := Color("ffffff")
 const ORANGE := Color("e4572e")
 const GREY := Color("666666")
 const PAPER := Color("fff6e4")
-## The size every name had before, at each of SCREENS, taken from the commit before this look: it stays the floor.
-const OLD_NAME_PX: Array[int] = [17, 17, 27, 40]
 
 var _page_made: Page
 var _old: Array = []
@@ -154,14 +149,14 @@ func _frames(screen: Array) -> Dictionary[String, Vector2]:
 	for spec: Array in [["setup card", "Short"], ["chosen card", "Medium"]]:
 		var box := _box(_find(page.setup, spec[1]), "normal")
 		out[spec[0]] = Vector2(box.border_width_left, box.corner_radius_top_left)
-	# The row's boxes are the board's now.
+	# The board's card for the next game.
 	(_find(page.setup, "Start") as Button).pressed.emit()
 	await settle()
 	page.host.party_host.party.skip()
 	page.host.picture(100)
 	await settle()
-	var place := _box(_find(page.board, "Place0"), "panel")
-	out["player box"] = Vector2(place.border_width_left, place.corner_radius_top_left)
+	var next := _box(_find(page.board, "NextCard"), "panel")
+	out["next card"] = Vector2(next.border_width_left, next.corner_radius_top_left)
 	unmount()
 	return out
 
@@ -177,56 +172,3 @@ func test_frames_and_corners_grow_with_the_screen_like_the_text() -> void:
 				% [name, ["frame", "corner"][i], ratio, small[name], large[name]])
 
 
-func _row(screen: Array, names: Array[String], free: bool) -> PlayerRow:
-	var page := Control.new()
-	var paper := Parts.paper()
-	paper.size = Vector2(screen[0])
-	page.add_child(paper)
-	var row := PlayerRow.new()
-	page.add_child(row)
-	await mount(page, screen[0])
-	row.lay_out(Parts.players_rect(screen[1]), screen[1])
-	var players: Array[RowPlayer] = []
-	for i in names.size():
-		var p := RowPlayer.new(i + 1, names[i], RowPlayer.Mark.GAIN)
-		p.points = 999
-		p.gain = 2
-		players.append(p)
-	row.show_players(players, free)
-	await settle()
-	return row
-
-
-func _name(row: PlayerRow, place: int) -> Label:
-	return row.get_node("Place%d/Name" % place) as Label
-
-
-func test_a_short_name_is_large_and_a_long_one_keeps_the_old_size() -> void:
-	for n in SCREENS.size():
-		var screen: Array = SCREENS[n]
-		var row := await _row(screen, ["Leo", "WWWWWWWWWW", "Maximilian", "Ava"], false)
-		var at := "at %s" % screen[0]
-		var short_px := _name(row, 0).get_theme_font_size("font_size")
-		check(short_px >= ceili(OLD_NAME_PX[n] * 4.0 / 3.0),
-			"Leo is %d px, old %d, %s" % [short_px, OLD_NAME_PX[n], at])
-		eq(_name(row, 1).get_theme_font_size("font_size"), OLD_NAME_PX[n], "ten W " + at)
-		var middle := _name(row, 2).get_theme_font_size("font_size")
-		check(middle >= OLD_NAME_PX[n] and middle <= short_px, "Maximilian %d px %s" % [middle, at])
-		var r: Dictionary = Readability.check(row.get_parent(), Vector2(screen[0]))
-		eq(r.faults, [] as Array[String], "readability " + at)
-		for i in 4:
-			var box: Control = row.get_node("Place%d" % i)
-			check(box.get_global_rect().grow(0.5).encloses(_name(row, i).get_global_rect()), "name %d in %s" % [i, at])
-			var under := (row.get_node("Place%d/Points" % i) as Control).get_global_rect()
-			check(not under.intersects(_name(row, i).get_global_rect()), "points on name %d %s" % [i, at])
-			check(box.get_global_rect().grow(0.5).encloses(under), "points %d in %s" % [i, at])
-		unmount()
-
-
-func test_a_new_name_takes_its_own_size() -> void:
-	var row := await _row(SCREENS[1], ["Leo"], false)
-	var short_px := _name(row, 0).get_theme_font_size("font_size")
-	row.show_players([RowPlayer.new(1, "WWWWWWWWWW", RowPlayer.Mark.NONE)] as Array[RowPlayer], false)
-	eq(_name(row, 0).get_theme_font_size("font_size"), OLD_NAME_PX[1], "longer: the old size")
-	row.show_players([RowPlayer.new(1, "Leo", RowPlayer.Mark.NONE)] as Array[RowPlayer], false)
-	eq(_name(row, 0).get_theme_font_size("font_size"), short_px, "shorter again: large")

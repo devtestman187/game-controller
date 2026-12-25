@@ -2,7 +2,8 @@
 extends Control
 
 const Style := preload("res://scripts/style.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
+## What is drawn: nothing, the ready tick or the crown.
+enum Mark { NONE, READY, CROWN }
 
 const TICK_COLOR := Color("#2f8f3a")
 const CROWN_COLOR := Color("#f2c230")
@@ -19,7 +20,7 @@ const CROWN_HIGH := 0.75
 const CROWN_FOOT := 0.26
 
 ## READY or CROWN; set it with show_mark.
-var mark := RowPlayer.Mark.NONE
+var mark := Mark.NONE
 
 
 func _init() -> void:
@@ -34,19 +35,19 @@ static func crown_on(face: Rect2) -> Rect2:
 	return Rect2(Vector2(face.get_center().x - box.x / 2.0, foot - box.y * CROWN[0].y), box)
 
 
-func show_mark(what: RowPlayer.Mark) -> void:
+func show_mark(what: Mark) -> void:
 	mark = what
 	queue_redraw()
 
 
 func _draw() -> void:
-	if mark == RowPlayer.Mark.READY:
+	if mark == Mark.READY:
 		var line := _scaled(TICK)
 		var wide := size.y * TICK_WIDE
 		draw_polyline(line, TICK_COLOR, wide, true)
 		for end in line:
 			draw_circle(end, wide / 2.0, TICK_COLOR, true, -1.0, true)
-	elif mark == RowPlayer.Mark.CROWN:
+	elif mark == Mark.CROWN:
 		var shape := _scaled(CROWN)
 		draw_colored_polygon(shape, CROWN_COLOR)
 		shape.append(shape[0])

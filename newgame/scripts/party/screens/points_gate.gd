@@ -31,7 +31,7 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
-## `town` is the hosting's one town, which the board shows.
+## `town` is the hosting's one town, which the board and the end show.
 func follow_board(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.BOARD
 	if shown == (board != null):
@@ -52,7 +52,7 @@ func follow_board(host: HostPage, town: TownGate) -> void:
 	board.show_host(host, town)
 
 
-func follow_end(host: HostPage) -> void:
+func follow_end(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.END
 	if shown == (ending != null):
 		return
@@ -63,9 +63,10 @@ func follow_end(host: HostPage) -> void:
 	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ending.again_chosen.connect(_ask.bind(Asks.What.AGAIN))
 	ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
+	ending.town_changed.connect(town_changed.emit)
 	_shell.add_child(ending)
 	added.emit()
-	ending.show_host(host)
+	ending.show_host(host, town)
 
 
 ## Nothing to do where no end page is up.

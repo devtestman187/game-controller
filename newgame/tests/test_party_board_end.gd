@@ -1,6 +1,6 @@
-## The big screen's points between games and its end page: what they say, who is where (the board's lots, the end's
-## row) and who wears a crown, that they ask with the turn they show, that no press carries over to them, and that a
-## child can read them.
+## The big screen's points between games and its end page: what they say, who is where on the board, that they ask with
+## the turn they show, that no press carries over to them, and that a child can read them. The end's champions are in
+## test_party_end_town.gd.
 extends "res://tests/join_net_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
@@ -9,7 +9,6 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const TownState := preload("res://tests/town_state.gd")
 
 const SCREENS: Array = [
@@ -19,6 +18,7 @@ const SCREENS: Array = [
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 ]
 const FRAME_MS := 100
+const FADE_LIMIT_S := 1.0
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
 
 var page: Page
@@ -136,21 +136,6 @@ func _words(on: Control, node_name: String) -> String:
 	return node.get("text")
 
 
-## What the row's places show, left to right: the names, and per place the points or "crown".
-func _row(on: Control, part: String) -> Array[String]:
-	var out: Array[String] = []
-	for i in 4:
-		var place := on.find_child("Place%d" % i, true, false) as Control
-		if place == null or not place.is_visible_in_tree():
-			continue
-		var mark := place.find_child("Mark", true, false) as Control
-		if part == "crown":
-			out.append("crown" if mark.visible and mark.get("mark") == RowPlayer.Mark.CROWN else "")
-		else:
-			out.append(_words(place, part))
-	return out
-
-
 ## What the town's name cards say, by seat.
 func _cards(part: String) -> Array[String]:
 	TownState.run(page.town.view)
@@ -256,12 +241,10 @@ func test_the_press_that_left_the_results_presses_nothing_on_the_board() -> void
 	check(page.board != null and _focus() == page.board.next, "the board waits")
 
 
-func test_the_end_crowns_the_one_champion() -> void:
+func test_the_end_names_the_one_champion_and_writes_only_what_changed() -> void:
 	if not await _to_end([2, 7, 3]):
 		return
 	eq(_words(page.ending, "Title"), "Bo wins the party!", "champion")
-	eq(_row(page.ending, "Name"), ["Bo", "Cal", "Abe"] as Array[String], "order")
-	eq(_row(page.ending, "crown"), ["crown", "", ""] as Array[String], "one crown")
 	eq(page.ending.again.text, "Play again", "main")
 	eq(page.ending.new_party.text, "New party", "second")
 	var writes := page.ending.writes
@@ -271,14 +254,6 @@ func test_the_end_crowns_the_one_champion() -> void:
 	var refreshes := page.ending.refreshes
 	await _picture()
 	eq(page.ending.refreshes, refreshes, "hidden")
-
-
-func test_a_tie_crowns_each_champion() -> void:
-	if not await _to_end([6, 6, 1, 6]):
-		return
-	eq(_words(page.ending, "Title"), "It's a tie!", "tie")
-	eq(_row(page.ending, "Name"), ["Abe", "Bo", "Dee", "Cal"] as Array[String], "order")
-	eq(_row(page.ending, "crown"), ["crown", "crown", "crown", ""] as Array[String], "three crowns")
 
 
 func test_focus_is_on_play_again_and_reaches_new_party_only_by_an_arrow() -> void:
@@ -355,6 +330,9 @@ func test_the_end_reads_at_four_screens() -> void:
 			if await _to_end(points, screen):
 				_fill(points.size())
 				await _picture()
+				TownState.run(page.town.view)
+				# Longer than the lawn's fade, so that the town is what is read.
+				await tree.create_timer(FADE_LIMIT_S).timeout
 				_check_reads(screen, "end %s with %s" % [screen[0], points])
 			unmount()
 

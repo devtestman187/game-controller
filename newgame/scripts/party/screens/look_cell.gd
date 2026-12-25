@@ -5,7 +5,6 @@ extends Button
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
-const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 
 ## How strongly a taken color and its holder's head show.
 const TAKEN_SWATCH_ALPHA := 0.3
@@ -32,7 +31,7 @@ func _init() -> void:
 	_head.visible = false
 	_badge.name = "Tick"
 	_badge.visible = false
-	_tick.show_mark(RowPlayer.Mark.READY)
+	_tick.show_mark(PlayerMark.Mark.READY)
 	_swatch.visible = false
 	for node: Control in [_swatch, _head, _badge]:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE

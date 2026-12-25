@@ -16,17 +16,7 @@ const CORNER_HIGH := 0.11
 const CORNER_TOP := 0.03
 const CORNER_SIDE := 0.02
 const CORNER_TEXT := Style.CORNER_TEXT
-## The row of players: its top and side margins, and its gap to the main button.
-const PLAYERS_TOP := 0.29
-const PLAYERS_SIDE := 0.02
-const PLAYERS_ABOVE_MAIN := 0.02
-## The end page's row starts just under its corner button, which a finger's smallest height makes the taller.
-const END_PLAYERS_TOP := 0.17
-## Text in the row: a name (between these two, as large as it fits its place; the smaller also gives way where ten wide
-## letters would not fit), the points and this game's gain.
-const NAME_TEXT := 0.055
-const NAME_BIG_TEXT := 0.072
-## The share of a place's width a name may take, so that its letters stay clear of the edge.
+## The share of a box's width a name may take, so that its letters stay clear of the edge.
 const NAME_WIDE := 0.9
 ## The font size names are measured at; the width grows with the size.
 const MEASURE_PX := 100
@@ -40,8 +30,6 @@ const RADIUS_SHARE := 0.03
 const CHOSEN_FILL := Color("ffe08a")
 ## Marks a button as its page's main one.
 const MAIN_META := &"main"
-const POINTS_TEXT := 0.09
-const GAIN_TEXT := 0.065
 
 
 static func paper() -> ColorRect:
@@ -181,21 +169,6 @@ static func place_line(l: Label, area: Rect2, top: float, px: int, wide := 1.0) 
 	l.add_theme_font_size_override("font_size", px)
 	l.position = Vector2(area.position.x + area.size.x * (1.0 - wide) / 2.0, floorf(area.position.y + area.size.y * top))
 	l.size = Vector2(area.size.x * wide, ceilf(l.get_theme_font("font").get_height(px)))
-
-
-## Where the row of players stands: under the corner button, down to just above the main button.
-static func players_rect(area: Rect2) -> Rect2:
-	var side := area.size.x * PLAYERS_SIDE
-	var top := area.position.y + area.size.y * PLAYERS_TOP
-	var bottom := main_rect(area).position.y - area.size.y * PLAYERS_ABOVE_MAIN
-	return Rect2(area.position.x + side, top, area.size.x - side * 2.0, bottom - top)
-
-
-## Where the end page's row stands: higher than elsewhere, as its boxes also hold the crown, down to the same foot.
-static func end_rect(area: Rect2) -> Rect2:
-	var rect := players_rect(area)
-	var top := area.position.y + area.size.y * END_PLAYERS_TOP
-	return Rect2(rect.position.x, top, rect.size.x, rect.end.y - top)
 
 
 ## A height no lower than a finger can hit.

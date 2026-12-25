@@ -291,7 +291,7 @@ func _follow() -> void:
 	_game.follow_race(host)
 	_game.follow_results(host)
 	_points.follow_board(host, town)
-	_points.follow_end(host)
+	_points.follow_end(host, town)
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
 	_hosting.stand_behind(playing or setup != null or card != null or board != null or ending != null, rally)
@@ -311,7 +311,8 @@ func _follow() -> void:
 
 ## The paper is under every page but a game and a page with the town.
 func _show_paper() -> void:
-	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town)
+	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
+		or (ending != null and ending.shows_town)
 	_paper.visible = rally == null and shape == null and not town_shown
 
 

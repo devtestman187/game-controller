@@ -251,7 +251,8 @@ func test_the_finished_race_stays_without_a_places_card_until_the_row() -> void:
 	eq(page.rally, null, "race gone")
 	eq(_count(PartyView), 0, "no view left")
 	check(page.board != null and not page.lobby.is_visible_in_tree(), "the board in its place")
-	check((page.get_node("Paper") as Control).visible, "paper back")
+	# The board is the town, so the paper stays out of its way.
+	check(page.board.shows_town and not (page.get_node("Paper") as Control).visible, "the town in the race's place")
 
 
 func test_the_picture_choices_hold_in_the_race_only() -> void:
