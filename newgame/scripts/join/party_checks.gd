@@ -94,9 +94,14 @@ static func _are_rewards(value: Variant) -> bool:
 		return false
 	var won: String = value
 	for entry in _entries(won):
-		if entry != Message.REWARD_CUP and entry != Message.REWARD_CAR and not _is_statue(entry):
+		if not is_reward(entry):
 			return false
 	return true
+
+
+## One reward's text, as a lot lists it and a save keeps it.
+static func is_reward(entry: String) -> bool:
+	return entry == Message.REWARD_CUP or entry == Message.REWARD_CAR or _is_statue(entry)
 
 
 static func _is_statue(entry: String) -> bool:

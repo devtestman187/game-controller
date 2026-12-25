@@ -26,7 +26,7 @@ func next_puzzle() -> String:
 ## The Shape Race's end card has stood; the pages hear of it like of any step.
 func shape_done(finished: bool) -> void:
 	var alone: PartyAlone = party_host
-	alone.shape_done(finished)
+	alone.shape_done(finished, last_puzzle)
 	stepped.emit()
 
 

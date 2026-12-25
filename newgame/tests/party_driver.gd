@@ -246,6 +246,8 @@ func _result() -> Result:
 		rest[j] = held
 	result.kind = _party.kind() as Result.Game
 	result.finished = _rng.randi_range(0, 1) == 0
+	# A Shape Race always says which puzzle it was; a statue is saved with its id.
+	result.puzzle = "house" if result.kind == Result.Game.SHAPE_RACE else ""
 	if result.kind == Result.Game.RALLY:
 		result.places.assign(_crossed + rest)
 	elif numbers.size() == 1:

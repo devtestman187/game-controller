@@ -11,7 +11,7 @@ func _good() -> Dictionary:
 		players.append({
 			"number": i, "seat": i, "name": "Ace",
 			"parts": {"color": 0, "hat": "ears"},
-			"points": 0, "secret_hash": "",
+			"points": 0, "secret_hash": "", "rewards": [],
 		})
 	return {"length": 3, "turn": 1, "kinds": [0], "played": 0, "highest": 2, "players": players}
 

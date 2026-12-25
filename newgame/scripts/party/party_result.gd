@@ -16,6 +16,8 @@ var places: Array[int] = []
 var away: Array[int] = []
 ## Shape Race alone or one team together: the puzzle was finished in time.
 var finished := false
+## The puzzle of a Shape Race, by its id.
+var puzzle := ""
 ## The players of each side; one team together is one side.
 var sides: Array[PackedInt32Array] = []
 ## An index into sides, or DRAW.

@@ -26,8 +26,8 @@ func steer(held: Steer.Kind) -> void:
 
 
 ## The Shape Race is over: the puzzle was finished in time, or not.
-func shape_done(finished: bool) -> void:
-	party.game_done(PartyShape.result(SEAT, finished))
+func shape_done(finished: bool, puzzle: String) -> void:
+	party.game_done(PartyShape.result(SEAT, finished, puzzle))
 	_follow_party()
 
 

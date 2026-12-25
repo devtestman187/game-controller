@@ -49,12 +49,14 @@ func test_the_saved_fields_are_the_plans() -> void:
 				"number": 1, "seat": 1, "name": "Fox",
 				"parts": {"color": 2, "hat": "crown"},
 				"points": 3, "secret_hash": "0123456789abcdef".repeat(4),
+				# Player 1 won the one Rally played.
+				"rewards": ["cup"],
 			},
 			{
 				"number": 2, "seat": 2, "name": "Moon",
 				# A new player's toy is blue with the ears.
 				"parts": {"color": 0, "hat": "ears"},
-				"points": 2, "secret_hash": "",
+				"points": 2, "secret_hash": "", "rewards": [],
 			},
 		],
 	}

@@ -9,9 +9,11 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const PartyChecks := preload("res://scripts/join/party_checks.gd")
+const Reward := preload("res://scripts/party/party_reward.gd")
 
-## The version of these fields, for saved_json.gd.
-const VERSION := 1
+## The version of these fields, for saved_json.gd. 2 added the rewards; an older save is not offered.
+const VERSION := 2
 ## A restored party starts this far past the saved turn, so a request made before the restart is dropped.
 const RESTORED_TURN_STEP := 1000
 ## Far more than any party reaches, and still exact as the float JSON reads it as.
@@ -25,7 +27,7 @@ const MAX_NAME_LENGTH := 10
 const HASH_LENGTH := 64
 const HEX_DIGITS := "0123456789abcdef"
 const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players"]
-const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash"]
+const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash", "rewards"]
 
 
 static func to_data(party: Party) -> Dictionary:
@@ -51,7 +53,7 @@ static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 			and _is_whole(data["highest"], 1, MAX_NUMBER)
 	if kinds.is_empty() or not bounds_ok:
 		return null
-	var players := _players(data["players"], int(data["highest"]))
+	var players := _players(data["players"], int(data["highest"]), int(data["played"]))
 	if players.is_empty():
 		return null
 	var party := Party.new(kinds, rng)
@@ -69,6 +71,7 @@ static func _player_data(player: Player) -> Dictionary:
 		"number": player.number, "seat": player.seat, "name": player.name,
 		"parts": player.look.data(),
 		"points": player.points, "secret_hash": player.secret_hash,
+		"rewards": player.rewards.map(func(reward: Reward) -> String: return reward.text()),
 	}
 
 
@@ -89,7 +92,7 @@ static func _kinds(value: Variant) -> Array[int]:
 
 
 ## Empty when the list or any player in it is not believed, or two share a number or a seat.
-static func _players(value: Variant, highest: int) -> Array[Player]:
+static func _players(value: Variant, highest: int, played: int) -> Array[Player]:
 	var none: Array[Player] = []
 	if not value is Array:
 		return none
@@ -98,7 +101,7 @@ static func _players(value: Variant, highest: int) -> Array[Player]:
 		return none
 	var players: Array[Player] = []
 	for entry: Variant in list:
-		var player := _player(entry, highest)
+		var player := _player(entry, highest, played)
 		if player == null:
 			return none
 		for other in players:
@@ -108,7 +111,7 @@ static func _players(value: Variant, highest: int) -> Array[Player]:
 	return players
 
 
-static func _player(value: Variant, highest: int) -> Player:
+static func _player(value: Variant, highest: int, played: int) -> Player:
 	if not value is Dictionary:
 		return null
 	var data: Dictionary = value
@@ -119,7 +122,7 @@ static func _player(value: Variant, highest: int) -> Player:
 	if not in_range or not _is_name(data["name"]) or not _is_hash(data["secret_hash"]):
 		return null
 	var look := _look(data["parts"])
-	if look == null:
+	if look == null or not _are_rewards(data["rewards"], played):
 		return null
 	var player := Player.new()
 	player.number = int(data["number"])
@@ -128,7 +131,25 @@ static func _player(value: Variant, highest: int) -> Player:
 	player.points = int(data["points"])
 	player.secret_hash = data["secret_hash"]
 	player.look = look
+	for entry: String in data["rewards"]:
+		player.rewards.append(Reward.of_text(entry))
 	return player
+
+
+## A list of rewards' texts, no more of them than games played: a game gives a player one at most.
+static func _are_rewards(value: Variant, played: int) -> bool:
+	if not value is Array:
+		return false
+	var list: Array = value
+	if list.size() > played:
+		return false
+	for entry: Variant in list:
+		if not entry is String:
+			return false
+		var text: String = entry
+		if not PartyChecks.is_reward(text):
+			return false
+	return true
 
 
 static func _look(value: Variant) -> Look:

@@ -7,6 +7,7 @@ extends RefCounted
 const Player := preload("res://scripts/party/party_player.gd")
 const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Rewards := preload("res://scripts/party/party_rewards.gd")
 const Limits := preload("res://scripts/limits.gd")
 
 enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END }
@@ -172,6 +173,7 @@ func game_done(result: Result) -> bool:
 	if phase != Phase.GAME or paused:
 		return false
 	gains = Points.award(players, result, games_played == length - 1)
+	Rewards.give(players, result)
 	last_result = result
 	games_played += 1
 	_enter(Phase.RESULTS)
@@ -239,6 +241,7 @@ func _clear_points() -> void:
 	_forget_last_game()
 	for candidate in players:
 		candidate.points = 0
+		candidate.rewards.clear()
 
 
 func _forget_last_game() -> void:
