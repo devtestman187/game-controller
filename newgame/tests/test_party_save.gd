@@ -54,8 +54,8 @@ func test_the_saved_fields_are_the_plans() -> void:
 			},
 			{
 				"number": 2, "seat": 2, "name": "Moon",
-				# A new player's toy is blue with the ears.
-				"parts": {"color": 0, "hat": "ears"},
+				# The second to join gets the second color and its hat.
+				"parts": {"color": 1, "hat": "antenna"},
 				"points": 2, "secret_hash": "", "rewards": [],
 			},
 		],

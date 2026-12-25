@@ -8,6 +8,7 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Rewards := preload("res://scripts/party/party_rewards.gd")
+const Looks := preload("res://scripts/party/party_looks.gd")
 const FreshRule := preload("res://scripts/party/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
 
@@ -86,11 +87,21 @@ func join(seat: int, number: int) -> Player:
 		joiner = Player.new()
 		joiner.number = number
 		highest_number = maxi(highest_number, number)
+		Looks.give(joiner, players)
 		players.append(joiner)
 	joiner.seat = seat
 	joiner.here = true
 	joiner.away_ms = 0
 	return joiner
+
+
+## A player picks a color and a hat. False, and nothing changed, outside the lobby, for a number nobody has, or for
+## what Looks.wish refuses.
+func wish(number: int, color: int, hat: String) -> bool:
+	var wisher := player(number)
+	if phase != Phase.LOBBY or wisher == null:
+		return false
+	return Looks.wish(players, wisher, color, hat)
 
 
 ## One of 0 to count - 1 by the party's chance, for what is drawn beside the party's own rules.
