@@ -45,7 +45,8 @@ func test_each_games_points_and_a_skip_are_saved() -> void:
 	var points := hosting.party.player(1).points
 	check(points > 0, "a finisher gets points")
 	eq(_first(saved()).get("points"), float(points), "points")
-	check(screen(Asks.What.NEXT), "board")
+	check(screen(Asks.What.NEXT), "the moment")
+	check(pictures_to(Party.Phase.BOARD), "board")
 	check(screen(Asks.What.NEXT), "card")
 	check(screen(Asks.What.SKIP), "skipped")
 	eq(saved().get("played"), 2.0, "the skipped game counts")
@@ -188,7 +189,8 @@ func test_ending_a_paused_game_early_removes_the_save() -> void:
 func test_a_party_that_played_its_last_game_keeps_the_save() -> void:
 	_to_the_third_card()
 	check(pictures_to(Party.Phase.RESULTS), "results")
-	check(screen(Asks.What.NEXT), "the end")
+	check(screen(Asks.What.NEXT), "the moment")
+	check(pictures_to(Party.Phase.END), "the end")
 	eq(hosting.party.phase, Party.Phase.END, "at the end")
 	eq(saved().get("played"), 3.0, "kept")
 

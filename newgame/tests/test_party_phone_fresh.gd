@@ -56,6 +56,22 @@ func _to_results(games: int) -> void:
 	await _heard()
 
 
+## The moment after the game, as the leader: past its first deaf time, a finger on "Go on". Returns where that was.
+func _go_on_after() -> Vector2:
+	# 16 pictures of 100 ms, past the party's 1.5 s; the page's own wait is passed too.
+	settle(16)
+	await _heard()
+	_wait(1.6)
+	var go_on := _seen("GoOn")
+	check(go_on != null, "Go on is there")
+	if go_on == null:
+		return Vector2.ZERO
+	var at := _centre("GoOn")
+	await _finger(at)
+	await _heard()
+	return at
+
+
 func _last_next_twice(by_key: bool) -> void:
 	await _to_results(1)
 	_wait(CALM_S)
@@ -68,6 +84,9 @@ func _last_next_twice(by_key: bool) -> void:
 		else:
 			await _finger(at)
 		_wait(SOON_S)
+	eq(hosting.party.phase, Party.Phase.REWARD, "the second press: the moment stays")
+	var go_on_at: Vector2 = await _go_on_after()
+	await _finger(go_on_at)
 	eq(hosting.party.phase, Party.Phase.END, "the end stays")
 	eq(hosting.party.player(1).points, points, "the points")
 	check(_seen("Again") != null, "the champion page is there")
@@ -86,10 +105,14 @@ func test_results_then_board_a_second_press_stays_on_the_board() -> void:
 	_wait(CALM_S)
 	var at := _centre("Next")
 	await _finger(at)
-	eq(hosting.party.phase, Party.Phase.BOARD, "the first press")
 	_wait(SOON_S)
 	await _finger(at)
-	eq(hosting.party.phase, Party.Phase.BOARD, "the second press")
+	eq(hosting.party.phase, Party.Phase.REWARD, "the second press: the moment stays")
+	var go_on_at: Vector2 = await _go_on_after()
+	eq(hosting.party.phase, Party.Phase.BOARD, "Go on")
+	_wait(SOON_S)
+	await _finger(go_on_at)
+	eq(hosting.party.phase, Party.Phase.BOARD, "a press right after Go on")
 	_wait(CALM_S)
 	await _finger(at)
 	check(hosting.party.phase != Party.Phase.BOARD, "one calm press works")
