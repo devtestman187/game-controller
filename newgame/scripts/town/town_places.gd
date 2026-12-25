@@ -104,7 +104,8 @@ static func trees(layout: Layout) -> Array[Transform3D]:
 	for side: float in [-1.0, 1.0]:
 		for k in 3:
 			out.append(_at(side * (layout.row_half() + 2.6 + k * 3.4), -5.4 - (k % 2) * 1.8, 1.05))
-	for x in GREEN_X:
+	# The green lies before the champions at the end of the party.
+	for x in GREEN_X if layout.end == null else []:
 		out.append(_at(x, 9.0 + absf(x) * 0.05))
 	return out
 
@@ -114,8 +115,9 @@ static func bushes(layout: Layout) -> Array[Transform3D]:
 	for side: float in [-1.0, 1.0]:
 		for k in 3:
 			out.append(_at(side * (layout.row_half() + 1.6 + k * 2.6), -1.6 - (k % 2) * 3.4, 1.1))
-	for i in range(-HOUSES_EACH_WAY, HOUSES_EACH_WAY + 1):
+	# At the end they are hardly seen, and their triangles pay for the champions' cups.
+	for i: int in range(-HOUSES_EACH_WAY, HOUSES_EACH_WAY + 1) if layout.end == null else []:
 		out.append(_at((i + 0.5) * HOUSE_APART - 2.2, -10.6, 0.8))
-	for x in GREEN_X:
+	for x in GREEN_X if layout.end == null else []:
 		out.append(_at(x + 2.6, 8.2, 0.9))
 	return out

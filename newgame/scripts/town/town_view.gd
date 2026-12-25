@@ -87,9 +87,12 @@ func prepare(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
 
 ## The steps from what stands to this data, to be run in order while in the tree; none when it all stands.
 func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step]:
-	var won := Champions.winners(lots, mini(lots.size(), Layout.LOTS_MOST)).size()
-	var layout := Layout.new(lots.size(), won)
+	var layout := Layout.new(lots.size())
 	var screen := get_viewport().get_visible_rect().size
+	var winners := Champions.winners(lots, layout.count)
+	var won := winners.size()
+	if won > 0:
+		layout.stage(winners, Champions.at_home(lots, layout.count), screen, below_px)
 	var out: Array[Step] = []
 	var eye := layout.camera(screen, above_px, below_px)
 	if camera.transform != eye:
@@ -107,7 +110,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var data: Array[SignData] = []
 	for i in mini(lots.size(), layout.count):
 		data.append(_sign_of(lots[i], layout.lots[i]))
-	var said := _said(data, [screen, above_px, below_px, layout.count, won])
+	var said := _said(data, [screen, above_px, below_px, layout.count, winners])
 	if said != _signed or not signs.is_whole():
 		out.append_array(signs.steps(data, layout, camera, above_px, below_px))
 		out.append(Step.new("signed", set.bind("_signed", said)))

@@ -8,6 +8,7 @@ const SignData := preload("res://scripts/town/town_sign_data.gd")
 const Card := preload("res://scripts/town/town_sign_card.gd")
 const Chip := preload("res://scripts/town/town_sign_chip.gd")
 const Places := preload("res://scripts/town/town_sign_places.gd")
+const End := preload("res://scripts/town/town_end.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 ## Below this screen height it is a phone, with its own floor for text (the readability check's numbers).
@@ -20,6 +21,9 @@ const MOST_SHARE := 0.042
 const MOST_OVER_FLOOR := 1.5
 ## One row is kept only while its text is this much over the floor; else two rows with larger text read better.
 const ONE_ROW_OVER_FLOOR := 1.25
+## At the end, a card moved further from its own toy than this share of the screen's height is another's to the eye:
+## the text gets smaller first.
+const CARD_STRAY := 0.2
 
 ## How often the signs were written: it stays while nothing changes.
 var writes := 0
@@ -128,6 +132,9 @@ func _floor_px() -> int:
 
 # The largest text at which no card covers another, in one row if it stays large, else in two.
 func _place_cards(signs: Array[SignData]) -> void:
+	if _layout.end != null:
+		_place_end_cards(signs)
+		return
 	var spots: Array[Vector2] = []
 	var cards: Array[Card] = []
 	for i in signs.size():
@@ -158,6 +165,55 @@ func _place_cards(signs: Array[SignData]) -> void:
 			break
 	_px = px
 	_arrange(signs, cards, rects)
+
+
+# At the end of the party: each champion's card just under their own feet, the others under their toys at home,
+# clear of the champions and of every face. The text is as large as lets all of them stand so.
+func _place_end_cards(signs: Array[SignData]) -> void:
+	var end := _layout.end
+	var order: Array[int] = []
+	var spots: Array[Vector2] = []
+	for k in end.won.size():
+		order.append(end.won[k])
+		spots.append(_eye.unproject_position(end.feet[k] + Vector3(0, 0, End.CARD_AHEAD * end.scale)))
+	for i in end.others:
+		order.append(i)
+		spots.append(_eye.unproject_position(_layout.lots[i].toy))
+	var cards: Array[Card] = []
+	cards.resize(signs.size())
+	for i in order:
+		cards[i] = _child("Card%d" % i, Card.new) as Card
+		cards[i].set_player(signs[i])
+	var ordered: Array[Card] = []
+	for i in order:
+		ordered.append(cards[i])
+	var rects := _hang(ordered, spots, end)
+	var placed: Array[Rect2] = []
+	placed.resize(signs.size())
+	for k in order.size():
+		placed[order[k]] = rects[k]
+	_arrange(signs, cards, placed)
+	_taken.append_array(end.taken + end.faces)
+
+
+# The places for the end's cards, the champions' first, at the largest text that lets all stand well; sets that size.
+func _hang(cards: Array[Card], spots: Array[Vector2], end: End) -> Array[Rect2]:
+	var taken: Array[Rect2] = end.taken + end.faces
+	# The page's title and corner button lie at the top: no card by a toy goes up there.
+	taken.append(Rect2(0.0, 0.0, size.x, size.y * End.TITLE_SHARE))
+	var high := get_viewport_rect().size.y
+	var floor_px := _floor_px()
+	var most := maxi(roundi(floor_px * MOST_OVER_FLOOR), roundi(high * MOST_SHARE))
+	var rects: Array[Rect2] = []
+	for rows: int in [1, 2]:
+		for px in range(most, floor_px - 1, -1):
+			_px = px
+			rects = Places.hung(_sizes(cards, px), spots, Vector2i(end.won.size(), rows), _free, taken)
+			if Places.fits(rects, _free) and Places.apart(rects, taken, end.won.size()) \
+					and Places.within(rects, spots, high * CARD_STRAY):
+				return rects
+	# No size fits: two rows at the floor are the best there is.
+	return rects
 
 
 func _sizes(cards: Array[Card], px: int) -> Array[Vector2]:
@@ -194,16 +250,22 @@ static func _show_at(sign: Control, at: Vector2) -> void:
 
 
 # "+2" goes beside its card in the cards' row, where it covers no reward. A crowded row has no room: then at its own
-# spot.
+# spot. A champion's card is out on the street, away from their rewards: theirs stays at its own spot.
 func _more(index: int, count: int) -> void:
 	var chip := _child("More%d" % index, Chip.new) as Chip
 	if _is_new(chip, [count, _px]):
 		chip.set_words("+%d" % count, _px)
 	var spot := _eye.unproject_position(_layout.lots[index].more)
 	var card := get_node("Card%d" % index) as Control
-	var row := Rect2(Vector2(spot.x, card.get_rect().get_center().y) - chip.size * 0.5, chip.size)
-	var clear := Places.clear_of(row, _taken, _free) == row
-	var at := Places.clear_of(Rect2((row.get_center() if clear else spot) - chip.size * 0.5, chip.size), _taken, _free)
+	var line := card.get_rect().get_center().y
+	var room := _free
+	if _layout.end != null and _layout.end.won.has(index):
+		line = spot.y
+		# Never out on the street again when the champion stands before that spot.
+		room.end.y = _eye.unproject_position(_layout.end.feet[_layout.end.won.find(index)]).y
+	var row := Rect2(Vector2(spot.x, line) - chip.size * 0.5, chip.size)
+	var clear := Places.clear_of(row, _taken, room) == row
+	var at := Places.clear_of(Rect2((row.get_center() if clear else spot) - chip.size * 0.5, chip.size), _taken, room)
 	_show_at(chip, at.position.round())
 	_taken.append(chip.get_rect())
 

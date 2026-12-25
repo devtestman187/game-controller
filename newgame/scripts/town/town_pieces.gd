@@ -16,6 +16,9 @@ const FENCE_PICKETS_ROOM := 256
 const FENCES_ROOM := 40
 ## A newest and three older rewards on each of 8 lots.
 const TALL_ROOM := 32
+## The most near trees and bushes there ever are.
+const TREES_ROOM := 12
+const BUSHES_ROOM := 27
 ## A toy's shade and a reward's, as (foot radius, height) at a scale of 1: the reward meshes are about 40 units high.
 const TOY_SHADE := Vector2(0.75, 2.2)
 const TALL_SHADE := Vector2(24.0, 36.0)
@@ -81,10 +84,15 @@ func set_out(lot: int, out: bool) -> void:
 		_toy_shades()
 
 
-# The champions stand where the pond is.
+# The champions stand on the street: the pond before it makes way, and a paved square takes the green's place.
 func _pond() -> void:
+	var party_ends := _layout.end != null
 	_fixed("Pond", Ground.pond)
-	(_holder.get_node("Pond") as Node3D).visible = _layout.champions.is_empty()
+	(_holder.get_node("Pond") as Node3D).visible = not party_ends
+	if party_ends:
+		_fixed("Square", Ground.square)
+	if _holder.has_node("Square"):
+		(_holder.get_node("Square") as Node3D).visible = party_ends
 
 
 func _fixed(node_name: String, make: Callable) -> void:
@@ -149,12 +157,12 @@ func _woods() -> void:
 
 func _trees() -> void:
 	var places := Places.trees(_layout)
-	_put(_many("Trees", Plants.tree.bind(_kit), places.size()), places)
+	_put(_many("Trees", Plants.tree.bind(_kit), TREES_ROOM), places)
 
 
 func _bushes() -> void:
 	var places := Places.bushes(_layout)
-	_put(_many("Bushes", Plants.bush.bind(_kit), places.size()), places)
+	_put(_many("Bushes", Plants.bush.bind(_kit), BUSHES_ROOM), places)
 
 
 func _shade_at(at: Vector3, size: float) -> Transform3D:
