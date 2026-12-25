@@ -10,9 +10,10 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const TEXT_LEAST_PX := 24
 const TEXT_MOST_PX := 40
 const SCREEN_HIGH_PX := 1080.0
-## A picture under this high is a phone's: the text is never under this many px there.
+## A picture under this high is a phone's: the text is never under this many px there, the size a name had on a phone
+## before the houses.
 const PHONE_UNDER_PX := 600.0
-const PHONE_LEAST_PX := 14
+const PHONE_LEAST_PX := 17
 ## The text's size as a share of the foundation's front as seen.
 const FOUNDATION_SHARE := 0.75
 ## Room kept between two neighbors and to the picture's edges.
