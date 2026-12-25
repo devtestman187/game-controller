@@ -1,7 +1,8 @@
 ## The moment's words, "Ada won a trophy!" (a statue: "a statue"), on a white card by the winner's lot. It stands
 ## still from the new reward's drop until the camera leaves, and only fades in and out.
 ##
-## It covers no sign and no winner's toy or new reward, wherever those get to meanwhile. With several winners each
+## It covers no sign and no winner's toy or new reward, wherever those get to meanwhile. Where there is such a place
+## it covers no other toy or newest reward either. With several winners each
 ## has their own at their own lot; if one of them has no such place there are no words at all.
 extends RefCounted
 
@@ -44,16 +45,28 @@ var _cards: Array[Panel] = []
 func place(view: View, shows: Array[LotShow], winners: Array[int], lots: Array[ViewLot], kept: Vector2) -> void:
 	var screen := view.get_viewport().get_visible_rect().size
 	var around := _around(view, shows, winners, screen, kept)
+	var bare := around.taken.duplicate()
+	# First clear of everyone else too. Where that leaves no place, words over somebody are still better than none.
+	around.taken.append_array(_standing(view, winners, lots))
+	if not _place_all(view, winners, lots, around):
+		around.taken = bare
+		_place_all(view, winners, lots, around)
+
+
+# A card for each winner, or none at all: false where one of them has no place.
+func _place_all(view: View, winners: Array[int], lots: Array[ViewLot], around: Around) -> bool:
+	var screen := view.get_viewport().get_visible_rect().size
 	for k in winners.size():
 		var card := _card(lots[winners[k]], winners[k], screen)
 		if not _settle(card, k, around):
 			card.free()
 			drop()
-			return
+			return false
 		card.visible = false
 		view.signs.add_child(card)
 		_cards.append(card)
 		around.taken.append(Rect2(card.position, card.size).grow(around.gap))
+	return true
 
 
 func pose(time_s: float) -> void:
@@ -83,6 +96,19 @@ static func _around(view: View, shows: Array[LotShow], winners: Array[int], scre
 	for sign: Control in view.signs.get_children():
 		if sign.visible:
 			out.taken.append(sign.get_global_rect())
+	return out
+
+
+# The toys and newest rewards of the players who did not win: they stand still, and no card may hide one either.
+static func _standing(view: View, winners: Array[int], lots: Array[ViewLot]) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for i in lots.size():
+		if lots[i].free or winners.has(i):
+			continue
+		for part: String in ["Toy", "Reward0"]:
+			var node := view.get_node_or_null("Built/Lot%d/%s" % [i, part]) as Node3D
+			if node != null and node.visible:
+				out.append(_grown_over(Rect2(), view.camera, node))
 	return out
 
 
