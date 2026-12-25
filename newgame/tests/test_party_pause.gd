@@ -236,15 +236,27 @@ func test_back_opens_it_in_every_phase_and_back_again_keeps_playing() -> void:
 		eq(page.pause, null, "closed")
 
 
-func test_back_on_the_question_keeps_playing() -> void:
+## As on a phone: a child who backs out of the question has not asked to play on.
+func test_back_on_the_question_answers_no() -> void:
 	await _to_card()
 	if not await _paused_by(Party.SCREEN):
 		return
-	page.pause.end.pressed.emit()
+	# A remote: from Keep playing up to End party, then OK.
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	eq(page.pause.title.text, "End this party?", "asked")
 	check(page.go_back(), "Back is used")
 	await settle()
-	eq(_party().paused, false, "keeps playing")
+	eq(_party().paused, true, "still paused")
 	eq(_party().phase, Party.Phase.CARD, "not ended")
+	if page.pause == null:
+		check(false, "no Pause")
+		return
+	eq(page.pause.title.text, "Pause", "back to the Pause")
+	eq(_focus(), page.pause.keep, "Keep playing has the focus")
+	check(page.go_back(), "Back is used")
+	await settle()
+	eq(_party().paused, false, "Back on the Pause keeps playing")
 
 
 func test_the_corner_button_opens_it_and_that_press_presses_nothing_in_it() -> void:

@@ -145,10 +145,10 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return joining.go_back()
-	# Back in Pause keeps playing. From the card to the board it asks for Pause, as the corner button does; it never
-	# leaves the party from there.
+	# Back in Pause keeps playing, and at its question answers No, as on a phone. From the card to the board it asks
+	# for Pause, as the corner button does; it never leaves the party from there.
 	if pause != null:
-		pause.keep_playing()
+		pause.back()
 		return true
 	if _game.ask_pause() or _points.ask_pause():
 		return true

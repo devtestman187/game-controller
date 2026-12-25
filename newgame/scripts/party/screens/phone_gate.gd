@@ -134,7 +134,7 @@ func _on_name_back() -> void:
 
 
 func _show_phone() -> void:
-	phone.visible = true
+	phone.uncover()
 	_on_phone_changed()
 
 
@@ -146,7 +146,7 @@ func _on_phone_changed() -> void:
 		if phone.seated() and phone.lobby.visible:
 			return
 		_close_namer()
-		phone.visible = true
+		phone.uncover()
 	added.emit()
 
 

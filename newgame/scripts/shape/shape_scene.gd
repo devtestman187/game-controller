@@ -73,6 +73,7 @@ var paused := false:
 		paused = on
 		pad.touch.paused = on
 		pad.keys.paused = on
+		finale.paused = on
 ## The round on the screen, or null before the first pick.
 var game: Round
 ## That round's frames and zoom, fitted once when it is dealt.

@@ -228,6 +228,32 @@ func test_the_name_page_closes_when_the_party_leaves_the_lobby() -> void:
 	check(shell.joining.namer == null, "names change in the lobby only")
 
 
+## The party can move from the lobby to the game while the name page covers the phone's page. The message is handed to
+## the client's own signal, so that nothing follows it that would set the page right by chance.
+func test_a_game_that_starts_under_the_name_page_shows_its_race_controls_at_once() -> void:
+	await _in_lobby()
+	var at := (_seen("MyName") as Button).get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = down
+		shell.get_viewport().push_input(click)
+	await _frames()
+	check(shell.joining.namer != null, "the name page")
+	var told := Message.party()
+	told.phase = "game"
+	told.games = 5
+	told.game = 1
+	var phone := shell.joining.phone
+	phone.player.client.party_received.emit(told)
+	await _frames()
+	check(shell.joining.namer == null, "the name page is gone")
+	check(phone.racing(), "the game's page")
+	check(phone.player.is_visible_in_tree(), "the race controls under it")
+
+
 func test_the_lobby_writes_only_what_changed_and_nothing_while_hidden() -> void:
 	await _in_lobby()
 	var lobby := shell.joining.phone.lobby

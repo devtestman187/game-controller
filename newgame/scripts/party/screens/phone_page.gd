@@ -65,6 +65,12 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 
 
+## Back from under a name page. While hidden, no game counted as on this page, and it may come back to one that is.
+func uncover() -> void:
+	visible = true
+	_show_race()
+
+
 ## Whether today's page, or the words, are away and the party's pages are up.
 func seated() -> bool:
 	return pages.visible
