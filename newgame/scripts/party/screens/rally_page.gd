@@ -13,6 +13,7 @@ const Picture := preload("res://scripts/race/race_party_picture.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
@@ -34,6 +35,8 @@ var corner := Parts.button("PauseRace", "Pause")
 ## The 3-2-1 after going on, large over the race.
 var count_chip := Panel.new()
 var count_line := Parts.line("ResumeNumber", "")
+## Who is away, at the top left, clear of the track, the ranking and the corner button.
+var away := AwayHeads.new()
 ## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once. The corner
 ## button goes, as its own corner would stick out from under the card.
 var covered := false:
@@ -41,6 +44,8 @@ var covered := false:
 		if covered != value:
 			covered = value
 			corner.visible = finger and not covered
+			# Pause says who is away itself.
+			away.visible = not covered
 			_draw_picture()
 
 var _picture := Picture.new(self)
@@ -74,6 +79,8 @@ func show_host(host: HostPage) -> void:
 	_place_corner()
 	add_child(count_chip)
 	_place_count()
+	add_child(away)
+	_place_away()
 	host.stepped.connect(_draw_picture)
 
 
@@ -85,6 +92,7 @@ func lay_out(area: Rect2) -> void:
 		hud.lay_out(area)
 		_place_corner()
 		_place_count()
+		_place_away()
 
 
 func _exit_tree() -> void:
@@ -107,6 +115,9 @@ func _draw_picture() -> void:
 	var phase: Party.Phase = _host.party_host.party.phase
 	var ran := phase == Party.Phase.GAME or _phase == Party.Phase.GAME
 	_phase = phase
+	# Under the results the players who are away have their gray heads in the row.
+	away.visible = phase == Party.Phase.GAME
+	away.show_players(_host.party_host.party.players)
 	if ran and not race.paused:
 		_picture.draw(race.session, _host.passed_s)
 
@@ -127,6 +138,11 @@ func _place_count() -> void:
 	count_chip.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	count_line.add_theme_font_size_override("font_size", int(high * COUNT_TEXT))
 	count_line.size = count_chip.size
+
+
+## In the strip over the loop, left of the corner button, which stands left of the ranking.
+func _place_away() -> void:
+	away.lay_out(AwayHeads.inside(_area, corner.position.x - _area.position.x, _area.size.y), _area.size.y)
 
 
 func _place_corner() -> void:

@@ -13,6 +13,7 @@ const Party := preload("res://scripts/party/party.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
+const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 
 const GAME_OF := "Game %d of %d"
 const LAST_GAME := "Last game! Double points!"
@@ -28,6 +29,8 @@ const GAME_TEXT := 0.055
 const BIG_TEXT := 0.12
 ## The first line's share of the safe width: centered, it stays clear of the corner button.
 const GAME_WIDE := 0.52
+## The share of the safe width that who is away may take at the left, clear of the words and pictures.
+const AWAY_WIDE := 0.3
 
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
@@ -51,6 +54,7 @@ var _ready_line := _line("GetReady")
 var _cars := CardArt.new(CardArt.Art.CARS)
 var _controls := CardArt.new(CardArt.Art.CONTROLS)
 var _pieces := CardArt.new(CardArt.Art.PIECES)
+var _away := AwayHeads.new()
 var _host: HostPage
 var _area := Rect2()
 ## The game and the length the words were last worked out for.
@@ -74,6 +78,7 @@ func _init() -> void:
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
+	add_child(_away)
 
 
 ## Once, in the tree and laid out.
@@ -97,12 +102,15 @@ func lay_out(area: Rect2) -> void:
 	# The puzzle's one picture has the room of the Rally's two.
 	_place_art(_pieces, CARS_TOP, CONTROLS_TOP + CONTROLS_HIGH - CARS_TOP)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	_away.lay_out(AwayHeads.inside(area, area.size.x * AWAY_WIDE, area.size.y), area.size.y)
 
 
 func refresh() -> void:
 	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
+	# Also while nobody is here and the card waits: it says for whom.
+	_away.show_players(party.players)
 	show_game(party.games_played + 1, party.length)
 	_show_kind(party.kind() == Result.Game.SHAPE_RACE)
 
