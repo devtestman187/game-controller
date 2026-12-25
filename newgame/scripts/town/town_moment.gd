@@ -14,6 +14,7 @@ const Win := preload("res://scripts/town/town_moment_win.gd")
 const Span := preload("res://scripts/town/town_moment_time.gd")
 const LotShow := preload("res://scripts/town/town_moment_lot.gd")
 const SignShow := preload("res://scripts/town/town_moment_signs.gd")
+const Headline := preload("res://scripts/town/town_moment_headline.gd")
 
 const GLIDE_S := Span.GLIDE_S
 const SHIFT_S := Span.SHIFT_S
@@ -28,6 +29,7 @@ var _layout: Layout
 var _winners: Array[int] = []
 var _shows: Array[LotShow] = []
 var _signs: SignShow
+var _words := Headline.new()
 var _lots: Array[ViewLot] = []
 ## The toys' crowns, by lot; null for a free lot.
 var _crowns: Array[Node3D] = []
@@ -64,6 +66,16 @@ func _take_places() -> void:
 	_signs = SignShow.new(_view.signs, _layout, _view.camera)
 	for i in _layout.count:
 		_crowns.append(_view.get_node_or_null("Built/Lot%d/Toy/Crown" % i) as Node3D)
+	_place_words()
+
+
+# The words are placed for what is seen from close up, so the camera stands there while they are.
+func _place_words() -> void:
+	_view.camera.transform = _close
+	_signs.follow(_view.camera)
+	_words.place(_view, _shows, _winners, _lots, _kept)
+	_view.camera.transform = _whole
+	_signs.follow(_view.camera)
 
 
 ## The town at `time_s`. Nothing before the steps have run, or after finish().
@@ -76,6 +88,7 @@ func pose(time_s: float) -> void:
 	for show in _shows:
 		show.pose(time_s)
 	_pose_crowns(time_s)
+	_words.pose(time_s)
 	_view.ahead.set_moving(time_s > 0.0 and time_s < TOTAL_S)
 
 
@@ -99,4 +112,5 @@ func finish() -> void:
 	pose(TOTAL_S)
 	for show in _shows:
 		show.drop_extras()
+	_words.drop()
 	_over = true
