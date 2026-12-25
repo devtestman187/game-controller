@@ -151,7 +151,7 @@ func test_state_goes_to_the_seat_asked_for() -> void:
 	var second := player()
 	check(server.send_state(2, 7, 3), "sent")
 	check(got(second, 2), "arrived")
-	eq(second.messages.slice(1), ['{"v":3,"t":"state","seq":7,"ack":3}'] as Array[String], "seat 2")
+	eq(second.messages.slice(1), ['{"v":3,"t":"state","seq":7,"ack":3,"got":0}'] as Array[String], "seat 2")
 	eq(first.messages.size(), 1, "seat 1 got only its welcome")
 	check(not server.send_state(3, 1, 0), "an empty seat takes nothing")
 

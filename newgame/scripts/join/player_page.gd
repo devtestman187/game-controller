@@ -106,7 +106,8 @@ func _notification(what: int) -> void:
 ## straight.
 func let_go() -> void:
 	if race.release():
-		client.send_input(0.0, 0.0, 0)
+		# Noted like any other: the host counts it, and an uncounted one would hide a loss.
+		stats.sent(client.send_input(0.0, 0.0, 0), _now_ms)
 
 
 func _process(delta: float) -> void:
@@ -317,7 +318,7 @@ func _empty_refused_code(state: JoinClient.State) -> void:
 
 func _on_received(_seq: int, ack: int) -> void:
 	states_received += 1
-	stats.answered(ack, _now_ms)
+	stats.answered(ack, _now_ms, client.inputs_got)
 
 
 ## Shows the found hosts, the form or the play page, and moves the focus only when they change places.

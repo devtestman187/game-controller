@@ -42,6 +42,9 @@ var secret_file: SecretFile:
 	set(value):
 		_claim.file = value
 
+## The host's count of the inputs it got, as of the newest state.
+var inputs_got := 0
+
 var _line := JoinLine.new()
 var _claim := JoinClaim.new()
 var _party := JoinParty.new()
@@ -282,6 +285,7 @@ func _receive(packet: PackedByteArray) -> void:
 		Message.STATE when _state == State.PLAYING:
 			if message.seq > _state_seq:
 				_state_seq = message.seq
+				inputs_got = message.got
 				state_received.emit(message.seq, message.ack)
 		Message.REFUSED:
 			_refused(message.reason)

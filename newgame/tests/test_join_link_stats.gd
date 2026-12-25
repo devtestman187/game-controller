@@ -35,6 +35,32 @@ func test_an_ack_answers_every_older_input_too() -> void:
 	eq(_numbers(stats), [3, 3, 0, 0, 23.67, 40, 40], "all three answered")
 
 
+## With the host's count of the inputs it got: what the ack passes beyond the count never arrived, and the trip is the
+## acked input's own, since the older ones only waited for the state.
+func test_a_count_short_of_the_ack_loses_the_difference() -> void:
+	var stats := LinkStats.new(1)
+	for i in range(1, 6):
+		stats.sent(i, i * 100)
+	stats.answered(5, 512, 4)
+	# Sent at 500, answered at 512: 12 ms each, for the four that arrived.
+	eq(_numbers(stats), [5, 4, 1, 0, 12.0, 12, 12], "one of five lost")
+	stats.sent(6, 600)
+	stats.answered(6, 620, 5)
+	# (4 x 12 + 20) / 5 = 13.6; rank ceil(4.75) = 5 of 5.
+	eq(_numbers(stats), [6, 5, 1, 0, 13.6, 20, 20], "the count goes on")
+
+
+func test_after_a_cut_the_count_starts_again() -> void:
+	var stats := LinkStats.new(1)
+	stats.sent(1, 0)
+	stats.answered(1, 10, 1)
+	stats.cut()
+	stats.sent(2, 100)
+	# The new connection has got one input.
+	stats.answered(2, 110, 1)
+	eq(_numbers(stats), [2, 2, 0, 0, 10.0, 10, 10], "both counted")
+
+
 func test_p95_is_the_nearest_rank() -> void:
 	var stats := LinkStats.new(1)
 	for i in range(1, 21):
