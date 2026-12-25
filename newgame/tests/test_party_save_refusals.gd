@@ -2,6 +2,7 @@
 extends "res://tests/party_case.gd"
 
 const Save := preload("res://scripts/party/party_save.gd")
+const PartyChecks := preload("res://scripts/join/party_checks.gd")
 
 
 ## A believed save: two players, numbers and seats 1 and 2, three games, none played.
@@ -11,7 +12,7 @@ func _good() -> Dictionary:
 		players.append({
 			"number": i, "seat": i, "name": "Ace",
 			"parts": {"color": 0, "hat": "ears"},
-			"points": 0, "secret_hash": "", "rewards": [],
+			"points": 0, "secret_hash": "", "rewards": [], "entries": [],
 		})
 	return {"length": 3, "turn": 1, "kinds": [0], "played": 0, "highest": 2, "players": players}
 
@@ -99,10 +100,78 @@ func test_a_name_is_a_string_of_at_most_10() -> void:
 	_refuse(["players", 0, "name"], ["W".repeat(11), 5, null, ["Ace"]])
 
 
-## A phone is told at most 999 points and one game gives at most 99: 999 - 99 = 900 leaves room for the next game.
-func test_points_are_a_whole_number_from_0_to_900() -> void:
-	_accept(["players", 0, "points"], [0, 900.0])
-	_refuse(["players", 0, "points"], [-1, 901, 999, 1000, 2.5, "2", null])
+## The good save with this many games played; each player is given as [entries, points].
+func _holding(played: int, first: Array, second: Array, length := 3) -> Dictionary:
+	var data := _good()
+	data["length"] = length
+	data["played"] = played
+	var sides := [first, second]
+	for i in sides.size():
+		data["players"][i]["entries"] = sides[i][0]
+		data["players"][i]["points"] = sides[i][1]
+	return data
+
+
+## Points are the stars of the entries; the most seven games give is 6x3 + 2x3 = 24.
+func test_points_are_a_whole_number_of_the_entries_stars() -> void:
+	_accept(["players", 0, "points"], [0.0])
+	_refuse(["players", 0, "points"], [-1, 1, 901, 999, 1000, 2.5, "2", null])
+	var most: Array = ["-3", "-3", "-3", "-3", "-3", "-3", "-3x"]
+	var data := _holding(7, [most, 24], [most, 24], 7)
+	data["players"][0]["points"] = 24.0
+	check(_believed(data), "24 points of seven games are believed")
+
+
+func test_an_entry_text_has_its_form() -> void:
+	# The longest puzzle id is 12 letters.
+	for text: String in ["-1", "-3x", "a1", "lighthouse3", "rocket3x", "box2", "abcdefghijkl2"]:
+		check(PartyChecks.is_entry(text), "%s is an entry" % text)
+	for text: String in ["", "-", "1", "x", "3x", "-0", "-4", "-33", "house", "house0", "House3", "house3X",
+			"house3xx", "--3", "ho use3", "abcdefghijklm2", "cup"]:
+		check(not PartyChecks.is_entry(text), "'%s' is no entry" % text)
+
+
+func test_entries_are_a_list_of_entry_texts() -> void:
+	check(_believed(_holding(1, [["-3"], 3], [["house2"], 2])), "one game each is believed")
+	for value: Variant in ["-3", [3], [null], ["-4"], ["cup"], {}, null]:
+		check(not _believed(_holding(1, [value, 3], [["-2"], 2])), "%s is refused" % var_to_str(value))
+
+
+func test_there_are_no_more_entries_than_games_played() -> void:
+	var two := [["-1", "-1"], 2]
+	check(_believed(_holding(2, two, two)), "two of two games")
+	check(not _believed(_holding(1, two, two)), "two of one game")
+
+
+func test_every_player_has_as_many_entries() -> void:
+	# Fewer entries than games: a skipped game.
+	var one := [["-2"], 2]
+	check(_believed(_holding(2, [["-1"], 1], one)), "one each")
+	check(not _believed(_holding(2, [["-1", "-1"], 2], one)), "two and one")
+	check(not _believed(_holding(2, [[], 0], one)), "none and one")
+
+
+func test_the_points_are_the_sum_of_the_stars() -> void:
+	var high := ["-3", "house2"]
+	var low := ["-1", "house2"]
+	check(_believed(_holding(2, [high, 5], [low, 3])), "3+2 and 1+2")
+	check(not _believed(_holding(2, [high, 4], [low, 3])), "one too few")
+	check(not _believed(_holding(2, [high, 5], [low, 4])), "the second's one too many")
+	# 1 + 1 + 2x2 = 6.
+	var doubled := ["-1", "-1", "-2x"]
+	check(_believed(_holding(3, [doubled, 6], [doubled, 6])), "a double counts twice")
+	check(not _believed(_holding(3, [doubled, 4], [doubled, 4])), "a double counted once")
+
+
+func test_only_the_last_game_of_a_whole_party_is_double() -> void:
+	var last := [["-1", "-2x"], 5]
+	check(_believed(_holding(3, last, last)), "the last one, after a skip")
+	check(not _believed(_holding(2, last, last)), "a game still to play")
+	var early := [["-2x", "-1"], 5]
+	check(not _believed(_holding(3, early, early)), "not the last entry")
+	var twice := [["-1x", "-2x"], 6]
+	check(not _believed(_holding(3, twice, twice)), "two doubles")
+	check(not _believed(_holding(3, last, [["-1", "-2"], 3])), "double for one player only")
 
 
 func test_the_secret_hash_is_empty_or_64_lowercase_hex() -> void:

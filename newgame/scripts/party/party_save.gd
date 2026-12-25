@@ -12,9 +12,10 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const PartyChecks := preload("res://scripts/join/party_checks.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 
-## The version of these fields, for saved_json.gd. 2 added the rewards; an older save is not offered.
-const VERSION := 2
+## The version of these fields, for saved_json.gd. 3 added the entries; an older save is not offered.
+const VERSION := 3
 ## A restored party starts this far past the saved turn, so a request made before the restart is dropped.
 const RESTORED_TURN_STEP := 1000
 ## Far more than any party reaches, and still exact as the float JSON reads it as.
@@ -28,7 +29,8 @@ const MAX_NAME_LENGTH := 10
 const HASH_LENGTH := 64
 const HEX_DIGITS := "0123456789abcdef"
 const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players"]
-const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash", "rewards"]
+const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash", "rewards",
+		"entries"]
 
 
 static func to_data(party: Party) -> Dictionary:
@@ -54,8 +56,8 @@ static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 			and _is_whole(data["highest"], 1, MAX_NUMBER)
 	if kinds.is_empty() or not bounds_ok:
 		return null
-	var players := _players(data["players"], int(data["highest"]), int(data["played"]))
-	if players.is_empty():
+	var players := _players(data["players"], int(data["highest"]), int(data["played"]), int(length))
+	if players.is_empty() or not _end_alike(players):
 		return null
 	Looks.settle(players)
 	var party := Party.new(kinds, rng)
@@ -74,6 +76,7 @@ static func _player_data(player: Player) -> Dictionary:
 		"parts": player.look.data(),
 		"points": player.points, "secret_hash": player.secret_hash,
 		"rewards": player.rewards.map(func(reward: Reward) -> String: return reward.text()),
+		"entries": player.entries.map(func(entry: Entry) -> String: return entry.text()),
 	}
 
 
@@ -94,7 +97,7 @@ static func _kinds(value: Variant) -> Array[int]:
 
 
 ## Empty when the list or any player in it is not believed, or two share a number or a seat.
-static func _players(value: Variant, highest: int, played: int) -> Array[Player]:
+static func _players(value: Variant, highest: int, played: int, length: int) -> Array[Player]:
 	var none: Array[Player] = []
 	if not value is Array:
 		return none
@@ -103,7 +106,7 @@ static func _players(value: Variant, highest: int, played: int) -> Array[Player]
 		return none
 	var players: Array[Player] = []
 	for entry: Variant in list:
-		var player := _player(entry, highest, played)
+		var player := _player(entry, highest, played, length)
 		if player == null:
 			return none
 		for other in players:
@@ -113,7 +116,15 @@ static func _players(value: Variant, highest: int, played: int) -> Array[Player]
 	return players
 
 
-static func _player(value: Variant, highest: int, played: int) -> Player:
+## Every game gave everybody an entry or nobody, and a double one to all; only the last can be double.
+static func _end_alike(players: Array[Player]) -> bool:
+	var first := players[0].entries
+	return players.all(func(player: Player) -> bool:
+		return player.entries.size() == first.size() \
+				and (first.is_empty() or player.entries.back().double == first.back().double))
+
+
+static func _player(value: Variant, highest: int, played: int, length: int) -> Player:
 	if not value is Dictionary:
 		return null
 	var data: Dictionary = value
@@ -126,6 +137,8 @@ static func _player(value: Variant, highest: int, played: int) -> Player:
 	var look := _look(data["parts"])
 	if look == null or not _are_rewards(data["rewards"], played):
 		return null
+	if not _are_entries(data["entries"], played, played == length, int(data["points"])):
+		return null
 	var player := Player.new()
 	player.number = int(data["number"])
 	player.seat = int(data["seat"])
@@ -135,7 +148,31 @@ static func _player(value: Variant, highest: int, played: int) -> Player:
 	player.look = look
 	for entry: String in data["rewards"]:
 		player.rewards.append(Reward.of_text(entry))
+	for entry: String in data["entries"]:
+		player.entries.append(Entry.of_text(entry))
 	return player
+
+
+## Entries' texts, no more than games played, whose stars add up to the points. A double one counts twice and can only
+## be the last of a party with every game played.
+static func _are_entries(value: Variant, played: int, all_played: bool, points: int) -> bool:
+	if not value is Array:
+		return false
+	var list: Array = value
+	if list.size() > played:
+		return false
+	var sum := 0
+	for i in list.size():
+		if not list[i] is String:
+			return false
+		var text: String = list[i]
+		if not PartyChecks.is_entry(text):
+			return false
+		var entry := Entry.of_text(text)
+		if entry.double and not (all_played and i == list.size() - 1):
+			return false
+		sum += entry.stars * (2 if entry.double else 1)
+	return sum == points
 
 
 ## A list of rewards' texts, no more of them than games played: a game gives a player one at most.

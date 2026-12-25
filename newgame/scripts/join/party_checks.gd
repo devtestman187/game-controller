@@ -7,6 +7,8 @@ const Names := preload("res://scripts/party/party_names.gd")
 const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
 
 ## These share field names with other types (phase, place, reason, color) but are checked here.
 const TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE, Message.LOOK, Message.LOOKS,
@@ -104,6 +106,18 @@ static func _are_rewards(value: Variant) -> bool:
 	return true
 
 
+## One entry's text (party_entry.gd), as a save keeps it.
+static func is_entry(entry: String) -> bool:
+	var body := entry.trim_suffix(Entry.DOUBLE_MARK)
+	if body.length() < 2:
+		return false
+	var digit := body.right(1)
+	var name := body.left(-1)
+	var stars_ok := digit.is_valid_int() and digit.to_int() >= HouseFloor.STARS_LEAST \
+			and digit.to_int() <= HouseFloor.STARS_MOST
+	return stars_ok and (name == Entry.NO_PUZZLE or _is_puzzle_id(name))
+
+
 ## One reward's text, as a lot lists it and a save keeps it.
 static func is_reward(entry: String) -> bool:
 	return entry == Message.REWARD_CUP or entry == Message.REWARD_CAR or _is_statue(entry)
@@ -113,7 +127,10 @@ static func _is_statue(entry: String) -> bool:
 	var start := Message.REWARD_STATUE + Message.PUZZLE_MARK
 	if not entry.begins_with(start):
 		return false
-	var id := entry.substr(start.length())
+	return _is_puzzle_id(entry.substr(start.length()))
+
+
+static func _is_puzzle_id(id: String) -> bool:
 	return id.length() <= PUZZLE_MAX_CHARS and Values.is_made_of(id, maxi(id.length(), 1), PUZZLE_LETTERS)
 
 

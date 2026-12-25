@@ -108,6 +108,6 @@ func _save(name: String, played: int) -> void:
 		"players": [{
 			"number": 2, "seat": 3, "name": name,
 			"parts": {"color": 0, "hat": "ears"},
-			"points": 3, "secret_hash": SECRET.sha256_text(), "rewards": [],
+			"points": 3, "secret_hash": SECRET.sha256_text(), "rewards": [], "entries": ["-3"],
 		}],
 	}), OK, "a save")
