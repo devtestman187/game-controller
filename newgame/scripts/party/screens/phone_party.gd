@@ -80,6 +80,17 @@ func refresh() -> void:
 	ended.refresh()
 
 
+## The page a press would land on; null in the game, whose race controls take every press.
+func front() -> Control:
+	if pause.visible:
+		# "End this party?" is a page of its own, told apart by its "No".
+		return pause.no if pause.questioning else pause
+	for page: Control in [lobby, card, results, board, ended]:
+		if page.visible:
+			return page
+	return null
+
+
 ## A system Back after Start: Pause's own Back while it shows, else asks for pause, except at the end, where there is
 ## nothing to pause.
 func back() -> void:

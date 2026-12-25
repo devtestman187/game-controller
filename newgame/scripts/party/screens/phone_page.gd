@@ -15,6 +15,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const PhoneParty := preload("res://scripts/party/screens/phone_party.gd")
 const LostPage := preload("res://scripts/party/screens/lost_page.gd")
+const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -36,6 +37,8 @@ var _paper := Parts.paper()
 var _words := Parts.line("Words", "")
 var _back := Parts.main_button("Back", "Back")
 var _lost := LostPage.new()
+## When a press on the page in front counts.
+var _fresh := Fresh.new()
 ## The line of a party's phone is lost, from the loss until the party is told again.
 var _looking := false
 ## The host of this join has said where its party is.
@@ -61,6 +64,41 @@ func _ready() -> void:
 	# After the player page's own, so the race controls have taken the message.
 	player.client.race_received.connect(_on_race)
 	_show("")
+
+
+# Ahead of the GUI, and of the shell's own watch. The race controls get an event first and none takes it from here.
+func _input(event: InputEvent) -> void:
+	_watch()
+	if _fresh.swallows(event):
+		get_viewport().set_input_as_handled()
+
+
+## Lets the pages' own time pass; the shell that holds this page calls it.
+func pass_time(delta_s: float) -> void:
+	_fresh.step(delta_s)
+	_watch()
+
+
+## Asked before the system's Back, which is no input event.
+func swallows_back() -> bool:
+	_watch()
+	return _fresh.press()
+
+
+func _watch() -> void:
+	var front := _front()
+	_fresh.see(front, Fresh.END_FRESH_S if front == pages.ended else Fresh.FRESH_S)
+
+
+## The page a press would land on; null on the steering page and the running game, and while a name page hides this one.
+func _front() -> Control:
+	if not is_visible_in_tree() or racing() or (player.race.driving() and not _cover.visible):
+		return null
+	if _lost.visible:
+		return _lost
+	if _words.visible:
+		return _words
+	return pages.front() if pages.visible else player
 
 
 func lay_out(area: Rect2) -> void:
@@ -169,6 +207,7 @@ func _show(words: String) -> void:
 		_back.grab_focus()
 	elif _looking:
 		_lost.back.grab_focus()
+	_watch()
 	changed.emit()
 
 

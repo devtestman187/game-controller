@@ -233,6 +233,7 @@ func test_the_name_page_closes_when_the_party_leaves_the_lobby() -> void:
 ## the client's own signal, so that nothing follows it that would set the page right by chance.
 func test_a_game_that_starts_under_the_name_page_shows_its_race_controls_at_once() -> void:
 	await _in_lobby()
+	past_fresh(shell)
 	var at := (_seen("MyName") as Button).get_global_rect().get_center()
 	for down: bool in [true, false]:
 		var click := InputEventMouseButton.new()

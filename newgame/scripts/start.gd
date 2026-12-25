@@ -172,7 +172,10 @@ func _leave() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		go_back()
+		# A party's page that has just come up takes no Back either.
+		var party := current as PartyPage
+		if party == null or not party.swallows_back():
+			go_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:

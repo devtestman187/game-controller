@@ -171,6 +171,16 @@ func _input(event: InputEvent) -> void:
 func pass_time(delta_s: float) -> void:
 	_fresh.step(delta_s)
 	_watch()
+	if joining.phone != null:
+		joining.phone.pass_time(delta_s)
+
+
+## Asked before the system's Back, which is no input event.
+func swallows_back() -> bool:
+	if joining.phone != null and joining.namer == null:
+		return joining.phone.swallows_back()
+	_watch()
+	return _fresh.press()
 
 
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
@@ -243,7 +253,8 @@ func _front() -> Control:
 		return results_page
 	if rally != null or shape != null:
 		return null
-	for page: Control in [card, more, setup, ending, board, _hosting.question, lobby, settings.namer, settings.page, title]:
+	for page: Control in [card, more, setup, ending, board, _hosting.question, lobby, settings.namer, settings.page,
+			joining.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null
