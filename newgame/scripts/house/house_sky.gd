@@ -12,7 +12,14 @@ const Plants := preload("res://scripts/town/town_plants.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
+const Step := preload("res://scripts/town/town_step.gd")
 
+## Hills each side of the middle one, far and near; and how many hills or cloud puffs one step makes, so that no step
+## stops the picture.
+const FAR_EACH_SIDE := 7
+const NEAR_EACH_SIDE := 10
+const HILLS_A_STEP := 5
+const PUFFS_A_STEP := 8
 ## No sky or hill color is near a player's color (test).
 const SKY := Color("#8bd2fd")
 const SKY_LOW := Color("#c8ebfd")
@@ -63,12 +70,48 @@ const LIGHT_RAYS := 12
 const LIGHT := Color(1.0, 0.95, 0.62, 0.85)
 
 
+## All of steps() at once.
 static func build(parent: Node3D, kit: Kit) -> Node3D:
+	for step in steps(parent, kit):
+		step.run.call()
+	return parent.get_node("Surroundings") as Node3D
+
+
+## The surroundings in small steps, to be run in order. Only the last one puts anything into `parent`, so a list that
+## is thrown out before its end leaves nothing behind.
+static func steps(parent: Node3D, kit: Kit) -> Array[Step]:
+	# What is joined into the ground and into the sky, filled by the steps before the ones that join.
+	var land: Array[Mesh] = []
+	var places: Array[Transform3D] = []
+	var clouds: Array[Mesh] = []
+	var made: Dictionary[String, ArrayMesh] = {}
+	var out: Array[Step] = []
+	for from in range(-FAR_EACH_SIDE, FAR_EACH_SIDE + 1, HILLS_A_STEP):
+		out.append(Step.new("far hills", _far_hills.bind(kit, from, land, places)))
+	for from in range(-NEAR_EACH_SIDE, NEAR_EACH_SIDE + 1, HILLS_A_STEP):
+		out.append(Step.new("near hills", _near_hills.bind(kit, from, land, places)))
+	out.append(Step.new("hill trees", _hill_trees.bind(kit, land, places)))
+	out.append(Step.new("lawn", _lawn.bind(kit, land, places)))
+	out.append(Step.new("street", _street.bind(kit, land, places)))
+	var houses: Array[Mesh] = []
+	for roof in Houses.ROOFS:
+		out.append(Step.new("row house", _row_house.bind(kit, roof, houses)))
+	out.append(Step.new("row", _row.bind(kit, houses, land, places)))
+	out.append(Step.new("land", func() -> void: made["land"] = _joined(land, places, kit.material)))
+	var puffs := CLOUDS.size() * PUFFS.size()
+	for from in range(0, puffs, PUFFS_A_STEP):
+		out.append(Step.new("clouds", _cloud_part.bind(_unshaded(kit, false), from, clouds)))
+	out.append(Step.new("sky", func() -> void: made["sky"] = _sky(_unshaded(kit, false), clouds)))
+	out.append(Step.new("surround", _stand.bind(parent, kit, made), true))
+	return out
+
+
+static func _stand(parent: Node3D, kit: Kit, made: Dictionary[String, ArrayMesh]) -> void:
 	var out := Node3D.new()
 	out.name = "Surroundings"
 	parent.add_child(out)
-	TownMesh.node(out, "Land", _land(kit))
-	TownMesh.node(out, "Sky", _sky(_unshaded(kit, false)))
+	TownMesh.node(out, "Land", made["land"])
+	TownMesh.node(out, "Sky", made["sky"])
 	var holder := Node3D.new()
 	holder.name = "Crown"
 	holder.visible = false
@@ -78,7 +121,6 @@ static func build(parent: Node3D, kit: Kit) -> Node3D:
 	crown.scale = Vector3.ONE * CROWN_SCALE
 	crown.visible = true
 	TownMesh.node(holder, "Light", _light(_unshaded(kit, true)))
-	return out
 
 
 ## Shows or hides the big crown over the middle house; `tallest` is HouseSizes.height of the tallest house.
@@ -104,46 +146,91 @@ static func _unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:
 	return out
 
 
-# Everything on the ground in one draw.
-static func _land(kit: Kit) -> ArrayMesh:
-	var meshes: Array[Mesh] = [_grass_and_hills(kit), _toned(Ground.lawn(kit), kit.material),
-		_toned(Ground.street(kit), kit.material)]
-	var places: Array[Transform3D] = [Transform3D.IDENTITY,
-		Transform3D(Basis.from_scale(Vector3(HALF * 2.0, 1, 1)), Vector3(0, -0.02, MOWN_Z)), STREET_AT]
-	_row(kit, meshes, places)
-	return TownMesh.joined(meshes, places, kit.material)
+static func _add(mesh: Mesh, meshes: Array[Mesh], places: Array[Transform3D], at := Transform3D.IDENTITY) -> void:
+	meshes.append(mesh)
+	places.append(at)
 
 
-static func _grass_and_hills(kit: Kit) -> ArrayMesh:
+# TownMesh.joined for the many corners of the ground: whole arrays are moved at once, which is several times faster
+# than corner by corner. The parts have places, normals and colors and no index.
+static func _joined(meshes: Array[Mesh], places: Array[Transform3D], material: Material) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	for i in meshes.size():
+		var arrays := (meshes[i] as ArrayMesh).surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var painted: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		points.append_array(places[i] * at)
+		# A normal turns by the inverse transpose; its length is not stored.
+		normals.append_array(Transform3D(places[i].basis.inverse().transposed()) * facing)
+		colors.append_array(painted)
+	var whole := []
+	whole.resize(Mesh.ARRAY_MAX)
+	whole[Mesh.ARRAY_VERTEX] = points
+	whole[Mesh.ARRAY_NORMAL] = normals
+	whole[Mesh.ARRAY_COLOR] = colors
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole)
+	out.surface_set_material(0, material)
+	return out
+
+
+# Domes sunk a little into the lawn, overlapping, so that together they close the view; the first step's part
+# brings the grass with it.
+static func _far_hills(kit: Kit, from: int, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
 	var m := Models.Mesher.new()
-	m.quad([Vector3(-HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, FRONT_Z),
-		Vector3(-HALF, -0.03, FRONT_Z)], _richer(Kit.GRASS))
-	# Domes sunk a little into the lawn, overlapping, so that together they close the view.
-	for i in range(-7, 8):
+	if from == -FAR_EACH_SIDE:
+		m.quad([Vector3(-HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, BACK_Z), Vector3(HALF, -0.03, FRONT_Z),
+			Vector3(-HALF, -0.03, FRONT_Z)], _richer(Kit.GRASS))
+	for i in range(from, mini(from + HILLS_A_STEP, FAR_EACH_SIDE + 1)):
 		m.ball(Vector3(i * 18.0, -1.0, BACK_Z), Vector3(15.0, 10.0 + posmod(i * 5, 4), 7.0), FAR_HILL,
 			Vector2i(16, 6), PI * 0.55)
-	var parts: Array[Mesh] = []
-	var places: Array[Transform3D] = []
+	_add(m.mesh(kit.material), meshes, places)
+
+
+static func _near_hill_at(i: int) -> Vector3:
+	return Vector3(i * 12.0 + posmod(i, 3), -1.0, -34.0 - posmod(i, 2) * 3.0)
+
+
+static func _near_hill_radii(i: int) -> Vector3:
+	return Vector3(10.0, 5.5 + posmod(i * 3, 4) * 0.7, 5.0)
+
+
+static func _near_hills(kit: Kit, from: int, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
+	var m := Models.Mesher.new()
+	for i in range(from, mini(from + HILLS_A_STEP, NEAR_EACH_SIDE + 1)):
+		m.ball(_near_hill_at(i), _near_hill_radii(i), NEAR_HILLS[posmod(i, 2)], Vector2i(16, 6), PI * 0.55)
+	_add(m.mesh(kit.material), meshes, places)
+
+
+static func _hill_trees(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
 	var tree := _pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
-	for i in range(-10, 11):
-		var at := Vector3(i * 12.0 + posmod(i, 3), -1.0, -34.0 - posmod(i, 2) * 3.0)
-		var radii := Vector3(10.0, 5.5 + posmod(i * 3, 4) * 0.7, 5.0)
-		m.ball(at, radii, NEAR_HILLS[posmod(i, 2)], Vector2i(16, 6), PI * 0.55)
+	for i in range(-NEAR_EACH_SIDE, NEAR_EACH_SIDE + 1):
+		var radii := _near_hill_radii(i)
 		# On the dome's surface: its height there, from the ellipsoid.
 		var side := HILL_TREE_AT.x * (1 if posmod(i, 2) == 0 else -1)
 		var up := radii.y * sqrt(1.0 - pow(side / radii.x, 2.0) - pow(HILL_TREE_AT.y / radii.z, 2.0))
-		parts.append(tree)
-		places.append(Transform3D(Basis.IDENTITY, at + Vector3(side, up - 0.3, HILL_TREE_AT.y)))
-	parts.append(m.mesh(kit.material))
-	places.append(Transform3D.IDENTITY)
-	return TownMesh.joined(parts, places, kit.material)
+		var at := _near_hill_at(i) + Vector3(side, up - 0.3, HILL_TREE_AT.y)
+		_add(tree, meshes, places, Transform3D(Basis.IDENTITY, at))
+
+
+static func _lawn(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
+	var at := Transform3D(Basis.from_scale(Vector3(HALF * 2.0, 1, 1)), Vector3(0, -0.02, MOWN_Z))
+	_add(_toned(Ground.lawn(kit), kit.material), meshes, places, at)
+
+
+static func _street(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
+	_add(_toned(Ground.street(kit), kit.material), meshes, places, STREET_AT)
+
+
+static func _row_house(kit: Kit, roof: Color, houses: Array[Mesh]) -> void:
+	houses.append(_pale(Houses.mesh(kit, roof), kit.material, PALE))
 
 
 # The small houses with a tree or a bush between two of them, added to the lists to be joined.
-static func _row(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
-	var houses: Array[Mesh] = []
-	for roof in Houses.ROOFS:
-		houses.append(_pale(Houses.mesh(kit, roof), kit.material, PALE))
+static func _row(kit: Kit, houses: Array[Mesh], meshes: Array[Mesh], places: Array[Transform3D]) -> void:
 	var tree := _pale(Plants.far_tree(kit), kit.material, PALE)
 	var bush := _pale(Plants.bush(kit), kit.material, PALE)
 	var size := Basis.from_scale(Vector3.ONE * ROW_SCALE)
@@ -184,7 +271,7 @@ static func _recolored(mesh: ArrayMesh, material: Material, change: Callable) ->
 
 
 # The wall of sky, pale low down and blue above, with the clouds before it.
-static func _sky(material: Material) -> ArrayMesh:
+static func _sky(material: Material, clouds: Array[Mesh]) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	for i in SKY_ROWS.size() - 1:
@@ -196,8 +283,12 @@ static func _sky(material: Material) -> ArrayMesh:
 			var row := high if corner.y > 0.0 else low
 			points.append(Vector3(corner.x * SKY_HALF, row.x, SKY_Z))
 			colors.append(SKY_LOW.lerp(SKY, row.y))
-	var parts: Array[Mesh] = [_painted(points, colors, material), _clouds(material)]
-	return TownMesh.joined(parts, [Transform3D.IDENTITY, Transform3D.IDENTITY], material)
+	var parts: Array[Mesh] = [_painted(points, colors, material)]
+	parts.append_array(clouds)
+	var places: Array[Transform3D] = []
+	places.resize(parts.size())
+	places.fill(Transform3D.IDENTITY)
+	return TownMesh.joined(parts, places, material)
 
 
 # A flat mesh facing the front with a color at each corner, for what fades from one to another.
@@ -216,14 +307,15 @@ static func _painted(points: PackedVector3Array, colors: PackedColorArray, mater
 	return out
 
 
-static func _clouds(material: Material) -> ArrayMesh:
+static func _cloud_part(material: Material, from: int, clouds: Array[Mesh]) -> void:
 	var m := Models.Mesher.new()
-	for cloud in CLOUDS:
-		for puff in PUFFS:
-			var radius := puff.z * cloud.z
-			m.ball(Vector3(cloud.x + puff.x * cloud.z, cloud.y + puff.y * cloud.z, CLOUD_Z),
-				Vector3(radius, radius * 0.72, radius * 0.6), Color.WHITE, Vector2i(10, 6))
-	return m.mesh(material)
+	for i in range(from, mini(from + PUFFS_A_STEP, CLOUDS.size() * PUFFS.size())):
+		var cloud := CLOUDS[i / PUFFS.size()]
+		var puff := PUFFS[i % PUFFS.size()]
+		var radius := puff.z * cloud.z
+		m.ball(Vector3(cloud.x + puff.x * cloud.z, cloud.y + puff.y * cloud.z, CLOUD_Z),
+			Vector3(radius, radius * 0.72, radius * 0.6), Color.WHITE, Vector2i(10, 6))
+	clouds.append(m.mesh(material))
 
 
 # A glow that fades to nothing at its rim, with rays around it; its middle is at the crown's middle height.
@@ -232,12 +324,12 @@ static func _light(material: Material) -> ArrayMesh:
 	var colors := PackedColorArray()
 	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * CROWN_SCALE, LIGHT_Z)
 	var clear := Color(LIGHT, 0.0)
-	var steps := LIGHT_RAYS * 2
-	for i in steps:
+	var wedges := LIGHT_RAYS * 2
+	for i in wedges:
 		# Every other wedge reaches farther: the rays.
 		var reach := LIGHT_RADIUS * (1.0 if i % 2 == 0 else 0.6)
-		var from := Vector3(cos(TAU * i / steps), sin(TAU * i / steps), 0)
-		var to := Vector3(cos(TAU * (i + 1) / steps), sin(TAU * (i + 1) / steps), 0)
+		var from := Vector3(cos(TAU * i / wedges), sin(TAU * i / wedges), 0)
+		var to := Vector3(cos(TAU * (i + 1) / wedges), sin(TAU * (i + 1) / wedges), 0)
 		# Clockwise as seen from the front.
 		points.append_array(PackedVector3Array([middle, middle + to * reach, middle + from * reach]))
 		colors.append_array(PackedColorArray([LIGHT, clear, clear]))

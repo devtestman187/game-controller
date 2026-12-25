@@ -99,6 +99,7 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 	if not _parts.has(_name(_look, houses, "base")):
 		out.append(Step.new("base", _base.bind(_look, houses)))
 	for key: String in new_floors:
+		out.append(Step.new("fit", HousePrizes.fit_ahead.bind(new_floors[key], _look, houses, new_feet[key])))
 		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
 	if not _parts.has(_name(_look, houses, "roof")):
 		out.append(Step.new("roof", _top.bind(_look, houses)))

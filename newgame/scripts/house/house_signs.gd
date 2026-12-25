@@ -29,6 +29,17 @@ func writing_of(index: int) -> Writing:
 	return get_node_or_null("Writing%d" % index) as Writing
 
 
+## Makes a lot's writing ahead, unseen until place() puts it somewhere, so that no one step makes them all.
+func make(index: int, lot: ViewLot) -> void:
+	if writing_of(index) != null:
+		return
+	var made := Writing.new()
+	made.name = "Writing%d" % index
+	made.visible = false
+	add_child(made)
+	made.say(lot)
+
+
 ## `feet` and `tops` are the foundation's foot and top as seen, one for each of `lots`; a free lot's are not read.
 func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> void:
 	var screen := get_viewport_rect().size
@@ -55,6 +66,7 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> 
 	var heights: Array[Array] = [[], []]
 	for i in taken:
 		var one := writing_of(i)
+		one.visible = true
 		one.arrange(px, two_rows)
 		var up := one.size.y if staggered and i % 2 == 1 else 0.0
 		one.position.y = floorf(minf(feet[i].y, screen.y) - up - one.size.y)

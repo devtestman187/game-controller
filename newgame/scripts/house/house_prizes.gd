@@ -29,6 +29,8 @@ const BEHIND_FRONT := 0.01
 static var _raw: Dictionary[String, Array] = {}
 static var _boxes: Dictionary[String, AABB] = {}
 static var _turns: Dictionary[String, HouseTurn] = {}
+## Where a raw prize goes, by the prize, its room and the camera's sight into it.
+static var _places: Dictionary[String, Transform3D] = {}
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
@@ -57,6 +59,21 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 	return out
 
 
+## Works out ahead where floor_with_prize will put the prize of `each`'s floor: the longest part of that work, for a
+## step of its own.
+static func fit_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
+	raw(each.puzzle, each.stars, look)
+	_fitted(_key(each.puzzle, each.stars, look), HouseMesh.inside(each, houses, 0.0),
+		HouseSight.slopes(each, houses, foot))
+
+
+static func _fitted(key: String, room: AABB, sight: Vector3) -> Transform3D:
+	var at := "%s %s %s" % [key, room, sight]
+	if not _places.has(at):
+		_places[at] = _place(key, room, sight)
+	return _places[at]
+
+
 ## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
 static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
 	_put(made, each, look, HouseMesh.inside(each, houses, foot), Vector2(houses, foot))
@@ -79,7 +96,7 @@ static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB
 	var id := HouseMotion.prize_id(look.color, stands.y)
 	var corners := raw(each.puzzle, each.stars, look)
 	var key := _key(each.puzzle, each.stars, look)
-	var place := _place(key, room, sight)
+	var place := _fitted(key, room, sight)
 	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
 	var left := _turns[key].left(points, place, room, sight)
 	var marks := _marks(place * points, place.origin.y, left.x, id, _cup_corners(each.puzzle, each.stars, look))

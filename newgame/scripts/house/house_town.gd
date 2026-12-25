@@ -85,7 +85,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	_below_px = below_px
 	var out: Array[Step] = []
 	if not _built.has_node("Surroundings"):
-		out.append(Step.new("surround", Surround.build.bind(_built, _kit), true))
+		out.append_array(Surround.steps(_built, _kit))
 	if camera.transform != _eye() or _crown_wrong():
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
@@ -190,9 +190,18 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 		made.name = "House"
 		holder.add_child(made)
 		_built.add_child(holder)
-	var out := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
-	out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here))
-	out.append(Step.new("lot", _finish.bind(holder, index, lot, _key(lot)), true))
+	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
+	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
+	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
+	var commit: Step = grown.pop_back()
+	out.append_array(grown)
+	if signs.writing_of(index) == null:
+		out.append(Step.new("sign", signs.make.bind(index, lot)))
+	var key := _key(lot)
+	out.append(Step.new("lot", func() -> void:
+		if commit != null:
+			commit.run.call()
+		_finish(holder, index, lot, key), true))
 	return out
 
 
