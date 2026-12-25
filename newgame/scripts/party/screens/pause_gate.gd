@@ -69,6 +69,9 @@ func _open(host: HostPage) -> void:
 	page.go_on_chosen.connect(_ask.bind(Asks.What.GO_ON))
 	page.skip_chosen.connect(_ask.bind(Asks.What.SKIP))
 	page.end_chosen.connect(_ask.bind(Asks.What.END))
+	# The Shape Race's controls stand under a Node3D, so they are drawn and pressed by when they entered the tree, over
+	# every page of the shell. As a top item of its own the Pause, the later one, lies over them.
+	page.top_level = true
 	_shell.add_child(page)
 	page.lay_out(_area)
 	page.show_host(host)
