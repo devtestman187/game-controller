@@ -291,16 +291,22 @@ func _follow_joining() -> void:
 		return
 	_joining_closed = closed
 	if not closed:
-		# Back to the lobby from a party: that is New party, so the old one is not to be gone on with.
+		# Back to the lobby from a party: that is New party, so the old one is not to be gone on with. The players
+		# who are away are let go now, so their seats do not turn a newcomer away as full for 30 s.
+		_server.keep_only(_party_numbers())
 		_server.open_joining()
 		forget_saved()
 		# A party gone on with may have had another length than the last choice.
 		party.set_length(setup.length())
 		return
+	_server.close_joining(_party_numbers())
+
+
+func _party_numbers() -> Array[int]:
 	var numbers: Array[int] = []
 	for player in party.players:
 		numbers.append(player.number)
-	_server.close_joining(numbers)
+	return numbers
 
 
 # The party takes a result only in a game that is not paused, so it gets each race's once.

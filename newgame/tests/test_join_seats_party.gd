@@ -149,6 +149,28 @@ func test_closing_forgets_an_unlisted_player_gone_less_than_30_s() -> void:
 	eq(_saved(), ["2 2 " + HASH_2] as Array[String], "the party")
 
 
+## New party: a player the party has let go gives the seat up at once, not after the lobby's 30 s, and a phone that comes
+## back later is new. Cap 2, so the held seat alone would turn the newcomer away as full.
+func test_a_player_let_go_by_the_party_frees_the_seat_at_once() -> void:
+	start()
+	host.set_cap(2)
+	join(1)
+	join(2)
+	host.closed(1)
+	wait_ms(1000, [2])
+	host.keep_only([2])
+	eq(join(3), welcomed(3, 1, "03"), "newcomer takes seat 1")
+	eq(rejoin(4, _secret("01")), [refusal(4, "unknown_secret")] as Array[String], "a phone back later is new")
+
+
+## A phone still on its connection is not let go, even when the party's numbers leave it out: it is still in the room.
+func test_keep_only_does_not_drop_a_connected_player() -> void:
+	start()
+	join(1)
+	host.keep_only([])
+	eq(host.player_of(1), 1, "still on its connection")
+
+
 func test_open_again_a_long_gone_players_seat_is_free() -> void:
 	start()
 	join(1)

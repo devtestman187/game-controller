@@ -85,6 +85,12 @@ func close_joining(numbers: Array[int]) -> void:
 	_closed = true
 
 
+## Back to the lobby from a party: the party's players are these numbers, and the seat of anyone else who is away is let
+## go at once, not after the lobby's 30 s. A player still on a connection stays, and joining is not closed by this.
+func keep_only(numbers: Array[int]) -> void:
+	_players = _players.filter(func(player: Player) -> bool: return numbers.has(player.number) or player.connection != Player.NOWHERE)
+
+
 func open_joining() -> void:
 	_closed = false
 

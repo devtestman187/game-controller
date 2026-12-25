@@ -72,6 +72,11 @@ func open_joining() -> void:
 	_seats.open_joining()
 
 
+## Back to the lobby from a party: the seats of players not in these numbers are let go at once (see seats.gd).
+func keep_only(numbers: Array[int]) -> void:
+	_seats.keep_only(numbers)
+
+
 func is_closed() -> bool:
 	return _seats.is_closed()
 

@@ -90,6 +90,11 @@ func close_joining(numbers: Array[int]) -> void:
 		_rules.close_joining(numbers)
 
 
+func keep_only(numbers: Array[int]) -> void:
+	if _listener.is_listening():
+		_rules.keep_only(numbers)
+
+
 func open_joining() -> void:
 	if _listener.is_listening():
 		_rules.open_joining()
