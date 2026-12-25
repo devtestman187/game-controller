@@ -49,8 +49,8 @@ func _seed_for(id: String) -> int:
 	return -1
 
 
-func _press(node_name: String) -> void:
-	var button := page.find_child(node_name, true, false) as Button
+func _press(on: Control, node_name: String) -> void:
+	var button: Button = null if on == null else on.find_child(node_name, true, false) as Button
 	check(button != null, "a button " + node_name)
 	if button != null:
 		past_fresh(button)
@@ -70,10 +70,11 @@ func _to_shape(id: String) -> ShapeScene:
 	page.has_touch = func() -> bool: return true
 	page.race_file = FakeRaceFile.new()
 	await mount(page, SIZE)
-	await _press("Play")
-	await _press("Done")
+	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
-	await _press("Start")
+	await _press(page.lobby, "Start")
+	await _press(page.setup, "Start")
 	var games: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	page.host.party_host.party.kinds = games
 	for i in MOST:
