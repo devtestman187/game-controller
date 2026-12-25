@@ -27,6 +27,15 @@ const RACE_PICTURES := 100
 const ENDING_PICTURES := 11
 ## The buttons that leave hosting or the join for good: with one of them pressed there is no party to reach an end.
 const LEAVING: Array[String] = ["LeaveJoin"]
+## The phases that may follow each one while only the way on is pressed: a game's, in their order.
+const WAY_ON_NEXT: Dictionary[Party.Phase, Array] = {
+	Party.Phase.LOBBY: [Party.Phase.CARD],
+	Party.Phase.CARD: [Party.Phase.GAME],
+	Party.Phase.GAME: [Party.Phase.RESULTS],
+	Party.Phase.RESULTS: [Party.Phase.BOARD, Party.Phase.END],
+	Party.Phase.BOARD: [Party.Phase.CARD],
+	Party.Phase.END: [],
+}
 
 var _rng := RandomNumberGenerator.new()
 var _tapped := 0
@@ -37,6 +46,17 @@ var _endings_paused := 0
 var _swallowed: Array[String] = []
 var _unasked: Array[String] = []
 var _phases := {}
+## Set while only the way on is pressed: every change of phase is then held to WAY_ON_NEXT.
+var _watching := false
+var _seen_phase := Party.Phase.LOBBY
+var _seen_games := 0
+var _jumps: Array[String] = []
+
+
+## Looked at after every picture, so that no phase goes by between two presses unseen.
+func tick(delta_ms: int) -> void:
+	super(delta_ms)
+	_watch()
 
 
 func test_random_taps_on_both_sides_never_stick() -> void:
@@ -89,8 +109,8 @@ func _random_taps(seed_value: int) -> void:
 		else:
 			await _tap_one(buttons[_rng.randi() % buttons.size()])
 		await _a_turn()
-	print("NUMBER random taps: %d pressed, %d games skipped, %d endings paused, phases %s" % [
-		_tapped, _skips, _endings_paused, _phases.keys()])
+	for phase: Party.Phase in [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD]:
+		check(_phases.has(phase), "the taps came to %s" % Party.Phase.keys()[phase])
 	check(_tapped > TAPS / 2, "most turns had a button: %d" % _tapped)
 	eq(_swallowed, [] as Array[String], "presses that reached nothing")
 	eq(_unasked, [] as Array[String], "games skipped that nobody skipped")
@@ -173,11 +193,37 @@ func _pause_an_ending() -> void:
 
 ## Only the way on is pressed until the next results, or the end.
 func _play_out() -> void:
+	_start_watching()
 	for i in MOST_WAY_ON:
 		if party().phase in [Party.Phase.RESULTS, Party.Phase.END]:
 			break
 		await _step_on()
 		_games = party().games_played
+	_watching = false
+
+
+func _start_watching() -> void:
+	_seen_phase = party().phase
+	_seen_games = party().games_played
+	_watching = true
+
+
+## A game is counted only as its results come up, and every phase is passed through in its order; only a skip that the
+## last tap asked for, heard late, may break that.
+func _watch() -> void:
+	if not _watching:
+		return
+	var now := party().phase
+	var games := party().games_played
+	if now == _seen_phase and games == _seen_games:
+		return
+	var counted := 1 if _seen_phase == Party.Phase.GAME and now == Party.Phase.RESULTS else 0
+	var in_order: bool = now == _seen_phase or now in WAY_ON_NEXT[_seen_phase]
+	if not (in_order and games - _seen_games == counted) and _skip_taps_ago >= SKIP_HEARD_TAPS:
+		_jumps.append("after tap %d: %s with %d games to %s with %d" % [
+			_tapped, Party.Phase.keys()[_seen_phase], _seen_games, Party.Phase.keys()[now], games])
+	_seen_phase = now
+	_seen_games = games
 
 
 ## One press on the way on, or time where the party goes on by itself.
@@ -195,21 +241,28 @@ func _step_on() -> void:
 	OS.delay_msec(LINE_MS)
 	pictures(HEARD_PICTURES)
 	_shape_frames(4)
+	_watch()
+	_skip_taps_ago += 1
 
 
 ## Only the way on is pressed, never Skip or End: the party gets to its end page.
 func _to_the_end() -> void:
 	var played := {}
+	_start_watching()
 	for i in MOST_WAY_ON:
 		if party().phase == Party.Phase.END:
 			break
 		await _step_on()
 		played[party().phase] = true
+	_watching = false
+	eq(_jumps, [] as Array[String], "phases jumped past on the way on")
 	eq(party().phase, Party.Phase.END, "the party reaches its end, through %s, paused=%s, pause page=%s, laps=%d, speed=%.1f, here=%s" % [
 		played.keys(), party().paused, big.pause != null, big.host.party_host.options.laps,
 		big.host.party_host.options.car_speed, party().players.map(func(p: RefCounted) -> bool: return p.get("here"))])
 	await heard()
 	check(big.ending != null and big.ending.is_visible_in_tree(), "the end page")
+	for phone in phones:
+		check(phone.joining.phone.pages.ended.is_visible_in_tree(), "the end on a phone")
 
 
 ## The one button that takes the party on from here, or null when it goes on by itself.

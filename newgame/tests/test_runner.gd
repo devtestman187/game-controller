@@ -100,6 +100,17 @@ func test_a_trailing_comma_adds_no_prefix() -> void:
 	check(not text.contains("test_beta_two.gd"), "beta ran under --only=test_alpha_,")
 
 
+## tools/newgame-tests.sh reads these lines for its list of the slowest files.
+func test_each_file_prints_its_time_once_in_whole_ms() -> void:
+	var r := _runner(["--fixtures=filter"])
+	var text: String = r[1]
+	var line := RegEx.create_from_string("(?m)^TIME (\\S+) \\d+$")
+	var files: Array[String] = []
+	for found in line.search_all(text):
+		files.append(found.get_string(1))
+	eq(files, ["test_alpha_one.gd", "test_beta_two.gd"] as Array[String], "one TIME line per file")
+
+
 func test_a_prefix_matching_nothing_fails() -> void:
 	var r := _runner(["--fixtures=filter", "--only=test_nothing_"])
 	eq(r[0], 1, "exit code")

@@ -169,6 +169,47 @@ report ".import files under newgame/ check out with LF" "$r"
 git -C "$src" check-attr eol -- newgame/scripts/pacer.gd other/a.import > "$out" 2>&1
 if [ "$(grep -c ': eol: unspecified$' "$out")" = 2 ]; then r=0; else r=1; fi
 report "no other file's line ends are set by that rule" "$r"
+
+# The runner's TIME lines of all groups, the ten slowest first: two groups give 12 files of 100 to 6000 ms, so the
+# files of 100 and 200 ms are left out. STUB_BAD makes the second of the two groups fail.
+cat > "$tmp/timed-godot" << 'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --import "*) exit 0 ;;
+esac
+filter="$*"
+case "${filter##*-- }" in
+  "--only=test_join_rally,test_join_whole")
+    for n in 1 2 3 4 5 6; do printf 'TIME test_a%s.gd %s00\r\n' "$n" "$n"; done ;;
+  "--only=test_rally_d,test_rally_l")
+    for n in 1 2 3 4 5 6; do echo "TIME test_b$n.gd ${n}000"; done
+    if [ -n "${STUB_BAD:-}" ]; then echo "RESULT: FAIL 1 of 3"; exit 1; fi ;;
+esac
+echo "RESULT: PASS 3"
+EOF
+chmod +x "$tmp/timed-godot"
+slowest="newgame: the ten slowest test files:
+6000 ms test_b6.gd
+5000 ms test_b5.gd
+4000 ms test_b4.gd
+3000 ms test_b3.gd
+2000 ms test_b2.gd
+1000 ms test_b1.gd
+600 ms test_a6.gd
+500 ms test_a5.gd
+400 ms test_a4.gd
+300 ms test_a3.gd"
+
+# 24 groups of 3 tests; the failed group has 2 passed and 1 failed.
+timed() { # timed <STUB_BAD> <exit code> <last line> <case>
+  rc=0
+  (cd "$repo" && STUB_BAD="$1" GODOT="$tmp/timed-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
+  if [ "$rc" = "$2" ] && [ "$(tail -n 12 "$out")" = "$slowest
+$3" ]; then r=0; else r=1; fi
+  report "$4" "$r"
+}
+timed "" 0 "+72: All tests passed!" "a passed run ends with the ten slowest files, then its last line"
+timed 1 1 "+71 -1: Some tests failed." "a failed run ends with them too"
 fi
 
 if [ "$fails" -gt 0 ]; then

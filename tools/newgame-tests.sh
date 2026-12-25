@@ -12,7 +12,8 @@
 #   GODOT=<program> bash tools/newgame-tests.sh
 #
 # Each group's output is kept whole in its own temp file and printed, with the time the group took, in the order of
-# the list at the end, as soon as it and every group before it are done. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0; a pass records a hash
+# the list at the end, as soon as it and every group before it are done. Before the last line stand the ten slowest
+# test files, of a failed run too. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0; a pass records a hash
 # of the suite's inputs (newgame/ and all else its cache key covers) in .dart_tool/newgame-pass. 1 on any failure.
 # With GODOT unset: 77 with a "skipped: <why>" line (check.sh prints that as SKIPPED, never as a pass) when those
 # inputs are as at the recorded pass, else 1.
@@ -147,6 +148,12 @@ run_groups() {
   done
 }
 
+# slowest_files: the ten test files that took longest, by the runner's TIME lines of every group.
+slowest_files() {
+  echo "newgame: the ten slowest test files:"
+  cat "${job_log[@]}" | tr -d '\r' | awk '$1 == "TIME" && NF == 3 { print $3 " ms " $2 }' | sort -rn | head -n 10
+}
+
 # How many runs go at once: the shortest whole run with the same results, measured with the PC busy otherwise.
 AT_ONCE=4
 
@@ -202,6 +209,7 @@ add_group "third $PARTY tests" "--only=$PARTY_3"
 add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3"
 add_group "third tests without $rest" "--only=$REST_3"
 run_groups
+slowest_files
 
 if [ "$failed" = 0 ]; then
   # Recorded only when the inputs did not change during the run. A failed or stopped run never gets here.

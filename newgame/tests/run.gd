@@ -2,7 +2,7 @@
 ## Runs every test_* function of tests/test_*.gd. After "--", --fixtures (or --fixtures=<folder>) runs the planted
 ## tests in tests/fixtures/ instead. --only=<prefixes> runs only the files whose name starts with one of the
 ## prefixes (comma-separated); --skip=<prefixes> leaves those files out; both together apply --only first. A filter
-## prints one FILTER line.
+## prints one FILTER line. After each file's tests one line "TIME <file> <whole ms>" says how long the file took.
 ## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
 
@@ -69,7 +69,7 @@ func _run() -> void:
 			files.append(f)
 	files.sort()
 	for f in files:
-		await _run_file(dir.path_join(f))
+		await _time_file(dir.path_join(f))
 	var total := _passed + _failed
 	if total == 0:
 		print("RESULT: FAIL 0 of 0")
@@ -94,6 +94,12 @@ func _starts_with_any(file: String, prefixes: PackedStringArray) -> bool:
 		if file.begins_with(prefix):
 			return true
 	return false
+
+
+func _time_file(path: String) -> void:
+	var started_ms := Time.get_ticks_msec()
+	await _run_file(path)
+	print("TIME %s %d" % [path.get_file(), Time.get_ticks_msec() - started_ms])
 
 
 func _run_file(path: String) -> void:
