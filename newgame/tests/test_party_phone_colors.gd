@@ -8,6 +8,7 @@ const PhoneColors := preload("res://scripts/party/phone_colors.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const TownState := preload("res://tests/town_state.gd")
 
 ## The big screen's set, read by the host in every picture.
 var _big := 0
@@ -55,6 +56,52 @@ func _head_is_of(set_number: int, when: String) -> void:
 	for node: Node in _phone().lobby.find_children("*", "TextureRect", true, false):
 		shown = shown or (node as TextureRect).texture == want
 	check(shown, "the lobby's head is in set %d %s" % [set_number, when])
+
+
+## The toy on this phone's own lot, once the town's queue has run, is painted in this set and in no other.
+func _lot_is_in(set_number: int, when: String) -> void:
+	var lot := _phone().pages.lot
+	TownState.run(lot.view)
+	lot.finish_drop()
+	await _frames()
+	var client := _phone().player.client
+	var look := Heads.own(client.looks(), client.seat())
+	var toy := lot.view.get_node_or_null("Built/Lot0/Toy")
+	if toy == null or not lot.is_visible_in_tree():
+		check(false, "no lot shown %s" % when)
+		return
+	for other_set in 3:
+		eq(TownState.painted(toy, PlayerColors.of_set(other_set, look.color)), other_set == set_number,
+			"the lot's toy is painted in set %d, asked of set %d %s" % [set_number, other_set, when])
+
+
+func test_a_phones_lot_is_painted_again_when_the_set_changes_in_the_lobby_and_on_the_board() -> void:
+	await _lobby(1, 0)
+	await _lot_is_in(1, "after the welcome")
+	_big = 2
+	await _heard()
+	await _lot_is_in(2, "after a change in the lobby")
+	hosting.ask(Asks.What.START, hosting.party.turn)
+	await _heard()
+	settle(CARD_PICTURES)
+	await _heard()
+	var result := Result.new()
+	result.places = [1, 2] as Array[int]
+	result.kind = Result.Game.RALLY
+	result.finished = true
+	var kinds: Array[int] = [Result.Game.RALLY]
+	hosting.party.kinds = kinds
+	check(hosting.party.game_done(result), "the game is done")
+	await _heard()
+	hosting.ask(Asks.What.NEXT, hosting.party.turn)
+	await _heard()
+	await _watch_moment()
+	await _heard()
+	eq(hosting.party.phase, Party.Phase.BOARD, "the board")
+	await _lot_is_in(2, "on the board")
+	_big = 1
+	await _heard()
+	await _lot_is_in(1, "after a change on the board")
 
 
 func test_the_phone_shows_the_big_screens_set_and_draws_its_head_again_when_it_changes() -> void:

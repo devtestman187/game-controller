@@ -1,8 +1,10 @@
-## The lobby of "Play here": the town with the player's lot and the free ones, Start under it, Back in the corner and
-## the player's own toy, which opens the picking page. No phone can join, so there is no join card.
+## The lobby of "Play here": the town with the player's lot and the free ones, Start under it, Settings and Back in the
+## corners and the player's own toy, which opens the picking page. No phone can join, so there is no join card.
 extends "res://scripts/party/screens/lobby_page.gd"
 
 signal toy_chosen
+## The Settings page over this one was closed; the name or the colors may be others now.
+signal settings_closed
 
 const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -53,15 +55,21 @@ func _build_town(party: Party) -> void:
 	_lawn.ask(lots, above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
-## The toy stands left of Start; up from either is Back.
+func focus_settings() -> void:
+	super()
+	settings_closed.emit()
+
+
+## The toy stands left of Start; up from it is Back, up from Start is Settings, and down from Settings is the toy.
 func _link_focus() -> void:
 	super()
+	_settings.focus_neighbor_bottom = _settings.get_path_to(_toy)
 	_start.focus_neighbor_left = _start.get_path_to(_toy)
 	_toy.focus_neighbor_left = _toy.get_path_to(_toy)
 	_toy.focus_neighbor_right = _toy.get_path_to(_start)
 	_toy.focus_neighbor_top = _toy.get_path_to(_back)
 	_toy.focus_neighbor_bottom = _toy.get_path_to(_toy)
-	var all: Array[Button] = [_back, _toy, _start]
+	var all: Array[Button] = [_settings, _back, _toy, _start]
 	for i in all.size():
 		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
 		all[i].focus_previous = all[i].get_path_to(all[i - 1])

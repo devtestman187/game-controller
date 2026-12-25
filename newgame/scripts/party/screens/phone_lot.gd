@@ -75,7 +75,8 @@ static func lot_of(looks: Message, seat: int, wire_name: String, points: int, wo
 ## With `drop` the newest reward falls onto the lot, else it stands there at once. A drop goes on while the lot asked
 ## for stays the same, and ends with the first that differs.
 func show_lot(lot: ViewLot, drop := false) -> void:
-	var wanted := [lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, lot.leads, lot.champion, lot.cheers,
+	# The paint key holds the color set too: the same lot is another picture in another set.
+	var wanted := [lot.seat, lot.name, lot.look.paint_key(), lot.look.hat, lot.points, lot.leads, lot.champion, lot.cheers,
 		lot.rewards.map(func(reward: ViewLot.Reward) -> String: return reward.text())]
 	if _drop != null and wanted != _wanted:
 		_drop.close()

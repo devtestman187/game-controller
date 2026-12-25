@@ -101,6 +101,19 @@ func test_the_heading_points_the_way_the_road_goes() -> void:
 	near(track.tangent_at(3.9).y, 0.0, 0.05, "top straight y")
 
 
+## The start (1.70, 3.70) ends the left straight, heading all but north: 0.001 short of it is 0.001 further south, and
+## the road's right there is east.
+func test_a_progress_just_under_zero_is_just_behind_the_start() -> void:
+	var track := _track()
+	var behind := track.point_at(-0.001)
+	near(behind.x, 1.7, 1e-4, "x")
+	near(behind.y, 3.701, 1e-5, "y")
+	check(track.tangent_at(-0.001).y < -0.99, "heading north: %s" % track.tangent_at(-0.001).y)
+	var beside := track.point_beside(-0.001, 0.5)
+	near(_dist(beside, behind), 0.5, 1e-9, "half a tile beside")
+	check(beside.x > 2.1, "to the east: %s" % beside.x)
+
+
 func test_progress_wraps_at_zero_and_one_length() -> void:
 	var track := _track()
 	var length := track.length()
