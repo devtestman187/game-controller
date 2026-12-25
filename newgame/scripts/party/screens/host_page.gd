@@ -103,6 +103,12 @@ func go_on() -> bool:
 	return false
 
 
+## Whether a party is open or gone on with: the host then steps pictures, and they are the pages' time. Not so where
+## hosting cannot start, nor while a saved party is asked about.
+func runs_party() -> bool:
+	return party_host != null and party_host.party != null
+
+
 ## The code to show for joining; "" when not hosting.
 func code() -> String:
 	return server.code()

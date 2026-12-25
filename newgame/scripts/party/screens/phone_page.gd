@@ -98,7 +98,16 @@ func _front() -> Control:
 		return _lost
 	if _words.visible:
 		return _words
-	return pages.front() if pages.visible else player
+	return pages.front() if pages.visible else _join_front()
+
+
+## Today's join page holds pages of its own: the typed address, the code for one host, else the search and its hosts.
+func _join_front() -> Control:
+	if player.form.visible:
+		return player.form
+	if not player.found_view.visible:
+		return player
+	return player.found_view.code if player.found_view.code.visible else player.found_view
 
 
 func lay_out(area: Rect2) -> void:

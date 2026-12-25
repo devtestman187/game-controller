@@ -157,6 +157,58 @@ func test_the_systems_back_is_swallowed_on_a_phones_page_that_just_came_up() -> 
 	check(not shell.swallows_back(), "one calm Back works")
 
 
+## This phone on the join page, searching, with no big screen yet.
+func _join_page() -> void:
+	NameFile.new().keep("Mia")
+	# The base's settle() steps a room.
+	open_room(0)
+	shell = Shell.new()
+	shell.kind = Shell.Kind.PHONE
+	shell.safe = SCREENS[0][1]
+	await mount(shell, SCREENS[0][0])
+	await _frames()
+	(_seen("Join") as Button).pressed.emit()
+	await _frames()
+	_phone().player.set_process(false)
+	_wait(CALM_S)
+
+
+## The system's Back, as start.gd hands it to the shell.
+func _system_back() -> void:
+	if not shell.swallows_back():
+		shell.go_back()
+	await _frames()
+
+
+func test_a_second_quick_back_from_the_typing_page_does_not_leave_joining() -> void:
+	await _join_page()
+	_phone().player.found_view.type_button.pressed.emit()
+	await _frames()
+	_wait(CALM_S)
+	await _system_back()
+	check(shell.joining.phone != null and not _phone().player.form.visible, "the first Back goes to the search")
+	_wait(SOON_S)
+	await _system_back()
+	check(shell.joining.phone != null, "the second did not leave joining")
+	_wait(CALM_S)
+	await _system_back()
+	check(shell.joining.phone == null, "one calm Back does")
+
+
+func test_the_code_page_that_just_came_up_takes_no_back() -> void:
+	await _join_page()
+	var player := _phone().player
+	(player.finder as Object).call("say", {"address": LOOPBACK, "port": 1, "name": "Den"})
+	player.picture(PICTURE_MS)
+	await _frames()
+	check(player.found_view.code.is_visible_in_tree(), "the code page")
+	await _system_back()
+	check(shell.joining.phone != null, "swallowed")
+	_wait(CALM_S)
+	await _system_back()
+	check(shell.joining.phone == null, "one calm Back leaves")
+
+
 func test_the_systems_back_is_never_swallowed_on_the_steering_page() -> void:
 	await _to_game()
 	check(not shell.swallows_back(), "Back pauses the race at once")

@@ -154,7 +154,7 @@ func _ready() -> void:
 ## lobby and setup. The card sees to the rest.
 func _process(delta: float) -> void:
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
-	if host == null or host.party_host.party == null:
+	if host == null or not host.runs_party():
 		pass_time(delta)
 	if card == null and rally == null and shape == null and (title.visible or host != null):
 		ahead.step()
