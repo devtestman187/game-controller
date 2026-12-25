@@ -5,8 +5,21 @@ extends "res://tests/reveal_case.gd"
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const Builder := preload("res://tools/models/windmill.gd")
 const MAX_FILE_LINES := 300
-const FOLDERS: Array[String] = ["res://scripts/shape/models/", "res://tools/models/", "res://tools/models/kit/",
-	"res://tools/models/windmill/"]
+
+## The folders whose model files are measured: the two roots, and every folder under them.
+func _folders() -> Array[String]:
+	var out: Array[String] = []
+	for root: String in ["res://tools/models/", "res://scripts/shape/models/"]:
+		out.append_array(_walk(root))
+	return out
+
+
+## The folder and every folder under it, each with its slash.
+func _walk(root: String) -> Array[String]:
+	var out: Array[String] = [root]
+	for dir: String in DirAccess.get_directories_at(root):
+		out.append_array(_walk(root + dir + "/"))
+	return out
 
 
 ## The ids of the puzzle's pieces, read from the puzzle's own file.
@@ -168,8 +181,21 @@ func test_the_sails_turn_by_one_number_and_only_they_and_the_hub_turn() -> void:
 
 func test_the_model_files_are_under_300_lines() -> void:
 	check(DirAccess.get_files_at("res://tools/models/").has("windmill.gd"), "the folder is read")
-	for folder in FOLDERS:
+	for folder: String in _folders():
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".gd") or file.ends_with(".gdshader"):
 				var lines := FileAccess.get_file_as_string(folder + file).trim_suffix("\n").split("\n").size()
 				check(lines <= MAX_FILE_LINES, "%s: %d lines" % [file, lines])
+
+
+func test_the_folder_scan_goes_into_folders_under_folders() -> void:
+	var root := RunFolder.path + "/scan/"
+	DirAccess.make_dir_recursive_absolute(root + "a/b")
+	eq(_walk(root), [root, root + "a/", root + "a/b/"] as Array[String], "the folders under the root")
+
+
+func test_the_shader_has_three_rows_a_part_for_the_most_parts() -> void:
+	var text := FileAccess.get_file_as_string("res://scripts/shape/models/toy.gdshader")
+	var rows := 3 * ModelData.MOST_PARTS
+	check(text.contains("rows[%d];" % rows), "rows: got no declaration of %d rows" % rows)
+	check(text.contains("part_paint[%d];" % ModelData.MOST_PARTS), "part_paint: got no declaration of %d parts" % ModelData.MOST_PARTS)

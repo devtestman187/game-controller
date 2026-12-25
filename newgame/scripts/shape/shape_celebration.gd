@@ -95,7 +95,7 @@ func begin(done: Done, puzzle: Puzzle, view: View) -> void:
 	reveal = Reveal.new()
 	add_child(reveal)
 	reveal.setup(done, puzzle, view.pieces[0].mesh.surface_get_material(0))
-	reveal.add_model(job.ready_data())
+	reveal.add_model(job.data_for_reveal())
 	reveal.take_over(view)
 	# After take_over: the fireworks fit what the closer view shows too.
 	reveal.frame(_screen_size, _layout)

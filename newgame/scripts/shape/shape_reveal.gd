@@ -44,7 +44,10 @@ var _runs := PackedFloat32Array()
 ## data: the model's, loaded on a worker thread, or null if it is not there. Data without a part for every piece gives
 ## the plain ending. A trophy color with alpha gives the winner's model.
 func add_model(data: ModelData, trophy := Color(0, 0, 0, 0)) -> void:
-	if data == null or not data.fits(_ids):
+	if data == null:
+		return
+	if not data.fits(_ids):
+		push_warning("shape model %s: it does not fit the puzzle (a piece has no part)" % _puzzle_id)
 		return
 	model = ToyModel.new(data, trophy)
 	model.turns_by_itself = false
