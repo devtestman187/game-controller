@@ -135,6 +135,17 @@ func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> 
 	return top
 
 
+## Corners made elsewhere (house_prizes.gd), arrays in ArrayMesh's layout with three corners a triangle, moved and
+## scaled by `place`. It must not turn them: their normals are taken as they are.
+func add_corners(arrays: Array, place: Transform3D) -> void:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	_points.append_array(place * points)
+	_normals.append_array(normals)
+	_colors.append_array(colors)
+
+
 func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
 	HouseRoof.add(self, Sizes.width(houses), look.ink(), foot)
 
