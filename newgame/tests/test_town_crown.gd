@@ -21,6 +21,14 @@ const HEAD_TOP := 3.05
 const CONE_FOOT := 2.95
 const CONE_TOP := 4.6
 const CONE_RADIUS := 0.6
+## The crown's upper edge, 0.3 over the head's top. In front of the face is below it and farther forward than FRONT:
+## the ears and the antenna reach 0.22.
+const RIM_HIGH := 3.35
+const FRONT := 0.25
+## The room for a pointed hat in the middle of the head: this wide at the foot, running to nothing at the top.
+const POINTED_FOOT := 2.9
+const POINTED_TOP := 4.2
+const POINTED_RADIUS := 0.65
 
 
 func _corners(node: MeshInstance3D) -> PackedVector3Array:
@@ -230,3 +238,75 @@ func test_four_crowned_lots_with_full_shelves_stay_within_the_triangle_limit() -
 	var sum := _triangles(view)
 	print("town triangles, 4 crowned lots with four cups each: %d" % sum)
 	check(sum > 20000 and sum <= 53000, "%d of at most 53000" % sum)
+
+
+# A toy that wears the crown, in the tree as in the town; the crown is put on and shown before the toy is, as the
+# champions' is.
+func _crowned(hat: String, cheers := false, away := false) -> Node3D:
+	var kit := Kit.new()
+	var toy := Toy.new(kit).make(PlayerLook.new(0, hat), cheers, away)
+	Crown.put_on(toy, kit.material, away).visible = true
+	await mount(toy, SCREEN)
+	return toy
+
+
+func _body(toy: Node3D) -> ArrayMesh:
+	return (toy.get_node("Body") as MeshInstance3D).mesh as ArrayMesh
+
+
+# The hat's corners: what the body has after all that a bare head's has, as the hat is added last.
+func _hat_corners(toy: Node3D, cheers := false) -> PackedVector3Array:
+	var bare := Toy.new(Kit.new()).make(PlayerLook.new(0, ""), cheers)
+	var before := _body(bare).get_faces()
+	bare.free()
+	var all := _body(toy).get_faces()
+	check(all.slice(0, before.size()) == before, "the hat is added last")
+	return all.slice(before.size())
+
+
+func test_with_the_crown_no_hat_lies_on_the_front_of_the_face() -> void:
+	for hat in CarParts.PICKABLE_HATS:
+		for cheers: bool in [false, true]:
+			var toy := await _crowned(hat, cheers)
+			var front := 0
+			for at in _hat_corners(toy, cheers):
+				# A pointed hat round the head's middle goes up inside the crown: that is not on the face.
+				var share := clampf((POINTED_TOP - at.y) / (POINTED_TOP - POINTED_FOOT), 0.0, 1.0)
+				var pointed := Vector2(at.x, at.z).length() <= POINTED_RADIUS * share
+				if at.y < RIM_HIGH and at.z > FRONT and not pointed:
+					front += 1
+			eq(front, 0, "%s, cheering %s: corners on the front of the face" % [hat, cheers])
+
+
+func test_under_the_crown_the_bow_sits_over_one_ear() -> void:
+	var toy := await _crowned("bow")
+	var corners := _hat_corners(toy)
+	check(not corners.is_empty(), "the bow is still worn")
+	var least := INF
+	for at in corners:
+		least = minf(least, at.x)
+	# The eyes are 0.34 from the middle: all of it is farther to one side than that.
+	check(least > 0.45, "its nearest corner to the middle is at %.2f" % least)
+
+
+func test_without_the_crown_a_hat_is_as_it_was_and_comes_back() -> void:
+	for hat in CarParts.PICKABLE_HATS:
+		var plain := Toy.new(Kit.new()).make(PlayerLook.new(0, hat))
+		var toy := await _crowned(hat)
+		var crown := toy.get_node("Crown") as Node3D
+		var moved := _body(toy) != _body(plain)
+		eq(moved, hat in ["bow", "cap", "crown"], hat + ": worn another way under the crown")
+		crown.visible = false
+		check(_body(toy) == _body(plain), hat + ": the crown gone, the hat as ever")
+		crown.visible = true
+		eq(_body(toy) != _body(plain), moved, hat + ": and under it again")
+		plain.free()
+
+
+func test_an_away_toys_hat_under_the_crown_is_gray() -> void:
+	var toy := await _crowned("bow", false, true)
+	var colored := 0
+	for c: Color in _body(toy).surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		if maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b)) > 0.01:
+			colored += 1
+	eq(colored, 0, "no color on it")

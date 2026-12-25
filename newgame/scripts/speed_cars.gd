@@ -24,6 +24,11 @@ const SMILE_LOW := -0.39
 const SMILE_RISE := 0.1
 const SMILE_STEPS := 2
 const SMILE_BEAD := Vector3(0.065, 0.055, 0.07)
+## The bow over one ear: its middle from the head's, its lean down the side of the head, and its size against the bow
+## on top. So small, it keeps as far back from the face as the ears do.
+const BOW_SIDE_AT := Vector3(1.08, 0.25, 0)
+const BOW_SIDE_LEAN_DEG := -50.0
+const BOW_SIDE_SIZE := 0.8
 
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -155,10 +160,9 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 			m.cylinder(top + Vector3(0, 0.3, 0), Vector3(0.07, 0.07, 0.6), Kit.INK, 6)
 			m.ball(top + Vector3(0, 0.68, 0), Vector3.ONE * 0.22, Kit.WHITE, Vector2i(8, 5))
 		"bow":
-			for x: float in [-1.0, 1.0]:
-				m.cylinder(top + Vector3(x * 0.32, 0.12, 0), Vector3(0.04, 0.3, 0.55), Kit.WHITE, 8,
-					Basis(Vector3.BACK, -x * PI / 2.0))
-			m.ball(top + Vector3(0, 0.12, 0), Vector3.ONE * 0.16, deep, Vector2i(8, 4))
+			_bow(m, top + Vector3(0, 0.12, 0), deep, Basis.IDENTITY, 1.0)
+		CarParts.BOW_SIDE:
+			_bow(m, head + BOW_SIDE_AT, deep, Basis(Vector3.BACK, deg_to_rad(BOW_SIDE_LEAN_DEG)), BOW_SIDE_SIZE)
 		"cap", CarParts.CAP_SIDE:
 			m.ball(head + Vector3(0, 0.45, 0), Vector3(1.03, 0.68, 0.98), deep, Vector2i(12, 4), PI / 2.0)
 			# The peak: forward over the eyes, or out past one ear.
@@ -175,6 +179,14 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 			for i in 5:
 				var a := TAU * i / 5.0 + PI / 2.0
 				m.cylinder(top + Vector3(cos(a) * 0.48, 0.33, sin(a) * 0.48), Vector3(0.17, 0.0, 0.4), gold, 6)
+
+
+# Two white cones, point to point, and the knot between them.
+static func _bow(m: Models.Mesher, at: Vector3, deep: Color, lean: Basis, size: float) -> void:
+	for x: float in [-1.0, 1.0]:
+		m.cylinder(at + lean * Vector3(x * 0.32 * size, 0, 0), Vector3(0.04, 0.3, 0.55) * size, Kit.WHITE, 8,
+			lean * Basis(Vector3.BACK, -x * PI / 2.0))
+	m.ball(at, Vector3.ONE * 0.16 * size, deep, Vector2i(8, 4))
 
 
 func wheel_mesh() -> ArrayMesh:
