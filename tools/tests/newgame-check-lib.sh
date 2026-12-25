@@ -7,8 +7,8 @@
 # The copy is a temp git repo with the check scripts (check.sh, check-par.sh, check-cache.sh, affected.sh and
 # newgame-tests.sh) under tools/ and a newgame/ folder. GODOT is a stub that logs "import" or "tests-join",
 # "tests-join2", "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-partyfiles", "tests-race",
-# "tests-race2" or "tests-rest" (the ten runner groups, told apart by their exact filter; any other filter logs
-# "tests-other") to STUB_LOG and answers as
+# "tests-race2", "tests-rest" and so on (the twenty-four runner groups, told apart by their exact filter; any other filter
+# logs "tests-other") to STUB_LOG and answers as
 # STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=<group>
 # limits the bad answer to one group; the others pass.
 # A caller gets: report, run, calls, ran_all, group_cases, and the variables tmp, out, repo, rc, fails and cases. The
@@ -62,20 +62,35 @@ case " $* " in
     exit 0
     ;;
 esac
+filter="$*"
+filter="${filter##*-- }"
+[ -n "${STUB_FILTERS:-}" ] && echo "$filter" >> "$STUB_FILTERS"
 group=other
-case "${*: -2}" in
-  "-- --only=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep") group=join2 ;;
-  "-- --only=test_rally_") group=rally ;;
-  "-- --only=test_shape_") group=shape ;;
-  "-- --only=test_race_party_c,test_race_party_p,test_race_party_w") group=party2 ;;
-  "-- --only=test_race_c,test_race_d,test_race_l,test_race_r") group=race2 ;;
-  "-- --only=test_party_") group=partyfiles ;;
-  "-- --skip=test_join_,test_party_,test_rally_,test_shape_,test_race_") group=rest ;;
-esac
-case "${*: -3}" in
-  "-- --only=test_join_ --skip=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep") group=join ;;
-  "-- --only=test_race_party_ --skip=test_race_party_c,test_race_party_p,test_race_party_w") group=party ;;
-  "-- --only=test_race_ --skip=test_race_party_,test_race_c,test_race_d,test_race_l,test_race_r") group=race ;;
+case "$filter" in
+  "--only=test_join_ --skip=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_la,test_join_pl,test_join_seats,test_join_server,test_join_sweep,test_join_rally,test_join_whole") group=join ;;
+  "--only=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_la,test_join_pl,test_join_seats,test_join_server,test_join_sweep") group=join2 ;;
+  "--only=test_join_rally,test_join_whole") group=join3 ;;
+  "--only=test_rally_ --skip=test_rally_d,test_rally_l") group=rally ;;
+  "--only=test_rally_d,test_rally_l") group=rally2 ;;
+  "--only=test_shape_ --skip=test_shape_f,test_shape_l,test_shape_s") group=shape ;;
+  "--only=test_shape_f,test_shape_l,test_shape_s") group=shape2 ;;
+  "--only=test_race_ --skip=test_race_party_,test_race_ed,test_race_cu,test_race_ra,test_race_l,test_race_s,test_race_w") group=race ;;
+  "--only=test_race_ed") group=race2 ;;
+  "--only=test_race_cu,test_race_ra") group=race3 ;;
+  "--only=test_race_l,test_race_s,test_race_w") group=race4 ;;
+  "--only=test_race_party_ --skip=test_race_party_c,test_race_party_h,test_race_party_f,test_race_party_w") group=party ;;
+  "--only=test_race_party_c,test_race_party_h") group=party2 ;;
+  "--only=test_race_party_f,test_race_party_w") group=party3 ;;
+  "--only=test_party_ --skip=test_party_phone_pa,test_party_phone_s,test_party_phones,test_party_board_end,test_party_race_page,test_party_random,test_party_remote,test_party_roster,test_party_row,test_party_link_,test_party_phone_g,test_party_rally,test_party_alone,test_party_layout,test_party_pause,test_party_whole,test_party_pull_,test_party_host_save,test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still") group=partyfiles ;;
+  "--only=test_party_pull_,test_party_host_save") group=partyfiles6 ;;
+  "--only=test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still") group=partyfiles7 ;;
+  "--only=test_party_phone_pa,test_party_phone_s,test_party_phones,test_party_board_end") group=partyfiles2 ;;
+  "--only=test_party_race_page,test_party_random,test_party_remote,test_party_roster,test_party_row") group=partyfiles3 ;;
+  "--only=test_party_link_,test_party_phone_g,test_party_rally") group=partyfiles4 ;;
+  "--only=test_party_alone,test_party_layout,test_party_pause,test_party_whole") group=partyfiles5 ;;
+  "--skip=test_join_,test_party_,test_rally_,test_shape_,test_race_,test_runner,test_speed_,test_loop_,test_smooth_") group=rest ;;
+  "--only=test_runner,test_speed_") group=rest2 ;;
+  "--only=test_loop_,test_smooth_") group=rest3 ;;
 esac
 echo "tests-$group" >> "${STUB_LOG:?}"
 mode="${STUB_MODE:-pass}"
@@ -102,27 +117,29 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
-# ran_all: the import first, then each of the ten groups exactly once (the two runs of a pair may log in either order).
+# ran_all: the import first, then each of the 24 groups exactly once (runs that go at once may log in any order).
+GROUP_NAMES="join join2 join3 party party2 party3 partyfiles partyfiles2 partyfiles3 partyfiles4 partyfiles5 partyfiles6 partyfiles7 race race2 race3 race4 rally rally2 rest rest2 rest3 shape shape2"
 ran_all() {
   [ "$(head -n 1 "$STUB_LOG")" = import ] &&
-    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-join2 tests-party tests-party2 tests-partyfiles tests-race tests-race2 tests-rally tests-rest tests-shape " ]
+    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "$(printf 'tests-%s ' $GROUP_NAMES)" ]
 }
 # group_cases <group>...: for each runner group, a failing, a silent and a zero-test answer fails the check without
-# stopping the other groups. The ten groups are shared out between newgame-groups-test.sh and newgame-groups2-test.sh.
+# stopping the other groups. The 24 groups are shared out between newgame-groups-test.sh and newgame-groups2-,
+# 3- and 4-test.sh.
 group_cases() {
   local group r
   export GODOT="$tmp/godot"
   for group in "$@"; do
     STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(29 passed,' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(71 passed,' "$out" && ran_all; then r=0; else r=1; fi
     report "a failed $group group fails the check and is counted, and every group still runs" "$r"
 
     STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(69 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group with no RESULT line fails the check" "$r"
 
     STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(69 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group that says RESULT: PASS 0 fails the check" "$r"
   done
 }

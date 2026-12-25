@@ -12,6 +12,7 @@ const Sliders := preload("res://scripts/race/race_sliders.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Phones := preload("res://scripts/party/party_phones.gd")
+const Acks := preload("res://scripts/party/party_acks.gd")
 const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const PartySave := preload("res://scripts/party/party_save.gd")
@@ -47,6 +48,7 @@ var resume_left_ms := 0
 var _server: HostServer
 var _rng: RandomNumberGenerator
 var _phones: Phones
+var _acks: Acks
 var _rally := PartyRally.new()
 var _joining_closed := false
 ## Set by the party's save_due, which comes before joining is closed; written afterwards.
@@ -62,6 +64,7 @@ func _init(server: HostServer, rng: RandomNumberGenerator) -> void:
 	_server = server
 	_rng = rng
 	race = HostRace.new(server.send_race)
+	_acks = Acks.new(server)
 
 
 func _enter_tree() -> void:
@@ -165,6 +168,7 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	_count_down(delta_ms)
 	_give_result()
 	_phones.step(delta_ms)
+	_acks.step(delta_ms)
 
 
 ## The big screen's request, in the turn it shows; true when done.
@@ -317,15 +321,18 @@ func _on_joined(seat: int) -> void:
 	var number := _server.player_of(seat)
 	race.joined(seat, number)
 	_phones.came(seat, number)
+	_acks.came(seat)
 
 
 func _on_gone(seat: int) -> void:
 	race.gone(seat)
 	_phones.gone(seat)
+	_acks.gone(seat)
 
 
 func _on_input(seat: int, message: Message) -> void:
 	race.input(seat, message.x)
+	_acks.applied(seat, message.seq)
 
 
 func _on_named(player: int, wire_name: String) -> void:

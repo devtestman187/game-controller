@@ -23,6 +23,8 @@ var big: Page
 var phones: Array[Page] = []
 ## Phones that are not fed pictures, as a phone put away is not.
 var away: Array[Page] = []
+## The big screen's own step per picture, when its clock is to run slower than the phones'; 0 for the same.
+var big_step_ms := 0
 ## The longest of the page changes measured, in ms, and what it was.
 var slowest_ms := 0.0
 var slowest := ""
@@ -38,7 +40,7 @@ func unmount() -> void:
 
 func tick(delta_ms: int) -> void:
 	if big != null and big.host != null:
-		big.host.picture(delta_ms)
+		big.host.picture(delta_ms if big_step_ms == 0 else big_step_ms)
 	for phone in phones:
 		if not away.has(phone) and phone.joining.phone != null:
 			phone.joining.phone.player.picture(delta_ms)
@@ -136,6 +138,33 @@ func push(button: Button, node_name: String) -> void:
 	await tree.process_frame
 	_measured(from, "press " + node_name)
 	await heard()
+
+
+## A finger on the button's place: true when the button took it. Unlike pressed.emit(), a press that something in front
+## swallows is seen.
+func tap(button: Button) -> bool:
+	var taken: Array[bool] = [false]
+	var note := func() -> void: taken[0] = true
+	button.pressed.connect(note)
+	finger(button.get_viewport(), button.get_global_rect().get_center())
+	if is_instance_valid(button) and button.pressed.is_connected(note):
+		button.pressed.disconnect(note)
+	return taken[0]
+
+
+func finger(view: Viewport, at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.device = InputEvent.DEVICE_ID_EMULATION
+		mouse.position = at
+		mouse.global_position = at
+		mouse.pressed = down
+		view.push_input(mouse)
+		var touch := InputEventScreenTouch.new()
+		touch.position = at
+		touch.pressed = down
+		view.push_input(touch)
 
 
 func _measured(from_usec: int, what: String) -> void:

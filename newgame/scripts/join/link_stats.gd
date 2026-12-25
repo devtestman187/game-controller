@@ -2,8 +2,9 @@
 ## as time passes: it prints one LINK line every 10 s, and finish() prints the LINK-FINAL line for the whole run.
 ## The host applies every input it gets, in order, so an ack answers its own input and all the older ones. An input
 ## is lost when nothing has answered it within LinkTally.LOST_AFTER_MS, or when cut() says its connection ended;
-## until then it is in flight. An ack cannot show what the host skipped or threw away: the host keeps its own numbers
-## with host_side set. The lines hold numbers only, never a code, a secret or an address.
+## until then it is in flight. An ack alone cannot show what never arrived, so a state also carries the host's count of
+## the inputs it got. What the host skipped or threw away it keeps as its own numbers, with host_side set. The lines
+## hold numbers only, never a code, a secret or an address.
 extends RefCounted
 
 const LinkTally := preload("res://scripts/join/link_tally.gd")
@@ -11,6 +12,8 @@ const LinkTally := preload("res://scripts/join/link_tally.gd")
 const WINDOW_MS := 10000
 ## 10 s of inputs at 60 a second; past it the oldest are given up, so a long silence cannot fill memory.
 const MAX_FLYING := 600
+## For a count or a time that is not there.
+const NOT_COUNTED := -1
 
 ## The whole run so far.
 var run := LinkTally.new()
@@ -20,6 +23,8 @@ var _window := LinkTally.new()
 var _seqs: Array[int] = []
 var _times: Array[int] = []
 var _last_seq := 0
+## The host's count at the last state.
+var _counted := 0
 var _started_ms := -1
 var _window_start_ms := -1
 
@@ -60,22 +65,38 @@ func sent(seq: int, now_ms: int) -> void:
 		_lose_oldest()
 
 
-## The ack of a state. An old, repeated or never sent number changes nothing.
-func answered(ack: int, now_ms: int) -> void:
+## The ack of a state, and the host's count of the inputs it got where the state has one. An old, repeated or never
+## sent number changes nothing. What the ack passes beyond the count never arrived; which ones cannot be told, so the
+## oldest are taken. With a count the trip is the acked input's own: the older ones only waited for the state.
+func answered(ack: int, now_ms: int, counted := NOT_COUNTED) -> void:
 	_expire(now_ms)
 	if ack > _last_seq:
 		return
-	while not _seqs.is_empty() and _seqs[0] <= ack:
-		var took: int = now_ms - _times.pop_front()
+	var passed := 0
+	while passed < _seqs.size() and _seqs[passed] <= ack:
+		passed += 1
+	var arrived := passed
+	var acked_ms := NOT_COUNTED
+	if counted != NOT_COUNTED:
+		arrived = clampi(counted - _counted, 0, passed)
+		_counted = maxi(_counted, counted)
+		if passed > 0:
+			acked_ms = _times[passed - 1]
+	for i in passed - arrived:
+		_lose_oldest()
+	for i in arrived:
+		var sent_ms: int = _times.pop_front()
 		_seqs.pop_front()
+		var took := now_ms - (sent_ms if acked_ms == NOT_COUNTED else acked_ms)
 		run.add_round_trip(took)
 		_window.add_round_trip(took)
 
 
-## The connection ended: the next one's acks say nothing about what was sent down this one.
+## The connection ended: the next one's acks say nothing about what was sent down this one, and its count is new.
 func cut() -> void:
 	while not _seqs.is_empty():
 		_lose_oldest()
+	_counted = 0
 
 
 func flying() -> int:

@@ -24,8 +24,8 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const WINS := "%s wins!"
 ## A rally has four cars at most.
 const ROWS := 4
-## The card: its width as a share of the safe width, and as shares of the safe height its top, its gap to the button,
-## the title's height and text, and the room inside its frame.
+## The card: its width as a share of the safe width, and as shares of the safe height the least room over it, its gap to
+## the button, the title's height and text, and the room inside its frame.
 const CARD_WIDE := 0.64
 const CARD_TOP := 0.02
 const CARD_ABOVE_MAIN := 0.02
@@ -57,6 +57,10 @@ var _rows: Array[Row] = []
 ## Each car's face, by car id, painted once.
 var _faces: Dictionary[String, Texture2D] = {}
 var _area := Rect2()
+## The least y the card may start at.
+var _top := 0.0
+## Rows with somebody in them; the card is as high as these.
+var _filled := 0
 
 
 func _init() -> void:
@@ -98,10 +102,10 @@ func lay_out(area: Rect2, under: float) -> void:
 	_area = area
 	var high := area.size.y
 	Parts.place(next, Parts.main_rect(area), Parts.MAIN_TEXT, area)
-	var top := maxf(area.position.y, under) + high * CARD_TOP
+	_top = maxf(area.position.y, under) + high * CARD_TOP
 	var wide := area.size.x * CARD_WIDE
-	_card.position = Vector2(area.get_center().x - wide / 2.0, top)
-	_card.size = Vector2(wide, next.position.y - high * CARD_ABOVE_MAIN - top)
+	_card.size.x = wide
+	_card.position.x = area.get_center().x - wide / 2.0
 	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	var pad := high * PAD
 	# The longest winner of wide letters has to fit inside the card.
@@ -143,6 +147,7 @@ func refresh() -> void:
 		if not placed.has(index):
 			_show_row(row, "", result.places[index], cars[index], party)
 			row += 1
+	_fill(row)
 
 
 ## One player on a puzzle: nobody wins or has a place when it was not finished.
@@ -153,6 +158,7 @@ func _show_puzzle(result: Result, party: Party) -> void:
 	# No car: the head alone, filed under the empty car id.
 	_faces[""] = Heads.of(player.seat)
 	_show_row(0, "1" if result.finished else "", number, "", party)
+	_fill(1)
 
 
 func _exit_tree() -> void:
@@ -180,12 +186,21 @@ func _show_row(at: int, place: String, number: int, car: String, party: Party) -
 	_rows[at].show_row(place, _faces.get(car), "" if player == null else player.name, gain)
 
 
-## The rows share the card's height under the headline, and all of it where a computer car won and there is none.
+func _fill(count: int) -> void:
+	_filled = count
+	_lay_rows()
+
+
+## A row is one of four under a headline in all the room, however many there are, so that text and faces keep their
+## size. The card is as high as its rows, and the headline where there is one, in the middle of that room.
 func _lay_rows() -> void:
 	var high := _area.size.y
 	var pad := high * PAD
+	var room := next.position.y - high * CARD_ABOVE_MAIN - _top
+	var row := Vector2(_card.size.x - pad * 4.0, (room - pad * 2.0 - high * TITLE_HIGH) / ROWS)
 	var below := pad if _title.text == "" else pad + high * TITLE_HIGH
-	var row := Vector2(_card.size.x - pad * 4.0, (_card.size.y - below - pad) / ROWS)
+	_card.size.y = below + row.y * _filled + pad
+	_card.position.y = _top + (room - _card.size.y) / 2.0
 	for i in ROWS:
 		_rows[i].position = Vector2(pad * 2.0, below + row.y * i)
 		_rows[i].lay_out(row, high)
@@ -196,5 +211,4 @@ func _show_title(words: String) -> void:
 		return
 	_title.text = words
 	_title.visible = words != ""
-	_lay_rows()
 	_writes += 1

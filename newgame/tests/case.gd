@@ -18,8 +18,13 @@ const NetPartyPage := preload("res://scripts/party/screens/party_page.gd")
 const NetRaceFile := preload("res://scripts/race/race_file.gd")
 const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
+const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
+
+## This process's own folder for the files its tests write: two runs in one project at once must not read or delete
+## each other's saved party, choices or settings. The runner removes it at the end.
+static var run_folder: String = "res://build/probe/run_%d" % OS.get_process_id()
 
 var tree: SceneTree
 var checks := 0
@@ -27,18 +32,38 @@ var failures: Array[String] = []
 var _mounted: Array[Node] = []
 
 
+static func run_path(file_name: String) -> String:
+	return run_folder.path_join(file_name)
+
+
+static func remove_folder(folder: String) -> void:
+	for inner in DirAccess.get_directories_at(folder):
+		remove_folder(folder.path_join(inner))
+	for file_name in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file_name))
+	DirAccess.remove_absolute(folder)
+
+
 ## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
 ## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
+## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
 func _init() -> void:
-	NetNameFile.default_path = "res://build/probe/phone_name.json"
+	DirAccess.make_dir_recursive_absolute(run_folder)
+	NetSettings.default_tuning_path = run_path("any_tuning.json")
+	DirAccess.remove_absolute(NetSettings.default_tuning_path)
+	NetSettings.default_graphics_path = run_path("any_graphics.json")
+	DirAccess.remove_absolute(NetSettings.default_graphics_path)
+	NetNameFile.default_path = run_path("phone_name.json")
 	NetSavedJson.remove(NetNameFile.default_path)
-	NetSetupFile.default_path = "res://build/probe/hosted_setup.json"
+	NetSetupFile.default_path = run_path("hosted_setup.json")
 	# What one test chose must not be the next one's length.
 	NetSavedJson.remove(NetSetupFile.default_path)
 	NetPartyPage.default_race_file = func() -> NetRaceFile: return NetFakeRaceFile.new()
 	NetHostPage.default_bind = "127.0.0.1"
 	NetHostPage.default_port = 0
-	NetHostPage.default_save_path = "res://build/probe/hosted_party.json"
+	NetHostPage.default_save_path = run_path("hosted_party.json")
+	# A party left from an earlier test would be asked about.
+	NetSavedJson.remove(NetHostPage.default_save_path)
 	NetPage.default_finder = func(_interfaces: Callable) -> NetFinder: return NetFakeFinder.new()
 	NetPage.default_interfaces = func() -> Array: return []
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()

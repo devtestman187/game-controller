@@ -14,6 +14,8 @@ const LENGTH_S := Reveal.LENGTH_S
 const SKIP_AFTER_S := 1.2
 
 var length_s: float = LENGTH_S
+## While on, every press is left alone: it is for the Pause that lies over the ending.
+var paused: bool = false
 ## The picture of the last ending begun, or null.
 var done: Done
 
@@ -65,6 +67,8 @@ func _input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseButton
 	if mouse != null and not mouse.pressed:
 		_touch_follows = false
+	if paused:
+		return
 	if _touch_follows and touch != null and touch.pressed:
 		_touch_follows = false
 		get_viewport().set_input_as_handled()

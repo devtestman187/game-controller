@@ -64,7 +64,7 @@ var _time_s := 0.0
 func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [], grounds: Grounds = null) -> void:
 	_grounds = grounds
 	_scale = car_scale
-	_looks = looks if not looks.is_empty() else _grid_looks()
+	_looks = looks if not looks.is_empty() else grid_looks()
 	var meshes := SpeedCars.new(kit)
 	var blank: Array[Transform3D] = []
 	blank.resize(_looks.size() * 4)
@@ -90,12 +90,13 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 			_mark(kit, body)
 
 
-# The race for one: the player's car is pointed at.
-static func _grid_looks() -> Array[CarLook]:
+## The race for one: the player's car, `player_id` in the rules, is pointed at.
+static func grid_looks(player_id := RaceSession.PLAYER_ID) -> Array[CarLook]:
 	var out: Array[CarLook] = []
 	for id: String in RaceSession.GRID:
 		var color := COLOR_OF_CAR[id]
-		out.append(CarLook.new(id, color, SpeedCars.HATS[color], id == RaceSession.PLAYER_ID))
+		var mine := id == RaceSession.PLAYER_ID
+		out.append(CarLook.new(player_id if mine else id, color, SpeedCars.HATS[color], mine))
 	return out
 
 

@@ -120,7 +120,7 @@ func close() -> void:
 	_asking = false
 
 
-## A phone's system Back: "No" to the question, else "Keep playing" where it has that.
+## A system Back, on a phone or the big screen: "No" to the question, else "Keep playing" where it has that.
 func back() -> void:
 	if _asking:
 		_ask_to_end(false)
@@ -128,7 +128,6 @@ func back() -> void:
 		keep_playing()
 
 
-## Also what the big screen's Back does.
 func keep_playing() -> void:
 	go_on_chosen.emit(_turn)
 

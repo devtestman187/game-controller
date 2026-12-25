@@ -11,3 +11,5 @@ var opened_ms := 0
 var heard_ms := 0
 ## The newest input seen on this connection.
 var seq := 0
+## How many inputs were taken from this connection: what the phone's loss is worked out from.
+var inputs := 0

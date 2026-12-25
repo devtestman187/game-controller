@@ -35,8 +35,8 @@ func _with(field: String, value: String) -> String:
 			fields = {"t": '"welcome"', "seat": "1", "secret": '"%s"' % SECRET}
 		"seq", "x", "y", "buttons":
 			fields = {"t": '"input"', "seq": "1", "x": "0", "y": "0", "buttons": "0"}
-		"ack":
-			fields = {"t": '"state"', "seq": "1", "ack": "0"}
+		"ack", "got":
+			fields = {"t": '"state"', "seq": "1", "ack": "0", "got": "0"}
 		"id", "reply":
 			fields = {"t": '"ping"', "id": "1", "reply": "false"}
 		"code":
@@ -151,6 +151,10 @@ func test_seq_is_1_to_the_top() -> void:
 
 func test_ack_is_0_to_the_top() -> void:
 	_limits("ack", ["0", TOP], ["-1", PAST_TOP, "0.5", '"0"', "false"])
+
+
+func test_the_input_count_is_0_to_the_top() -> void:
+	_limits("got", ["0", TOP], ["-1", PAST_TOP, "0.5", '"0"', "false"])
 
 
 func test_the_ping_id_is_0_to_the_top() -> void:

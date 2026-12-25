@@ -15,7 +15,7 @@ const CORNER_WIDE := 0.2
 const CORNER_HIGH := 0.11
 const CORNER_TOP := 0.03
 const CORNER_SIDE := 0.02
-const CORNER_TEXT := 0.045
+const CORNER_TEXT := Style.CORNER_TEXT
 ## The row of players: its top and side margins, and its gap to the main button.
 const PLAYERS_TOP := 0.29
 const PLAYERS_SIDE := 0.02

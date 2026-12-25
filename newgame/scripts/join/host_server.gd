@@ -136,7 +136,7 @@ func send_state(seat: int, seq: int, ack: int) -> bool:
 	if link.backed_up():
 		state_skipped.emit(seat)
 		return false
-	return link.send(Codec.encode(Message.state(seq, ack)))
+	return link.send(Codec.encode(Message.state(seq, ack, _rules.inputs_of(connection_of(seat)))))
 
 
 ## As send_state, for a race message; false leaves nothing waiting.

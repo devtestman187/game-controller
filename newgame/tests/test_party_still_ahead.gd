@@ -1,0 +1,188 @@
+## Every way to a first race finds the town and the drivers' outlines made, a piece a picture: by the shell while no
+## game is on the screen (the title, the question, the lobby, setup), and what is still missing by the get-ready card.
+extends "res://tests/party_whole_case.gd"
+
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const Face := preload("res://scripts/race/race_party_face.gd")
+
+## The town: the lawn, the road in 3, the start line and pads, the worn earth in 3 a side, the hedge in 2, and the
+## houses and trees with the meshes' packing.
+const TOWN := 1 + 3 + 1 + 6 + 2 + 1
+## A rally has one car of each of 4 colors: its driver built in 7 poses, each pose's outline, then the car's own.
+const DRIVERS := 4 * (7 + 7 + 1)
+const EARLY := TOWN + DRIVERS
+## The card also paints a plain and a happy face for each car.
+const CARD := EARLY + 8
+## A screen's picture at 60 a second, and the card's 3 s of them with room to spare.
+const SCREEN_MS := 16
+const CARD_PICTURES := 195
+
+var _saved_phone: JoinClient
+
+
+func unmount() -> void:
+	if _saved_phone != null:
+		_saved_phone.close()
+		_saved_phone.free()
+		_saved_phone = null
+	super()
+
+
+func _forget() -> void:
+	Scenery.forget()
+	Poses.forget()
+	DriverMesh.forget()
+	Face.forget()
+
+
+## The engine's own pictures: each makes at most one piece. Returns how many were made.
+func _shell_pictures(page: Page, count: int) -> int:
+	var first: int = page.ahead.left()
+	for i in count:
+		var before: int = page.ahead.left()
+		await tree.process_frame
+		check(before - page.ahead.left() <= 1, "one piece a picture, made %d" % (before - page.ahead.left()))
+	return first - page.ahead.left()
+
+
+## The card's pictures to the race, one piece each at most. The picture that opens the race has nothing to build.
+func _to_race(page: Page) -> void:
+	var built: Array[int] = []
+	for i in CARD_PICTURES:
+		built = [Scenery.builds, Poses.builds, DriverMesh.kept()]
+		var card := page.card
+		var before := 0 if card == null else card.ahead.left()
+		page.host.picture(SCREEN_MS)
+		if card != null:
+			check(before - card.ahead.left() <= 1, "one piece a card's picture")
+		if page.rally != null:
+			break
+	check(page.rally != null, "the race is up after the card's usual 3 s")
+	eq([Scenery.builds, Poses.builds, DriverMesh.kept()], built, "built by the race's first picture")
+	eq(Scenery.builds, 1, "towns")
+
+
+func test_the_big_screen_s_start_finds_all_made_in_the_lobby() -> void:
+	_forget()
+	await open_big()
+	check(await _shell_pictures(big, 10) == 10, "a lobby that stands makes a piece every picture")
+	await _shell_pictures(big, EARLY)
+	eq(big.ahead.left(), 0, "all made in the lobby")
+	eq(Scenery.builds, 1, "the town")
+	eq(Poses.builds, 4, "outlines")
+	party().join(1, 1)
+	big.lobby.refresh()
+	await press(big, "Start")
+	var setup_start := seen(big, "Start") as Button
+	setup_start.pressed.emit()
+	_to_race(big)
+
+
+func test_a_phone_s_start_at_once_leaves_the_rest_to_the_card() -> void:
+	await open_big()
+	# The lobby has not stood a picture.
+	big.set_process(false)
+	_forget()
+	var phone := await add_phone("Mia")
+	await press(phone, "ImReady")
+	var start := seen(phone, "Start") as Button
+	check(start != null and not start.disabled, "the phone may start")
+	start.pressed.emit()
+	for i in MOST_PICTURES:
+		if big.card != null:
+			break
+		OS.delay_msec(2)
+		big.host.picture(1)
+		phone.joining.phone.player.picture(1)
+	check(big.card != null, "the card is up")
+	# The phone's last message may have given the card a picture already.
+	check(big.card.ahead.left() >= CARD - HEARD_PICTURES, "nearly all is left to the card: %d" % big.card.ahead.left())
+	_to_race(big)
+	eq(Poses.builds, 4, "outlines")
+
+
+## A party with one phone, started and so saved, and then left; returns its port.
+func _save_a_party() -> int:
+	var host := HostPage.new()
+	tree.root.add_child(host)
+	check(host.start(), "hosting")
+	var port := host.server.port()
+	host.open_party()
+	_saved_phone = JoinClient.new()
+	_saved_phone.secret_file = FakeSecretFile.new()
+	eq(_saved_phone.start(LOOPBACK, port, host.server.code()), OK, "phone started")
+	_pump(host, func() -> bool: return _saved_phone.party() != null)
+	_saved_phone.ask("ready", _saved_phone.party().turn)
+	_pump(host, func() -> bool: return _saved_phone.party().can_start)
+	_saved_phone.ask("start", _saved_phone.party().turn)
+	_pump(host, func() -> bool: return host.party_host.party.phase == Party.Phase.CARD)
+	tree.root.remove_child(host)
+	host.free()
+	return port
+
+
+func _pump(host: HostPage, done: Callable) -> void:
+	for i in MAX_TICKS:
+		if done.call():
+			return
+		if host.party_host.party != null:
+			host.picture(PICTURE_MS)
+		_saved_phone.step(PICTURE_MS)
+		OS.delay_msec(2)
+	check(false, "the line answered")
+
+
+func test_go_on_makes_pieces_on_the_question_and_finds_them_made() -> void:
+	# A secret goes only to the address that gave it.
+	HostPage.default_port = _save_a_party()
+	_forget()
+	var page := await _page(Page.Kind.BIG, BIG_SIZE)
+	page.title.main.pressed.emit()
+	await settle()
+	check(seen(page, "GoOn") != null, "the question is up")
+	page.host.set_process(false)
+	await _shell_pictures(page, EARLY)
+	eq(page.ahead.left(), 0, "all made while the question stands")
+	(seen(page, "GoOn") as Button).pressed.emit()
+	await settle()
+	eq(_saved_phone.start(LOOPBACK, page.host.server.port()), OK, "phone back")
+	_pump(page.host, func() -> bool: return page.host.party_host.party.players[0].here)
+	check(page.board != null, "the board is up")
+	page.board.next.pressed.emit()
+	await settle()
+	_to_race(page)
+
+
+func test_play_here_makes_pieces_on_the_title_and_the_card_finishes() -> void:
+	_forget()
+	var page := await _page(Page.Kind.PHONE, PHONE_SIZE)
+	check(await _shell_pictures(page, 10) == 10, "the title makes a piece every picture")
+	await _shell_pictures(page, EARLY)
+	eq(page.ahead.left(), 0, "all made on the title")
+	(seen(page, "Play") as Button).pressed.emit()
+	await settle()
+	page.host.set_process(false)
+	# Alone, the first game may be a puzzle, which needs none of this.
+	var rallies: Array[int] = [0, 0, 0]
+	page.host.party_host.party.kinds = rallies
+	(seen(page, "Start") as Button).pressed.emit()
+	await settle()
+	check(page.card != null, "the card is up")
+	_to_race(page)
+
+
+func test_a_phone_that_joins_makes_no_more() -> void:
+	_forget()
+	var page := await _page(Page.Kind.PHONE, PHONE_SIZE)
+	page.set_process(false)
+	_forget()
+	page.set_process(true)
+	(seen(page, "Join") as Button).pressed.emit()
+	var left: int = page.ahead.left()
+	check(left > 0, "not all was made yet")
+	await _shell_pictures(page, 5)
+	eq(page.ahead.left(), left, "nothing more for a phone that steers another screen's game")

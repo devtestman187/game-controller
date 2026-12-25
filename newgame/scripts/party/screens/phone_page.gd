@@ -1,6 +1,7 @@
 ## The phone's page in a party: today's player page, covered by the party's pages once a party message is there, or by
-## the words for why this phone is turned away. A host without a party keeps today's page. Who opens this page sets
-## `player` up before adding it to the tree, and leaves on `left`.
+## the words for why this phone is turned away, or while the line is lost by the page that says it is looking. A host
+## without a party keeps today's page. Who opens this page sets `player` up before adding it to the tree, and leaves on
+## `left`.
 extends Control
 
 signal left
@@ -13,13 +14,14 @@ const Message := preload("res://scripts/join/message.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const PhoneParty := preload("res://scripts/party/screens/phone_party.gd")
+const LostPage := preload("res://scripts/party/screens/lost_page.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
 const VERSION_WORDS := "Update the game on both devices."
 const GONE_WORDS := "The big screen went away"
-## The reasons a seated phone's line ends with: the host is gone.
-const GONE: Array[String] = [JoinClient.LOST, Message.BYE_ENDED, Message.BYE_CLOSING]
+## The reasons a big screen says goodbye with. One that is merely not found ends at the title instead.
+const GONE: Array[String] = [Message.BYE_ENDED, Message.BYE_CLOSING]
 ## Shares of the safe height: the words' top and size.
 const WORDS_TOP := 0.34
 const WORDS_TEXT := 0.08
@@ -33,6 +35,9 @@ var _cover := Control.new()
 var _paper := Parts.paper()
 var _words := Parts.line("Words", "")
 var _back := Parts.main_button("Back", "Back")
+var _lost := LostPage.new()
+## The line of a party's phone is lost, from the loss until the party is told again.
+var _looking := false
 ## The host of this join has said where its party is.
 var _in_party := false
 
@@ -43,11 +48,12 @@ func _ready() -> void:
 	add_child(_cover)
 	# Nothing under the cover can be touched.
 	_paper.mouse_filter = Control.MOUSE_FILTER_STOP
-	for node: Control in [_paper, pages, _words, _back]:
+	for node: Control in [_paper, pages, _words, _back, _lost]:
 		_cover.add_child(node)
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pages.setup(player)
 	_back.pressed.connect(_leave)
+	_lost.back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
 	player.client.party_received.connect(_on_party)
 	# After the player page's own, so the race controls have taken the message.
@@ -61,8 +67,15 @@ func lay_out(area: Rect2) -> void:
 	pages.position = area.position
 	pages.size = area.size
 	pages.lay_out(Rect2(Vector2.ZERO, area.size))
+	_lost.lay_out(area)
 	Parts.place_line(_words, area, WORDS_TOP, int(area.size.y * WORDS_TEXT))
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+
+
+## Back from under a name page. While hidden, no game counted as on this page, and it may come back to one that is.
+func uncover() -> void:
+	visible = true
+	_show_race()
 
 
 ## Whether today's page, or the words, are away and the party's pages are up.
@@ -70,13 +83,15 @@ func seated() -> bool:
 	return pages.visible
 
 
-## Whether the words for why this phone is out are up.
+## Whether a page with its own Back is up: the words for why this phone is out, or the lost line's.
 func turned_away() -> bool:
-	return _words.visible
+	return _words.visible or _lost.visible
 
 
 func _on_party(message: Message) -> void:
 	_in_party = true
+	_looking = false
+	_lost.show_seat(player.client.seat())
 	pages.show_told(message)
 	_show("")
 	# Again, for a first message that found the pages not yet up.
@@ -91,7 +106,24 @@ func _on_state(state: JoinClient.State) -> void:
 	# A new try at a host: what the last one said of a party is over.
 	if state in [JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE]:
 		_in_party = false
+	_looking = _in_party and _still_looking(state)
+	# A lost line leaves no question open: the way back is to the plain page.
+	if _looking:
+		pages.pause.close()
 	_show(_turned_away(state))
+	if _looking and state == JoinClient.State.FAILED:
+		# Later, as the client is still in the middle of saying it gave up.
+		_leave.call_deferred()
+
+
+## Whether this state is part of a lost line: from the loss, through the tries, to the welcome before the party is told.
+## A line given up counts too, so that nothing else shows before the title.
+func _still_looking(state: JoinClient.State) -> bool:
+	if state in [JoinClient.State.RECONNECTING, JoinClient.State.CONNECTING]:
+		return true
+	if state == JoinClient.State.FAILED:
+		return player.client.problem() == JoinClient.LOST
+	return _looking and state in [JoinClient.State.JOINING, JoinClient.State.PLAYING]
 
 
 ## Why this phone is not in, in the plan's words; empty when today's page or the party's pages show.
@@ -110,15 +142,18 @@ func _turned_away(state: JoinClient.State) -> String:
 
 func _show(words: String) -> void:
 	var away := words != ""
-	var up := _in_party and player.client.state() == JoinClient.State.PLAYING
+	var up := _in_party and not _looking and player.client.state() == JoinClient.State.PLAYING
 	_words.text = words
 	_words.visible = away
 	_back.visible = away
 	pages.visible = up
-	_cover.visible = away or up
+	_lost.visible = _looking
+	_cover.visible = away or up or _looking
 	_show_race()
 	if away:
 		_back.grab_focus()
+	elif _looking:
+		_lost.back.grab_focus()
 	changed.emit()
 
 
@@ -133,8 +168,11 @@ func started() -> bool:
 
 
 ## A phone's Back after Start pauses the party, acts inside Pause, or at the party's end does nothing, instead of leaving.
-## False before that.
+## False before that. While the line is lost there is nothing to pause and Back leaves.
 func pause_asked() -> bool:
+	if _lost.visible:
+		_leave()
+		return true
 	if not started():
 		return false
 	pages.back()

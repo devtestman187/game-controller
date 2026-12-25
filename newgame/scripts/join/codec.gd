@@ -43,7 +43,7 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.WELCOME: ["seat", "secret"],
 	Message.REFUSED: ["reason"],
 	Message.INPUT: ["seq", "x", "y", "buttons"],
-	Message.STATE: ["seq", "ack"],
+	Message.STATE: ["seq", "ack", "got"],
 	Message.PING: ["id", "reply"],
 	Message.RACE: ["phase", "place", "of", "lap", "laps", "bolts", "color"],
 	Message.HELLO: ["name"],
@@ -137,7 +137,7 @@ static func _is_valid(kind: String, field: String, value: Variant) -> bool:
 			return _is_whole(value, 1, SEATS)
 		"seq":
 			return _is_whole(value, 1, MAX_COUNT)
-		"ack", "id":
+		"ack", "got", "id":
 			return _is_whole(value, 0, MAX_COUNT)
 		"buttons":
 			return _is_whole(value, 0, MAX_BUTTONS)

@@ -93,6 +93,12 @@ func code() -> String:
 	return server.code()
 
 
+## Whether this device's screen shows the race as the race for one does; `finger`: it can be touched. Not a screen
+## the players' phones steer at: it shows the whole track to all of them.
+func draws_race_for_one(_finger: bool) -> bool:
+	return false
+
+
 ## "" while hosting can be done, else the words for the player.
 func problem() -> String:
 	return _problem

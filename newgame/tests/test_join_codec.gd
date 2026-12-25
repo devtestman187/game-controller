@@ -60,10 +60,10 @@ func test_input() -> void:
 
 
 func test_state() -> void:
-	var text := '{"v":3,"t":"state","seq":9,"ack":7}'
-	_writes(Message.state(9, 7), text)
+	var text := '{"v":3,"t":"state","seq":9,"ack":7,"got":6}'
+	_writes(Message.state(9, 7, 6), text)
 	var message := _read(text)
-	eq([message.type, message.seq, message.ack], ["state", 9, 7], "state")
+	eq([message.type, message.seq, message.ack, message.got], ["state", 9, 7, 6], "state")
 
 
 func test_ping_and_its_answer() -> void:

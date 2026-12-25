@@ -82,11 +82,17 @@ const HEDGE_OUT_TILES := 1.29
 const HEDGE_PIECE_TILES := 0.28
 
 
-## Adds the worn earth and the hedge to the standing mesh and the repeated things to the parent; returns where those
-## things stand, in board tiles.
-static func build(kit: Kit, m: Models.Mesher, track: RallyTrack, parent: Node) -> Array[Vector2]:
-	EdgeStrip.add(m, track)
-	hedge(m, track)
+## The worn earth and the hedge, added to the standing mesh by calling these in turn.
+static func ground_pieces(m: Models.Mesher, track: RallyTrack, earth_a_side: int,
+		hedge_parts: int) -> Array[Callable]:
+	var out := EdgeStrip.pieces_of(m, track, earth_a_side)
+	for part in hedge_parts:
+		out.append(func() -> void: hedge(m, track, part, hedge_parts))
+	return out
+
+
+## Adds the repeated things to the parent; returns where they stand, in board tiles.
+static func build(kit: Kit, track: RallyTrack, parent: Node) -> Array[Vector2]:
 	var spots: Array[Vector2] = []
 	var all := places(track)
 	for node_name: String in all:
@@ -143,13 +149,13 @@ static func _mesh(kit: Kit, node_name: String) -> ArrayMesh:
 	return m.mesh(kit.material)
 
 
-## The hedge's short pieces with their shade, along its run.
-static func hedge(m: Models.Mesher, track: RallyTrack) -> void:
+## The hedge's short pieces with their shade, along its run: all of them, or part `part` of `parts`, counted from 0.
+static func hedge(m: Models.Mesher, track: RallyTrack, part := 0, parts := 1) -> void:
 	var run := LoopB.HEDGE_RUN
 	var from := _progress(track, Vector2(run.x, run.y))
 	var length := fposmod(_progress(track, Vector2(run.z, run.w)) - from, track.length())
 	var pieces := ceili(length / HEDGE_PIECE_TILES)
-	for i in pieces:
+	for i in range(pieces * part / parts, pieces * (part + 1) / parts):
 		_piece(m, Map.on_road(track, from + length * i / pieces, -HEDGE_OUT_TILES, 0.0),
 			Map.on_road(track, from + length * (i + 1) / pieces, -HEDGE_OUT_TILES, 0.0))
 

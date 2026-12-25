@@ -11,6 +11,8 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
 
 const SIZE := Vector2i(956, 440)
 ## A screen's picture at 60 a second.
@@ -20,10 +22,15 @@ const FRAME_MS := 16
 const CARS := 4
 const FACES := CARS * 2
 const DRIVERS := CARS * 7
-const PIECES := FACES + DRIVERS
+## With nothing made before, the card also builds the town, in 14 pieces (see test_party_still_ahead.gd), and works
+## out the outline of each pose's driver and then each car's own.
+const TOWN := 14
+const PIECES := TOWN + FACES + DRIVERS + DRIVERS + CARS
 const PIECE_LIMIT_MS := 15.0
 ## The card stands 3 s: 188 pictures of 16 ms. Well inside that.
 const CARD_PICTURES := 100
+## The cards the pictures are timed over.
+const TIMED_CARDS := 3
 
 var page: Page
 var _port := 0
@@ -45,6 +52,7 @@ func _to_card() -> CardPage:
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
 	HostPage.default_save_path = "res://build/probe/party_ahead.json"
+	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.BIG
 	await mount(page, SIZE)
@@ -55,6 +63,8 @@ func _to_card() -> CardPage:
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	Face.forget()
 	DriverMesh.forget()
+	Scenery.forget()
+	Poses.forget()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	check(page.card != null, "the card is up")
@@ -95,17 +105,31 @@ func test_a_driver_is_built_once_and_wears_the_race_s_own_material() -> void:
 	eq(DriverMesh.kept(), 7, "drivers kept")
 
 
-func test_the_card_makes_one_piece_a_picture_until_all_are_made() -> void:
+## One card from nothing: each picture makes at most one piece and all are made. Lowers each picture's entry in
+## `fastest_ms` to what it took this time.
+func _time_a_card(fastest_ms: Array[float]) -> void:
 	var card := await _to_card()
 	eq(card.ahead.left(), PIECES, "to make")
-	var slowest := 0.0
 	for i in CARD_PICTURES:
 		var before := card.ahead.left()
 		var from := Time.get_ticks_usec()
 		_pictures(1)
-		slowest = maxf(slowest, (Time.get_ticks_usec() - from) / 1000.0)
+		fastest_ms[i] = minf(fastest_ms[i], (Time.get_ticks_usec() - from) / 1000.0)
 		check(before - card.ahead.left() <= 1, "one piece a picture, made %d" % (before - card.ahead.left()))
 	eq(card.ahead.left(), 0, "all made while the card stands")
+
+
+## The limit is on the work in a picture, but the clock also counts the time this process waits for a busy PC. Such a
+## wait hits one picture by chance, while a slow piece is slow on every card: so each picture counts at its fastest.
+func test_the_card_makes_one_piece_a_picture_until_all_are_made() -> void:
+	var fastest_ms: Array[float] = []
+	fastest_ms.resize(CARD_PICTURES)
+	fastest_ms.fill(INF)
+	for i in TIMED_CARDS:
+		if i > 0:
+			unmount()
+		await _time_a_card(fastest_ms)
+	var slowest: float = fastest_ms.max()
 	check(slowest <= PIECE_LIMIT_MS, "a card's picture took %.1f ms" % slowest)
 	eq(Face.kept(), FACES, "faces")
 	eq(DriverMesh.kept(), DRIVERS, "drivers")

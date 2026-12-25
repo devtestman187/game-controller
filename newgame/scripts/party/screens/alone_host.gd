@@ -39,6 +39,11 @@ func _exit_tree() -> void:
 	Input.joy_connection_changed.disconnect(_on_pad_changed)
 
 
+## One player holds this phone or tablet. A screen without a finger is a TV's or a PC's, seen from further off.
+func draws_race_for_one(finger: bool) -> bool:
+	return finger
+
+
 func start() -> bool:
 	var alone := PartyAlone.new(server, rng)
 	alone.race_file = race_file

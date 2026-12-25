@@ -6,12 +6,15 @@
 #
 #   bash tools/tests/newgame-check-test.sh
 #
-# The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The ten runner-group
-# cases (failed, silent and zero groups) and the two-at-a-time case are in newgame-groups-test.sh and
-# newgame-groups2-test.sh, so each script stays well inside its 120 s limit. This file keeps the other cases.
+# The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The 24 runner-group
+# cases (failed, silent and zero groups), the four-at-a-time case and the every-file case are in newgame-groups-test.sh
+# and newgame-groups2-, 3- and 4-test.sh, so each script stays well inside its 120 s limit. This file keeps the other cases.
 set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
+
+# Two parts, so each stays inside its 120 s limit: newgame-check2-test.sh runs this file as part 2.
+part="${NEWGAME_CHECK_PART:-1}"
 
 skipped() {
   [ "$rc" = 0 ] && grep -qE '^SKIPPED newgame +\(skipped: no Godot program\)$' "$out" &&
@@ -25,6 +28,8 @@ changed() {
     grep -q 'FAIL newgame: newgame/ differs from the last pass (or none is recorded)' "$out" &&
     grep -q 'FAIL newgame: .*set GODOT, or CHECK_SKIP=newgame' "$out"
 }
+
+if [ "$part" = 1 ]; then
 
 run newgame
 if changed; then r=0; else r=1; fi
@@ -41,7 +46,7 @@ report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
-if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(30 tests,' "$out" && ran_all &&
+if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(72 tests,' "$out" && ran_all &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
 report "a run without Godot is not cached: with Godot it imports, then runs the tests" "$r"
 
@@ -66,6 +71,9 @@ echo "change" >> "$repo/docs/guide.md"
 run newgame
 if grep -qE '^CACHED +newgame' "$out"; then r=0; else r=1; fi
 report "an edit outside its inputs stays CACHED" "$r"
+
+else
+export GODOT="$tmp/godot"
 
 # Without Godot a skip is allowed only while newgame/ is as it was at the last pass. GODOT is empty for these runs.
 run --no-cache newgame # a pass with Godot
@@ -94,7 +102,7 @@ if changed; then r=0; else r=1; fi
 report "a new untracked newgame/ file counts as a change: FAIL" "$r"
 
 STUB_MODE=fail run --no-cache newgame
-if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(20 passed,' "$out" &&
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(48 passed,' "$out" &&
   grep -q 'FAIL test_a.gd test_the_rule: got 1, want 2' "$out"; then r=0; else r=1; fi
 report "a failing Godot test fails the check and names it" "$r"
 
@@ -146,7 +154,7 @@ printf '#!/usr/bin/env bash\ncase " $* " in *" --import "*) exit 0 ;; esac\nslee
   > "$tmp/slow-godot"
 chmod +x "$tmp/flutter" "$tmp/slow-godot"
 CHECK_DART="$tmp/flutter" GODOT="$tmp/slow-godot" run -j 4 --no-cache newgame protocol
-if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done godot-done godot-done godot-done godot-done godot-done godot-done godot-done godot-done suite" ]; then r=0; else r=1; fi
+if [ "$rc" = 0 ] && [ "$(calls)" = "$(printf 'godot-done %.0s' {1..24})suite" ]; then r=0; else r=1; fi
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1
@@ -161,6 +169,7 @@ report ".import files under newgame/ check out with LF" "$r"
 git -C "$src" check-attr eol -- newgame/scripts/pacer.gd other/a.import > "$out" 2>&1
 if [ "$(grep -c ': eol: unspecified$' "$out")" = 2 ]; then r=0; else r=1; fi
 report "no other file's line ends are set by that rule" "$r"
+fi
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"

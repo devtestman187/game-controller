@@ -34,6 +34,8 @@ const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
+const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
+const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -48,6 +50,8 @@ var safe: Variant = null
 ## Set before adding to the tree to stand for another device (tests, pictures).
 var kind: Kind = device_kind()
 var title: Title = Title.new()
+## What every race shares.
+var ahead := RaceAhead.new(true)
 ## The party being hosted; null on the title.
 var host: HostPage:
 	get:
@@ -105,6 +109,7 @@ var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_av
 
 ## This device joining somebody's party.
 var joining := PhoneGate.new(self)
+var settings := SettingsGate.new(self)
 var _paper := Parts.paper()
 var _gates: Dictionary[StringName, HostingGate] = {&"host": HostingGate.new(self), &"play": AloneGate.new(self)}
 ## The one of the party that is open, or was last.
@@ -126,6 +131,7 @@ func _ready() -> void:
 	var others: Array[StringName] = []
 	others.assign(OTHER_WAYS[kind])
 	title.build(MAIN_WAY[kind], others)
+	graphics = settings.offer(title, kind == Kind.PHONE, graphics, safe, race_file)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)
@@ -141,14 +147,21 @@ func _ready() -> void:
 		asked.emit(&"host")
 
 
+## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
+## lobby and setup. The card sees to the rest.
+func _process(_delta: float) -> void:
+	if card == null and rally == null and shape == null and (title.visible or host != null):
+		ahead.step()
+
+
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
 func go_back() -> bool:
 	if host == null:
-		return joining.go_back()
-	# Back in Pause keeps playing. From the card to the board it asks for Pause, as the corner button does; it never
-	# leaves the party from there.
+		return settings.go_back() or joining.go_back()
+	# Back in Pause keeps playing, and at its question answers No, as on a phone. From the card to the board it asks
+	# for Pause, as the corner button does; it never leaves the party from there.
 	if pause != null:
-		pause.keep_playing()
+		pause.back()
 		return true
 	if _game.ask_pause() or _points.ask_pause():
 		return true

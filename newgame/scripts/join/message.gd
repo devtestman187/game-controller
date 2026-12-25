@@ -57,6 +57,8 @@ var reason := ""
 var seq := 0
 ## The last input the host applied; 0 before the first.
 var ack := 0
+## How many inputs the host has got on this connection.
+var got := 0
 var x := 0.0
 var y := 0.0
 ## One bit a button.
@@ -134,10 +136,11 @@ static func input(number: int, axis_x: float, axis_y: float, pressed: int) -> Me
 	return message
 
 
-static func state(number: int, applied: int) -> Message:
+static func state(number: int, applied: int, counted := 0) -> Message:
 	var message := _of(STATE)
 	message.seq = number
 	message.ack = applied
+	message.got = counted
 	return message
 
 

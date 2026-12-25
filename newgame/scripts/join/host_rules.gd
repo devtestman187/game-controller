@@ -53,6 +53,11 @@ func player_of(connection: int) -> int:
 	return _seats.number_of(connection)
 
 
+## How many inputs were taken from this connection; 0 for one that is gone.
+func inputs_of(connection: int) -> int:
+	return _peers[connection].inputs if _peers.has(connection) else 0
+
+
 ## How many players may hold a seat at once; 8 unless set.
 func set_cap(players: int) -> void:
 	_seats.cap = players
@@ -228,6 +233,7 @@ func _input(connection: int, peer: Peer, message: Message) -> Array[HostEvent]:
 	if peer.seat == 0 or message.seq <= peer.seq:
 		return []
 	peer.seq = message.seq
+	peer.inputs += 1
 	var event := _event(HostEvent.Kind.INPUT, connection, peer.seat)
 	event.message = message
 	return [event]

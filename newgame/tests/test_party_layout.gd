@@ -48,6 +48,7 @@ func _open(screen: Array, kind := Page.Kind.BIG) -> void:
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
 	HostPage.default_save_path = "res://build/probe/party_layout.json"
+	NetSavedJson.remove(HostPage.default_save_path)
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = kind
 	page.safe = screen[1]
@@ -136,6 +137,56 @@ func test_a_players_win_keeps_the_rows_under_the_headline() -> void:
 	var row := page.results_page.find_child("Place0", true, false).get_parent() as Control
 	check(title.visible and row.position.y >= title.get_rect().end.y - ROUNDING_PX,
 		"row at %s, headline ends at %s" % [row.position.y, title.get_rect().end.y])
+
+
+## Shares of the safe height, as the sketch's card: the room inside its frame, the headline, and the card's gap to the
+## top of its room and to the button.
+const CARD_PAD := 0.015
+const CARD_TITLE := 0.11
+const CARD_GAP := 0.02
+## Who had which place, for 1, 2 and 4 rows. A computer car first leaves no headline; so does a puzzle left unfinished.
+const ENDS: Array = [
+	[[1], true],
+	[[1, 0], true],
+	[[1, 0, 0, 0], true],
+	[[0], false],
+	[[0, 1], false],
+	[[0, 1, 0, 0], false],
+]
+
+
+func test_the_results_card_is_as_high_as_its_rows_and_stands_in_the_middle_over_the_button() -> void:
+	for screen: Array in SCREENS:
+		var row_high := 0.0
+		for end: Array in ENDS:
+			var places: Array[int] = []
+			places.assign(end[0])
+			await _open(screen)
+			await _to_game()
+			await _to_results(places)
+			var at := "%s %s" % [screen[0], places]
+			var card := page.results_page.find_child("ResultCard", true, false) as Control
+			var row := page.results_page.find_child("Place0", true, false).get_parent() as Control
+			var area: Rect2 = screen[1]
+			var high := area.size.y
+			var top := page.rally.corner.get_global_rect().end.y + high * CARD_GAP
+			var bottom := page.results_page.next.global_position.y - high * CARD_GAP
+			var above := high * (CARD_PAD + (CARD_TITLE if end[1] else 0.0))
+			# One row is as high as each of four under a headline in all the room.
+			if row_high == 0.0:
+				row_high = (bottom - top - high * (CARD_PAD * 2.0 + CARD_TITLE)) / 4.0
+			check(absf(row.size.y - row_high) <= ROUNDING_PX, "row %s: %s, want %s" % [at, row.size.y, row_high])
+			check(absf(row.position.y - above) <= ROUNDING_PX, "above the rows %s: %s" % [at, row.position.y])
+			var want := above + places.size() * row_high + high * CARD_PAD
+			check(absf(card.size.y - want) <= ROUNDING_PX, "card %s: %s, want %s" % [at, card.size.y, want])
+			var over := card.global_position.y - top
+			var under := bottom - card.get_global_rect().end.y
+			check(absf(over - under) <= ROUNDING_PX, "in the middle %s: %s over, %s under" % [at, over, under])
+			var button_x := page.results_page.next.get_global_rect().get_center().x
+			check(absf(card.get_global_rect().get_center().x - button_x) <= ROUNDING_PX, "over the button " + at)
+			var got := Readability.check(page.results_page, Vector2(screen[0]))
+			eq(got.faults, [] as Array[String], "readable " + at)
+			_close()
 
 
 ## The card holds everything shown, without a hole above it or between the title and the first button under it.

@@ -8,6 +8,8 @@ const INK := Color("241c3a")
 const ACCENT := Color("e4572e")
 ## Greyed-out text and border: 5.4:1 on PAPER (the readability floor is 4.5), clearly weaker than INK.
 const DISABLED_INK := Color("666666")
+## A corner button's text as a share of the safe height: the floor on large screens.
+const CORNER_TEXT := 0.045
 
 
 static func title_font() -> Font:

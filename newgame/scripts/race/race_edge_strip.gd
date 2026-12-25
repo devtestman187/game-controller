@@ -38,38 +38,66 @@ const CURB_OUT_TILES := 0.15
 const SEED := 5
 
 
+var _m: Models.Mesher
+var _track: RallyTrack
+var _edges: RallyEdges
+## One sequence through both sides, so the pieces are called in their order.
+var _rng := RandomNumberGenerator.new()
+var _tufted: Array[Vector2] = []
+
+
+func _init(m: Models.Mesher, track: RallyTrack, edges: RallyEdges) -> void:
+	_m = m
+	_track = track
+	_edges = edges
+	_rng.seed = SEED
+
+
 static func add(m: Models.Mesher, track: RallyTrack) -> void:
+	for piece in pieces_of(m, track, 1):
+		piece.call()
+
+
+## The same strip in `a_side` pieces for each side of the road, to be called in turn; none for a track without edges.
+static func pieces_of(m: Models.Mesher, track: RallyTrack, a_side: int) -> Array[Callable]:
+	var out: Array[Callable] = []
 	var edges := RallyEdges.of(track) as RallyEdges
 	if edges == null:
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = SEED
-	var pieces := ceili(track.length() / PIECE_TILES)
-	var step := track.length() / pieces
-	var tufted: Array[Vector2] = []
+		return out
+	var strip := new(m, track, edges)
+	var count := ceili(track.length() / PIECE_TILES)
 	for side: float in [-1.0, 1.0]:
-		# Where the last piece ended, and its two corners there: the next one mostly starts at the very same progress,
-		# and asking the road for a place is the dear part.
-		var end := NAN
-		var end_near := Vector3.ZERO
-		var end_far := Vector3.ZERO
-		for i in pieces:
-			var from := i * step
-			if edges.kind(side, from + step / 2.0) == RallyEdges.Kind.WALL:
-				continue
-			var near := side * track.road_width / 2.0
-			var far_a := side * _out(track, edges, side, from)
-			var far_b := side * _out(track, edges, side, from + step)
-			var near_from := end_near if from == end else Map.on_road(track, from, near, EARTH_UP)
-			var far_from := end_far if from == end else Map.on_road(track, from, far_a, EARTH_UP)
-			end = from + step
-			end_near = Map.on_road(track, end, near, EARTH_UP)
-			end_far = Map.on_road(track, end, far_b, EARTH_UP)
-			m.quad([near_from, end_near, end_far, far_from], EARTH)
-			_crumb(m, rng, far_from)
-			_specks(m, rng, track, Vector3(from, near, far_a))
-			if rng.randf() < TUFT_SHARE:
-				_tuft(m, rng, track, Vector2(from, far_a - side * rng.randf() * TUFT_IN_TILES), tufted)
+		for part in a_side:
+			var span := Vector2i(count * part / a_side, count * (part + 1) / a_side)
+			out.append(func() -> void: strip._run(side, span, count))
+	return out
+
+
+# The road pieces from span.x to before span.y of `count`, on one side.
+func _run(side: float, span: Vector2i, count: int) -> void:
+	var step := _track.length() / count
+	# Where the last piece ended, and its two corners there: the next one mostly starts at the very same progress,
+	# and asking the road for a place is the dear part.
+	var end := NAN
+	var end_near := Vector3.ZERO
+	var end_far := Vector3.ZERO
+	for i in range(span.x, span.y):
+		var from := i * step
+		if _edges.kind(side, from + step / 2.0) == RallyEdges.Kind.WALL:
+			continue
+		var near := side * _track.road_width / 2.0
+		var far_a := side * _out(_track, _edges, side, from)
+		var far_b := side * _out(_track, _edges, side, from + step)
+		var near_from := end_near if from == end else Map.on_road(_track, from, near, EARTH_UP)
+		var far_from := end_far if from == end else Map.on_road(_track, from, far_a, EARTH_UP)
+		end = from + step
+		end_near = Map.on_road(_track, end, near, EARTH_UP)
+		end_far = Map.on_road(_track, end, far_b, EARTH_UP)
+		_m.quad([near_from, end_near, end_far, far_from], EARTH)
+		_crumb(_m, _rng, far_from)
+		_specks(_m, _rng, _track, Vector3(from, near, far_a))
+		if _rng.randf() < TUFT_SHARE:
+			_tuft(_m, _rng, _track, Vector2(from, far_a - side * _rng.randf() * TUFT_IN_TILES), _tufted)
 
 
 # The strip's outer edge, in tiles from the road's middle.

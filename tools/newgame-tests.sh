@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd ten times, in five pairs (two runs at a time, each pair finished before the next starts), because a
-# group is killed after 150 s. The groups split the test files by name: one --only= run for each prefix in
-# GROUPS_BY_PREFIX, then one --skip= run with all of them, so every file, a new one too, is in exactly one group (no
-# prefix may start another). The test_join_ files take two runs, the second one named by JOIN_SECOND and the first one
-# everything else. The test_race_ files take four runs, each group under 70 s: the TV's (PARTY) and the others, each in
-# two, the second one named by its prefixes (PARTY_SECOND, RACE_SECOND) and the first one everything else. The
-# test_party_ files (room left for the party's later files) take one run, and the other files one more.
+# tests/run.gd 24 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
+# the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
+# the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
+# else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
+# Runs per family: join 3, the party's files 7, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
+# tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
 #
 #   GODOT=<program> bash tools/newgame-tests.sh
 #
-# Each group's output is kept whole in its own temp file and printed when its pair is done, in the same order as
-# before. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0; a pass records a hash
+# Each group's output is kept whole in its own temp file and printed, with the time the group took, in the order of
+# the list at the end, as soon as it and every group before it are done. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0; a pass records a hash
 # of the suite's inputs (newgame/ and all else its cache key covers) in .dart_tool/newgame-pass. 1 on any failure.
 # With GODOT unset: 77 with a "skipped: <why>" line (check.sh prints that as SKIPPED, never as a pass) when those
 # inputs are as at the recorded pass, else 1.
@@ -57,33 +57,47 @@ fi
 timeout 120 "$GODOT" --headless --path newgame --import || { echo "FAIL newgame: the import failed"; exit 1; }
 
 all_logs=()   # every temp log, removed on exit
-job_pid=()    # the two runs of the current pair, by their own process ids
-job_label=()
-job_log=()
+job_label=()  # one entry per group, in the order of the list
+job_filter=() # its runner filters, space-separated (no filter holds a space)
+job_log=()    # this and the ones below are set as the group starts and ends
+job_pid=()
+job_start=()
+job_secs=()
+job_rc=()
 passed=0
 failed=0
 
-# Stopping the script (or any exit) kills the runs of the current pair by their process ids and removes the logs.
+# Stopping the script (or any exit) kills the runs still going by their process ids and removes the logs.
 cleanup() {
   local pid log
-  for pid in "${job_pid[@]}"; do kill "$pid" 2>/dev/null; done
-  for pid in "${job_pid[@]}"; do wait "$pid" 2>/dev/null; done
+  local -a left=()
+  mapfile -t left < <(jobs -rp)
+  for pid in "${left[@]}"; do kill "$pid" 2>/dev/null; done
+  for pid in "${left[@]}"; do wait "$pid" 2>/dev/null; done
   for log in "${all_logs[@]}"; do rm -f "$log"; done
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-# start_group <label> <filter>...: starts one run of the runner in the background, into its own temp log. The runner
-# has its own 100 s limit; the timeout is for a Godot that hangs before or after it.
-start_group() {
-  local label="$1" log
+# add_group <label> <filter>...: puts one run of the runner on the list.
+add_group() {
+  job_label+=("$1")
   shift
+  job_filter+=("$*")
+}
+
+# start_group <index>: starts that group in the background, into its own temp log. The runner has its own 100 s
+# limit; the timeout is for a Godot that hangs before or after it.
+start_group() {
+  local i="$1" log
+  local -a filters=()
+  read -ra filters <<< "${job_filter[i]}"
   log="$(mktemp "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-newgame-XXXXXX")" || exit 2
   all_logs+=("$log")
-  timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "$@" > "$log" 2>&1 &
-  job_pid+=("$!")
-  job_label+=("$label")
-  job_log+=("$log")
+  timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "${filters[@]}" > "$log" 2>&1 &
+  job_pid[i]=$!
+  job_log[i]="$log"
+  job_start[i]=$SECONDS
 }
 
 # finish_group <label> <log> <Godot exit code>: prints the whole output of one group, then counts it. A group that
@@ -107,45 +121,87 @@ finish_group() {
   fi
 }
 
-# run_pair: waits for the two runs started since the last call, then prints and counts them in order.
-run_pair() {
-  local i rc
-  for i in 0 1; do
-    wait "${job_pid[i]}"
+# run_groups: runs the whole list, AT_ONCE runs at a time, and prints and counts each group in the order of the list.
+run_groups() {
+  local next=0 shown=0 running=0 done_pid rc i
+  local total=${#job_label[@]}
+  while [ "$shown" -lt "$total" ]; do
+    while [ "$next" -lt "$total" ] && [ "$running" -lt "$AT_ONCE" ]; do
+      start_group "$next"
+      next=$((next + 1))
+      running=$((running + 1))
+    done
+    wait -n -p done_pid
     rc=$?
-    finish_group "${job_label[i]}" "${job_log[i]}" "$rc"
+    for ((i = 0; i < next; i++)); do
+      [ "${job_pid[i]}" = "$done_pid" ] && [ -z "${job_rc[i]:-}" ] || continue
+      job_rc[i]=$rc
+      job_secs[i]=$((SECONDS - job_start[i]))
+      running=$((running - 1))
+    done
+    while [ "$shown" -lt "$total" ] && [ -n "${job_rc[shown]:-}" ]; do
+      finish_group "${job_label[shown]}" "${job_log[shown]}" "${job_rc[shown]}"
+      echo "newgame: the ${job_label[shown]} took ${job_secs[shown]} s"
+      shown=$((shown + 1))
+    done
   done
-  job_pid=()
-  job_label=()
-  job_log=()
 }
+
+# How many runs go at once: the shortest whole run with the same results, measured with the PC busy otherwise.
+AT_ONCE=4
 
 GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_)
 RACE=test_race_
 PARTY=test_race_party_
-PARTY_SECOND=test_race_party_c,test_race_party_p,test_race_party_w
-RACE_SECOND=test_race_c,test_race_d,test_race_l,test_race_r
+PARTY_2=test_race_party_c,test_race_party_h
+PARTY_3=test_race_party_f,test_race_party_w
+RACE_2=test_race_ed
+RACE_3=test_race_cu,test_race_ra
+RACE_4=test_race_l,test_race_s,test_race_w
 JOIN=test_join_
-JOIN_SECOND=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_party,test_join_seats,test_join_server,test_join_sweep
-PARTY_FILES=test_party_
+JOIN_2=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_la,test_join_pl,test_join_seats,test_join_server,test_join_sweep
+JOIN_3=test_join_rally,test_join_whole
+FILES=test_party_
+FILES_2=test_party_phone_pa,test_party_phone_s,test_party_phones,test_party_board_end
+FILES_3=test_party_race_page,test_party_random,test_party_remote,test_party_roster,test_party_row
+FILES_4=test_party_link_,test_party_phone_g,test_party_rally
+FILES_5=test_party_alone,test_party_layout,test_party_pause,test_party_whole
+FILES_6=test_party_pull_,test_party_host_save
+FILES_7=test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still
+RALLY=test_rally_
+RALLY_2=test_rally_d,test_rally_l
+SHAPE=test_shape_
+SHAPE_2=test_shape_f,test_shape_l,test_shape_s
+REST_2=test_runner,test_speed_
+REST_3=test_loop_,test_smooth_
 rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
 
-# Pairs, balanced by the measured time of each group: a long one beside a short one.
-start_group "first $RACE tests" "--only=$RACE" "--skip=$PARTY,$RACE_SECOND"
-start_group "$PARTY_FILES tests" "--only=$PARTY_FILES"
-run_pair
-start_group "first $JOIN tests" "--only=$JOIN" "--skip=$JOIN_SECOND"
-start_group "second $JOIN tests" "--only=$JOIN_SECOND"
-run_pair
-start_group "tests without $rest" "--skip=$rest"
-start_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_SECOND"
-run_pair
-start_group "second $RACE tests" "--only=$RACE_SECOND"
-start_group "test_shape_ tests" --only=test_shape_
-run_pair
-start_group "test_rally_ tests" --only=test_rally_
-start_group "second $PARTY tests" "--only=$PARTY_SECOND"
-run_pair
+# Roughly the longest groups come first, by measured times, so that no long one is left to run by itself at the end.
+add_group "third $FILES tests" "--only=$FILES_3"
+add_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_2,$PARTY_3"
+add_group "second $RALLY tests" "--only=$RALLY_2"
+add_group "second tests without $rest" "--only=$REST_2"
+add_group "sixth $FILES tests" "--only=$FILES_6"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7"
+add_group "second $FILES tests" "--only=$FILES_2"
+add_group "first $SHAPE tests" "--only=$SHAPE" "--skip=$SHAPE_2"
+add_group "fifth $FILES tests" "--only=$FILES_5"
+add_group "fourth $RACE tests" "--only=$RACE_4"
+add_group "first $RALLY tests" "--only=$RALLY" "--skip=$RALLY_2"
+add_group "second $PARTY tests" "--only=$PARTY_2"
+add_group "seventh $FILES tests" "--only=$FILES_7"
+add_group "first $JOIN tests" "--only=$JOIN" "--skip=$JOIN_2,$JOIN_3"
+add_group "fourth $FILES tests" "--only=$FILES_4"
+add_group "first $RACE tests" "--only=$RACE" "--skip=$PARTY,$RACE_2,$RACE_3,$RACE_4"
+add_group "third $JOIN tests" "--only=$JOIN_3"
+add_group "second $SHAPE tests" "--only=$SHAPE_2"
+add_group "second $RACE tests" "--only=$RACE_2"
+add_group "second $JOIN tests" "--only=$JOIN_2"
+add_group "third $RACE tests" "--only=$RACE_3"
+add_group "third $PARTY tests" "--only=$PARTY_3"
+add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3"
+add_group "third tests without $rest" "--only=$REST_3"
+run_groups
 
 if [ "$failed" = 0 ]; then
   # Recorded only when the inputs did not change during the run. A failed or stopped run never gets here.

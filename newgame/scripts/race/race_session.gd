@@ -137,6 +137,11 @@ func set_input(id: String, held: Steer.Kind) -> void:
 		_held[id] = held
 
 
+## What that player holds, for a picture of their arrows; none for an id without a car.
+func held_of(id: String) -> Steer.Kind:
+	return _held.get(id, Steer.Kind.NONE)
+
+
 ## While a player is away the computer drives their car. An id without a car changes nothing.
 func set_away(id: String, away: bool) -> void:
 	if _away.has(id):

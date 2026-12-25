@@ -14,12 +14,14 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const PlayerRow := preload("res://scripts/party/screens/player_row.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const Party := preload("res://scripts/party/party.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 
-## The only game a party with phones has so far.
+## What the first line says before each game.
 const NEXT := "Next: Rally"
+const NEXT_PUZZLE := "Next: Shape Race"
 ## Tops and text sizes as shares of the safe height.
 const NEXT_TOP := 0.02
 const NEXT_TEXT := 0.1
@@ -118,6 +120,10 @@ func refresh() -> void:
 	if not _shown.changed(party):
 		return
 	builds += 1
+	var words := NEXT_PUZZLE if party.kind() == Result.Game.SHAPE_RACE else NEXT
+	if _next_line.text != words:
+		_next_line.text = words
+		_writes += 1
 	var last := party.games_played == party.length - 1
 	if _last_line.visible != last:
 		_last_line.visible = last

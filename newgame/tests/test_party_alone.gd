@@ -126,7 +126,7 @@ func _held() -> Steer.Kind:
 
 func _places() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for car: Node3D in page.rally.view.cars.values():
+	for car: Node3D in page.rally.world.cars.values():
 		out.append(car.position)
 	return out
 
