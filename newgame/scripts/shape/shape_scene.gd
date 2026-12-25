@@ -41,6 +41,7 @@ const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const TuningPage := preload("res://scripts/shape/shape_tuning_page.gd")
 const Style := preload("res://scripts/style.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
+const FarText := preload("res://scripts/shape/shape_far_text.gd")
 
 ## Back's word as a share of its height: over the readability floor on a phone and a TV, and narrow enough for it.
 const BACK_FONT_SHARE := 0.42
@@ -310,15 +311,19 @@ func _layout() -> void:
 	if fit != null:
 		fit.relay(size, area)
 	var layout := Layout.of(size, area) if fit == null else fit.layout
+	var far_px := 0 if party_puzzle == "" else FarText.least_px(size, area, phone)
+	FarText.grow(layout, far_px, BACK_FONT_SHARE)
 	view.fit(size, layout, area)
 	celebration.frame(size, layout)
 	clock.place(layout.clock)
 	pad.touch.floating = game == null or game.board.tuning.floating_stick
 	pad.place(layout)
+	if far_px > pad.grab.label.get_theme_font_size("font_size"):
+		pad.grab.label.add_theme_font_size_override("font_size", far_px)
 	choice.place(size, area)
 	tuning_page.place(size, area)
 	count.place(layout.board)
 	ending.place(layout.tray)
-	back.add_theme_font_size_override("font_size", roundi(layout.back.size.y * BACK_FONT_SHARE))
+	back.add_theme_font_size_override("font_size", maxi(far_px, roundi(layout.back.size.y * BACK_FONT_SHARE)))
 	back.position = layout.back.position
 	back.size = layout.back.size
