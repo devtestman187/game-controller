@@ -58,10 +58,9 @@ func _points_of(players: Array[Player]) -> Array[int]:
 	return points
 
 
-func test_a_new_look_has_the_start_parts() -> void:
+func test_a_new_look_is_blue_with_the_ears() -> void:
 	var look := Look.new()
-	eq([look.color, look.body, look.face, look.head_top], [0, 0, 0, 0], "parts")
-	eq(look.extras, [] as Array[int], "extras")
+	eq([look.color, look.hat], [0, "ears"], "color and hat")
 
 
 func test_rally_places_give_3_2_1_1() -> void:

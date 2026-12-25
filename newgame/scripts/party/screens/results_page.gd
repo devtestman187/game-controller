@@ -7,7 +7,6 @@ extends Control
 signal next_chosen(turn: int)
 
 const Style := preload("res://scripts/style.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Row := preload("res://scripts/party/screens/results_row.gd")
@@ -89,7 +88,7 @@ func show_host(host: HostPage) -> void:
 	# A Shape Race has no race session, and so no cars.
 	if host.party_host.race.session != null:
 		for look in PartyView.looks_of(host.party_host.race.session):
-			_faces[look.id] = Face.paint(PlayerColors.COLORS[look.color], look.hat)
+			_faces[look.id] = Face.paint(look.ink(), look.hat)
 	host.stepped.connect(refresh)
 	refresh()
 	next.grab_focus()

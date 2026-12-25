@@ -35,10 +35,7 @@ func test_the_saved_fields_are_the_plans() -> void:
 	first.name = "Fox"
 	first.secret_hash = "0123456789abcdef".repeat(4)
 	first.look.color = 2
-	first.look.body = 3
-	first.look.face = 4
-	first.look.head_top = 5
-	first.look.extras = [6, 7]
+	first.look.hat = "crown"
 	party.player(2).name = "Moon"
 	var want := {
 		"length": 3,
@@ -50,12 +47,13 @@ func test_the_saved_fields_are_the_plans() -> void:
 		"players": [
 			{
 				"number": 1, "seat": 1, "name": "Fox",
-				"parts": {"color": 2, "body": 3, "face": 4, "head_top": 5, "extras": [6, 7]},
+				"parts": {"color": 2, "hat": "crown"},
 				"points": 3, "secret_hash": "0123456789abcdef".repeat(4),
 			},
 			{
 				"number": 2, "seat": 2, "name": "Moon",
-				"parts": {"color": 0, "body": 0, "face": 0, "head_top": 0, "extras": []},
+				# A new player's toy is blue with the ears.
+				"parts": {"color": 0, "hat": "ears"},
 				"points": 2, "secret_hash": "",
 			},
 		],
@@ -68,8 +66,8 @@ func test_everything_saved_comes_back() -> void:
 	var first := party.player(1)
 	first.name = "Zoë"
 	first.secret_hash = "f".repeat(64)
-	first.look.head_top = 5
-	first.look.extras = [6, 7]
+	first.look.color = 5
+	first.look.hat = "tuft"
 	var back := _reread(party)
 	if back == null:
 		return
@@ -81,8 +79,8 @@ func test_everything_saved_comes_back() -> void:
 	eq(back.player(2).seat, 2, "seat")
 	eq(back.player(1).name, "Zoë", "name")
 	eq(back.player(1).secret_hash, "f".repeat(64), "hash")
-	eq(back.player(1).look.head_top, 5, "head top")
-	eq(back.player(1).look.extras, [6, 7] as Array[int], "extras")
+	eq(back.player(1).look.color, 5, "color")
+	eq(back.player(1).look.hat, "tuft", "hat")
 
 
 func test_kinds_keep_their_order() -> void:

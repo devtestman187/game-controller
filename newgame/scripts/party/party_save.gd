@@ -5,6 +5,8 @@ extends RefCounted
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Look := preload("res://scripts/party/party_look.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 
@@ -19,15 +21,11 @@ const MAX_NUMBER := 1000000
 const MAX_POINTS := Codec.PARTY_MAX_POINTS - Codec.PARTY_MAX_GAIN
 ## The plan's longest name.
 const MAX_NAME_LENGTH := 10
-## A look part is one choice out of a short list.
-const MAX_PART := 255
-const MAX_EXTRAS := 16
 ## A SHA-256 as hex.
 const HASH_LENGTH := 64
 const HEX_DIGITS := "0123456789abcdef"
 const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players"]
 const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash"]
-const PART_NAMES: Array[String] = ["color", "body", "face", "head_top"]
 
 
 static func to_data(party: Party) -> Dictionary:
@@ -67,13 +65,9 @@ static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 
 
 static func _player_data(player: Player) -> Dictionary:
-	var look := player.look
 	return {
 		"number": player.number, "seat": player.seat, "name": player.name,
-		"parts": {
-			"color": look.color, "body": look.body, "face": look.face, "head_top": look.head_top,
-			"extras": look.extras.duplicate(),
-		},
+		"parts": player.look.data(),
 		"points": player.points, "secret_hash": player.secret_hash,
 	}
 
@@ -141,22 +135,14 @@ static func _look(value: Variant) -> Look:
 	if not value is Dictionary:
 		return null
 	var data: Dictionary = value
-	if not _has_exactly(data, PART_NAMES + ["extras"]) or not data["extras"] is Array:
+	if not _has_exactly(data, Look.SAVED):
 		return null
-	var extras: Array = data["extras"]
-	if extras.size() > MAX_EXTRAS:
+	if not _is_whole(data["color"], 0, PlayerColors.COLORS.size() - 1) or not data["hat"] is String:
 		return null
-	for part: Variant in PART_NAMES.map(func(part_name: String) -> Variant: return data[part_name]) + extras:
-		if not _is_whole(part, 0, MAX_PART):
-			return null
-	var look := Look.new()
-	look.color = int(data["color"])
-	look.body = int(data["body"])
-	look.face = int(data["face"])
-	look.head_top = int(data["head_top"])
-	for extra: Variant in extras:
-		look.extras.append(int(extra))
-	return look
+	var hat: String = data["hat"]
+	if not CarParts.PICKABLE_HATS.has(hat):
+		return null
+	return Look.new(int(data["color"]), hat)
 
 
 static func _has_exactly(data: Dictionary, fields: Array) -> bool:

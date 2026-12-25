@@ -1,9 +1,10 @@
-## How one player's toy looks, as a list of parts, so more parts can be picked later without a new save format.
-## Each number is a choice within its part; 0 is what a new toy starts with.
-extends RefCounted
+## A party player's look as it is saved: a color and a hat, and nothing else can be picked. party_save.gd checks what
+## a file says before it believes it.
+extends "res://scripts/player_look.gd"
 
-var color := 0
-var body := 0
-var face := 0
-var head_top := 0
-var extras: Array[int] = []
+## The saved names, all of them.
+const SAVED: Array[String] = ["color", "hat"]
+
+
+func data() -> Dictionary:
+	return {"color": color, "hat": hat}

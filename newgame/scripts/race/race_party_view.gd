@@ -3,6 +3,7 @@
 extends Node3D
 
 const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -214,10 +215,10 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	return looks
 
 
-## The look of car `id` in this color: each color has its own hat.
+## The look of car `id` in this color.
 static func look_of(id: String, color: int) -> CarLook:
 	# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
-	var hat := CarParts.DEFAULT_HAT_BY_COLOR[color]
+	var hat := PlayerLook.of_color(color).hat
 	return CarLook.new(id, color, CarParts.CAP_SIDE if hat == "cap" else hat)
 
 

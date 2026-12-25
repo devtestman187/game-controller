@@ -5,7 +5,7 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
@@ -78,7 +78,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
 		_index[look.id] = _index.size()
-		var color := PlayerColors.COLORS[look.color]
+		var color := look.ink()
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
 		var driver := kit.instance(meshes.driver_mesh(color, look.hat), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
@@ -98,7 +98,7 @@ static func grid_looks(player_id := RaceSession.PLAYER_ID) -> Array[CarLook]:
 	for id: String in RaceSession.GRID:
 		var color := COLOR_OF_CAR[id]
 		var mine := id == RaceSession.PLAYER_ID
-		out.append(CarLook.new(player_id if mine else id, color, CarParts.DEFAULT_HAT_BY_COLOR[color], mine))
+		out.append(CarLook.new(player_id if mine else id, color, PlayerLook.of_color(color).hat, mine))
 	return out
 
 

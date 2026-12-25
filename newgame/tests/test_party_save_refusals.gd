@@ -10,7 +10,7 @@ func _good() -> Dictionary:
 	for i: int in [1, 2]:
 		players.append({
 			"number": i, "seat": i, "name": "Ace",
-			"parts": {"color": 0, "body": 0, "face": 0, "head_top": 0, "extras": []},
+			"parts": {"color": 0, "hat": "ears"},
 			"points": 0, "secret_hash": "",
 		})
 	return {"length": 3, "turn": 1, "kinds": [0], "played": 0, "highest": 2, "players": players}
@@ -111,15 +111,12 @@ func test_the_secret_hash_is_empty_or_64_lowercase_hex() -> void:
 	_refuse(["players", 0, "secret_hash"], [short, short + "aa", short + "A", short + "g", short + " ", 0, null])
 
 
-func test_each_look_part_is_a_whole_number_from_0_to_255() -> void:
-	for part: String in ["color", "body", "face", "head_top"]:
-		_accept(["players", 0, "parts", part], [255])
-		_refuse(["players", 0, "parts", part], [-1, 256, 0.5, "0", null])
-	_accept(["players", 0, "parts", "extras"], [[0, 255.0]])
-	var many: Array = []
-	many.resize(17)
-	many.fill(1)
-	_refuse(["players", 0, "parts", "extras"], [[-1], [256], [0.5], ["1"], many, 1, null])
+## There are 8 colors, 0 to 7, and six hats to pick from; the cap worn to the side is a camera's, not a player's.
+func test_a_look_is_one_of_the_colors_and_one_of_the_hats() -> void:
+	_accept(["players", 0, "parts", "color"], [0, 7.0])
+	_refuse(["players", 0, "parts", "color"], [-1, 8, 0.5, "0", null])
+	_accept(["players", 0, "parts", "hat"], ["ears", "antenna", "bow", "cap", "tuft", "crown"])
+	_refuse(["players", 0, "parts", "hat"], ["", "Ears", "cap_side", 0, null, ["ears"]])
 	_refuse(["players", 0, "parts"], [[], null, {}])
 
 

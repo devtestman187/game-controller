@@ -8,7 +8,6 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
@@ -35,7 +34,7 @@ func _init(before_card := false, for_one := false) -> void:
 	for look in looks:
 		if not (before_card or for_one):
 			for happy: bool in [false, true]:
-				_jobs.append(Face.paint.bind(PlayerColors.COLORS[look.color], look.hat, happy))
+				_jobs.append(Face.paint.bind(look.ink(), look.hat, happy))
 		for slot in DriverMesh.SLOTS:
 			_jobs.append(_drivers.mesh_in.bind(look, slot))
 		# After its driver's meshes, which they then only read: a piece each pose, then the car's own.

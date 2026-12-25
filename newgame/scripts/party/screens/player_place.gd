@@ -5,7 +5,7 @@ extends Panel
 
 const Style := preload("res://scripts/style.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
@@ -122,7 +122,7 @@ func _text(node_name: String, font: Font) -> Label:
 
 func _paint_card(seat: int) -> void:
 	_box.bg_color = Style.CARD if seat > 0 else Style.PAPER
-	_box.border_color = PlayerColors.COLORS[seat - 1] if seat > 0 else Color(Style.DISABLED_INK, FREE_EDGE_ALPHA)
+	_box.border_color = PlayerLook.of_seat(seat).ink() if seat > 0 else Color(Style.DISABLED_INK, FREE_EDGE_ALPHA)
 	writes += 1
 
 
