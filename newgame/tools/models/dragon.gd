@@ -35,10 +35,17 @@ const HEAD_TURN_RAD := 0.42
 const SKIN_LOW := Vector3(-36, -3, -22)
 const SKIN_HIGH := Vector3(37, 56, 24)
 const CELL := 2.2
-const SKIN_FACES := 440
-## The cream belly is a part of the skin that swells a little out of the chest, toward the front right.
-const BELLY_AT := Vector3(5.9, 17.5, 4.9)
-const BELLY_TURN_RAD := 0.55
+const SKIN_FACES := 418
+## The cream belly is a skin of its own that swells out of the chest, toward the front right: where it crosses the
+## blue skin is its edge, clean however large the faces are. Colored as one skin, the edge broke into wedges.
+const BELLY_AT := Vector3(6.6, 17.0, 4.4)
+const BELLY_TURN_RAD := 0.45
+const BELLY_RADII := Vector3(7.2, 10.0, 7.6)
+const BELLY_FACES := 56
+## A rib keeps this far out of the blue skin: further than its own radius of 0.45.
+const RIB_CLEAR := 0.5
+## How much further forward the near front leg stands than the far one.
+const NEAR_STEP := 5.2
 ## A leaf's corners, for the ears and the tail's tip.
 const LEAF: Array[Vector2] = [Vector2(-0.6, -1.0), Vector2(0.6, -1.0), Vector2(1.0, -0.1), Vector2(0.45, 0.75),
 	Vector2(-0.1, 1.0), Vector2(-0.8, 0.4), Vector2(-1.0, -0.3)]
@@ -77,12 +84,11 @@ static func build() -> ModelData:
 
 static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 	var m := Mesher.new()
-	var skin := Carved.new()
+	var skin := blue_skin()
 	skin.most_faces = SKIN_FACES
-	_body(skin)
-	_head_skin(skin)
 	skin.lay(m, SKIN_LOW, SKIN_HIGH, CELL)
-	_ribs(m, skin)
+	belly_skin().lay(m, SKIN_LOW, SKIN_HIGH, CELL)
+	_ribs(m)
 	var head := Transform3D(Basis(Vector3.UP, HEAD_TURN_RAD), HEAD_AT)
 	_face(m, skin, head)
 	_horns_and_ears(m, head)
@@ -111,11 +117,13 @@ static func _body(skin: Carved) -> void:
 	skin.egg(Vector3(-5.5, 17.0, 0), Vector3(11.5, 10.5, 10.0), BLUE)
 	skin.egg(Vector3(4.0, 19.5, 1.5), Vector3(9.5, 11.5, 9.0), BLUE)
 	skin.limb(Vector3(7.0, 23.0, 2.0), HEAD_AT - Vector3(1.5, 7.0, 1.0), Vector2(7.0, 5.8), BLUE)
-	skin.egg(BELLY_AT, Vector3(7.4, 10.8, 7.0), BELLY, Basis(Vector3.UP, BELLY_TURN_RAD))
 	for side: float in [1.0, -1.0]:
 		var z := 8.2 * side + (0.6 if side > 0.0 else 1.6)
-		skin.limb(Vector3(7.0, 14.0, z * 0.8), Vector3(8.5, 3.6, z), Vector2(4.6, 3.9), BLUE)
-		skin.egg(Vector3(9.8, 2.6, z + 1.6), Vector3(4.8, 2.7, 4.8), BLUE)
+		# The near leg steps further forward than the far one and stands beside the belly, so that it reads as a leg.
+		var shoulder := Vector3(12.8, 13.0, z) if side > 0.0 else Vector3(7.0, 14.0, z * 0.8)
+		var ahead := NEAR_STEP if side > 0.0 else 0.0
+		skin.limb(shoulder, Vector3(8.5 + ahead, 3.6, z), Vector2(4.6, 3.9), BLUE)
+		skin.egg(Vector3(9.8 + ahead, 2.6, z + 1.6), Vector3(4.8, 2.7, 4.8), BLUE)
 		skin.egg(Vector3(-10.5, 12.0, 7.6 * side), Vector3(7.5, 8.2, 4.8), BLUE)
 		skin.egg(Vector3(-9.5, 2.6, 9.4 * side), Vector3(5.2, 2.7, 5.4), BLUE)
 	var tail: Array[Vector3] = [Vector3(-13, 14, -1), Vector3(-22, 9, -1), Vector3(-29, 10.5, 0),
@@ -133,14 +141,46 @@ static func _head_skin(skin: Carved) -> void:
 		skin.egg(HEAD_AT + turn * Vector3(7.0 * side, -3.6, 3.6), Vector3(4.8, 4.8, 5.0), BLUE, turn)
 
 
-## Three carved ribs across the cream belly.
-static func _ribs(m: Mesher, skin: Carved) -> void:
-	for row: float in [-4.6, -0.6, 3.4]:
-		var points := PackedVector3Array()
-		for i in 7:
-			var from := Basis(Vector3.UP, BELLY_TURN_RAD + lerpf(-0.55, 0.55, i / 6.0))
-			var spot := skin.touch(BELLY_AT + Vector3(0, row, 0) + from.z * 24.0, -from.z)
-			points.append(spot.origin + spot.basis.z * 0.55)
+## The skin without the cream belly.
+static func blue_skin() -> Carved:
+	var skin := Carved.new()
+	_body(skin)
+	_head_skin(skin)
+	return skin
+
+
+## The cream belly alone.
+static func belly_skin() -> Carved:
+	var skin := Carved.new()
+	skin.most_faces = BELLY_FACES
+	skin.egg(BELLY_AT, BELLY_RADII, BELLY, Basis(Vector3.UP, BELLY_TURN_RAD))
+	return skin
+
+
+## The carved ribs across the belly, each a line of points that stops where the leg or the chest stands before it.
+static func rib_lines() -> Array[PackedVector3Array]:
+	var belly := belly_skin()
+	var blue := blue_skin()
+	var lines: Array[PackedVector3Array] = []
+	for row: float in [-4.0, -0.5, 3.0]:
+		var line := PackedVector3Array()
+		for i in 13:
+			var from := Basis(Vector3.UP, BELLY_TURN_RAD + lerpf(-0.55, 0.55, i / 12.0))
+			var spot := belly.touch(BELLY_AT + Vector3(0, row, 0) + from.z * 24.0, -from.z)
+			var point := spot.origin + spot.basis.z * 0.55
+			if blue.far(point) >= RIB_CLEAR:
+				line.append(point)
+				continue
+			if line.size() > 1:
+				lines.append(line)
+			line = PackedVector3Array()
+		if line.size() > 1:
+			lines.append(line)
+	return lines
+
+
+static func _ribs(m: Mesher) -> void:
+	for points in rib_lines():
 		m.rod(points, 0.45, BELLY.darkened(0.2), 4)
 
 
@@ -222,7 +262,7 @@ static func _scarf(m: Mesher) -> void:
 
 ## Three cream claws on each foot that shows them; the far hind foot is behind the body.
 static func _claws(m: Mesher) -> void:
-	for foot: Vector3 in [Vector3(9.4, 1.9, 11.0), Vector3(9.4, 1.9, -4.4), Vector3(-9.8, 1.9, 11.6)]:
+	for foot: Vector3 in [Vector3(9.4 + NEAR_STEP, 1.9, 11.0), Vector3(9.4, 1.9, -4.4), Vector3(-9.8, 1.9, 11.6)]:
 		Bits.claws(m, foot, Vector2(0.8, 0.6), 1.3, CREAM)
 
 
@@ -230,7 +270,7 @@ static func _claws(m: Mesher) -> void:
 static func _base(m: Mesher) -> void:
 	Stand.ring_and_grass(m)
 	Stand.grass_middle(m)
-	for at: Vector2 in [Vector2(19.0, 8.0), Vector2(1.0, 18.0), Vector2(-6.0, -18.0)]:
+	for at: Vector2 in [Vector2(20.5, 2.0), Vector2(1.0, 18.0), Vector2(-6.0, -18.0)]:
 		Props.daisy(m, at)
 	for stone: Vector3 in [Vector3(-18.0, 2.2, 10.0), Vector3(16.0, 1.6, -12.0)]:
 		Bits.stone(m, Transform3D(Basis(Vector3.UP, stone.x), Vector3(stone.x, 0.9, stone.z)),
