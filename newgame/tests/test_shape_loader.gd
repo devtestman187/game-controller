@@ -2,6 +2,8 @@
 extends "res://tests/case.gd"
 
 const Loader := preload("res://scripts/shape/shape_loader.gd")
+## Puzzle files for the fallback tests: house.json is broken, boat.json is missing, windmill.json is good.
+const FILES := "res://tests/shape_files/"
 
 
 func _good() -> Dictionary:
@@ -135,3 +137,55 @@ func test_wrong_shapes_are_named() -> void:
 	var polygon := "pieces[1].shape.polygon: want 3 or more [x, y] corners"
 	_rejects_piece("shape", {"polygon": [[0, 0], [1, 0]]}, polygon)
 	_rejects_piece("shape", {"polygon": [[0, 0], [1, 0], [1]]}, polygon)
+
+
+func test_a_missing_puzzle_file_gives_no_puzzle_and_names_it() -> void:
+	var loader := Loader.new()
+	loader.data_dir = FILES
+	check(loader.load_puzzle("boat") == null, "no puzzle")
+	eq(loader.error, "file: cannot read res://tests/shape_files/boat.json", "error")
+
+
+func test_a_broken_puzzle_file_gives_no_puzzle() -> void:
+	var loader := Loader.new()
+	loader.data_dir = FILES
+	check(loader.load_puzzle("house") == null, "no puzzle")
+	eq(loader.error, "file: not a JSON object", "error")
+
+
+func test_a_good_puzzle_file_loads_from_the_data_dir() -> void:
+	var loader := Loader.new()
+	loader.data_dir = FILES
+	var puzzle := loader.load_puzzle("windmill")
+	eq(loader.error, "", "error")
+	check(puzzle != null and puzzle.pieces.size() == 2, "two pieces")
+
+
+## house is broken and boat is missing, so the next good one in PUZZLE_IDS order is windmill.
+func test_the_next_good_puzzle_is_taken_when_one_fails() -> void:
+	var loader := Loader.new()
+	loader.data_dir = FILES
+	var puzzle := loader.load_next("house")
+	check(puzzle != null and puzzle.id == "windmill", "house falls back to windmill")
+	puzzle = loader.load_next("boat")
+	check(puzzle != null and puzzle.id == "windmill", "boat falls back to windmill")
+
+
+func test_no_puzzle_is_taken_when_none_loads() -> void:
+	var loader := Loader.new()
+	loader.data_dir = FILES + "none/"
+	check(loader.load_next("house") == null, "no puzzle, and the search ends")
+
+
+## Every puzzle of the library, not only the three the choice page offers. The ids are read from index.json itself.
+func test_every_puzzle_of_the_library_loads() -> void:
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shape/index.json"))
+	var ids: Array[String] = []
+	ids.assign(index["puzzles"])
+	check(ids.size() > Loader.PUZZLE_IDS.size(), "the library holds more than the three")
+	var loader := Loader.new()
+	eq(loader.library_ids(), ids, "ids in index order")
+	for id in ids:
+		var puzzle := loader.load_puzzle(id)
+		eq(loader.error, "", id + " error")
+		check(puzzle != null and puzzle.id == id, id + " loads")

@@ -1,8 +1,8 @@
 ## The tower's lower half: four rows of big uneven stones, and the wooden deck with its low rail.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 const TONES: Array[Color] = [Color("#CDBA94"), Color("#B9A680"), Color("#DCCBA6"), Color("#C4AF86")]
 const MORTAR := Color("#7D6C50")

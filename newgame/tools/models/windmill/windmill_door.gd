@@ -1,8 +1,8 @@
 ## The door: planks with iron bands in an arch of single stones, and the step before it.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 ## Where the arch begins to bend, and half the door's width.
 const SPRING := 8.0

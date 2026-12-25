@@ -1,23 +1,12 @@
-## The whole rise: shape_reveal_plain.gd's pieces, each handing over to its part of the finished model, the base and
-## the sun's stalk opening, the sails starting and the bursts' light on the toy. Call setup(), then add_model(), then
-## frame() for the screen; then pose(t) each picture. Without a model (none for this puzzle, or not built in time) it
-## stays the plain version.
+## The whole rise: shape_reveal_plain.gd's pieces, each handing over to its part of the finished model, the stand
+## opening, what spins starting and the bursts' light on the toy. Call setup(), then add_model(), then frame() for the
+## screen; then pose(t) each picture. Without a model (none for this puzzle, or not loaded in time) it stays the plain
+## version. All that differs from model to model is in its data.
 extends "res://scripts/shape/shape_reveal_plain.gd"
 
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
-const ModelArrays := preload("res://scripts/shape/models/model_arrays.gd")
-const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
+const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
+const ModelData := preload("res://scripts/shape/models/model_data.gd")
 
-## The windmill's stand holds it under its tower (x = -2 on the stage), a little above the board's middle so that the
-## base and the trophy's flag both stay on a phone's screen.
-const MODEL_PIVOT := Vector3(-2.0, 2.6, 0.0)
-## The picture's lower edge, the top of the model's round base, as the stand sees it.
-const GROUND := -28.0
-## Per piece: the height of its back and how thick it gets, a little less than the windmill's part.
-const MODEL_THICK: Dictionary[String, Vector2] = {"tower": Vector2(-8, 16), "cap": Vector2(-7, 15.6),
-	"sail up": Vector2(3, 6.6), "sail down": Vector2(3, 6.8), "sail right": Vector2(3, 7), "sail left": Vector2(3, 7.2),
-	"hub": Vector2(4, 9), "door": Vector2(2, 8.4), "sun": Vector2(-4, 8), "meadow left": Vector2(-2, 11),
-	"meadow right": Vector2(-2, 11.4)}
 ## When the first part swells out of its piece, how soon the next follows and how long each takes.
 const ROUND_AFTER_S := 0.36
 const ROUND_STEP_S := 0.028
@@ -33,44 +22,49 @@ const SINK_LONG_S := 0.13
 const BASE_AFTER_S := 0.45
 const BASE_LONG_S := 0.5
 const BASE_PAST := 1.4
-## The sails start softly and then turn slowly on.
-const SAILS_AFTER_S := 0.95
-const SAIL_DEG_PER_S := 27.0
-const SAIL_EASE_S := 0.5
-## The windows and the sails' cloth: the light in them by day and at dusk, as in the sketch.
-const WINDOW_DAY := 0.35
-const WINDOW_DUSK := 1.0
-const CLOTH_DAY := 0.35
-const CLOTH_DUSK := 0.12
+## A one-color animal's own paint starts on a part once it is well out in its piece's color, and the face follows the
+## last part. With the most pieces (11) all is done by 2.09 s, just before the first firework bursts at 2.1.
+const PAINT_AFTER_S := 0.18
+const PAINT_LONG_S := 0.22
+const FACE_LONG_S := 0.1
+## What spins starts softly and then turns slowly on.
+const SPIN_AFTER_S := 0.95
+const SPIN_EASE_S := 0.5
 ## A part not yet there: too small to see, and never zero, which would break its normals.
 const UNSEEN := 0.001
 
-var model: Windmill
+var model: ToyModel
 ## For each piece its part of the model.
 var _parts: Array[Node3D] = []
 var _base: Node3D
+## A one-color animal: how far the paint has run down each part, by part number.
+var _runs := PackedFloat32Array()
 
 
-## arrays: the model's, built on a worker thread, or null if they are not ready. A trophy color with alpha gives the
-## winner's model.
-func add_model(arrays: ModelArrays, trophy := Color(0, 0, 0, 0)) -> void:
-	var script: String = FinishedModels.BY_ID.get(_puzzle_id, "")
-	if arrays == null or script == "":
+## data: the model's, loaded on a worker thread, or null if it is not there. Data without a part for every piece gives
+## the plain ending. A trophy color with alpha gives the winner's model.
+func add_model(data: ModelData, trophy := Color(0, 0, 0, 0)) -> void:
+	if data == null:
 		return
-	var kind: GDScript = load(script)
-	model = kind.new(arrays, trophy)
+	if not data.fits(_ids):
+		push_warning("shape model %s: it does not fit the puzzle (a piece has no part)" % _puzzle_id)
+		return
+	model = ToyModel.new(data, trophy)
 	model.turns_by_itself = false
-	model.position.y = GROUND - Windmill.BASE_HEIGHT
+	model.position.y = data.ground - data.base_height
 	stand.add_child(model)
 	model.visible = false
-	_base = model.part("extra")
-	pivot = MODEL_PIVOT
+	_base = model.part(ModelData.STAND)
+	pivot = data.pivot
 	for i in _ids.size():
 		var goal := model.part(_ids[i])
 		_parts.append(goal)
 		_to[i] = Vector2(goal.position.x, goal.position.y + model.position.y)
-		_back[i] = MODEL_THICK[_ids[i]].x
-		_thick[i] = MODEL_THICK[_ids[i]].y
+		var deep := data.back_thick[model.part_index(_ids[i])]
+		_back[i] = deep.x
+		_thick[i] = deep.y
+	if data.from_piece_colors:
+		_color_parts()
 	_place_bursts()
 
 
@@ -86,6 +80,25 @@ func _place_bursts() -> void:
 		model.material.set_shader_parameter("burst_at", fireworks.places_through(stage.transform * fireworks.transform))
 
 
+## Each piece's color on its part; the stand keeps its own.
+func _color_parts() -> void:
+	var colors: Array[Color] = []
+	colors.resize(model.data.parts.size())
+	colors.fill(Color(0, 0, 0, 0))
+	for i in _ids.size():
+		colors[model.part_index(_ids[i])] = Color(_colors[i], 1.0)
+	_runs.resize(colors.size())
+	model.set_piece_colors(colors)
+
+
+## The paint runs over the parts in the order the pieces were placed.
+func _paint_over(t_s: float) -> void:
+	for i in _ids.size():
+		_runs[model.part_index(_ids[i])] = part(t_s, _round_at(i) + PAINT_AFTER_S, PAINT_LONG_S)
+	var face_at := _round_at(_ids.size() - 1) + PAINT_AFTER_S + PAINT_LONG_S
+	model.set_paint(_runs, part(t_s, face_at, FACE_LONG_S))
+
+
 ## When piece i's part starts to swell.
 func _round_at(i: int) -> float:
 	return CHANGE_AT_S + ROUND_AFTER_S + i * ROUND_STEP_S
@@ -98,9 +111,10 @@ func _sinks(i: int, t_s: float) -> float:
 func _change(t_s: float, dark: float, lift: Color) -> void:
 	if model == null:
 		return
+	var data := model.data
 	model.visible = t_s > CHANGE_AT_S
-	var on := maxf(t_s - CHANGE_AT_S - SAILS_AFTER_S, 0.0)
-	var turned := deg_to_rad(SAIL_DEG_PER_S) * (on - SAIL_EASE_S * (1.0 - exp(-on / SAIL_EASE_S)))
+	var on := maxf(t_s - CHANGE_AT_S - SPIN_AFTER_S, 0.0)
+	var turned := deg_to_rad(data.spin_deg_per_s) * (on - SPIN_EASE_S * (1.0 - exp(-on / SPIN_EASE_S)))
 	model.sail_angle = fposmod(turned, TAU)
 	for i in _parts.size():
 		var u := part(t_s, _round_at(i), ROUND_LONG_S)
@@ -109,8 +123,10 @@ func _change(t_s: float, dark: float, lift: Color) -> void:
 		_parts[i].scale = Vector3(wide, wide, deep)
 	_base.scale = Vector3.ONE * maxf(_bouncy(part(t_s, CHANGE_AT_S + BASE_AFTER_S, BASE_LONG_S), BASE_PAST), UNSEEN)
 	model.place_parts()
+	if data.from_piece_colors:
+		_paint_over(t_s)
 	# The windows come on softly at both ends of the dusk.
-	model.set_lights(lerpf(WINDOW_DAY, WINDOW_DUSK, soft(dark)), lerpf(CLOTH_DAY, CLOTH_DUSK, dark))
+	model.set_lights(lerpf(data.window_day, data.window_dusk, soft(dark)), lerpf(data.cloth_day, data.cloth_dusk, dark))
 	model.set_dusk_lift(lift)
 	if _evening != null:
 		model.set_passes(_evening.passes)

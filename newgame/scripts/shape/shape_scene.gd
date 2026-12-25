@@ -174,9 +174,13 @@ func go_back() -> bool:
 	return false
 
 
-## A new round of this puzzle, after the count.
+## A new round of this puzzle, after the count. A puzzle whose file cannot be read gives the next one that can; with
+## none, nothing starts and the choice page stays up.
 func pick(puzzle_id: String) -> void:
-	_deal(Loader.new().load_puzzle(puzzle_id))
+	var puzzle := Loader.new().load_next(puzzle_id)
+	if puzzle == null:
+		return
+	_deal(puzzle)
 	flow.count_down()
 	count.show_number(flow.number())
 	_show_screen()

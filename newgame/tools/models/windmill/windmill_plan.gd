@@ -3,24 +3,25 @@
 ## base. Nothing here changes, so a worker thread may read it.
 extends RefCounted
 
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
+const Palette := preload("res://tools/models/kit/palette.gd")
 
-const SAND := Color("#B3A285")
-const RED := Color("#C0392B")
-const YELLOW := Color("#F2C200")
-const PINK := Color("#E91E63")
-const TEAL := Color("#00897B")
-const SLATE := Color("#546E7A")
-const BROWN := Color("#8E5B3A")
-const BLUE := Color("#2E86C1")
-const ORANGE := Color("#E9762B")
-const GREEN := Color("#27AE60")
-const PURPLE := Color("#A66CFF")
-const IRON := Color("#3F4A54")
-const TIMBER := Color("#9A6438")
-const HONEY := Color("#D9A766")
-const WARM := Color("#FFD36B")
-const CREAM := Color("#FFF1D6")
+const SAND := Palette.SAND
+const RED := Palette.RED
+const YELLOW := Palette.YELLOW
+const PINK := Palette.PINK
+const TEAL := Palette.TEAL
+const SLATE := Palette.SLATE
+const BROWN := Palette.BROWN
+const BLUE := Palette.BLUE
+const ORANGE := Palette.ORANGE
+const GREEN := Palette.GREEN
+const PURPLE := Palette.PURPLE
+const IRON := Palette.IRON
+const TIMBER := Palette.TIMBER
+const HONEY := Palette.HONEY
+const WARM := Palette.WARM
+const CREAM := Palette.CREAM
 
 ## The parts in the shader's order; the sails and the hub (2 to 6) turn.
 enum {TOWER, CAP, SAIL_UP, SAIL_DOWN, SAIL_RIGHT, SAIL_LEFT, HUB_PART, DOOR, SUN, MEADOW_LEFT, MEADOW_RIGHT, EXTRA}

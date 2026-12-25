@@ -1,0 +1,4 @@
+{"id": "windmill", "name": "Windmill", "level": "hard", "pieces": [
+	{"id": "a", "shape": {"circle": 5}, "color": "red", "at": [10, 20]},
+	{"id": "b", "shape": {"rect": [4, 6]}, "color": "#112233", "at": [30, 40]}
+]}

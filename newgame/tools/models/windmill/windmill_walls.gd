@@ -1,8 +1,8 @@
 ## The tower's upper half: sand-colored walls between dark beams, with lit windows.
 extends RefCounted
 
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Mesher := preload("res://scripts/shape/models/block_mesher.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 
 const PLASTER := Color("#E6D5AC")
 

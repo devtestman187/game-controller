@@ -5,8 +5,8 @@ extends "res://tests/reveal_case.gd"
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
-const Plan := preload("res://scripts/shape/models/windmill_plan.gd")
-const Walls := preload("res://scripts/shape/models/windmill_walls.gd")
+const Plan := preload("res://tools/models/windmill/windmill_plan.gd")
+const Walls := preload("res://tools/models/windmill/windmill_walls.gd")
 
 const DUSK_S := 3.0
 const BOARD_COLOR := Color("#fff1d6")
@@ -47,13 +47,13 @@ func _shown(view: View, albedo: Color, shine: Color) -> Color:
 	return seen.clamp().srgb_to_linear()
 
 
-static func _number(model: Windmill, name: String, unset: float = 0.0) -> float:
+static func _number(model: ToyModel, name: String, unset: float = 0.0) -> float:
 	var value: Variant = model.material.get_shader_parameter(name)
 	return unset if value == null else float(value)
 
 
 ## A painted face of the toy; glow is the mesh's: 1 a window, 0.8 a sail's cloth, 0 the rest.
-func _face(view: View, model: Windmill, paint: Color, glow: float) -> Color:
+func _face(view: View, model: ToyModel, paint: Color, glow: float) -> Color:
 	var lift: Vector3 = model.material.get_shader_parameter("dusk_lift")
 	var albedo := Color(paint.r * lift.x, paint.g * lift.y, paint.b * lift.z).srgb_to_linear()
 	var emission := paint * (glow * _number(model, "cloth_light"))
@@ -77,7 +77,7 @@ static func _ratio(a: Color, b: Color) -> float:
 
 
 func test_the_windmill_shines_about_a_fifth_of_what_a_piece_does() -> void:
-	var model: Windmill = (await _dusk(true))[1].model
+	var model: ToyModel = (await _dusk(true))[1].model
 	var floor_part := _number(model, "own_least") / Glow.LEAST_LIGHT
 	var share_part := _number(model, "own_share") / Glow.OWN_LIGHT
 	check(floor_part >= OWN_FROM and floor_part <= OWN_TO, "floor: %.2f of a piece's" % floor_part)
@@ -98,7 +98,7 @@ func test_the_windows_stand_out_and_the_sails_stand_off_the_board() -> void:
 	for shadows: bool in [true, false]:
 		var both := await _dusk(shadows)
 		var view: View = both[0]
-		var model: Windmill = both[1].model
+		var model: ToyModel = both[1].model
 		var pane := _face(view, model, Plan.WARM, 1.0)
 		var wall := _face(view, model, Walls.PLASTER, 0.0)
 		check(pane.get_luminance() > wall.get_luminance() and _ratio(pane, wall) >= WINDOW_CONTRAST,

@@ -30,21 +30,34 @@ const COLOR_NAMES: Dictionary[String, String] = {
 var error: String = ""
 ## The game refuses two pieces with one id. The rules checker turns this on so it can report them instead.
 var allow_duplicate_ids: bool = false
+## Where the puzzle files are read from; the tests point it at a folder of their own.
+var data_dir: String = DATA_DIR
 
 
 func load_puzzle(id: String) -> Puzzle:
 	error = ""
-	var path := DATA_DIR + id + ".json"
+	var path := data_dir + id + ".json"
 	if not FileAccess.file_exists(path):
 		_fail("file", "cannot read " + path)
 		return null
 	return parse(FileAccess.get_file_as_string(path), id)
 
 
+## The first puzzle that loads, going on through PUZZLE_IDS from start_id and round to its start once; null when none
+## loads, so that a library with no good file ends the search.
+func load_next(start_id: String) -> Puzzle:
+	var first := maxi(PUZZLE_IDS.find(start_id), 0)
+	for step in PUZZLE_IDS.size():
+		var puzzle := load_puzzle(PUZZLE_IDS[(first + step) % PUZZLE_IDS.size()])
+		if puzzle != null:
+			return puzzle
+	return null
+
+
 ## Every puzzle of the library, in the order of its index.
 func library_ids() -> Array[String]:
 	error = ""
-	var path := DATA_DIR + INDEX_FILE
+	var path := data_dir + INDEX_FILE
 	if not FileAccess.file_exists(path):
 		_fail("file", "cannot read " + path)
 		return [] as Array[String]

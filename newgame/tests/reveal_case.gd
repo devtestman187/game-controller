@@ -6,7 +6,8 @@ const Done := preload("res://scripts/shape/shape_done.gd")
 const Placed := preload("res://scripts/shape/shape_placed.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
-const Windmill := preload("res://scripts/shape/models/windmill.gd")
+const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
+const Models := preload("res://scripts/shape/shape_finished_models.gd")
 
 ## The board's corner and middle in field units, and the height between two layers of the game's picture.
 const BOARD_AT := Vector2(16, 13)
@@ -52,7 +53,7 @@ func _reveal(puzzle: Puzzle, done: Done, with_model: bool = true, trophy := Colo
 	var out := Reveal.new()
 	out.setup(done, puzzle, StandardMaterial3D.new())
 	if with_model:
-		out.add_model(Windmill.build_arrays() if puzzle.id == "windmill" else null, trophy)
+		out.add_model(Models.load_data(puzzle.id), trophy)
 	await mount(out, Vector2i(100, 100))
 	return out
 

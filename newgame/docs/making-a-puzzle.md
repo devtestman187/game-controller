@@ -174,7 +174,42 @@ The two numbers are the OKLab distance from the board in each look; a piece is s
 
 ## The finished model (later)
 
-In a later step a finished picture comes to life as a toy model. Nothing about that goes in the puzzle file, and a new puzzle needs no model: without one it gets a plain version made from its own pieces. Which model belongs to which puzzle is listed by puzzle id in [`shape_finished_models.gd`](../scripts/shape/shape_finished_models.gd), empty today. `check` names the puzzles without their own model in a `note:` line, which is not an issue.
+A finished picture can come to life as a toy model. Nothing about that goes in the puzzle file, and a new puzzle needs no model: without one it gets a plain version made from its own pieces. `check` names the puzzles without their own model in a `note:` line, which is not an issue.
+
+A model is three files of its own, found by the puzzle's id; there is no list to add it to:
+
+- `newgame/tools/models/<id>.gd`: the builder. `static func build()` returns the data ([`model_data.gd`](../scripts/shape/models/model_data.gd) says what each field means); [`windmill.gd`](../tools/models/windmill.gd) is the example. It is not in the app.
+- `newgame/data/shape/models/<id>.res`: the data the game loads. Build it again after every change to the builder: `godot --headless --path newgame --script res://tools/build_model.gd -- <id>`
+- `newgame/tests/test_model_<id>.gd`: extends `model_case.gd` and returns the id in `_id()`.
+
+The same data holds a light size (at most 2,500 triangles) for where the model stands small; `data.light()` gives it. The builder writes nothing for it: the kit builds the same shapes with fewer triangles.
+
+### Limits and marks
+
+- Both sizes are one mesh in one draw: at most **5,000 triangles**, light **2,500**, and at most 12 parts (each piece and the stand, `extra`), so a puzzle of 12 pieces has no room for one yet.
+- The builder stays at 300 lines or fewer (`test_shape_model.gd` checks `tools/models/`).
+- One unit is one unit of the puzzle; y = 0 is the top of the stand, the front is +z. `bounds` holds every light-size corner.
+- The mesher's marks, set before a shape and back to 0 after: `accent` (the winner's color), `glow` (over 0.9 a window), `trophy_only`, and `face` (eyes and smile).
+- A one-color animal sets `from_piece_colors` in `build()`: each part swells out in its piece's color, its own paint runs over it, and the shapes built with `face = true` are painted last. It needs such a face.
+
+### What the kit offers
+
+All in [`tools/models/kit/`](../tools/models/kit/). The caller sets `part` first.
+
+- `block_mesher.gd`: the shapes (`prism`, `bar`, `block`, `lathe`, `rod`, `quad`, `tri`, `ring_points`).
+- `palette.gd`: the shared colors.
+- `stand.gd`: `ring_and_grass(m)`, the round stand, and `grass_middle(m)` when the model does not cover its middle.
+- `shapes.gd`: `relief` and `box` (blocks without and with a back face), `ball`.
+- `props.gd`: `sun` and its `stalk`, `daisy`, lit `window`, the trophy's `pennant`.
+- `carved_skin.gd`, for an animal's skin: give it `limb`s and `egg`s, set `most_faces`, then `lay(m, low, high, cell)`. The light size thins to fewer faces by itself; `touch` finds a spot on the skin for eyes.
+- `piece_split.gd`, once the whole animal is in `m` and before the stand: `split(m, 0)` gives each face to the piece with the nearest outline, and `parts_into(data)` fills `parts`, `middles` and `back_thick`. Model at the puzzle's size, its picture centered on x = 0 with the foot at y = 0, or pass the shift. Set `data.from_piece_colors`, and `m.face = true` around any face shape of the builder's own.
+- `carved_bits.gd`: `stone`, `horn`, `leaf`, `collar`, `claws`, flat `mark`; `face_bits.gd`: `eye` and `smile`, which the kit marks as the face (`on` gives the eye's place on the skin).
+
+### Traps
+
+- Keep every part's middle at z >= 0: the stay-in-picture test counts parts that are not seen.
+- A part swells to 1.1 of its size around its middle, so keep tops near y 63.
+- Single-sided shingles show holes from below: add an underside face.
 
 ## Before you commit
 
