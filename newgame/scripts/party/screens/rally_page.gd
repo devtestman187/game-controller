@@ -61,6 +61,8 @@ var covered := false:
 		if covered != value:
 			covered = value
 			corner.visible = finger and not covered
+			# Nothing is drawn while covered, so a digit would stand there. The words stay for the next picture.
+			count_chip.visible = not covered and count_line.text != ""
 			# Pause says who is away itself.
 			away.visible = not covered
 			_draw_picture()

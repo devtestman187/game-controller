@@ -322,7 +322,7 @@ func _layout() -> void:
 		pad.grab.label.add_theme_font_size_override("font_size", far_px)
 	choice.place(size, area)
 	tuning_page.place(size, area)
-	count.place(layout.board)
+	count.lay_out_count(size, area)
 	ending.place(layout.tray)
 	back.add_theme_font_size_override("font_size", maxi(far_px, roundi(layout.back.size.y * BACK_FONT_SHARE)))
 	back.position = layout.back.position

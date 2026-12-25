@@ -27,6 +27,23 @@ func test_going_on_shows_3_2_1_large_over_the_race() -> void:
 	check(not page.rally.count_chip.visible, "gone when the race runs")
 
 
+func test_a_pause_during_the_count_leaves_no_digit_standing() -> void:
+	await _to_card()
+	await _to_driving()
+	if not await _paused_by(Party.SCREEN):
+		return
+	page.pause.keep.pressed.emit()
+	await _pictures(1)
+	check(page.rally.count_chip.visible, "counting")
+	if not await _paused_by(Party.SCREEN):
+		return
+	check(not page.rally.count_chip.visible, "no digit under the second Pause")
+	page.pause.keep.pressed.emit()
+	await _pictures(1)
+	check(page.rally.count_chip.visible, "counting again")
+	eq(page.rally.count_line.text, "3", "from 3")
+
+
 func test_the_count_reads_well_at_every_size() -> void:
 	for screen: Array in SCREENS:
 		await _to_card(screen)
