@@ -23,9 +23,9 @@ const LENGTHS: Array[int] = [3, 5, 7]
 const START_LENGTH := 5
 ## How long the get-ready card shows before the game starts by itself.
 const CARD_MS := 3000
-## How long a game's reward is shown. 0: the phase is never entered, so nobody sees an empty page before the town is
-## there to show it (T3).
-const REWARD_MS := 0
+## How long a game's reward is shown in the town, unless "Go on" ends it sooner: the moment's camera is back at the
+## whole town after about 6.6 s.
+const REWARD_MS := 8000
 ## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
 const LOBBY_AWAY_MS := 30000
 ## Seats are numbered from 1, as the codec carries them.

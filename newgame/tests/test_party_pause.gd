@@ -6,6 +6,8 @@ const Readability := preload("res://tests/readability.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const LONG_NAME := "WWWWWWWWWW"
+## The moment's 8 s after a won game.
+const MOMENT_MS := 8000
 
 
 func test_a_phones_pause_names_them_and_keep_playing_has_the_focus_at_the_shared_place() -> void:
@@ -96,9 +98,13 @@ func test_end_party_asks_first_with_no_focused() -> void:
 
 func test_back_opens_it_in_every_phase_and_back_again_keeps_playing() -> void:
 	await _to_card()
-	for phase: Party.Phase in [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD]:
-		if phase == Party.Phase.BOARD:
+	for phase: Party.Phase in [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.REWARD,
+			Party.Phase.BOARD]:
+		if phase == Party.Phase.REWARD:
 			_ask_next()
+			await _pictures(1)
+		elif phase == Party.Phase.BOARD:
+			_party().step(MOMENT_MS)
 			await _pictures(1)
 		else:
 			await _to_phase(phase)

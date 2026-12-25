@@ -46,6 +46,7 @@ func test_a_party_of_three_games_with_four_phones_reaches_the_champion() -> void
 				[game, order.find(number) + 1, gains.get(number, 0), totals[number]], "phone %d told" % number)
 			eq(news.who, Names.to_wire(names[order[0] - 1]), "the winner's name")
 		tap(phones[0], "next")
+		watch_moment()
 		if game < GAMES:
 			eq(phones[0].party().phase, "board", "the row between games")
 			tap(phones[0], "next")
@@ -85,6 +86,7 @@ func _party_of(count: int, cars: int) -> void:
 	for i in count:
 		eq(phones[i].party().points, gains.get(i + 1, 0), "phone %d" % (i + 1))
 	tap(phones[0], "next")
+	watch_moment()
 	for game in GAMES - 1:
 		tap(phones[0], "next")
 		tap(phones[0], "skip")

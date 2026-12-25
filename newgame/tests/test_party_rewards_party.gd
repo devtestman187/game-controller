@@ -37,6 +37,7 @@ func test_a_skipped_game_leaves_the_rewards_as_they_were() -> void:
 	var party := _at_card(2)
 	_play(party)
 	_ask(party, Party.SCREEN, Asks.What.NEXT)
+	party.step(MOMENT_MS)
 	_ask(party, Party.SCREEN, Asks.What.NEXT)
 	party.skip()
 	eq(_rewards(party), [["cup"], []], "still one")

@@ -1,5 +1,5 @@
 ## The reward as a phase: between the results and the board or the end, 8 s long like the card, moved on by "Next" from
-## the first player or the big screen only after 1.5 s. The app's length is 0 for now, so these set it to 8 s.
+## the first player or the big screen only after 1.5 s.
 extends "res://tests/party_case.gd"
 
 const Save := preload("res://scripts/party/party_save.gd")
@@ -36,11 +36,16 @@ func _at_last_results() -> Party:
 	return party
 
 
-func test_the_apps_length_never_shows_the_reward() -> void:
+## A party as the app makes it, with no length set by the test.
+func test_the_apps_reward_shows_for_8_s() -> void:
 	var party := _at_game(2)
 	_finish(party)
 	_ask(party, 1, Asks.What.NEXT)
-	eq(party.phase, Party.Phase.BOARD, "straight to the board")
+	eq(party.phase, Party.Phase.REWARD, "the reward")
+	party.step(REWARD_MS - 1)
+	eq(party.phase, Party.Phase.REWARD, "at 7.999 s")
+	party.step(1)
+	eq(party.phase, Party.Phase.BOARD, "at 8 s")
 
 
 func test_next_from_the_results_of_a_won_game_shows_the_reward() -> void:

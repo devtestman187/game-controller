@@ -22,7 +22,8 @@ const MAY_FOLLOW := {
 	"lobby": ["lobby", "card"],
 	"card": ["card", "game", "board", "end"],
 	"game": ["game", "results", "board", "end"],
-	"results": ["results", "board", "end"],
+	"results": ["results", "reward", "board", "end"],
+	"reward": ["reward", "board", "end"],
 	"board": ["board", "card", "end"],
 	"end": ["end", "card", "lobby"],
 }

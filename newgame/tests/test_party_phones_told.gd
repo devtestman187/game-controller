@@ -34,6 +34,13 @@ func _next() -> void:
 	phones.asked(1, "next", party.turn)
 
 
+## "Next" on a won game's results, then the moment watched to its end: the board or the end.
+func _next_and_watch() -> void:
+	_next()
+	eq(party.phase, Party.Phase.REWARD, "the moment")
+	party.step(MOMENT_MS)
+
+
 func _fields(number: int) -> Dictionary:
 	var told := _told(number)
 	return {"turn": told.turn, "phase": told.phase, "paused": told.paused, "lead": told.lead, "ready": told.ready,
@@ -104,7 +111,7 @@ func test_the_kind_is_the_one_played_on_results_and_the_next_on_the_board() -> v
 	_race([1, 2, 3])
 	_tick()
 	_expect(1, {"kind": "rally"}, "results")
-	_next()
+	_next_and_watch()
 	_tick()
 	_expect(1, {"phase": "board", "kind": "shape", "game": 1}, "board")
 	_next()
@@ -116,12 +123,13 @@ func test_the_board_places_by_points_and_equal_points_share_the_better_place() -
 	_trio()
 	_start()
 	_race([1, 2, 3])
-	_next()
+	_next_and_watch()
 	_tick()
-	_expect(3, {"turn": 4, "phase": "board", "game": 1, "place": 3, "points": 1, "gain": 0, "who": ""}, "board")
+	# Start, game, results, moment, board.
+	_expect(3, {"turn": 5, "phase": "board", "game": 1, "place": 3, "points": 1, "gain": 0, "who": ""}, "board")
 	_next()
 	_race([2, 1, 3])
-	_next()
+	_next_and_watch()
 	_tick()
 	# 3 + 2, 2 + 3 and 1 + 1.
 	_expect(1, {"place": 1, "points": 5, "game": 2}, "board")
@@ -133,13 +141,13 @@ func test_the_end_names_the_one_champion() -> void:
 	_trio()
 	_start()
 	_race([1, 2, 3])
-	_next()
+	_next_and_watch()
 	_next()
 	_race([2, 1, 3])
-	_next()
+	_next_and_watch()
 	_next()
 	_race([3, 1, 2])
-	_next()
+	_next_and_watch()
 	_tick()
 	# The last game counts double: 5 + 4, 5 + 2 and 2 + 6.
 	_expect(1, {"phase": "end", "game": 3, "kind": "", "place": 1, "points": 9, "gain": 0, "who": LEO}, "end")
@@ -151,7 +159,7 @@ func test_the_end_names_nobody_when_champions_share() -> void:
 	_trio()
 	_start()
 	_race([1, 2, 3])
-	_next()
+	_next_and_watch()
 	_next()
 	_race([2, 1, 3])
 	phones.asked(1, "end", party.turn)
@@ -172,7 +180,7 @@ func test_a_skipped_game_leaves_the_board_without_a_winner() -> void:
 	_trio()
 	_start()
 	_race([1, 2, 3])
-	_next()
+	_next_and_watch()
 	_next()
 	phones.asked(1, "skip", party.turn)
 	_tick()
@@ -303,7 +311,7 @@ func test_outside_the_lobby_nobody_is_ready_and_start_does_not_work() -> void:
 	_race([1, 2, 3])
 	_tick()
 	_expect_buttons(1, false, false, "results")
-	_next()
+	_next_and_watch()
 	_tick()
 	_expect_buttons(1, false, false, "board")
 	phones.asked(1, "end", party.turn)

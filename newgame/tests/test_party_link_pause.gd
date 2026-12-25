@@ -52,6 +52,8 @@ func test_pause_holds_every_phase_of_a_party_and_does_nothing_outside_one() -> v
 	settle()
 	_held_in(Party.Phase.RESULTS, "results")
 	tap(phones[0], "next")
+	_held_in(Party.Phase.REWARD, "reward")
+	watch_moment()
 	_held_in(Party.Phase.BOARD, "board")
 	tap(phones[0], "end")
 	tap(phones[1], "pause")

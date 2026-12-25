@@ -65,8 +65,8 @@ func _click(button: Button, waited := true) -> void:
 	await settle()
 
 
-## Two players at the results of a Rally that player 1 won, over the standing race.
-func _to_results(games_played := 0) -> bool:
+## Two players at the results of a Rally that player 1 won, over the standing race, or of the game given.
+func _to_results(games_played := 0, result: Result = null) -> bool:
 	NetSavedJson.remove(run_path("party_reward_town.json"))
 	await _mount()
 	for i in 2:
@@ -77,11 +77,11 @@ func _to_results(games_played := 0) -> bool:
 	await _click(page.lobby.find_child("Start", true, false) as Button)
 	await _click(page.setup.find_child("Start", true, false) as Button)
 	_party().games_played = games_played
-	_party().reward_length_ms = REWARD_MS
 	_party().step(CARD_MS)
 	await _picture()
-	var result := Result.new()
-	result.places = [1, 2] as Array[int]
+	if result == null:
+		result = Result.new()
+		result.places = [1, 2] as Array[int]
 	check(_party().game_done(result), "the game is taken")
 	await _picture()
 	check(page.results_page != null, "a results page")
@@ -301,6 +301,60 @@ func test_the_winner_leaving_in_the_moment_does_not_stop_it() -> void:
 	check(_headline() != null and _headline().visible, "still playing")
 	await _click(page.reward.go_on)
 	eq(_party().phase, Party.Phase.BOARD, "then the board")
+
+
+func test_a_player_leaving_and_coming_back_in_the_moment_changes_nothing_until_after() -> void:
+	if not await _to_reward():
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	await _at(3000)
+	var writes: int = page.town.view.signs.writes
+	_party().set_here(2, false)
+	await _picture(0)
+	_party().set_here(2, true)
+	await _picture(0)
+	eq(page.town.view.ahead.left(), 0, "nothing rebuilt")
+	eq(page.town.view.signs.writes, writes, "no sign written")
+	await _at(5500)
+	check(_headline() != null and _headline().visible, "still playing")
+	await _click(page.reward.go_on)
+	eq(_party().phase, Party.Phase.BOARD, "then the board")
+
+
+func test_with_two_winners_the_moment_names_both_and_each_keeps_one_statue() -> void:
+	if not await _to_results(0, _both_solved()):
+		return
+	eq(_party().rewarded, [1, 2] as Array[int], "both won")
+	# A short name: two cards of ten W have no room by their lots, and then the town shows no words.
+	_party().player(1).name = "Mia"
+	await _picture()
+	await _prepare()
+	await _click(page.results_page.next)
+	eq(_party().phase, Party.Phase.REWARD, "the reward")
+	await _at(5500)
+	var said: Array[String] = []
+	var cards: Array[Control] = [_headline(), page.town.view.signs.get_node_or_null("Headline1") as Control]
+	for headline: Control in cards:
+		if headline != null and headline.visible:
+			said.append(_said(headline.get_node("Words")))
+	said.sort()
+	eq(said, ["Ava won a statue!", "Mia won a statue!"] as Array[String], "both named")
+	await _at(REWARD_MS - 1)
+	await _picture()
+	eq(_party().phase, Party.Phase.BOARD, "then the board")
+	eq([_party().player(1).rewards.size(), _party().player(2).rewards.size()], [1, 1], "one each")
+
+
+## A puzzle both solved as one team.
+func _both_solved() -> Result:
+	var result := Result.new()
+	result.kind = Result.Game.SHAPE_RACE
+	result.puzzle = "house"
+	result.places = [1, 2] as Array[int]
+	result.teams = Result.Teams.TOGETHER
+	result.sides = [PackedInt32Array([1, 2])]
+	result.finished = true
+	return result
 
 
 func test_back_in_the_moment_asks_for_pause() -> void:

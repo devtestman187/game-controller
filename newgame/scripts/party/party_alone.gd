@@ -18,6 +18,8 @@ func open_alone(player_name: String) -> void:
 	# The party puts a first one by chance at Start.
 	var both: Array[int] = [Result.Game.RALLY, Result.Game.SHAPE_RACE]
 	party.kinds = both
+	# "Play here" has no town yet, and the moment is played in one: no empty page in its place.
+	party.reward_length_ms = 0
 	party.join(SEAT, SEAT)
 	rename(player_name)
 	var kept := JoinParty.saved_look()

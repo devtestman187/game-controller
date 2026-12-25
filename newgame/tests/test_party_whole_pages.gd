@@ -47,7 +47,8 @@ func _results_to_board() -> void:
 		check(phone.joining.phone.pages.results.is_visible_in_tree(), "results on a phone")
 	from = Time.get_ticks_usec()
 	await press(big, "Next")
-	print("NUMBER results to points: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
+	print("NUMBER results to moment: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
+	await go_on_after_moment(big)
 	eq(party().phase, Party.Phase.BOARD, "points")
 	check(big.board != null, "the points on the big screen")
 
@@ -80,7 +81,8 @@ func test_a_party_of_three_games_with_two_phones_reaches_its_champion() -> void:
 	# After the last game the results' Next is the end.
 	var from := Time.get_ticks_usec()
 	await press(phones[0], "Next")
-	print("NUMBER to the end page: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
+	print("NUMBER to the last moment: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
+	await go_on_after_moment(phones[0])
 	eq(party().phase, Party.Phase.END, "the end")
 	check(big.ending != null and big.ending.is_visible_in_tree(), "the end page")
 	for phone in phones:

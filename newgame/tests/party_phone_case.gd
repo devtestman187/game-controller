@@ -45,6 +45,12 @@ func _heard() -> void:
 	await _frames()
 
 
+## The moment after a won game, watched until it ends by itself.
+func _watch_moment() -> void:
+	watch_moment()
+	await _frames()
+
+
 func _phone() -> PhonePage:
 	return shell.joining.phone
 

@@ -12,6 +12,8 @@ const SHAPE := Result.Game.SHAPE_RACE
 ## The plan's "CARD lasts 3 s" and "after 30 s away".
 const CARD_MS := 3000
 const AWAY_LIMIT_MS := 30000
+## The spec's "8 s" of the moment after a game: a player who only watches waits this long.
+const MOMENT_MS := 8000
 
 
 func _party(count: int, kinds: Array[int] = [RALLY], chance_seed: int = 1) -> Party:
@@ -63,6 +65,8 @@ func _at_end(count: int) -> Party:
 	for game in 3:
 		_play(party)
 		_ask(party, Party.SCREEN, Asks.What.NEXT)
+		if party.phase == Party.Phase.REWARD:
+			party.step(MOMENT_MS)
 		if party.phase == Party.Phase.BOARD:
 			_ask(party, Party.SCREEN, Asks.What.NEXT)
 	return party

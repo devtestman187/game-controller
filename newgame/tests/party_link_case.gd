@@ -8,6 +8,8 @@ const Names := preload("res://scripts/party/party_names.gd")
 
 ## Enough pictures for what was said to be heard and the answer told (at most 10 messages a second to a phone).
 const SETTLE_PICTURES := 3
+## 8.5 s of pictures, past the 8 s of the moment after a game.
+const MOMENT_PICTURES := 85
 
 var phones: Array[JoinClient] = []
 
@@ -57,6 +59,12 @@ func settle(pictures := SETTLE_PICTURES) -> void:
 	OS.delay_msec(LINE_MS)
 	for i in pictures:
 		picture()
+
+
+## The moment after a won game, watched until it ends by itself.
+func watch_moment() -> void:
+	eq(hosting.party.phase, Party.Phase.REWARD, "the moment")
+	settle(MOMENT_PICTURES)
 
 
 ## The phone asks in the turn it was last told, as its page does.

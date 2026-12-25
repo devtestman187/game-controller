@@ -32,7 +32,8 @@ const WAY_ON_NEXT: Dictionary[Party.Phase, Array] = {
 	Party.Phase.LOBBY: [Party.Phase.CARD],
 	Party.Phase.CARD: [Party.Phase.GAME],
 	Party.Phase.GAME: [Party.Phase.RESULTS],
-	Party.Phase.RESULTS: [Party.Phase.BOARD, Party.Phase.END],
+	Party.Phase.RESULTS: [Party.Phase.REWARD, Party.Phase.BOARD, Party.Phase.END],
+	Party.Phase.REWARD: [Party.Phase.BOARD, Party.Phase.END],
 	Party.Phase.BOARD: [Party.Phase.CARD],
 	Party.Phase.END: [],
 }
@@ -276,6 +277,8 @@ func _way_on() -> Button:
 		return big.pause.no if big.pause.no.visible else big.pause.keep
 	if big.results_page != null and party().phase == Party.Phase.RESULTS:
 		return big.results_page.next
+	if big.reward != null and party().phase == Party.Phase.REWARD:
+		return big.reward.go_on
 	if big.board != null and party().phase == Party.Phase.BOARD:
 		return big.board.next
 	if party().phase == Party.Phase.LOBBY:

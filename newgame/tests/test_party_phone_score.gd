@@ -29,7 +29,7 @@ func _to_results(screen: Array = SCREENS[0], leads := true, games := 5, before :
 func _to_board(screen: Array = SCREENS[0], leads := true, before := 0) -> void:
 	await _to_results(screen, leads, 5, before)
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
-	await _heard()
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 
 
@@ -37,7 +37,7 @@ func _to_board(screen: Array = SCREENS[0], leads := true, before := 0) -> void:
 func _to_end(screen: Array = SCREENS[0], leads := true, before := 0) -> void:
 	await _to_results(screen, leads, 1, before)
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
-	await _heard()
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.END, "end")
 
 
@@ -103,7 +103,7 @@ func _to_end_second(before: int) -> void:
 	hosting.party.player(1).points = before
 	await _finish([2, 1] as Array[int])
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
-	await _heard()
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.END, "end")
 
 
@@ -143,6 +143,7 @@ func test_the_results_and_the_board_have_no_crown() -> void:
 	await _to_results()
 	check(_crown() == null, "none on the results")
 	await _press("Next")
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 	check(_crown() == null, "none on the board")
 
@@ -150,6 +151,7 @@ func test_the_results_and_the_board_have_no_crown() -> void:
 func test_next_game_goes_from_the_results_to_the_board_and_on_to_the_card() -> void:
 	await _to_results()
 	await _press("Next")
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 	await _press("Next")
 	eq(hosting.party.phase, Party.Phase.CARD, "card")
@@ -179,6 +181,8 @@ func test_no_back_on_any_page_after_start() -> void:
 	await _finish([1, 2] as Array[int])
 	check(_seen("LeaveJoin") == null, "none on the results")
 	await _press("Next")
+	check(_seen("LeaveJoin") == null, "none in the moment")
+	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.END, "end")
 	check(_seen("LeaveJoin") == null, "none at the end")
 	await _press("Fresh")
@@ -239,7 +243,7 @@ func test_a_finger_that_was_steering_presses_nothing_that_appears_under_it() -> 
 	_mouse(at, true)
 	_mouse(at, false)
 	await _heard()
-	eq(hosting.party.phase, Party.Phase.BOARD, "a new press")
+	eq(hosting.party.phase, Party.Phase.REWARD, "a new press")
 
 
 func test_hidden_score_pages_are_not_refreshed_and_nothing_is_written_twice() -> void:

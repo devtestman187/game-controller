@@ -105,6 +105,7 @@ func test_the_host_restarts_after_game_2() -> void:
 		check(pictures_to(Party.Phase.RESULTS), "game %d over" % (game + 1))
 		settle()
 		tap(phones[0], "next")
+		watch_moment()
 		if game == 0:
 			tap(phones[0], "next")
 	var roster := _roster()
@@ -122,6 +123,7 @@ func test_the_host_restarts_after_game_2() -> void:
 	for i in 2:
 		eq(phones[i].party().points, roster[i][3] + TABLE[order.find(i + 1)] * 2, "phone %d adds double" % (i + 1))
 	tap(phones[0], "next")
+	watch_moment()
 	_new_player_gets_number(4)
 
 
@@ -136,8 +138,6 @@ func _rewards() -> Array[String]:
 
 func test_the_host_restarts_during_the_reward() -> void:
 	open_party_of(["Ada", "Ben"])
-	# The app's own length is 0, which skips the reward.
-	hosting.party.reward_length_ms = 8000
 	start_by_phones()
 	check(pictures_to(Party.Phase.RESULTS), "game 1 over")
 	settle()

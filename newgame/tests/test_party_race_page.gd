@@ -247,6 +247,12 @@ func test_the_finished_race_stays_without_a_places_card_until_the_row() -> void:
 	_ask(Asks.What.NEXT)
 	_pictures(1)
 	await settle()
+	eq(_party().phase, Party.Phase.REWARD, "the moment")
+	eq([page.rally, _count(PartyView)], [null, 0], "race gone from the moment on")
+	# The moment's 8 s.
+	_party().step(8000)
+	_pictures(1)
+	await settle()
 	eq(_party().phase, Party.Phase.BOARD, "board")
 	eq(page.rally, null, "race gone")
 	eq(_count(PartyView), 0, "no view left")

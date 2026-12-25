@@ -18,6 +18,8 @@ const HEARD_PICTURES := 3
 const LINE_MS := 20
 ## Far past the end of a one-lap race with its card and count.
 const MOST_PICTURES := 1200
+## 1.6 s, past the moment's 1.5 s without a press.
+const MOMENT_DEAF_PICTURES := 16
 
 var big: Page
 var phones: Array[Page] = []
@@ -190,6 +192,17 @@ func to_phase(phase: Party.Phase) -> bool:
 	eq(party().phase, phase, "phase")
 	await heard()
 	return party().phase == phase
+
+
+## The moment after a won game, watched past its wait and then ended by a finger on this device's "Go on".
+func go_on_after_moment(page: Page) -> void:
+	eq(party().phase, Party.Phase.REWARD, "the moment")
+	pictures(MOMENT_DEAF_PICTURES)
+	await heard()
+	var button := seen(page, "GoOn") as Button
+	check(button != null and await tap(button), "Go on takes a finger")
+	await tree.process_frame
+	await heard()
 
 
 ## The lobby's Start and setup's three games: the card before the first of them.

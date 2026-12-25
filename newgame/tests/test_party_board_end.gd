@@ -227,7 +227,7 @@ func test_next_game_on_the_board_asks_with_the_turn_it_shows() -> void:
 	eq(page.board, null, "board gone")
 
 
-func test_the_press_that_left_the_results_presses_nothing_on_the_board() -> void:
+func test_the_press_that_left_the_results_presses_nothing_in_the_moment() -> void:
 	await _to_card(1)
 	# The card lasts 3 s: 31 pictures of 100 ms are past it.
 	for i in 31:
@@ -237,8 +237,8 @@ func test_the_press_that_left_the_results_presses_nothing_on_the_board() -> void
 	check(_party().game_done(result), "the game is done")
 	await _picture()
 	await _key(KEY_ENTER)
-	eq(_party().phase, Party.Phase.BOARD, "one press, one step")
-	check(page.board != null and _focus() == page.board.next, "the board waits")
+	eq(_party().phase, Party.Phase.REWARD, "one press, one step")
+	check(page.reward != null and _focus() == page.reward.go_on, "the moment waits")
 
 
 func test_the_end_names_the_one_champion_and_writes_only_what_changed() -> void:

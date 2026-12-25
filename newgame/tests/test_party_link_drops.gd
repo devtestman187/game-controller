@@ -6,6 +6,8 @@ extends "res://tests/party_link_case.gd"
 const AWAY_PICTURES := 50
 ## The points of a first place, plan "Points".
 const WIN_POINTS := 3
+## 1.6 s of pictures, past the moment's 1.5 s without a press.
+const MOMENT_DEAF_PICTURES := 16
 
 
 ## The app closes: the host has heard it when this returns.
@@ -52,6 +54,8 @@ func test_a_phone_drops_in_every_phase_and_comes_back() -> void:
 	check(hosting.party.player(2).points > 0, "the second has points to keep")
 	_drops_and_returns("results")
 	tap(phones[0], "next")
+	_drops_and_returns("reward")
+	watch_moment()
 	_drops_and_returns("board")
 	tap(phones[0], "end")
 	_drops_and_returns("end")
@@ -62,6 +66,7 @@ func test_a_locked_phone_is_dropped_by_silence_and_comes_back_by_itself() -> voi
 	start_by_phones()
 	check(pictures_to(Party.Phase.RESULTS), "results")
 	tap(phones[0], "next")
+	watch_moment()
 	var before := _roster()
 	phones[1].pause()
 	settle(AWAY_PICTURES)
@@ -115,6 +120,10 @@ func test_when_the_leader_drops_the_next_player_can_go_on() -> void:
 	tap(phones[2], "next")
 	eq(hosting.party.phase, Party.Phase.RESULTS, "the third does not lead")
 	tap(phones[1], "next")
+	eq(hosting.party.phase, Party.Phase.REWARD, "the moment")
+	# "Go on" takes a press after 1.5 s.
+	settle(MOMENT_DEAF_PICTURES)
+	tap(phones[1], "next")
 	eq(hosting.party.phase, Party.Phase.BOARD, "the second goes on")
 	tap(phones[1], "next")
 	eq(hosting.party.phase, Party.Phase.CARD, "and starts the next game")
@@ -158,6 +167,8 @@ func test_when_everyone_drops_the_party_waits() -> void:
 	settle()
 	_waits_in(Party.Phase.RESULTS, "results")
 	tap(phones[0], "next")
+	_waits_in(Party.Phase.REWARD, "the moment")
+	watch_moment()
 	_waits_in(Party.Phase.BOARD, "board")
 	tap(phones[0], "next")
 	eq(hosting.party.phase, Party.Phase.CARD, "the next game")

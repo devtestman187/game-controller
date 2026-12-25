@@ -75,7 +75,6 @@ func _set_up() -> void:
 		offered.append(Result.Game.SHAPE_RACE)
 	_party = Party.new(offered, chance)
 	_party.save_due.connect(_on_save_due)
-	_party.reward_length_ms = Checks.REWARD_MS
 	for i in 1 + _seed % 8:
 		_join(_rng.randi_range(1, Party.SEATS))
 
@@ -365,7 +364,6 @@ func _restore() -> Dictionary[String, int]:
 		_report.count("reward_restores")
 	_jumped = true
 	_party = restored
-	_party.reward_length_ms = Checks.REWARD_MS
 	_party.save_due.connect(_on_save_due)
 	_party.resume()
 	_report.count("restores")
