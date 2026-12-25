@@ -1,55 +1,43 @@
 ## The prizes that stand in the trophy house's floors (plan section 1): Rally's gold or silver cup with the player's
-## car beside it, or the car alone, and Shape Race's statue. A raw prize is made once, painted at its corners as the
-## town is, its foot at 0 and centered; a floor takes it scaled to its own room, into the house's one mesh.
+## car beside it, or the car alone (house_cups.gd), and Shape Race's statue (house_statue.gd), at most 500 triangles
+## each. A raw prize is made once, its foot at 0 and centered; a floor takes it scaled and moved so that the camera
+## sees all of it (house_sight.gd), into the house's one mesh.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseStatue := preload("res://scripts/house/house_statue.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
+const HouseSight := preload("res://scripts/house/house_sight.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
-const Cup := preload("res://scripts/town/town_cup.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
-const TownFit := preload("res://scripts/town/town_fit.gd")
-const TownReward := preload("res://scripts/town/town_reward.gd")
-## How much of its room's height, width and depth a prize takes at most; the first of the first two to be reached
-## sets its size.
-const FILL_HIGH := 0.9
+
+## How much of its room's width and depth a prize takes at most.
 const FILL_WIDE := 0.93
 const FILL_DEEP := 0.93
-## A prize's lowest corner over the ledge, and its middle's depth: toward the back, where the camera's downward look
-## and this lift take it over the stars that stick up from the ledge.
-const LIFT := 0.1
-const MIDDLE_Z := -0.45
-## How far a prize's back stays from the wall.
-const WALL_GAP := 0.02
-## The car's size against the cup's units, the free strip between the two, and how far the car stands forward.
-const CAR_SIZE := 7.2
-const CAR_APART := 1.0
-const CAR_FORWARD := 8.0
-## The silver cup's three shades for the gold cup's three: the same cup, darker by clearly more than a color-blind
-## player needs.
-const SILVER: Array[Color] = [Color("#8a95ac"), Color("#a9b4c9"), Color("#6a758d")]
-const GOLD: Array[Color] = [Cup.GOLD, Cup.LIGHT_GOLD, Cup.DEEP_GOLD]
-## How far apart two colors may be and still be the same after a mesh has kept them in bytes.
-const SAME_COLOR := 0.012
-## The toy shader lights a window from inside by this share of its paint.
-const WINDOW_SHINE := 0.35
+## A prize is pressed to this share of its depth. Seen from the front it looks the same, and the less deep it is, the
+## less the edges around it hide, so the taller it can be.
+const DEPTH_KEPT := 0.4
+## The least a prize's foot is lifted over its ledge, so that the stars in front hide little of it.
+const LIFT := 0.085
+## What stays free over a prize's highest corner and beside its widest, as seen by the camera.
+const CLEAR := 0.01
+## How far a prize's front stays behind the room's front: as near to the edges as it gets, to be hidden least.
+const BEHIND_FRONT := 0.01
 
 static var _raw: Dictionary[String, Array] = {}
 static var _boxes: Dictionary[String, AABB] = {}
-static var _cup: Cup
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
-## must not change it. This is the one place a prize's mesh comes from: the small sizes of at most 500 triangles
-## (statues, house_cups.gd) replace what it builds, and nothing else.
+## must not change it.
 static func raw(puzzle: String, stars: int, look: PlayerLook) -> Array:
 	var key := _key(puzzle, stars, look)
 	if not _raw.has(key):
-		var corners := _rally(stars, look) if puzzle == "" else _statue(puzzle, look)
-		_keep(key, corners)
+		_keep(key, _rally(stars, look) if puzzle == "" else _statue(puzzle, look))
 	return _raw[key]
 
 
@@ -58,35 +46,58 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 	var out: Array[Step] = []
 	if _raw.has(_key(each.puzzle, each.stars, look)):
 		return out
-	if each.puzzle == "":
-		out.append_array(_cups().car_steps(look))
+	if each.puzzle != "":
+		out.append(Step.new("model", HouseStatue.of.bind(each.puzzle, look.ink())))
 	else:
-		out.append(Step.new("model", TownReward.load_model.bind(each.puzzle)))
+		out.append(Step.new("car", HouseCups.car.bind(look)))
+		if each.stars > HouseFloor.STARS_LEAST:
+			var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
+			out.append(Step.new("cup", cup.bind(look.ink())))
 	out.append(Step.new("prize", raw.bind(each.puzzle, each.stars, look)))
 	return out
 
 
 ## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
 static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	var corners := raw(each.puzzle, each.stars, look)
-	var box := _boxes[_key(each.puzzle, each.stars, look)]
-	made.add_corners(corners, _place(box, HouseMesh.inside(each, houses, foot)))
+	_put(made, each, look, HouseMesh.inside(each, houses, foot), HouseSight.slopes(each, houses, foot))
 
 
-## One floor with its prize as a mesh of its own, its foot at 0: the newest floor, which falls in.
-static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
+## One floor with its prize as a mesh of its own, its foot at 0; `foot` is where it will stand in its house, which
+## says how the camera sees into it.
+static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, paint: Material,
+		foot := Sizes.BASE_HIGH) -> ArrayMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)
-	add_to(made, each, look, houses, 0.0)
+	_put(made, each, look, HouseMesh.inside(each, houses, 0.0), HouseSight.slopes(each, houses, foot))
 	return made.mesh(paint)
 
 
-# Where a raw prize with this box goes in this room.
-static func _place(box: AABB, room: AABB) -> Transform3D:
-	var size := minf(room.size.y * FILL_HIGH / box.size.y, room.size.x * FILL_WIDE / box.size.x)
-	size = minf(size, room.size.z * FILL_DEEP / box.size.z)
-	var deep := maxf(MIDDLE_Z, room.position.z + box.size.z * size * 0.5 + WALL_GAP)
-	var at := Vector3(room.get_center().x, room.position.y + LIFT, deep)
+static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB, sight: Vector3) -> void:
+	var corners := raw(each.puzzle, each.stars, look)
+	made.add_corners(corners, _place(_key(each.puzzle, each.stars, look), room, sight))
+
+
+# Where a raw prize goes in this room: as large as it can be with every corner in the camera's sight, its front at the
+# room's front. `sight` is HouseSight's slopes. A corner `back` behind the prize's front is seen lower by sight.x *
+# back, hidden from below by sight.y * back, and from the side by sight.z * back.
+static func _place(key: String, room: AABB, sight: Vector3) -> Transform3D:
+	var box := _boxes[key]
+	var points: PackedVector3Array = _raw[key][Mesh.ARRAY_VERTEX]
+	var reach := 0.0
+	var aside := 0.0
+	for point in points:
+		var back := box.end.z - point.z
+		reach = maxf(reach, point.y + sight.x * back)
+		aside = maxf(aside, absf(point.x) + sight.z * back)
+	var front := room.end.z - BEHIND_FRONT
+	var gap := HouseSight.EDGE_Z - front
+	var high := room.size.y - CLEAR
+	var size := minf((high - LIFT - sight.x * gap) / reach,
+		(high - (sight.x + sight.y) * gap) / (reach + sight.y * box.size.z))
+	size = minf(size, (room.size.x * 0.5 - CLEAR - sight.z * gap) / aside)
+	size = minf(size, minf(room.size.x * FILL_WIDE / box.size.x, room.size.z * FILL_DEEP / box.size.z))
+	var lift := maxf(LIFT, sight.y * (gap + box.size.z * size))
+	var at := Vector3(room.get_center().x, room.position.y + lift, front - box.end.z * size)
 	return Transform3D(Basis.from_scale(Vector3.ONE * size), at)
 
 
@@ -97,13 +108,22 @@ static func _key(puzzle: String, stars: int, look: PlayerLook) -> String:
 	return "statue %s %s" % [puzzle, look.paint_key()]
 
 
-# Moves the corners so that the foot is at 0 and the middle over the origin, and files them.
-static func _keep(key: String, corners: Array) -> void:
+# Presses the corners flat, moves them so that the foot is at 0 and the middle over the origin, and files them. The
+# source is shared by others, so it is copied.
+static func _keep(key: String, source: Array) -> void:
+	var corners := source.duplicate()
+	var press := Basis.from_scale(Vector3(1.0, 1.0, DEPTH_KEPT))
 	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
+	points = Transform3D(press, Vector3.ZERO) * points
 	var box := _box(points)
 	var middle := box.get_center()
 	var shift := Vector3(-middle.x, -box.position.y, -middle.z)
 	corners[Mesh.ARRAY_VERTEX] = Transform3D(Basis.IDENTITY, shift) * points
+	# A pressed face's normal turns toward the front.
+	var normals: PackedVector3Array = corners[Mesh.ARRAY_NORMAL]
+	for i in normals.size():
+		normals[i] = (press.inverse() * normals[i]).normalized()
+	corners[Mesh.ARRAY_NORMAL] = normals
 	_raw[key] = corners
 	_boxes[key] = AABB(box.position + shift, box.size)
 
@@ -115,138 +135,28 @@ static func _box(points: PackedVector3Array) -> AABB:
 	return box
 
 
-static func _cups() -> Cup:
-	if _cup == null:
-		_cup = Cup.new(Kit.new())
-	return _cup
-
-
-static func _empty() -> Array:
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = PackedVector3Array()
-	out[Mesh.ARRAY_NORMAL] = PackedVector3Array()
-	out[Mesh.ARRAY_COLOR] = PackedColorArray()
-	return out
-
-
-# Appends a mesh's surface corner by corner (indexed or not), moved and turned by `place`.
-static func _append(to: Array, mesh: ArrayMesh, place: Transform3D) -> void:
-	var from := mesh.surface_get_arrays(0)
-	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
-	var colors: PackedColorArray = from[Mesh.ARRAY_COLOR]
-	var order := _order(from)
-	var out_points: PackedVector3Array = to[Mesh.ARRAY_VERTEX]
-	var out_normals: PackedVector3Array = to[Mesh.ARRAY_NORMAL]
-	var out_colors: PackedColorArray = to[Mesh.ARRAY_COLOR]
-	var turn := place.basis.orthonormalized()
-	for i in order:
-		out_points.append(place * points[i])
-		out_normals.append(turn * normals[i])
-		out_colors.append(colors[i])
-	to[Mesh.ARRAY_VERTEX] = out_points
-	to[Mesh.ARRAY_NORMAL] = out_normals
-	to[Mesh.ARRAY_COLOR] = out_colors
-
-
-static func _order(arrays: Array) -> PackedInt32Array:
-	if arrays[Mesh.ARRAY_INDEX] != null:
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		if not indices.is_empty():
-			return indices
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	return PackedInt32Array(range(points.size()))
-
-
-# The car alone for 1 star; a cup on the left and the car on the right for 2 (silver) and 3 (gold).
 static func _rally(stars: int, look: PlayerLook) -> Array:
-	var out := _empty()
-	var car := _cups().car(look)
-	var turned := Transform3D(Basis(Vector3.UP, deg_to_rad(Cup.CAR_TURN_DEG)).scaled(Vector3.ONE * CAR_SIZE),
-		Vector3.ZERO)
-	if stars < 2:
-		_append(out, car, turned)
-		return out
-	_append(out, _cups().plain(look.ink()), Transform3D.IDENTITY)
-	if stars < HouseFloor.STARS_MOST:
-		_to_silver(out)
-	var cup_box := _box(out[Mesh.ARRAY_VERTEX])
-	var car_box := turned * car.get_aabb()
-	turned.origin = Vector3(cup_box.end.x + CAR_APART - car_box.position.x, -car_box.position.y, CAR_FORWARD)
-	_append(out, car, turned)
-	return out
+	return HouseCups.of(stars, look).arrays
 
 
-static func _to_silver(corners: Array) -> void:
-	var colors: PackedColorArray = corners[Mesh.ARRAY_COLOR]
-	for i in colors.size():
-		for shade in GOLD.size():
-			var off := colors[i] - GOLD[shade]
-			if absf(off.r) + absf(off.g) + absf(off.b) < SAME_COLOR:
-				colors[i] = SILVER[shade]
-	corners[Mesh.ARRAY_COLOR] = colors
-
-
-# The finished model in today's light size, painted as its own shader paints a winner's trophy (toy.gdshader): the
-# accents in the winner's color, the soft shade from the color's alpha, lit windows, sails as a cross.
 static func _statue(puzzle: String, look: PlayerLook) -> Array:
-	var data := TownReward.load_model(puzzle)
-	if data == null:
-		return _gift(look)
-	var from := data.light_arrays
-	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
-	var marks: PackedVector2Array = from[Mesh.ARRAY_TEX_UV]
-	var turn := Basis(Vector3.UP, deg_to_rad(TownReward.TURN_DEG))
-	var axle := data.axle.normalized()
-	var colors := _painted(from, look.ink())
-	var out_points := PackedVector3Array()
-	var out_normals := PackedVector3Array()
-	var out_colors := PackedColorArray()
-	for i in _order(from):
-		var at := points[i]
-		var normal := normals[i]
-		if (data.spin_parts >> int(marks[i].x + 0.5)) & 1 == 1:
-			at = data.hub + (at - data.hub).rotated(axle, -TownFit.SAILS)
-			normal = normal.rotated(axle, -TownFit.SAILS)
-		out_points.append(turn * at)
-		out_normals.append(turn * normal)
-		out_colors.append(colors[i])
-	var out := _empty()
-	out[Mesh.ARRAY_VERTEX] = out_points
-	out[Mesh.ARRAY_NORMAL] = out_normals
-	out[Mesh.ARRAY_COLOR] = out_colors
-	return out
-
-
-static func _painted(arrays: Array, winner: Color) -> PackedColorArray:
-	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var accents: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var glows: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	var out := PackedColorArray()
-	out.resize(colors.size())
-	for i in colors.size():
-		var paint := colors[i]
-		var accent := accents[i].y
-		if accent > 1.0:
-			paint = winner.lerp(Color.WHITE, accent - 1.0)
-		elif accent > 0.0:
-			paint = winner * accent
-		var light := colors[i].a + (WINDOW_SHINE if glows[i].y > 0.9 else 0.0)
-		out[i] = Color(minf(paint.r * light, 1.0), minf(paint.g * light, 1.0), minf(paint.b * light, 1.0))
-	return out
+	var statue := HouseStatue.of(puzzle, look.ink())
+	return _gift(look) if statue == null else statue.arrays
 
 
 # For a puzzle this build has no model of: a wrapped present on a stand.
 static func _gift(look: PlayerLook) -> Array:
 	var m := Models.Mesher.new()
+	var gold := HouseCups.GOLD[HouseCups.Tone.BODY]
 	Stand.add(m, look.ink(), Stand.GRASS)
-	m.box(Vector3(0, 17.0, 0), Vector3(24.0, 24.0, 24.0), Cup.GOLD)
+	m.box(Vector3(0, 17.0, 0), Vector3(24.0, 24.0, 24.0), gold)
 	m.box(Vector3(0, 17.0, 0), Vector3(25.0, 25.0, 6.0), look.ink())
 	m.box(Vector3(0, 17.0, 0), Vector3(6.0, 25.0, 25.0), look.ink())
 	for side: float in [-1.0, 1.0]:
 		m.ball(Vector3(side * 5.0, 32.0, 0), Vector3(5.5, 3.5, 4.0), look.ink(), Vector2i(8, 4))
-	var out := _empty()
-	_append(out, m.mesh(null), Transform3D.IDENTITY)
+	var from := m.mesh(null).surface_get_arrays(0)
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
+		out[slot] = from[slot]
 	return out

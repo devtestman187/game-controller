@@ -9,7 +9,8 @@ const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Step := preload("res://scripts/town/town_step.gd")
-const TownReward := preload("res://scripts/town/town_reward.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
+const HouseStatue := preload("res://scripts/house/house_statue.gd")
 
 ## The flag's knob over the toy's spot: the pole 1.7 and the knob 0.09.
 const FLAG_OVER := 1.79
@@ -161,8 +162,8 @@ func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	# Emptied, so that the first round computes every prize (no public way to forget them).
 	HousePrizes._raw.clear()
 	HousePrizes._boxes.clear()
-	HousePrizes._cup = null
-	TownReward._models.clear()
+	HouseCups._built.clear()
+	HouseStatue._data.clear()
 	for round_name: String in ["prizes not cached", "prizes cached"]:
 		var house := House.new()
 		var worst := 0.0
@@ -181,8 +182,8 @@ func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	for count: int in [4, 8]:
 		var whole := _built(floors.slice(0, count), false)
 		print("MEASURE %d floors: %d triangles" % [count, _triangles(whole)])
-		# Frame, base and roof alone are over 1000; a floor's prize today is at most 2500 and a little.
-		check(_triangles(whole) > 1000 and _triangles(whole) < 1270 + count * 3000, "%d floors" % count)
+		# Frame, base and roof alone are over 1000; a floor with its prize is at most a frame of 148 and two of 500.
+		check(_triangles(whole) > 1000 and _triangles(whole) < 1270 + count * 1148, "%d floors" % count)
 		whole.free()
 
 

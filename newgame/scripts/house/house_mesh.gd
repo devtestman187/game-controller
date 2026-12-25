@@ -49,12 +49,12 @@ const STAR_UP := 0.37
 ## The inner corners of a star against its outer ones.
 const STAR_WAIST := 0.5
 ## The pale floors: how much of their frame, wall and sparkles one sees. Over a blue sky a yellow mixes to olive
-## green, so the frame is a warmer gold than a solid one and the wall is white glass, not gold.
-const PALE_FRAME := 0.7
+## green, and through a thin frame the iPhone's renderer shows sand, so the frame is firm and the wall is white glass.
+const PALE_FRAME := 0.85
 const PALE_WALL := 0.4
 const PALE_SPARK := 0.65
-const PALE_GOLD := Color("#ffc400")
-const PALE_TRIM := Color("#ffc733")
+const PALE_GOLD := Color("#ffd000")
+const PALE_TRIM := Color("#ffdc4d")
 
 static var _pale: StandardMaterial3D
 ## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that

@@ -136,13 +136,35 @@ func test_the_pale_floor_stays_gold_over_the_sky() -> void:
 	check(frames > 0, "a frame")
 
 
+# The iPhone's renderer mixes in linear light, where much of the sky behind a thin frame leaves it sand colored. Light
+# gold: bright red and green, and far less blue than red.
+func test_the_pale_floors_ledge_is_light_gold_on_the_phone_too() -> void:
+	var sky := Color("#8ad2fb")
+	var mesh := HouseMesh.pale_floor(4)
+	var points := _points(mesh)
+	var colors := _colors(mesh)
+	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var looked := 0
+	for i in points.size():
+		# The ledge's front, z = 1.42, under its top at 0.615.
+		if absf(points[i].z - 1.42) < NEAR and points[i].y < 0.616 and normals[i].z > 0.5:
+			var over := sky.srgb_to_linear().lerp(Color(colors[i], 1.0).srgb_to_linear(), colors[i].a)
+			var seen := over.linear_to_srgb()
+			looked += 1
+			if seen.r < 0.9 or seen.g < 0.8 or seen.r - seen.b < 0.45:
+				check(false, "the ledge is seen as %s" % seen)
+				return
+	check(looked >= 6, "corners of the ledge: %d" % looked)
+
+
 func test_the_pale_floor_is_see_through_and_as_high_as_a_one_star_floor() -> void:
 	for houses: int in [1, 8]:
 		var mesh := HouseMesh.pale_floor(houses)
 		var paint := mesh.surface_get_material(0) as StandardMaterial3D
 		check(paint != null and paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "see-through paint")
+		# The wall lets most of the sky through; the frame may be firmer, so that its gold does not turn to sand.
 		for color in _colors(mesh):
-			if color.a > 0.7:
+			if color.a > 0.86:
 				check(false, "a corner is not see-through: %s" % color)
 				return
 		near(mesh.get_aabb().end.y, 1.968, "3 parts high")

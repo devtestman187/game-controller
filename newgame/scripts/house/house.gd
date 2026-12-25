@@ -62,15 +62,20 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 		_shown_asked = _asked
 		return out
 	var new_floors: Dictionary[String, HouseFloor] = {}
+	var new_feet: Dictionary[String, float] = {}
+	var foot := Sizes.BASE_HIGH
 	for each in _wanted:
-		if not _parts.has(_floor_name(each, _look, houses)):
-			new_floors[each.key()] = each
+		var key := _floor_name(each, _look, houses, foot)
+		if not _parts.has(key):
+			new_floors[key] = each
+			new_feet[key] = foot
+		foot = HouseMesh.floor_top(each, foot)
 	for each: HouseFloor in new_floors.values():
 		out.append_array(HousePrizes.ready_steps(each, _look))
 	if not _parts.has(_name(_look, houses, "base")):
 		out.append(Step.new("base", _base.bind(_look, houses)))
-	for each: HouseFloor in new_floors.values():
-		out.append(Step.new("floor", _floor.bind(each, _look, houses)))
+	for key: String in new_floors:
+		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
 	if not _parts.has(_name(_look, houses, "roof")):
 		out.append(Step.new("roof", _top.bind(_look, houses)))
 	out.append(Step.new("commit", _commit.bind(_wanted, _look, houses, apart, _asked), true))
@@ -129,8 +134,9 @@ static func _name(look: PlayerLook, houses: int, what: String) -> String:
 	return "%s %s %d|%s" % [look.paint_key(), look.hat, houses, what]
 
 
-static func _floor_name(each: HouseFloor, look: PlayerLook, houses: int) -> String:
-	return _name(look, houses, each.key())
+# The camera sees into a floor by where it stands, so its prize is fitted for that height alone.
+static func _floor_name(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> String:
+	return _name(look, houses, "%s@%.3f" % [each.key(), foot])
 
 
 static func _key(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bool) -> String:
@@ -149,10 +155,10 @@ func _base(look: PlayerLook, houses: int) -> ArrayMesh:
 	return _parts[key]
 
 
-func _floor(each: HouseFloor, look: PlayerLook, houses: int) -> ArrayMesh:
-	var key := _floor_name(each, look, houses)
+func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> ArrayMesh:
+	var key := _floor_name(each, look, houses, foot)
 	if not _parts.has(key):
-		_parts[key] = HousePrizes.floor_with_prize(each, look, houses, _paint())
+		_parts[key] = HousePrizes.floor_with_prize(each, look, houses, _paint(), foot)
 	return _parts[key]
 
 
@@ -176,10 +182,10 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	_put(made, _base(look, houses), 0.0)
 	var foot := Sizes.BASE_HIGH
 	for i in floors.size() - int(alone):
-		_put(made, _floor(floors[i], look, houses), foot)
+		_put(made, _floor(floors[i], look, houses, foot), foot)
 		foot = HouseMesh.floor_top(floors[i], foot)
 	if alone:
-		_show(_newest, _floor(floors[-1], look, houses), foot)
+		_show(_newest, _floor(floors[-1], look, houses, foot), foot)
 		_show(_roof, _top(look, houses), HouseMesh.floor_top(floors[-1], foot))
 	else:
 		_put(made, _top(look, houses), foot)

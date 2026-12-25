@@ -12,13 +12,15 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 ## Every finished model, by name; "" is Rally's cup and car.
 const PUZZLES: Array[String] = ["", "boat", "butterfly", "car", "castle", "dinosaur", "dragon", "fish", "house",
 	"lighthouse", "robot", "rocket", "snowman", "sun", "tower", "tractor", "train", "tree", "windmill"]
-## How much of the room's height or width a prize takes at least.
-const FILLS := 0.85
+## How much of the room's height or width a prize takes at least. Not more: the camera looks down into a low floor, so
+## that what stands behind the floor's front edge loses up to 0.34 of its depth from its height (test_house_sight.gd).
+const FILLS := 0.82
 ## A prize stays at least this far from ledge, pillars, wall and beam.
 const CLEAR := 0.005
 ## The least a prize is lifted over its ledge, so that the stars in front hide little of it; twice that would float.
 const STAR_CLEAR := 0.08
-const GOLDS: Array[Color] = [Color("#f5b81f"), Color("#ffd95a"), Color("#d8921a")]
+## house_cups.gd's gold: body, rims and shaded parts.
+const GOLDS: Array[Color] = [Color("#ffc21a"), Color("#ffda55"), Color("#e39a12")]
 ## CIELAB lightness (0 to 100) between silver and gold, at least: seen apart without any color.
 const LIGHTNESS_APART := 12.0
 
@@ -81,7 +83,8 @@ func test_a_statue_keeps_its_colors_and_its_winners() -> void:
 	var seen: Dictionary[int, bool] = {}
 	for color in colors:
 		seen[Color(snappedf(color.r, 0.1), snappedf(color.g, 0.1), snappedf(color.b, 0.1)).to_rgba32()] = true
-	check(colors.size() > 3000 and seen.size() >= 8, "%d corners, %d colors" % [colors.size(), seen.size()])
+	# A small statue has at most 500 triangles, so 1500 corners.
+	check(colors.size() > 600 and colors.size() <= 1500 and seen.size() >= 8, "%d corners, %d colors" % [colors.size(), seen.size()])
 	var other: PackedColorArray = HousePrizes.raw("dragon", 3, PlayerLook.of_color(1))[Mesh.ARRAY_COLOR]
 	check(colors != other, "another player's trophy has other accents")
 
@@ -124,6 +127,43 @@ func test_a_house_with_prizes_joins_into_one_surface() -> void:
 	check(prizes > 1000, "prizes' triangles: %d" % prizes)
 
 
+func test_a_house_of_eight_floors_stays_within_the_small_prizes_triangles() -> void:
+	# The plan's limits: a statue floor at most 600 triangles on average, a cup and car floor at most 1100 (its cup
+	# and its car have at most 500 each), base and roof with flag at most 1270.
+	var look := PlayerLook.of_color(0)
+	var statues := 0
+	for puzzle: String in PUZZLES.slice(1):
+		for stars in range(1, 4):
+			statues += _floor_triangles(HouseFloor.of(puzzle, stars), look)
+	var statue_mean := statues / (18 * 3)
+	check(statue_mean <= 600, "a statue floor: %d on average, want at most 600" % statue_mean)
+	var cups := 0
+	for stars in range(1, 4):
+		cups += _floor_triangles(HouseFloor.of("", stars), look)
+	check(cups / 3 <= 1100, "a cup and car floor: %d on average, want at most 1100" % (cups / 3))
+	var floors: Array[HouseFloor] = [HouseFloor.of("", 3), HouseFloor.of("castle", 3), HouseFloor.of("", 2),
+		HouseFloor.of("windmill", 2), HouseFloor.of("", 1), HouseFloor.of("dragon", 1), HouseFloor.of("", 3, true),
+		HouseFloor.of("boat", 3, true)]
+	var made := HouseMesh.new()
+	made.add_base(look, 4)
+	var foot := 1.19
+	for each in floors:
+		HousePrizes.add_to(made, each, look, 4, foot)
+		foot = made.add_floor(each, look, 4, foot)
+	made.add_roof(look, 4, foot)
+	var mesh := made.mesh(StandardMaterial3D.new())
+	eq(mesh.get_surface_count(), 1, "surfaces")
+	var total := _points(mesh).size() / 3
+	print("MEASURE statue floor %d, cup floor %d, house of 8 floors %d triangles" % [statue_mean, cups / 3, total])
+	# 4 * 600 + 4 * 1100 + 1270.
+	check(total <= 8070, "8 floors: %d, want at most 8070" % total)
+
+
+func _floor_triangles(each: HouseFloor, look: PlayerLook) -> int:
+	var mesh := HousePrizes.floor_with_prize(each, look, 4, StandardMaterial3D.new())
+	return _points(mesh).size() / 3
+
+
 func test_a_floor_with_its_prize_is_a_mesh_of_its_own_at_foot_zero() -> void:
 	var each := HouseFloor.of("fish", 3)
 	var look := PlayerLook.of_color(0)
@@ -132,7 +172,7 @@ func test_a_floor_with_its_prize_is_a_mesh_of_its_own_at_foot_zero() -> void:
 	eq(mesh.get_surface_count(), 1, "surfaces")
 	check(mesh.surface_get_material(0) == paint, "the paint")
 	var bare := HouseMesh.one_floor(each, look, 4, paint)
-	check(_points(mesh).size() > _points(bare).size() + 3000, "the statue is in it")
+	check(_points(mesh).size() > _points(bare).size() + 600, "the statue is in it")
 	check(absf(mesh.get_aabb().position.y - bare.get_aabb().position.y) < CLEAR, "the floor's foot")
 
 
