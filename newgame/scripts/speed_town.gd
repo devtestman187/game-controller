@@ -4,7 +4,7 @@ extends RefCounted
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const ToyPaint := preload("res://scripts/toy_paint.gd")
 
 
 static func ground(m: Models.Mesher) -> void:
@@ -42,7 +42,7 @@ static func town(m: Models.Mesher) -> void:
 		Vector3(8.5, 0, -4.6), Vector3(13.5, 0, -3.8), Vector3(-13.5, 0, 3.4), Vector3(13.5, 0, 3.4),
 		Vector3(-7.5, 0, 4.6)]
 	for i in lots.size():
-		house(m, lots[i], PlayerColors.COLORS[(i + 2) % PlayerColors.COLORS.size()], 2.6 + 0.3 * (i % 3))
+		house(m, lots[i], ToyPaint.COLORS[(i + 2) % ToyPaint.COLORS.size()], 2.6 + 0.3 * (i % 3))
 	_bench(m)
 	_fence(m, Vector2(-19.7, -7.9), Vector2(19.7, -7.9))
 	_fence(m, Vector2(-19.7, 7.9), Vector2(19.7, 7.9))

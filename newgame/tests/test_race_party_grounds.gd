@@ -10,7 +10,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const SIZE := Vector2i(1920, 1080)
 ## The seat colors 0 to 3: blue, orange, purple, teal.
-const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
+const SEAT_COLORS: Array[Color] = [Color("#3096f9"), Color("#e78e1f"), Color("#8034a4"), Color("#1d8675")]
 ## Every ground is flat: the lowest thing a car carries, a wheel, is many times this high.
 const FLAT := 0.1
 

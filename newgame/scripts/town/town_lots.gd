@@ -79,7 +79,7 @@ static func _key(lot: ViewLot) -> Array:
 	var won: Array = []
 	for reward in lot.rewards:
 		won.append([reward.kind, reward.puzzle])
-	return [lot.look.color, lot.look.hat, lot.here, lot.cheers, won]
+	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won]
 
 
 static func _shelf(at: Layout.Lot, lot: ViewLot) -> Shelf:

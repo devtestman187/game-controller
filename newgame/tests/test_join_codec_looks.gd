@@ -129,7 +129,7 @@ func test_every_shipped_puzzle_can_be_a_statue() -> void:
 
 ## One head and one color for each seat.
 func test_there_are_as_many_colors_as_the_messages_take() -> void:
-	eq([Limits.PLAYER_COLORS, PlayerColors.COLORS.size()], [8, 8], "colors")
+	eq([Limits.PLAYER_COLORS, PlayerColors.all().size()], [8, 8], "colors")
 	check(CarParts.PICKABLE_HATS.size() <= 10, "a hat is one digit in heads")
 
 

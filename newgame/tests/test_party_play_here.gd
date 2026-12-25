@@ -210,7 +210,7 @@ func test_the_lap_places_and_map_are_the_player_s() -> void:
 	eq(hud.lap_chip.label.text, "Lap 1 of 1", "lap")
 	eq(hud.place_chip.label.text.right(5), " of 4", "place")
 	check(hud.place_chip.is_visible_in_tree() and hud.map.is_visible_in_tree(), "place and map shown")
-	eq(hud.map.dot_color(mine), PlayerColors.COLORS[0], "the player's dot is seat 1's blue")
+	eq(hud.map.dot_color(mine), PlayerColors.of(0), "the player's dot is seat 1's blue")
 	check(hud.map.dot_radius(mine) > hud.map.dot_radius("cpu1"), "and larger than a computer's")
 	var key := InputEventKey.new()
 	key.keycode = KEY_LEFT

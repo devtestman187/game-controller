@@ -91,14 +91,14 @@ func warm(under: Node3D, reward: Reward, look: PlayerLook) -> void:
 
 
 static func _key(reward: Reward, look: PlayerLook, newest: bool) -> String:
-	var whose := "%d %s" % [look.color, look.hat]
+	var whose := "%s %s" % [look.paint_key(), look.hat]
 	match reward.kind:
 		Message.REWARD_CUP:
 			return ("cup " if newest else "light cup ") + whose
 		Message.REWARD_CAR:
 			return "car " + whose
 		_:
-			return "picture %d %s" % [look.color, reward.puzzle]
+			return "picture %s %s" % [look.paint_key(), reward.puzzle]
 
 
 func _ready_mesh(reward: Reward, look: PlayerLook, newest: bool) -> ArrayMesh:
@@ -128,14 +128,14 @@ func champion_cup(look: PlayerLook) -> Node3D:
 
 ## Its mesh alone, made ahead: no node that nothing would free.
 func champion_cup_mesh(look: PlayerLook) -> ArrayMesh:
-	return _kept("champion cup %d" % look.color, _cup.plain.bind(look.ink()))
+	return _kept("champion cup %s" % look.paint_key(), _cup.plain.bind(look.ink()))
 
 
 ## The empty stand: of a player who has not won yet, or wooden for a lot without a player.
 func stand(look: PlayerLook = null) -> Node3D:
 	if look == null:
 		return _standing(_kept("stand wood", _wooden))
-	return _standing(_kept("stand %d" % look.color, _bare.bind(look.ink(), Stand.GRASS)))
+	return _standing(_kept("stand %s" % look.paint_key(), _bare.bind(look.ink(), Stand.GRASS)))
 
 
 func _kept(key: String, build: Callable) -> ArrayMesh:

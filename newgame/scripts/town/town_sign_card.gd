@@ -4,7 +4,7 @@
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
-const Colors := preload("res://scripts/player_colors.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const Star := preload("res://scripts/town/town_star.gd")
@@ -121,7 +121,7 @@ func _head_side(px: int) -> float:
 func _box(px: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Style.CARD
-	box.border_color = Colors.COLORS[_color]
+	box.border_color = PlayerColors.of(_color)
 	box.set_border_width_all(maxi(2, roundi(px * EDGE)))
 	box.border_width_left = maxi(3, roundi(px * EDGE_LEFT))
 	box.set_corner_radius_all(roundi(px * ROUND))

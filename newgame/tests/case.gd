@@ -22,6 +22,7 @@ const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 const NetFresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const NetJoinParty := preload("res://scripts/join/join_party.gd")
+const NetPlayerColors := preload("res://scripts/player_colors.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -39,7 +40,9 @@ static func run_path(file_name: String) -> String:
 ## saved name, wished look or saved picture settings: every Join scene, join client and party host gets these, however
 ## it is opened.
 ## Settings' own files are fresh and in the build folder too, as any test may tap its way there.
+## The player color set is the first one again, whatever the test before chose.
 func _init() -> void:
+	NetPlayerColors.use(0)
 	DirAccess.make_dir_recursive_absolute(RunFolder.path)
 	NetSettings.default_tuning_path = run_path("any_tuning.json")
 	DirAccess.remove_absolute(NetSettings.default_tuning_path)

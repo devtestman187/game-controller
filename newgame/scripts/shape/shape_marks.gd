@@ -11,6 +11,7 @@ const PieceModels := preload("res://scripts/shape/shape_models.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Cars := preload("res://scripts/speed_cars.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## One player: the first color and hat.
 const PLAYER := 0
@@ -52,7 +53,7 @@ func _init() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	ring.mesh = _ring_mesh()
-	head.mesh = Cars.new(_kit).driver_mesh(Kit.COLORS[PLAYER], Cars.HATS[PLAYER])
+	head.mesh = Cars.new(_kit).driver_mesh(PlayerColors.of(PLAYER),Cars.HATS[PLAYER])
 	# Tipped back, so that the camera above sees the face, with the hat at the top of the screen.
 	head.basis = Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * HEAD_SCALE)
 
@@ -160,7 +161,7 @@ func _ring_mesh() -> ArrayMesh:
 		Vector3(RING_OUTER, RING_INNER, 0.1)]
 	for n in bands.size():
 		var band := bands[n]
-		var color := Shapes.INK if n == 0 else Kit.COLORS[PLAYER]
+		var color := Shapes.INK if n == 0 else PlayerColors.of(PLAYER)
 		for i in RING_CORNERS:
 			var a := Vector3(cos(TAU * i / RING_CORNERS), 0, sin(TAU * i / RING_CORNERS))
 			var b := Vector3(cos(TAU * (i + 1) / RING_CORNERS), 0, sin(TAU * (i + 1) / RING_CORNERS))

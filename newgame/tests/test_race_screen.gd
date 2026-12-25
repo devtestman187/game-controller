@@ -221,10 +221,10 @@ func test_the_map_of_loop_a_has_a_dot_for_every_car_where_it_is() -> void:
 		var at := hud.map.dot_at(id)
 		check(at.distance_to(shares[id] * side) < 0.01, "%s dot at %s, side %s" % [id, at, side])
 	# The kit's first four colors: the player blue, then orange, purple and teal.
-	eq(hud.map.dot_color("you"), Color("#2e86de"), "player color")
-	eq(hud.map.dot_color("cpu1"), Color("#f08a24"), "cpu1 color")
-	eq(hud.map.dot_color("cpu2"), Color("#8e5cc9"), "cpu2 color")
-	eq(hud.map.dot_color("cpu3"), Color("#1aa59a"), "cpu3 color")
+	eq(hud.map.dot_color("you"), Color("#3096f9"), "player color")
+	eq(hud.map.dot_color("cpu1"), Color("#e78e1f"), "cpu1 color")
+	eq(hud.map.dot_color("cpu2"), Color("#8034a4"), "cpu2 color")
+	eq(hud.map.dot_color("cpu3"), Color("#1d8675"), "cpu3 color")
 	for id: String in ["cpu1", "cpu2", "cpu3"]:
 		check(hud.map.dot_radius("you") > hud.map.dot_radius(id), "the player's dot is bigger than %s" % id)
 		check(hud.map.dot_radius(id) > 0.0, "%s has a dot" % id)
@@ -270,7 +270,7 @@ func test_the_places_card_lists_the_cars_first_to_last() -> void:
 	var colors: Array[Color] = []
 	for swatch in card.swatches:
 		colors.append(swatch.color)
-	eq(colors, [Color("#8e5cc9"), Color("#f08a24"), Color("#2e86de"), Color("#1aa59a")] as Array[Color], "colors")
+	eq(colors, [Color("#8034a4"), Color("#e78e1f"), Color("#3096f9"), Color("#1d8675")] as Array[Color], "colors")
 	card.free()
 
 

@@ -29,8 +29,8 @@ func test_the_four_roofs_are_the_town_looks_soft_colors() -> void:
 
 func test_no_roof_is_near_a_player_color() -> void:
 	for i in SOFT.size():
-		for player in PlayerColors.COLORS.size():
-			var apart := Colors.distance(Town.ROOFS[i], PlayerColors.COLORS[player])
+		for player in PlayerColors.all().size():
+			var apart := Colors.distance(Town.ROOFS[i], PlayerColors.all()[player])
 			var recorded := i == MUSTARD_ROOF and player == ORANGE_PLAYER
 			var least := MUSTARD_TO_ORANGE - WORSE_BY if recorded else LEAST
 			check(apart >= least, "roof %d is %.4f from player color %d, needs %.4f" % [i, apart, player, least])

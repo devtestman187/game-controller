@@ -139,7 +139,7 @@ func _add_draw(node: MultiMeshInstance3D, looks: Array[CarLook], colored: bool) 
 		_draw_of[i] = _multis.size()
 		_starts[i] = slot * stride
 		if colored:
-			var color := PlayerColors.COLORS[looks[slot].color]
+			var color := PlayerColors.of(looks[slot].color)
 			var tint := slot * stride + PLACE_NUMBERS
 			for part in COLOR_NUMBERS:
 				buffer[tint + part] = 1.0

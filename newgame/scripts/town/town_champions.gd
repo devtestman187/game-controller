@@ -66,7 +66,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 		var lot := lots[index]
 		var spot := Transform3D(Basis.from_scale(Vector3.ONE * layout.champion_scale), layout.champions[place])
 		var rich := won.size() <= RICH_MOST
-		var made_from := [lot.look.color, lot.look.hat, lot.here, rich]
+		var made_from := [lot.look.paint_key(), lot.look.hat, lot.here, rich]
 		var old := _champion(index)
 		if old != null and old.get_meta(MADE_FROM) == made_from:
 			if old.transform != spot:

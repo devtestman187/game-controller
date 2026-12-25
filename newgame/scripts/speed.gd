@@ -66,7 +66,7 @@ func _ready() -> void:
 	if flags == null:
 		flags = Flags.parse([])
 	_build_world()
-	hud = Hud.new(PlayerColors.COLORS)
+	hud = Hud.new(PlayerColors.all())
 	add_child(hud)
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()

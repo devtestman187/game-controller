@@ -6,6 +6,7 @@ extends Panel
 const Style := preload("res://scripts/style.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
@@ -33,7 +34,8 @@ var _mark := PlayerMark.new()
 ## What is on screen now: seat 0 is a free place.
 var _seat := -1
 var _away := false
-## The color and hat shown, kept by value: a pick changes the player's look in place.
+## The color and hat shown, kept by value: a pick changes the player's look in place; and the color set shown.
+var _set := -1
 var _color := -1
 var _hat := ""
 var _shows := RowPlayer.Mark.NONE
@@ -70,10 +72,12 @@ func show_player(player: RowPlayer) -> void:
 	var look: PlayerLook = null if player == null else player.look
 	var color := -1 if look == null else look.color
 	var hat := "" if look == null else look.hat
-	if seat != _seat or color != _color:
+	var other := seat != _seat or color != _color or _set != PlayerColors.active()
+	if other:
 		_paint_card(look)
-	if seat != _seat or away != _away or color != _color or hat != _hat:
+	if other or away != _away or hat != _hat:
 		_paint_face(look, away)
+	_set = PlayerColors.active()
 	_seat = seat
 	_away = away
 	_color = color

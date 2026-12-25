@@ -7,8 +7,8 @@ const Speed := preload("res://scripts/speed.gd")
 const Hud := preload("res://scripts/hud.gd")
 const PHONE := Vector2i(844, 390)
 ## The player colors, written out: a driver's head is its car's color, lightened by 0.45.
-const PLAYERS: Array[String] = ["#2e86de", "#f08a24", "#8e5cc9", "#1aa59a", "#e84393", "#f2c230", "#d63031",
-	"#7cc242"]
+const PLAYERS: Array[String] = ["#3096f9", "#e78e1f", "#8034a4", "#1d8675", "#fb31b0", "#f3c704", "#b21f07",
+	"#82eba0"]
 
 
 func _scene(size: Vector2i, args: Array = []) -> Speed:

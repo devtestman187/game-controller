@@ -4,10 +4,7 @@ extends RefCounted
 
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 
-## For scripts/shape/ only; everything else reads player_colors.gd.
-const COLORS := PlayerColors.COLORS
 const INK := Color("#333333")
 const GRASS := Color("#b9dda8")
 const ROAD := Color("#e9e2d2")

@@ -28,11 +28,11 @@ func test_a_number_past_the_colors_wraps_to_a_look_that_exists() -> void:
 
 
 func test_the_ink_is_the_colors() -> void:
-	eq(PlayerLook.of_seat(1).ink(), Color("#2e86de"), "seat 1 is blue")
-	eq(PlayerLook.of_seat(3).ink(), Color("#8e5cc9"), "seat 3 is purple")
+	eq(PlayerLook.of_seat(1).ink(), Color("#3096f9"), "seat 1 is blue")
+	eq(PlayerLook.of_seat(3).ink(), Color("#8034a4"), "seat 3 is purple")
 
 
 func test_a_cars_look_is_a_players_look() -> void:
 	var car := CarLook.new("a", 1, "party", true)
 	eq([car.id, car.color, car.hat, car.marked], ["a", 1, "party", true], "car")
-	eq(car.ink(), Color("#f08a24"), "orange")
+	eq(car.ink(), Color("#e78e1f"), "orange")

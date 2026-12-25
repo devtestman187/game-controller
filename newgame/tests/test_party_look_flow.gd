@@ -33,7 +33,7 @@ func _toy_is(color: int, hat: String) -> bool:
 	if toy == null or toy.texture == null:
 		return false
 	var times := toy.texture.get_width() / Face.SIDE
-	var want := Face.paint(PlayerColors.COLORS[color], CarParts.worn(hat), true, times)
+	var want := Face.paint(PlayerColors.of(color), CarParts.worn(hat), true, times)
 	return toy.texture.get_image().get_data() == want.get_image().get_data()
 
 

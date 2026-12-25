@@ -18,6 +18,7 @@ const Message := preload("res://scripts/join/message.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## Shares of the safe width: the toy's card at the left, the choices at the right and the gap between two choices.
 const TOY_LEFT := 0.01
@@ -78,7 +79,7 @@ func _init() -> void:
 		add_child(node)
 	add_child(_rename)
 	add_child(_color_word)
-	for i in PlayerColors.COLORS.size():
+	for i in Limits.PLAYER_COLORS:
 		_colors.append(_new_cell("Color%d" % i, _pick_color.bind(i)))
 	add_child(_hat_word)
 	for i in CarParts.PICKABLE_HATS.size():
@@ -226,10 +227,10 @@ func _show() -> void:
 func _show_color(color: int, high: float) -> void:
 	var cell := _colors[color]
 	var holder := _holder_hat(color)
-	cell.show_swatch(PlayerColors.COLORS[color], high)
+	cell.show_swatch(PlayerColors.of(color), high)
 	var head: Texture2D = null
 	if holder != "":
-		head = Face.paint(PlayerColors.COLORS[color], CarParts.worn(holder), false, _times(cell.head_side()))
+		head = Face.paint(PlayerColors.of(color),CarParts.worn(holder), false, _times(cell.head_side()))
 	cell.show_head(head)
 	var focused := is_inside_tree() and cell.has_focus()
 	cell.mark_state(color == _color, holder != "", high)

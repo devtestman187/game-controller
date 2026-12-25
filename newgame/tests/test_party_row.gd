@@ -17,7 +17,7 @@ const SCREENS: Array = [
 ## The longest name a player can have: ten of the widest letter.
 const LONG_NAME := "WWWWWWWWWW"
 ## The colors of seats 1 to 4, from the style of the cars.
-const SEAT_COLORS: Array[String] = ["#2e86de", "#f08a24", "#8e5cc9", "#1aa59a"]
+const SEAT_COLORS: Array[String] = ["#3096f9", "#e78e1f", "#8034a4", "#1d8675"]
 
 
 ## A page's paper with the row on it, laid out for this screen: a page's row, or the end page's, with room for crowns.

@@ -160,8 +160,8 @@ func update(step_s: float, session: RaceSession, looks: Array[CarLook]) -> void:
 	_acts.step(step_s, session)
 	if not _acts.winner.is_empty():
 		for look in looks:
-			if look.id == _acts.winner and PlayerColors.COLORS[look.color] != _winner_color:
-				_winner_color = PlayerColors.COLORS[look.color]
+			if look.id == _acts.winner and PlayerColors.of(look.color) != _winner_color:
+				_winner_color = PlayerColors.of(look.color)
 				_paint(_water_count, DROPS_MOST, _winner_color)
 	_pose()
 
