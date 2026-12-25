@@ -59,6 +59,8 @@ const PALE_TRIM := Color("#ffdc4d")
 
 ## Each corner's mark for house_paint.gdshader (house_motion.gd), as far as one was set; the rest rest.
 var _marks := PackedVector2Array()
+## Each corner's spin, 4 bytes (house_motion.gd), as far as one was set; what does not turn has zeros.
+var _spins := PackedByteArray()
 
 static var _pale: StandardMaterial3D
 ## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that
@@ -147,36 +149,54 @@ func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> 
 
 
 ## Corners made elsewhere (house_prizes.gd), arrays in ArrayMesh's layout with three corners a triangle, moved and
-## scaled by `place`. It must not turn them: their normals are taken as they are. `marks` says how they move; without
-## it the arrays' own marks are kept.
-func add_corners(arrays: Array, place: Transform3D, marks := PackedVector2Array()) -> void:
+## scaled by `place`. It must not turn them: their normals are taken as they are. `marks` and `spins` say how they
+## move; without them the arrays' own are kept.
+func add_corners(arrays: Array, place: Transform3D, marks := PackedVector2Array(),
+		spins := PackedByteArray()) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var kept: Variant = arrays[Mesh.ARRAY_TEX_UV2]
 	if marks.is_empty() and kept != null:
 		marks = kept
+	var turning: Variant = arrays[Mesh.ARRAY_CUSTOM0]
+	if spins.is_empty() and turning != null:
+		spins = turning
 	if not marks.is_empty():
 		_marks.resize(_points.size())
 		_marks.append_array(marks)
+	if not spins.is_empty():
+		_pad_spins(_points.size())
+		_spins.append_array(spins)
 	_points.append_array(place * points)
 	_normals.append_array(normals)
 	_colors.append_array(colors)
 
 
-## The mesher's surface with the marks.
+## The mesher's surface with the marks and the spins.
 func mesh(material: Material) -> ArrayMesh:
 	_marks.resize(_points.size())
+	_pad_spins(_points.size())
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points
 	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV2] = _marks
+	arrays[Mesh.ARRAY_CUSTOM0] = _spins
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	out.surface_set_material(0, material)
 	return out
+
+
+# Zeros for the corners up to `corners` that were given no spin.
+func _pad_spins(corners: int) -> void:
+	var missing := PackedByteArray()
+	missing.resize(corners * 4 - _spins.size())
+	missing.fill(0)
+	_spins.append_array(missing)
 
 
 func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
