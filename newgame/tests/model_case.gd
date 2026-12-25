@@ -8,6 +8,11 @@ const Sizes := preload("res://tools/models/kit/model_sizes.gd")
 const WINNER := Color("#e84393")
 ## With the pieces thick and not yet handed over: the rise begins at 0.95 s and thickening takes 0.5 s.
 const THICK_S := 1.45
+## A part's middle is where the game holds and swells it, not always its exact center. Measured over the 18 models, in
+## model units, across the screen (x, y): each middle is within 8.6 of its corners' box center or centroid (butterfly
+## antennae, boat waves) and at most 3.3 outside its corners' box (butterfly antennae).
+const MIDDLE_NEAR := 9.0
+const MIDDLE_OUT := 3.5
 
 
 func _id() -> String:
@@ -58,6 +63,31 @@ func test_every_piece_has_a_part_with_triangles() -> void:
 	for id in ids:
 		check(counts[data.parts.find(id)] > 0, "corners for %s: got 0, want some" % id)
 	eq(data.parts.size(), _piece_ids().size() + 1, "parts: the pieces and the stand")
+
+
+## Where the parts stand is worked out from the middles, so only the corners can tell a wrong one.
+func test_each_parts_middle_is_by_its_own_corners() -> void:
+	var data := _data()
+	if data == null:
+		return
+	var points: PackedVector3Array = data.arrays[Mesh.ARRAY_VERTEX]
+	var marks: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
+	var counts := _corners(data)
+	for part in data.parts.size():
+		var low := Vector2(INF, INF)
+		var high := -low
+		var sum := Vector2.ZERO
+		for i in points.size():
+			if int(marks[i].x + 0.5) == part:
+				var at := Vector2(points[i].x, points[i].y)
+				low = low.min(at)
+				high = high.max(at)
+				sum += at
+		var middle := Vector2(data.middles[part].x, data.middles[part].y)
+		var near := minf(middle.distance_to((low + high) / 2.0), middle.distance_to(sum / maxi(counts[part], 1)))
+		var out := middle.distance_to(middle.clamp(low, high))
+		check(near <= MIDDLE_NEAR and out <= MIDDLE_OUT, "%s: middle %s, %.1f from its corners' center and %.1f "
+			% [data.parts[part], middle, near, out] + "outside their box %s to %s" % [low, high])
 
 
 func test_the_triangles_are_within_the_limit_in_one_draw() -> void:
