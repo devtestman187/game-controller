@@ -27,12 +27,13 @@ class TimedTimes extends RallyTimes:
 		usec += Time.get_ticks_usec() - started
 
 
-class TimedOrder extends RaceOrder:
+class TimedOrder extends RallyOrder:
 	var usec := 0
 
-	func ids(of_sim: RallySim) -> Array[String]:
+	func ids(cars: Dictionary[String, RallyCar], track: RallyTrack, finish_ticks: Dictionary[String, int],
+			tie_winner: String) -> Array[String]:
 		var started := Time.get_ticks_usec()
-		var out := super(of_sim)
+		var out := super(cars, track, finish_ticks, tie_winner)
 		usec += Time.get_ticks_usec() - started
 		return out
 

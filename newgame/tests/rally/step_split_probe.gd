@@ -1,6 +1,6 @@
 ## A sim with clocks that split each step's time into parts, and each part's time into nearest-point search and the
 ## rest. Every rule is the sim's own: each override only reads the clock around the call to it. It hangs on RallySim's
-## private _contact, _drive, _progress_on_ground, _take_off and ranking(), on RallyCar.edges and on car_items: a change
+## private _contact, _drive, _progress_on_ground, _take_off, on back_half_ids(), RallyCar.edges and car_items: a change
 ## that moves one of these has to move its clock here.
 extends "res://scripts/rally/rally_sim.gd"
 
@@ -54,7 +54,8 @@ func part_usec() -> Dictionary[String, int]:
 	return out
 
 
-func ranking() -> Array[RallyPlace]:
+## The step's ranking.
+func back_half_ids() -> Array[String]:
 	var searched := nearest_usec()
 	var started := Time.get_ticks_usec()
 	var out := super()
