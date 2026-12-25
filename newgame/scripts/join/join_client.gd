@@ -2,14 +2,12 @@
 ## host and comes back to the same seat with the secret, and asks again by itself while a party is on. Call step() with
 ## each frame's time. The host is another device, so everything from it goes through the codec. Nothing here is logged:
 ## the code, the secret and names pass through.
-extends Node
+extends "res://scripts/join/join_heard.gd"
 
 const Codec := preload("res://scripts/join/codec.gd")
-const Message := preload("res://scripts/join/message.gd")
 const JoinLine := preload("res://scripts/join/join_line.gd")
 const JoinClaim := preload("res://scripts/join/join_claim.gd")
 const JoinRetries := preload("res://scripts/join/join_retries.gd")
-const JoinParty := preload("res://scripts/join/join_party.gd")
 const SecretFile := preload("res://scripts/join/secret_file.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED, WAITING }
@@ -26,9 +24,6 @@ signal state_changed(state: State)
 signal state_received(seq: int, ack: int)
 ## The host's word on the party race, while seated.
 signal race_received(message: Message)
-## Where the party is, and who holds which color, while seated.
-signal party_received(message: Message)
-signal looks_received(message: Message)
 
 ## Tests swap this, so none touches the device's own file.
 static var default_secret_file := func() -> SecretFile: return SecretFile.new()
@@ -48,7 +43,6 @@ var inputs_got := 0
 
 var _line := JoinLine.new()
 var _claim := JoinClaim.new()
-var _party := JoinParty.new()
 var _retries := JoinRetries.new()
 var _state := State.IDLE
 var _seat := 0
@@ -97,24 +91,10 @@ func set_player_name(text: String) -> bool:
 	return true
 
 
-## The name said, in its wire form, or "" before one is set.
-func wire_name() -> String:
-	return _party.wire_name
-
-
 ## A request in the party's turn, one of Message.WHATS. False when nothing was sent.
 func ask(what: String, turn: int) -> bool:
 	var message := JoinParty.ask(what, turn)
 	return _state == State.PLAYING and message != null and _send(message)
-
-
-## The host's last word on the party, or null.
-func party() -> Message:
-	return _party.last
-
-
-func looks() -> Message:
-	return _party.looks
 
 
 ## The color and hat wished: kept, said after every welcome and at once while seated. See JoinParty.wish.
@@ -303,10 +283,9 @@ func _receive(packet: PackedByteArray) -> void:
 			# One that comes before the welcome changes nothing; the host says it again.
 			if _state == State.PLAYING:
 				race_received.emit(message)
-		Message.PARTY, Message.LOOKS:
+		Message.PARTY, Message.LOOKS, Message.LOT:
 			if _state == State.PLAYING:
-				_party.keep(message)
-				(looks_received if message.type == Message.LOOKS else party_received).emit(message)
+				_keep_heard(message)
 		# The host ends the party on purpose, so there is nothing to look for.
 		Message.BYE when _state == State.PLAYING:
 			_fail(message.reason)

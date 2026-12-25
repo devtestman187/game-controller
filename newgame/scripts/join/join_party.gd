@@ -19,6 +19,8 @@ static var default_look_path := "user://party_look.json"
 var last: Message
 ## The host's last looks; null before the first one since the welcome.
 var looks: Message
+## The host's last word on this player's lot; null while it has said nothing, which means nothing won.
+var lot: Message
 ## The name in its wire form; empty until the caller sets one.
 var wire_name := ""
 ## The wish as it is sent; null when there is none, or before the file is first read.
@@ -38,14 +40,18 @@ func rename(text: String) -> bool:
 func forget() -> void:
 	last = null
 	looks = null
+	lot = null
 
 
-## A party or looks message from the host.
+## A party, looks or lot message from the host.
 func keep(message: Message) -> void:
-	if message.type == Message.LOOKS:
-		looks = message
-	else:
-		last = message
+	match message.type:
+		Message.LOOKS:
+			looks = message
+		Message.LOT:
+			lot = message
+		_:
+			last = message
 
 
 ## What follows every welcome, through `send`: the name and the wished look, each only when there is one. The file is

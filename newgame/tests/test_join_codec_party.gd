@@ -19,7 +19,8 @@ const GOOD: Dictionary = {
 	"hello": {"name": LEO},
 	"ask": {"what": "next", "turn": 4},
 	"party": {"turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false, "can_start": false,
-		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO},
+		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO,
+		"who_color": 7},
 	"bye": {"reason": "ended"},
 }
 ## Each field with a value of the wrong JSON type.
@@ -27,7 +28,8 @@ const WRONG_TYPE: Dictionary = {
 	"hello": {"name": 3},
 	"ask": {"what": 1, "turn": "4"},
 	"party": {"turn": null, "phase": 1, "paused": 0, "lead": "true", "ready": 1, "can_start": "false", "game": [2],
-		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false},
+		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false,
+		"who_color": "7"},
 	"bye": {"reason": 1},
 }
 ## [kind, field, value] just outside each range, or not one of the fixed set.
@@ -37,7 +39,7 @@ const BAD_VALUES: Array = [
 	["party", "turn", -1], ["party", "turn", 2147483648], ["party", "phase", "paused"], ["party", "phase", "race"],
 	["party", "game", -1], ["party", "game", 8], ["party", "games", 0], ["party", "games", 8], ["party", "kind", "golf"],
 	["party", "place", -1], ["party", "place", 9], ["party", "points", -1], ["party", "points", 1000],
-	["party", "gain", -1], ["party", "gain", 100],
+	["party", "gain", -1], ["party", "gain", 100], ["party", "who_color", -2], ["party", "who_color", 8],
 	["bye", "reason", ""], ["bye", "reason", "full"], ["bye", "reason", "closing now"],
 ]
 ## [kind, changes] on the edges of the ranges.
@@ -46,7 +48,7 @@ const ON_THE_EDGE: Array = [
 	["party", {"turn": 0}], ["party", {"turn": TOP}], ["party", {"game": 0}], ["party", {"game": 1, "games": 1}],
 	["party", {"game": 7, "games": 7}], ["party", {"place": 0}], ["party", {"place": 8}], ["party", {"points": 0}],
 	["party", {"points": 999}], ["party", {"gain": 0}], ["party", {"gain": 99}], ["party", {"kind": ""}],
-	["party", {"who": ""}], ["party", {"who": LONGEST}], ["hello", {"name": LONGEST}], ["hello", {"name": ZOE}],
+	["party", {"who": ""}], ["party", {"who_color": -1}], ["party", {"who_color": 0}], ["party", {"who": LONGEST}], ["hello", {"name": LONGEST}], ["hello", {"name": ZOE}],
 ]
 ## Wire forms no name may have: none, not base64, "<", a zero byte, eleven "W".
 const BAD_NAMES: Array[String] = ["", "Leo", "!!!!", "PA==", "AA==", "V1dXV1dXV1dXV1c="]
@@ -108,7 +110,7 @@ func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end"]:
 		var want := ('{"v":4,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
-				+ '"who":"Wm/Dqw=="}') % phase
+				+ '"who":"Wm/Dqw==","who_color":-1}') % phase
 		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
 		eq([read.type, read.turn, read.phase, read.paused, read.lead, read.game, read.games],
 				["party", 1004, phase, true, false, 2, 5], "party")

@@ -20,9 +20,10 @@ const BYE := "bye"
 const LOOK := "look"
 const LOOKS := "looks"
 const LOT := "lot"
+const NO_COLOR := -1
 ## One character of "heads" stands for one color: the holder's hat as its place in the pickable hats, or this.
 const HEAD_FREE := "-"
-## The three kinds of reward; the game follows from the kind. "won" joins them with WON_MARK, newest first, and a
+## The three kinds of reward; the game follows from the kind. "won" joins them with WON_MARK, oldest first, and a
 ## statue is followed by PUZZLE_MARK and its puzzle id.
 const REWARD_CUP := "cup"
 const REWARD_CAR := "car"
@@ -108,6 +109,8 @@ var kind := ""
 ## This player's points, and those of them gained in the last game.
 var points := 0
 var gain := 0
+## A party message: the color of the player `who` names, NO_COLOR for nobody. With the looks' heads it gives their toy.
+var who_color := NO_COLOR
 ## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
 var hat := ""
 var heads := ""

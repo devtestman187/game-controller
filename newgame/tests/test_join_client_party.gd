@@ -146,3 +146,20 @@ func test_a_new_welcome_starts_without_a_party() -> void:
 	check(reaches(player, JoinClient.State.JOINING), "joins again")
 	_welcomed(player)
 	check(player.party() == null, "none until the host says it")
+
+
+func test_the_lot_is_kept_and_said() -> void:
+	var player := facing_fake()
+	var said: Array[int] = []
+	player.lot_received.connect(func(message: Message) -> void: said.append(message.count))
+	_welcomed(player)
+	check(player.lot() == null, "none before the host says it")
+	fake.say(Message.lot(5, "car,statue:house,cup,car"))
+	check(until(func() -> bool: return player.lot() != null), "arrives")
+	if player.lot() == null:
+		return
+	eq([player.lot().count, player.lot().won, said], [5, "car,statue:house,cup,car", [5] as Array[int]], "lot")
+	fake.socket.close()
+	check(reaches(player, JoinClient.State.JOINING), "joins again")
+	_welcomed(player)
+	check(player.lot() == null, "forgotten on a new welcome")

@@ -135,5 +135,5 @@ func test_there_are_as_many_colors_as_the_messages_take() -> void:
 
 func test_the_party_has_the_phase_reward() -> void:
 	var text := ('{"v":4,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
-			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":""}')
+			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"","who_color":-1}')
 	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

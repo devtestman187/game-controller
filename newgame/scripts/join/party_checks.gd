@@ -52,6 +52,8 @@ static func is_valid(field: String, value: Variant) -> bool:
 			return Values.is_whole(value, 0, PARTY_MAX_POINTS)
 		"gain":
 			return Values.is_whole(value, 0, PARTY_MAX_GAIN)
+		"who_color":
+			return Values.is_whole(value, Message.NO_COLOR, Limits.PLAYER_COLORS - 1)
 		"reason":
 			return typeof(value) == TYPE_STRING and Message.BYE_REASONS.has(value)
 	return _is_valid_town(field, value)

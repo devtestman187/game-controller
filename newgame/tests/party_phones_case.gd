@@ -15,10 +15,16 @@ var sent_to: Array[int] = []
 ## The looks messages, kept apart: `sent` holds the party messages.
 var looked: Array[Message] = []
 var looked_to: Array[int] = []
+## The lots, kept apart too.
+var lots: Array[Message] = []
+var lots_to: Array[int] = []
 
 
 func _send(number: int, message: Message) -> bool:
-	if taking and message.type == Message.LOOKS:
+	if taking and message.type == Message.LOT:
+		lots_to.append(number)
+		lots.append(message)
+	elif taking and message.type == Message.LOOKS:
 		looked_to.append(number)
 		looked.append(message)
 	elif taking:

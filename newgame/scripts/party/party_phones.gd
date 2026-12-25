@@ -6,10 +6,12 @@ const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
+const Reward := preload("res://scripts/party/party_reward.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const Checks := preload("res://scripts/join/party_checks.gd")
 const Message := preload("res://scripts/join/message.gd")
 
 ## At most 10 messages a second to a phone.
@@ -53,6 +55,7 @@ func came(seat: int, number: int) -> void:
 	phone.connected = true
 	phone.sent = null
 	phone.looks = null
+	phone.lot_count = 0
 
 
 func gone(seat: int) -> void:
@@ -97,7 +100,8 @@ func looked(number: int, color: int, hat: String) -> void:
 
 
 ## One picture: every phone whose news changed is sent one message, at most once in GAP_MS. The party's news goes
-## first, the looks in the next free turn.
+## first, then a changed lot, then the looks. In the moment the lot goes ahead of the news, so a phone has its new
+## reward before the news that shows it.
 func step(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	var back_in_lobby := _party.phase == Party.Phase.LOBBY and _phase != Party.Phase.LOBBY
@@ -108,8 +112,29 @@ func step(delta_ms: int) -> void:
 			phone.looks = null
 		var player := _party.player(number)
 		if phone.connected and player != null and _now_ms - phone.tried_ms >= GAP_MS:
-			if not _tell(player, phone):
-				_tell_looks(player, phone)
+			_tell_one(player, phone)
+
+
+func _tell_one(player: Player, phone: Phone) -> void:
+	if _party.phase == Party.Phase.REWARD and _tell_lot(player, phone):
+		return
+	if not _tell(player, phone) and not _tell_lot(player, phone):
+		_tell_looks(player, phone)
+
+
+# False when the lot has not changed, so nothing was tried.
+func _tell_lot(player: Player, phone: Phone) -> bool:
+	var count := player.rewards.size()
+	if count == phone.lot_count:
+		return false
+	var newest: PackedStringArray = []
+	for reward: Reward in player.rewards.slice(maxi(count - Checks.LOT_NEWEST, 0)):
+		newest.append(reward.text())
+	made += 1
+	phone.tried_ms = _now_ms
+	if _send.call(player.number, Message.lot(count, Message.WON_MARK.join(newest))):
+		phone.lot_count = count
+	return true
 
 
 # Nothing is queued: a message the link did not take is made anew from the party as it then stands.

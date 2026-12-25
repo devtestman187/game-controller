@@ -38,7 +38,10 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 		"gain":
 			return party.gains.get(player.number, 0) if party.phase == Party.Phase.RESULTS else 0
 		"who":
-			return _who(party)
+			return _name_of(party, _who(party))
+		"who_color":
+			var named := party.player(_who(party))
+			return Message.NO_COLOR if named == null else named.look.color
 	return null
 
 
@@ -100,22 +103,23 @@ static func _place_in_game(result: Result, number: int) -> int:
 	return 0
 
 
-static func _who(party: Party) -> String:
+## The number of the one player the message names; a number that is no player for nobody.
+static func _who(party: Party) -> int:
 	if party.paused:
-		return _name_of(party, party.paused_by)
+		return party.paused_by
 	if party.phase == Party.Phase.RESULTS:
 		return _winner(party)
 	if party.phase == Party.Phase.REWARD:
-		return _name_of(party, party.rewarded[0]) if party.rewarded.size() == 1 else ""
+		return party.rewarded[0] if party.rewarded.size() == 1 else Player.COMPUTER
 	if party.phase != Party.Phase.END:
-		return ""
+		return Player.COMPUTER
 	var champions := party.champions()
-	return _name_of(party, champions[0]) if champions.size() == 1 else ""
+	return champions[0] if champions.size() == 1 else Player.COMPUTER
 
 
-static func _winner(party: Party) -> String:
+static func _winner(party: Party) -> int:
 	var placed := finisher_indexes(party.last_result)
-	return "" if placed.is_empty() else _name_of(party, party.last_result.places[placed[0]])
+	return Player.COMPUTER if placed.is_empty() else party.last_result.places[placed[0]]
 
 
 ## "" for a number that is no player: a computer car, the big screen or nobody.
