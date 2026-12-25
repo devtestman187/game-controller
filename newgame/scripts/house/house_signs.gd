@@ -39,6 +39,35 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> 
 		if i > 0:
 			slot = minf(slot, feet[i].x - feet[i - 1].x)
 		high = minf(high, feet[i].y - tops[i].y)
+	var taken := _say(lots)
+	var least := PHONE_LEAST_PX if screen.y < PHONE_UNDER_PX else ceili(TEXT_LEAST_PX * s)
+	var px := clampi(roundi(high * FOUNDATION_SHARE), least, maxi(least, ceili(TEXT_MOST_PX * s)))
+	var room := slot - APART_PX * s
+	# Long names first make all text smaller, down to the least; then they stand at two heights.
+	while px > least and _widest_name(taken, px) > room:
+		px -= 1
+	var staggered := _widest_name(taken, px) > room
+	# Where the writings stand, left and right: inside the picture and what the page keeps free.
+	var span := Vector2(sides.x + APART_PX * s, screen.x - sides.y - APART_PX * s)
+	var two_rows := staggered or taken.any(func(i: int) -> bool: return writing_of(i).row_wide(px) > room)
+	# Each may fit its own slot and still not all of them side by side between the page's sides.
+	two_rows = two_rows or _all_wide(taken, px, APART_PX * s) > span.y - span.x
+	var heights: Array[Array] = [[], []]
+	for i in taken:
+		var one := writing_of(i)
+		one.arrange(px, two_rows)
+		var up := one.size.y if staggered and i % 2 == 1 else 0.0
+		one.position.y = floorf(minf(feet[i].y, screen.y) - up - one.size.y)
+		heights[1 if up > 0.0 else 0].append(i)
+	for row in heights:
+		_spread(row, feet, span, APART_PX * s)
+	writes += 1
+
+
+# A writing for every taken lot and none for a free one; the taken lots' places.
+func _say(lots: Array[ViewLot]) -> Array[int]:
+	var taken: Array[int] = []
+	for i in lots.size():
 		var old := writing_of(i)
 		if lots[i].free:
 			if old != null:
@@ -50,26 +79,29 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> 
 			old.name = "Writing%d" % i
 			add_child(old)
 		old.say(lots[i])
-	var taken: Array[int] = []
-	for i in lots.size():
-		if not lots[i].free:
-			taken.append(i)
-	var least := PHONE_LEAST_PX if screen.y < PHONE_UNDER_PX else ceili(TEXT_LEAST_PX * s)
-	var px := clampi(roundi(high * FOUNDATION_SHARE), least, maxi(least, ceili(TEXT_MOST_PX * s)))
-	var room := slot - APART_PX * s
-	# Long names first make all text smaller, down to the least; then they stand at two heights.
-	while px > least and _widest_name(taken, px) > room:
-		px -= 1
-	var staggered := _widest_name(taken, px) > room
-	var two_rows := staggered or taken.any(func(i: int) -> bool: return writing_of(i).row_wide(px) > room)
+		taken.append(i)
+	return taken
+
+
+func _all_wide(taken: Array[int], px: int, gap: float) -> float:
+	var out := gap * (taken.size() - 1)
 	for i in taken:
+		out += writing_of(i).row_wide(px)
+	return out
+
+
+# The writings of one height, left to right: each at its house, but clear of its neighbor and inside `span`.
+func _spread(row: Array, feet: Array[Vector2], span: Vector2, gap: float) -> void:
+	var from := span.x
+	for i: int in row:
 		var one := writing_of(i)
-		one.arrange(px, two_rows)
-		var up := one.size.y if staggered and i % 2 == 1 else 0.0
-		var left := clampf(feet[i].x - one.size.x * 0.5, sides.x + APART_PX * s,
-			screen.x - sides.y - APART_PX * s - one.size.x)
-		one.position = Vector2(roundf(left), floorf(minf(feet[i].y, screen.y) - up - one.size.y))
-	writes += 1
+		one.position.x = roundf(maxf(feet[i].x - one.size.x * 0.5, from))
+		from = one.position.x + one.size.x + gap
+	var to := span.y
+	for at in range(row.size() - 1, -1, -1):
+		var one := writing_of(row[at])
+		one.position.x = floorf(minf(one.position.x, to - one.size.x))
+		to = one.position.x - gap
 
 
 func _widest_name(taken: Array[int], px: int) -> float:

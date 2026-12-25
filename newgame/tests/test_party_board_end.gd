@@ -136,14 +136,14 @@ func _words(on: Control, node_name: String) -> String:
 	return node.get("text")
 
 
-## What the town's name cards say, by seat.
-func _cards(part: String) -> Array[String]:
+## What the writings on the houses' foundations say, by seat.
+func _written(part: String) -> Array[String]:
 	TownState.run(page.town.view)
 	var out: Array[String] = []
 	for i in 4:
-		var card := page.town.view.signs.get_node_or_null("Card%d" % i) as Control
-		if card != null and card.visible:
-			out.append(card.get_node(part).get("text"))
+		var writing := page.town.view.writing_of(i)
+		if writing != null and writing.visible:
+			out.append(writing.get_node(part).get("text"))
 	return out
 
 
@@ -155,8 +155,8 @@ func test_the_board_shows_points_on_the_lots_the_next_game_and_next_game_button(
 	eq(_words(page.board, "Next"), "Next: Rally", "what comes next")
 	eq(_words(page.board, "Last"), "", "not the last game yet")
 	# The lots stand in seat order, whoever leads.
-	eq(_cards("Name"), ["Abe", "Bo", "Cal", "Dee"] as Array[String], "order")
-	eq(_cards("Points"), ["2", "5", "5", "0"] as Array[String], "points")
+	eq(_written("Name"), ["Abe", "Bo", "Cal", "Dee"] as Array[String], "order")
+	eq(_written("Count"), ["2", "5", "5", "0"] as Array[String], "points")
 	var next := page.board.next
 	eq(next.text, "Next game", "button")
 	var want := Parts.main_rect(SCREENS[1][1])
@@ -320,6 +320,9 @@ func test_the_board_reads_at_four_screens() -> void:
 				for games: int in [1, 4]:
 					_party().games_played = games
 					await _picture()
+					TownState.run(page.town.view)
+					# Longer than the town's fade in, so that the writings are read as they stay.
+					await tree.create_timer(FADE_LIMIT_S).timeout
 					_check_reads(screen, "board %s, %d players, %d played" % [screen[0], players, games])
 			unmount()
 

@@ -113,6 +113,36 @@ func test_eight_long_names_stay_apart_and_on_the_screen() -> void:
 		rects.append(rect)
 
 
+## On a phone's picture the number's line is higher than the name's; neither box may reach into the other's row, in
+## one writing or between neighbors that stand at two heights.
+func test_no_name_touches_a_count_on_small_screens() -> void:
+	for screen: Vector2i in [Vector2i(956, 440), Vector2i(844, 390)]:
+		# (players, places). Four places are wide enough for one row, until the end writings are pushed in from the
+		# picture's edges, which the page keeps 62 px free at.
+		for case: Vector2i in [Vector2i(1, 8), Vector2i(4, 8), Vector2i(8, 8), Vector2i(4, 4)]:
+			var players := case.x
+			var lots: Array[ViewLot] = []
+			for i in case.y:
+				lots.append(_lot(i + 1, "WWWWWWWWWW", ["-3"], 999))
+				lots[i].free = i >= players
+			var town := HouseTown.new()
+			await mount(town, screen)
+			town.signs.sides = Vector2(62, 62)
+			town.show_town(lots, 0, 0)
+			await settle()
+			var names: Array[String] = []
+			var rects: Array[Rect2] = []
+			for i in players:
+				for part: String in ["Name", "Count"]:
+					var rect := (town.writing_of(i).get_node(part) as Control).get_global_rect()
+					for at in rects.size():
+						check(not rect.grow(-0.5).intersects(rects[at]), "%s %d overlaps %s on %s with %d: %s %s"
+							% [part, i, names[at], screen, players, rect, rects[at]])
+					names.append("%s %d" % [part, i])
+					rects.append(rect)
+			unmount()
+
+
 func test_away_and_ready_are_said() -> void:
 	var away := _lot(1, "Mia", [])
 	away.here = false

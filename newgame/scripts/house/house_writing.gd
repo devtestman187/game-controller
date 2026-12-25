@@ -67,13 +67,16 @@ func arrange(px: int, two_rows: bool) -> void:
 	_dress(px)
 	var second := _second()
 	var second_wide := _wide_of(second, px)
-	var line := _name.size.y
+	# The number's line is higher than the name's: a row is as high as the higher one, so that no box reaches into
+	# the next row.
+	var line := maxf(_name.size.y, _count.size.y)
+	var down := roundf((line - _name.size.y) * 0.5)
 	if two_rows:
 		size = Vector2(maxf(_name.size.x, second_wide), line * 2.0)
-		_name.position = Vector2(roundf((size.x - _name.size.x) * 0.5), 0)
+		_name.position = Vector2(roundf((size.x - _name.size.x) * 0.5), down)
 	else:
 		size = Vector2(_name.size.x + px * GAP_SHARE * 2.0 + second_wide, line)
-		_name.position = Vector2.ZERO
+		_name.position = Vector2(0, down)
 	var x := roundf((size.x - second_wide) * 0.5) if two_rows else size.x - second_wide
 	var y := line if two_rows else 0.0
 	for part in second:
