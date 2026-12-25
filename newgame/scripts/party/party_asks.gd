@@ -12,7 +12,7 @@ enum What { READY, UNREADY, START, NEXT, PAUSE, GO_ON, SKIP, END, AGAIN, FRESH }
 static func take(party: Party, actor: int, what: What, turn: int) -> bool:
 	if turn != party.turn or not allowed(party, actor, what):
 		return false
-	# The one request the party may still let pass: the reward takes no press in its first moment.
+	# The one request the party may still let pass: the reward and the goal take no press in their first moment.
 	if what == What.NEXT:
 		return party.take_next()
 	_apply(party, actor, what)
@@ -35,7 +35,7 @@ static func allowed(party: Party, actor: int, what: What) -> bool:
 			return leads and party.phase == Party.Phase.LOBBY and party.anyone_here() \
 					and (screen or party.everyone_ready())
 		What.NEXT:
-			var waiting := [Party.Phase.RESULTS, Party.Phase.REWARD, Party.Phase.BOARD].has(party.phase)
+			var waiting := [Party.Phase.GOAL, Party.Phase.RESULTS, Party.Phase.REWARD, Party.Phase.BOARD].has(party.phase)
 			return leads and waiting and not party.paused
 		What.PAUSE:
 			return under_way and not party.paused

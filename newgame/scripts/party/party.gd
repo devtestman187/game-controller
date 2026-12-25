@@ -12,8 +12,8 @@ const Looks := preload("res://scripts/party/party_looks.gd")
 const FreshRule := preload("res://scripts/join/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-## REWARD came last and stays last: a phone is told the phase by its place here (Message.PARTY_PHASES).
-enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD }
+## A phone is told the phase by its place here (Message.PARTY_PHASES), so a new one only ever goes last.
+enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL }
 
 ## The big screen as an actor: not a player, so it has no player number.
 const SCREEN := -1
@@ -26,6 +26,10 @@ const CARD_MS := 3000
 ## How long a game's reward is shown in the town, unless "Go on" ends it sooner: the moment's camera is back at the
 ## whole town after about 6.6 s.
 const REWARD_MS := 8000
+## How long the goal is shown before the first card, unless "Go on" ends it sooner.
+const GOAL_MS := 5000
+## The goal's first moment, in which "Go on" does nothing: what to play for is seen at least this long.
+const GOAL_FRESH_S := 1.2
 ## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
 const LOBBY_AWAY_MS := 30000
 ## Seats are numbered from 1, as the codec carries them.
@@ -52,6 +56,10 @@ var card_ms := 0
 var reward_length_ms := REWARD_MS
 ## How long the reward has shown, counted as the card's time is.
 var reward_ms := 0
+## This party's length of the goal; 0 until a page shows it (set to GOAL_MS then), and start goes straight to the card.
+var goal_length_ms := 0
+## How long the goal has shown. It runs with nobody here too: the goal waits for no phone.
+var goal_ms := 0
 ## The numbers of the players the latest game gave a reward. Not saved: a restored party never opens on the reward.
 var rewarded: Array[int] = []
 ## What the latest game gave, by player number.
@@ -59,8 +67,9 @@ var gains: Dictionary[int, int] = {}
 ## The latest game's result, for its places; null when the latest game gave none. Not saved: a restored party opens on
 ## the board, which shows points only.
 var last_result: Result
-## The reward page's first moment, in which "Next" does nothing: its time runs only while the party is not paused.
-var _reward_fresh := FreshRule.new()
+## The first moment of the reward and of the goal, in which "Next" does nothing: its time runs only while the party is
+## not paused.
+var _page_fresh := FreshRule.new()
 var _rng: RandomNumberGenerator
 
 
@@ -183,14 +192,16 @@ func step(delta_ms: int) -> void:
 			_enter(Phase.GAME)
 	elif phase == Phase.REWARD and not paused:
 		_step_reward(delta_ms)
+	elif phase == Phase.GOAL and not paused:
+		_step_goal(delta_ms)
 
 
-## Start and Play again: points from 0, a new first kind by chance, the first card.
+## Start and Play again: points from 0, Rally first where it is offered, then the goal or the first card.
 func start() -> void:
 	_clear_points()
-	var first := _rng.randi_range(0, kinds.size() - 1)
+	var first := maxi(kinds.find(Result.Game.RALLY), 0)
 	kinds = kinds.slice(first) + kinds.slice(0, first)
-	_enter(Phase.CARD)
+	_enter(Phase.GOAL if goal_length_ms > 0 else Phase.CARD)
 	save_due.emit()
 
 
@@ -215,10 +226,10 @@ func skip() -> void:
 	save_due.emit()
 
 
-## From the results to the reward, if the game gave one; from there, or without one, to the board or the end; and from
-## the board to the next card.
+## From the goal to the first card; from the results to the reward, if the game gave one; from there, or without one, to
+## the board or the end; and from the board to the next card.
 func next_step() -> void:
-	if phase == Phase.BOARD:
+	if phase == Phase.BOARD or phase == Phase.GOAL:
 		_enter(Phase.CARD)
 	elif phase == Phase.RESULTS and reward_length_ms > 0 and not rewarded.is_empty():
 		_enter(Phase.REWARD)
@@ -226,9 +237,9 @@ func next_step() -> void:
 		_enter(Phase.END if games_played >= length else Phase.BOARD)
 
 
-## One press of "Next": false where it does nothing, in the reward's first moment.
+## One press of "Next": false where it does nothing, in the first moment of the reward or the goal.
 func take_next() -> bool:
-	if phase == Phase.REWARD and _reward_fresh.press():
+	if _is_shown_page(phase) and _page_fresh.press():
 		return false
 	next_step()
 	return true
@@ -271,12 +282,25 @@ func _enter(next: Phase) -> void:
 	paused_by = NOBODY
 	card_ms = 0
 	reward_ms = 0
-	_reward_fresh.see(self if next == Phase.REWARD else null, FreshRule.END_FRESH_S)
+	goal_ms = 0
+	_page_fresh.see(self if _is_shown_page(next) else null, GOAL_FRESH_S if next == Phase.GOAL else FreshRule.END_FRESH_S)
 	turn += 1
 
 
+## A page that stays for its own time and takes no "Next" at first.
+func _is_shown_page(shown: Phase) -> bool:
+	return shown == Phase.REWARD or shown == Phase.GOAL
+
+
+func _step_goal(delta_ms: int) -> void:
+	_page_fresh.step(delta_ms / 1000.0)
+	goal_ms += delta_ms
+	if goal_ms >= goal_length_ms:
+		next_step()
+
+
 func _step_reward(delta_ms: int) -> void:
-	_reward_fresh.step(delta_ms / 1000.0)
+	_page_fresh.step(delta_ms / 1000.0)
 	# Like the card, its time waits while nobody is here to see it.
 	if anyone_here():
 		reward_ms += delta_ms

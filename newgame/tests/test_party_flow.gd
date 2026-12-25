@@ -191,8 +191,7 @@ func test_one_kind_is_played_every_game() -> void:
 		_ask(party, 1, Asks.What.NEXT)
 
 
-func test_two_kinds_take_turns_and_the_first_is_by_chance() -> void:
-	var firsts: Dictionary[int, bool] = {}
+func test_two_kinds_take_turns_and_rally_is_first() -> void:
 	for chance_seed in 40:
 		var party := _party(1, [RALLY, SHAPE], chance_seed)
 		_ask(party, 1, Asks.What.READY)
@@ -202,13 +201,7 @@ func test_two_kinds_take_turns_and_the_first_is_by_chance() -> void:
 			seen.append(party.kind())
 			_ask(party, 1, Asks.What.SKIP)
 			_ask(party, 1, Asks.What.NEXT)
-		var other := SHAPE if seen[0] == RALLY else RALLY
-		eq(seen, [seen[0], other, seen[0], other, seen[0]], "seed %d" % chance_seed)
-		firsts[seen[0]] = true
-		var twin := _party(1, [RALLY, SHAPE], chance_seed)
-		_ask(twin, Party.SCREEN, Asks.What.START)
-		eq(twin.kind(), seen[0], "same seed, same first")
-	eq(firsts.size(), 2, "both kinds come first")
+		eq(seen, [RALLY, SHAPE, RALLY, SHAPE, RALLY], "seed %d" % chance_seed)
 
 
 func test_a_save_is_due_at_start_and_after_each_game_or_skip_only() -> void:

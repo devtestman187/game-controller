@@ -138,19 +138,17 @@ func _to_playing() -> bool:
 	return true
 
 
-func test_either_game_can_be_first() -> void:
+func test_both_games_take_turns_and_rally_is_first() -> void:
 	await _title()
 	await _to_setup()
-	var firsts := {}
 	for seed_value in 20:
 		page.host.rng.seed = seed_value
 		_party().start()
 		var kinds := _party().kinds.duplicate()
 		kinds.sort()
 		eq(kinds, [Result.Game.RALLY, Result.Game.SHAPE_RACE], "both games take turns")
-		firsts[_party().kind()] = true
+		eq(_party().kind(), Result.Game.RALLY, "Rally first, seed %d" % seed_value)
 		_party().fresh()
-	eq(firsts.size(), 2, "both have been first over 20 seeds")
 
 
 ## At 844 by 156: a line of 6.24 leaves a side of 149.76; two sides and the gap of 39 leave 252.74 on the left. The

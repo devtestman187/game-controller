@@ -48,14 +48,14 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 ## The number of the running game on the card and in the game, else of the last one played.
 static func _game(party: Party) -> int:
 	match party.phase:
-		Party.Phase.LOBBY:
+		Party.Phase.LOBBY, Party.Phase.GOAL:
 			return 0
 		Party.Phase.CARD, Party.Phase.GAME:
 			return party.games_played + 1
 	return party.games_played
 
 
-## The kind on the card or being played, just played on the results and the reward, next on the board.
+## The kind on the card or being played, just played on the results and the reward, next on the goal and the board.
 static func _kind(party: Party) -> String:
 	if party.phase == Party.Phase.LOBBY or party.phase == Party.Phase.END:
 		return ""
