@@ -14,6 +14,8 @@ const WIDEST := "WWWWWWWWWW"
 ## The shares of the height kept for a join card and a button; none as well.
 const BARS: Array[Vector2] = [Vector2.ZERO, Vector2(0.3, 0.24)]
 
+var _all_away := false
+
 
 # Every sign at once: the fullest a lot can be.
 func _data(lot_count: int, widest: bool) -> Array[SignData]:
@@ -22,8 +24,7 @@ func _data(lot_count: int, widest: bool) -> Array[SignData]:
 		var one: SignData = SignData.of(WIDEST if widest else ORDINARY[i], i, 999 if widest else i)
 		one.more = 2
 		one.ready = true
-		one.leads = true
-		one.away = i % 2 == 0
+		one.away = _all_away or i % 2 == 0
 		out.append(one)
 	return out
 
@@ -44,9 +45,21 @@ func _faults(signs: Signs, screen: Vector2, bars: Vector2, lot_count: int) -> Ar
 	if cards.size() != lot_count:
 		out.append("%d cards for %d lots" % [cards.size(), lot_count])
 	var free := Rect2(0.0, screen.y * bars.x, screen.x, screen.y * (1.0 - bars.x - bars.y))
-	var floating := _shown_controls(signs, "Crown") + _shown_controls(signs, "More") + _shown_controls(signs, "Away")
-	if floating.size() != lot_count * 2 + (lot_count + 1) / 2:
-		out.append("%d crowns, plus and away signs" % floating.size())
+	var floating := _shown_controls(signs, "More")
+	if floating.size() != lot_count:
+		out.append("%d plus signs" % floating.size())
+	var faces := 0
+	for card in cards:
+		var face := card.get_node_or_null("AwayFace") as Control
+		var words := card.get_node_or_null("AwayWords") as Control
+		if face != null and words != null and face.visible and words.visible:
+			faces += 1
+			if not card.get_global_rect().encloses(face.get_global_rect()) \
+					or not card.get_global_rect().encloses(words.get_global_rect()):
+				out.append("%s: its away sign reaches out of it" % card.name)
+	var away := lot_count if _all_away else (lot_count + 1) / 2
+	if faces != away:
+		out.append("%d away signs in cards for %d away" % [faces, away])
 	var all := cards + floating
 	for i in all.size():
 		var box := all[i].get_rect()
@@ -92,4 +105,10 @@ func test_the_widest_names_on_a_phone() -> void:
 
 func test_the_widest_names_on_a_tablet_and_tvs() -> void:
 	for screen: Vector2i in SCREENS.slice(1):
+		await _run(true, screen)
+
+
+func test_every_player_away_with_the_widest_names() -> void:
+	_all_away = true
+	for screen: Vector2i in SCREENS:
 		await _run(true, screen)

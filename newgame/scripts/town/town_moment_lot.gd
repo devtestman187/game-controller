@@ -159,7 +159,7 @@ func pose(time_s: float) -> void:
 	_pose_older(shift)
 	_pose_drop(clampf((time_s - Span.DROP_AT_S) / Span.DROP_S, 0.0, 1.0))
 	_pose_toy(time_s - Span.CHEER_AT_S)
-	_pose_signs(time_s - Span.CHEER_AT_S, shift > 0.999)
+	_pose_signs(shown_points(time_s), shift > 0.999)
 
 
 func _pose_older(shift: float) -> void:
@@ -219,11 +219,15 @@ func _raised(cheer_s: float) -> float:
 	return up - WAVE * (0.5 - 0.5 * cos(TAU * waved / wave_s))
 
 
-func _pose_signs(cheer_s: float, shifted: bool) -> void:
+## What the winner's card says at `time_s`.
+func shown_points(time_s: float) -> int:
+	var share := Span.eased(time_s - Span.CHEER_AT_S, 0.0, COUNT_S)
+	return _win.points_before + floori((_lot.points - _win.points_before) * share + 0.0001)
+
+
+func _pose_signs(shown: int, shifted: bool) -> void:
 	var card := _view.signs.get_node("Card%d" % _win.lot)
-	var share := Span.eased(cheer_s, 0.0, COUNT_S)
-	var points := card.get_node("Points") as Label
-	points.text = str(_win.points_before + floori((_lot.points - _win.points_before) * share + 0.0001))
+	(card.get_node("Points") as Label).text = str(shown)
 	var after := _lot.rewards.size() - 1 - _at.older.size()
 	if after <= 0:
 		return

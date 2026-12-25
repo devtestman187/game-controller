@@ -7,6 +7,7 @@ const Layout := preload("res://scripts/town/town_layout.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Pieces := preload("res://scripts/town/town_pieces.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
+const Crown := preload("res://scripts/town/town_crown.gd")
 const RewardMaker := preload("res://scripts/town/town_reward.gd")
 const Shelf := preload("res://scripts/town/town_shelf.gd")
 const ShelfPlace := preload("res://scripts/town/town_shelf_place.gd")
@@ -41,8 +42,13 @@ func steps(lots: Array[ViewLot], layout: Layout, pieces: Pieces) -> Array[Step]:
 				out.append(Step.new("gone", _free.bind(holder)))
 		elif holder == null or holder.get_meta(STANDS) != _key(lots[i]):
 			out.append_array(_lot_steps(i, lots[i], layout, pieces))
-		elif holder.get_meta(PLACED) != layout.count:
-			out.append(Step.new("moved", _place.bind(holder, i, lots[i], layout, pieces)))
+		else:
+			if holder.get_meta(PLACED) != layout.count:
+				out.append(Step.new("moved", _place.bind(holder, i, lots[i], layout, pieces)))
+			# The lead is no part of what stands: it only shows or hides the crown the toy already has.
+			var crown := holder.get_node_or_null("Toy/Crown") as Node3D
+			if crown != null and crown.visible != lots[i].leads:
+				out.append(Step.new("crown", crown.set_visible.bind(lots[i].leads)))
 	return out
 
 
@@ -121,7 +127,9 @@ func _reward(holder: Node3D, look: RewardMaker.PlayerLook, reward: RewardMaker.R
 
 
 func _toy(holder: Node3D, lot: ViewLot) -> void:
-	_put(holder, _toys.make(lot.look, lot.cheers, not lot.here), "Toy")
+	var toy := _toys.make(lot.look, lot.cheers, not lot.here)
+	Crown.put_on(toy, _toys.material(), not lot.here).visible = lot.leads
+	_put(holder, toy, "Toy")
 
 
 # The last step of a new lot: it is placed, takes the old one's name and is shown.

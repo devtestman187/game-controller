@@ -109,7 +109,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 static func _said(data: Array[SignData], screen: Array) -> Array:
 	var out := screen.duplicate()
 	for one in data:
-		out.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.leads, one.away])
+		out.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away])
 	return out
 
 
@@ -128,7 +128,6 @@ static func _sign_of(lot: ViewLot, at: Layout.Lot) -> SignData:
 	out.seat = lot.seat
 	out.more = Shelf.of(at, lot.rewards).more
 	out.ready = lot.ready
-	out.leads = lot.leads
 	out.away = not lot.here
 	return out
 

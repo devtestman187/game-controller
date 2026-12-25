@@ -6,14 +6,12 @@ var taken := false
 var name := ""
 ## The player's color, an index into the player colors.
 var color := 0
-## The player's seat, 1 to 8, which picks the away sign's head.
+## The player's seat, 1 to 8, which picks the gray head of an away player.
 var seat := 1
 var points := 0
 ## Rewards that have no room on the lot, for the "+2" sign.
 var more := 0
 var ready := false
-## Every player tied for the lead has it.
-var leads := false
 var away := false
 
 

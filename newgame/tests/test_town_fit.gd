@@ -1,5 +1,5 @@
 ## Each lot keeps its own things: no reward reaches over its lot's fences or into the toy's place, and the away sign
-## stays on its own lot and covers no neighbor's toy or newest reward. Measured from the drawn corners of the town.
+## covers no toy and no newest reward. Measured from the drawn corners of the town.
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/town/town_view.gd")
@@ -122,38 +122,24 @@ func _away_faults(count: int, away: int, called: String) -> Array[String]:
 	lots[away].here = false
 	var view := await _view(lots)
 	var out: Array[String] = []
-	var sign := view.signs.get_node("Away%d" % away) as Control
-	var box := sign.get_rect()
-	var layout := Layout.new(count)
-	var lot := layout.lots[away]
-	var chest := Vector3(lot.middle_x, lot.toy.y + 1.1 * lot.toy_scale, lot.toy.z)
-	var left := view.camera.unproject_position(chest - Vector3(layout.apart * 0.5, 0, 0)).x
-	var right := view.camera.unproject_position(chest + Vector3(layout.apart * 0.5, 0, 0)).x
-	if box.position.x < left - 0.5 or box.end.x > right + 0.5:
-		out.append("%.0f to %.0f, its lot %.0f to %.0f" % [box.position.x, box.end.x, left, right])
-	for i in count:
-		if i == away:
+	for part: String in ["AwayFace", "AwayWords"]:
+		var sign := view.signs.get_node_or_null("Card%d/%s" % [away, part]) as Control
+		if sign == null or not sign.visible:
+			out.append("no %s in its card" % part)
 			continue
-		var holder := view.find_child("Lot%d" % i, true, false)
-		for thing: String in ["Toy", "Reward0"]:
-			if box.intersects(_on_screen(view, holder.get_node(thing))):
-				out.append("over lot %d's %s" % [i, thing])
+		var box := sign.get_global_rect()
+		# The away player's own gray toy and rewards too, not only the neighbors'.
+		for i in count:
+			var holder := view.find_child("Lot%d" % i, true, false)
+			for thing: String in ["Toy", "Reward0"]:
+				if box.intersects(_on_screen(view, holder.get_node(thing))):
+					out.append("%s over lot %d's %s" % [part, i, thing])
 	return out
 
 
-func test_the_away_sign_stays_on_its_own_lot() -> void:
+func test_the_away_sign_covers_no_toy_and_no_newest_reward() -> void:
 	for count: int in [4, 8]:
 		for away in count:
 			for called: String in ["Dash", WIDEST]:
 				var faults := await _away_faults(count, away, called)
 				check(faults.is_empty(), "%d lots, lot %d, %s: %s" % [count, away, called, "; ".join(faults)])
-
-
-# Four lots on a TV have room for a short name's words.
-func test_a_short_name_keeps_its_words_at_four_lots() -> void:
-	var lots: Array[ViewLot] = []
-	for i in 4:
-		lots.append(_lot(i + 1, "statue:dragon", 1))
-	lots[1].here = false
-	var view := await _view(lots)
-	check((view.signs.get_node("Away1/AwayName") as Control).visible, "the words are shown")

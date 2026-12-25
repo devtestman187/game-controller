@@ -28,6 +28,9 @@ var _layout: Layout
 var _winners: Array[int] = []
 var _shows: Array[LotShow] = []
 var _signs: SignShow
+var _lots: Array[ViewLot] = []
+## The toys' crowns, by lot; null for a free lot.
+var _crowns: Array[Node3D] = []
 var _whole := Transform3D.IDENTITY
 var _close := Transform3D.IDENTITY
 ## What is kept free above (x) and below (y), as the view was told.
@@ -37,6 +40,7 @@ var _over := false
 
 func _init(view: View, lots: Array[ViewLot], wins: Array[Win], above_px: float, below_px: float) -> void:
 	_view = view
+	_lots = lots
 	_layout = Layout.new(lots.size())
 	_kept = Vector2(above_px, below_px)
 	for win in wins:
@@ -58,6 +62,8 @@ func _take_places() -> void:
 	_whole = _view.camera.transform
 	_close = _layout.camera(screen, _kept.x, _kept.y, _winners)
 	_signs = SignShow.new(_view.signs, _layout, _view.camera)
+	for i in _layout.count:
+		_crowns.append(_view.get_node_or_null("Built/Lot%d/Toy/Crown" % i) as Node3D)
 
 
 ## The town at `time_s`. Nothing before the steps have run, or after finish().
@@ -69,7 +75,21 @@ func pose(time_s: float) -> void:
 	_signs.follow(_view.camera)
 	for show in _shows:
 		show.pose(time_s)
+	_pose_crowns(time_s)
 	_view.ahead.set_moving(time_s > 0.0 and time_s < TOTAL_S)
+
+
+## Who wears a crown: while it runs, whoever leads by the points on the cards, above 0; at its end, as the lots say.
+func _pose_crowns(time_s: float) -> void:
+	var shown: Array[int] = []
+	for i in _crowns.size():
+		shown.append(0 if _lots[i].free else _lots[i].points)
+	for k in _shows.size():
+		shown[_winners[k]] = _shows[k].shown_points(time_s)
+	var most: int = shown.max()
+	for i in _crowns.size():
+		if _crowns[i] != null:
+			_crowns[i].visible = _lots[i].leads if time_s >= TOTAL_S else most > 0 and shown[i] == most
 
 
 ## Ends it at once: the town stands as after the game.

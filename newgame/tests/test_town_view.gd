@@ -122,7 +122,11 @@ func test_the_signs_say_what_the_data_says() -> void:
 	lots[1].rewards = _lot(2, 6).rewards
 	var view := await _view(lots)
 	eq((view.signs.get_node_or_null("Card1/Points") as Label).text if view.signs.has_node("Card1") else "", "9", "points")
-	check(view.signs.has_node("Crown0") and not view.signs.has_node("Crown1"), "the lead is the data's, not the points'")
+	var crowns: Array[Node3D] = []
+	for i in 2:
+		crowns.append(view.get_node_or_null("Built/Lot%d/Toy/Crown" % i) as Node3D)
+	check(crowns[0] != null and crowns[0].visible and crowns[1] != null and not crowns[1].visible,
+		"the lead is the data's, not the points'")
 	eq((view.signs.get_node_or_null("More1/Text") as Label).text if view.signs.has_node("More1") else "", "+2", "no room")
 
 

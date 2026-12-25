@@ -1,5 +1,6 @@
 ## One player's name card: white, edged in their color, the name over the star and the points, and a tick after them
-## when they are ready.
+## when they are ready. Away, their gray head stands where the tick does, with "is away" after it: under the name it
+## reads as the game's "<name> is away".
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
@@ -9,6 +10,8 @@ const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 const Star := preload("res://scripts/town/town_star.gd")
 const SignData := preload("res://scripts/town/town_sign_data.gd")
 const Chip := preload("res://scripts/town/town_sign_chip.gd")
+const AwaySign := preload("res://scripts/party/screens/away_sign.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 
 ## Room and edges as shares of the text's size; the left edge is wide so that the color shows from the sofa.
 const PAD_SIDE := 0.3
@@ -27,8 +30,11 @@ var _name := Style.label("", _title, 1)
 var _points := Style.label("", _number, 1)
 var _star := Star.new()
 var _tick := PlayerMark.new()
+var _face := TextureRect.new()
+var _away_words := Style.label("", _title, 1)
 var _color := 0
 var _ready_mark := false
+var _away := false
 
 
 func _init() -> void:
@@ -37,7 +43,14 @@ func _init() -> void:
 	_points.name = "Points"
 	_star.name = "Star"
 	_tick.name = "Tick"
-	for part: Control in [_name, _points, _star, _tick]:
+	_face.name = "AwayFace"
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_away_words.name = "AwayWords"
+	# The game's own words for an away player, without the name, which is over them.
+	_away_words.text = (AwaySign.WORDS % "").strip_edges()
+	for part: Control in [_name, _points, _star, _tick, _face, _away_words]:
 		add_child(part)
 
 
@@ -54,7 +67,12 @@ func set_player(data: SignData) -> void:
 	_name.text = data.name
 	_points.text = str(data.points)
 	_color = data.color
-	_ready_mark = data.ready
+	_away = data.away
+	_ready_mark = data.ready and not _away
+	_face.visible = _away
+	_away_words.visible = _away
+	if _away:
+		_face.texture = Heads.of(data.seat, true)
 
 
 ## The card's size for text of `px`.
@@ -62,6 +80,8 @@ func size_at(px: int) -> Vector2:
 	var row := px * (1.0 + GAP) + _wide(_number, _points.text, px)
 	if _ready_mark:
 		row += px * (1.0 + GAP)
+	if _away:
+		row += px * GAP * 2.0 + _head_side(px) + _wide(_title, _away_words.text, px)
 	var wide := maxf(_wide(_title, _name.text, px), row)
 	return Vector2(ceilf(wide + px * (EDGE_LEFT + PAD_SIDE * 2.0)),
 		_line(_title, px) + _line(_number, px) + ceilf(px * PAD_HIGH) * 2.0)
@@ -70,7 +90,7 @@ func size_at(px: int) -> Vector2:
 func arrange(px: int) -> void:
 	size = size_at(px)
 	add_theme_stylebox_override("panel", _box(px))
-	for label: Label in [_name, _points]:
+	for label: Label in [_name, _points, _away_words]:
 		Chip.fit_at(label, px)
 	var left := roundf(px * (EDGE_LEFT + PAD_SIDE))
 	var top := ceilf(px * PAD_HIGH)
@@ -84,7 +104,16 @@ func arrange(px: int) -> void:
 	_tick.position = Vector2(_points.position.x + _points.size.x + roundf(px * GAP), _star.position.y)
 	_tick.visible = _ready_mark
 	_tick.show_mark(RowPlayer.Mark.READY)
+	var side := _head_side(px)
+	_face.position = Vector2(_tick.position.x, roundf(middle - side * 0.5))
+	_face.size = Vector2(side, side)
+	_away_words.position = Vector2(_face.position.x + side + roundf(px * GAP), second)
 	_star.queue_redraw()
+
+
+## The gray head is as high as the points' line: larger than the tick, so that it reads as a face.
+func _head_side(px: int) -> float:
+	return _line(_number, px)
 
 
 func _box(px: int) -> StyleBoxFlat:

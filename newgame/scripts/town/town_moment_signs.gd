@@ -20,16 +20,13 @@ var _held: Array[Held] = []
 func _init(signs: Signs, layout: Layout, eye: Camera3D) -> void:
 	for i in layout.count:
 		var lot := layout.lots[i]
-		var spots: Dictionary[String, Vector3] = {"Card": lot.card, "More": lot.card,
-			"Away": lot.toy + Vector3.UP * Signs.CHEST_UNITS * lot.toy_scale,
-			"Crown": lot.toy + Vector3.UP * Signs.TOY_HIGH_UNITS * lot.toy_scale}
-		for kind in spots:
+		for kind: String in ["Card", "More"]:
 			var sign := signs.get_node_or_null("%s%d" % [kind, i]) as Control
 			if sign == null:
 				continue
 			var held := Held.new()
 			held.sign = sign
-			held.spot = spots[kind]
+			held.spot = lot.card
 			held.at = sign.position
 			held.seen = eye.unproject_position(held.spot)
 			_held.append(held)

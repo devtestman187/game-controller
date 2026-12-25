@@ -42,6 +42,11 @@ func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))]
 
 
+## What the toys are drawn with, for a part put on one.
+func material() -> Material:
+	return _kit.material
+
+
 ## The toy with its feet at the node's origin, facing +Z.
 func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	var out := Node3D.new()

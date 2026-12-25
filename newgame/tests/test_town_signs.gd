@@ -1,5 +1,5 @@
-## The flat signs of the town: who gets a card, a "+2", a crown, a tick and an away sign, and that nothing is written
-## again when nothing changed.
+## The flat signs of the town: who gets a card, a "+2", a tick and, away, the gray head and words in the card, and
+## that nothing is written again when nothing changed.
 extends "res://tests/case.gd"
 
 const Layout := preload("res://scripts/town/town_layout.gd")
@@ -7,8 +7,6 @@ const Signs := preload("res://scripts/town/town_signs.gd")
 const SignData := preload("res://scripts/town/town_sign_data.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Places := preload("res://scripts/town/town_sign_places.gd")
-const Toy := preload("res://scripts/town/town_toy.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SCREEN := Vector2i(1280, 800)
 
@@ -37,9 +35,7 @@ func _show(signs: Signs, data: Array[SignData]) -> void:
 func _three() -> Array[SignData]:
 	var ada: SignData = SignData.of("Ada", 0, 12)
 	ada.more = 2
-	ada.leads = true
 	var ben: SignData = SignData.of("Ben", 1, 12)
-	ben.leads = true
 	ben.ready = true
 	var cy: SignData = SignData.of("Cy", 2, 3)
 	cy.away = true
@@ -87,22 +83,28 @@ func test_the_plus_sign_says_how_many_rewards_have_no_room() -> void:
 	check(_shown(signs, "More1") == null, "none more has no sign")
 
 
-func test_every_player_tied_for_the_lead_has_a_crown() -> void:
-	var signs := await _mounted_signs(4)
-	_show(signs, _three())
-	check(_shown(signs, "Crown0") != null, "the first leader")
-	check(_shown(signs, "Crown1") != null, "the second leader")
-	check(_shown(signs, "Crown2") == null, "who does not lead")
-
-
 func test_only_a_ready_player_has_a_tick_and_only_an_away_one_the_away_sign() -> void:
 	var signs := await _mounted_signs(4)
 	_show(signs, _three())
 	check(_shown(signs, "Card1/Tick") != null, "the ready one is ticked")
 	check(_shown(signs, "Card0/Tick") == null, "not ready, no tick")
-	# The game's own words for it, on one line or two.
-	eq(_text(signs, "Away2/AwayName").replace("\n", " "), "Cy is away", "the away one")
-	check(_shown(signs, "Away0") == null, "here, no away sign")
+	# The name is on the card; the game's own words for it stand after the gray head.
+	eq(_text(signs, "Card2/AwayWords"), "is away", "the away one")
+	check(_shown(signs, "Card2/AwayFace") != null, "the gray head")
+	check(_shown(signs, "Card0/AwayFace") == null and _shown(signs, "Card0/AwayWords") == null, "here, no away sign")
+	check(signs.get_node_or_null("Away2") == null, "no sign of its own")
+
+
+func test_an_away_player_has_the_head_where_the_tick_stands_and_no_tick() -> void:
+	var signs := await _mounted_signs(4)
+	var data := _three()
+	data[1].away = true
+	_show(signs, data)
+	check(_shown(signs, "Card1/AwayFace") != null, "the head")
+	check(_shown(signs, "Card1/Tick") == null, "ready but away: no tick")
+	data[1].away = false
+	_show(signs, data)
+	check(_shown(signs, "Card1/AwayFace") == null and _shown(signs, "Card1/Tick") != null, "back again")
 
 
 func test_the_plus_sign_stands_in_the_cards_row_not_on_the_rewards() -> void:
@@ -120,38 +122,25 @@ func test_the_plus_sign_stands_in_the_cards_row_not_on_the_rewards() -> void:
 	check(absf(middle.x - spot.x) < 2.0, "across where the layout says: %s against %s" % [middle.x, spot.x])
 
 
-func test_an_away_name_wider_than_its_lot_leaves_the_head_alone() -> void:
+func test_the_away_head_and_words_are_inside_their_card() -> void:
 	var signs := await _mounted_signs(8)
 	var data := _three()
 	data[2].name = "WWWWWWWWWW"
 	_show(signs, data)
-	check(_shown(signs, "Away2/AwayFace") != null, "the gray head")
-	check(_shown(signs, "Away2/AwayName") == null, "no words where they do not fit")
-
-
-func test_the_crown_stands_over_the_leaders_toy() -> void:
-	var signs := await _mounted_signs(4)
-	_show(signs, _three())
-	var crown := _shown(signs, "Crown0")
-	check(crown != null, "a crown to look at")
-	if crown == null:
-		return
-	# The toy's head, 4 of its units over its feet: the camera looks down, so it is not quite above the feet on screen.
-	var lot := _layout.lots[0]
-	var head := _eye.unproject_position(lot.toy + Vector3(0, 4.0 * lot.toy_scale, 0))
-	check(absf(crown.get_rect().get_center().x - head.x) < 2.0, "over the toy: %s against %s" % [
-		crown.get_rect().get_center().x, head.x])
-	check(crown.get_rect().end.y <= head.y + 1.0, "above its head: %s against %s" % [crown.get_rect().end.y, head.y])
+	var card := _shown(signs, "Card2")
+	for part: String in ["AwayFace", "AwayWords"]:
+		var node := _shown(signs, "Card2/" + part)
+		check(card != null and node != null and card.get_global_rect().encloses(node.get_global_rect()),
+			part + " in its card")
 
 
 func test_a_sign_that_leaves_goes_away() -> void:
 	var signs := await _mounted_signs(4)
 	_show(signs, _three())
-	check(_shown(signs, "Card0") != null and _shown(signs, "Crown0") != null, "they were there")
+	check(_shown(signs, "Card0") != null and _shown(signs, "More0") != null, "they were there")
 	var empty: Array[SignData] = [SignData.new(), SignData.new(), SignData.new(), SignData.new()]
 	_show(signs, empty)
-	check(_shown(signs, "Card0") == null and _shown(signs, "Crown0") == null and _shown(signs, "More0") == null,
-		"the lot is free now")
+	check(_shown(signs, "Card0") == null and _shown(signs, "More0") == null, "the lot is free now")
 
 
 func test_nothing_is_written_again_when_nothing_changed() -> void:
@@ -184,15 +173,3 @@ func test_a_small_sign_moves_up_off_a_card_rather_than_into_the_next_lot() -> vo
 	var taken: Array[Rect2] = [Rect2(0, 100, 200, 50)]
 	var got := Places.clear_of(Rect2(180, 110, 30, 30), taken, Rect2(0, 0, 800, 600))
 	eq(got, Rect2(180, 67, 30, 30), "above the card")
-
-
-# The crown is placed from this height: it has to be the top of the tallest toy's head and hat.
-func test_the_toys_height_is_that_of_the_tallest_hat() -> void:
-	var toys := Toy.new(Kit.new())
-	var top := 0.0
-	for color in 8:
-		var toy := toys.make(PlayerLook.of_seat(color + 1))
-		top = maxf(top, (toy.get_node("Body") as MeshInstance3D).mesh.get_aabb().end.y)
-		toy.free()
-	check(Signs.TOY_HIGH_UNITS >= top and Signs.TOY_HIGH_UNITS <= top + 0.2,
-		"the toy's height %.2f against the tallest toy %.2f" % [Signs.TOY_HIGH_UNITS, top])
