@@ -33,6 +33,9 @@ var _send: Callable
 ## By the player's number, which stays with a player whatever seat they come back to.
 var _phones: Dictionary[int, Phone] = {}
 var _now_ms := 0
+## The message a phone's facts are written into to see whether they changed. Once handed to the link it is the link's and
+## the phone's: the next one is new.
+var _next: Message
 ## A race was started and nothing has happened since: no picture, no phone come or gone, no Back.
 var _untouched := false
 
@@ -209,6 +212,7 @@ func _tell(phone: Phone) -> void:
 	if _says_the_same(message, phone.sent) and _now_ms - phone.sent_ms < REPEAT_MS:
 		return
 	phone.tried_ms = _now_ms
+	_next = null
 	if _send.call(phone.seat, message):
 		phone.sent = message
 		phone.sent_ms = _now_ms
@@ -224,8 +228,11 @@ static func _says_the_same(message: Message, sent: Message) -> bool:
 	return true
 
 
+## Every field of a race message is written each time: the one before may have been worked out for another phone.
 func _message_for(phone: Phone) -> Message:
-	var message := Message.new()
+	if _next == null:
+		_next = Message.new()
+	var message := _next
 	message.type = Message.RACE
 	if session == null or phone.car == "":
 		# A waiting phone has no place or lap; these are the least the codec takes.
@@ -233,7 +240,9 @@ func _message_for(phone: Phone) -> Message:
 		message.place = 1
 		# The cars of the race that is on: more than 1 tells the phone that one runs without it.
 		message.of = 1 if session == null else session.sim.cars.size()
+		message.lap = 0
 		message.laps = 1
+		message.bolts = 0
 		message.color = PlayerLook.of_seat(phone.seat).color % Limits.RACE_CARS
 		return message
 	message.phase = _phase()
