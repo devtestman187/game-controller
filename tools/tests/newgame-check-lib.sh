@@ -81,8 +81,12 @@ case "$filter" in
   "--only=test_race_party_ --skip=test_race_party_c,test_race_party_h,test_race_party_f,test_race_party_w") group=party ;;
   "--only=test_race_party_c,test_race_party_h") group=party2 ;;
   "--only=test_race_party_f,test_race_party_w") group=party3 ;;
-  "--only=test_party_ --skip=test_party_phone_page,test_party_phone_s,test_party_phones,test_party_board_end,test_party_race_page,test_party_random,test_party_remote,test_party_roster,test_party_row,test_party_phone_d,test_party_color_p,test_party_link_,test_party_phone_g,test_party_phone_o,test_party_rally,test_party_alone,test_party_layout,test_party_pause,test_party_whole,test_party_pull_,test_party_host_save,test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still,test_party_phone_pau,test_party_board_town,test_party_end_town,test_party_fresh,test_party_join,test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r,test_party_setup,test_party_settings_reach,test_party_title,test_party_version") group=partyfiles ;;
+  "--only=test_party_ --skip=test_party_phone_page,test_party_phone_s,test_party_phones,test_party_board_end,test_party_race_page,test_party_random,test_party_remote,test_party_roster,test_party_row,test_party_phone_d,test_party_color_p,test_party_link_,test_party_phone_g,test_party_phone_o,test_party_rally,test_party_alone,test_party_layout,test_party_pause,test_party_whole,test_party_pull_,test_party_host_save,test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still,test_party_phone_pau,test_party_board_town,test_party_end_town,test_party_fresh,test_party_join,test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r,test_party_setup,test_party_settings_reach,test_party_title,test_party_version,test_party_evening.,test_party_evening_f,test_party_evening_l,test_party_evening_p,test_party_evening_r,test_party_evening_t") group=partyfiles ;;
   "--only=test_party_board_town,test_party_end_town,test_party_fresh,test_party_join,test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r") group=partyfiles8 ;;
+  "--only=test_party_evening.") group=partyfiles10 ;;
+  "--only=test_party_evening_f") group=partyfiles11 ;;
+  "--only=test_party_evening_l,test_party_evening_p,test_party_evening_r") group=partyfiles12 ;;
+  "--only=test_party_evening_t") group=partyfiles13 ;;
   "--only=test_party_pull_,test_party_host_save") group=partyfiles6 ;;
   "--only=test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still,test_party_phone_pau") group=partyfiles7 ;;
   "--only=test_party_phone_page,test_party_phone_s,test_party_phones,test_party_board_end") group=partyfiles2 ;;
@@ -119,29 +123,29 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
-# ran_all: the import first, then each of the 26 groups exactly once (runs that go at once may log in any order).
-GROUP_NAMES="join join2 join3 party party2 party3 partyfiles partyfiles2 partyfiles3 partyfiles4 partyfiles5 partyfiles6 partyfiles7 partyfiles8 partyfiles9 race race2 race3 race4 rally rally2 rest rest2 rest3 shape shape2"
+# ran_all: the import first, then each of the 30 groups exactly once (runs that go at once may log in any order).
+GROUP_NAMES="join join2 join3 party party2 party3 partyfiles partyfiles10 partyfiles11 partyfiles12 partyfiles13 partyfiles2 partyfiles3 partyfiles4 partyfiles5 partyfiles6 partyfiles7 partyfiles8 partyfiles9 race race2 race3 race4 rally rally2 rest rest2 rest3 shape shape2"
 ran_all() {
   [ "$(head -n 1 "$STUB_LOG")" = import ] &&
     [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "$(printf 'tests-%s ' $GROUP_NAMES)" ]
 }
 # group_cases <group>...: for each runner group, a failing, a silent and a zero-test answer fails the check without
-# stopping the other groups. The 26 groups are shared out between newgame-groups-test.sh and newgame-groups2-,
-# 3- and 4-test.sh.
+# stopping the other groups. The 30 groups are shared out between newgame-groups-test.sh and newgame-groups2-,
+# 3-, 4- and 5-test.sh.
 group_cases() {
   local group r
   export GODOT="$tmp/godot"
   for group in "$@"; do
     STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(77 passed,' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(89 passed,' "$out" && ran_all; then r=0; else r=1; fi
     report "a failed $group group fails the check and is counted, and every group still runs" "$r"
 
     STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(75 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(87 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group with no RESULT line fails the check" "$r"
 
     STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(75 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(87 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group that says RESULT: PASS 0 fails the check" "$r"
   done
 }
