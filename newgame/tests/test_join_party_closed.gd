@@ -12,7 +12,7 @@ const STALE_SECRET := "abababababababababababababababab"
 
 
 func _hello(name_base64: String) -> String:
-	return '{"v":3,"t":"hello","name":"%s"}' % name_base64
+	return '{"v":4,"t":"hello","name":"%s"}' % name_base64
 
 
 func _raw_events(connection: int, text: String) -> Array[HostEvent]:
@@ -84,7 +84,7 @@ func test_an_ask_is_handed_up_with_what_and_turn() -> void:
 	wait_ms(30000, [])
 	# Seat 1 again, but the second player ever: number and seat differ.
 	join(2)
-	var events := _raw_events(2, '{"v":3,"t":"ask","what":"next","turn":1005}')
+	var events := _raw_events(2, '{"v":4,"t":"ask","what":"next","turn":1005}')
 	eq(events.size(), 1, "one event")
 	if events.size() == 1:
 		eq(events[0].kind, HostEvent.Kind.ASK, "kind")
@@ -97,7 +97,7 @@ func test_an_ask_is_handed_up_with_what_and_turn() -> void:
 ## Whether an ask is allowed now is the page's to judge: the host does not know the party's phase.
 func test_an_ask_that_is_only_too_late_keeps_the_link() -> void:
 	_closed_party_of(1)
-	_raw_events(1, '{"v":3,"t":"ask","what":"start","turn":0}')
+	_raw_events(1, '{"v":4,"t":"ask","what":"start","turn":0}')
 	eq(host.player_of(1), 1, "still seated")
 
 
@@ -110,7 +110,7 @@ func test_hello_before_a_seat_is_a_bad_message() -> void:
 func test_ask_before_a_seat_is_a_bad_message() -> void:
 	start()
 	open(1)
-	eq(say(1, '{"v":3,"t":"ask","what":"ready","turn":1}'), turned_away(1, "bad_message"), "ask")
+	eq(say(1, '{"v":4,"t":"ask","what":"ready","turn":1}'), turned_away(1, "bad_message"), "ask")
 
 
 ## The answer to each ask of a waiting phone, on a connection of its own.

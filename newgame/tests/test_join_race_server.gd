@@ -22,7 +22,7 @@ func test_a_race_message_goes_to_the_seat_asked_for() -> void:
 	check(server.send_race(2, _race_message()), "sent")
 	check(got(second, 2), "arrived")
 	eq(second.messages.slice(1), [
-		'{"v":3,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
+		'{"v":4,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
 	] as Array[String], "seat 2")
 	eq(first.messages.size(), 1, "seat 1 got only its welcome")
 	check(not server.send_race(3, _race_message()), "an empty seat takes nothing")

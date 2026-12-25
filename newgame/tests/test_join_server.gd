@@ -34,7 +34,7 @@ func test_a_wrong_code_is_answered_and_then_closed_with_the_reason() -> void:
 func test_a_refusal_waits_for_a_phone_that_reads_200_ms_late() -> void:
 	start()
 	var client := connect_client()
-	client.socket.send_text(join_text().replace('"v":3', '"v":4'))
+	client.socket.send_text(join_text().replace('"v":4', '"v":3'))
 	for i in 20:
 		server.step(10)
 		OS.delay_msec(1)
@@ -56,7 +56,7 @@ func test_the_ninth_player_is_refused() -> void:
 func test_another_version_is_refused() -> void:
 	start()
 	var client := connect_client()
-	client.socket.send_text(join_text().replace('"v":3', '"v":4'))
+	client.socket.send_text(join_text().replace('"v":4', '"v":3'))
 	check(shut(client), "closed")
 	eq(client.messages, refused("wrong_version"), "answer")
 
@@ -151,7 +151,7 @@ func test_state_goes_to_the_seat_asked_for() -> void:
 	var second := player()
 	check(server.send_state(2, 7, 3), "sent")
 	check(got(second, 2), "arrived")
-	eq(second.messages.slice(1), ['{"v":3,"t":"state","seq":7,"ack":3,"got":0}'] as Array[String], "seat 2")
+	eq(second.messages.slice(1), ['{"v":4,"t":"state","seq":7,"ack":3,"got":0}'] as Array[String], "seat 2")
 	eq(first.messages.size(), 1, "seat 1 got only its welcome")
 	check(not server.send_state(3, 1, 0), "an empty seat takes nothing")
 

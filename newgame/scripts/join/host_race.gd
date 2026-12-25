@@ -12,6 +12,7 @@ const Message := preload("res://scripts/join/message.gd")
 const Phone := preload("res://scripts/join/host_race_phone.gd")
 const Entry := preload("res://scripts/join/host_race_entry.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## A car goes straight this long after its phone's last input, so that a lost release leaves no car turning.
 const STRAIGHT_MS := 500
@@ -172,14 +173,15 @@ func _clear_cars() -> void:
 # A seat within the colors keeps its own, so it is the same race after race; the others take the lowest left.
 func _give_cars(seated: Array[Phone]) -> Array[RacePlayer]:
 	var free: Array[int] = []
-	for color in Codec.RACE_MAX_COLOR + 1:
+	# A race has a color a car, fewer than the messages take.
+	for color in Limits.RACE_CARS:
 		if not seated.any(func(p: Phone) -> bool: return PlayerLook.of_seat(p.seat).color == color):
 			free.append(color)
 	var players: Array[RacePlayer] = []
 	for phone in seated:
 		phone.car = "s%d" % phone.seat
 		var own := PlayerLook.of_seat(phone.seat).color
-		phone.color = own if own <= Codec.RACE_MAX_COLOR else free.pop_front()
+		phone.color = own if own < Limits.RACE_CARS else free.pop_front()
 		players.append(RacePlayer.new(phone.car, phone.color))
 	return players
 
@@ -225,7 +227,7 @@ func _message_for(phone: Phone) -> Message:
 		# The cars of the race that is on: more than 1 tells the phone that one runs without it.
 		message.of = 1 if session == null else session.sim.cars.size()
 		message.laps = 1
-		message.color = PlayerLook.of_seat(phone.seat).color % (Codec.RACE_MAX_COLOR + 1)
+		message.color = PlayerLook.of_seat(phone.seat).color % Limits.RACE_CARS
 		return message
 	message.phase = _phase()
 	message.place = session.step_place_of(phone.car)

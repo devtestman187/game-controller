@@ -2,10 +2,10 @@
 extends "res://tests/join_client_case.gd"
 
 ## "Zoë" is 5A 6F C3 AB in UTF-8; "Max" is 4D 61 78. Their base64, worked out by hand.
-const ZOE_HELLO := '{"v":3,"t":"hello","name":"Wm/Dqw=="}'
-const MAX_HELLO := '{"v":3,"t":"hello","name":"TWF4"}'
+const ZOE_HELLO := '{"v":4,"t":"hello","name":"Wm/Dqw=="}'
+const MAX_HELLO := '{"v":4,"t":"hello","name":"TWF4"}'
 ## "O'Neil" with the straight apostrophe is 4F 27 4E 65 69 6C in UTF-8; its base64, worked out by hand.
-const O_NEIL_HELLO := '{"v":3,"t":"hello","name":"TydOZWls"}'
+const O_NEIL_HELLO := '{"v":4,"t":"hello","name":"TydOZWls"}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -91,7 +91,7 @@ func test_asks_while_seated() -> void:
 	check(not player.ask("ready", 7), "not seated yet")
 	_welcomed(player)
 	check(player.ask("ready", 7), "asked")
-	eq(_said(), ['{"v":3,"t":"ask","what":"ready","turn":7}'] as Array[String], "heard")
+	eq(_said(), ['{"v":4,"t":"ask","what":"ready","turn":7}'] as Array[String], "heard")
 
 
 ## The host takes an ask it cannot read as a bad message and drops the player, so none is sent.

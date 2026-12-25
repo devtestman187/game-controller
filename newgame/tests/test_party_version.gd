@@ -26,9 +26,9 @@ class Relay:
 		to_host.poll()
 		while from_phone.get_available_packet_count() > 0:
 			var text := from_phone.get_packet().get_string_from_ascii()
-			if text.contains('"v":3'):
+			if text.contains('"v":4'):
 				changed += 1
-			waiting.append(text.replace('"v":3', '"v":4'))
+			waiting.append(text.replace('"v":4', '"v":3'))
 		while to_host.get_ready_state() == WebSocketPeer.STATE_OPEN and not waiting.is_empty():
 			var next: String = waiting.pop_front()
 			to_host.send_text(next)

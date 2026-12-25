@@ -146,7 +146,7 @@ func test_a_phone_without_a_car_is_told_to_wait() -> void:
 	_picture(10)
 	race.start(_short(), SEED)
 	_picture(100)
-	var want := '{"v":3,"t":"race","phase":"wait","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}'
+	var want := '{"v":4,"t":"race","phase":"wait","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}'
 	eq(sent.filter(func(e: Array) -> bool: return e[1] == 5)[0][2], want, "seat 5")
 
 
@@ -467,3 +467,20 @@ func test_back_stops_the_race_and_tells_the_phones_to_wait() -> void:
 	_picture(100)
 	check(race.session == null, "no session")
 	eq([_last(1).get("phase"), _last(2).get("phase")], ["wait", "wait"], "both told")
+
+
+## The messages take 8 colors, the race still has 4 cars: seats 5 to 8 are given a color among the first four.
+func test_a_seat_past_the_fourth_gets_one_of_the_four_race_colors() -> void:
+	_join([2, 6])
+	_picture(10)
+	eq(_first_color_sent(6), 1.0, "seat 6 waiting: (6 - 1) % 4")
+	sent.clear()
+	race.start(_short(), SEED)
+	_picture(100)
+	eq([_first_color_sent(2), _first_color_sent(6)], [1.0, 0.0], "seat 2 keeps its own, seat 6 takes the lowest left")
+
+
+func _first_color_sent(seat: int) -> float:
+	var text: String = sent.filter(func(e: Array) -> bool: return e[1] == seat)[0][2]
+	var data: Dictionary = JSON.parse_string(text)
+	return data["color"]

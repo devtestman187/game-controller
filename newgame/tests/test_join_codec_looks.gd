@@ -1,0 +1,139 @@
+## The town's messages (look from a phone; looks and lot from the host): there and back, and every limit.
+extends "res://tests/case.gd"
+
+const Message := preload("res://scripts/join/message.gd")
+const Codec := preload("res://scripts/join/codec.gd")
+const Limits := preload("res://scripts/limits.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+## heads: one character a color, the holder's hat as its place in the pickable hats (ears 0 to the sixth, 5), or "-".
+const HEADS := "0-5----1"
+## One good message of each new kind. "cap" is a pickable hat; 3 rewards are 3 entries, newest first.
+const GOOD: Dictionary = {
+	"look": {"color": 2, "hat": "cap"},
+	"looks": {"color": 2, "hat": "cap", "heads": HEADS},
+	"lot": {"count": 3, "won": "cup,statue:house,car"},
+}
+const WRONG_TYPE: Dictionary = {
+	"look": {"color": "2", "hat": 1},
+	"looks": {"color": true, "hat": null, "heads": 8},
+	"lot": {"count": "3", "won": ["cup"]},
+}
+## [kind, field, value] just outside a limit, or not one of the fixed set. 8 colors are 0 to 7; a party has at
+## most 7 games, so 7 rewards; a puzzle id is 1 to 12 small letters.
+const BAD_VALUES: Array = [
+	["look", "color", -1], ["look", "color", 8], ["look", "color", 1.5],
+	["look", "hat", ""], ["look", "hat", "helmet"], ["look", "hat", "cap_side"], ["look", "hat", "cap "],
+	["looks", "color", -1], ["looks", "color", 8], ["looks", "hat", "helmet"],
+	["looks", "heads", ""], ["looks", "heads", "-------"], ["looks", "heads", "---------"],
+	["looks", "heads", "------6-"], ["looks", "heads", "------x-"], ["looks", "heads", "------ -"],
+	["lot", "count", -1], ["lot", "count", 8], ["lot", "count", 2.5],
+	["lot", "won", "cup,car,boat"], ["lot", "won", "cup,car,statue"], ["lot", "won", "cup,car,statue:"],
+	["lot", "won", "cup,car,statue:House"], ["lot", "won", "cup,car,statue:aaaaaaaaaaaaa"],
+	["lot", "won", "cup,car,cup:house"], ["lot", "won", "cup,car,"], ["lot", "won", "cup, car,cup"],
+]
+## [kind, changes] on the edges. The number of entries is the count, and never above the newest 4.
+const ON_THE_EDGE: Array = [
+	["look", {"color": 0}], ["look", {"color": 7}], ["look", {"hat": "ears"}], ["look", {"hat": "antenna"}],
+	["looks", {"heads": "--------"}], ["looks", {"heads": "01234500"}],
+	["lot", {"count": 0, "won": ""}], ["lot", {"count": 1, "won": "statue:a"}],
+	["lot", {"count": 1, "won": "statue:aaaaaaaaaaaa"}],
+	["lot", {"count": 4, "won": "cup,car,cup,car"}], ["lot", {"count": 7, "won": "cup,car,cup,car"}],
+]
+## [count, won] whose number of entries does not fit the count.
+const WRONG_NUMBER: Array = [[0, "cup"], [1, ""], [3, "cup,car"], [2, "cup,car,cup"], [5, "cup,car,cup"],
+	[5, "cup,car,cup,car,cup"], [7, "cup,car,cup,car,cup,car,cup"]]
+
+
+func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
+	var data: Dictionary = {"v": 4, "t": kind}
+	data.merge(GOOD[kind])
+	data.merge(changes, true)
+	if dropped != "":
+		data.erase(dropped)
+	return JSON.stringify(data).to_utf8_buffer()
+
+
+func _refused_on(packet: PackedByteArray) -> String:
+	return Codec.decode(packet).bad_field
+
+
+func _round_trip(message: Message, want: String) -> Message:
+	eq(JSON.parse_string(Codec.encode(message)), JSON.parse_string(want), "wire text")
+	var decoded := Codec.decode(want.to_utf8_buffer())
+	eq(decoded.bad_field, "", "bad field of " + want)
+	return decoded.message if decoded.message != null else Message.new()
+
+
+func test_look() -> void:
+	var read := _round_trip(Message.look(7, "antenna"), '{"v":4,"t":"look","color":7,"hat":"antenna"}')
+	eq([read.type, read.color, read.hat], ["look", 7, "antenna"], "look")
+
+
+func test_looks() -> void:
+	var read := _round_trip(Message.looks(2, "cap", HEADS),
+			'{"v":4,"t":"looks","color":2,"hat":"cap","heads":"0-5----1"}')
+	eq([read.type, read.color, read.hat, read.heads], ["looks", 2, "cap", HEADS], "looks")
+
+
+func test_lot() -> void:
+	var read := _round_trip(Message.lot(6, "statue:lighthouse,cup,car,cup"),
+			'{"v":4,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup"}')
+	eq([read.type, read.count, read.won], ["lot", 6, "statue:lighthouse,cup,car,cup"], "lot")
+
+
+func test_each_missing_field_is_refused() -> void:
+	for kind: String in GOOD:
+		eq(_refused_on(_bytes(kind)), "", "control: the good %s" % kind)
+		var fields: Dictionary = GOOD[kind]
+		for field: String in fields:
+			eq(_refused_on(_bytes(kind, {}, field)), field, "%s without %s" % [kind, field])
+
+
+func test_each_field_of_the_wrong_type_is_refused() -> void:
+	for kind: String in WRONG_TYPE:
+		var wrong: Dictionary = WRONG_TYPE[kind]
+		for field: String in wrong:
+			eq(_refused_on(_bytes(kind, {field: wrong[field]})), field, "%s %s" % [kind, field])
+
+
+func test_each_field_just_outside_its_limit_is_refused() -> void:
+	for row: Array in BAD_VALUES:
+		eq(_refused_on(_bytes(row[0], {row[1]: row[2]})), row[1], str(row))
+
+
+func test_fields_on_the_edge_of_their_limits_are_accepted() -> void:
+	for row: Array in ON_THE_EDGE:
+		eq(_refused_on(_bytes(row[0], row[1])), "", str(row))
+
+
+func test_rewards_that_do_not_fit_their_count_are_refused() -> void:
+	for row: Array in WRONG_NUMBER:
+		eq(_refused_on(_bytes("lot", {"count": row[0], "won": row[1]})), "won", str(row))
+
+
+func test_an_unknown_field_is_refused() -> void:
+	for kind: String in GOOD:
+		eq(_refused_on(_bytes(kind, {"seat": 1})), "seat", kind)
+
+
+## The codec keeps its own shape for a puzzle id; every puzzle that ships must fit it.
+func test_every_shipped_puzzle_can_be_a_statue() -> void:
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shape/index.json"))
+	var ids: Array = index["puzzles"]
+	check(ids.size() >= 18, "puzzles: %d" % ids.size())
+	for id: String in ids:
+		eq(_refused_on(_bytes("lot", {"count": 1, "won": "statue:" + id})), "", id)
+
+
+## One head and one color for each seat.
+func test_there_are_as_many_colors_as_the_messages_take() -> void:
+	eq([Limits.PLAYER_COLORS, PlayerColors.COLORS.size()], [8, 8], "colors")
+	check(CarParts.PICKABLE_HATS.size() <= 10, "a hat is one digit in heads")
+
+
+func test_the_party_has_the_phase_reward() -> void:
+	var text := ('{"v":4,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
+			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":""}')
+	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

@@ -4,7 +4,7 @@ extends "res://tests/join_client_case.gd"
 
 const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 
-const CODE_JOIN := '{"v":3,"t":"join","code":"1234"}'
+const CODE_JOIN := '{"v":4,"t":"join","code":"1234"}'
 
 ## Every state the client said it changed to.
 var changes: Array[int] = []
@@ -118,7 +118,7 @@ func _joining_with_a_stale_secret(file: FakeSecretFile) -> JoinClient:
 	player.state_changed.connect(func(state: JoinClient.State) -> void: changes.append(state))
 	eq(player.start(LOOPBACK, port, "1234"), OK, "started")
 	check(until(func() -> bool: return fake.heard.size() >= 1), "join arrives")
-	eq(fake.heard, ['{"v":3,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "secret first")
+	eq(fake.heard, ['{"v":4,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "secret first")
 	return player
 
 

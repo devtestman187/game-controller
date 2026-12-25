@@ -22,6 +22,6 @@ func test_the_rules_step_is_one_sixtieth_of_a_second() -> void:
 	eq(Limits.STEP_S, 1.0 / 60.0, "rules step in seconds")
 
 
-## Four cars carry the colors 0 to 3, so the last color is one less than the cars: 4 - 1 = 3.
-func test_the_last_race_color_is_one_less_than_the_cars() -> void:
-	eq(Codec.RACE_MAX_COLOR, 3, "last race color")
+## The messages take more than a race holds today: 8 cars and the colors 0 to 7.
+func test_the_race_message_takes_eight_cars_and_eight_colors() -> void:
+	eq([Codec.RACE_MAX_CARS, Codec.RACE_MAX_COLOR], [8, 7], "cars and last color of a race message")

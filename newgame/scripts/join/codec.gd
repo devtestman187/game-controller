@@ -1,32 +1,31 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":3,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":4,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
-## and booleans: the engine's object decoders are never used.
+## and booleans: the engine's object decoders are never used. The party's fields are checked in party_checks.gd.
 extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 const Decoded := preload("res://scripts/join/decoded.gd")
-const Names := preload("res://scripts/party/party_names.gd")
+const Values := preload("res://scripts/join/value_checks.gd")
+const Party := preload("res://scripts/join/party_checks.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-const VERSION := 3
-## The longest real message, a party's, is under 250 bytes; checked before anything is parsed.
+const VERSION := 4
+## Every message is under this (a party's is the longest); checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := Limits.SEATS
-## 2^31 - 1: a year of 60 messages a second stays under it.
-const MAX_COUNT := 2147483647
+const MAX_COUNT := Values.MAX_COUNT
 const MAX_BUTTONS := 255
-## Race limits. Cars: the four seats a race can hold. Laps: the longest race a phone is sent.
-const RACE_MAX_CARS := Limits.RACE_CARS
+## A saved party holds only what a party message can carry.
+const PARTY_MAX_POINTS := Party.PARTY_MAX_POINTS
+const PARTY_MAX_GAIN := Party.PARTY_MAX_GAIN
+## What a race message takes: a car and a color a seat. A race itself holds Limits.RACE_CARS today, so a sender
+## reads that one. Laps: the longest race a phone is sent.
+const RACE_MAX_CARS := Limits.SEATS
 const RACE_MAX_LAPS := 99
 ## Six bolts a lap on the one track, each taken once a lap, over the longest race: 6 x 99. The join layer keeps its
 ## own copy so it does not depend on the rally track's data.
 const RACE_MAX_BOLTS := 594
-const RACE_MAX_COLOR := Limits.RACE_CARS - 1
-## Party limits. Games: the longest party is 7. Points: three digits, far above 7 games with the last one double.
-## Gain: what one game gave, two digits. A turn takes 0 to MAX_COUNT, as it jumps by 1000 on every restored save.
-const PARTY_MAX_GAMES := 7
-const PARTY_MAX_POINTS := 999
-const PARTY_MAX_GAIN := 99
+const RACE_MAX_COLOR := Limits.PLAYER_COLORS - 1
 const CODE_DIGITS := 4
 const SECRET_CHARS := 32
 ## A refused field's name is the sender's own text, so it is cut before it can reach a log.
@@ -52,9 +51,10 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.PARTY: ["turn", "phase", "paused", "lead", "ready", "can_start", "game", "games", "kind", "place", "points",
 		"gain", "who"],
 	Message.BYE: ["reason"],
+	Message.LOOK: ["color", "hat"],
+	Message.LOOKS: ["color", "hat", "heads"],
+	Message.LOT: ["count", "won"],
 }
-## These share field names with other types (phase, place, reason) but not their ranges.
-const PARTY_TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE]
 
 
 ## How many messages were made into text, so a test can tell that none is made only to be thrown away.
@@ -79,7 +79,7 @@ static func decode(packet: PackedByteArray) -> Decoded:
 		return _refuse("json")
 	var data: Dictionary = parser.data
 	# The version comes first: another version's fields must not be judged by this one's rules.
-	if not _is_whole(data.get("v"), VERSION, VERSION):
+	if not Values.is_whole(data.get("v"), VERSION, VERSION):
 		return _refuse("v")
 	var kind: Variant = data.get("t")
 	if typeof(kind) != TYPE_STRING or not FIELDS.has(kind):
@@ -103,11 +103,11 @@ static func _read(kind: String, data: Dictionary) -> Decoded:
 	return _refuse(late) if late != "" else out
 
 
-## A race's place is at most its number of cars, its lap at most its laps, and a party's game at most its games.
-## Each is checked against the other field.
+## A race's place is at most its number of cars and its lap at most its laps. Each is checked against the other
+## field; the party's and the town's such pairs are in party_checks.gd.
 static func _out_of_order(kind: String, message: Message) -> String:
-	if kind == Message.PARTY and message.game > message.games:
-		return "game"
+	if Party.TYPES.has(kind):
+		return Party.out_of_order(message)
 	if kind != Message.RACE:
 		return ""
 	if message.place > message.of:
@@ -131,103 +131,40 @@ static func is_plain(packet: PackedByteArray) -> bool:
 
 
 static func _is_valid(kind: String, field: String, value: Variant) -> bool:
-	if PARTY_TYPES.has(kind):
-		return _is_valid_party(field, value)
+	if Party.TYPES.has(kind):
+		return Party.is_valid(field, value)
 	match field:
 		"seat":
-			return _is_whole(value, 1, SEATS)
+			return Values.is_whole(value, 1, SEATS)
 		"seq":
-			return _is_whole(value, 1, MAX_COUNT)
+			return Values.is_whole(value, 1, MAX_COUNT)
 		"ack", "got", "id":
-			return _is_whole(value, 0, MAX_COUNT)
+			return Values.is_whole(value, 0, MAX_COUNT)
 		"buttons":
-			return _is_whole(value, 0, MAX_BUTTONS)
+			return Values.is_whole(value, 0, MAX_BUTTONS)
 		"x", "y":
-			return _is_between(value, -1, 1)
+			return Values.is_between(value, -1, 1)
 		"reply":
 			return typeof(value) == TYPE_BOOL
 		"code":
-			return _is_made_of(value, CODE_DIGITS, DIGITS)
+			return Values.is_made_of(value, CODE_DIGITS, DIGITS)
 		"secret":
-			return _is_made_of(value, SECRET_CHARS, HEX_DIGITS)
+			return Values.is_made_of(value, SECRET_CHARS, HEX_DIGITS)
 		"reason":
 			return typeof(value) == TYPE_STRING and Message.REASONS.has(value)
 		"phase":
 			return typeof(value) == TYPE_STRING and Message.PHASES.has(value)
 		"place", "of":
-			return _is_whole(value, 1, RACE_MAX_CARS)
+			return Values.is_whole(value, 1, RACE_MAX_CARS)
 		"lap":
-			return _is_whole(value, 0, RACE_MAX_LAPS)
+			return Values.is_whole(value, 0, RACE_MAX_LAPS)
 		"laps":
-			return _is_whole(value, 1, RACE_MAX_LAPS)
+			return Values.is_whole(value, 1, RACE_MAX_LAPS)
 		"bolts":
-			return _is_whole(value, 0, RACE_MAX_BOLTS)
+			return Values.is_whole(value, 0, RACE_MAX_BOLTS)
 		"color":
-			return _is_whole(value, 0, RACE_MAX_COLOR)
+			return Values.is_whole(value, 0, RACE_MAX_COLOR)
 	return false
-
-
-## The fields of hello, ask, party and bye.
-static func _is_valid_party(field: String, value: Variant) -> bool:
-	match field:
-		"name":
-			return _is_name(value)
-		"who":
-			return (typeof(value) == TYPE_STRING and value == "") or _is_name(value)
-		"what":
-			return typeof(value) == TYPE_STRING and Message.WHATS.has(value)
-		"turn":
-			return _is_whole(value, 0, MAX_COUNT)
-		"phase":
-			return typeof(value) == TYPE_STRING and Message.PARTY_PHASES.has(value)
-		"paused", "lead", "ready", "can_start":
-			return typeof(value) == TYPE_BOOL
-		"game":
-			return _is_whole(value, 0, PARTY_MAX_GAMES)
-		"games":
-			return _is_whole(value, 1, PARTY_MAX_GAMES)
-		"kind":
-			return typeof(value) == TYPE_STRING and Message.KINDS.has(value)
-		"place":
-			return _is_whole(value, 0, SEATS)
-		"points":
-			return _is_whole(value, 0, PARTY_MAX_POINTS)
-		"gain":
-			return _is_whole(value, 0, PARTY_MAX_GAIN)
-		"reason":
-			return typeof(value) == TYPE_STRING and Message.BYE_REASONS.has(value)
-	return false
-
-
-## A name in its wire form, checked with every rule of names.
-static func _is_name(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING:
-		return false
-	var wire: String = value
-	return Names.from_wire(wire) != ""
-
-
-## Infinity falls outside every range, so it needs no check of its own.
-static func _is_between(value: Variant, low: int, high: int) -> bool:
-	if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
-		return false
-	return value >= low and value <= high
-
-
-static func _is_whole(value: Variant, low: int, high: int) -> bool:
-	return _is_between(value, low, high) and floorf(value) == value
-
-
-static func _is_made_of(value: Variant, length: int, allowed: String) -> bool:
-	if typeof(value) != TYPE_STRING:
-		return false
-	var text: String = value
-	if text.length() != length:
-		return false
-	for character in text:
-		if not allowed.contains(character):
-			return false
-	return true
 
 
 ## Kept to one short line, and never empty: an empty bad field would read as accepted.

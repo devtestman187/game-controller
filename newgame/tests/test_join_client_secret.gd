@@ -87,7 +87,7 @@ func test_a_secret_the_host_does_not_know_is_forgotten() -> void:
 	player.secret_file = file
 	eq(player.start(LOOPBACK, port), OK, "started")
 	check(until(func() -> bool: return fake.heard.size() >= 1), "join arrives")
-	eq(fake.heard, ['{"v":3,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "joins with the secret")
+	eq(fake.heard, ['{"v":4,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "joins with the secret")
 	fake.say(Message.refused(Message.UNKNOWN_SECRET))
 	check(reaches(player, JoinClient.State.NEEDS_CODE), "asks for the code")
 	eq(file.kept, "", "file emptied")

@@ -5,19 +5,19 @@ const Message := preload("res://scripts/join/message.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 
 ## A race message that every field accepts. Each test changes or drops one field of it.
-const GOOD: Dictionary = {"v": 3, "t": "race", "phase": "race", "place": 2, "of": 3, "lap": 1, "laps": 3, "bolts": 4, "color": 1}
-const GOOD_TEXT := '{"v":3,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
-## Every field at its largest value: 4 places, 99 laps, 6 bolts a lap for 99 laps is 594 bolts, seat color 3.
-const LARGEST_TEXT := '{"v":3,"t":"race","phase":"race","place":4,"of":4,"lap":99,"laps":99,"bolts":594,"color":3}'
+const GOOD: Dictionary = {"v": 4, "t": "race", "phase": "race", "place": 2, "of": 3, "lap": 1, "laps": 3, "bolts": 4, "color": 1}
+const GOOD_TEXT := '{"v":4,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
+## Every field at its largest value: 8 places, 99 laps, 6 bolts a lap for 99 laps is 594 bolts, seat color 7.
+const LARGEST_TEXT := '{"v":4,"t":"race","phase":"race","place":8,"of":8,"lap":99,"laps":99,"bolts":594,"color":7}'
 const FIELD_NAMES: Array[String] = ["phase", "place", "of", "lap", "laps", "bolts", "color"]
 ## Each field with a value of the wrong JSON type.
 const WRONG_TYPE: Dictionary = {"phase": 1, "place": "2", "of": "3", "lap": true, "laps": "3", "bolts": [4], "color": null}
 ## [field, value] pairs just outside each range.
-const OUT_OF_RANGE: Array = [["place", 0], ["place", 5], ["of", 0], ["of", 5], ["lap", -1], ["laps", 0],
-		["laps", 100], ["bolts", -1], ["bolts", 595], ["color", -1], ["color", 4]]
+const OUT_OF_RANGE: Array = [["place", 0], ["place", 9], ["of", 0], ["of", 9], ["lap", -1], ["laps", 0],
+		["laps", 100], ["bolts", -1], ["bolts", 595], ["color", -1], ["color", 8]]
 ## Changes that sit on the edges of their ranges and must be accepted.
-const ON_THE_EDGE: Array = [{"place": 1, "of": 1}, {"place": 4, "of": 4}, {"lap": 0}, {"laps": 1, "lap": 0},
-		{"laps": 99}, {"bolts": 0}, {"bolts": 594}, {"color": 0}, {"color": 3}, {"lap": 3, "laps": 3}]
+const ON_THE_EDGE: Array = [{"place": 1, "of": 1}, {"place": 8, "of": 8}, {"lap": 0}, {"laps": 1, "lap": 0},
+		{"laps": 99}, {"bolts": 0}, {"bolts": 594}, {"color": 0}, {"color": 7}, {"lap": 3, "laps": 3}]
 
 
 ## The packet text with some fields changed and some dropped, as bytes.
@@ -108,12 +108,12 @@ func test_race_largest_values_fit_under_256_bytes() -> void:
 	var message := Message.new()
 	message.type = Message.RACE
 	message.phase = "race"
-	message.place = 4
-	message.of = 4
+	message.place = 8
+	message.of = 8
 	message.lap = 99
 	message.laps = 99
 	message.bolts = 594
-	message.color = 3
+	message.color = 7
 	var packet := Codec.encode(message).to_utf8_buffer()
 	eq(JSON.parse_string(packet.get_string_from_utf8()), JSON.parse_string(LARGEST_TEXT), "largest race wire text")
 	# About 91 bytes by hand; the limit is the 256 bytes the packet is checked against.

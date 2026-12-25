@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 const Codec := preload("res://scripts/join/codec.gd")
 
 const SECRET := "0123456789abcdef0123456789abcdef"
-const PING := '{"v":3,"t":"ping","id":1,"reply":false}'
+const PING := '{"v":4,"t":"ping","id":1,"reply":false}'
 ## 2^31 - 1, the largest count a message may carry.
 const TOP := "2147483647"
 const PAST_TOP := "2147483648"
@@ -44,7 +44,7 @@ func _with(field: String, value: String) -> String:
 		"reason":
 			fields = {"t": '"refused"', "reason": '"full"'}
 	fields[field] = value
-	var out := '{"v":3'
+	var out := '{"v":4'
 	for key in fields:
 		out += ',"%s":%s' % [key, fields[key]]
 	return out + "}"
@@ -85,60 +85,60 @@ func test_bytes_outside_plain_ascii_are_refused() -> void:
 
 func test_escapes_are_refused() -> void:
 	# No field needs one, and \u escapes can make text the engine complains about.
-	_refused('{"v":3,"t":"join","code":"\\u0000"}', "bytes")
-	_refused('{"v":3,"t":"join","code":"\\ud800"}', "bytes")
+	_refused('{"v":4,"t":"join","code":"\\u0000"}', "bytes")
+	_refused('{"v":4,"t":"join","code":"\\ud800"}', "bytes")
 
 
 func test_the_version_is_checked() -> void:
-	for text: String in ['{"t":"ping","id":1,"reply":false}', '{"v":4,"t":"ping","id":1,"reply":false}',
+	for text: String in ['{"t":"ping","id":1,"reply":false}', '{"v":3,"t":"ping","id":1,"reply":false}',
 			'{"v":0,"t":"ping","id":1,"reply":false}', '{"v":"1","t":"ping","id":1,"reply":false}',
-			'{"v":3.5,"t":"ping","id":1,"reply":false}', '{"v":true,"t":"ping","id":1,"reply":false}']:
+			'{"v":4.5,"t":"ping","id":1,"reply":false}', '{"v":true,"t":"ping","id":1,"reply":false}']:
 		_refused(text, "v")
 
 
 func test_another_version_is_named_before_its_unknown_fields() -> void:
-	_refused('{"v":4,"t":"new_type","colour":1}', "v")
+	_refused('{"v":3,"t":"new_type","colour":1}', "v")
 
 
 func test_an_unknown_type_is_refused() -> void:
-	for text: String in ['{"v":3}', '{"v":3,"t":"pong"}', '{"v":3,"t":""}', '{"v":3,"t":3}',
-			'{"v":3,"t":["ping"]}']:
+	for text: String in ['{"v":4}', '{"v":4,"t":"pong"}', '{"v":4,"t":""}', '{"v":4,"t":3}',
+			'{"v":4,"t":["ping"]}']:
 		_refused(text, "t")
 
 
 func test_an_extra_field_is_refused_by_name() -> void:
-	_refused('{"v":3,"t":"ping","id":1,"reply":false,"name":"a"}', "name")
+	_refused('{"v":4,"t":"ping","id":1,"reply":false,"name":"a"}', "name")
 	# A field of another type of message is extra too.
-	_refused('{"v":3,"t":"state","seq":1,"ack":0,"seat":1}', "seat")
+	_refused('{"v":4,"t":"state","seq":1,"ack":0,"seat":1}', "seat")
 
 
 func test_an_extra_field_name_is_cut_short_and_kept_to_one_line() -> void:
 	# The name goes into a log: 24 characters at most and no line break.
-	_refused('{"v":3,"t":"ping","abcdefghij\nklmnopqrstuvwxyz":1}', "abcdefghijklmnopqrstuvwx")
+	_refused('{"v":4,"t":"ping","abcdefghij\nklmnopqrstuvwxyz":1}', "abcdefghijklmnopqrstuvwx")
 
 
 func test_an_extra_field_with_no_printable_name_still_has_a_bad_field() -> void:
 	# An empty bad field means accepted, so a nameless field is called "?".
-	_refused('{"v":3,"t":"ping","id":1,"reply":false,"":1}', "?")
-	_refused('{"v":3,"t":"ping","id":1,"reply":false,"\n\t":1}', "?")
+	_refused('{"v":4,"t":"ping","id":1,"reply":false,"":1}', "?")
+	_refused('{"v":4,"t":"ping","id":1,"reply":false,"\n\t":1}', "?")
 
 
 func test_a_missing_field_is_refused_by_name() -> void:
-	_refused('{"v":3,"t":"welcome","secret":"%s"}' % SECRET, "seat")
-	_refused('{"v":3,"t":"welcome","seat":1}', "secret")
-	_refused('{"v":3,"t":"refused"}', "reason")
-	_refused('{"v":3,"t":"input","x":0,"y":0,"buttons":0}', "seq")
-	_refused('{"v":3,"t":"input","seq":1,"y":0,"buttons":0}', "x")
-	_refused('{"v":3,"t":"input","seq":1,"x":0,"buttons":0}', "y")
-	_refused('{"v":3,"t":"input","seq":1,"x":0,"y":0}', "buttons")
-	_refused('{"v":3,"t":"state","seq":1}', "ack")
-	_refused('{"v":3,"t":"ping","reply":false}', "id")
-	_refused('{"v":3,"t":"ping","id":1}', "reply")
+	_refused('{"v":4,"t":"welcome","secret":"%s"}' % SECRET, "seat")
+	_refused('{"v":4,"t":"welcome","seat":1}', "secret")
+	_refused('{"v":4,"t":"refused"}', "reason")
+	_refused('{"v":4,"t":"input","x":0,"y":0,"buttons":0}', "seq")
+	_refused('{"v":4,"t":"input","seq":1,"y":0,"buttons":0}', "x")
+	_refused('{"v":4,"t":"input","seq":1,"x":0,"buttons":0}', "y")
+	_refused('{"v":4,"t":"input","seq":1,"x":0,"y":0}', "buttons")
+	_refused('{"v":4,"t":"state","seq":1}', "ack")
+	_refused('{"v":4,"t":"ping","reply":false}', "id")
+	_refused('{"v":4,"t":"ping","id":1}', "reply")
 
 
 func test_a_join_carries_a_code_or_a_secret_and_not_both() -> void:
-	_refused('{"v":3,"t":"join"}', "code")
-	_refused('{"v":3,"t":"join","code":"1234","secret":"%s"}' % SECRET, "secret")
+	_refused('{"v":4,"t":"join"}', "code")
+	_refused('{"v":4,"t":"join","code":"1234","secret":"%s"}' % SECRET, "secret")
 
 
 func test_seat_is_1_to_8() -> void:
@@ -210,4 +210,4 @@ func test_a_field_holding_an_encoded_object_is_refused() -> void:
 	_refused(_with("x", object), "x")
 	_refused(_with("code", object), "code")
 	_refused(_with("code", "\"Resource('res://a.gd')\""), "code")
-	_refused('{"v":3,"t":"ping","id":1,"reply":false,"script":%s}' % object, "script")
+	_refused('{"v":4,"t":"ping","id":1,"reply":false,"script":%s}' % object, "script")

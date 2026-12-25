@@ -69,7 +69,7 @@ func test_the_secret_outlives_giving_up() -> void:
 	fake.heard.clear()
 	eq(player.start(LOOPBACK, port), OK, "a later join")
 	check(until(func() -> bool: return fake.heard.size() >= 1), "join arrives")
-	eq(fake.heard.slice(0, 1), ['{"v":3,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "the seat")
+	eq(fake.heard.slice(0, 1), ['{"v":4,"t":"join","secret":"%s"}' % secret_text()] as Array[String], "the seat")
 
 
 func test_a_welcome_gives_the_next_loss_its_own_30_s() -> void:

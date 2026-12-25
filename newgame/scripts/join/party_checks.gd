@@ -1,0 +1,115 @@
+## The codec's checks of the party's messages: hello, ask, party, bye, and the town's look, looks and lot.
+extends RefCounted
+
+const Message := preload("res://scripts/join/message.gd")
+const Values := preload("res://scripts/join/value_checks.gd")
+const Names := preload("res://scripts/party/party_names.gd")
+const Limits := preload("res://scripts/limits.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+## These share field names with other types (phase, place, reason, color) but are checked here.
+const TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE, Message.LOOK, Message.LOOKS,
+	Message.LOT]
+## Party limits. Games: the longest party is 7. Points: three digits, far above 7 games with the last one double.
+## Gain: what one game gave, two digits. A turn takes 0 to MAX_COUNT, as it jumps by 1000 on every restored save.
+const PARTY_MAX_GAMES := 7
+const PARTY_MAX_POINTS := 999
+const PARTY_MAX_GAIN := 99
+## A player has at most one reward a game, and a phone is told the newest four of them.
+const LOT_MAX_COUNT := PARTY_MAX_GAMES
+const LOT_NEWEST := 4
+## A puzzle id is small letters. The join layer checks its shape only, so it does not depend on the puzzles' data
+## (test_join_codec_looks.gd holds every shipped one against it). The longest today, "lighthouse", has 10.
+const PUZZLE_MAX_CHARS := 12
+const PUZZLE_LETTERS := "abcdefghijklmnopqrstuvwxyz"
+## A hat in "heads" is one of these: its place in the pickable hats.
+const HAT_DIGITS := "0123456789"
+
+
+static func is_valid(field: String, value: Variant) -> bool:
+	match field:
+		"name":
+			return _is_name(value)
+		"who":
+			return (typeof(value) == TYPE_STRING and value == "") or _is_name(value)
+		"what":
+			return typeof(value) == TYPE_STRING and Message.WHATS.has(value)
+		"turn":
+			return Values.is_whole(value, 0, Values.MAX_COUNT)
+		"phase":
+			return typeof(value) == TYPE_STRING and Message.PARTY_PHASES.has(value)
+		"paused", "lead", "ready", "can_start":
+			return typeof(value) == TYPE_BOOL
+		"game":
+			return Values.is_whole(value, 0, PARTY_MAX_GAMES)
+		"games":
+			return Values.is_whole(value, 1, PARTY_MAX_GAMES)
+		"kind":
+			return typeof(value) == TYPE_STRING and Message.KINDS.has(value)
+		"place":
+			return Values.is_whole(value, 0, Limits.SEATS)
+		"points":
+			return Values.is_whole(value, 0, PARTY_MAX_POINTS)
+		"gain":
+			return Values.is_whole(value, 0, PARTY_MAX_GAIN)
+		"reason":
+			return typeof(value) == TYPE_STRING and Message.BYE_REASONS.has(value)
+	return _is_valid_town(field, value)
+
+
+## The fields of look, looks and lot.
+static func _is_valid_town(field: String, value: Variant) -> bool:
+	match field:
+		"color":
+			return Values.is_whole(value, 0, Limits.PLAYER_COLORS - 1)
+		"hat":
+			return typeof(value) == TYPE_STRING and CarParts.PICKABLE_HATS.has(value)
+		"heads":
+			var allowed := HAT_DIGITS.left(CarParts.PICKABLE_HATS.size()) + Message.HEAD_FREE
+			return Values.is_made_of(value, Limits.PLAYER_COLORS, allowed)
+		"count":
+			return Values.is_whole(value, 0, LOT_MAX_COUNT)
+		"won":
+			return _are_rewards(value)
+	return false
+
+
+## A party's game is at most its games, and a lot lists as many rewards as it counts, up to the newest four.
+## The field that breaks this, or "".
+static func out_of_order(message: Message) -> String:
+	if message.type == Message.PARTY and message.game > message.games:
+		return "game"
+	if message.type == Message.LOT and _entries(message.won).size() != mini(message.count, LOT_NEWEST):
+		return "won"
+	return ""
+
+
+static func _entries(won: String) -> PackedStringArray:
+	return won.split(Message.WON_MARK) if won != "" else PackedStringArray()
+
+
+## Each entry is "cup", "car" or "statue:" and a puzzle id.
+static func _are_rewards(value: Variant) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	var won: String = value
+	for entry in _entries(won):
+		if entry != Message.REWARD_CUP and entry != Message.REWARD_CAR and not _is_statue(entry):
+			return false
+	return true
+
+
+static func _is_statue(entry: String) -> bool:
+	var start := Message.REWARD_STATUE + Message.PUZZLE_MARK
+	if not entry.begins_with(start):
+		return false
+	var id := entry.substr(start.length())
+	return id.length() <= PUZZLE_MAX_CHARS and Values.is_made_of(id, maxi(id.length(), 1), PUZZLE_LETTERS)
+
+
+## A name in its wire form, checked with every rule of names.
+static func _is_name(value: Variant) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	var wire: String = value
+	return Names.from_wire(wire) != ""

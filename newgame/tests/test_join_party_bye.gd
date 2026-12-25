@@ -4,8 +4,8 @@ extends "res://tests/join_client_case.gd"
 
 const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 
-const BYE_CLOSING := '{"v":3,"t":"bye","reason":"closing"}'
-const BYE_ENDED := '{"v":3,"t":"bye","reason":"ended"}'
+const BYE_CLOSING := '{"v":4,"t":"bye","reason":"closing"}'
+const BYE_ENDED := '{"v":4,"t":"bye","reason":"ended"}'
 
 
 ## This base steps the host and the join clients; the raw clients are read here.
@@ -36,8 +36,8 @@ func test_hello_and_ask_reach_the_page_by_player_number() -> void:
 	_listen_to_party()
 	var client := _second_player_on_the_first_seat()
 	# "TGVv" is base64 of "Leo".
-	client.socket.send_text('{"v":3,"t":"hello","name":"TGVv"}')
-	client.socket.send_text('{"v":3,"t":"ask","what":"pause","turn":7}')
+	client.socket.send_text('{"v":4,"t":"hello","name":"TGVv"}')
+	client.socket.send_text('{"v":4,"t":"ask","what":"pause","turn":7}')
 	check(until(func() -> bool: return events.has("asked 2 pause 7")), "asked: %s" % [events])
 	check(events.has("named 2 Leo"), "named: %s" % [events])
 
@@ -57,7 +57,7 @@ func test_a_party_message_reaches_only_its_player() -> void:
 	check(server.send_party(2, _party_in_turn(3)), "sent")
 	check(got(second, 2), "arrived")
 	if second.messages.size() >= 2:
-		check(second.messages[1].begins_with('{"v":3,"t":"party","turn":3,'), "party: " + second.messages[1])
+		check(second.messages[1].begins_with('{"v":4,"t":"party","turn":3,'), "party: " + second.messages[1])
 	eq(first.messages.size(), 1, "the other got only its welcome")
 
 

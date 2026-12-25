@@ -15,10 +15,24 @@ const HELLO := "hello"
 const ASK := "ask"
 const PARTY := "party"
 const BYE := "bye"
+## The town: a phone says the color and hat it wishes, the host answers with what it got and who holds which color,
+## and tells what a player has won.
+const LOOK := "look"
+const LOOKS := "looks"
+const LOT := "lot"
+## One character of "heads" stands for one color: the holder's hat as its place in the pickable hats, or this.
+const HEAD_FREE := "-"
+## The three kinds of reward; the game follows from the kind. "won" joins them with WON_MARK, newest first, and a
+## statue is followed by PUZZLE_MARK and its puzzle id.
+const REWARD_CUP := "cup"
+const REWARD_CAR := "car"
+const REWARD_STATUE := "statue"
+const WON_MARK := ","
+const PUZZLE_MARK := ":"
 
 ## What a phone can ask for. It is only a request: who asks comes from the connection.
 const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh"]
-const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end"]
+const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward"]
 ## The next or present game's kind; empty when there is none.
 const KINDS: Array[String] = ["", "rally", "shape"]
 ## Why a host says goodbye on purpose, so a phone does not take it for a lost link.
@@ -94,6 +108,12 @@ var kind := ""
 ## This player's points, and those of them gained in the last game.
 var points := 0
 var gain := 0
+## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
+var hat := ""
+var heads := ""
+## A lot: how many rewards this player has, and the newest few of them.
+var count := 0
+var won := ""
 
 
 static func _of(of_type: String) -> Message:
@@ -167,6 +187,28 @@ static func ask(request: String, in_turn: int) -> Message:
 ## The host fills in the fields, as it does for a race message.
 static func party() -> Message:
 	return _of(PARTY)
+
+
+static func look(wished_color: int, wished_hat: String) -> Message:
+	var message := _of(LOOK)
+	message.color = wished_color
+	message.hat = wished_hat
+	return message
+
+
+static func looks(own_color: int, own_hat: String, all_heads: String) -> Message:
+	var message := _of(LOOKS)
+	message.color = own_color
+	message.hat = own_hat
+	message.heads = all_heads
+	return message
+
+
+static func lot(how_many: int, newest: String) -> Message:
+	var message := _of(LOT)
+	message.count = how_many
+	message.won = newest
+	return message
 
 
 static func bye(why: String) -> Message:
