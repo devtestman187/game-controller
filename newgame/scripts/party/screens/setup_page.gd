@@ -8,13 +8,21 @@ signal start_chosen(turn: int)
 signal length_chosen(games: int)
 signal back_chosen
 signal more_chosen
+## The player's own toy, shown where one plays alone, was pressed.
+signal toy_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const Face := preload("res://scripts/race/race_party_face.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
+## The own toy's share of its frame left free on each side, and how many times a head's size it is painted.
+const TOY_INSET := 0.08
+const TOY_PAINT_TIMES := 2
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
 ## Shares of the safe area: the title's text, the cards' top, the gap above Start, a card's width and the gap between.
@@ -45,6 +53,8 @@ var _cards: Array[Button] = []
 var _start := Parts.main_button("Start", "Start")
 var _back := Parts.button("Back", "Back")
 var _more := Parts.button("More", "More")
+## Null until show_toy; a party with phones shows none here.
+var _toy: Button
 
 
 func _init() -> void:
@@ -88,6 +98,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_start, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	_lay_out_title()
 	_lay_out_cards()
+	_lay_out_toy()
 	_mark_cards()
 
 
@@ -111,6 +122,47 @@ func refresh() -> void:
 ## Back from More: the focus is where it was.
 func focus_more() -> void:
 	_more.grab_focus()
+
+
+## Back from the picking page.
+func focus_toy() -> void:
+	_toy.grab_focus()
+
+
+## The player's own toy as a button left of Start. After show_host; again when the look changed.
+func show_toy(look: PlayerLook) -> void:
+	if _toy == null:
+		_add_toy()
+	var head: TextureRect = _toy.get_node("Head")
+	head.texture = Face.paint(look.ink(), CarParts.worn(look.hat), false, TOY_PAINT_TIMES)
+
+
+func _add_toy() -> void:
+	_toy = Parts.button("MyHead", "")
+	_toy.pressed.connect(toy_chosen.emit)
+	var head := TextureRect.new()
+	head.name = "Head"
+	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toy.add_child(head)
+	add_child(_toy)
+	_lay_out_toy()
+	_link_focus()
+
+
+## A square as high as Start, in the bottom left corner.
+func _lay_out_toy() -> void:
+	if _toy == null or not _area.has_area():
+		return
+	var start := Parts.main_rect(_area)
+	var side := start.size.y
+	var at := Vector2(_area.position.x + _area.size.x * Parts.CORNER_SIDE, start.position.y)
+	Parts.place(_toy, Rect2(at, Vector2(side, side)), CARD_TEXT, _area)
+	var head: TextureRect = _toy.get_node("Head")
+	head.position = Vector2.ONE * side * TOY_INSET
+	head.size = Vector2.ONE * side * (1.0 - TOY_INSET * 2.0)
 
 
 func _chosen() -> Button:
@@ -209,6 +261,10 @@ func _link_focus() -> void:
 		card.focus_neighbor_right = card.get_path_to(_cards[mini(i + 1, _cards.size() - 1)])
 		card.focus_neighbor_top = card.get_path_to(_more if i == _cards.size() - 1 else _back)
 		card.focus_neighbor_bottom = card.get_path_to(_start)
+	if _toy != null:
+		_start.focus_neighbor_left = _start.get_path_to(_toy)
+		_toy.focus_neighbor_right = _toy.get_path_to(_start)
+		_toy.focus_neighbor_top = _toy.get_path_to(_cards[0])
 	var all := _buttons()
 	for i in all.size():
 		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
@@ -226,4 +282,6 @@ func _buttons() -> Array[Button]:
 	var out: Array[Button] = [_back, _more]
 	out.append_array(_cards)
 	out.append(_start)
+	if _toy != null:
+		out.append(_toy)
 	return out

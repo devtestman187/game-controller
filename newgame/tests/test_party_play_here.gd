@@ -77,6 +77,7 @@ func _ready_host() -> void:
 
 func _to_setup() -> void:
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	_ready_host()
 
 

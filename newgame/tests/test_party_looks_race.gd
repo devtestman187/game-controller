@@ -74,6 +74,8 @@ func _open(kind: Page.Kind, size: Vector2i) -> void:
 		page.title.main.pressed.emit()
 	else:
 		(page.title.find_child("Play", true, false) as Button).pressed.emit()
+		await settle()
+		(page.find_child("Done", true, false) as Button).pressed.emit()
 	await settle()
 	page.host.set_process(false)
 	var rally: Array[int] = [Result.Game.RALLY]

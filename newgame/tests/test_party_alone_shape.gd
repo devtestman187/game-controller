@@ -96,6 +96,7 @@ func _shape() -> ShapeScene:
 ## From the title to the card, with Shape Race made the first game.
 func _to_shape_card() -> void:
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	await _press(page.setup, "Start")
 	var first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
@@ -134,6 +135,7 @@ func _to_playing() -> bool:
 func test_either_game_can_be_first() -> void:
 	await _title()
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	var firsts := {}
 	for seed_value in 20:
@@ -205,6 +207,7 @@ func test_a_puzzle_is_of_the_picked_level_and_never_the_last_one() -> void:
 func test_mores_picks_are_used_saved_and_reset() -> void:
 	await _title()
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	await _press(page.setup, "More")
 	await _press(page.more, "puzzles_0")
@@ -227,6 +230,7 @@ func test_mores_picks_are_used_saved_and_reset() -> void:
 	unmount()
 	await _title(false)
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	await _press(page.setup, "More")
 	eq(SetupFile.new().puzzles(), "easy", "a new shell finds Easy")
@@ -448,6 +452,7 @@ func test_after_going_on_the_ending_can_still_be_skipped() -> void:
 func _to_board(kinds: Array[int], screen: Array, played := 0) -> bool:
 	await _title(true, screen)
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	page.host.set_process(false)
 	await _press(page.setup, "Start")
 	_party().kinds = kinds

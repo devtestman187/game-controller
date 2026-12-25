@@ -54,6 +54,7 @@ func _title(race_file: RaceFile = null) -> void:
 ## "Play here", with a host that only steps when a test says so. False, and a failed check, when no setup shows.
 func _play_here() -> bool:
 	await _press(page.title, "Play")
+	await _press(page, "Done")
 	check(page.host != null and page.setup != null, "Play here opens setup")
 	if page.host == null or page.setup == null:
 		return false

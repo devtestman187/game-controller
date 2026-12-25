@@ -55,10 +55,15 @@ func welcomed(send: Callable) -> void:
 	if wire_name != "":
 		send.call(Message.hello(wire_name))
 	if _wished == null:
-		var held := SavedJson.read(default_look_path, LOOK_VERSION)
-		_wished = _look(held.get(COLOR_KEY), held.get(HAT_KEY))
+		_wished = saved_look()
 	if _wished != null:
 		send.call(_wished)
+
+
+## The wish kept on this device; null when there is none that can be read.
+static func saved_look() -> Message:
+	var held := SavedJson.read(default_look_path, LOOK_VERSION)
+	return _look(held.get(COLOR_KEY), held.get(HAT_KEY))
 
 
 ## Keeps the wish, sends it through `send` when one is given, and saves it. ERR_INVALID_PARAMETER for a wish the host

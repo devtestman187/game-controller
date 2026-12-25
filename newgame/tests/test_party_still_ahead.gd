@@ -165,6 +165,8 @@ func test_play_here_makes_pieces_on_the_title_and_the_card_finishes() -> void:
 	eq(page.ahead.left(), 0, "all made on the title")
 	(seen(page, "Play") as Button).pressed.emit()
 	await settle()
+	(seen(page, "Done") as Button).pressed.emit()
+	await settle()
 	page.host.set_process(false)
 	# Alone, the first game may be a puzzle, which needs none of this.
 	var rallies: Array[int] = [0, 0, 0]
