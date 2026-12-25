@@ -42,6 +42,11 @@ func keep_clear(_taken: Rect2) -> void:
 	pass
 
 
+## Hides this picture's own count while the page shows one over it.
+func cover_count(_on: bool) -> void:
+	pass
+
+
 ## From left to right, the part of the screen where the cars stand at the start, for the page's own heads to keep off;
 ## zero where the page has none to show.
 func start_span() -> Vector2:

@@ -1,28 +1,41 @@
-## Where "3, 2, 1", "Go!" and the place at the finish stand: never over the player's car as it is drawn; from above
-## (Near, Far) not over the road just ahead of it either, inside the safe area, clear of the HUD's other parts and as
-## large as ever. In Behind the middle of the screen is not free of the car either, so Behind is held to the same but
-## for the road. The HUD is the one the race lays out, met by what it draws.
+## Where the count stands: "3", "2", "1" and "Go!" in the middle of the whole screen, their ink and not only their box,
+## large and inside the safe area, in the race for one and on the party's screen. The place at the player's finish
+## stays in its column: never over their car as it is drawn, inside the safe area, clear of the HUD's other parts.
 extends "res://tests/above_view_case.gd"
 
 const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
-const RaceMap := preload("res://scripts/race/race_map.gd")
-const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const PartyHud := preload("res://scripts/race/race_party_hud.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Readability := preload("res://tests/readability.gd")
+const Ink := preload("res://tests/count_ink.gd")
 
+## Screen and safe area: phones with their notches (956x440 with 62 pt at both sides), two tablets and a TV.
+const SHOWN: Array = [
+	[Vector2i(844, 390), Rect2(47, 0, 750, 369)],
+	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
+	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
+	[Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)],
+	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
+]
+const TRACKS: Array[String] = ["loop_a", "loop_b"]
+## A digit's ink is about a third of the screen's height; 3 percent of that for the pixels' smoothing.
+const DIGIT_HIGH := 1.0 / 3.0
+const DIGIT_SLACK := 0.03
+## "Go!" and its card take at most half the screen's width, and the ink nearly fills that.
+const GO_CARD_MOST := 0.5
+const GO_INK_LEAST := 0.4
+## The ink's middle is this close to the screen's, in px.
+const CENTER_SLACK_PX := 2.0
 const TILTS: Array[float] = [45.0, 50.0, 80.0]
 const SPEEDS: Array[float] = [1.0, 2.0, 5.0]
-## The count's font is this share of the safe height; on a screen narrower than 16:9 it is also at most this share of
-## the safe width, so that the column at the left edge stays narrow.
-const COUNT_SHARE := 0.2
-const COUNT_WIDE_SHARE := 0.11
+## The finish place's font is this share of the safe height; on a screen narrower than 16:9 it is also at most this
+## share of the safe width, so that the column at the left edge stays narrow.
+const PLACE_SHARE := 0.2
+const PLACE_WIDE_SHARE := 0.11
 const WIDE_ASPECT := 16.0 / 9.0
-## "The road just ahead": the 2.5 tiles the camera's own rule keeps on the screen, over the road's whole width.
-const AHEAD_TILES := 2.5
-const AHEAD_PIECES := 5
 const STEP_S := 1.0 / 60.0
-## Pictures judged: every 6th while the count stands, every 3rd while "Go!" lets the car move.
-const COUNT_EVERY := 6
-const GO_EVERY := 3
-## "Go!" and the finish place stay 1 s and 2 s; a little more shows that they have left.
+const EVERY := 6
+## The finish place stays 2 s; a little more shows that it has left.
 const FINISH_PICTURES := 126
 
 
@@ -33,6 +46,127 @@ class Run:
 	var huds: Array[Hud] = []
 	var faults: Dictionary[String, int] = {}
 	var seen_texts: Dictionary[String, bool] = {}
+
+
+# `players` seats on the party's screen; none names the race for one, with its own player.
+func _race(track: String, players: int) -> FakeRace:
+	var options := Options.new()
+	options.track_id = track
+	options.laps = 10
+	var seats: Array[RacePlayer] = []
+	for seat in players:
+		seats.append(RacePlayer.new("s%d" % seat, seat))
+	var race := FakeRace.new(options, 1) if players == 0 else FakeRace.new(options, 1, seats)
+	if players > 0:
+		race.order = RaceSession.new(options, 1, seats).places()
+	race.countdown_s = 3.0
+	return race
+
+
+# What is wrong with the count as it stands now; `others` are the HUD's other parts that show.
+func _count_faults(chip: Control, label: Label, shown: Array, others: Array[Rect2]) -> Array[String]:
+	var size: Vector2i = shown[0]
+	var screen := Vector2(size)
+	var safe: Rect2 = shown[1]
+	var faults: Array[String] = []
+	var ink := Ink.box(label)
+	var card := chip.get_global_rect()
+	if ink.get_center().distance_to(screen / 2.0) > CENTER_SLACK_PX:
+		faults.append("ink's middle %s, the screen's %s" % [ink.get_center(), screen / 2.0])
+	if card.get_center().distance_to(screen / 2.0) > CENTER_SLACK_PX:
+		faults.append("card's middle %s, the screen's %s" % [card.get_center(), screen / 2.0])
+	if not safe.grow(0.5).encloses(card) or not card.grow(0.5).encloses(ink):
+		faults.append("card %s: outside safe %s or ink %s outside it" % [card, safe, ink])
+	if label.text == "Go!":
+		if card.size.x > screen.x * GO_CARD_MOST + 0.5 or ink.size.x < screen.x * GO_INK_LEAST:
+			faults.append("Go! card %.0f and ink %.0f of %.0f wide" % [card.size.x, ink.size.x, screen.x])
+	elif absf(ink.size.y / (screen.y * DIGIT_HIGH) - 1.0) > DIGIT_SLACK:
+		faults.append("digit ink %.0f px high, want %.0f" % [ink.size.y, screen.y * DIGIT_HIGH])
+	var read: Dictionary = Readability.check(chip, screen)
+	for fault: String in read.faults:
+		faults.append(fault)
+	if read.seen != 1:
+		faults.append("%d texts in the card" % read.seen)
+	for other in others:
+		if card.intersects(other):
+			faults.append("card %s lies on the HUD part %s" % [card, other])
+	return faults
+
+
+# The HUD's other parts that show, as boxes.
+func _boxes(parts: Array) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for part: Control in parts:
+		if part.is_visible_in_tree():
+			out.append(part.get_global_rect())
+	return out
+
+
+func _alone_parts(hud: Hud) -> Array[Rect2]:
+	var out := _boxes([hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.call_chip, hud.map])
+	out.append(hud.back_rect())
+	out.append(hud.arrows.arrow_rect(Steer.Kind.LEFT))
+	out.append(hud.arrows.arrow_rect(Steer.Kind.RIGHT))
+	return out
+
+
+# Every text of the count on one HUD, then once more after the screen is laid out again, as after a pause.
+func _walk_count(hud: Control, shown: Array, race: FakeRace, what: String) -> void:
+	var said: Array[String] = []
+	for left: float in [3.0, 2.0, 1.0, 0.0]:
+		race.countdown_s = left
+		for laid_again: bool in [false, true]:
+			if laid_again:
+				hud.call("lay_out", shown[1])
+			if hud is PartyHud:
+				(hud as PartyHud).refresh(race, 0.0)
+			else:
+				(hud as Hud).refresh(race, Steer.Kind.NONE, 0.0)
+			await settle()
+			var chip: Control = hud.get("count_chip")
+			var label: Label = chip.get("label")
+			check(chip.is_visible_in_tree(), "%s: no count at %s" % [what, left])
+			var others: Array[Rect2] = (_boxes((hud as PartyHud).ranking.parts()) if hud is PartyHud
+				else _alone_parts(hud as Hud))
+			eq(_count_faults(chip, label, shown, others), [] as Array[String], "%s %s" % [what, label.text])
+			if not laid_again:
+				said.append(label.text)
+	eq(said, ["3", "2", "1", "Go!"] as Array[String], what + ": the count")
+
+
+func _check_shown(shown: Array) -> void:
+	for track in TRACKS:
+		var alone := Hud.new()
+		await mount(alone, shown[0])
+		alone.lay_out(shown[1])
+		await _walk_count(alone, shown, _race(track, 0), "alone %s %s" % [track, shown[0]])
+		unmount()
+		for players: int in [1, 4]:
+			var party := PartyHud.new()
+			await mount(party, shown[0])
+			party.lay_out(shown[1])
+			await _walk_count(party, shown, _race(track, players), "party of %d %s %s" % [players, track, shown[0]])
+			unmount()
+
+
+func test_the_count_is_in_the_middle_of_a_844x390_phone() -> void:
+	await _check_shown(SHOWN[0])
+
+
+func test_the_count_is_in_the_middle_of_a_956x440_phone() -> void:
+	await _check_shown(SHOWN[1])
+
+
+func test_the_count_is_in_the_middle_of_a_1280x800_tablet() -> void:
+	await _check_shown(SHOWN[2])
+
+
+func test_the_count_is_in_the_middle_of_a_2560x1600_tablet() -> void:
+	await _check_shown(SHOWN[3])
+
+
+func test_the_count_is_in_the_middle_of_a_1920x1080_tv() -> void:
+	await _check_shown(SHOWN[4])
 
 
 func _safe(i: int) -> Rect2:
@@ -67,31 +201,16 @@ func _step(run: Run, delta_s: float) -> void:
 		hud.refresh(run.session, Steer.Kind.NONE, delta_s)
 
 
-# The road from the car to AHEAD_TILES past it, in pieces, as this screen sees it.
-func _road_ahead(run: Run, size: Vector2) -> Array[PackedVector2Array]:
-	var track := run.session.sim.track
-	var car := run.session.blend.to_of(RaceSession.PLAYER_ID, run.session.sim).distance
-	var half := track.road_width * 0.5
-	var out: Array[PackedVector2Array] = []
-	for i in AHEAD_PIECES:
-		var quad := PackedVector2Array()
-		for corner: Vector2 in [Vector2(0, -1), Vector2(1, -1), Vector2(1, 1), Vector2(0, 1)]:
-			var at: RallyVec = track.point_beside(car + (i + corner.x) * AHEAD_TILES / AHEAD_PIECES, corner.y * half)
-			quad.append(_on_screen(run.world.camera, RaceMap.to_world(track, at.x, at.y), size))
-		out.append(quad)
-	return out
-
-
 func _meets_box(shape: PackedVector2Array, box: Rect2) -> bool:
 	var square := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
 		Vector2(box.position.x, box.end.y)])
 	return not Geometry2D.intersect_polygons(shape, square).is_empty()
 
 
-func _count_px(safe: Rect2) -> int:
-	var high := safe.size.y * COUNT_SHARE
+func _place_px(safe: Rect2) -> int:
+	var high := safe.size.y * PLACE_SHARE
 	if safe.size.x < safe.size.y * WIDE_ASPECT:
-		high = minf(high, safe.size.x * COUNT_WIDE_SHARE)
+		high = minf(high, safe.size.x * PLACE_WIDE_SHARE)
 	return roundi(high)
 
 
@@ -110,8 +229,8 @@ func _others(hud: Hud) -> Screen:
 	return screen
 
 
-# What the count breaks on screen i in this picture; `road_too` also keeps the road ahead free.
-func _broken(run: Run, i: int, car: Array[PackedVector2Array], road_too: bool) -> Array[String]:
+# What the finish place breaks on screen i in this picture.
+func _broken(run: Run, i: int, car: Array[PackedVector2Array]) -> Array[String]:
 	var hud := run.huds[i]
 	var size := Vector2(SCREENS[i])
 	var box := hud.count_chip.get_global_rect()
@@ -121,11 +240,6 @@ func _broken(run: Run, i: int, car: Array[PackedVector2Array], road_too: bool) -
 		if _meets_box(place * outline, box):
 			out.append("over the car")
 			break
-	if road_too:
-		for quad in _road_ahead(run, size):
-			if _meets_box(quad, box):
-				out.append("over the road ahead")
-				break
 	if not _safe(i).grow(0.5).encloses(box):
 		out.append("outside the safe area")
 	var others := _others(hud)
@@ -133,7 +247,7 @@ func _broken(run: Run, i: int, car: Array[PackedVector2Array], road_too: bool) -
 		if _meets_box(others.shapes[name], box):
 			out.append("over the " + name)
 	var label := hud.count_chip.label
-	if label.get_theme_font_size("font_size") != _count_px(_safe(i)):
+	if label.get_theme_font_size("font_size") != _place_px(_safe(i)):
 		out.append("font %d" % label.get_theme_font_size("font_size"))
 	if not box.grow(0.5).encloses(label.get_global_rect()) or label.size.x < label.get_minimum_size().x:
 		out.append("text clipped")
@@ -142,11 +256,10 @@ func _broken(run: Run, i: int, car: Array[PackedVector2Array], road_too: bool) -
 
 # Judges this picture in every view and tilt on every screen. The view changes under a running HUD, as a saved setting
 # changed behind a panel would.
-func _judge_count(run: Run, phase: String) -> void:
+func _judge_place(run: Run) -> void:
 	var views: Array[CameraAbove.View] = [CameraAbove.View.NEAR, CameraAbove.View.FAR, CameraAbove.View.BEHIND]
 	for view in views:
-		var above := view != CameraAbove.View.BEHIND
-		for tilt: float in (TILTS if above else [50.0] as Array[float]):
+		for tilt: float in (TILTS if view != CameraAbove.View.BEHIND else [50.0] as Array[float]):
 			run.world.set_camera_view(view, tilt)
 			var car := Outline.seen(run.world.camera, _outline.parts(run.world))
 			for i in run.huds.size():
@@ -155,59 +268,36 @@ func _judge_count(run: Run, phase: String) -> void:
 					continue
 				hud.refresh(run.session, Steer.Kind.NONE, 0.0)
 				run.seen_texts[hud.count_chip.label.text] = true
-				var broken := _broken(run, i, car, above and phase == "count")
-				var at := "go" if phase == "count" and run.session.countdown_left_s() <= 0.0 else phase
-				for fault in broken:
-					var key := "%s %s %dx%d: %s" % [at, CameraAbove.View.find_key(view), SCREENS[i].x, SCREENS[i].y,
-						fault]
+				for fault in _broken(run, i, car):
+					var key := "%s %dx%d: %s" % [CameraAbove.View.find_key(view), SCREENS[i].x, SCREENS[i].y, fault]
 					run.faults[key] = int(run.faults.get(key, 0)) + 1
 
 
-# The count and "Go!" from the grid until "Go!" has left.
-func _run_count(run: Run) -> void:
-	var n := 0
-	var go_s := 0.0
-	while go_s < 1.0:
-		if n % (GO_EVERY if go_s > 0.0 else COUNT_EVERY) == 0:
-			_judge_count(run, "count")
-		_step(run, STEP_S)
-		if run.session.countdown_left_s() <= 0.0:
-			go_s += STEP_S
-		n += 1
-
-
 # On to the player's finish, then the place for as long as it shows. Only the rules run until then.
-func _run_finish(run: Run) -> void:
+func _place_faults_at(speed: float) -> void:
+	var run := await _new_run(speed)
 	while not run.session.player_finished() and not run.session.race_over():
 		run.session.run_for(RaceSession.MAX_CATCH_UP_S)
 	check(run.session.player_finished(), "the player's car never finished")
 	_step(run, STEP_S)
 	for n in FINISH_PICTURES:
-		if n % COUNT_EVERY == 0:
-			_judge_count(run, "finish")
+		if n % EVERY == 0:
+			_judge_place(run)
 		_step(run, STEP_S)
-
-
-func _count_faults_at(speed: float) -> void:
-	var run := await _new_run(speed)
-	_run_count(run)
-	for text: String in ["3", "2", "1", "Go!"]:
-		check(run.seen_texts.has(text), "%s was never judged" % text)
-	_run_finish(run)
-	check(run.seen_texts.size() == 5, "the finish place was never judged: %s" % [run.seen_texts.keys()])
+	check(run.seen_texts.size() == 1, "the finish place was never judged: %s" % [run.seen_texts.keys()])
 	eq(run.faults.keys(), [], "faults at speed %s" % speed)
 
 
-func test_the_count_and_the_place_keep_clear_at_car_speed_1() -> void:
-	await _count_faults_at(1.0)
+func test_the_finish_place_keeps_clear_at_car_speed_1() -> void:
+	await _place_faults_at(1.0)
 
 
-func test_the_count_and_the_place_keep_clear_at_car_speed_2() -> void:
-	await _count_faults_at(2.0)
+func test_the_finish_place_keeps_clear_at_car_speed_2() -> void:
+	await _place_faults_at(2.0)
 
 
-func test_the_count_and_the_place_keep_clear_at_car_speed_5() -> void:
-	await _count_faults_at(5.0)
+func test_the_finish_place_keeps_clear_at_car_speed_5() -> void:
+	await _place_faults_at(5.0)
 
 
 # The finish place stays 2 s; a little more shows that it has left.

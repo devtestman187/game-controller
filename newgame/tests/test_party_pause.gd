@@ -2,6 +2,7 @@
 ## corner button, Back or a phone in every phase from the card to the board, and the 3-2-1 over the race after it.
 extends "res://tests/join_net_case.gd"
 
+const Ink := preload("res://tests/count_ink.gd")
 const Readability := preload("res://tests/readability.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const Graphics := preload("res://scripts/graphics.gd")
@@ -399,6 +400,10 @@ func test_the_count_reads_well_at_every_size() -> void:
 		eq(found.seen, 1, "one number")
 		var area: Rect2 = screen[1]
 		check(area.encloses(page.rally.count_chip.get_global_rect()), "inside the safe area")
+		var middle := Ink.box(page.rally.count_line).get_center()
+		check(middle.distance_to(Vector2(size) / 2.0) <= 2.0, "the number's ink at %s of %s" % [middle, size])
+		var hud := page.rally.hud
+		check(not hud.count_chip.visible or hud.count_chip.modulate.a == 0.0, "the race's count shows under it, %s" % [size])
 		unmount()
 
 

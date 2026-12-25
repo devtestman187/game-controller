@@ -281,14 +281,14 @@ func _faults_at(size: Vector2i, session: RaceSession, card_up: bool, run_on_s :=
 			if px < least - 0.01:
 				faults.append("%s: %d px is under %.1f of %d" % [text.get("text"), px, least, size.y])
 	if not card_up:
-		faults.append_array(_covering(hud, _track_on_screen(view, session), view.car_boxes))
+		faults.append_array(_covering(hud, _track_on_screen(view, session)))
 	unmount()
 	return faults
 
 
-# Parts of the middle that lie on the track or on each other. The count lies on no car as drawn either; the ranking and
-# its clock may have one behind, and fade for it.
-func _covering(hud: Hud, road: Array[Vector2], cars: Array[Rect2]) -> Array[String]:
+# Parts of the middle that lie on the track or on each other. The count, in the middle of the screen, may lie on road and
+# cars; the ranking and its clock may have a car behind, and fade for it.
+func _covering(hud: Hud, road: Array[Vector2]) -> Array[String]:
 	var faults: Array[String] = []
 	var parts: Array[Control] = []
 	if hud.ranking.visible:
@@ -299,11 +299,7 @@ func _covering(hud: Hud, road: Array[Vector2], cars: Array[Rect2]) -> Array[Stri
 	for i in parts.size():
 		var box := parts[i].get_global_rect()
 		var on := road.filter(func(p: Vector2) -> bool: return box.has_point(p)).size()
-		if parts[i] == hud.count_chip:
-			var met := cars.filter(func(c: Rect2) -> bool: return box.intersects(c)).size()
-			if met > 0:
-				faults.append("the count %s meets %d cars" % [box, met])
-		if on > 0:
+		if on > 0 and parts[i] != hud.count_chip:
 			faults.append("part %d %s covers %d track points" % [i, box, on])
 		for j in range(i + 1, parts.size()):
 			if box.intersects(parts[j].get_global_rect()):

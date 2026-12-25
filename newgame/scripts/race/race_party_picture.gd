@@ -56,6 +56,10 @@ func draw(session: RaceSession, passed_s: float) -> void:
 	hud.give_way(view.car_boxes, passed_s)
 
 
+func cover_count(on: bool) -> void:
+	hud.count_chip.cover(on)
+
+
 ## Puts a finger's button in the corner of the race; the ranking stays under it where a finger is there to press it.
 func place_corner(corner: Button, safe: Rect2, session: RaceSession, finger: bool) -> void:
 	var rect := Hud.back_rect(safe, session.sim.track)

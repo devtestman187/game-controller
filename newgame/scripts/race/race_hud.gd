@@ -7,6 +7,7 @@ const Chip := preload("res://scripts/race/race_chip.gd")
 const HudMap := preload("res://scripts/race/race_hud_map.gd")
 const Arrows := preload("res://scripts/race/race_arrows.gd")
 const Words := preload("res://scripts/race/race_words.gd")
+const RaceCount := preload("res://scripts/race/race_count.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 
@@ -20,18 +21,16 @@ const RANK_EVERY_S := 0.1
 const TIMER_SLACK_S := 1e-9
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
-const COUNT_HIGH := 0.2
-## The count's card is this much wider than its text on each side, and no taller, as shares of the font size: every
-## pixel it does not need is road that shows.
-const COUNT_PAD := Vector2(0.08, 0.0)
+## The player's place at their finish.
+const PLACE_HIGH := 0.2
 const MARGIN := 0.02
 const MAP_SIDE := 0.3
 ## On a screen narrower than this (a tablet) the sizes follow the safe width too, so that the two columns stay clear of
 ## the car in the middle. From this shape on, everything is a share of the safe height alone.
 const WIDE_ASPECT := 16.0 / 9.0
-## The most of a narrow screen's safe width for the text, the count, the map with the Back over it and an arrow.
+## The most of a narrow screen's safe width for the text, the finish place, the map with the Back over it and an arrow.
 const TEXT_WIDE := 0.029
-const COUNT_WIDE := 0.11
+const PLACE_WIDE := 0.11
 const MAP_WIDE := 0.2
 const ARROW_WIDE := 0.13
 ## Half the width of the band the player's car drives in, seen from above, as a share of the safe height: measured over
@@ -47,7 +46,7 @@ const BACK_MIN_PX := 48.0
 var place_chip := Chip.new()
 var lap_chip := Chip.new()
 var bolts_chip := Chip.new()
-var count_chip := Chip.new()
+var count_chip := RaceCount.new()
 var call_chip := Chip.new()
 var map := HudMap.new()
 var arrows := Arrows.new()
@@ -75,8 +74,8 @@ var _column: Array[Chip] = [place_chip, lap_chip, bolts_chip, call_chip]
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count_chip.pad_share = COUNT_PAD
-	for part: Control in [place_chip, lap_chip, bolts_chip, count_chip, call_chip, map, arrows]:
+	# The count last: in the middle it stands over everything else.
+	for part: Control in [place_chip, lap_chip, bolts_chip, call_chip, map, arrows, count_chip]:
 		add_child(part)
 	count_chip.hide()
 	call_chip.hide()
@@ -86,7 +85,7 @@ func lay_out(safe: Rect2) -> void:
 	_safe = safe
 	for chip in _column:
 		chip.set_font_px(roundi(_fitted(TEXT_HIGH, TEXT_WIDE)))
-	count_chip.set_font_px(roundi(_fitted(COUNT_HIGH, COUNT_WIDE)))
+	count_chip.lay_out_count(get_viewport_rect().size, safe, roundi(_fitted(PLACE_HIGH, PLACE_WIDE)))
 	_place_map()
 	arrows.lay_out(safe, _fitted(Arrows.RADIUS * 2.0, ARROW_WIDE))
 	_arrange()
@@ -195,30 +194,30 @@ func _show_countdown(left_s: float, delta_s: float) -> void:
 		_counting = true
 		if ceili(left_s) != _count:
 			_count = ceili(left_s)
-			count_chip.show_text(str(_count))
+			count_chip.show_count(str(_count))
 	elif _counting:
 		_counting = false
 		_go_left_s = GO_SHOW_S
-		count_chip.show_text("Go!")
+		count_chip.show_count(RaceCount.GO)
 	else:
 		_go_left_s = maxf(0.0, _go_left_s - delta_s)
 	count_chip.visible = _counting or _go_left_s > 0.0
 
 
-## The player's place, large where the count was, from their finish on: in the middle it would cover their car.
+## The player's place, large under the chips from their finish on: in the middle it would cover their car.
 func _show_finish(place: int, delta_s: float) -> void:
 	if not _finished:
 		_counting = false
 		_go_left_s = 0.0
 		_finish_left_s = FINISH_SHOW_S
-		count_chip.show_text("%s!" % Words.ordinal(place))
+		count_chip.show_place("%s!" % Words.ordinal(place))
 	else:
 		_finish_left_s = maxf(0.0, _finish_left_s - delta_s)
 	count_chip.visible = _finish_left_s > 0.0
 
 
-## The chips stand in a column at the left edge, the count under it: the camera keeps the player's car and the road
-## ahead in a band around the middle of the screen's width. Placed again after every change, as the last call comes
+## The chips stand in a column at the left edge, the finish place under it: the camera keeps the player's car and the
+## road ahead in a band around the middle of the screen's width. Placed again after every change, as the last call comes
 ## and goes.
 func _arrange() -> void:
 	var margin := _safe.size.y * MARGIN
@@ -227,4 +226,5 @@ func _arrange() -> void:
 		if chip.visible:
 			chip.position = at
 			at.y += chip.size.y + margin
-	count_chip.position = at
+	if count_chip.beside:
+		count_chip.position = at

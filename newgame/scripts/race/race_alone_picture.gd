@@ -55,6 +55,10 @@ func draw(session: RaceSession, passed_s: float) -> void:
 	hud.visible = not session.race_over()
 
 
+func cover_count(on: bool) -> void:
+	hud.count_chip.cover(on)
+
+
 func place_corner(corner: Button, safe: Rect2, _session: RaceSession, _finger: bool) -> void:
 	var rect := hud.back_rect()
 	corner.add_theme_font_size_override("font_size", roundi(safe.size.y * RaceHud.TEXT_HIGH))

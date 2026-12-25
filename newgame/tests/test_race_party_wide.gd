@@ -300,15 +300,8 @@ func test_the_flat_parts_fit_the_track_of_the_session() -> void:
 		hud.lay_out(Rect2(Vector2.ZERO, Vector2(size)))
 		hud.refresh(session, 0.0)
 		await settle()
-		var box := Rect2(hud.count_chip.position, hud.count_chip.size)
-		var track: RallyTrack = session.sim.track
-		var covered := 0
-		for i in 400:
-			for side: float in [-EDGE - CURB, 0.0, EDGE + CURB]:
-				var p := track.point_beside(track.length() * i / 400.0, side)
-				covered += 1 if box.has_point(view.camera.unproject_position(
-					Vector3((p.x - MIDDLE_B.x) * UNITS, 0.0, (p.y - MIDDLE_B.y) * UNITS))) else 0
-		eq(covered, 0, "%s: places of the road under the count at %s" % [size, box])
+		var middle := Rect2(hud.count_chip.position, hud.count_chip.size).get_center()
+		check(middle.distance_to(Vector2(size) / 2.0) <= 1.0, "%s: the count's middle at %s" % [size, middle])
 		# The ranking's faces are about 85 percent of the old strip's 0.053 of the height.
 		var face := hud.ranking.rows[0].face.size.y
 		check(face >= floorf(0.045 * size.y), "%s: a face is %.0f px" % [size, face])

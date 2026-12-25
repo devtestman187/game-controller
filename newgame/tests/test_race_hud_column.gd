@@ -1,10 +1,12 @@
-## The race's chips stand in one column at the left edge, the count under it, so that the middle of the screen is the
-## car's; on a screen narrower than 16:9 the texts follow the width.
+## The race's chips stand in one column at the left edge, so that the middle of the screen is the car's, and the place at
+## the finish under it; the count stands apart from them, in the middle. On a screen narrower than 16:9 the texts follow
+## the width.
 extends "res://tests/case.gd"
 
 const FakeRace := preload("res://tests/fake_race.gd")
 const Hud := preload("res://scripts/race/race_hud.gd")
 const Options := preload("res://scripts/race/race_options.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 
 ## A 956x440 and an 844x390 phone with their notches (safe 862x419 and 750x369), a 4:3 tablet and a 1080p screen.
@@ -12,10 +14,10 @@ const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector
 const NOTCHES: Array[Vector4] = [Vector4(47, 0, 47, 21), Vector4(47, 0, 47, 21), Vector4(0, 0, 0, 0),
 	Vector4(0, 0, 0, 0)]
 ## Font sizes by hand. Text: 0.06 of the safe height (25.14, 22.14, 46.08, 64.8), on the tablet 0.029 of the width
-## (29.7): at 0.031 "Last call! 10" still met the car at a tilt of 40 degrees, the flattest then. Count: 0.2 of the height (83.8, 73.8,
-## 153.6, 216), on the tablet 0.11 of the width (112.6).
+## (29.7): at 0.031 "Last call! 10" still met the car at a tilt of 40 degrees, the flattest then. The finish place: 0.2 of
+## the height (83.8, 73.8, 153.6, 216), on the tablet 0.11 of the width (112.6).
 const TEXT_PX: Array[int] = [25, 22, 30, 65]
-const COUNT_PX: Array[int] = [84, 74, 113, 216]
+const PLACE_PX: Array[int] = [84, 74, 113, 216]
 ## The map's width by hand. Beside the car's band: half the safe width less 0.58 of the safe height (431 - 243.0,
 ## 375 - 214.0, 960 - 626.4); on the tablet 0.2 of the width (204.8).
 const MAP_PX: Array[float] = [187.98, 160.98, 204.8, 333.6]
@@ -78,16 +80,18 @@ func _apart(hud: Hud, i: int, chips: Array[Control], what: String) -> void:
 			check(not boxes[a].intersects(boxes[b]), "%s: parts %d and %d overlap at %s" % [what, a, b, SCREENS[i]])
 
 
-func test_the_chips_stand_in_a_column_with_the_count_under_it_instead_of_the_last_call() -> void:
+func test_the_chips_stand_in_a_column_and_the_count_apart_from_it_without_the_last_call() -> void:
 	for i in SCREENS.size():
 		var race := _race()
 		race.last_call_s = 10.0
 		var hud: Hud = await _hud(i, race)
 		check(not hud.call_chip.visible, "%s: the last call shows with the count" % SCREENS[i])
-		var parts: Array[Control] = [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.count_chip]
+		var parts: Array[Control] = [hud.place_chip, hud.lap_chip, hud.bolts_chip]
 		_column(parts, _safe(i), "%s with the count" % SCREENS[i])
+		var middle := hud.count_chip.get_global_rect().get_center()
+		check(middle.distance_to(Vector2(SCREENS[i]) / 2.0) < 1.0, "%s: the count at %s" % [SCREENS[i], middle])
 		await _end_count(hud, race)
-		parts[3] = hud.call_chip
+		parts.append(hud.call_chip)
 		_column(parts, _safe(i), "%s with the last call" % SCREENS[i])
 		unmount()
 
@@ -116,5 +120,8 @@ func test_the_texts_follow_the_width_only_on_a_narrow_screen() -> void:
 		var hud: Hud = await _hud(i, _race())
 		for chip: Hud.Chip in [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.call_chip]:
 			eq(chip.label.get_theme_font_size("font_size"), TEXT_PX[i], "text at %s" % SCREENS[i])
-		eq(hud.count_chip.label.get_theme_font_size("font_size"), COUNT_PX[i], "count at %s" % SCREENS[i])
+		var done := _race()
+		done.sim.cars[RaceSession.PLAYER_ID].finished = true
+		hud.refresh(done, Steer.Kind.NONE, 0.0)
+		eq(hud.count_chip.label.get_theme_font_size("font_size"), PLACE_PX[i], "the place at %s" % SCREENS[i])
 		unmount()

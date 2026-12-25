@@ -20,13 +20,11 @@ const Hud := preload("res://scripts/race/race_party_hud.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
+const RaceCount := preload("res://scripts/race/race_count.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
-## The 3-2-1's chip and number as shares of the safe height: large enough to read from across a room.
-const COUNT_HIGH := 0.36
-const COUNT_TEXT := 0.25
 
 ## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
 var graphics: Graphics
@@ -52,8 +50,8 @@ var race_hud: RaceHud:
 		return null if alone == null else alone.hud
 var corner := Parts.button("PauseRace", "Pause")
 ## The 3-2-1 after going on, large over the race.
-var count_chip := Panel.new()
-var count_line := Parts.line("ResumeNumber", "")
+var count_chip := RaceCount.new()
+var count_line: Label
 ## Who is away, at the top left, clear of the track, the ranking and the corner button.
 var away := AwayHeads.new()
 ## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once. The corner
@@ -83,10 +81,9 @@ func _init() -> void:
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	count_chip.name = "ResumeCount"
-	count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count_chip.visible = false
-	count_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count_chip.add_child(count_line)
+	count_line = count_chip.label
+	count_line.name = "ResumeNumber"
 
 
 ## Once, in the tree and laid out, while the party has a race.
@@ -158,18 +155,16 @@ func _show_count(left_ms: int) -> void:
 	var words := "" if left_ms == 0 else str(ceili(left_ms / 1000.0))
 	if count_line.text == words:
 		return
-	count_line.text = words
 	count_chip.visible = words != ""
+	if count_chip.visible:
+		count_chip.show_count(words)
+	else:
+		count_line.text = words
+	_picture.cover_count(count_chip.visible)
 
 
 func _place_count() -> void:
-	var high := _area.size.y
-	var side := high * COUNT_HIGH
-	count_chip.position = _area.get_center() - Vector2(side, side) / 2.0
-	count_chip.size = Vector2(side, side)
-	count_chip.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	count_line.add_theme_font_size_override("font_size", int(high * COUNT_TEXT))
-	count_line.size = count_chip.size
+	count_chip.lay_out_count(get_viewport_rect().size, _area)
 
 
 ## In the strip over the loop, left of the corner button; a screen without one has room up to the ranking's widest row.
