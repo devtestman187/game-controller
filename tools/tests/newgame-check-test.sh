@@ -158,9 +158,15 @@ git -C "$src" check-attr eol -- newgame/assets/fonts/fredoka/Fredoka-Variable.tt
 if [ "$(grep -c ': eol: lf$' "$out")" = 2 ]; then r=0; else r=1; fi
 report ".import files under newgame/ check out with LF" "$r"
 
-git -C "$src" check-attr eol -- newgame/scripts/pacer.gd other/a.import > "$out" 2>&1
-if [ "$(grep -c ': eol: unspecified$' "$out")" = 2 ]; then r=0; else r=1; fi
-report "no other file's line ends are set by that rule" "$r"
+# Worktrees with the same line ends share passed checks (tools/check-cache.sh hashes the bytes on disk).
+git -C "$src" check-attr eol -- newgame/scripts/pacer.gd newgame/a.json packages/a/lib/a.dart docs/a.md > "$out" 2>&1
+if [ "$(grep -c ': eol: lf$' "$out")" = 4 ]; then r=0; else r=1; fi
+report "every text file checks out with LF" "$r"
+
+git -C "$src" check-attr eol text -- tools/a.ps1 a.bat a.png a.ttf > "$out" 2>&1
+if [ "$(grep -c '\.\(ps1\|bat\): eol: crlf$' "$out")" = 2 ] &&
+  [ "$(grep -c '\.\(png\|ttf\): text: unset$' "$out")" = 2 ]; then r=0; else r=1; fi
+report "Windows scripts keep CRLF, and pictures and fonts are never rewritten" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
