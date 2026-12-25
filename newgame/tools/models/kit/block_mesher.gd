@@ -211,6 +211,11 @@ func tri(p: Array[Vector3], heart: Vector3, color: Color) -> void:
 	_tri(p, [out, out, out], color, [1.0, 1.0, 1.0])
 
 
+## A face with three corners and a normal at each, for a surface that reads as round; its winding follows the normals.
+func smooth(p: Array[Vector3], n: Array[Vector3], color: Color) -> void:
+	_tri(p, n, color, [1.0, 1.0, 1.0])
+
+
 static func ring_points(center: Vector2, radius: float, corners: int, start := 0.0) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in corners:
