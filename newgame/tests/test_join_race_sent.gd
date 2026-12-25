@@ -17,8 +17,15 @@ func _take(_seat: int, message: Message) -> bool:
 
 
 func test_the_phones_are_sent_the_recorded_messages_at_the_recorded_times() -> void:
-	var want := FileAccess.get_file_as_string(RaceMessages.PATH).replace("\r", "").split("\n", false)
-	var got_lines := RaceMessages.record()
+	_compare_sent(RaceMessages.PATH, RaceMessages.record())
+
+
+func test_through_a_pause_the_phones_are_sent_the_recorded_messages() -> void:
+	_compare_sent(RaceMessages.PAUSE_PATH, RaceMessages.record_with_a_pause())
+
+
+func _compare_sent(path: String, got_lines: PackedStringArray) -> void:
+	var want := FileAccess.get_file_as_string(path).replace("\r", "").split("\n", false)
 	check(want.size() > 100, "a recording: %d lines" % want.size())
 	eq(got_lines.size(), want.size(), "how many")
 	for i in mini(got_lines.size(), want.size()):

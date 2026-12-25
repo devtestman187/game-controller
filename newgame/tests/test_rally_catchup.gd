@@ -2,14 +2,13 @@
 extends "res://tests/rally/rally_car_case.gd"
 
 const CatchUp := preload("res://scripts/rally/rally_catchup.gd")
-const RallyPlace := preload("res://scripts/rally/rally_place.gd")
 
 
 ## The standings of `count` cars called a, b, c... in that order.
-func _places(count: int) -> Array[RallyPlace]:
-	var out: Array[RallyPlace] = []
+func _places(count: int) -> Array[String]:
+	var out: Array[String] = []
 	for i in count:
-		out.append(RallyPlace.new("abcdefgh"[i], i + 1))
+		out.append("abcdefgh"[i])
 	return out
 
 

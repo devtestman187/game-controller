@@ -27,22 +27,17 @@ const HOLD_STEPS := 45
 const EVERY_STEPS := 300
 
 
-## The sim of RACES[index], its drivers and the random holds.
+## The sim of one race, its drivers and the random holds.
 class Field extends RefCounted:
 	var sim: RallySim
 	var _drivers: Dictionary[String, RallyDriver] = {}
 	var _random := RandomNumberGenerator.new()
 	var _held: Dictionary[String, Steer.Kind] = {}
 
-	func _init(index: int) -> void:
-		var race: Array = RACES[index]
+	## `race` is a row like RACES'; `rules` is all its settings.
+	func _init(race: Array, rules: RallySettings) -> void:
 		var cars: int = race[1]
 		var race_seed: int = race[2]
-		var rules := RallySettings.new()
-		rules.laps = LAPS
-		rules.bump = true
-		rules.ramps = true
-		rules.car_size = race[3]
 		var slots: Array[RallySlot] = []
 		for i in cars:
 			var id := "c%d" % i
@@ -67,9 +62,19 @@ class Field extends RefCounted:
 		return out
 
 
+static func field_rules(laps_to_run: int, car_size: float) -> RallySettings:
+	var rules := RallySettings.new()
+	rules.laps = laps_to_run
+	rules.bump = true
+	rules.ramps = true
+	rules.car_size = car_size
+	return rules
+
+
 ## {"hashes": one a second, "events": how many of each kind, "laps": laps done by all cars, "steps"}.
 static func record(index: int) -> Dictionary:
-	var field := Field.new(index)
+	var race: Array = RACES[index]
+	var field := Field.new(race, field_rules(LAPS, race[3]))
 	var sim := field.sim
 	var hashes: Array[String] = []
 	var events: Dictionary = {}
@@ -80,10 +85,10 @@ static func record(index: int) -> Dictionary:
 			told.append([event.id, event.kind, event.other_id])
 			var kind: String = RallyCar.Event.find_key(event.kind)
 			events[kind] = int(events.get(kind, 0)) + 1
-		told.append(_state(sim))
+		told.append(state_of(sim))
 		steps += 1
 		if steps % STEPS_A_HASH == 0 or sim.race_over():
-			hashes.append(_hash(told))
+			hashes.append(hash_of(told))
 			told = []
 	var laps := 0
 	for car: RallyCar in sim.cars.values():
@@ -91,7 +96,7 @@ static func record(index: int) -> Dictionary:
 	return {"hashes": hashes, "events": events, "laps": laps, "steps": steps}
 
 
-static func _state(sim: RallySim) -> Array:
+static func state_of(sim: RallySim) -> Array:
 	var out: Array = [sim.tick, sim.phase, sim.time_s, sim.place_order(), sim.finish_ticks, sim.finish_times_s,
 			sim.world.rabbit.kept_away(), sim.last_call_remaining_s()]
 	for id: String in sim.cars:
@@ -103,7 +108,7 @@ static func _state(sim: RallySim) -> Array:
 	return out
 
 
-static func _hash(told: Array) -> String:
+static func hash_of(told: Array) -> String:
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA256)
 	hashing.update(var_to_bytes(told))

@@ -37,6 +37,10 @@ var _line: Line
 var _ramp_draws: Dictionary[int, float] = {}
 # By item number: whether the pass under way goes for it.
 var _item_wanted: Dictionary[int, bool] = {}
+# The bolts and pads of the item list looked over: their numbers in it, ascending, and their places along the road.
+var _looked_over: Array[ItemSpec] = []
+var _target_items := PackedInt32Array()
+var _target_progresses := PackedFloat64Array()
 
 
 func _init(how_strong: float, rng: RandomNumberGenerator, line: Line) -> void:
@@ -100,18 +104,33 @@ func _item_aim(sim: RallySim, car: RallyCar, progress: float) -> Vector2:
 	var taken := sim.car_items[car.id].taken_items()
 	var length := sim.track.length()
 	var best := Vector2(_line.home(sim, car),ITEM_SIGHT_TILES)
-	for i in sim.track.items.size():
-		var spec: ItemSpec = sim.track.items[i]
-		if spec.kind != ItemSpec.Kind.BOLT and spec.kind != ItemSpec.Kind.PAD:
-			continue
-		var away := fposmod(spec.progress - progress, length)
+	if not is_same(_looked_over, sim.track.items):
+		_look_over(sim.track.items)
+	for k in _target_progresses.size():
+		var away := fposmod(_target_progresses[k] - progress, length)
 		if away > ITEM_SIGHT_TILES:
-			_item_wanted.erase(i)
+			_item_wanted.erase(_target_items[k])
 			continue
-		if away < ITEM_DONE_TILES or away >= best.y or taken.has(i):
+		if away < ITEM_DONE_TILES or away >= best.y:
+			continue
+		var i := _target_items[k]
+		if taken.has(i):
 			continue
 		if not _item_wanted.has(i):
 			_item_wanted[i] = _rng.randf() < lerpf(ITEM_CHANCE_WEAK, ITEM_CHANCE_STRONG, _strength)
 		if _item_wanted[i]:
-			best = Vector2(clampf(spec.lateral, -AIM_LIMIT_TILES, AIM_LIMIT_TILES), away)
+			best = Vector2(clampf(sim.track.items[i].lateral, -AIM_LIMIT_TILES, AIM_LIMIT_TILES), away)
 	return best
+
+
+# A track's items do not change once it has them, so the bolts and pads among them are picked out once: every driver
+# asks in every step. A track given another list is looked over again.
+func _look_over(items: Array[ItemSpec]) -> void:
+	_looked_over = items
+	_target_items.clear()
+	_target_progresses.clear()
+	for i in items.size():
+		var spec: ItemSpec = items[i]
+		if spec.kind == ItemSpec.Kind.BOLT or spec.kind == ItemSpec.Kind.PAD:
+			_target_items.append(i)
+			_target_progresses.append(spec.progress)

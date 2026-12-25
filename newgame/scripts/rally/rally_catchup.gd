@@ -1,16 +1,12 @@
 ## Light catch-up for the back half of the field.
 extends RefCounted
 
-const RallyPlace := preload("res://scripts/rally/rally_place.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 
-## The ids in places ceil(N/2)+1 to N, from the standings the players see.
-static func back_half(places: Array[RallyPlace]) -> Array[String]:
-	var out: Array[String] = []
-	for i in range((places.size() + 1) >> 1, places.size()):
-		out.append(places[i].id)
-	return out
+## The ids in places ceil(N/2)+1 to N, from the car ids in the standings' order.
+static func back_half(standing: Array[String]) -> Array[String]:
+	return standing.slice((standing.size() + 1) >> 1)
 
 
 ## The drift charge factor of a car.

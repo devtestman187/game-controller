@@ -255,15 +255,9 @@ func _wrap(p: float) -> float:
 
 # The sample index whose arc range holds p (p already wrapped).
 func _segment_of(p: float) -> int:
-	var lo := 0
-	var hi := _px.size() - 1
-	while lo < hi:
-		var mid := (lo + hi + 1) >> 1
-		if _cum[mid] <= p:
-			lo = mid
-		else:
-			hi = mid - 1
-	return lo
+	# The array's own binary search, not a loop in script: every place asked for along the road passes here. It gives
+	# the first length past p; the last one of all is the loop's end, which no sample starts at.
+	return mini(_cum.bsearch(p, false) - 1, _px.size() - 1)
 
 
 # The closest centerline point as [segment index, fraction along it, distance].

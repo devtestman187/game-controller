@@ -186,3 +186,19 @@ func test_the_road_cells_are_the_tiles_the_road_covers() -> void:
 	eq(seen.size(), cells.size(), "no cell twice")
 	check(seen.has(Vector2i(4, 1)) and seen.has(Vector2i(4, 2)), "the top straight's cells")
 	check(not seen.has(Vector2i(6, 6)), "the middle")
+
+
+# _cum (a sample's arc length) and _segment_of are read straight: no public call says which sample answered.
+func test_a_progress_belongs_to_the_sample_it_has_reached() -> void:
+	var track := _track()
+	var samples := track._cum.size() - 1
+	var wrong := 0
+	for k in samples:
+		var from: float = track._cum[k]
+		var to: float = track._cum[k + 1]
+		# Segment k holds its own start and everything short of the next one's.
+		for p: float in [from, (from + to) / 2.0, to - 1e-9]:
+			if track._segment_of(p) != k:
+				wrong += 1
+	eq(wrong, 0, "progresses answered by another sample")
+	eq(track._segment_of(track.length()), samples - 1, "the full length stays in the last segment")

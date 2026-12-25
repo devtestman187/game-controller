@@ -8,7 +8,6 @@ const RallyItems := preload("res://scripts/rally/rally_items.gd")
 const RallyCarItems := preload("res://scripts/rally/rally_car_items.gd")
 const RallyRabbit := preload("res://scripts/rally/rally_rabbit.gd")
 const RallyRanking := preload("res://scripts/rally/rally_ranking.gd")
-const RankInput := preload("res://scripts/rally/rank_input.gd")
 const RallyPlace := preload("res://scripts/rally/rally_place.gd")
 const RallyCatchup := preload("res://scripts/rally/rally_catchup.gd")
 const RallyBump := preload("res://scripts/rally/rally_bump.gd")
@@ -19,6 +18,7 @@ const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const RallyOrder := preload("res://scripts/rally/rally_order.gd")
 
 enum Phase { COUNTDOWN, RACING, FINISHED }
 
@@ -48,6 +48,7 @@ var help_of: Dictionary[String, SteeringHelp.Help] = {}
 var tie_winner := ""
 
 var _slots: Array[RallySlot]
+var _order := RallyOrder.new()
 var _contact: RallyBump
 var _dropped: Array[String] = []
 var _countdown_left_s := 0.0
@@ -272,14 +273,7 @@ func is_dropped(id: String) -> bool:
 
 ## Everyone's place, first to last. Places are unique 1..N.
 func ranking() -> Array[RallyPlace]:
-	var inputs: Array[RankInput] = []
-	for id: String in cars:
-		var car := cars[id]
-		var finished_tick: int = finish_ticks.get(id, RankInput.NOT_FINISHED)
-		var input := RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick)
-		input.wins_ties = id == tie_winner
-		inputs.append(input)
-	return RallyRanking.rank_cars(inputs)
+	return RallyRanking.rank_cars(_order.facts(cars, track, finish_ticks, tie_winner))
 
 
 ## The places of phone seats only, each with its real place; a computer car takes its place but is not listed.
@@ -299,6 +293,7 @@ func place_order() -> Array[String]:
 	return out
 
 
-## The back half of the field: places ceil(N/2)+1 to N.
+## The back half of the field: places ceil(N/2)+1 to N. Asked in every step, so the list is the kept one: not to be
+## changed, and good until the next ask.
 func back_half_ids() -> Array[String]:
-	return RallyCatchup.back_half(ranking())
+	return _order.back_half(cars, track, finish_ticks, tie_winner)

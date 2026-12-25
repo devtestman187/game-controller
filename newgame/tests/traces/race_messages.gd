@@ -9,6 +9,7 @@ const Message := preload("res://scripts/join/message.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 
 const PATH := "res://tests/traces/race_messages.txt"
+const PAUSE_PATH := "res://tests/traces/race_messages_pause.txt"
 const SEED := 3
 const PICTURE_MS := 30
 ## Far longer than the race: it ends the script if the race never does.
@@ -73,3 +74,48 @@ static func record() -> PackedStringArray:
 	race.stop()
 	script.pictures(50)
 	return script.lines
+
+
+## Four phones race and a fifth waits, through a pause: in it a phone leaves and comes back, one presses, and one's
+## link takes nothing. Seat 1 steers for itself once and then goes straight, so the race ends by the last call.
+static func record_with_a_pause() -> PackedStringArray:
+	var script := Recorder.new()
+	var race := script.race
+	for seat: int in [1, 2, 3, 4]:
+		race.joined(seat, seat)
+	var options := Options.new()
+	options.laps = 1
+	options.car_speed = 5.0
+	race.start(options, SEED)
+	for seat: int in [2, 3, 4]:
+		script.hand_over(seat)
+	script.pictures(120)
+	race.input(1, 1.0)
+	race.joined(5, 5)
+	script.pictures(60)
+	_pause(script)
+	for i in MAX_PICTURES:
+		if race.session.race_over():
+			break
+		script.pictures(1)
+	script.lines.append("race over %s" % race.session.race_over())
+	script.pictures(80)
+	return script.lines
+
+
+static func _pause(script: Recorder) -> void:
+	var race := script.race
+	script.lines.append("pause")
+	race.paused = true
+	script.pictures(40)
+	race.gone(4)
+	script.pictures(20)
+	race.joined(4, 4)
+	race.input(2, -1.0)
+	script.pictures(40)
+	script.blocked = 3
+	script.pictures(40)
+	script.blocked = 0
+	script.pictures(20)
+	race.paused = false
+	script.lines.append("go on")

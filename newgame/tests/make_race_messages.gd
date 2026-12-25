@@ -6,9 +6,13 @@ const RaceMessages := preload("res://tests/traces/race_messages.gd")
 
 
 func _initialize() -> void:
-	var lines := RaceMessages.record()
-	var file := FileAccess.open(RaceMessages.PATH, FileAccess.WRITE)
+	_write(RaceMessages.PATH, RaceMessages.record())
+	_write(RaceMessages.PAUSE_PATH, RaceMessages.record_with_a_pause())
+	quit()
+
+
+func _write(path: String, lines: PackedStringArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
-	print("RACE_MESSAGES recorded %d lines" % lines.size())
-	quit()
+	print("RACE_MESSAGES recorded %d lines in %s" % [lines.size(), path])
