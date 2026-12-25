@@ -15,6 +15,7 @@ const Ramps := preload("res://scripts/race/race_ramps.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const OldSpread := preload("res://tests/old_spread.gd")
 
 const SIZE := Vector2i(1920, 1080)
 const STEP_S := 1.0 / 60.0
@@ -156,6 +157,9 @@ func test_a_driven_minute_is_drawn_as_it_was() -> void:
 	await mount(view, SIZE)
 	await mount(old, SIZE)
 	old._spread = AllRounds.new()
+	# The test is about the outline saving: the pushing ends as it did before, and test_race_party_settle bounds the
+	# early end of today's.
+	view._spread = OldSpread.new()
 	view.show_session(session)
 	# A view takes its session's events, so the second view needs its own, alike, to get the bumps too.
 	var twin := _race()
