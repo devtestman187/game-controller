@@ -6,6 +6,7 @@ const Page := preload("res://scripts/party/screens/party_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const TownState := preload("res://tests/town_state.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 const CANT := "Can't host now.\nClose the other game."
 
@@ -334,6 +335,10 @@ func test_a_still_lobby_makes_no_new_lot_list_and_every_change_makes_one() -> vo
 		"ready": func() -> void: party.player(1).ready = true,
 		"a newcomer": func() -> void: party.join(2, 2),
 		"a player away": func() -> void: party.set_here(2, false),
+		"points": func() -> void: party.player(1).points = 3,
+		"a color set": func() -> void: PlayerColors.use(PlayerColors.RED_GREEN),
+		# The last in the list: nothing before it changes.
+		"somebody leaving": func() -> void: party.players.remove_at(party.players.size() - 1),
 	}
 	for what: String in changes:
 		made = lobby.lot_lists
@@ -341,6 +346,8 @@ func test_a_still_lobby_makes_no_new_lot_list_and_every_change_makes_one() -> vo
 		lobby.refresh()
 		lobby.refresh()
 		eq(lobby.lot_lists, made + 1, what)
+	PlayerColors.use(PlayerColors.EVERYONE)
+	lobby.refresh()
 	made = lobby.lot_lists
 	lobby.hide()
 	lobby.show()
