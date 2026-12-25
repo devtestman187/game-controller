@@ -36,12 +36,14 @@ func attach(town: TownGate) -> void:
 	_town = town
 	if _town != null:
 		_town.view.ahead.done.connect(reveal)
+		_town.stood.connect(reveal)
 
 
 func _exit_tree() -> void:
 	show_over(false)
 	if _town != null:
 		_town.view.ahead.done.disconnect(reveal)
+		_town.stood.disconnect(reveal)
 		_town = null
 
 
@@ -76,7 +78,7 @@ func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2)
 
 ## The town fades in, if it stands and nothing holds it back.
 func reveal() -> void:
-	if revealed or held or not shows or not _town.is_standing():
+	if revealed or held or not shows or not _town.can_be_seen():
 		return
 	revealed = true
 	_fade = create_tween().set_parallel()

@@ -57,6 +57,7 @@ func came(seat: int, number: int) -> void:
 	phone.connected = true
 	phone.sent = null
 	phone.looks = null
+	phone.told_looks = false
 	phone.lot_count = 0
 
 
@@ -97,7 +98,7 @@ func looked(number: int, color: int, hat: String) -> void:
 	var phone: Phone = _phones.get(number)
 	if phone == null:
 		return
-	_party.wish(number, color, hat)
+	_party.wish(number, color, hat, not phone.told_looks)
 	phone.looks = null
 
 
@@ -162,6 +163,7 @@ func _tell_looks(player: Player, phone: Phone) -> void:
 	phone.tried_ms = _now_ms
 	if _send.call(player.number, message):
 		phone.looks = message
+		phone.told_looks = true
 
 
 # Field by field: this is asked in every picture, and a message is made only of what is to be sent.

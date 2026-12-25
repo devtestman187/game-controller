@@ -13,6 +13,14 @@ const TownView := preload("res://scripts/town/town_view.gd")
 const Drop := preload("res://scripts/town/town_drop.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
+## A town stands. When a newer look waits, its building starts right after this, so `ahead.done` is not said for it.
+signal stood
+
+## In what _values() says: how many entries stand before the lots', and where a taken lot's entry has its look.
+const ROOM_VALUES := 4
+const COLOR_AT := 2
+const HAT_AT := 3
+
 ## The town itself: a page takes `ahead.done` from it, and plays the reward moment on it once it stands.
 var view := TownView.new()
 ## Who joins falls onto their lot.
@@ -136,6 +144,11 @@ func is_standing() -> bool:
 	return _standing and (not _asking or _wanted == _built_for)
 
 
+## Whether a town stands that is at most some looks behind what was last asked: good enough to be seen.
+func can_be_seen() -> bool:
+	return _standing and (not _asking or _wanted == _built_for or _only_looks_differ())
+
+
 ## Whether pieces of the town are being built, a picture each; a town put away builds none.
 func is_building() -> bool:
 	return view.is_inside_tree() and view.ahead.is_processing()
@@ -197,9 +210,12 @@ func _start() -> void:
 	var screen := view.get_viewport().get_visible_rect().size
 	if _wanted == _built_for and screen == _built_screen:
 		return
+	# A phone may send another look at every picture: the town being built is finished first, or none would ever stand.
+	if not _standing and view.ahead.left() > 0 and screen == _built_screen and _only_looks_differ():
+		return
 	view.signs.sides = _sides
 	var steps := view.steps(_lots, _above_px, _below_px)
-	var last := Step.new("stands", set.bind("_standing", true))
+	var last := Step.new("stands", _stands)
 	last.dropped = _forget
 	steps.append(last)
 	# This throws out any list that waits, and with it what that one was for.
@@ -209,10 +225,36 @@ func _start() -> void:
 	_standing = false
 
 
+# The last step: whoever waits for a town sees this one, then a look that came meanwhile is taken.
+func _stands() -> void:
+	_standing = true
+	stood.emit()
+	_start()
+
+
 # The queued steps were thrown out before the last of them: the town is only partly changed.
 func _forget() -> void:
 	_built_for = []
 	_standing = false
+
+
+# Whether what was asked last differs from what the steps are for in players' colors and hats alone.
+func _only_looks_differ() -> bool:
+	if _built_for.size() != _wanted.size():
+		return false
+	for i in _wanted.size():
+		if _wanted[i] == _built_for[i]:
+			continue
+		if i < ROOM_VALUES:
+			return false
+		var now: Array = _wanted[i]
+		var built: Array = _built_for[i]
+		if now.size() != built.size():
+			return false
+		for at in now.size():
+			if at != COLOR_AT and at != HAT_AT and now[at] != built[at]:
+				return false
+	return true
 
 
 static func _values(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> Array:
