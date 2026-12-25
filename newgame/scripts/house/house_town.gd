@@ -1,0 +1,250 @@
+## The big screen's town of trophy houses, from plain data (town_view_lot.gd): for each taken lot a house with its
+## newest floor apart, the toy on its roof and the writing on its foundation; free places stay empty. It is built as
+## a list of small steps, and a house that stands keeps what it has: one more entry builds one more floor.
+extends Node3D
+
+## A lot was built or changed by a step.
+signal lot_stood(index: int, holder: Node3D)
+
+const House := preload("res://scripts/house/house.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
+const Surround := preload("res://scripts/house/house_sky.gd")
+const Signs := preload("res://scripts/house/house_signs.gd")
+const Writing := preload("res://scripts/house/house_writing.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const Ahead := preload("res://scripts/town/town_ahead.gd")
+const Toy := preload("res://scripts/town/town_toy.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Plants := preload("res://scripts/town/town_plants.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+
+## The daylight of the town's pictures: a warm sun and a cool light from all around, for the toys.
+const SUN_COLOR := Color("#fff2da")
+const SUN_ENERGY := 0.62
+const AIR_COLOR := Color("#e8eeff")
+const AIR_ENERGY := 0.5
+## A holder's metas: what stands in it (set by its last step), and what its toy was made for.
+const STANDS := "stands"
+const TOY_FOR := "toy_for"
+
+var camera := Camera3D.new()
+var signs := Signs.new()
+var ahead := Ahead.new()
+
+var _kit := Kit.new()
+var _toys := Toy.new(_kit)
+var _built := Node3D.new()
+var _crown := false
+## What the last steps() was asked, for the camera and the writings.
+var _lots: Array[ViewLot] = []
+var _above_px := 0.0
+var _below_px := 0.0
+## What the standing writings say.
+var _signed: Array = []
+
+
+func _init() -> void:
+	_built.name = "Built"
+	add_child(_built)
+	camera.name = "Camera"
+	camera.fov = Layout.FOV_DEG
+	add_child(camera)
+	_light()
+	var over := CanvasLayer.new()
+	over.name = "Over"
+	add_child(over)
+	signs.name = "Signs"
+	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.add_child(signs)
+	ahead.name = "Ahead"
+	add_child(ahead)
+
+
+func _ready() -> void:
+	camera.make_current()
+
+
+## Builds it all at once. `lots` in street order; `above_px` and `below_px` are kept free for what the page puts there.
+func show_town(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
+	ahead.run_now(steps(lots, above_px, below_px))
+
+
+## Builds or changes the town one piece a picture; `ahead.done` says when it stands.
+func prepare(lots: Array[ViewLot], above_px: float, below_px: float) -> void:
+	ahead.build(steps(lots, above_px, below_px))
+
+
+## The steps from what stands to these lots, to be run in order while in the tree; none when it all stands.
+func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step]:
+	_lots = lots.slice(0, Layout.HOUSES_MOST)
+	_above_px = above_px
+	_below_px = below_px
+	var out: Array[Step] = []
+	if not _built.has_node("Surroundings"):
+		out.append(Step.new("surround", Surround.build.bind(_built, _kit), true))
+	if camera.transform != _eye() or _crown_wrong():
+		out.append(Step.new("aim", _aim, true))
+	for i in Layout.HOUSES_MOST:
+		var holder := _holder(i)
+		if i >= _lots.size() or _lots[i].free:
+			if holder != null:
+				out.append(Step.new("gone", _free.bind(holder), true))
+		elif holder == null or holder.get_meta(STANDS, []) != _key(_lots[i]):
+			out.append_array(_lot_steps(i, _lots[i]))
+	var said := _said()
+	if said != _signed or not out.is_empty():
+		# Not known until the list has run: one thrown out before its end must write them again.
+		_signed = []
+		out.append(Step.new("writing", _write.bind(said), true))
+	return out
+
+
+## The big crown in the sky over the street, for the start of a party; the camera steps back to hold it.
+func show_crown(on: bool) -> void:
+	_crown = on
+	if _built.has_node("Surroundings"):
+		_aim()
+		_write(_said())
+
+
+func house_of(index: int) -> House:
+	var holder := _holder(index)
+	return null if holder == null else holder.get_node_or_null("House") as House
+
+
+func toy_of(index: int) -> Node3D:
+	var holder := _holder(index)
+	return null if holder == null else holder.get_node_or_null("Toy") as Node3D
+
+
+func writing_of(index: int) -> Writing:
+	return signs.writing_of(index)
+
+
+## HouseSizes.height of the tallest house asked for; a bare foundation and roof when there is none.
+func tallest() -> float:
+	var out := Sizes.height([] as Array[HouseFloor])
+	for lot in _lots:
+		if not lot.free:
+			out = maxf(out, Sizes.height(Entry.floors(lot.entries)))
+	return out
+
+
+func _houses() -> int:
+	return clampi(_lots.size(), 1, Layout.HOUSES_MOST)
+
+
+# The layout keeps its own title plate and button free; a page that asks for more gets that much more.
+func _eye() -> Transform3D:
+	var view := get_viewport().get_visible_rect().size
+	var s := view.y / Layout.SCREEN_HIGH_PX
+	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * s)
+	var bottom := maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
+	var safe := Rect2(0, top, view.x, view.y - top - bottom)
+	if _crown:
+		return Surround.start_camera(_houses(), tallest(), view, safe)
+	return Layout.row(_houses(), tallest(), view, safe)
+
+
+func _crown_wrong() -> bool:
+	var surround := _built.get_node_or_null("Surroundings")
+	if surround == null:
+		return _crown
+	return (surround.get_node("Crown") as Node3D).visible != _crown
+
+
+func _aim() -> void:
+	camera.transform = _eye()
+	Surround.show_crown(_built.get_node("Surroundings") as Node3D, _crown, tallest())
+
+
+func _holder(index: int) -> Node3D:
+	return _built.get_node_or_null("Lot%d" % index) as Node3D
+
+
+func _free(holder: Node3D) -> void:
+	_built.remove_child(holder)
+	holder.free()
+
+
+func _key(lot: ViewLot) -> Array:
+	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
+	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, _houses()]
+
+
+func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
+	var holder := _holder(index)
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Lot%d" % index
+		holder.visible = false
+		var made := House.new()
+		made.name = "House"
+		holder.add_child(made)
+		_built.add_child(holder)
+	var out := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
+	out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here))
+	out.append(Step.new("lot", _finish.bind(holder, index, lot, _key(lot)), true))
+	return out
+
+
+# The last step of a lot: the toy takes its place on the house as it now is, and all of it is shown.
+func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
+	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers]
+	var toy := holder.get_node_or_null("Toy") as Node3D
+	if toy == null or holder.get_meta(TOY_FOR) != toy_for:
+		if toy != null:
+			holder.remove_child(toy)
+			toy.free()
+		toy = _toys.make(lot.look, lot.cheers, not lot.here)
+		holder.add_child(toy)
+		holder.set_meta(TOY_FOR, toy_for)
+	holder.position = Layout.places(_houses())[index]
+	toy.position = (holder.get_node("House") as House).toy_spot()
+	holder.visible = true
+	holder.set_meta(STANDS, key)
+	lot_stood.emit(index, holder)
+
+
+func _said() -> Array:
+	var out: Array = [get_viewport().get_visible_rect().size, _above_px, _below_px, signs.sides, _crown,
+		PlayerColors.active(), _lots.size()]
+	for lot in _lots:
+		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size()])
+	return out
+
+
+func _write(said: Array) -> void:
+	var places := Layout.places(_houses())
+	var front := Vector3(0, 0, Sizes.DEEP * 0.5)
+	var feet: Array[Vector2] = []
+	var tops: Array[Vector2] = []
+	for i in _lots.size():
+		feet.append(camera.unproject_position(places[i] + front))
+		tops.append(camera.unproject_position(places[i] + front + Vector3(0, Sizes.BASE_HIGH, 0)))
+	signs.place(_lots, feet, tops)
+	_signed = said
+
+
+func _light() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Surround.SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = AIR_COLOR
+	env.ambient_light_energy = AIR_ENERGY
+	var world := WorldEnvironment.new()
+	world.name = "World"
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.light_color = SUN_COLOR
+	sun.light_energy = SUN_ENERGY
+	sun.shadow_enabled = false
+	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
+	add_child(sun)

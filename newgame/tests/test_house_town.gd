@@ -1,0 +1,185 @@
+## The big screen's street of trophy houses: per player a house that follows their entries, the toy on its roof and
+## the name and star count on its foundation; free places stay empty. Heights are house_sizes' sums by hand.
+extends "res://tests/case.gd"
+
+const HouseTown := preload("res://scripts/house/house_town.gd")
+const House := preload("res://scripts/house/house.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+
+const SCREEN := Vector2i(1920, 1080)
+const NEAR := 0.01
+## The name's least text size on a picture 1080 high.
+const NAME_PX_LEAST := 24
+
+
+func test_houses_follow_their_entries() -> void:
+	var town := await _town([_lot(1, "Mia", ["-3"]), _lot(2, "Leo", ["-2x"])] as Array[ViewLot])
+	# 1.19 foundation + 0.656 roof + 0.656 a part. 3 stars are 5 parts: 5.126. A double 2 is two floors of 4: 7.094.
+	_stands_at(town, 0, 5.126)
+	_stands_at(town, 1, 7.094)
+
+
+func test_a_free_place_has_no_house() -> void:
+	var free := ViewLot.new()
+	free.free = true
+	var town := await _town([_lot(1, "Mia", []), free] as Array[ViewLot])
+	eq(town.house_of(0) != null, true, "the taken lot has a house")
+	eq(town.house_of(1) == null, true, "the free lot has no house")
+	eq(town.toy_of(1) == null, true, "the free lot has no toy")
+	eq(town.writing_of(1) == null, true, "the free lot has no writing")
+
+
+func test_the_toy_stands_on_the_roof() -> void:
+	var town := await _town([_lot(1, "Mia", ["-1"]), _lot(2, "Leo", [])] as Array[ViewLot])
+	for i in 2:
+		var toy := town.toy_of(i)
+		var house := town.house_of(i)
+		eq(toy != null and house != null, true, "toy and house of lot %d" % i)
+		if toy == null or house == null:
+			return
+		# 1 star is 3 parts: 1.846 + 1.968 = 3.814; the bare foundation and roof 1.846.
+		check(absf(toy.position.y - [3.814, 1.846][i]) < NEAR, "toy %d is at %s" % [i, toy.position.y])
+		check(absf(toy.global_position.x - house.global_position.x) < NEAR, "toy %d is over its house" % i)
+	# 2 places stand 6.5 apart around the middle.
+	check(absf(town.toy_of(1).global_position.x - 3.25) < NEAR, "the second house is right of the middle")
+
+
+func test_a_pose_change_makes_the_toy_anew() -> void:
+	var lot := _lot(1, "Mia", [])
+	var town := await _town([lot] as Array[ViewLot])
+	var before := _id(town.toy_of(0))
+	eq(town.steps([lot] as Array[ViewLot], 0, 0).size(), 0, "steps for what stands")
+	lot.cheers = true
+	town.show_town([lot] as Array[ViewLot], 0, 0)
+	eq(before != 0 and _id(town.toy_of(0)) not in [0, before], true, "a cheering toy is another")
+
+
+func test_one_more_game_builds_one_floor_a_house() -> void:
+	var lots: Array[ViewLot] = [_lot(1, "Mia", ["-3", "boat2"]), _lot(2, "Leo", ["-1", "boat1"])]
+	var town := await _town(lots)
+	var first: House = town.house_of(0)
+	lots[0].entries.append(Entry.of_text("-2"))
+	lots[1].entries.append(Entry.of_text("-3"))
+	var steps := town.steps(lots, 0, 0)
+	eq([_count(steps, "floor"), _count(steps, "base"), _count(steps, "roof")], [2, 0, 0], "floors, bases, roofs built")
+	town.ahead.run_now(steps)
+	eq(town.house_of(0) == first and first != null, true, "the house is kept")
+	# 3 + 2 + 2 stars are parts 5 + 4 + 4 = 13: 1.846 + 8.528.
+	_stands_at(town, 0, 10.374)
+
+
+func test_name_and_star_count_stand_on_the_foundation() -> void:
+	var town := await _town([_lot(1, "Mia", ["-3"], 7)] as Array[ViewLot])
+	var writing := town.writing_of(0)
+	eq(writing != null, true, "a writing")
+	if writing == null:
+		return
+	var name := writing.get_node("Name") as Label
+	eq(name.text, "Mia", "the name")
+	eq((writing.get_node("Count") as Label).text, "7", "the star count")
+	check(name.get_theme_font_size("font_size") >= NAME_PX_LEAST, "name size " + str(name.get_theme_font_size("font_size")))
+	# The foundation is 3.0 deep: its front is 1.5 before the house's middle.
+	var foot := town.camera.unproject_position(town.house_of(0).global_position + Vector3(0, 0, 1.5))
+	var rect := writing.get_global_rect()
+	check(rect.has_point(Vector2(foot.x, rect.get_center().y)), "over its house: %s, foot %s" % [rect, foot])
+	check(rect.end.y <= foot.y + 1.0, "not under the foundation: %s, foot %s" % [rect, foot])
+
+
+func test_eight_long_names_stay_apart_and_on_the_screen() -> void:
+	var lots: Array[ViewLot] = []
+	for i in 8:
+		var won: Array = []
+		for game in 8:
+			won.append("-3")
+		lots.append(_lot(i + 1, "WWWWWWWWWW", won, 24))
+	var town := await _town(lots)
+	var rects: Array[Rect2] = []
+	for i in 8:
+		var writing := town.writing_of(i)
+		eq(writing != null, true, "writing %d" % i)
+		if writing == null:
+			return
+		var name := writing.get_node("Name") as Label
+		check(name.get_theme_font_size("font_size") >= NAME_PX_LEAST, "name size of %d" % i)
+		check(name.size.x >= name.get_minimum_size().x, "name %d is not clipped" % i)
+		var rect := writing.get_global_rect()
+		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(rect), "writing %d on the screen: %s" % [i, rect])
+		for other in rects:
+			check(not rect.intersects(other), "writing %d overlaps: %s and %s" % [i, rect, other])
+		rects.append(rect)
+
+
+func test_away_and_ready_are_said() -> void:
+	var away := _lot(1, "Mia", [])
+	away.here = false
+	var ready := _lot(2, "Leo", [])
+	ready.ready = true
+	var town := await _town([away, ready] as Array[ViewLot])
+	eq(town.writing_of(0) != null and town.writing_of(1) != null, true, "two writings")
+	if town.writing_of(0) == null or town.writing_of(1) == null:
+		return
+	eq((town.writing_of(0).get_node("Away") as Label).visible, true, "away words")
+	eq((town.writing_of(0).get_node("Away") as Label).text, "is away", "the game's words")
+	eq((town.writing_of(1).get_node("Tick") as Control).visible, true, "ready tick")
+	eq((town.writing_of(1).get_node("Away") as Label).visible, false, "no away words for who is here")
+
+
+func test_a_color_set_change_builds_the_colors_anew() -> void:
+	var lots: Array[ViewLot] = [_lot(1, "Mia", ["-3", "-1"])]
+	var town := await _town(lots)
+	var toy := _id(town.toy_of(0))
+	eq(town.steps(lots, 0, 0).size(), 0, "steps for what stands")
+	PlayerColors.use(PlayerColors.RED_GREEN)
+	var steps := town.steps(lots, 0, 0)
+	eq([_count(steps, "floor"), _count(steps, "base"), _count(steps, "roof")], [2, 1, 1], "floors, bases, roofs built")
+	town.ahead.run_now(steps)
+	eq(toy != 0 and _id(town.toy_of(0)) not in [0, toy], true, "the toy is another")
+	PlayerColors.use(PlayerColors.EVERYONE)
+
+
+func test_the_crown_shows_over_the_street() -> void:
+	var lots: Array[ViewLot] = [_lot(1, "Mia", []), _lot(2, "Leo", [])]
+	var town := await _town(lots)
+	var crown := town.get_node_or_null("Built/Surroundings/Crown") as Node3D
+	eq(crown != null and not crown.visible, true, "surroundings, the crown hidden")
+	var eye := town.camera.transform
+	town.show_crown(true)
+	eq(crown != null and crown.visible, true, "the crown shown")
+	check(town.camera.transform.origin.z > eye.origin.z, "the camera steps back for the crown")
+
+
+func _lot(seat: int, name: String, won: Array, points := 0) -> ViewLot:
+	var out := ViewLot.new()
+	out.seat = seat
+	out.name = name
+	out.look = PlayerLook.of_color(seat - 1)
+	out.points = points
+	for text: String in won:
+		out.entries.append(Entry.of_text(text))
+	return out
+
+
+func _town(lots: Array[ViewLot]) -> HouseTown:
+	var town := HouseTown.new()
+	await mount(town, SCREEN)
+	town.show_town(lots, 0, 0)
+	await settle()
+	return town
+
+
+func _stands_at(town: HouseTown, index: int, high: float) -> void:
+	var house: House = town.house_of(index)
+	var got := -1.0 if house == null else house.toy_spot().y
+	check(absf(got - high) < NEAR, "house %d is %s high, want %s" % [index, got, high])
+
+
+static func _id(node: Node3D) -> int:
+	return 0 if node == null else node.get_instance_id()
+
+
+static func _count(steps: Array[Step], kind: String) -> int:
+	return steps.filter(func(step: Step) -> bool: return step.kind == kind).size()

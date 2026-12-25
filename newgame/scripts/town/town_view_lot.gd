@@ -3,6 +3,7 @@ extends RefCounted
 
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 
 ## A free lot: no player, only the wooden stand. Everything else is not read.
 var free := false
@@ -13,6 +14,8 @@ var look: PlayerLook
 var points := 0
 ## In the order won.
 var rewards: Array[Reward] = []
+## One for every game played to its points, oldest first: the floors of the player's trophy house.
+var entries: Array[Entry] = []
 var here := true
 var ready := false
 ## Said by the caller, never worked out from the points here.
