@@ -17,9 +17,12 @@ const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 
 ## The phases whose page stands on this player's lot.
 const LOT_PHASES: Array[String] = ["lobby", "reward", "board", "end"]
-## Shares of the screen the lot's picture keeps free for the words above and the button below.
-const LOT_ABOVE := 0.14
-const LOT_BELOW := 0.27
+## Shares of the screen the lot's picture keeps free for the words above and the button below. The lot's front yard may
+## go behind the button: the toy and the rewards stand well back, and there is no small card there to keep clear.
+const LOT_ABOVE := 0.1
+const LOT_BELOW := 0.16
+## A champion stands out on the street, so the picture ends over the button.
+const LOT_BELOW_CHAMPION := 0.27
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()
@@ -114,6 +117,7 @@ func _show_lot() -> void:
 	# At the end place 1 is the champion's; on the reward it only says whose the reward is.
 	mine.champion = told.phase == "end" and told.place == 1
 	mine.leads = mine.champion
+	lot.below_share = LOT_BELOW_CHAMPION if mine.champion else LOT_BELOW
 	lot.show_lot(mine)
 
 

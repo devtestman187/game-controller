@@ -11,6 +11,9 @@ const Step := preload("res://scripts/town/town_step.gd")
 const TownView := preload("res://scripts/town/town_view.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 
+## How low the "+2" sign may reach, as a share of the screen's height: over the main button on every phone.
+const MORE_LOWEST := 0.7
+
 var view := TownView.new()
 ## The town's own world and picture, so that it meets no other light and can be left undrawn.
 var picture := SubViewport.new()
@@ -45,6 +48,7 @@ func _init() -> void:
 		node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(node)
 	view.ahead.done.connect(_stands)
+	view.signs.child_entered_tree.connect(_fade_card)
 	resized.connect(_start)
 
 
@@ -95,6 +99,24 @@ func is_standing() -> bool:
 	return not _standing.is_empty() and _standing == _wanted + [picture.size]
 
 
+## A phone says its player's name and points once, on the page's own card; the lot's small one is never seen (a big
+## screen keeps it). The signs show it again each time they are written, so it is faded out from the start, which no
+## writing undoes, and hidden once the town stands.
+func _fade_card(node: Node) -> void:
+	if node.name.begins_with("Card"):
+		(node as CanvasItem).modulate = Color.TRANSPARENT
+
+
+func _tidy_signs() -> void:
+	for node in view.signs.get_children():
+		var sign := node as Control
+		if sign.name.begins_with("Card"):
+			sign.visible = false
+		elif sign.name.begins_with("More"):
+			# The "+2" sign stood in the hidden card's row, where the button now is.
+			sign.position.y = minf(sign.position.y, size.y * MORE_LOWEST - sign.size.y)
+
+
 func _start() -> void:
 	# The town's steps need the picture's size, so they are made only in the tree.
 	if _lot == null or size.x < 1.0 or size.y < 1.0 or not view.is_inside_tree():
@@ -118,6 +140,7 @@ func _stands() -> void:
 	var trees := view.get_node_or_null("Built/Trees") as Node3D
 	if trees != null:
 		trees.visible = false
+	_tidy_signs()
 	picture.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_shown_picture.visible = true
 	draws += 1

@@ -3,7 +3,6 @@
 extends "res://tests/party_phone_case.gd"
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 
 
 ## The running Rally ends with these places, first to last, by player number.
@@ -93,8 +92,18 @@ func test_the_end_tells_the_others_to_look_at_the_big_screen() -> void:
 	eq(_shown(), ["Points=6", "LookUp=Look at the big screen"] as Array[String], "end")
 
 
-func _crown() -> PlayerMark:
-	return _seen("Crown") as PlayerMark
+## Whether this phone's toy wears the crown: at the end it stands on the street, else it stays on its lot.
+func _crowned() -> bool:
+	var lot := _phone().pages.lot
+	for i in 400:
+		if lot.is_standing():
+			break
+		await tree.process_frame
+	for path: String in ["Built/Champ0/Toy/Crown", "Built/Lot0/Toy/Crown"]:
+		var crown := lot.view.get_node_or_null(path) as Node3D
+		if crown != null and crown.is_visible_in_tree():
+			return true
+	return false
 
 
 ## A party of one game that the other phone wins (3 * 2 = 6), this one second (2 * 2 = 4) on top of `before`.
@@ -107,45 +116,25 @@ func _to_end_second(before: int) -> void:
 	eq(hosting.party.phase, Party.Phase.END, "end")
 
 
-## The big screen's crown: 1.05 heads wide, its point 0.28 of a head above the head picture, centered on it.
 func test_the_champions_phone_wears_the_crown_at_the_end() -> void:
 	await _to_end()
-	var crown := _crown()
-	check(crown != null, "a crown")
-	if crown == null:
-		return
-	eq(crown.mark, PlayerMark.Mark.CROWN, "drawn as the crown")
-	var head := _seen("Head").get_global_rect()
-	var box := crown.get_global_rect()
-	_near(box.size.x, head.size.x * 1.05, "width")
-	_near(box.get_center().x, head.get_center().x, "centered")
-	# The drawing's highest point lies 0.12 down its box.
-	_near(box.position.y + box.size.y * 0.12, head.position.y - head.size.y * 0.28, "point")
-
-
-## To half a pixel.
-func _near(got: float, want: float, what: String) -> void:
-	check(absf(got - want) <= 0.5, "%s: got %.2f, want %.2f" % [what, got, want])
+	check(await _crowned(), "a crown on the champion's toy")
 
 
 func test_second_place_has_no_crown() -> void:
 	await _to_end_second(0)
-	check(_crown() == null, "no crown for 4 against 6")
+	check(not await _crowned(), "no crown for 4 against 6")
 
 
 ## 2 before and 4 for second place make 6, the same as the winner.
 func test_equal_points_share_the_crown() -> void:
 	await _to_end_second(2)
-	check(_crown() != null, "a crown for 6 against 6")
+	check(await _crowned(), "a crown for 6 against 6")
 
 
-func test_the_results_and_the_board_have_no_crown() -> void:
-	await _to_results()
-	check(_crown() == null, "none on the results")
-	await _press("Next")
-	await _watch_moment()
-	eq(hosting.party.phase, Party.Phase.BOARD, "board")
-	check(_crown() == null, "none on the board")
+func test_the_board_has_no_crown() -> void:
+	await _to_board()
+	check(not await _crowned(), "none on the board")
 
 
 func test_next_game_goes_from_the_results_to_the_board_and_on_to_the_card() -> void:
@@ -267,13 +256,14 @@ func test_the_score_pages_are_readable_with_their_buttons_in_the_main_place() ->
 			await _is_readable(screen, "results %s %s" % [leads, screen[0]], 4)
 			unmount()
 			await _to_board(screen, leads, 996)
-			await _is_readable(screen, "board %s %s" % [leads, screen[0]], 2)
+			# The name, the points and the button or "Look at the big screen".
+			await _is_readable(screen, "board %s %s" % [leads, screen[0]], 3)
 			unmount()
 			# The last game's 6.
 			await _to_end(screen, leads, 993)
 			eq(_words("Points"), "999", "three digits")
-			check(_crown() != null, "the winner's crown")
-			await _is_readable(screen, "end %s %s" % [leads, screen[0]], 3 if leads else 2)
+			check(await _crowned(), "the winner's crown")
+			await _is_readable(screen, "end %s %s" % [leads, screen[0]], 4 if leads else 3)
 			unmount()
 
 
@@ -285,14 +275,14 @@ func _is_readable(screen: Array, what: String, texts: int) -> void:
 	eq(found.faults, [] as Array[String], what)
 	eq(found.seen, texts, what + ": texts")
 	var boxes: Array[Rect2] = []
-	# The crown sits on the head, so it is checked against everything but that.
-	for node_name: String in ["Crown", "Place", "Gain", "Points", "LookUp", "Next", "Again", "Fresh", "Head"]:
+	for node_name: String in ["Place", "Gain", "Points", "LookUp", "Next", "Again", "Fresh", "Head", "MyCard"]:
 		var node := _seen(node_name)
-		if node == null:
+		# Over the lot the points stand on the card, which is checked whole.
+		if node == null or (node_name == "Points" and _seen("MyCard") != null):
 			continue
 		var box := node.get_global_rect()
 		check(safe.grow(0.5).encloses(box), "%s: %s outside the safe area %s" % [what, node_name, box])
-		for placed: Rect2 in boxes.slice(1 if node_name == "Head" and _crown() != null else 0):
+		for placed: Rect2 in boxes:
 			check(not placed.intersects(box.grow(-1.0)), "%s: %s lies on another part %s" % [what, node_name, box])
 		boxes.append(box)
 		if node_name in ["Next", "Again"]:
