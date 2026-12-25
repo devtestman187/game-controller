@@ -112,7 +112,7 @@ func test_every_screen_has_the_card_with_its_three_choices() -> void:
 				words.append((b.get_node("Words") as Label).text)
 		eq(words, ["Off", "Red-green", "Blue-yellow"] as Array[String], "the choices on a " + str(form[0]))
 		var title := _page.find_child("ColorHelpTitle", true, false) as Label
-		eq("" if title == null else title.text, "Color help", "the title on a " + str(form[0]))
+		eq("" if title == null else title.text, "Colorblind mode", "the title on a " + str(form[0]))
 		eq(_marked(), [[0] as Array[int], [0] as Array[int]], "Off is marked at first on a " + str(form[0]))
 		unmount()
 

@@ -35,9 +35,7 @@ const COLUMN_GAP := 0.03
 const SWITCH_HIGH := 0.16
 const SWITCH_HIGH_UNDER_CARDS := 0.13
 const SWITCH_TEXT := 0.05
-## "Color help" on a big screen: the most of the safe height its card takes.
-const COLOR_HIGH := 0.42
-## Under cards, the "Color help" line's height in card lines: more than one, so that its dots are large enough to
+## Under cards, the "Colorblind mode" line's height in card lines: more than one, so that its dots are large enough to
 ## point at. Less where the other cards would lose their finger's room.
 const COLOR_LINES := 1.25
 ## The least room between a switch's words and each of its sides, as a share of its width.
@@ -235,14 +233,16 @@ func _switches() -> Array[Button]:
 	return out
 
 
-## A big screen: the switches stand along the foot, and "Color help" in the middle of the room over them.
+## A big screen: the switches stand along the foot, and "Colorblind mode" in the middle of the room over them, as high
+## as its pictures at their widest, or all that room.
 func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
 	var count := _switches().size()
 	var gap := area.size.y * GAP
 	var block := high * count + gap * maxi(count - 1, 0)
 	_lay_out_switches(area, bottom - block, high)
 	var under := bottom - block - gap if count > 0 else bottom
-	var size := Vector2(area.size.x * (1.0 - SIDE * 2.0), minf(under - top, area.size.y * COLOR_HIGH))
+	var wide := area.size.x * (1.0 - SIDE * 2.0)
+	var size := Vector2(wide, minf(under - top, _colors.high_for(wide, area)))
 	var at := Vector2(area.position.x + area.size.x * SIDE, (top + under - size.y) / 2.0)
 	_colors.lay_out(Rect2(at, size), area, false)
 

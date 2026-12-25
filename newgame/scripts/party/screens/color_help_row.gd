@@ -1,6 +1,8 @@
-## The "Color help" card of Settings: its name and one large button a choice, each with its words and its eight colors
-## as dots a child can point at. The chosen one has the chosen card's frame and a check mark, so that it is told apart
-## without color. It holds no setting: the page says which is chosen, and hears what was pressed.
+## The "Colorblind mode" card of Settings: its name and one large button a choice, each with its words and its eight
+## colors. A card with the name over its choices (a big screen's) shows each set as a picture of eight toys; a low line
+## (a phone's) shows dots a child can point at, which also hold a picture's place until it is drawn. The chosen one has
+## the chosen card's frame and a check mark, so that it is told apart without color. It holds no setting: the page says
+## which is chosen, and hears what was pressed.
 extends Panel
 
 ## A choice was pressed: its set number.
@@ -10,8 +12,15 @@ const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Row := preload("res://scripts/party/screens/more_row.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const Pictures := preload("res://scripts/party/screens/color_pictures.gd")
+const Picture := preload("res://scripts/party/screens/color_picture.gd")
+const Scene := preload("res://scripts/party/screens/color_scene.gd")
 
-const TITLE_WORDS := "Color help"
+const TITLE_WORDS := "Colorblind mode"
+## How wide a picture is for its height: the drawn scene's own shape.
+const PICTURE_SHAPE := float(Scene.SIZE_PX.x) / Scene.SIZE_PX.y
+## A picture's round corners as a share of the safe height.
+const PICTURE_RADIUS := 0.018
 ## By set number.
 const WORDS: Array[String] = ["Off", "Red-green", "Blue-yellow"]
 const PLAYERS := 8
@@ -40,6 +49,8 @@ var buttons: Array[Button] = []
 var _title: Label
 var _chosen := 0
 var _high := 0.0
+var _with_pictures := false
+var _pictures: Pictures
 
 
 func _init() -> void:
@@ -68,14 +79,14 @@ func lay_out(rect: Rect2, area: Rect2, title_beside: bool) -> void:
 	position = rect.position
 	size = rect.size
 	_high = area.size.y
+	_with_pictures = not title_beside
 	add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(_high), _high))
 	# A low line is two cards wide: half the share keeps its buttons as far in as a card's. A tall card has room to
 	# breathe above and below.
 	var side := rect.size.x * Row.SIDE * (0.5 if title_beside else 1.0)
 	# A chosen button's thick frame must not run into the card's own border.
 	var pad := Parts.edge_px(_high) + _high * PAD if title_beside else _high * Row.PAD_UNDER
-	_title.add_theme_font_size_override("font_size", int(_high * Row.NAME_TEXT))
-	Style.fit(_title)
+	_fit_title()
 	var room := Rect2(side, pad, rect.size.x - side * 2.0, rect.size.y - pad * 2.0)
 	if title_beside:
 		_title.position = Vector2(side, (rect.size.y - _title.size.y) / 2.0)
@@ -84,12 +95,50 @@ func lay_out(rect: Rect2, area: Rect2, title_beside: bool) -> void:
 		_title.position = Vector2((rect.size.x - _title.size.x) / 2.0, pad)
 		room = room.grow_side(SIDE_TOP, -_title.size.y)
 	var gap := rect.size.x * GAP
-	var wide := (room.size.x - gap * (buttons.size() - 1)) / buttons.size()
+	var wide := _choice_wide(room.size.x, rect.size.x)
 	for i in buttons.size():
 		var at := Vector2(room.position.x + (wide + gap) * i, room.position.y)
 		Parts.place(buttons[i], Rect2(at, Vector2(wide, room.size.y)), Row.CHOICE_TEXT, area)
 		_lay_out_choice(buttons[i])
 	_show()
+	if _with_pictures:
+		_get_pictures()
+
+
+## The height at which a card this wide, with its name over the choices, shows its pictures as wide as their buttons.
+func high_for(wide: float, area: Rect2) -> float:
+	_high = area.size.y
+	_fit_title()
+	var room_wide := wide - wide * Row.SIDE * 2.0
+	var frame_px := roundf(_high * Parts.FOCUS_SHARE)
+	var line := Style.title_font().get_height(int(_high * Row.CHOICE_TEXT))
+	var picture_high := (_choice_wide(room_wide, wide) - frame_px * 2.0) / PICTURE_SHAPE
+	var button_high := frame_px * 2.0 + line + _high * LINE_GAP + picture_high
+	return ceilf(_high * Row.PAD_UNDER * 2.0 + _title.size.y + button_high)
+
+
+func _fit_title() -> void:
+	_title.add_theme_font_size_override("font_size", int(_high * Row.NAME_TEXT))
+	Style.fit(_title)
+
+
+func _choice_wide(room_wide: float, card_wide: float) -> float:
+	return (room_wide - card_wide * GAP * (WORDS.size() - 1)) / WORDS.size()
+
+
+func _get_pictures() -> void:
+	if _pictures == null:
+		_pictures = Pictures.new()
+		_pictures.name = "Pictures"
+		_pictures.made.connect(_show_picture)
+		add_child(_pictures)
+	for set_number in Pictures.kept:
+		_show_picture(set_number)
+
+
+func _show_picture(set_number: int) -> void:
+	(buttons[set_number].get_node("Picture") as Picture).show_picture(Pictures.kept[set_number])
+	(buttons[set_number].get_node("Dots") as Control).visible = false
 
 
 func _add_choice(set_number: int) -> void:
@@ -110,10 +159,14 @@ func _add_choice(set_number: int) -> void:
 	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dots.draw.connect(_draw_dots.bind(dots, set_number))
 	b.add_child(dots)
+	var picture := Picture.new()
+	picture.name = "Picture"
+	b.add_child(picture)
 
 
-## Words over the dots, the two centered in the button inside the widest frame; _center_words sets the words sideways.
-## The dots stand in one line or two, whichever makes them larger.
+## Words over the colors, the two centered in the button inside the widest frame; _center_words sets the words sideways.
+## The colors' place is the largest picture that fits, or all the room under the words for dots alone. The dots stand in
+## its middle in one line or two, whichever makes them larger.
 func _lay_out_choice(b: Button) -> void:
 	var words := b.get_node("Words") as Label
 	var tick := b.get_node("Tick") as Control
@@ -124,20 +177,28 @@ func _lay_out_choice(b: Button) -> void:
 	Style.fit(words)
 	var line := words.size.y
 	var gap := _high * LINE_GAP
-	var low := inner.size.y - line - gap
+	var place := Vector2(inner.size.x, inner.size.y - line - gap)
+	if _with_pictures:
+		place.x = minf(place.x, place.y * PICTURE_SHAPE)
+		place.y = place.x / PICTURE_SHAPE
 	var cell := 0.0
 	var columns := PLAYERS
 	for wanted: int in [PLAYERS, PLAYERS >> 1]:
-		var fits := minf(inner.size.x / wanted, low / ceili(float(PLAYERS) / wanted))
+		var fits := minf(place.x / wanted, place.y / ceili(float(PLAYERS) / wanted))
 		fits = minf(fits, _high * CELL_MOST)
 		if fits > cell:
 			cell = fits
 			columns = wanted
 	var block := Vector2(columns, ceili(float(PLAYERS) / columns)) * cell
-	var top := inner.position.y + (inner.size.y - line - gap - block.y) / 2.0
+	var under := place.y if _with_pictures else block.y
+	var top := inner.position.y + (inner.size.y - line - gap - under) / 2.0
 	tick.position.y = top + line * (1.0 - TICK_SIDE) / 2.0
 	words.position.y = top
-	dots.position = Vector2(inner.get_center().x - block.x / 2.0, top + line + gap)
+	var picture := b.get_node("Picture") as Picture
+	picture.position = Vector2(inner.get_center().x - place.x / 2.0, top + line + gap)
+	picture.size = place
+	picture.shape(_high * PICTURE_RADIUS, Parts.edge_px(_high))
+	dots.position = Vector2(inner.get_center().x - block.x / 2.0, top + line + gap + (under - block.y) / 2.0)
 	dots.size = block
 	dots.set_meta(DOT_META, cell * DOT * 2.0)
 	dots.queue_redraw()
