@@ -1,58 +1,48 @@
-## The step timer: one sample for each step asked, and a second race started when the first one ends.
+## The step timer: one sample for each racing step asked, a second race started when the first one ends, parts that
+## add up to the step, and clocks that change nothing in the race.
 extends "res://tests/rally/rally_case.gd"
 
-const RallyTrace := preload("res://tests/rally/rally_trace.gd")
 const MeasureStep := preload("res://tests/rally/measure_step.gd")
-const TraceRun := preload("res://tests/rally/rally_trace_run.gd")
-const Steer := preload("res://scripts/rally/steer.gd")
+const Probe := preload("res://tests/rally/step_split_probe.gd")
 ## A small count: enough to show one sample per step without a slow run.
 const SMALL_STEPS := 40
-const RECORDED := "pack8.json"
+## 15 s of racing: the cars have met each other and the edges by then.
+const RACE_STEPS := 900
 
 
 func test_one_sample_for_each_step_asked() -> void:
-	var times := MeasureStep.new(RallyTrace.new(RECORDED)).measure(SMALL_STEPS)
-	eq(times.size(), SMALL_STEPS, "samples for %d steps" % SMALL_STEPS)
+	var measure := MeasureStep.new(4)
+	eq(measure.measure(SMALL_STEPS).size(), SMALL_STEPS, "samples for %d steps" % SMALL_STEPS)
+	eq(measure.driver_times.size(), SMALL_STEPS, "driver samples")
+	eq(measure.last_sim.cars.size(), 4, "cars")
 
 
-func test_the_split_has_five_parts_that_add_up_to_the_step() -> void:
-	# 600 steps: the 90 of the countdown, then 17 s of racing, so every part has work.
-	var parts := MeasureStep.new(RallyTrace.new(RECORDED)).split(600)
-	for part: String in ["step", "nearest", "contacts", "items", "ranking"]:
+func test_the_split_has_parts_that_add_up_to_the_step() -> void:
+	var parts := MeasureStep.new(8).split(RACE_STEPS)
+	for part: String in ["step", "drivers", "contact", "edges", "ranking", "drive", "takeoff", "items"]:
 		check(parts.get(part, 0.0) > 0.0, "%s took no time: %s" % [part, parts])
 	check(parts.get("rest", -1.0) >= 0.0, "rest: %s" % parts)
 	var sum := 0.0
-	for part: String in ["nearest", "contacts", "items", "ranking", "rest"]:
+	for part: String in ["contact", "edges", "ranking", "drive", "takeoff", "items", "rest"]:
 		sum += parts.get(part, 0.0)
 	near(sum, parts.get("step", -1.0), 0.001, "the parts add up to the step")
 
 
 func test_the_split_clocks_change_nothing_in_the_race() -> void:
-	var trace := RallyTrace.new(RECORDED)
-	var measure := MeasureStep.new(trace)
-	measure.split(600)
-	var plain := TraceRun.new(trace).sim
-	for step in range(1, 601):
-		var inputs: Dictionary[String, Steer.Kind] = {}
-		for seat: String in trace.seats():
-			if trace.dropped_at(seat) == step:
-				plain.mark_dropped(seat)
-			inputs[seat] = trace.steer(seat, step) as Steer.Kind
-		plain.step(trace.dt(), inputs)
-	check(measure.last_sim != null, "no timed sim")
-	if measure.last_sim == null:
-		return
-	for seat: String in trace.seats():
-		eq(measure.last_sim.cars[seat].x, plain.cars[seat].x, seat + " x")
-		eq(measure.last_sim.cars[seat].y, plain.cars[seat].y, seat + " y")
-		eq(measure.last_sim.car_items[seat].taken_items(), plain.car_items[seat].taken_items(), seat + " taken")
+	var plain := MeasureStep.new(8)
+	plain.measure(RACE_STEPS)
+	var probed := MeasureStep.new(8)
+	probed.split(RACE_STEPS)
+	check(probed.last_sim is Probe, "no timed sim")
+	for seat: String in plain.last_sim.cars:
+		eq(probed.last_sim.cars[seat].x, plain.last_sim.cars[seat].x, seat + " x")
+		eq(probed.last_sim.cars[seat].y, plain.last_sim.cars[seat].y, seat + " y")
+		eq(probed.last_sim.car_items[seat].taken_items(), plain.last_sim.car_items[seat].taken_items(), seat + " taken")
 
 
 func test_asking_past_one_race_starts_a_second_race() -> void:
-	var trace := RallyTrace.new(RECORDED)
-	var measure := MeasureStep.new(trace)
-	# One race is the recorded length; five more steps must begin a second race.
-	var steps := trace.steps() + 5
-	var times := measure.measure(steps)
-	eq(measure.races, 2, "races for %d steps" % steps)
-	eq(times.size(), steps, "samples across the restart")
+	# A race of 30 racing steps; five more must begin a second one.
+	var measure := MeasureStep.new(4, 30)
+	var times := measure.measure(35)
+	eq(measure.races, 2, "races for 35 steps")
+	eq(times.size(), 35, "samples across the restart")
