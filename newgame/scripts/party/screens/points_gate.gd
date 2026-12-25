@@ -28,6 +28,7 @@ var reward: RewardPage
 var finger := false
 
 var _shell: Control
+var _town: TownGate
 var _ahead := RewardAhead.new()
 var _area := Rect2()
 
@@ -39,6 +40,7 @@ func _init(shell: Control) -> void:
 ## `town` is the hosting's one town, which these pages show. A page that leaves the moment takes its picture over, so
 ## the moment is ended before that page asks for its lots, and its page goes only after that one has come.
 func follow(host: HostPage, town: TownGate) -> void:
+	_town = town
 	var party: Party = host.party_host.party
 	var in_reward := party.phase == Party.Phase.REWARD
 	if reward != null and not in_reward:
@@ -137,8 +139,11 @@ func ask_pause() -> bool:
 	return true
 
 
-## While Pause is over them, the board and the moment are not refreshed. The end has no Pause.
+## While Pause is over them, the board and the reward are not refreshed, and their houses' prizes rest. The end has no
+## Pause.
 func cover(covered: bool) -> void:
+	if _town != null:
+		_town.rest(covered)
 	if board != null:
 		board.covered = covered
 	if reward != null:

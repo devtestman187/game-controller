@@ -1,6 +1,6 @@
-## The big screen's moment after a game: the town's reward moment, played from the party's own clock, with "Go on"
-## under it. While the town or the moment is not ready, plain lawn lies over the town with who won on a card. It asks
-## for nothing itself: the shell hears go_chosen and pause.
+## The big screen's page after a game: the finished houses, held for the party's reward time, with who won at the top
+## and "Go on" under them. While the houses are not built, plain lawn lies over them under the same words. It asks for
+## nothing itself: the shell hears go_chosen and pause.
 extends Control
 
 ## With the turn that was on screen.
@@ -17,13 +17,15 @@ const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
 const Party := preload("res://scripts/party/party.gd")
-const Headline := preload("res://scripts/town/town_moment_headline.gd")
+const Message := preload("res://scripts/join/message.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
-## Shares of the safe area: the words' size as the moment's own words have it, the room around them on their card, and
-## the card's most width.
-const WORDS_TEXT := Headline.TEXT_SHARE
-const CARD_PAD := 0.02
-const CARD_WIDE := 0.9
+## Shares of the safe area: the words' size, the room around them on their card, how far under the top the card hangs,
+## and its most width, which leaves the corner button free on both sides.
+const WORDS_TEXT := 0.06
+const CARD_PAD := 0.012
+const CARD_TOP := 0.02
+const CARD_WIDE := 0.6
 
 ## Set before show_host: whether a finger can press this screen.
 var finger := false
@@ -38,7 +40,7 @@ var town_seen: bool:
 		return _lawn.revealed
 var go_on := Parts.main_button("GoOn", "Go on")
 var corner := Parts.button("PauseReward", "Pause")
-## Set while Pause is over the page: the moment holds still.
+## Set while Pause is over the page: the page asks for nothing new.
 var covered := false:
 	set(value):
 		if covered != value:
@@ -109,16 +111,10 @@ func refresh() -> void:
 		return
 	_turn = party.turn
 	_ahead.follow(_town, party, _area)
-	var ready := _ahead.is_ready()
-	_lawn.held = not ready
 	if _asked != _ahead.asks:
 		_asked = _ahead.asks
 		_write_card()
 		_lawn.ask(_ahead.lots, _ahead.above_px, _ahead.below_px, _ahead.sides)
-	if ready:
-		_lawn.reveal()
-		_ahead.pose(party.reward_ms / 1000.0)
-	_card.visible = not ready
 
 
 func _exit_tree() -> void:
@@ -127,7 +123,14 @@ func _exit_tree() -> void:
 		_host = null
 
 
-## Who won, a line each, in the middle of the town's room.
+# The newest reward says which prize the headline names.
+static func _words_of(lot: ViewLot) -> String:
+	if lot.rewards[lot.rewards.size() - 1].kind == Message.REWARD_STATUE:
+		return "%s won a statue!" % lot.name
+	return "%s won a trophy!" % lot.name
+
+
+## Who won, a line each, at the top of the screen.
 func _write_card() -> void:
 	for line in _lines:
 		_card.remove_child(line)
@@ -141,7 +144,7 @@ func _write_card() -> void:
 	for lot in _ahead.lots:
 		if not lot.cheers or lot.rewards.is_empty():
 			continue
-		var words := Headline.words_of(lot)
+		var words := _words_of(lot)
 		var line := Parts.line("Words%d" % _lines.size(), words)
 		line.add_theme_font_size_override("font_size", mini(int(high * WORDS_TEXT), Parts.name_px(words, wide)))
 		Style.fit(line)
@@ -152,7 +155,7 @@ func _write_card() -> void:
 		_lines.append(line)
 	for line in _lines:
 		line.size.x = widest
+	_card.visible = not _lines.is_empty()
 	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	_card.size = Vector2(widest + pad * 2.0, down + pad)
-	var room := get_viewport_rect().size.y - _ahead.above_px - _ahead.below_px
-	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _ahead.above_px + (room - _card.size.y) / 2.0)
+	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _area.position.y + high * CARD_TOP)

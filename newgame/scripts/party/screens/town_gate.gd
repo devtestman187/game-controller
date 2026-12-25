@@ -9,7 +9,8 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Limits := preload("res://scripts/limits.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
-const TownView := preload("res://scripts/town/town_view.gd")
+const HouseTown := preload("res://scripts/house/house_town.gd")
+const HousePaint := preload("res://scripts/house/house_paint.gd")
 const Drop := preload("res://scripts/town/town_drop.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
@@ -17,12 +18,12 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 signal stood
 
 ## In what _values() says: how many entries stand before the lots', and where a taken lot's entry has its look.
-const ROOM_VALUES := 4
+const ROOM_VALUES := 5
 const COLOR_AT := 2
 const HAT_AT := 3
 
-## The town itself: a page takes `ahead.done` from it, and plays the reward moment on it once it stands.
-var view := TownView.new()
+## The town itself: a page takes `ahead.done` from it.
+var view := HouseTown.new()
 ## Who joins falls onto their lot.
 var drop := Drop.new()
 ## On while the reward's page gives its picture to the page after it.
@@ -35,6 +36,7 @@ var _lots: Array[ViewLot] = []
 var _above_px := 0.0
 var _below_px := 0.0
 var _sides := Vector2.ZERO
+var _crown := false
 ## Whether what was asked last still counts: not after a cancel.
 var _asking := false
 ## What was asked last, and what the steps queued or run are for, as plain values that can be compared.
@@ -64,6 +66,16 @@ func _notification(what: int) -> void:
 		view.free()
 
 
+# The paint is one for every town: a gate closed under Pause must not leave the next one at rest.
+func _exit_tree() -> void:
+	HousePaint.still(false)
+
+
+## Under Pause: the prizes ease to rest while the houses go on processing, so that none stops in mid air.
+func rest(on: bool) -> void:
+	HousePaint.still(on)
+
+
 ## The party's lots in seat order, one for each seat up to the party's size or the highest seat taken; an empty seat is
 ## a free lot. A win's lot is a place in this list.
 static func lots_of(party: Party) -> Array[ViewLot]:
@@ -86,6 +98,7 @@ static func lots_of(party: Party) -> Array[ViewLot]:
 		lot.look = PlayerLook.new(player.look.color, player.look.hat)
 		lot.points = player.points
 		lot.rewards = player.rewards.duplicate()
+		lot.entries = player.entries.duplicate()
 		lot.here = player.here
 		lot.ready = party.phase == Party.Phase.LOBBY and player.ready
 		lot.leads = player.points > 0 and best.has(player.number)
@@ -100,13 +113,14 @@ static func sides_of(area: Rect2, wide: float) -> Vector2:
 
 
 ## Has the town built to these lots; asking again for the same changes nothing. True while there is something to wait
-## for. A reward moment playing on the town must be finished before lots that differ are given.
-func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vector2.ZERO) -> bool:
+## for. `crown`: the big crown hangs in the sky, for the start of a party.
+func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vector2.ZERO, crown := false) -> bool:
 	_lots = lots
 	_above_px = above_px
 	_below_px = below_px
 	_sides = sides
-	_wanted = _values(lots, above_px, below_px, sides)
+	_crown = crown
+	_wanted = _values(lots, above_px, below_px, sides, crown)
 	_asking = true
 	_start()
 	return not is_standing()
@@ -114,7 +128,7 @@ func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vect
 
 ## Whether build() with these would change the town from what was asked last.
 func would_change(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> bool:
-	return not _asking or _wanted != _values(lots, above_px, below_px, sides)
+	return not _asking or _wanted != _values(lots, above_px, below_px, sides, false)
 
 
 ## For the results, over a standing game: the town, shown nowhere, goes where it can be built without being drawn, or
@@ -214,6 +228,7 @@ func _start() -> void:
 	if not _standing and view.ahead.left() > 0 and screen == _built_screen and _only_looks_differ():
 		return
 	view.signs.sides = _sides
+	view.show_crown(_crown)
 	var steps := view.steps(_lots, _above_px, _below_px)
 	var last := Step.new("stands", _stands)
 	last.dropped = _forget
@@ -257,14 +272,13 @@ func _only_looks_differ() -> bool:
 	return true
 
 
-static func _values(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> Array:
+static func _values(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2, crown: bool) -> Array:
 	# The color set too: the same lots are another town in another set.
-	var out: Array = [above_px, below_px, sides, PlayerColors.active()]
+	var out: Array = [above_px, below_px, sides, PlayerColors.active(), crown]
 	for lot in lots:
 		if lot.free:
 			out.append([lot.seat])
 			continue
-		var won := lot.rewards.map(func(reward: ViewLot.Reward) -> String: return reward.text())
-		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.leads,
-			lot.champion, lot.cheers])
+		var won := lot.entries.map(func(entry: ViewLot.Entry) -> String: return entry.text())
+		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.cheers])
 	return out

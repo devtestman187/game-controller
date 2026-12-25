@@ -86,6 +86,8 @@ var _settings := Parts.button("Settings", "Settings")
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lawn.changed.connect(town_changed.emit)
+	# The start of a party: the crown to play for hangs beside the join card.
+	_lawn.crowned = true
 	add_child(_lawn)
 	_build_card()
 	_problem = _line(self, "Problem", "", Style.number_font())

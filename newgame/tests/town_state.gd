@@ -2,24 +2,27 @@
 ## Meshes are told by what is in them, so that a mesh built twice for the same thing reads the same.
 extends RefCounted
 
-const View := preload("res://scripts/town/town_view.gd")
+const Ahead := preload("res://scripts/town/town_ahead.gd")
 
 static var _meshes: Dictionary[int, int] = {}
 
 
-## Runs `pieces` pictures' worth of the view's queue, all of it when below 0.
-static func run(view: View, pieces := -1) -> void:
+## Runs `pieces` pictures' worth of the view's queue, all of it when below 0. Either town: the lawns or the houses.
+static func run(view: Node3D, pieces := -1) -> void:
+	var ahead: Ahead = view.get("ahead")
 	var left := pieces
-	while left != 0 and view.ahead.is_processing():
+	while left != 0 and ahead.is_processing():
 		# One call is one picture's piece; by hand, so that a test can stop at any step without waiting.
-		view.ahead._process(0.0)
+		ahead._process(0.0)
 		left -= 1
 
 
-static func of(view: View) -> Dictionary:
-	var out := {"camera": view.camera.transform}
+static func of(view: Node3D) -> Dictionary:
+	var camera: Camera3D = view.get("camera")
+	var signs: Control = view.get("signs")
+	var out := {"camera": camera.transform}
 	_walk(view.get_node("Built"), "Built", out)
-	for sign: Control in view.signs.get_children():
+	for sign: Control in signs.get_children():
 		# A sign no longer wanted stays hidden, to be used again.
 		if sign.visible:
 			var words: Array[String] = []
@@ -56,6 +59,9 @@ static func _walk(node: Node, path: String, out: Dictionary) -> void:
 
 
 static func _mesh(mesh: Mesh) -> int:
+	# A house with no older floors has a part with nothing in it.
+	if mesh == null:
+		return 0
 	var id := mesh.get_instance_id()
 	if not _meshes.has(id):
 		var all: Array = []

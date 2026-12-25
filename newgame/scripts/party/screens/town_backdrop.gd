@@ -12,12 +12,12 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 ## How long the lawn takes to make way for a town that was waited for: short, but seen as a change and not as a jump.
 const FADE_S := 0.4
 
+## Set by the lobby: the big crown hangs in the town it asks for.
+var crowned := false
 ## Whether the town is on the screen behind the page.
 var shows := false
 ## The town has stood under this page: from then on its changes are seen as they happen.
 var revealed := false
-## While on, the lawn stays over a standing town: the page waits for more than the town. reveal() after it goes off.
-var held := false
 
 var _town: TownGate
 var _fade: Tween
@@ -71,14 +71,14 @@ func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2)
 		revealed = false
 		_set_seen(false)
 	_came_out = false
-	if not _town.build(lots, above_px, below_px, sides) and shows and not revealed and not held:
+	if not _town.build(lots, above_px, below_px, sides, crowned) and shows and not revealed:
 		revealed = true
 		_set_seen(true)
 
 
 ## The town fades in, if it stands and nothing holds it back.
 func reveal() -> void:
-	if revealed or held or not shows or not _town.can_be_seen():
+	if revealed or not shows or not _town.can_be_seen():
 		return
 	revealed = true
 	_fade = create_tween().set_parallel()
