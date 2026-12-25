@@ -2,6 +2,8 @@
 ## player has the same number, seat, color, name and points; a new player of the next lobby gets a new number.
 extends "res://tests/party_link_case.gd"
 
+const Reward := preload("res://scripts/party/party_reward.gd")
+
 ## Longer than the 30 s a lobby keeps a gone player.
 const LAPSE_PICTURES := 320
 ## Points for the places of a Rally (plan, "Points"); the last game of three counts double.
@@ -121,3 +123,28 @@ func test_the_host_restarts_after_game_2() -> void:
 		eq(phones[i].party().points, roster[i][3] + TABLE[order.find(i + 1)] * 2, "phone %d adds double" % (i + 1))
 	tap(phones[0], "next")
 	_new_player_gets_number(4)
+
+
+## "number text" for every reward anybody has.
+func _rewards() -> Array[String]:
+	var held: Array[String] = []
+	for player in hosting.party.players:
+		for reward: Reward in player.rewards:
+			held.append("%d %s" % [player.number, reward.text()])
+	return held
+
+
+func test_the_host_restarts_during_the_reward() -> void:
+	open_party_of(["Ada", "Ben"])
+	# The app's own length is 0, which skips the reward.
+	hosting.party.reward_length_ms = 8000
+	start_by_phones()
+	check(pictures_to(Party.Phase.RESULTS), "game 1 over")
+	settle()
+	tap(phones[0], "next")
+	eq(hosting.party.phase, Party.Phase.REWARD, "on the reward")
+	var won := _rewards()
+	# A Rally gives one reward: to the first player in.
+	eq(won.size(), 1, "one reward before")
+	_restart_host()
+	eq(_rewards(), won, "the same player has it, once")

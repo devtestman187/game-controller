@@ -119,3 +119,20 @@ func test_the_lost_page_keeps_the_last_known_look() -> void:
 	await _frames()
 	check(_seen("LostFinding") != null, "the line is lost")
 	check(_shows("LostFace") == _head(GREEN, "antenna"), "the green head with the antenna")
+
+
+func _toy() -> PackedByteArray:
+	return (shell.find_child("Toy", true, false) as TextureRect).texture.get_image().get_data()
+
+
+## The leader starts while this phone is picking: the big screen keeps the old look, so the phone is told it again.
+func test_a_pick_that_arrives_after_the_lobby_is_answered_with_the_true_look() -> void:
+	await _in_lobby(SCREENS[0], 5, true, false)
+	var before := _toy()
+	check(hosting.ask(Asks.What.START, hosting.party.turn), "started")
+	var at := _seen("Color7").get_global_rect().get_center()
+	_mouse(at, true)
+	_mouse(at, false)
+	check(_toy() != before, "the pick shows at once")
+	await _heard()
+	check(_toy() == before, "the picking page has the big screen's look again")

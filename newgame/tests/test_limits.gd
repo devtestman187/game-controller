@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Limits := preload("res://scripts/limits.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 
 func test_a_party_has_eight_seats() -> void:
@@ -25,3 +26,9 @@ func test_the_rules_step_is_one_sixtieth_of_a_second() -> void:
 ## The messages take more than a race holds today: 8 cars and the colors 0 to 7.
 func test_the_race_message_takes_eight_cars_and_eight_colors() -> void:
 	eq([Codec.RACE_MAX_CARS, Codec.RACE_MAX_COLOR], [8, 7], "cars and last color of a race message")
+
+
+## No two players have one color.
+func test_there_is_a_color_for_every_seat() -> void:
+	check(Limits.SEATS <= PlayerColors.COLORS.size(),
+		"%d seats and %d colors" % [Limits.SEATS, PlayerColors.COLORS.size()])

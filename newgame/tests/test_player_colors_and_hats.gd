@@ -41,3 +41,10 @@ func test_the_driver_and_the_wheels_sit_where_they_did() -> void:
 	# Front left, front right, back left, back right: the car faces -Z.
 	eq(Parts.WHEEL_AT, [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25), Vector3(-0.97, 0.55, 1.25),
 		Vector3(0.97, 0.55, 1.25)] as Array[Vector3], "wheels")
+
+
+## A player must be able to pick again the hat a color started them with.
+func test_every_default_hat_can_be_picked() -> void:
+	for color in Parts.DEFAULT_HAT_BY_COLOR.size():
+		var hat := Parts.DEFAULT_HAT_BY_COLOR[color]
+		check(PICKABLE.has(hat), "color %d starts with %s" % [color, hat])

@@ -8,6 +8,7 @@ const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const Save := preload("res://scripts/party/party_save.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
 
 ## The spec's 30 s after which a lobby player who is away is removed.
 const AWAY_LIMIT_MS := 30000
@@ -246,3 +247,17 @@ func test_random_lobbies_never_share_a_color() -> void:
 	# Each kind of thing has to have happened, or the lobbies tested nothing.
 	for kind: String in done:
 		check(done[kind] > FEWEST_OF_A_KIND,"%s happened %d times" % [kind, done[kind]])
+
+
+func test_play_here_keeps_no_look_the_party_refused() -> void:
+	eq(JoinParty.new().wish(3, "party", Callable()), OK, "kept before")
+	var server := HostServer.new()
+	var alone := PartyAlone.new(server, _rng(1))
+	alone.open_alone("Mia")
+	alone.party.start()
+	check(alone.party.phase != Party.Phase.LOBBY, "past the lobby")
+	eq(alone.pick_look(6, "bow"), ERR_INVALID_PARAMETER, "refused")
+	var held := JoinParty.saved_look()
+	eq([held.color, held.hat], [3, "party"], "the device's look is the one before")
+	alone.free()
+	server.free()

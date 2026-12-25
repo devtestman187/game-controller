@@ -87,7 +87,7 @@ func test_two_wishes_for_one_color_in_one_step_give_it_to_the_first_read_and_ans
 	eq(_looks_of(clients[1]).size() - int(before[1]), 1, "phone 2 is answered")
 
 
-func test_a_wish_during_a_party_is_ignored_and_one_in_the_next_lobby_counts() -> void:
+func test_a_wish_during_a_party_is_refused_and_answered_and_one_in_the_next_lobby_counts() -> void:
 	open_room(2)
 	_settle()
 	check(screen(Asks.What.START), "started")
@@ -96,7 +96,8 @@ func test_a_wish_during_a_party_is_ignored_and_one_in_the_next_lobby_counts() ->
 	_say_look(clients[1], 4, "cap")
 	_settle()
 	eq(_look_of(2), [1, "antenna"], "ignored")
-	eq(_looks_of(clients[1]).size(), before, "and not answered")
+	eq(_looks_of(clients[1]).size() - before, 1, "and answered once")
+	eq(_last(clients[1]), [1, "antenna", "01------"], "with the look they have")
 	eq(clients[1].state(), WebSocketPeer.STATE_OPEN, "not turned away")
 	check(screen(Asks.What.END), "ended")
 	check(screen(Asks.What.FRESH), "new party")

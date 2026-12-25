@@ -86,11 +86,11 @@ func asked(number: int, what: String, turn: int) -> void:
 	Asks.take(_party, number, at as Asks.What, turn)
 
 
-## A wished color and hat, in the lobby only; the party's rules judge it. There it is answered even if it changed
-## nothing, so that the phone learns what it has.
+## A wished color and hat; the party's rules judge it, and take one in the lobby only. It is answered even if it
+## changed nothing: the phone's page already shows the pick, so it has to learn what it has.
 func looked(number: int, color: int, hat: String) -> void:
 	var phone: Phone = _phones.get(number)
-	if phone == null or _party.phase != Party.Phase.LOBBY:
+	if phone == null:
 		return
 	_party.wish(number, color, hat)
 	phone.looks = null

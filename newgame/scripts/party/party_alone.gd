@@ -35,9 +35,11 @@ func rename(player_name: String) -> void:
 	me().name = player_name
 
 
-## Puts the picked toy into the party and keeps it as this device's; nothing is sent. The keeping's result.
+## Puts the picked toy into the party and keeps it as this device's; nothing is sent. The keeping's result, or
+## ERR_INVALID_PARAMETER for a pick the party refuses, which is not kept.
 func pick_look(color: int, hat: String) -> Error:
-	party.wish(SEAT, color, hat)
+	if not party.wish(SEAT, color, hat):
+		return ERR_INVALID_PARAMETER
 	return JoinParty.new().wish(color, hat, Callable())
 
 
