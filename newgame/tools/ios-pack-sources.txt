@@ -1,4 +1,4 @@
-pack af76fdb62064d2d7b975d68ae7de1663edf021f33e19dfdf820c910162a50597
+pack 049bcdd38be9b7c95e9965a6919c2a1558a50319622332624d5a8ebb1b8028f6
 349b6ecef8a358ede29b7bf74a08196be5d71b25 assets/fonts/fredoka/Fredoka-Variable.ttf
 e4b141a857b0f2b382cc630e23ef6c74d0ef31b9 assets/fonts/fredoka/Fredoka-Variable.ttf.import
 791a98de7893b9bb62d06729745d00655e791a40 assets/fonts/fredoka/OFL.txt
@@ -477,7 +477,7 @@ e8ecdff192631bc78763e6474d47190628604de2 scripts/title/title_piece.gd
 469c3ffc0e8938dd424a0a6b5204fde71e564373 scripts/title/title_pieces.gd
 83cc1fc4e5cfc1e842b2c0f6ae0b38937a35cb3d scripts/title/title_scenery.gd
 f2eda158a308f39f2e191dd140d10ded3738c2a3 scripts/title/title_sheet.gd
-87851ed537a1d14659dac9e3c7913f74ed05b0d3 scripts/title/title_show.gd
+ad90707afbe86bb2d9b6306f184256aac1dfdf29 scripts/title/title_show.gd
 1ed7a516c75a38aa305afceed38173f749384dd6 scripts/title/title_street.gd
 770bf2794c9a317180f458d7a92d79c81db9848f scripts/title/title_toys.gd
 8b37cfbdc867e1df639760279e7dfef6b25c3baf scripts/title/title_wood.gd
