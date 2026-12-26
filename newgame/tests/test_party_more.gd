@@ -1,110 +1,24 @@
-## More, off setup: the race's own rows in the race's own file, the two puzzle choices only when playing alone, "Back to
-## normal" for what is shown and nothing else; read at four screens and worked with a remote, a finger or a mouse.
-extends "res://tests/join_net_case.gd"
+## More, off setup: the race's own rows in the race's own file, the shape rows playing alone, "Back to normal" for what is
+## shown and nothing else; read at every screen and worked with a remote, a finger or a mouse.
+extends "res://tests/more_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
-const FakeRaceFile := preload("res://tests/fake_race_file.gd")
-const More := preload("res://scripts/party/screens/more_page.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
-const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Party := preload("res://scripts/party/party.gd")
-const SetupFile := preload("res://scripts/party/party_setup_file.gd")
-const SavedJson := preload("res://scripts/party/saved_json.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 
-const SCREENS: Array = [
-	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
-	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],
-	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
-	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
-]
-var PATH := run_path("party_more_setup.json")
-## The least height a finger hits.
-const FINGER_PX := 48.0
-
-var more: More
-var race: FakeRaceFile
-var _backs := 0
 var _default_path := ""
 var _page: Page
 
 
 func unmount() -> void:
-	more = null
 	_page = null
 	super()
-	SavedJson.remove(PATH)
 	if _default_path != "":
 		SetupFile.default_path = _default_path
 		_default_path = ""
-
-
-func _setup_file() -> SetupFile:
-	var file := SetupFile.new()
-	file.path = PATH
-	return file
-
-
-## The page alone on the paper. content is what the race's file holds.
-func _more(alone: bool, content := "", screen: Array = SCREENS[1], keep_setup := false) -> More:
-	if not keep_setup:
-		SavedJson.remove(PATH)
-	race = FakeRaceFile.new(content)
-	var root := Control.new()
-	var paper := Parts.paper()
-	paper.size = Vector2(screen[0])
-	root.add_child(paper)
-	more = More.new()
-	more.alone = alone
-	more.race_file = race
-	more.setup_file = _setup_file()
-	root.add_child(more)
-	_backs = 0
-	more.back_chosen.connect(func() -> void: _backs += 1)
-	await mount(root, screen[0])
-	more.lay_out(screen[1])
-	more.show_page()
-	await settle()
-	return more
-
-
-func _button(name: String) -> Button:
-	var found := more.find_child(name, true, false) as Button
-	if found == null or not found.is_visible_in_tree():
-		check(false, "no button " + name)
-		return null
-	return found
-
-
-func _press(name: String) -> void:
-	var b := _button(name)
-	if b != null:
-		await _click(more, b.get_global_rect().get_center())
-
-
-func _texts() -> Array[String]:
-	var out: Array[String] = []
-	for node: Node in more.find_children("*", "Control", true, false):
-		if (node is Label or node is Button) and (node as Control).is_visible_in_tree():
-			out.append(str(node.get("text")))
-	out.sort()
-	return out
-
-
-## The names of the buttons marked as chosen, by their thicker edge.
-func _marked() -> Array[String]:
-	var out: Array[String] = []
-	for node: Node in more.find_children("*", "Button", true, false):
-		var b := node as Button
-		if not b.is_visible_in_tree():
-			continue
-		var box := b.get_theme_stylebox("normal") as StyleBoxFlat
-		if box.bg_color == Parts.CHOSEN_FILL:
-			out.append(str(b.name))
-	out.sort()
-	return out
 
 
 func _speed() -> String:
@@ -116,33 +30,6 @@ func _saved() -> Options:
 	return Sliders.load_from(race)
 
 
-func _focused(page: Control) -> String:
-	var held := page.get_viewport().gui_get_focus_owner()
-	return str(held.name) if held != null else "(none)"
-
-
-func _key(page: Control, code: Key) -> void:
-	past_fresh(page)
-	for down: bool in [true, false]:
-		var e := InputEventKey.new()
-		e.keycode = code
-		e.pressed = down
-		page.get_viewport().push_input(e)
-	await settle()
-
-
-func _click(page: Control, at: Vector2) -> void:
-	past_fresh(page)
-	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = at
-		e.global_position = at
-		e.pressed = down
-		page.get_viewport().push_input(e)
-	await settle()
-
-
 func test_a_party_has_the_three_race_rows_and_only_the_approved_words() -> void:
 	await _more(false)
 	var want: Array[String] = ["+", "-", "10", "2", "3", "5", "7", "Back", "Back to normal", "Car speed", "Laps",
@@ -150,11 +37,11 @@ func test_a_party_has_the_three_race_rows_and_only_the_approved_words() -> void:
 	eq(_texts(), want, "words")
 
 
-func test_playing_alone_adds_the_two_puzzle_rows() -> void:
+func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
 	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
-			"Car speed", "Easy", "Hard", "Laps", "Light", "Mixed", "More", "Off", "Puzzle time", "Puzzles",
-			"Steering help", "Strong"]
+			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
+			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
 
@@ -170,9 +57,9 @@ func test_no_file_and_a_broken_one_mean_the_defaults() -> void:
 		var out := FileAccess.open(PATH, FileAccess.WRITE)
 		out.store_string("{")
 		out.close()
-		await _more(true, content, SCREENS[1], true)
-		# 5 laps, help Light, Mixed puzzles, 2:00.
-		eq(_marked(), ["help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "marked for " + content)
+		await _more(true, content, SCREENS[PHONE], true)
+		# Both games, 5 laps, help Light, Mixed puzzles, 2:00.
+		eq(_marked(), ["games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "marked for " + content)
 		eq(_speed(), "2", "speed for " + content)
 		unmount()
 
@@ -244,7 +131,7 @@ func test_back_to_normal_resets_what_is_shown_and_nothing_else() -> void:
 		file.set_length(3)
 		file.set_puzzles("hard")
 		file.set_puzzle_time_s(180)
-		await _more(alone, '{"laps":10,"help":2,"car_speed":4,"car_size":0.7}', SCREENS[1], true)
+		await _more(alone, '{"laps":10,"help":2,"car_speed":4,"car_size":0.7}', SCREENS[PHONE], true)
 		await _press("Normal")
 		eq(_saved().laps, 5, "laps")
 		eq(_saved().help, SteeringHelp.Help.LIGHT, "help")
@@ -264,7 +151,7 @@ func test_back_tells_and_the_focus_opens_on_the_first_rows_choice() -> void:
 	eq(_backs, 1, "back")
 	unmount()
 	await _more(true)
-	eq(_focused(more), "puzzles_1", "alone")
+	eq(_focused(more), "games_0", "alone")
 
 
 func test_a_remote_walks_a_partys_rows() -> void:
@@ -280,9 +167,9 @@ func test_a_remote_walks_a_partys_rows() -> void:
 
 func test_a_remote_crosses_between_the_two_columns_playing_alone() -> void:
 	await _more(true)
-	for step: Array in [[KEY_RIGHT, "puzzles_2"], [KEY_RIGHT, "laps_0"], [KEY_LEFT, "puzzles_2"],
-			[KEY_DOWN, "time_2"], [KEY_DOWN, "Normal"], [KEY_UP, "time_0"], [KEY_UP, "puzzles_0"], [KEY_UP, "Back"],
-			[KEY_DOWN, "puzzles_0"]]:
+	for step: Array in [[KEY_RIGHT, "games_1"], [KEY_RIGHT, "games_2"], [KEY_RIGHT, "laps_0"], [KEY_LEFT, "games_2"],
+			[KEY_DOWN, "puzzles_2"], [KEY_DOWN, "time_2"], [KEY_DOWN, "Normal"], [KEY_UP, "time_0"],
+			[KEY_UP, "puzzles_0"], [KEY_UP, "games_0"], [KEY_UP, "Back"], [KEY_DOWN, "games_0"]]:
 		await _key(more, step[0])
 		eq(_focused(more), step[1], "after key %d" % step[0])
 
@@ -305,7 +192,7 @@ func test_a_hidden_page_is_not_refreshed_and_only_changes_are_written() -> void:
 	eq(more.refreshes, refreshed + 3, "refreshed when shown again")
 
 
-func test_the_page_reads_and_fits_at_four_screens() -> void:
+func test_the_page_reads_and_fits_at_every_screen() -> void:
 	for screen: Array in SCREENS:
 		for alone: bool in [false, true]:
 			# The speed at its end, so a greyed button is read too.
@@ -314,26 +201,10 @@ func test_the_page_reads_and_fits_at_four_screens() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Title, Back, Back to normal, three rows of 5, 4 and 4 texts; alone two rows of 4 more.
-			eq(r.seen, 24 if alone else 16, "texts seen " + at)
+			# Title, Back, Back to normal, three rows of 5, 4 and 4 texts; alone three rows of 4 more and the switch.
+			eq(r.seen, 29 if alone else 16, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
-
-
-## Inside the safe area, apart, and every button high enough for a finger.
-func _check_boxes(safe: Rect2, at: String) -> void:
-	var boxes: Array[Control] = []
-	for node: Node in more.find_children("*", "Control", true, false):
-		if (node is Label or node is Button) and (node as Control).is_visible_in_tree():
-			boxes.append(node as Control)
-	for i in boxes.size():
-		var box := boxes[i].get_global_rect()
-		check(safe.grow(0.5).encloses(box), "%s %s outside the safe area %s" % [boxes[i].name, box, at])
-		if boxes[i] is Button:
-			check(box.size.y >= FINGER_PX - 0.5, "%s %s low for a finger %s" % [boxes[i].name, box.size, at])
-		for j in i:
-			check(not box.intersects(boxes[j].get_global_rect()),
-					"%s overlaps %s %s" % [boxes[i].name, boxes[j].name, at])
 
 
 ## The shell on a big screen with one player in, on setup.

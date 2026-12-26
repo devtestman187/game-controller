@@ -22,6 +22,8 @@ const PAD_UNDER := 0.013
 const GAP := 0.02
 ## Minus and plus, as a share of the room inside the row.
 const STEP_WIDE := 0.3
+## The most of an equal share a choice's word takes before the widths follow the words.
+const WORD_WIDE := 0.85
 
 ## The choices left to right, or minus and plus.
 var buttons: Array[Button] = []
@@ -95,10 +97,31 @@ func lay_out(rect: Rect2, area: Rect2) -> void:
 
 func _lay_out_choices(room: Rect2, area: Rect2) -> void:
 	var gap := size.x * GAP
-	var wide := (room.size.x - gap * (buttons.size() - 1)) / buttons.size()
+	var wides := _choice_wides(room.size.x - gap * (buttons.size() - 1), area)
+	var left := room.position.x
 	for i in buttons.size():
-		var at := Vector2(room.position.x + (wide + gap) * i, room.position.y)
-		Parts.place(buttons[i], Rect2(at, Vector2(wide, room.size.y)), CHOICE_TEXT, area)
+		var at := Vector2(left, room.position.y)
+		Parts.place(buttons[i], Rect2(at, Vector2(wides[i], room.size.y)), CHOICE_TEXT, area)
+		left += wides[i] + gap
+
+
+## Equal widths, unless a word would fill its button: then each button is as wide as its word needs, plus an equal
+## share of what is left.
+func _choice_wides(room: float, area: Rect2) -> PackedFloat32Array:
+	var needs := PackedFloat32Array()
+	var sum := 0.0
+	var widest := 0.0
+	for b in buttons:
+		Parts.place(b, Rect2(), CHOICE_TEXT, area)
+		var need := b.get_minimum_size().x
+		needs.append(need)
+		sum += need
+		widest = maxf(widest, need)
+	var equal := room / buttons.size()
+	var spare := (room - sum) / buttons.size()
+	for i in needs.size():
+		needs[i] = equal if widest <= equal * WORD_WIDE else needs[i] + spare
+	return needs
 
 
 func _lay_out_steps(room: Rect2, area: Rect2) -> void:
