@@ -35,6 +35,7 @@ func test_an_empty_lobby_shows_the_join_words_the_code_free_places_and_a_greyed_
 	eq(_text("JoinCard/Code"), code, "the code on the card")
 	TownState.run(town.view)
 	# A free place stays empty; the join card is what invites.
+	check(town.view.get_node_or_null("Built/Surroundings") != null, "the town is built")
 	for i in 4:
 		eq([town.view.house_of(i), town.view.toy_of(i), town.view.writing_of(i)], [null, null, null], "free place %d" % i)
 	eq(_disabled(), "true", "Start greyed with nobody here")

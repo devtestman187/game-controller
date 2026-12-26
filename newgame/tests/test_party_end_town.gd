@@ -221,7 +221,7 @@ func test_an_away_player_is_said_to_be_away_on_their_house() -> void:
 	var made: Array = _built("Lot1").get_meta("toy_for")
 	eq(made[2], false, "the toy is gray")
 	var plate := (writing.get_node("Plate") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
-	check(absf(plate.bg_color.h - Color(GREEN_INK).h) < 0.01, "their color's plate")
+	eq(plate.bg_color, Color(GREEN_INK).darkened(0.6), "their color's plate")
 
 
 func test_while_the_town_builds_the_title_and_buttons_stand_on_plain_lawn() -> void:

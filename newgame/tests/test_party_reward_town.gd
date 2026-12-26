@@ -148,6 +148,7 @@ func test_the_board_hangs_no_crown() -> void:
 	await _picture(DEAF_MS + FRAME_MS)
 	await _click(page.reward.go_on)
 	await _prepare()
+	check(_view().get_node_or_null("Built/Surroundings/Crown") != null, "the crown's node is there")
 	check(not _crown_shown(), "no crown between games")
 
 
