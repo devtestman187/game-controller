@@ -31,12 +31,12 @@ const HALVES_TOP := 0.17
 const SIDE_TEXT := 0.06
 const GAP_PX := 8.0
 const GAP := 0.025
-## Shares of a half: the TV's top, height and width per height, the word's height, and the foot under the heads.
-const TV_TOP := 0.05
-const TV_HIGH := 0.38
-const TV_SHAPE := 1.7
+## Shares of a half: the column at its outer edge with the TV and the word, the word's height, and the air around the
+## column and the heads. The TV's width per height.
+const COLUMN := 0.38
 const WORD_HIGH := 0.19
-const FOOT := 0.1
+const AIR := 0.05
+const TV_SHAPE := 1.7
 ## Another player's head, as a share of this player's.
 const OTHER_HEAD := 0.62
 ## The TV picture: its frame, the foot's width and height, and the boards' gap, as shares of its height.
@@ -161,23 +161,29 @@ func _add_head(color: int) -> void:
 	_nod_s.append(0.0)
 
 
+## The TV with the word under it at the half's outer edge, so that the heads have the rest of it.
 func _lay_out_half(side: int, half: Rect2) -> void:
-	var tv_high := half.size.y * TV_HIGH
-	var tv := Vector2(minf(tv_high * TV_SHAPE, half.size.x), tv_high)
-	_tvs[side].position = Vector2(half.get_center().x - tv.x / 2.0, half.position.y + half.size.y * TV_TOP)
+	var air := half.size.y * AIR
+	var wide := half.size.x * COLUMN - air
+	var left := half.position.x + air if side == Teams.LEFT else half.end.x - air - wide
+	var tv := Vector2(wide, wide / TV_SHAPE)
+	var word_high := half.size.y * WORD_HIGH
+	_tvs[side].position = Vector2(left, half.get_center().y - (tv.y + word_high) / 2.0)
 	_tvs[side].size = tv
 	_tvs[side].queue_redraw()
 	var word := _words[side]
 	word.add_theme_font_size_override("font_size", int(_area.size.y * SIDE_TEXT))
-	word.position = Vector2(half.position.x, _tvs[side].position.y + tv_high)
-	word.size = Vector2(half.size.x, half.size.y * WORD_HIGH)
+	word.position = Vector2(left, _tvs[side].position.y + tv.y)
+	word.size = Vector2(wide, word_high)
 
 
-## Where the heads of a half stand: under its word, down to the foot.
+## Where the heads of a half stand: beside its TV.
 func _row(side: int) -> Rect2:
 	var half := Rect2(_halves[side].position, _halves[side].size)
-	var top := _words[side].position.y + _words[side].size.y
-	return Rect2(half.position.x, top, half.size.x, half.end.y - half.size.y * FOOT - top)
+	var column := half.size.x * COLUMN
+	var row := Rect2(half.position.x + (column if side == Teams.LEFT else 0.0), half.position.y,
+			half.size.x - column, half.size.y)
+	return row.grow(-half.size.y * AIR)
 
 
 ## The side each color stands on by the host's last looks.
@@ -223,11 +229,13 @@ func _lay_out_row(side: int) -> void:
 	var total := 0.0
 	for color in colors:
 		total += large if color == _own else large * OTHER_HEAD
-	var scale_to := minf(1.0, row.size.x / maxf(total, 1.0))
+	# With room for this player and one more, so that a head is as large on either side.
+	var scale_to := minf(1.0, row.size.x / maxf(total, large * (1.0 + OTHER_HEAD)))
+	var foot := row.get_center().y + large * scale_to / 2.0
 	var at := row.get_center().x - total * scale_to / 2.0
 	for color in colors:
 		var edge := (large if color == _own else large * OTHER_HEAD) * scale_to
-		_rest[color] = Rect2(at, row.end.y - edge, edge, edge)
+		_rest[color] = Rect2(at, foot - edge, edge, edge)
 		at += edge
 		_put_head(color)
 

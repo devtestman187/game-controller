@@ -94,6 +94,9 @@ func test_your_head_is_large_in_your_half_and_the_others_stand_in_theirs() -> vo
 	check(_in_half(1, "HalfLeft"), "color 1 on the left")
 	check(_in_half(2, "HalfRight"), "color 2 on the right")
 	check(_box("Head0").size.y > _box("Head1").size.y * 1.3, "mine is large: %s" % _box("Head0").size)
+	# A child finds their own head at a glance.
+	check(_box("Head0").size.y >= _box("HalfLeft").size.y * 0.45, "mine fills the half: %s of %s" % [
+			_box("Head0").size, _box("HalfLeft").size])
 	check(_node("Head3") == null or not _node("Head3").visible, "nobody has color 3")
 
 
