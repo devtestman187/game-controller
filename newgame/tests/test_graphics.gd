@@ -210,3 +210,31 @@ func test_the_speed_line_says_how_many_steps_ran() -> void:
 	var found := RegEx.create_from_string(" rules_steps=(\\d+)").search(scene.final_line)
 	var steps := int(found.get_string(1)) if found != null else -1
 	check(steps >= 11 and steps <= 14, "steps %d: %s" % [steps, scene.final_line])
+
+
+## A race that starts while a title left alone saves the battery sets its own rate; the end of the saving leaves it.
+func test_a_rate_set_while_saving_is_not_taken_back_by_the_waking() -> void:
+	var before := Engine.max_fps
+	var file := FakeFile.new()
+	var g := _graphics(120.0, [], file)
+	Engine.max_fps = 25
+	g.save_battery(true)
+	eq(Engine.max_fps, 30, "saving")
+	g.apply_rate()
+	eq(Engine.max_fps, 60, "the rate set anew")
+	g.save_battery(false)
+	eq(Engine.max_fps, 60, "after waking")
+	Engine.max_fps = before
+
+
+## A scene that takes the screen while the title saves the battery gives back the rate from before the saving.
+func test_a_scene_opened_while_saving_gives_back_the_waking_rate() -> void:
+	var before := Engine.max_fps
+	var g := _graphics(120.0)
+	Engine.max_fps = 25
+	g.save_battery(true)
+	g.apply(tree.root)
+	eq(Engine.max_fps, 60, "the scene's rate")
+	g.restore()
+	eq(Engine.max_fps, 25, "given back")
+	Engine.max_fps = before

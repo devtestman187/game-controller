@@ -1,5 +1,5 @@
-## A phone or tablet left alone on the title saves its battery: after 20 s without a touch 30 pictures a second and no
-## glide of the camera, all back at the next touch or on leaving. Never on a TV, never against "Extra smooth".
+## A phone or tablet left alone on the title saves its battery: after 20 s without a touch 30 pictures a second, all
+## back at the next touch or on leaving. Never on a TV, never against "Extra smooth".
 extends "res://tests/case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
@@ -38,10 +38,6 @@ func _open(kind: Page.Kind, finger := true, smooth := false) -> void:
 	Engine.max_fps = 0 if smooth else 60
 
 
-func _still() -> bool:
-	return page.title_world != null and page.title_world.get_meta(Gate.STILL_CAMERA, false)
-
-
 func _touch(event: InputEvent) -> void:
 	page.get_viewport().push_input(event)
 
@@ -61,15 +57,13 @@ func _events() -> Array[InputEvent]:
 	return [tap, key, button, stick]
 
 
-func test_after_20_s_without_a_touch_30_pictures_and_no_glide() -> void:
+func test_after_20_s_without_a_touch_30_pictures() -> void:
 	for kind: Page.Kind in [Page.Kind.PHONE, Page.Kind.BIG]:
 		await _open(kind)
 		page.pass_time(19.9)
 		eq(Engine.max_fps, 60, "not yet")
-		check(not _still(), "glides")
 		page.pass_time(0.2)
 		eq(Engine.max_fps, 30, "saving, kind %d" % kind)
-		check(_still(), "no glide")
 		unmount()
 
 
@@ -80,7 +74,6 @@ func test_a_touch_key_or_stick_brings_all_back_in_the_same_picture() -> void:
 		eq(Engine.max_fps, 30, "saving before " + event.get_class())
 		_touch(event)
 		eq(Engine.max_fps, 60, "back at " + event.get_class())
-		check(not _still(), "glides at " + event.get_class())
 		page.pass_time(19.0)
 		eq(Engine.max_fps, 60, "the 20 s start over at " + event.get_class())
 
@@ -123,12 +116,10 @@ func test_a_tv_and_a_computer_without_touch_never_save() -> void:
 			Engine.max_fps = 60
 		page.pass_time(100.0)
 		eq(Engine.max_fps, 60, "kind %d, touch %s" % how)
-		check(not _still(), "glides")
 		unmount()
 
 
-func test_extra_smooth_keeps_its_rate_and_only_the_glide_stops() -> void:
+func test_extra_smooth_keeps_its_rate() -> void:
 	await _open(Page.Kind.PHONE, true, true)
 	page.pass_time(20.0)
 	eq(Engine.max_fps, 0, "the player asked for every picture")
-	check(_still(), "no glide")

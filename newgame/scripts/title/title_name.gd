@@ -217,6 +217,10 @@ func _bake() -> void:
 	var key := Vector3i(px.x, px.y, PlayerColors.active())
 	_wanted = key
 	if not _kept.has(key):
+		# Of the sizes before, only one still being made stays; a name that shows one holds it by itself.
+		for old: Vector3i in _kept.keys():
+			if _kept[old].done:
+				_kept.erase(old)
 		_kept[key] = Sheet.new(px, _origin * dense, _unit * dense)
 		_kept[key].make(get_tree().root, grab)
 	var sheet := _kept[key]

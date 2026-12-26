@@ -177,3 +177,11 @@ func test_a_resize_keeps_the_pieces_until_the_new_picture_is_there() -> void:
 	for item in _drawn(sign):
 		quads += int(item is Sprite2D and (item as Sprite2D).texture != null)
 	check(quads > 0, "nothing to see after the resize")
+
+
+## A window pulled to many sizes keeps no pile of pictures for the run: the newest and the one still shown.
+func test_old_sizes_are_let_go() -> void:
+	for i in 3:
+		var sign := await _pictured(Rect2(0, 0, 300 + i * 40, 90))
+		check(sign.is_ready(), "made at size %d" % i)
+	check(TitleName._kept.size() <= 1, "%d pictures kept" % TitleName._kept.size())

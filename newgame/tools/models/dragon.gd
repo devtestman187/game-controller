@@ -18,14 +18,10 @@ const Split := preload("res://tools/models/kit/piece_split.gd")
 const Bits := preload("res://tools/models/kit/carved_bits.gd")
 const Face := preload("res://tools/models/kit/face_bits.gd")
 const DragonMouth := preload("res://tools/models/dragon_mouth.gd")
+const Extras := preload("res://tools/models/dragon_extras.gd")
 
 const BLUE := Color("#3F9BDC")
 const BELLY := Color("#FFE3A6")
-const PURPLE := Color("#A66CFF")
-const YELLOW := Color("#F7C21E")
-const ORANGE := Color("#F08A3C")
-const RED := Color("#D8432F")
-const CREAM := Color("#FFF6E3")
 const IRIS := Color("#E09A16")
 const BROW := Color("#1C4E78")
 const CHEEK := Color("#FF8FA6")
@@ -54,14 +50,6 @@ const BELLY_PATH: Array[Vector4] = [Vector4(13.0, 40.0, 4.0, 5.4), Vector4(8.0, 
 	Vector4(2.0, 26.0, 1.5, 9.4), Vector4(-4.0, 18.0, 0.5, 9.8), Vector4(-6.5, 11.0, 0.0, 8.0)]
 ## A rib keeps this far out of the blue skin: further than its own radius of 0.45.
 const RIB_CLEAR := 0.5
-## A leaf's corners, for the ears and the tail's tip.
-const LEAF: Array[Vector2] = [Vector2(-0.6, -1.0), Vector2(0.6, -1.0), Vector2(1.0, -0.1), Vector2(0.45, 0.75),
-	Vector2(-0.1, 1.0), Vector2(-0.8, 0.4), Vector2(-1.0, -0.3)]
-## Where each wing grows out of the back, and a wing's wrist and finger tips from there, for the left one.
-const WING_ROOT := Vector3(4.0, 29.0, -6.0)
-const WRIST := Vector2(-13.0, 24.0)
-const TIPS: Array[Vector2] = [Vector2(-26.5, 35.0), Vector2(-27.0, 20.0), Vector2(-21.0, 7.0)]
-
 ## The tail lies at the picture's left end, which the stand's first turn swings back: with the kit's deeper back it
 ## would dip through the board while the pieces thicken.
 const TAIL_BACK_THICK := Vector2(-2.0, 8.0)
@@ -104,10 +92,10 @@ static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 		m.rod(points, 0.45, BELLY.darkened(0.2), 4)
 	var head := Transform3D(Basis(Vector3.UP, HEAD_TURN_RAD), HEAD_AT)
 	_face(m, skin, head)
-	_horns_and_ears(m, head)
-	_spikes(m, skin)
-	_scarf(m)
-	_claws(m)
+	Extras.horns_and_ears(m, head)
+	Extras.spikes(m, skin)
+	Extras.scarf(m)
+	Extras.claws(m)
 	split.split(m, 0)
 	_chin_to_jaw(m, puzzle, split)
 	# Both wings grow out of the one wing piece; by their places the right one would go to the head and the neck.
@@ -115,7 +103,7 @@ static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 		if puzzle.pieces[i].id == "wing":
 			m.part = i
 	for side: float in [-1.0, 1.0]:
-		_wing(m, side)
+		Extras.wing(m, side)
 	m.part = puzzle.pieces.size()
 	_base(m)
 	return m.arrays(_shade.bind(m.part))
@@ -274,76 +262,6 @@ static func _face(m: Mesher, skin: Carved, head: Transform3D) -> void:
 		Bits.mark(m, Face.on(skin, head, Vector2(8.0 * side, -2.4)), 1.7, CHEEK, 9)
 		m.face = false
 	DragonMouth.lay(m, skin, head)
-
-
-## Two golden horns with a ring at the foot, and two purple ears.
-static func _horns_and_ears(m: Mesher, head: Transform3D) -> void:
-	for side: float in [1.0, -1.0]:
-		var foot := head * Vector3(5.4 * side, 8.6, -0.5)
-		var way := head.basis * Vector3(2.4 * side, 8.6, 0.0)
-		Bits.horn(m, foot, way, 3.0, YELLOW)
-		Bits.horn(m, foot + way * 0.12, way * 0.22, 3.2, YELLOW.darkened(0.16))
-		var ear := head * Transform3D(Basis(Vector3.BACK, -0.9 * side), Vector3(11.4 * side, 3.0, -1.5))
-		Bits.leaf(m, ear, Vector3(3.0 * side, 4.8, 1.2), LEAF, PURPLE)
-
-
-## A wing spread out and up from the back: thick flat cloth between an arm and three fingers of square wood.
-static func _wing(m: Mesher, side: float) -> void:
-	var mirror := Vector2(-side, 1.0)
-	m.place = Transform3D(Basis(Vector3.UP, -0.16 * side), Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z))
-	var wrist := WRIST * mirror
-	var line := PackedVector2Array([Vector2.ZERO, wrist, TIPS[0] * mirror])
-	for i in 3:
-		var next := TIPS[i + 1] * mirror if i < 2 else Vector2(0, -4.0)
-		line.append(((TIPS[i] * mirror + next) * 0.5).lerp(wrist, 0.24))
-		line.append(next)
-	m.prism(line, Vector3(-0.6, 0.6, 0.4), PURPLE.lightened(0.28), true)
-	m.accent = 1.0
-	_bone(m, Vector2(0, -2.0), wrist, 3.4)
-	for tip in TIPS:
-		_bone(m, wrist, tip * mirror, 2.4)
-	Bits.stone(m, Transform3D(Basis.IDENTITY, Vector3(wrist.x, wrist.y, 0)), Vector3(2.1, 2.1, 1.9), PURPLE, 6)
-	m.accent = 0.0
-	Bits.horn(m, Vector3(wrist.x, wrist.y + 1.2, 0), Vector3(side * 1.0, 3.6, 0), 1.1, CREAM)
-	m.place = Transform3D.IDENTITY
-
-
-static func _bone(m: Mesher, a: Vector2, b: Vector2, wide: float) -> void:
-	var across := (b - a).normalized().orthogonal() * wide * 0.5
-	m.prism([a + across, b + across * 0.55, b - across * 0.55, a - across], Vector3(-1.3, 1.3, 0.5), PURPLE, true)
-
-
-## Orange spikes down the back of the head, the neck and the back, and the leaf at the tail's end.
-static func _spikes(m: Mesher, skin: Carved) -> void:
-	# Each is (from x, from y, way's lean to the left in radians, size), looking from outside toward that point.
-	for spike: Vector4 in [Vector4(9, 47, 1.0, 2.5), Vector4(8, 37, 1.1, 2.5), Vector4(1, 28, 0.95, 2.7),
-			Vector4(-6, 17, 0.85, 2.6), Vector4(-10, 12, 1.0, 2.2)]:
-		var way := Vector3(-sin(spike.z), cos(spike.z), 0)
-		var at := skin.touch(Vector3(spike.x, spike.y, -1.0) + way * 30.0, -way)
-		Bits.horn(m, at.origin, way * spike.w * 1.9, spike.w, ORANGE)
-	Bits.leaf(m, Transform3D(Basis(Vector3.BACK, -1.4), Vector3(-4.6, 2.9, 17.6)), Vector3(2.5, 3.4, 1.4), LEAF,
-		ORANGE)
-
-
-## The scarf around the neck, low enough for air under the chin, its knot and two hanging ends, in the winner's color.
-static func _scarf(m: Mesher) -> void:
-	m.accent = 1.0
-	Bits.collar(m, Transform3D(Basis(Vector3.BACK, -0.6), Vector3(8.4, 33.3, 4.7)), 7.9, 2.8, RED)
-	Bits.stone(m, Transform3D(Basis.IDENTITY, Vector3(7.0, 30.5, 11.0)), Vector3(2.7, 2.5, 2.2), RED, 6)
-	for end: Vector2 in [Vector2(0.2, 9.4), Vector2(-0.55, 11.8)]:
-		m.place = Transform3D(Basis(Vector3.BACK, end.x), Vector3(7.0, 30.1, 13.0 + end.x))
-		m.prism([Vector2(-1.4, 0), Vector2(1.4, 0), Vector2(2.4, -end.y), Vector2(-2.0, 0.6 - end.y)],
-			Vector3(-0.8, 0.9, 0.5), RED, true)
-	m.place = Transform3D.IDENTITY
-	m.accent = 0.0
-
-
-## Three cream claws on each foot and on each lifted paw.
-static func _claws(m: Mesher) -> void:
-	for foot: Vector3 in [Vector3(2.4, 1.9, 11.0), Vector3(-9.6, 1.9, -4.2)]:
-		Bits.claws(m, foot, Vector2(0.75, 0.66), 1.3, CREAM)
-	for side: float in [1.0, -1.0]:
-		Bits.claws(m, Vector3(3.0 + 11.5 * side, 21.4, 15.3), Vector2(0.2 * side, 1.0), 1.1, CREAM)
 
 
 ## The stand with its grass, a few stones and daisies.
