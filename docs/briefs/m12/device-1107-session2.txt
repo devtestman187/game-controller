@@ -3,13 +3,13 @@ Owner's second two-phone session, Nov 7 2026 18:19–18:22: iPhone [A] hosting (
 Host log from 18:19:18:
 18:19:18.932 [own] Disconnecting
 18:19:18.932 [host] iPhone [A] disconnected (code 1000)
-18:19:18.947 [stats] Stats: session 1125eabc15054305 saved (1938 s)
+18:19:18.947 [stats] Stats: session [session id] saved (1938 s)
 18:19:25.722 [host] Remembered 2 paired controllers
 18:19:25.747 [host] Listening on port 45780 (pairing code [code])
 18:19:25.749 [host] Addresses: 192.0.0.6 (ipsec0), [iPhone address] (en0), 192.0.0.6 (ipsec6), 192.0.0.6 (ipsec7)
 18:19:26.395 [host] Advertising "Thumb Party on iPhone [A]" (_gamectl._tcp, port 45780)
 18:19:26.396 [host] iPhone [A] connected (pairing code), player 1
-18:19:26.401 [stats] Stats: session cd54e81e5fccd2cf started
+18:19:26.401 [stats] Stats: session [session id] started
 18:19:40.625 [host] iPhone [B] connected (saved pairing), player 2
 18:19:55.749 [host] Latency iPhone [B]: ping min 7 · avg 17 · max 121 ms, input delay ~ avg 30 · p95 100 · max 100 ms (± 4 ms, 4 states)
 18:20:26.748 [host] Latency iPhone [B]: ping min 7 · avg 10 · max 15 ms, input delay ~ avg 5 · p95 6 · max 7 ms (± 4 ms, 26 states)

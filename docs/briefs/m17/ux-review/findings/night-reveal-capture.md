@@ -14,7 +14,7 @@ not broken.)
 
 - **Round-result card** (`reveal-05`): x[912..1647] y[546..1053] = 368x254 dp, horizontally centred
   (456 dp free each side). Header **"Robo wins!"** navy `#1E1646` on orange `#FF8A1F`, bar h 41 dp.
-  Body: "P1 Phone 1719 0 coins", "Robo 7 coins"; buttons Next / End night. Background = still-drawn
+  Body: "P1 Phone [A] 0 coins", "Robo 7 coins"; buttons Next / End night. Background = still-drawn
   Arena field, not blank.
 - **Award reveal** (3 cards, `reveal-06/07/08`): card horizontally centred, header h 41 dp, icon disc
   100 dp. Widths auto-size to the reason line: Best Helper 448 dp (blue `#2E9BF0`), Comeback 460 dp

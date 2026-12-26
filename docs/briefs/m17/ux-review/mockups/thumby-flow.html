@@ -396,7 +396,7 @@ FLOW.push(['TV: the round result, with Thumby', "The Arena's round result card k
   let g = arenaField() + `<rect width="1280" height="720" fill="${T.ink}" fill-opacity=".45"/>`;
   const x = 410, y = 120, w = 460, h = 390;
   g += card(x, y, w, h, { header: 'Robo wins!', hc: C.p[1], hh: 62, hs: 31 });
-  g += playerBadge(x + 42, y + 110, 20, 1, C.p[0]) + txt(x + 76, y + 118, 'P1 Phone 1719', 23, { font: 'Nunito', w: 800 });
+  g += playerBadge(x + 42, y + 110, 20, 1, C.p[0]) + txt(x + 76, y + 118, 'P1 Phone AB12', 23, { font: 'Nunito', w: 800 });
   g += coin(x + w - 132, y + 110, 14) + txt(x + w - 42, y + 118, '0 coins', 23, { anchor: 'end', w: 700 });
   g += roboBadge(x + 42, y + 190, 20) + txt(x + 76, y + 198, 'Robo', 23, { font: 'Nunito', w: 800 });
   g += crown(x + 178, y + 188, 30, 19);
@@ -412,7 +412,7 @@ FLOW.push(['TV: the night scoreboard, with Thumby', "Between rounds the scoreboa
   const x = 330, y = 26, w = 810, h = 668;
   g += card(x, y, w, h, { header: 'Round 2 of 3', hc: C.p[3], hh: 76, hs: 38 });
   g += nightRow(360, 250, 750, ['1', 'robo', 'Robo', '12', '+7', C.p[1]]);
-  g += nightRow(360, 370, 750, ['2', 1, 'Phone 1719', '5', '+2', C.p[0]]);
+  g += nightRow(360, 370, 750, ['2', 1, 'Phone AB12', '5', '+2', C.p[0]]);
   g += btn(420, 540, 300, 74, 'Shape Race') + btn(750, 540, 300, 74, 'Bumper Round');
   g += placeThumby(121, 690, 175);
   g += speechBubble(12, 415, 240, ["Robo's ahead —", "but it's early!"], { size: 22, tailX: 154, tailY: 534 });
@@ -465,7 +465,7 @@ FLOW.push(['TV: the final scores, with Thumby', "The final scores keep their cro
   const x = 300, y = 20, w = 680, h = 440;
   g += card(x, y, w, h, { header: 'Final scores', hc: C.p[3], hh: 76, hs: 38 });
   g += finalRow(330, 200, ['1', 'robo', 'Robo', '12', '+12', C.p[1]]);
-  g += finalRow(330, 300, ['2', 1, 'Phone 1719', '0', '', C.p[0]]);
+  g += finalRow(330, 300, ['2', 1, 'Phone AB12', '0', '', C.p[0]]);
   g += btn(x + 190, 350, 300, 72, 'Back to games', { color: C.good, state: 'focus' });
   g += placeThumby(119, 704, 163);
   g += speechBubble(20, 470, 430, ['And the champion is… Robo!'], { size: 26, tailX: 150, tailY: 556 });

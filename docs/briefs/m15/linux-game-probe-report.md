@@ -175,7 +175,7 @@ docker cp <profile bundle> tpapp:/app
 inside the container: weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-c
   GL renderer: D3D12 (NVIDIA GeForce RTX 3080)      dmabuf support: no
   ./tvtest (WAYLAND_DISPLAY=wl-c, GDK_BACKEND=wayland) -> Impeller, listening, pairing code printed
-dart run connection:sim_controller --port 45781 --code 8960 --demo   (from the distro)
+dart run connection:sim_controller --port 45781 --code [code] --demo   (from the distro)
   FRAME_STATS fps=58.0 / 60.4 / 60.2 / 58.4 / 59.6 (mean 59.3), build 0.8–1.1 ms, raster 4.4–5.1 ms
   nvidia-smi: GPU 24 %, encoder 0 %
 ```
@@ -321,7 +321,7 @@ weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-p
 export WAYLAND_DISPLAY=wl-probe GDK_BACKEND=wayland
 cd build/linux/x64/profile/bundle && ./tvtest > /work/app.log 2>&1 &
 
-# 3. a controller to start the round (the app prints "PROBE port=null code=1234")
+# 3. a controller to start the round (the app prints "PROBE port=null code=[code]")
 cd /work/<folder>/packages/connection
 dart run connection:sim_controller --host 127.0.0.1 --port 45780 --code <code> --name Probe --demo --seconds 300 &
 grep FRAME_STATS /work/app.log          # fps at 1080p, build and raster ms

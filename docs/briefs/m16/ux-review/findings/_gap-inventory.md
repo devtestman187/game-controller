@@ -92,9 +92,9 @@ Settings page of 4 cards and 7 sliders: switches 52.9x33.0 dp, tracks 474.6 / 44
 **Current**
 TV join screen "Shape Race · Fish": Left/Right headers 896x105 px each (448x52.5 dp), dashed slots
 labelled "Room for 2 more", `Start` 137.5x48 dp focused, footer "Nobody has joined yet." 470x39 px
-(vf-2dev-lifecycle R4). Tablet: `A Join` 78.6x78.6 dp; the TV reports `Not joined: P1 Phone 1719`
+(vf-2dev-lifecycle R4). Tablet: `A Join` 78.6x78.6 dp; the TV reports `Not joined: P1 Phone [A]`
 553x39 px (vf-2dev-lifecycle R4 state 2; vf-2dev-round R7). A night's Bumper round replaces that
-surface with the Arena waiting card, `Code 1219` chip 276x112 px (vf-2dev-round R1).
+surface with the Arena waiting card, `Code [code]` chip 276x112 px (vf-2dev-round R1).
 
 **Defects**
 - The TV join screen carries no pairing code; the code exists only on the host shell (vf-tv-01 R1) and
@@ -132,7 +132,7 @@ measured in this pass).
 
 **Defects**
 - No live colour, accessory or nickname picker; the only name that appears anywhere is the
-  device-derived `P1 Phone 1719`, drawn on the TV and not editable there (vf-2dev-round R1 #9;
+  device-derived `P1 Phone [A]`, drawn on the TV and not editable there (vf-2dev-round R1 #9;
   vf-2dev-lifecycle §9).
 - The nickname field's own counter is 4 px of 4 px visible and its bottom edge is below the viewport
   (vf-tab-01 R2 #41–42).
@@ -144,7 +144,7 @@ measured in this pass).
 **Current**
 TV waiting surface is the join screen footer "1 player. Press A or Start to begin." (ink
 715,946–1500,999 px) — vf-2dev-lifecycle R4 state 3 — or, for a night's Bumper round, the Arena waiting
-card: header band 1808x96 px `player(2)` `#FF8A1F`, `Bumper` 275x108 px selected `star`, `Code 1219`,
+card: header band 1808x96 px `player(2)` `#FF8A1F`, `Bumper` 275x108 px selected `star`, `Code [code]`,
 P1 badge 92x99 px plus "Not ready yet", `Medium` selected, "Map" heading cut at y 1034–1079
 (vf-2dev-round R1). Tablet holds the connected pad: badge "1" 68x75 px, `A Join`→`A Start`,
 `B Back`→`Leave` 78.6x78.6 dp (vf-2dev-round R7; vf-2dev-lifecycle §9).
@@ -277,10 +277,10 @@ TV: the clock reaches `0.0 s` and the results card appears over the still-live H
 ## 10. Results / scoreboard
 
 **Current**
-TV results card: `Robo wins!` 266x39 px ink on `player(2)` 7.08:1; rows "P1 Phone 1719 0 coins" and
+TV results card: `Robo wins!` 266x39 px ink on `player(2)` 7.08:1; rows "P1 Phone [A] 0 coins" and
 "Robo 22 coins", both right-aligned to x 1329; `Next` 147.5x63 dp focused, `End night` 196.5x54.5 dp
 (vf-2dev-round R5). Scoreboard: card 1798x875+ px, band `player(4)` `#14C8A0` 1784x95 px, `Round 1 of
-3` → `Round 2 of 3`, rows `1 Robo ★27 +27` / `2 Phone 1719 ★0`, double-points banner 874x111 px
+3` → `Round 2 of 3`, rows `1 Robo ★27 +27` / `2 Phone [A] ★0`, double-points banner 874x111 px
 (vf-2dev-round R6).
 
 **Defects**
@@ -350,7 +350,7 @@ six files. Static sources that cover the stage: `docs/design/look-mockups/m14-su
 `am force-stop` while joined: at +0.9 s the TV is the fully empty join screen (`Room for 2 more` ×2,
 `Nobody has joined yet.`), unchanged at +5 s and +15 s (vf-2dev-lifecycle R4 state 4, §9 state 3).
 Relaunch: the tablet goes straight to the connected pad (`Android TV · 5 ms`, badge 1, `A Join`,
-`B Back`) with no code and no re-entry screen; the TV shows `Not joined: P1 Phone 1719` and the side is
+`B Back`) with no code and no re-entry screen; the TV shows `Not joined: P1 Phone [A]` and the side is
 not restored (vf-2dev-lifecycle §9 state 4).
 
 **Defects**
@@ -384,7 +384,7 @@ not restored (vf-2dev-lifecycle §9 state 4).
    "/ 3" suffix the scoreboard uses (vf-2dev-round §14.3, R3 cross 1, R6 cross 1, R2 cross 3).
 
 3. **Code on the shell, silence on the join screen.** The 4-digit code is drawn on the host shell
-   (vf-tv-01 R1 #6) and on the Arena waiting card (`Code 1219`, 138x56 dp — vf-2dev-round R1 #5), but
+   (vf-tv-01 R1 #6) and on the Arena waiting card (`Code [code]`, 138x56 dp — vf-2dev-round R1 #5), but
    not on the Shape Race join screen (vf-2dev-lifecycle R4 cross 1) and nowhere on the tablet
    (vf-2dev-round R7 states, §15).
 
@@ -506,7 +506,7 @@ not restored (vf-2dev-lifecycle §9 state 4).
   "Not ready yet" (vf-tv-01 R1; vf-2dev-round R1).
 - **dropped** — not seen: at +0.9 s after the drop the slot is gone with no away card, toast, countdown
   or colour change, stable to +15 s (vf-2dev-lifecycle R4 state 4, §9).
-- **connected** — partially: `Not joined: P1 Phone 1719` and one joined row; no "connected" label ever
+- **connected** — partially: `Not joined: P1 Phone [A]` and one joined row; no "connected" label ever
   on the shell, which reports "0 connected" while showing the row (vf-2dev-lifecycle R4 state 2;
   vf-tv-01 R1 #7).
 - Also absent: pairing-in-progress, pairing success, disabled `Start`, countdown skip, tie/no-winner,

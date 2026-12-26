@@ -13,7 +13,7 @@ worker only used `am start` / `am force-stop` on the app and `input` taps on the
 join screen is host shell → `Play` picker → `Party night` setup → `Pick round 1` → `Shape
 Race` → puzzle `Fish` → join screen. The tablet reaches that host by **auto-discovery of
 "Thumb Party TV (Android TV)" on the Wi-Fi list plus a manual 4-digit code** (the TV's
-`Pairing code` `1219`); it then auto-reconnects on relaunch with no re-entry screen and no
+`Pairing code` `[code]`); it then auto-reconnects on relaunch with no re-entry screen and no
 second code. A `force-stop` drop leaves **no away/dropped state on the TV** — the slot is
 cleared and the screen returns to its empty state within 0.9 s. Backgrounding the TV with
 HOME leaves **no host-away card on the tablet** at 5 s, 15 s or 45 s: the pill keeps showing a
@@ -43,7 +43,7 @@ Screenshots (all under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 
 | file | screen / state |
 |---|---|
-| `lc-tv-02.png` | host shell, pairing code 1219 |
+| `lc-tv-02.png` | host shell, pairing code [code] |
 | `lc-tv-06.png` | Play / game picker |
 | `lc-tv-07.png` | Party night setup, top |
 | `lc-tv-08.png` | Party night setup, scrolled to "Pick round 1" |
@@ -51,7 +51,7 @@ Screenshots (all under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 | `lc-tv-join.png` | join screen, 0 players (state 1) |
 | `lc-tv-joined0.png` | join screen, 1 connected, not joined |
 | `lc-tv-joined1.png`, `lc-tv-rejoined.png` | join screen, 1 player joined on Left |
-| `lc-tv-reentry.png` | join screen after controller relaunch ("Not joined: P1 Phone 1719") |
+| `lc-tv-reentry.png` | join screen after controller relaunch ("Not joined: P1 Phone [A]") |
 | `lc-tv-dropped1.png`, `lc-tv-dropped2.png`, `lc-tv-dropfast1.png` | join screen 0.9 / 5 / 15 s after the drop |
 | `lc-tv-home.png`, `lc-tv-back.png` | TV on the launcher during host-away, and restored |
 | `lc-tab-40.png` | tablet pad, "Connecting… · tap to connect" |
@@ -78,10 +78,10 @@ force-stop, a second relaunch) to confirm the drop and re-entry results reproduc
 
 | # | State (brief) | Reached | What was on screen |
 |---|---|---|---|
-| 1 | TV join screen with code | **yes (TV)** | Path: shell "Pairing code 1219" → `Play` → `Shape Race`/`Arena`/`Party night` picker → `Party night` → `3 rounds` → `Pick round 1` → `Shape Race` → easy puzzle `Fish` → **"Shape Race · Fish"** join screen. The join screen carries **no code**; `1219` is only on the host shell (Record 1). |
-| 2 | Tablet connects | **yes (both)** | Tablet: `Connect to a TV`, discovery row "Thumb Party TV (Android TV) / TV · [TV address]:45780", then code entry → connected pad (`Android TV · 15 ms`). TV: "Not joined: P1 Phone 1719" while connected, then the player on **Left** and "1 player. Press A or Start to begin." after A. |
+| 1 | TV join screen with code | **yes (TV)** | Path: shell "Pairing code [code]" → `Play` → `Shape Race`/`Arena`/`Party night` picker → `Party night` → `3 rounds` → `Pick round 1` → `Shape Race` → easy puzzle `Fish` → **"Shape Race · Fish"** join screen. The join screen carries **no code**; `[code]` is only on the host shell (Record 1). |
+| 2 | Tablet connects | **yes (both)** | Tablet: `Connect to a TV`, discovery row "Thumb Party TV (Android TV) / TV · [TV address]:45780", then code entry → connected pad (`Android TV · 15 ms`). TV: "Not joined: P1 Phone [A]" while connected, then the player on **Left** and "1 player. Press A or Start to begin." after A. |
 | 3 | Drop (`am force-stop com.thumbparty.app`) | **yes (both)** | TV at +0.9 s: fully empty join screen — slot cleared, "Nobody has joined yet.", no away card, no notice. Stable at +15 s. |
-| 4 | Re-entry (relaunch controller) | **yes (both)** | Tablet: launches straight into the connected pad (`Android TV · 5 ms`), no code, no re-entry screen — **auto-reconnect**. TV: "Not joined: P1 Phone 1719"; the side is not restored; A must be pressed again to rejoin. |
+| 4 | Re-entry (relaunch controller) | **yes (both)** | Tablet: launches straight into the connected pad (`Android TV · 5 ms`), no code, no re-entry screen — **auto-reconnect**. TV: "Not joined: P1 Phone [A]"; the side is not restored; A must be pressed again to rejoin. |
 | 5 | Host away (TV HOME) | **yes (both)** | Tablet at +5/+15/+45 s: unchanged joined pad (`Android TV · 9…10 ms`, A `Start`, B `Leave`) — **no host-away or waiting card**. TV: launcher; restored with `am start` and unchanged ("1 player…"). |
 
 **Connect mechanism observed.** Two steps, both on the tablet:
@@ -89,7 +89,7 @@ force-stop, a second relaunch) to confirm the drop and re-entry results reproduc
    entry: "Thumb Party TV (Android TV)" / "TV · [TV address]:45780" (a search-again control
    sits at its top-right). The host shell's `Listening on port 45780` matches the port shown.
 2. **Manual 4-digit code.** Tapping the discovered row opens "Enter the code shown on Android
-   TV" with a 4-digit field; the code typed was `1219`, the value the TV shell displayed. The
+   TV" with a 4-digit field; the code typed was `[code]`, the value the TV shell displayed. The
    shell's own instruction agrees: *On the phone, choose "Thumb Party TV (Android TV)" and enter
    this code.* No QR code and no TV-side accept prompt exist anywhere on the path.
 
@@ -124,7 +124,7 @@ its ink edge is `+8 px` / `4 dp` outside that)
 | 9 | `Stats` pill | 1619,210–1844,269 | 226 x 60 | 113 x 30 | `good` |
 | 10 | Pairing-code card | 24,312–727,815 | 704 x 504 | 352 x 252 | `paper` `#FFF6E3`, ink edge 8 px |
 | 11 | "Pairing code" heading | 45,348–355,399 | 311 x 52 | 155.5 x 26 | ink on `paper` |
-| 12 | Code "1219" | 60,460–408,600 | 349 x 141 | 174.5 x 70.5 | ink on `paper` |
+| 12 | Code "[code]" | 60,460–408,600 | 349 x 141 | 174.5 x 70.5 | ink on `paper` |
 | 13 | Instruction, 3 lines | 42,610–671,745 | 630 x 136 | 315 x 68 | ink on `paper` |
 | 14 | Controllers card | 760,312–1895,1055 | 1136 x 744 | 568 x 372 | `paper`, ink edge 8 px |
 | 15 | "Controllers · 0 connected" | 778,356–1419,395 | 642 x 40 | 321 x 20 | ink on `paper` |
@@ -163,7 +163,7 @@ single lines.
 
 **states covered, and states missing**
 Covered: 0 controllers connected; one known controller `Disconnected` with a `bad`-coloured
-dot; a typed code (`1219`); the listening port; a log duration. Missing (absent): connecting,
+dot; a typed code (`[code]`); the listening port; a log duration. Missing (absent): connecting,
 connected, pairing-in-progress, error, dropped-link-after-connection, and an empty controller
 list (a stale row is always present here).
 
@@ -342,12 +342,12 @@ carries no party-night chrome). Form factor: TV, landscape. Theme: **Sunny** (co
 
 **state 2: 1 controller connected, not joined (`lc-tv-joined0.png`)**
 Identical to state 1 except one new line between the cards and the action row:
-`Not joined: P1 Phone 1719` — ink 52,833–604,871 (553 x 39 px = 276.5 x 19.5 dp). Footer and
+`Not joined: P1 Phone [A]` — ink 52,833–604,871 (553 x 39 px = 276.5 x 19.5 dp). Footer and
 both cards stay empty; `Start` stays focused.
 
 **state 3: 1 player joined on Left (`lc-tv-joined1.png`)**
 Left card: player badge `#2E9BF0` at 82,547–173,645 (92 x 99 px = 41.6 x 44.7 dp, digit "1" in
-ink) with the name `P1 Phone 1719` ink 180,553–545,621; the second slot becomes dashed
+ink) with the name `P1 Phone [A]` ink 180,553–545,621; the second slot becomes dashed
 `80,641–911,751` labelled `Room for 1 more` (label ink 324,689–668,719). Right card unchanged
 (`Room for 2 more`). Footer changes to `1 player. Press A or Start to begin.`
 (ink 715,946–1500,999). `Start` stays focused.
@@ -380,14 +380,14 @@ empty after a drop; focus on `Start` in every state. Missing (absent): any dropp
 the joined row; a countdown; an error; a disabled `Start`; the pairing code.
 
 **cross-screen inconsistencies versus the other screens**
-1. **This screen carries no code.** The shell prints `Pairing code 1219`; this screen only
+1. **This screen carries no code.** The shell prints `Pairing code [code]`; this screen only
    says "Press A on your phone to join". A player who is on this screen cannot read the code;
    going back to it means Back → round picker → Party night → Play → shell.
 2. The hint chip is the only pill on any captured TV screen with `background` as its fill and
    no ink edge (`ink` on `background` = 9.12:1).
 3. `#615975` (slot labels) and `#9A919C` (dashed slots) are outside §3 → `unmeasured` as token
    pairs (raw 6.12:1 and 2.83:1); `#FF9800` arrow tiles are also outside §3.
-4. A joined player is drawn as a `player(1)`-coloured badge with the caption "P1 Phone 1719",
+4. A joined player is drawn as a `player(1)`-coloured badge with the caption "P1 Phone [A]",
    but the side headers already use `player(1)`/`player(2)` as their fills, so the badge's
    colour and the side's colour are the same token at two meanings.
 5. Three left edges coexist here: `Start`'s ring at x 42, the left card at x 48, the title at
@@ -600,12 +600,12 @@ or disabled control state, and any name for the host other than "Android TV".
 
 **State 2 — connect.** Discovery listed exactly one host. Tapping the "tap to connect" pill
 first attempted `DESKTOP-NSUCJ8S` and failed in 4.000000 s; tapping the discovered
-`Thumb Party TV (Android TV)` row opened the code panel; `1219` paired on the first attempt.
-The TV then showed `Not joined: P1 Phone 1719` (connected, side not chosen). Pressing `A` on
+`Thumb Party TV (Android TV)` row opened the code panel; `[code]` paired on the first attempt.
+The TV then showed `Not joined: P1 Phone [A]` (connected, side not chosen). Pressing `A` on
 the tablet moved the player into the **Left** card and changed the TV footer to
 `1 player. Press A or Start to begin.`; the tablet changed `A` from `Join` to `Start` and `B`
 from `Back` to `Leave`. The TV's joined row shows the tablet's own identity string,
-`P1 Phone 1719` (player number + device name + number), not a name typed anywhere on the TV.
+`P1 Phone [A]` (player number + device name + number), not a name typed anywhere on the TV.
 
 **State 3 — drop.** `am force-stop com.thumbparty.app` while the player was joined on Left.
 At +0.9 s the TV already showed the fully empty join screen (`Nobody has joined yet.`, both
@@ -614,7 +614,7 @@ message, no colour change, no countdown** was produced: the slot simply disappea
 
 **State 4 — re-entry.** `am start` of the controller 15 s after the force-stop went straight
 to the connected pad (`Android TV · 5 ms`, badge 1, `A Join`, `B Back`) with **no code, no
-re-entry screen, no "welcome back"**. The TV showed `Not joined: P1 Phone 1719` — the
+re-entry screen, no "welcome back"**. The TV showed `Not joined: P1 Phone [A]` — the
 connection was restored but the **side choice was not**; the player had to press `A` again to
 rejoin Left. A second relaunch reproduced the same auto-reconnect.
 
@@ -668,7 +668,7 @@ join screen (`1 player. Press A or Start to begin.`), and the tablet stayed on t
 | 2 Host setup | host shell, Play picker, Party night setup (Records 1–3) | connect screen, code entry (Records 5–6) |
 | 3 Party join | join screen, 0 → connected → 1 joined (Record 4) | connected pad, `A Join` → `A Start` (Record 7) |
 | 5 Lobby & waiting | join screen "1 player. Press A or Start to begin." | connected pad |
-| 13 Re-entry after a drop | empty join screen, then `Not joined: P1 Phone 1719` | auto-reconnect to the joined pad |
+| 13 Re-entry after a drop | empty join screen, then `Not joined: P1 Phone [A]` | auto-reconnect to the joined pad |
 | 4, 6–12 | not reached (no round started) | not reached |
 
 The round was never started, so stages 6–12 (in-round controls, round end, results, next

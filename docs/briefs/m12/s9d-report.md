@@ -103,7 +103,7 @@ sample). The brief's `tap-name "Connect"` is the caller that must *not* match by
 
 - `crash_tail_lines = 3`; `address_tries = 3`; each address try = tap + 1 s + type + 1 s = 2 s, so
   at most 6 s before the clear failure.
-- Self-test log A (expected live): `[host] Listening on port 45780 (pairing code 5416)` and
+- Self-test log A (expected live): `[host] Listening on port 45780 (pairing code [code])` and
   `[host] Smoke controller (sim 0.11.0, supports metrics) says hello from 127.0.0.1`.
 - Self-test log B (expected silent): log A's two lines plus
   `A crash report has been written to C:\Users\...\flutter_01.log`.

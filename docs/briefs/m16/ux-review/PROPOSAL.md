@@ -19,7 +19,7 @@ finding (`findings/_gap-inventory.md`, "CC n" = its cross-cutting item) or a cit
 4. **Fix the sub-3:1 contrast.** `good`-on-`paper` "Ready"/"+43" 1.97:1, dashed face circles 1.82:1,
    state dot 1.00:1, D-pad disc 2.16:1, knob 2.57:1 (CC 12). These are recolours inside the existing
    token system. Mockup frame 3.
-5. **Give players a real identity.** Today the only identity is device-derived "P1 Phone 1719". Add
+5. **Give players a real identity.** Today the only identity is device-derived "P1 Phone [A]". Add
    nickname + colour + accessory (already planned, look-and-sound §5b) and show it on the TV.
    Mockup frames 4–5.
 

@@ -124,10 +124,10 @@ FRAME_STATS fps=0.0 frames=0 (nothing drawn)
 The round has to be started by the repository's simulated controller, which needs the pairing code the app prints:
 
 ```
-grep -a -o 'code=[0-9]*' /work/gwd-app3.log          -> code=5323
+grep -a -o 'code=[0-9]*' /work/gwd-app3.log          -> code=[code]
 cd /work/flash-20261111-141312-1826/packages/connection
 /opt/flutter/bin/dart run connection:sim_controller --host 127.0.0.1 --port 45780 \
-  --code 5323 --name Probe --demo --seconds 40
+  --code [code] --name Probe --demo --seconds 40
 ```
 
 `dart` is not on `PATH` in a non-login shell; the full path to `/opt/flutter/bin/dart` is needed.

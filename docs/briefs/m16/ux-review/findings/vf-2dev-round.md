@@ -66,13 +66,13 @@ Screenshots (all under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 | # | State | TV | Tablet | What was on screen |
 |---|---|---|---|---|
 | 1 | Round 1 is a Bumper Round | **yes** | — | Host shell → `Play` → `Party night` (already set to `3 rounds`) → `Pick round 1` (**Bumper Round**, focused) → the Arena waiting card. A night's card offers **`Bumper` alone** — no `Race` button, and no map or `Surprise me` choice above the fold (a `Map` heading sits at the viewport's bottom edge). |
-| 2 | Join | **yes** | **yes** | Tablet already paired (see §2). `A` on the tablet moved P1 into the card (`P1 Phone 1719`, `Not ready yet`). |
+| 2 | Join | **yes** | **yes** | Tablet already paired (see §2). `A` on the tablet moved P1 into the card (`P1 Phone [A]`, `Not ready yet`). |
 | 3 | Ready + start | **yes** | **yes** | TV focus `Bumper` → `20` → `Back` → `20` → **player row (star ring)** → `23` → the round starts: `Get ready 3` … `2` … `1` over the field. |
 | 4 | In-round | **yes** | **yes** | HUD `Round 1 / 60.0 s / Best –` + two player rows; four marbles, coin zones, bumpers, walls. Tablet: `A Dash`, centre pill `Pause`. |
 | 5 | Pause (in-round control) | **yes** | **yes** | Tablet `Pause` → TV `Paused` card (`Quit` / `Resume`), field dimmed, clock held at 58.1 s. Tablet: centre pill `Resume`, `B Resume`. |
 | 6 | Clock runs out | **yes** | **yes** | At `0.0 s` the results card appears over the field. |
-| 7 | Results card | **yes** | **yes (empty)** | TV `Robo wins!`, `P1 Phone 1719 0 coins`, `Robo 22 coins`, `Next` / `End night`. Tablet shows only `A OK` / `B Back` — no score at all. |
-| 8 | Next round / play again | **yes** | **yes (empty)** | `Next` → night scoreboard `Round 1 of 3`, rows `1 Robo ★27 +27`, `2 Phone 1719 ★0`, next-round pills `Shape Race` and `Bumper Round`. After the second Bumper Round the same screen reads `Round 2 of 3` with a `★ Last round: double points! ★` banner and `Robo ★70 +43`. |
+| 7 | Results card | **yes** | **yes (empty)** | TV `Robo wins!`, `P1 Phone [A] 0 coins`, `Robo 22 coins`, `Next` / `End night`. Tablet shows only `A OK` / `B Back` — no score at all. |
+| 8 | Next round / play again | **yes** | **yes (empty)** | `Next` → night scoreboard `Round 1 of 3`, rows `1 Robo ★27 +27`, `2 Phone [A] ★0`, next-round pills `Shape Race` and `Bumper Round`. After the second Bumper Round the same screen reads `Round 2 of 3` with a `★ Last round: double points! ★` banner and `Robo ★70 +43`. |
 | 9 | End of night | **not reached** | **not reached** | Out of this brief's scope; `End night` was drawn but not pressed. |
 | 10 | Drop / away during a round | **not reached** | **not reached** | Out of this brief's scope. |
 
@@ -90,10 +90,10 @@ The tablet was **already paired** to this TV when the pass began (same device se
 `vf-2dev-lifecycle`), so no code had to be typed to run the round. The link was verified, not
 assumed, and the code was read off the TV twice, live:
 
-- TV Arena waiting card, round 1 at ~15:46 and round 2 at ~15:53: chip **`Code 1219`** both
+- TV Arena waiting card, round 1 at ~15:46 and round 2 at ~15:53: chip **`Code [code]`** both
   times (Record 1, element 3). That chip renders `host.pairingCode`, so it is the current code,
   not a remembered one.
-- TV card listed the tablet as `P1 Phone 1719`, `Not ready yet` → the link was up.
+- TV card listed the tablet as `P1 Phone [A]`, `Not ready yet` → the link was up.
 - Tablet pill read `● Android TV · 68 ms` at 15:45 and `· 8…18 ms` through the night.
 - Tablet `Connect to a TV` (Record 11) listed **one** discovered host, `Thumb Party TV
   (Android TV)` / `TV · [TV address]:45780`, with a **✓** instead of a `>`, status
@@ -123,11 +123,11 @@ from y 48 past the viewport bottom (paper found to y 1079); the screen scrolls i
 | 2 | Header band | 56,56–1863,152 | 1808 x 96 | 904 x 48 | `player(2)` `#FF8A1F` |
 | 3 | Band label "Arena" | 882,86–1035,123 | 154 x 38 | 77 x 19 | ink on `player(2)` = **7.08:1** |
 | 4 | `Bumper` mode pill — selected | 106,202–380,309 (fill 114,210–372,302) | 275 x 108 | 137.5 x 54 | `star` `#FFD23F` fill, ink edge 7 px; label ink on `star` = **11.56:1** |
-| 5 | `Code 1219` chip | 1548,200–1823,311 | 276 x 112 | 138 x 56 | `paper`, ink edge 7 px; "Code" `#615975` 1578–1648, "1219" ink 1698–1796 |
+| 5 | `Code [code]` chip | 1548,200–1823,311 | 276 x 112 | 138 x 56 | `paper`, ink edge 7 px; "Code" `#615975` 1578–1648, "1219" ink 1698–1796 |
 | 6 | `Back` pill | 106,362–378,469 (fill 114,370–371,462) | 273 x 108 | 136.5 x 54 | `good` `#2FCB74`, ink edge 7 px |
 | 7 | Line "Press A when you're ready." | 777,397–1460,447 | 684 x 51 | 342 x 25.5 | ink on `paper` = **15.53:1** |
 | 8 | P1 badge "1" | 106,540–197,638 | 92 x 99 | 46 x 49.5 | `player(1)` `#2E9BF0`, ink edge 7 px |
-| 9 | "P1 Phone 1719" | 219,576–561,614 | 343 x 39 | 171.5 x 19.5 | ink on `paper` |
+| 9 | "P1 Phone [A]" | 219,576–561,614 | 343 x 39 | 171.5 x 19.5 | ink on `paper` |
 | 10 | "Not ready yet" | 1537,580–1814,616 | 278 x 37 | 139 x 18.5 | `#615975` on `paper` — **not a §3 token, `unmeasured`** (raw 6.12:1) |
 | 11 | Robo badge | 104,711–184,790 | 81 x 80 | 40.5 x 40 | `player(2)` `#FF8A1F`, ink edge 7 px |
 | 12 | "Robo" | 205,731–334,769 | 130 x 39 | 65 x 19.5 | ink on `paper` |
@@ -155,13 +155,13 @@ starts on that press. Row text is ink on `paper` = 15.53:1. This is a **night ca
 button (see "states missing").
 
 **secondary actions**
-`Bumper` mode pill (137.5 x 54 dp, `star` = selected); the `Code 1219` chip (138 x 56 dp, not
+`Bumper` mode pill (137.5 x 54 dp, `star` = selected); the `Code [code]` chip (138 x 56 dp, not
 pressable); `Easy` / `Medium` / `Hard` (85 / 115.5 / 86 x 37 dp, 6 px ink edges, 8 px = 4 dp
 apart: 437→483, 713→752); the map cards below the viewport fold.
 
 **text that wraps or truncates at this size, and how**
 No ellipsis and no wrap on the card. Single lines: "Arena" 154 px, "Press A when you're ready."
-684 px inside the card's 1808 px border, "P1 Phone 1719" 343 px, "Not ready yet" 278 px
+684 px inside the card's 1808 px border, "P1 Phone [A]" 343 px, "Not ready yet" 278 px
 right-aligned to x 1814, "Robo joins you" 299 px. The only clipped element is the "Map" heading
 and everything under it: the card continues past y 1080 and the screen scrolls, with no scroll
 indicator drawn.
@@ -263,7 +263,7 @@ density 320. Two frames measured: 45.8 s left (`r11-tv-inround.png`) and 6.6 s l
 | 3 | Clock "45.8 s" | 278,39–415,77 | 138 x 39 | 69 x 19.5 | ink on `paper` = 15.53:1 (in the last 15 s, at 6.6 s left: still ink `#1E1646`, **not** `bad`) |
 | 4 | "Best –" | 469,39–621,77 | 153 x 39 | 76.5 x 19.5 | ink on `paper`; the value stayed `–` in every frame of both rounds |
 | 5 | Row 1 marker dot | 35,137–56,158 | 22 x 22 | 11 x 11 | `player(1)` `#2E9BF0` |
-| 6 | "P1 Phone 1719" | 75,129–413,167 | 339 x 39 | 169.5 x 19.5 | ink on `paper` |
+| 6 | "P1 Phone [A]" | 75,129–413,167 | 339 x 39 | 169.5 x 19.5 | ink on `paper` |
 | 7 | Coin icon + count "0" | 459,131–531,164 | 73 x 34 | 36.5 x 17 | `star` disc, ink glyphs |
 | 8 | Status dot + "Dash ready (A)" | dot 578,137–598,158; label ends 923,170 | 21 x 22 (dot) | 10.5 x 11 (dot) | `good` dot; label ink on `paper` |
 | 9 | Row 2 marker (Robo glyph) | 34,225–57,245 | 24 x 21 | 12 x 10.5 | `player(2)` `#FF8A1F` |
@@ -290,7 +290,7 @@ value in this mode.
 
 **text that wraps or truncates at this size, and how**
 No wrap and no ellipsis in either frame. Every HUD label is one line: 190 / 138 / 153 px on row 1,
-339 / 73 px plus a 349 px status run on row 2, 241 / 73 / 263 px on row 3. The longest line is "P1 Phone 1719" at
+339 / 73 px plus a 349 px status run on row 2, 241 / 73 / 263 px on row 3. The longest line is "P1 Phone [A]" at
 339 px (169.5 dp) inside the 1920 px band. The marble count pills hold one or two digits; at
 `24` coins (round 1, 6.6 s left) the pill is still 70–71 px wide, so two digits fit without
 resizing. The `Best –` en dash is a placeholder, not a truncation.
@@ -396,7 +396,7 @@ still-running HUD and field — nothing is cleared behind it.
 | 3 | Header band | 548,255–1371,349 | 824 x 95 | 412 x 47.5 | `player(2)` `#FF8A1F` |
 | 4 | Label "Robo wins!" | 827,283–1092,321 | 266 x 39 | 133 x 19.5 | ink on `player(2)` = **7.08:1** |
 | 5 | Row 1 badge "1" | 591,426–681,525 | 91 x 100 | 45.5 x 50 | `player(1)` `#2E9BF0` |
-| 6 | Row 1 name run (badge digit + "P1 Phone 1719") | 583,420–1045,529 | 463 x 110 | 231.5 x 55 | ink on `paper` = 15.53:1 |
+| 6 | Row 1 name run (badge digit + "P1 Phone [A]") | 583,420–1045,529 | 463 x 110 | 231.5 x 55 | ink on `paper` = 15.53:1 |
 | 7 | Coin icon, row 1 | 1056,445–1128,518 | 73 x 74 | 36.5 x 37 | `star` disc with a white `$` |
 | 8 | "0 coins" | 1156,463–1329,501 | 174 x 39 | 87 x 19.5 | ink on `paper` |
 | 9 | Row 2 badge (Robo) | 596,554–675,632 | 80 x 79 | 40 x 39.5 | `player(2)` `#FF8A1F` |
@@ -472,7 +472,7 @@ banner and taller content. Form factor: TV, landscape. Theme: **Sunny** (corners
 | 12 | "+43" (this round) | 1721,582–1810,619 | 90 x 38 | 45 x 19 | `good` on `paper` — **not a §3 pair, `unmeasured`** (raw 1.97:1) |
 | 13 | Rank "2" | 447,728–467,766 | 21 x 39 | 10.5 x 19.5 | ink on `paper` |
 | 14 | Phone badge "1" | 326,692–418,791 | 92 x 99 | 46 x 49.5 | `player(1)` `#2E9BF0` |
-| 15 | "Phone 1719" | 490,728–719,766 | 230 x 39 | 115 x 19.5 | ink on `paper` |
+| 15 | "Phone [A]" | 490,728–719,766 | 230 x 39 | 115 x 19.5 | ink on `paper` |
 | 16 | Star + points "0" | star 1554,725–1597,766; "0" 1622,729–1649,766 | 43 x 41 / 28 x 38 | 21.5 x 20.5 / 14 x 19 | `star` glyph, ink digit |
 | 17 | `Shape Race` next-round pill — focused | 93,852–1042,977 (fill 108,867–1027,962) | 949 x 126 | 474.5 x 63 | `good`, ink edge 7 px, `star` ring 7 px |
 | 18 | `Bumper Round` next-round pill | 118,1013–1017,1080+ (fill 126,1021–1009,1079+) | 899 x 67+ | 449.5 x 33+ | `good`, ink edge 8 px; cut by the viewport |
@@ -895,7 +895,7 @@ latency history or graph.
 
 | stage | TV | tablet |
 |---|---|---|
-| 3 Party join | Arena waiting card, `P1 Phone 1719` / `Not ready yet` (Record 1) | connected pad, `A Join` → `A OK` (Record 7) |
+| 3 Party join | Arena waiting card, `P1 Phone [A]` / `Not ready yet` (Record 1) | connected pad, `A Join` → `A OK` (Record 7) |
 | 5 Lobby & waiting | the same card with a focused player row | the same pad |
 | 7 Round intro / countdown | `Get ready 3` / `2` (Record 2) | `A OK`, `B Back` (Record 7/10) |
 | 8 In-round controls | HUD + field, no TV control (Record 3) | `A Dash`, `Pause` (Record 8) |
