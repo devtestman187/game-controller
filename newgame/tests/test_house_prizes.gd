@@ -177,6 +177,8 @@ func test_a_floor_with_its_prize_is_a_mesh_of_its_own_at_foot_zero() -> void:
 
 
 func test_a_raw_prize_is_made_ahead_in_steps_and_only_once() -> void:
+	# Other files may have built the same prize already.
+	HousePrizes._raw.clear()
 	var look := PlayerLook.new(6, "cap")
 	var each := HouseFloor.of("", 3)
 	var steps := HousePrizes.ready_steps(each, look)
