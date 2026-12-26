@@ -14,8 +14,11 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
+const Twins := preload("res://scripts/shape/shape_twins.gd")
 
 var puzzle: Puzzle
+## Which piece fits where.
+var twins: Twins
 ## What the sliders set, for this round.
 var tuning: Tuning
 ## The part of the field this round is played in.
@@ -42,9 +45,10 @@ var held: int:
 var _next_layer: int = 0
 
 
-## Without frames: the whole board and tray.
+## Without frames: the whole board and tray. Two boards of one puzzle share one table of twins.
 func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = null,
-		of_tuning: Tuning = null) -> void:
+		of_tuning: Tuning = null, of_twins: Twins = null) -> void:
+	twins = Twins.new(of_puzzle) if of_twins == null else of_twins
 	tuning = Tuning.new() if of_tuning == null else of_tuning
 	puzzle = of_puzzle
 	frames = Frames.new() if of_frames == null else of_frames
@@ -270,7 +274,7 @@ func _drop(hand: Hand, events: Array[ShapeEvent]) -> void:
 		lie.slot = slot
 		lie.pos = target_at(slot)
 		lie.angle_deg = Outline.snap_angle_deg(
-			lie.angle_deg, _fit_angle(piece, slot), puzzle.pieces[piece].outline.symmetry_deg())
+			lie.angle_deg, twins.angle(piece, slot), puzzle.pieces[piece].outline.symmetry_deg())
 		events.append(ShapeEvent.new(ShapeEvent.Kind.SNAP, piece))
 		placed_order.append(piece)
 		hand.note(Hand.Happening.PLACED)
@@ -283,17 +287,11 @@ func _drop(hand: Hand, events: Array[ShapeEvent]) -> void:
 		hand.note(Hand.Happening.DROPPED)
 
 
-## The angle at which the piece fills the slot, or NAN when their outlines are not twins.
-func _fit_angle(piece: int, slot: int) -> float:
-	var turn := puzzle.pieces[piece].outline.turn_onto(puzzle.pieces[slot].outline)
-	return NAN if turn < 0 else puzzle.pieces[slot].target_angle_deg + turn
-
-
 ## The fitting angle of a slot no piece has filled yet, else NAN.
 func _free_angle(piece: int, slot: int) -> float:
 	if lies.any(func(other: Lie) -> bool: return other.slot == slot):
 		return NAN
-	return _fit_angle(piece, slot)
+	return twins.angle(piece, slot)
 
 
 ## The nearest free target the piece is close enough to, in place and angle, or -1.
