@@ -126,3 +126,10 @@ func test_every_rib_lies_on_the_cream_belly_and_clear_of_the_green_skin() -> voi
 			on_green += 1 if green.far(point) < 0.45 else 0
 	check(off_cream == 0, "got %d rib points off the cream, want 0" % off_cream)
 	check(on_green == 0, "got %d rib points in the green skin, want 0" % on_green)
+
+
+func test_two_plates_next_to_each_other_never_share_a_flat_front() -> void:
+	var places := Dinosaur.plate_places(Dinosaur.green_skin())
+	for i in range(1, places.size()):
+		var apart := absf(places[i].origin.z - places[i - 1].origin.z)
+		check(apart >= 1.0, "plate %d and the one before: fronts got %.2f apart, want 1.0 or more" % [i, apart])

@@ -56,6 +56,14 @@ const RIB_FEWEST_POINTS := 6
 ## A plate's corners: a thick shield with a blunt tip.
 const PLATE: Array[Vector2] = [Vector2(-0.7, -1.0), Vector2(0.7, -1.0), Vector2(1.0, 0.0), Vector2(0.35, 1.0),
 	Vector2(-0.35, 1.0), Vector2(-1.0, 0.0)]
+## Each plate: x, the y it is seen from above, its lean to the left in radians, its size.
+const PLATES: Array[Vector4] = [Vector4(17.0, 36.0, 0.25, 1.9), Vector4(13.0, 33.0, 0.6, 2.5),
+	Vector4(9.0, 27.0, 0.75, 3.1), Vector4(4.0, 22.0, 0.35, 4.2), Vector4(-3.5, 21.0, 0.0, 4.6),
+	Vector4(-11.0, 20.0, -0.1, 4.0), Vector4(-19.0, 18.0, -0.1, 2.9), Vector4(-25.5, 17.5, -0.1, 2.0)]
+## Half of a plate's depth.
+const PLATE_THICK := 1.5
+## Every second plate stands this far behind the others.
+const PLATE_ROWS_APART := 1.4
 ## The winner's color is shaded a little lighter on every second plate, so that they still differ on a trophy.
 const PLATE_ACCENTS: Array[float] = [1.0, 1.18]
 const NEST_AT := Vector3(-18.0, 0.4, 14.2)
@@ -193,18 +201,23 @@ static func rib_lines() -> Array[PackedVector3Array]:
 ## Thick plates from the back of the head along the neck, the level back and the tail, purple and red in turn, in the
 ## winner's color.
 static func _plates(m: Mesher, skin: Carved) -> void:
-	# Each is (x, y it is seen from above, lean to the left in radians, size).
-	var plates: Array[Vector4] = [Vector4(17.0, 36.0, 0.25, 1.9), Vector4(13.0, 33.0, 0.6, 2.5),
-		Vector4(9.0, 27.0, 0.75, 3.1), Vector4(4.0, 22.0, 0.35, 4.2), Vector4(-3.5, 21.0, 0.0, 4.6),
-		Vector4(-11.0, 20.0, -0.1, 4.0), Vector4(-19.0, 18.0, -0.1, 2.9), Vector4(-25.5, 17.5, -0.1, 2.0)]
-	for i in plates.size():
-		var up := Vector3(-sin(plates[i].z), cos(plates[i].z), 0)
-		var size := plates[i].w
-		var at := _plate_at(skin, Vector3(plates[i].x, plates[i].y, 0.6), up)
+	var places := plate_places(skin)
+	for i in places.size():
+		var size := PLATES[i].w
 		m.accent = PLATE_ACCENTS[i % 2]
-		Bits.leaf(m, at.translated_local(Vector3(0, size * 0.65, 0)), Vector3(size * 0.95, size * 1.1, 1.5), PLATE,
-			PURPLE if i % 2 == 0 else RED)
+		Bits.leaf(m, places[i], Vector3(size * 0.95, size * 1.1, PLATE_THICK), PLATE, PURPLE if i % 2 == 0 else RED)
 	m.accent = 0.0
+
+
+## Each plate's middle and lean. They stand in two rows as a real one's do, so that where two overlap their flat fronts
+## are not in one plane, which would flicker.
+static func plate_places(skin: Carved) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in PLATES.size():
+		var up := Vector3(-sin(PLATES[i].z), cos(PLATES[i].z), 0)
+		var at := _plate_at(skin, Vector3(PLATES[i].x, PLATES[i].y, 0.6), up)
+		out.append(at.translated_local(Vector3(0, PLATES[i].w * 0.65, -PLATE_ROWS_APART * (i % 2))))
+	return out
 
 
 ## Where a plate stands: on the skin, seen from "up" toward this point, leaning as the skin does but flat to the front.
