@@ -7,6 +7,7 @@ const JoinParty := preload("res://scripts/join/join_party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const PartyShape := preload("res://scripts/party/party_shape.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 ## The one player: their seat, which is their number too.
 const SEAT := 1
@@ -54,6 +55,11 @@ func shape_done(finished: bool, puzzle: String) -> void:
 ## Alone every kind can be played: a page plays what the host has no game for.
 func _offered() -> Array[int]:
 	return Kinds.offered(false)
+
+
+## Alone the Shape Race is the page's own, with its deal.
+func _page_played() -> Array[int]:
+	return [Result.Game.SHAPE_RACE]
 
 
 func forget_saved() -> void:

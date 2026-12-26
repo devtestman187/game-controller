@@ -9,23 +9,41 @@ const Kinds := preload("res://scripts/party/party_kinds.gd")
 const Game := preload("res://scripts/party/party_game.gd")
 ## For what the Rally's own pages read; the party's rules go by Game.
 const RallyGame := preload("res://scripts/party/party_rally_game.gd")
+## For what the Shape Race's page reads.
+const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 
 var rally: RallyGame
+var shape: ShapeGame
 
 ## By kind; a kind a page plays has none.
 var _games: Dictionary[int, Game] = {}
 var _rng: RandomNumberGenerator
 
 
-## `rng` is the chance of each game.
-func _init(server: HostServer, rng: RandomNumberGenerator) -> void:
+## `rng` is the chance of each game. `page_played` are kinds the table has a game for that this host leaves to a page.
+func _init(server: HostServer, rng: RandomNumberGenerator, page_played: Array[int] = []) -> void:
 	_rng = rng
 	for kind in Kinds.table:
-		if kind.game != "":
+		if kind.game != "" and not page_played.has(kind.id):
 			var game: Game = (load(kind.game) as GDScript).new()
 			game.open(server)
 			_games[kind.id] = game
 	rally = _games[RallyGame.KIND]
+	shape = _games.get(ShapeGame.KIND)
+
+
+## The big screen, for the games that are laid out for its size.
+func on_screen(view: Vector2, safe: Rect2) -> void:
+	for game: Game in _games.values():
+		game.on_screen(view, safe)
+
+
+## The host leaves: nothing is left running.
+func close() -> void:
+	for game: Game in _games.values():
+		if game.under_way():
+			game.stop()
+		game.drop_ahead()
 
 
 func read_choices() -> void:
@@ -54,20 +72,42 @@ func input(seat: int, message: Message) -> void:
 
 
 ## Starts the game of the party's kind in GAME, or passes over one that cannot be played; stops it after the results,
-## and holds it while the party is paused.
+## and holds it while the party is paused. On its card the game may get ready early.
 func follow(party: Party) -> void:
 	var playing := party.phase == Party.Phase.GAME
+	var current := _current(party)
+	_tell_sides(party, current)
 	if playing:
-		var game := _current(party)
-		if game != null and not game.under_way() and not game.start(party.players, _rng.randi()):
+		if current != null and not current.under_way() and not current.start(party.players, _rng.randi()):
 			party.skip()
 			playing = false
 	elif party.phase != Party.Phase.RESULTS:
 		for game: Game in _games.values():
 			if game.under_way():
 				game.stop()
+	_follow_ahead(party)
 	for game: Game in _games.values():
 		game.hold(party.paused, playing)
+
+
+# Outside the card and the game, what was made early is not wanted after all.
+func _follow_ahead(party: Party) -> void:
+	if party.phase == Party.Phase.GAME:
+		return
+	var current := _current(party)
+	for game: Game in _games.values():
+		if game == current and party.phase == Party.Phase.CARD:
+			game.ahead(party.players, _rng.randi)
+		else:
+			game.drop_ahead()
+
+
+# Who stands where; a party without the teams page keeps no sides.
+func _tell_sides(party: Party, game: Game) -> void:
+	var sides: Variant = party.get("sides")
+	if game != null and sides is PackedInt32Array:
+		var held: PackedInt32Array = sides
+		game.stand(held)
 
 
 ## After a request: tells the game when it was one that went on after a pause.

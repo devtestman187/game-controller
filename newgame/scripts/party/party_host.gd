@@ -21,6 +21,7 @@ const Saved := preload("res://scripts/party/party_saved.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const Limits := preload("res://scripts/limits.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
+const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
@@ -51,6 +52,10 @@ var race_file: RaceFile:
 var resume_left_ms: int:
 	get:
 		return _games.rally.resume_left_ms
+## The Shape Race as the host runs it, for the big screen's page; null where a page plays it.
+var shape: ShapeGame:
+	get:
+		return _games.shape
 ## Gives the player color set the phones are told: the big screen's own. Tests replace it, as they run host and phone
 ## in one process.
 var color_set: Callable = ColorHelp.own
@@ -74,7 +79,7 @@ func _init(server: HostServer, rng: RandomNumberGenerator) -> void:
 	_server = server
 	_rng = rng
 	_acks = Acks.new(server)
-	_games = Games.new(server, rng)
+	_games = Games.new(server, rng, _page_played())
 
 
 func _enter_tree() -> void:
@@ -93,6 +98,7 @@ func _exit_tree() -> void:
 	_server.player_named.disconnect(_on_named)
 	_server.player_asked.disconnect(_on_asked)
 	_server.player_looked.disconnect(_on_looked)
+	_games.close()
 
 
 # The big screen's app left the front: nobody can see a game, so it waits.
@@ -185,6 +191,11 @@ func ask(what: Asks.What, turn: int) -> bool:
 	_games.go_on(party, was_paused)
 	_follow_party()
 	return done
+
+
+## The kinds with a game of their own in the table that this host leaves to its page.
+func _page_played() -> Array[int]:
+	return []
 
 
 ## The kinds this host can run: with phones, those the table lets phones play.

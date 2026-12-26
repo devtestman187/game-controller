@@ -86,4 +86,5 @@ static func _shape_race() -> Kind:
 	kind.prize = "present"
 	kind.teams = true
 	kind.phones = SHAPE_WITH_PHONES
+	kind.game = "res://scripts/party/party_shape_game.gd"
 	return kind
