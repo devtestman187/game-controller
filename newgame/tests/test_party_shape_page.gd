@@ -224,6 +224,16 @@ func test_a_second_round_shows_nothing_of_the_first() -> void:
 		return node.get_script() == BigView and not node.is_queued_for_deletion()).size(), 1, "one picture")
 
 
+## Placing them makes fonts and boxes anew: not in every picture of the wait.
+func test_while_it_waits_the_words_are_placed_once_for_each_layout() -> void:
+	await open([0, 1])
+	pictures(MOST_STEPS)
+	check(page.places_made <= 3, "placed %d times" % page.places_made)
+	var before := page.places_made
+	page.lay_out(Rect2(40, 20, 1840, 1040))
+	eq(page.places_made, before + 1, "a new area places them")
+
+
 func test_a_hand_whose_phone_is_gone_is_shown_gray_and_stays() -> void:
 	await open([0, 1, 0, 1])
 	var of_match := start()

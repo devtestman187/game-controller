@@ -24,8 +24,13 @@ const PAUSE_PAD := 0.45
 ## What builds the picture. A shell may hand over one that built ahead, before show_host.
 var ahead := Ahead.new()
 
+## How often the words were placed, for the tests.
+var places_made := 0
+
 var _host: HostPage
 var _area := Rect2()
+## The layout the words were last placed by.
+var _placed_by: Big
 ## The match on the screen; null while the game gets ready.
 var _match: Match
 var _sides: Array[SideCard] = []
@@ -109,7 +114,8 @@ func _draw_picture() -> void:
 	_adopt()
 	if _match == null:
 		if game_match == null or not ahead.built() or not ahead.lay(shape.layout):
-			_place_words()
+			if _layout() != _placed_by:
+				_place_words()
 			return
 		_show_match_first(game_match)
 	ahead.view.show_match(game_match, delta)
@@ -201,6 +207,8 @@ func _layout() -> Big:
 func _place_words() -> void:
 	if _area.size == Vector2.ZERO:
 		return
+	places_made += 1
+	_placed_by = _layout()
 	var view := get_viewport_rect().size
 	var px := ceili(view.y * Style.CORNER_TEXT)
 	_count.lay_out_count(view, _area)
