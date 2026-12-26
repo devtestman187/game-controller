@@ -12,12 +12,12 @@ const HEADS := "0-5----1"
 ## One good message of each new kind. "cap" is a pickable hat; 3 rewards are 3 entries, newest first.
 const GOOD: Dictionary = {
 	"look": {"color": 2, "hat": "cap"},
-	"looks": {"color": 2, "hat": "cap", "heads": HEADS},
+	"looks": {"color": 2, "hat": "cap", "heads": HEADS, "picks": "01-23---"},
 	"lot": {"count": 3, "won": "cup,statue:house,car", "floors": "lighthouse3,-1,boat2", "group": 2},
 }
 const WRONG_TYPE: Dictionary = {
 	"look": {"color": "2", "hat": 1},
-	"looks": {"color": true, "hat": null, "heads": 8},
+	"looks": {"color": true, "hat": null, "heads": 8, "picks": 1},
 	"lot": {"count": "3", "won": ["cup"], "floors": ["-1"], "group": "1"},
 }
 ## [kind, field, value] just outside a limit, or not one of the fixed set. 8 colors are 0 to 7; a party has at
@@ -28,6 +28,8 @@ const BAD_VALUES: Array = [
 	["looks", "color", -1], ["looks", "color", 8], ["looks", "hat", "helmet"],
 	["looks", "heads", ""], ["looks", "heads", "-------"], ["looks", "heads", "---------"],
 	["looks", "heads", "------6-"], ["looks", "heads", "------x-"], ["looks", "heads", "------ -"],
+	["looks", "picks", ""], ["looks", "picks", "-------"], ["looks", "picks", "---------"],
+	["looks", "picks", "------4-"], ["looks", "picks", "------x-"],
 	["lot", "count", -1], ["lot", "count", 8], ["lot", "count", 2.5],
 	["lot", "won", "cup,car,boat"], ["lot", "won", "cup,car,statue"], ["lot", "won", "cup,car,statue:"],
 	["lot", "won", "cup,car,statue:House"], ["lot", "won", "cup,car,statue:aaaaaaaaaaaaa"],
@@ -43,6 +45,7 @@ const BAD_VALUES: Array = [
 const ON_THE_EDGE: Array = [
 	["look", {"color": 0}], ["look", {"color": 7}], ["look", {"hat": "ears"}], ["look", {"hat": "antenna"}],
 	["looks", {"heads": "--------"}], ["looks", {"heads": "01234500"}],
+	["looks", {"picks": "--------"}], ["looks", {"picks": "01230123"}],
 	["lot", {"count": 0, "won": ""}], ["lot", {"count": 1, "won": "statue:a"}],
 	["lot", {"count": 1, "won": "statue:aaaaaaaaaaaa"}],
 	["lot", {"count": 4, "won": "cup,car,cup,car"}], ["lot", {"count": 7, "won": "cup,car,cup,car"}],
@@ -55,7 +58,7 @@ const WRONG_NUMBER: Array = [[0, "cup"], [1, ""], [3, "cup,car"], [2, "cup,car,c
 
 
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 4, "t": kind}
+	var data: Dictionary = {"v": 5, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -75,20 +78,24 @@ func _round_trip(message: Message, want: String) -> Message:
 
 
 func test_look() -> void:
-	var read := _round_trip(Message.look(7, "antenna"), '{"v":4,"t":"look","color":7,"hat":"antenna"}')
+	var read := _round_trip(Message.look(7, "antenna"), '{"v":5,"t":"look","color":7,"hat":"antenna"}')
 	eq([read.type, read.color, read.hat], ["look", 7, "antenna"], "look")
 
 
 func test_looks() -> void:
-	var read := _round_trip(Message.looks(2, "cap", HEADS),
-			'{"v":4,"t":"looks","color":2,"hat":"cap","heads":"0-5----1"}')
-	eq([read.type, read.color, read.hat, read.heads], ["looks", 2, "cap", HEADS], "looks")
+	var read := _round_trip(Message.looks(2, "cap", HEADS, "0-1----3"),
+			'{"v":5,"t":"looks","color":2,"hat":"cap","heads":"0-5----1","picks":"0-1----3"}')
+	eq([read.type, read.color, read.hat, read.heads, read.picks], ["looks", 2, "cap", HEADS, "0-1----3"], "looks")
+
+
+func test_looks_without_picks_says_that_nobody_picked() -> void:
+	eq(Message.looks(2, "cap", HEADS).picks, "--------", "nobody")
 
 
 func test_lot() -> void:
 	var floors := "lighthouse3,-1,castle2,-3,boat1,-2,rocket3x"
 	var read := _round_trip(Message.lot(6, "statue:lighthouse,cup,car,cup", floors),
-			'{"v":4,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
+			'{"v":5,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
 	eq([read.type, read.count, read.won, read.floors], ["lot", 6, "statue:lighthouse,cup,car,cup", floors], "lot")
 
 
@@ -166,7 +173,7 @@ func test_there_are_as_many_colors_as_the_messages_take() -> void:
 
 
 func test_the_party_has_the_phase_reward() -> void:
-	var text := ('{"v":4,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
+	var text := ('{"v":5,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
 			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"",'
 			+ '"who_color":-1,"colors":0}')
 	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

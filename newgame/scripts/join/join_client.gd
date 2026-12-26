@@ -133,6 +133,7 @@ func _point_at(address: String, port: int) -> void:
 	_claim.point_at(address, port)
 	if _claim.url != before:
 		_party.forget()
+		_forget_hand()
 
 
 static func _is_target(address: String, port: int) -> bool:
@@ -286,6 +287,9 @@ func _receive(packet: PackedByteArray) -> void:
 		Message.PARTY, Message.LOOKS, Message.LOT:
 			if _state == State.PLAYING:
 				_keep_heard(message)
+		Message.HAND:
+			if _state == State.PLAYING:
+				_keep_hand(message)
 		# The host ends the party on purpose, so there is nothing to look for.
 		Message.BYE when _state == State.PLAYING:
 			_fail(message.reason)
@@ -302,6 +306,7 @@ func _welcome(message: Message) -> void:
 	_problem = ""
 	_retries.reset()
 	_state_seq = 0
+	_forget_hand()
 	# Ahead of the signal, so an ask made on it reaches a host that knows the name.
 	_party.welcomed(_send)
 	_set_state(State.PLAYING)

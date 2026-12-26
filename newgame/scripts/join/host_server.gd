@@ -43,6 +43,8 @@ var _rules: HostRules
 var _links: Dictionary[int, Link] = {}
 ## The connection of each seat that has its player.
 var _seats: Dictionary[int, int] = {}
+## The last hand each connection was sent.
+var _hands: Dictionary[int, Message] = {}
 ## Never goes back, so a late event cannot reach a newer connection.
 var _next_connection := 0
 var _stepped := false
@@ -151,6 +153,33 @@ func send_race(seat: int, message: Message) -> bool:
 	return link != null and link.send(Codec.encode(message))
 
 
+## A hand goes only when it differs from the last one this seat's connection was sent, so call it as often as wanted,
+## with the same object if that is easier; a phone that comes back is told again. True when it went now.
+func send_hand(seat: int, message: Message) -> bool:
+	var connection := connection_of(seat)
+	var link: Link = _links.get(connection)
+	if link == null or link.backed_up():
+		return false
+	var last: Message = _hands.get(connection)
+	if last != null and last.same_hand(message):
+		return false
+	if not link.send(Codec.encode(message)):
+		return false
+	_hands[connection] = _copy_of_hand(message)
+	return true
+
+
+## A copy, since the caller may change its own object afterwards.
+static func _copy_of_hand(message: Message) -> Message:
+	var copy := Message.hand()
+	copy.phase = message.phase
+	copy.holding = message.holding
+	copy.side = message.side
+	copy.rgb = message.rgb
+	copy.heavy = message.heavy
+	return copy
+
+
 ## The number of the player on this seat, which stays theirs when they come back; 0 for an empty seat.
 func player_of(seat: int) -> int:
 	return _rules.player_of(connection_of(seat)) if _listener.is_listening() else 0
@@ -190,6 +219,7 @@ func close(reason := "") -> void:
 		link.shut()
 	_links.clear()
 	_seats.clear()
+	_hands.clear()
 
 
 func _exit_tree() -> void:
@@ -265,6 +295,7 @@ func _apply(events: Array[HostEvent]) -> void:
 				_seats[event.seat] = event.connection
 				player_joined.emit(event.seat)
 			HostEvent.Kind.GONE:
+				_hands.erase(event.connection)
 				_seats.erase(event.seat)
 				player_gone.emit(event.seat)
 			HostEvent.Kind.INPUT:
