@@ -17,9 +17,10 @@ const MARGIN_SHARE := 0.005
 const WORDS_HEIGHT_SHARE := 0.065
 const WORDS_WIDTH_SHARE := 0.42
 const CLOCK_WIDTH_SHARE := 0.2
-## The least a cell is on a TV (and a tablet as host): 60 px of 1080. A phone as host is held nearer, so its least is
-## the phone's own (Shelf.LEAST_SHARE, 48 of 360).
-const TV_LEAST_SHARE := 60.0 / 1080.0
+## The least a cell is on a TV (and a tablet as host): 90 px of 1080, so that a small piece is seen from the couch; ten
+## pieces take two rows then. A phone as host is held nearer, so its least is the phone's own (Shelf.LEAST_SHARE, 48 of
+## 360).
+const TV_LEAST_SHARE := 90.0 / 1080.0
 ## Where the width has room, a TV's cells give the puzzle no more than down to this: a toy stands about twice as high as
 ## the least cell and would bury a shelf of them. A phone's least is already this large for its screen.
 const TV_EASY_SHARE := 100.0 / 1080.0
