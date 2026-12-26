@@ -102,7 +102,7 @@ surface with the Arena waiting card, `Code 1219` chip 276x112 px (vf-2dev-round 
   (vf-2dev-lifecycle R4 cross 1; absent list).
 - Tablet first tap of the pill targets the remembered host `DESKTOP-NSUCJ8S` and fails after 4.000000 s
   with `HTTP connection timed out … port: 45780`; the discovered row is `Thumb Party TV (Android TV)` /
-  `TV · <TV address>:45780` 594.4x71.9 dp (vf-2dev-lifecycle R5 #7–10, §1).
+  `TV · [TV address]:45780` 594.4x71.9 dp (vf-2dev-lifecycle R5 #7–10, §1).
 - Code entry: 4-digit field 170.8x71.4 dp; the app pairs on the 4th digit with `Pair` (69.1x32.1 dp)
   never pressed (vf-2dev-lifecycle R6).
 - `Pair` 32.1 dp and `Connect` 32.1 dp against 47.9 dp for the same screen's other buttons and 48 dp

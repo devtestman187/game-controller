@@ -1,6 +1,6 @@
 # M17 — live capture: the end-of-night flow (tablet as phone host)
 
-Status: findings (Flash worker, Nov 19). Pixel Tablet `adb-<tablet serial>._adb-tls-connect._tcp`,
+Status: findings (Flash worker, Nov 19). Pixel Tablet `adb-[tablet serial]._adb-tls-connect._tcp`,
 app `com.thumbparty.app`, raster 2560x1600 @ 320 (dp = px/2). Full write-up + PNGs:
 `%USERPROFILE%\Documents\deepseek-harness\default-workspace\capture-reveal\`.
 

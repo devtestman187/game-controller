@@ -6,7 +6,7 @@ changed; no device setting was changed.
 
 ## Device, viewport and measurement basis
 
-- adb serial `<TV address>:5555`, app `com.thumbparty.tv`, launched
+- adb serial `[TV address]:5555`, app `com.thumbparty.tv`, launched
   `com.thumbparty.tv/.MainActivity` after `am force-stop`.
 - `wm size` → `Physical size: 3840x2160` / `Override size: 1920x1080`
 - `wm density` → `Physical density: 320`
