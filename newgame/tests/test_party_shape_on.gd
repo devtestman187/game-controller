@@ -159,6 +159,34 @@ func test_the_tray_is_looked_for_while_sides_are_picked_and_a_change_of_side_kee
 		eq(of_match.board_of(player), of_match.boards[now[player]], "player %d plays on the side picked" % (player + 1))
 
 
+## A tablet as the big screen has rounded corners and a home bar.
+func test_boards_trays_and_words_keep_off_what_covers_the_screen() -> void:
+	var free := Rect2(40, 24, 1200, 740)
+	remove_save()
+	mount_host()
+	_big(Vector2i(1280, 800), false)
+	hosting.safe_px = func() -> Rect2: return free
+	hosting.open_party()
+	hosting.set_length(3)
+	SetupFile.new().set_game_choice("shape")
+	for i in 2:
+		join_phone(["Ann", "Ben"][i])
+	settle()
+	check(screen(Asks.What.START), "started")
+	past_goal(hosting.party)
+	_all_ready()
+	if _to_match() == null:
+		return
+	var layout := hosting.shape.layout
+	var parts: Array[Rect2] = [layout.clock]
+	parts.append_array(layout.boards)
+	parts.append_array(layout.trays)
+	parts.append_array(layout.words)
+	for part in parts:
+		check(free.grow(0.5).encloses(part), "%s in %s" % [part, free])
+	_close()
+
+
 func _close() -> void:
 	unmount()
 	phones.clear()

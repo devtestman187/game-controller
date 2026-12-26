@@ -23,6 +23,7 @@ const Limits := preload("res://scripts/limits.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
+const SafeArea := preload("res://scripts/safe_area.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
@@ -60,6 +61,8 @@ var shape: ShapeGame:
 ## The big screen's size in px, and whether it is a phone's: a kind can ask for a least screen. Tests replace both.
 var screen_px: Callable = _window_px
 var is_phone: Callable = ShapeDevice.here
+## The part of that screen that rounded corners and a home bar leave free. Tests replace it.
+var safe_px: Callable = _window_safe
 ## Gives the player color set the phones are told: the big screen's own. Tests replace it, as they run host and phone
 ## in one process.
 var color_set: Callable = ColorHelp.own
@@ -219,6 +222,11 @@ func _window_px() -> Vector2i:
 	return tree.root.size
 
 
+func _window_safe() -> Rect2:
+	var tree := Engine.get_main_loop() as SceneTree
+	return SafeArea.of(tree.root, null)
+
+
 ## The kinds with a game of their own in the table that this host leaves to its page.
 func _page_played() -> Array[int]:
 	return []
@@ -239,7 +247,7 @@ func _take(next: Party) -> void:
 	# Every start on this screen shows the goal first; a saved party goes on past its start.
 	party.goal_length_ms = Party.GOAL_MS
 	var px: Vector2i = screen_px.call()
-	_games.on_screen(Vector2(px), Rect2(Vector2.ZERO, Vector2(px)))
+	_games.on_screen(Vector2(px), safe_px.call())
 	read_choices()
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
