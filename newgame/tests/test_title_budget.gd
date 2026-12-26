@@ -1,0 +1,100 @@
+## The title's world is light enough for the TV: few draws and triangles without the cars, no step that stops a
+## picture, and a small part of the game's code to read before it can stand.
+extends "res://tests/title_case.gd"
+
+## Without the cars (the brief's share of the whole picture).
+const MOST_DRAWS := 30
+const MOST_TRIANGLES := 18000
+const MOST_STEP_MS := 8.0
+const MOST_GRAPH_BYTES := 380 * 1024
+## The show's acts, the calm street and its two small things.
+const TIMES: Array[float] = [0.0, 1.0, 3.5, 6.0, 6.7, 7.5, 9.0, 21.0, 33.5]
+const WORLD := "res://scripts/title/title_world.gd"
+
+
+func test_every_act_is_light_enough() -> void:
+	var world := await built(SCREENS[0], true)
+	var last := 0.0
+	for time in TIMES:
+		world.advance(time - last)
+		last = time
+		var draws := 0
+		var triangles := 0
+		for node in world.find_children("*", "GeometryInstance3D", true, false):
+			var one := node as GeometryInstance3D
+			if not one.is_visible_in_tree() or world.find_child("Cars", true, false).is_ancestor_of(one):
+				continue
+			var times := 1
+			var mesh: Mesh = null
+			if one is MeshInstance3D:
+				mesh = (one as MeshInstance3D).mesh
+			elif one is MultiMeshInstance3D:
+				mesh = (one as MultiMeshInstance3D).multimesh.mesh
+				times = (one as MultiMeshInstance3D).multimesh.instance_count
+			if mesh == null:
+				continue
+			draws += mesh.get_surface_count()
+			for surface in mesh.get_surface_count():
+				triangles += _triangles(mesh as ArrayMesh, surface) * times
+		check(draws > 5 and draws <= MOST_DRAWS, "at %.1f s: %d draws" % [time, draws])
+		check(triangles > 2000 and triangles <= MOST_TRIANGLES, "at %.1f s: %d triangles" % [time, triangles])
+		if time == 7.5:
+			print("TITLE_BUDGET draws=%d triangles=%d" % [draws, triangles])
+	unmount()
+
+
+func test_no_step_stops_a_picture() -> void:
+	var world := TitleWorld.new()
+	await mount(world, SCREENS[0])
+	var steps := world.steps()
+	check(steps.size() > 10, "%d steps" % steps.size())
+	var slow: Array[String] = []
+	var longest := 0.0
+	var all := 0.0
+	for step in steps:
+		var from := Time.get_ticks_usec()
+		step.run.call()
+		var took := (Time.get_ticks_usec() - from) / 1000.0
+		longest = maxf(longest, took)
+		all += took
+		if took > MOST_STEP_MS:
+			slow.append("%s %.1f ms" % [step.kind, took])
+	print("TITLE_STEPS n=%d longest=%.1f ms all=%.0f ms" % [steps.size(), longest, all])
+	check(slow.is_empty(), "steps over %.0f ms: %s" % [MOST_STEP_MS, slow])
+	unmount()
+
+
+func test_little_of_the_games_code_is_read_for_it() -> void:
+	var chains := _graph()
+	var bytes := 0
+	var wrong: Array[String] = []
+	for path: String in chains:
+		bytes += FileAccess.get_file_as_bytes(path).size()
+		var screen := path.begins_with("res://scripts/party/screens/") and not path.ends_with("player_heads.gd")
+		if screen or path.begins_with("res://scripts/rally/") or path.ends_with("race_world.gd") \
+				or path.ends_with("shape_scene.gd"):
+			wrong.append(chains[path])
+	print("TITLE_GRAPH scripts=%d bytes=%d" % [chains.size(), bytes])
+	check(wrong.is_empty(), "read but not wanted: %s" % "\n".join(wrong))
+	check(chains.size() > 10 and bytes <= MOST_GRAPH_BYTES,
+		"%d scripts, %d bytes:\n%s" % [chains.size(), bytes, "\n".join(chains.values())])
+
+
+# Every script the world preloads or extends, each with the chain that leads to it.
+func _graph() -> Dictionary[String, String]:
+	var find := RegEx.create_from_string("(?m)(?:preload\\(|^extends )\"(res://[^\"]+\\.gd)\"")
+	var out: Dictionary[String, String] = {WORLD: WORLD.get_file()}
+	var waiting: Array[String] = [WORLD]
+	while not waiting.is_empty():
+		var path: String = waiting.pop_front()
+		for found in find.search_all(FileAccess.get_file_as_string(path)):
+			var next := found.get_string(1)
+			if not out.has(next):
+				out[next] = "%s > %s" % [out[path], next.get_file()]
+				waiting.append(next)
+	return out
+
+
+func _triangles(mesh: ArrayMesh, surface: int) -> int:
+	var indices := mesh.surface_get_array_index_len(surface)
+	return (indices if indices > 0 else mesh.surface_get_array_len(surface)) / 3
