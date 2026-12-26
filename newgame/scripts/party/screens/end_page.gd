@@ -212,9 +212,16 @@ func _build_town(party: Party) -> void:
 	if _show == null:
 		_show = HouseEndShow.new()
 		_town.view.add_child(_show)
-	_show.setup(_town.view, lots, winners, hangs_at)
+	_show.setup(_town.view, lots, winners, hangs_at, _kept(room.x))
 	# A town that stands takes the crown's place at once.
 	_show.play(_time_s)
+
+
+## What this page has on the screen: the widest the title card can be, down to `foot`, and the two buttons.
+func _kept(foot: float) -> Array[Rect2]:
+	var wide := _area.size.x * TITLE_WIDE
+	var card := Rect2(_area.get_center().x - wide / 2.0, _area.position.y, wide, foot - _area.position.y)
+	return [card, Parts.corner_rect(_area), Parts.flat_rect(_area)]
 
 
 ## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner

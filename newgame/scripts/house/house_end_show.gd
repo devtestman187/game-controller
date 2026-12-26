@@ -1,14 +1,18 @@
-## What the end of a party does to the standing town, `seconds` after it was seen: a crown for each winner comes down
-## from the one place in the sky onto their toy, and when it sits the winners cheer, without the hat that would be
-## under the crown. The other toys hang their arms. No toy is made anew: its meshes are changed, and leave() gives
-## them back. A child of the town while the end page shows it.
+## What the end of a party does to the standing town, `seconds` after it was seen: a crown for each winner comes in from
+## over the picture and sinks onto their toy, and when it sits the winners cheer, without the hat that would be under
+## the crown, and the fireworks go up behind the houses. The other toys hang their arms. No toy is made anew: its meshes
+## are changed, and leave() gives them back. A child of the town while the end page shows it.
 extends Node3D
 
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
+const EndFireworks := preload("res://scripts/house/house_end_fireworks.gd")
+const Finale := preload("res://scripts/house/house_end_sky.gd")
+const DUSK_SHADER := preload("res://scripts/house/house_end_dusk.gdshader")
 const HouseTown := preload("res://scripts/house/house_town.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
+const Crown := preload("res://scripts/town/town_crown.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Step := preload("res://scripts/town/town_step.gd")
@@ -17,55 +21,54 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## A toy's meta: the pose this show last gave it.
 const POSED := &"end_pose"
-## The crown waits with its middle this far down the screen, where there is sky: the camera is the board's and does not
-## step back for it.
-const SKY_SHARE := 0.24
-## From the crown's foot to its middle, in town units, as large as it is in the sky.
-const CROWN_HALF_HIGH := 1.6
-## The camera looks down, so the waiting crown's highest point on the screen is a tip at its back: this far over the
-## foot and behind the middle (town units). It stays this share of the screen's height under the top.
-const CROWN_TIP_UP := 3.65
-const CROWN_TIP_BACK := 2.8
-const TOP_SHARE := 0.015
-## The evening behind the houses, so that the fireworks show as they do in Shape Race's: its color, how much of the
-## sky it covers, and how long it takes to fall and to lift.
-const DUSK := Color("#1d2657")
-const DUSK_MOST := 0.62
+## A winner's crown comes in this large beside its size in the sky; several come smaller, so that they pass side by side.
+const CROWN_IN := 0.75
+const CROWNS_IN := 0.6
+## How far beside its toy a crown comes in (town units), toward the middle of the town: the curve of its way.
+const CROWN_SWAY := 1.6
+## The crown's lowest point starts this far over the picture's upper edge (town units).
+const CROWN_OUT := 0.9
+## The evening behind the houses, so that the fireworks show: its color, how much of the sky it covers, how long it
+## takes to fall and to lift, and the middle tone of what it falls over.
+const DUSK := Vector3(0.114, 0.149, 0.341)
+const DUSK_MOST := 0.68
 const DUSK_FALLS_S := 0.4
 const DUSK_LIFTS_S := 0.8
-## Down this share of the sheet the evening is full; under it, it fades to nothing where the sheet meets the lawn.
-const DUSK_FULL_TO := 0.6
+const DAY_TONE := Vector3(0.6, 0.78, 0.78)
 ## The fireworks burst this far behind the houses, in town units, and in front of the small houses at the back.
 const BEHIND := 8.0
-## Where each of the three opens, in shares of the screen: beside and over the houses, under the title.
-const BURSTS_AT: Array[Vector2] = [Vector2(0.17, 0.36), Vector2(0.83, 0.34), Vector2(0.67, 0.27)]
-## The widest ball's reach as a share of the screen's height.
-const BURST_REACH := 0.13
-## The second color of a burst and its dying ember, from the winner's color.
-const SECOND_LIGHTER := 0.35
-const EMBER_DARKER := 0.3
+## What no burst opens behind: a toy from its feet up, and a winner's with the crown on it (town units).
+const TOY_MARGIN := 0.2
+const CROWNED_MORE := 1.6
 
 var _view: HouseTown
 var _hangs_at := -1.0
 var _lots: Array[ViewLot] = []
 ## The places in _lots whose players win the crown.
 var _winners: Array[int] = []
+## The page's title and buttons on the screen: no burst opens behind them.
+var _kept: Array[Rect2] = []
 var _toys := Toy.new(Kit.new())
 ## The meshes a pose will need, made one a picture while the crown is on its way.
 var _ahead: Array[Step] = []
 ## Made with the crown still on its way, so that the landing has nothing to build.
-var _fireworks: Fireworks
+var _fireworks: EndFireworks
 var _warm_up: MultiMeshInstance3D
 var _dusk: MeshInstance3D
+## The camera and screen the bursts were last placed for.
+var _placed_for: Array = []
 
 
-## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more,
-## whose crown waits in the sky.
-func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at := -1.0) -> void:
+## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more.
+## `kept` is what the page has on the screen.
+func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at := -1.0,
+		kept: Array[Rect2] = []) -> void:
 	_hangs_at = hangs_at
 	_view = view
 	_lots = lots
 	_winners = winners
+	_kept = kept
+	_placed_for = []
 	_ahead.clear()
 	for i in _lots.size():
 		var lot := _lots[i]
@@ -77,14 +80,16 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 	if _winners.is_empty():
 		return
 	if _fireworks == null:
-		_fireworks = Fireworks.new()
-		_fireworks.name = "Fireworks"
+		_fireworks = EndFireworks.new()
 		add_child(_fireworks)
 		_warm_up = Fireworks.warm_up_node()
 		add_child(_warm_up)
 		_dusk = _sheet()
 		add_child(_dusk)
-	_paint_fireworks()
+	var inks: Array[Color] = []
+	for i in _winners:
+		inks.append(_lots[i].look.ink())
+	_fireworks.paint(inks, DUSK * DUSK_MOST + DAY_TONE * (1.0 - DUSK_MOST))
 
 
 func play(seconds: float) -> void:
@@ -122,55 +127,62 @@ func leave() -> void:
 			extra.free()
 
 
-# One round of the three, the first rocket leaving as the crown sits.
+# The finale, the first rocket leaving as the crown sits.
 func _play_fireworks(since: float) -> void:
 	if _fireworks == null:
 		return
 	_place_fireworks()
-	_fireworks.set_time(Fireworks.begins_s() + since if since >= 0.0 else -1.0)
-	var lasts := Fireworks.ends_s() - Fireworks.begins_s()
+	_fireworks.play(since)
 	var dark := DUSK_MOST * minf(clampf(since / DUSK_FALLS_S, 0.0, 1.0),
-		clampf((lasts + DUSK_LIFTS_S - since) / DUSK_LIFTS_S, 0.0, 1.0))
-	(_dusk.material_override as StandardMaterial3D).albedo_color.a = dark
+		clampf((Finale.LASTS_S + DUSK_LIFTS_S - since) / DUSK_LIFTS_S, 0.0, 1.0))
+	(_dusk.material_override as ShaderMaterial).set_shader_parameter("dark", dark)
 	_dusk.visible = dark > 0.0
 	if _warm_up != null and since >= 0.0:
 		_warm_up.queue_free()
 		_warm_up = null
 
 
-func _paint_fireworks() -> void:
-	var first := PackedVector3Array()
-	var second := PackedVector3Array()
-	var ember := PackedVector3Array()
-	for n in BURSTS_AT.size():
-		var ink := _lots[_winners[n % _winners.size()]].look.ink()
-		first.append(_rgb(ink))
-		second.append(_rgb(ink.lightened(SECOND_LIGHTER)))
-		ember.append(_rgb(ink.darkened(EMBER_DARKER)))
-	var paint := _fireworks.material_override as ShaderMaterial
-	paint.set_shader_parameter("paint_a", first)
-	paint.set_shader_parameter("paint_b", second)
-	paint.set_shader_parameter("ember", ember)
-
-
-# The stage faces the camera, behind the houses, its places and size worked out from the screen.
+# Worked out once for a camera and a screen, when every toy stands.
 func _place_fireworks() -> void:
 	var camera := _view.camera
 	var screen := camera.get_viewport().get_visible_rect().size
+	var seen: Array = [camera.global_transform, screen]
+	if seen == _placed_for:
+		return
 	var deep := camera.position.length() + BEHIND
 	var per_px := deep * tan(deg_to_rad(Layout.FOV_DEG) * 0.5) * 2.0 / screen.y
-	var reach := Fireworks.PLACES[2].w
-	var size := BURST_REACH * screen.y * per_px / reach
-	_fireworks.transform = Transform3D(camera.basis.scaled(Vector3.ONE * size),
-		camera.position - camera.basis.z * deep)
-	var places := PackedVector4Array()
-	for n in BURSTS_AT.size():
-		var at := (BURSTS_AT[n] - Vector2(0.5, 0.5)) * screen * per_px / size
-		places.append(Vector4(at.x, -at.y, Fireworks.PLACES[n].z, Fireworks.PLACES[n].w))
-	_fireworks.set_places(places)
+	var there := camera.position - camera.basis.z * deep
 	if _warm_up != null:
-		_warm_up.transform = _fireworks.transform
+		_warm_up.transform = Transform3D(camera.basis, there)
 	_place_dusk(camera, deep + 0.5, screen * per_px)
+	var taken := _kept.duplicate()
+	var winner_x := 0.0
+	for i in _lots.size():
+		if _lots[i].free:
+			continue
+		var toy := _view.toy_of(i)
+		if toy == null:
+			return
+		var wins := _winners.has(i)
+		var box := _toy_box(toy, TOY_MARGIN + (CROWNED_MORE if wins else 0.0))
+		taken.append(box)
+		if wins:
+			winner_x += box.get_center().x / _winners.size()
+	_fireworks.place(camera, deep, taken, winner_x)
+	_placed_for = seen
+
+
+# What the toy covers on the screen, `over` higher than it stands.
+func _toy_box(toy: Node3D, over: float) -> Rect2:
+	var camera := _view.camera
+	var foot := (toy.get_parent() as Node3D).position + toy.position
+	var from := foot - Vector3(Layout.TOY_STANDING_HALF + TOY_MARGIN, TOY_MARGIN, Layout.TOY_DEEP_HALF)
+	var all := AABB(from, Vector3(Layout.TOY_STANDING_HALF * 2.0 + TOY_MARGIN * 2.0, Layout.TOY_HIGH + over,
+		Layout.TOY_DEEP_HALF * 2.0))
+	var out := Rect2(camera.unproject_position(all.get_endpoint(0)), Vector2.ZERO)
+	for i in range(1, 8):
+		out = out.expand(camera.unproject_position(all.get_endpoint(i)))
+	return out
 
 
 # A sheet across the picture, facing the camera, from over its top down to where it meets the lawn.
@@ -184,17 +196,10 @@ func _place_dusk(camera: Camera3D, deep: float, seen: Vector2) -> void:
 
 
 static func _sheet() -> MeshInstance3D:
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, DUSK_FULL_TO, 1.0])
-	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = fade
-	texture.fill_to = Vector2(0, 1)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_texture = texture
-	material.albedo_color = Color(DUSK, 0.0)
+	var material := ShaderMaterial.new()
+	material.shader = DUSK_SHADER
+	material.set_shader_parameter("dusk", DUSK)
+	material.set_shader_parameter("behind", DAY_TONE)
 	var out := MeshInstance3D.new()
 	out.name = "Dusk"
 	out.mesh = QuadMesh.new()
@@ -207,53 +212,48 @@ func _surround() -> Node3D:
 	return _view.get_node_or_null("Built/Surroundings") as Node3D
 
 
-# One crown's mesh, drawn once for each winner: they start as one and part on the way down.
+# One crown's mesh, drawn once for each winner, each on its own way down.
 func _place_crowns(share: float) -> void:
 	var surround := _surround()
 	if surround == null:
 		return
 	var first := surround.get_node("Crown") as Node3D
-	# drop() hangs the crown over a house of this height.
-	# A crown nobody wins stays at its own height; one that is won waits in the sky like any other.
-	var stays := _winners.is_empty() and _hangs_at >= 0.0
-	var from := _hangs_at if stays else _sky_foot() - Layout.TOY_HIGH - Surround.CROWN_GAP
-	if stays:
+	# A crown nobody wins stays in its sky, over a house of the height to reach.
+	if _winners.is_empty() and _hangs_at >= 0.0:
 		first.visible = true
-		Surround.drop(first, 0.0, from, Vector3.ZERO)
-	var n := 0
+		Surround.drop(first, 0.0, _hangs_at, Vector3.ZERO)
+	var ontos: Array[Vector3] = []
+	var middle := 0.0
 	for i: int in _winners:
 		var toy := _view.toy_of(i)
 		if toy == null:
-			continue
+			return
+		ontos.append((toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0))
+		middle += ontos[-1].x
+	# All sway the same way, so that they stay side by side.
+	var sway := CROWN_SWAY if middle <= 0.0 else -CROWN_SWAY
+	var large := CROWN_IN if ontos.size() == 1 else CROWNS_IN
+	for n in ontos.size():
 		var called := "Crown" if n == 0 else "Crown%d" % n
 		var crown := surround.get_node_or_null(called) as Node3D
 		if crown == null:
 			crown = first.duplicate() as Node3D
 			crown.name = called
 			surround.add_child(crown)
-		var onto := (toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0)
 		crown.visible = true
-		Surround.drop(crown, share, from, onto)
-		n += 1
+		var high := _over_the_picture(ontos[n].z, large)
+		Surround.put(crown, HouseEnd.crown_foot(share, high, ontos[n], sway),
+			lerpf(large, Surround.CROWN_LOW_SIZE, share))
 
 
-# The height of the waiting crown's foot: in the sky, and never under the toys.
-func _sky_foot() -> float:
+# The height of a crown's foot from which all of it is over the screen's upper edge.
+func _over_the_picture(z: float, size: float) -> float:
 	var camera := _view.camera
-	var screen := camera.get_viewport().get_visible_rect().size
-	var at := Vector2(screen.x * 0.5, screen.y * SKY_SHARE)
-	var from := camera.project_ray_origin(at)
-	var way := camera.project_ray_normal(at)
-	var seen := from.y - way.y * from.z / way.z
-	var at_top := Vector2(at.x, screen.y * TOP_SHARE)
-	var top_from := camera.project_ray_origin(at_top)
-	var top_way := camera.project_ray_normal(at_top)
-	var highest := top_from.y + top_way.y * (-CROWN_TIP_BACK - top_from.z) / top_way.z
-	return minf(seen - CROWN_HALF_HIGH, highest - CROWN_TIP_UP)
-
-
-static func _rgb(color: Color) -> Vector3:
-	return Vector3(color.r, color.g, color.b)
+	var top := Vector2(camera.get_viewport().get_visible_rect().size.x * 0.5, 0.0)
+	var from := camera.project_ray_origin(top)
+	var way := camera.project_ray_normal(top)
+	var front := z + Crown.RIM_RADIUS * Surround.CROWN_SCALE * size
+	return from.y + way.y * (front - from.z) / way.z + CROWN_OUT
 
 
 static func _bare(look: PlayerLook) -> PlayerLook:

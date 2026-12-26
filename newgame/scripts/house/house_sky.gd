@@ -140,8 +140,12 @@ static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Ve
 
 ## lower_crown for this one crown: where there are several, each has its own way.
 static func drop(holder: Node3D, share: float, tallest: float, onto: Vector3) -> void:
-	var size := lerpf(1.0, CROWN_LOW_SIZE, share)
 	var foot := Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP, 0).lerp(onto, share)
+	put(holder, foot, lerpf(1.0, CROWN_LOW_SIZE, share))
+
+
+## A crown with its foot at `foot`, `size` times as large as it hangs in the sky.
+static func put(holder: Node3D, foot: Vector3, size: float) -> void:
 	holder.scale = Vector3.ONE * size
 	holder.position = foot - Vector3(0, Crown.FOOT * CROWN_SCALE * size, 0)
 	# A lobby may have cut its light smaller (house_crown_sky.gd).

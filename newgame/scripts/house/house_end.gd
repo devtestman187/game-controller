@@ -1,5 +1,5 @@
-## The end of a party as plain times and rules: the crown waits a moment so that the town is seen, comes down in
-## DOWN_S and sits. Alone, the crown hangs at the height of a tower of two stars a floor, one floor more than there are
+## The end of a party as plain times and rules: the town is seen for a moment, then a winner's crown comes in from over
+## the picture, sinks in DOWN_S and sits. Alone, the crown hangs at the height of a tower of two stars a floor, one floor more than there are
 ## games; a tower that reaches it wins it.
 extends RefCounted
 
@@ -28,7 +28,13 @@ static func _parts_wanted(games: int) -> int:
 	return (games + FLOORS_MORE) * (HouseFloor.PARTS_BARE + STARS_WANTED)
 
 
-## The crown's way from its sky (0) onto the toys (1), `t` seconds after the town was seen.
+## Where the crown's foot is `share` of the way down: from `high`, `sway` beside its toy, in a curve onto `onto`.
+static func crown_foot(share: float, high: float, onto: Vector3, sway: float) -> Vector3:
+	var left := 1.0 - share
+	return Vector3(onto.x + sway * left * left, lerpf(high, onto.y, share), onto.z)
+
+
+## The crown's way from over the picture (0) onto the toys (1), `t` seconds after the town was seen.
 static func down(t: float) -> float:
 	return smoothstep(0.0, 1.0, clampf((t - WAIT_S) / DOWN_S, 0.0, 1.0))
 
