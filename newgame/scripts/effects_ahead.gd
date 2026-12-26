@@ -4,13 +4,15 @@ extends RefCounted
 
 const Entry := preload("res://scripts/effect_entry.gd")
 const HouseEffects := preload("res://scripts/house/house_effects.gd")
+const ShapeEffects := preload("res://scripts/shape/shape_effects.gd")
+const RaceEffects := preload("res://scripts/race/race_loading.gd")
 
 ## The materials drawn, held for the run: a shader goes with its last material.
 static var kept: Array[Material] = []
 
 
 static func entries() -> Array[Entry]:
-	return HouseEffects.entries()
+	return HouseEffects.entries() + ShapeEffects.entries() + RaceEffects.entries()
 
 
 ## The light and camera the entries' pieces are drawn under.
@@ -29,6 +31,10 @@ static func keep(piece: Node) -> void:
 		if drawn.material_override != null:
 			kept.append(drawn.material_override)
 			continue
-		var mesh := (drawn as MeshInstance3D).mesh if drawn is MeshInstance3D else null
+		var mesh: Mesh = null
+		if drawn is MeshInstance3D:
+			mesh = (drawn as MeshInstance3D).mesh
+		elif drawn is MultiMeshInstance3D:
+			mesh = (drawn as MultiMeshInstance3D).multimesh.mesh
 		for i in (0 if mesh == null else mesh.get_surface_count()):
 			kept.append(mesh.surface_get_material(i))
