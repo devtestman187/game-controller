@@ -1,6 +1,5 @@
-## The phones of a Shape Race as hands: one reader of inputs (hand_input.gd) for each seat, made when a phone joins
-## there and a new one for each new connection, and kept from game to game. It turns what was heard into the
-## controls of one step.
+## The phones of a Shape Race as hands: one reader of inputs (hand_input.gd) for each seat, a new one for each new
+## connection and for each game. It turns what was heard into the controls of one step.
 extends RefCounted
 
 const HandInput := preload("res://scripts/join/hand_input.gd")
@@ -64,6 +63,13 @@ func hear(seat: int, message: Message) -> void:
 func pass_time(delta_ms: int) -> void:
 	for phone: Phone in _phones.values():
 		phone.quiet_ms += delta_ms
+
+
+## A new game: a phone's page for it counts its taps from 0 again, so every seat gets a new reader.
+func renew() -> void:
+	for phone: Phone in _phones.values():
+		phone.input = HandInput.new()
+		phone.taps = 0
 
 
 ## What was pressed until now is for no game.

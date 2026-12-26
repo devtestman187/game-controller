@@ -1,5 +1,5 @@
 ## More, off setup: laps, car speed and steering help are the race's own rows, kept in the race's own file, so there is
-## one truth. The rows about Shape Race are kept in the party's choices; a party with phones does not see them yet.
+## one truth. The rows about Shape Race are kept in the party's choices.
 ## Back at the top left, "Back to normal" at the bottom left. A hidden page is not refreshed, and only what changed is
 ## written.
 extends Control
@@ -24,8 +24,8 @@ const StickLatch := preload("res://scripts/stick_latch.gd")
 const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
 ## The words of SetupFile.GAMES, in its order.
 const GAME_WORDS: Array[String] = ["Both", "Rally", "Shape Race"]
-## Whether a party with phones is shown the rows about Shape Race: off until the host can play it with phones.
-const PHONE_PARTY_ROWS := false
+## Whether a party with phones is shown the rows about Shape Race, which the host can play with them.
+const PHONE_PARTY_ROWS := true
 ## Shares of the safe area: the title's text, the rows' top, the gap under them, the gaps between rows and between the
 ## two columns, the margin at the sides, and "Back to normal"'s width and margin under it.
 const TITLE_TEXT := 0.075

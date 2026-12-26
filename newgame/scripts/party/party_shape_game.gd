@@ -110,7 +110,7 @@ func start(players: Array[Player], game_seed: int) -> bool:
 	layout = null
 	_owed_s = 0.0
 	count_left_ms = 0
-	_seats.drain()
+	_seats.renew()
 	return true
 
 

@@ -22,6 +22,7 @@ const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const Limits := preload("res://scripts/limits.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
+const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
@@ -56,6 +57,9 @@ var resume_left_ms: int:
 var shape: ShapeGame:
 	get:
 		return _games.shape
+## The big screen's size in px, and whether it is a phone's: a kind can ask for a least screen. Tests replace both.
+var screen_px: Callable = _window_px
+var is_phone: Callable = ShapeDevice.here
 ## Gives the player color set the phones are told: the big screen's own. Tests replace it, as they run host and phone
 ## in one process.
 var color_set: Callable = ColorHelp.own
@@ -133,6 +137,13 @@ func set_length(games: int) -> bool:
 ## change then counts from the next party.
 func read_choices() -> void:
 	_games.read_choices()
+	_read_games_choice()
+
+
+# More's "Games", which the next Start takes. More writes its file and tells nobody of this row, so it is read again as
+# a request comes that may be a Start.
+func _read_games_choice() -> void:
+	party.allowed = Kinds.chosen(setup.game_choice())
 
 
 ## Whether there is a party to go on with.
@@ -187,10 +198,17 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 ## The big screen's request, in the turn it shows; true when done.
 func ask(what: Asks.What, turn: int) -> bool:
 	var was_paused := party.paused
+	_read_games_choice()
 	var done := Asks.take(party, Party.SCREEN, what, turn)
 	_games.go_on(party, was_paused)
 	_follow_party()
 	return done
+
+
+# The window, not this node's viewport: the party's pages may draw smaller views of their own.
+func _window_px() -> Vector2i:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.size
 
 
 ## The kinds with a game of their own in the table that this host leaves to its page.
@@ -198,9 +216,9 @@ func _page_played() -> Array[int]:
 	return []
 
 
-## The kinds this host can run: with phones, those the table lets phones play.
+## The kinds this host can run: with phones, those the table lets phones play on a screen like this one.
 func _offered() -> Array[int]:
-	return Kinds.offered(true)
+	return Kinds.on_screen(Kinds.offered(true), screen_px.call(), is_phone.call())
 
 
 func _take(next: Party) -> void:
@@ -212,6 +230,8 @@ func _take(next: Party) -> void:
 	_was_over = false
 	# Every start on this screen shows the goal first; a saved party goes on past its start.
 	party.goal_length_ms = Party.GOAL_MS
+	var px: Vector2i = screen_px.call()
+	_games.on_screen(Vector2(px), Rect2(Vector2.ZERO, Vector2(px)))
 	read_choices()
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
@@ -323,6 +343,7 @@ func _on_looked(player: int, color: int, hat: String) -> void:
 # Followed at once: the next packet of the same picture may be a join, which a start has to turn away.
 func _on_asked(player: int, what: String, turn: int) -> void:
 	var was_paused := party.paused
+	_read_games_choice()
 	_phones.asked(player, what, turn)
 	_games.go_on(party, was_paused)
 	_follow_party()

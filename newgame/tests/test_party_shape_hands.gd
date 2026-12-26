@@ -120,6 +120,24 @@ func test_a_seat_with_a_new_connection_brings_no_taps_from_before() -> void:
 	eq(of_match.hand_of(0).happenings, 0, "nothing happened")
 
 
+# A phone's page for a new game counts its taps from 0 again: a reader kept from the game before would find 27.
+func test_the_next_game_takes_nothing_from_a_count_that_starts_anew() -> void:
+	var of_match := _two()
+	if of_match == null:
+		return
+	say(1)
+	say(1, 0.0, 0.0, 0, 5)
+	pictures(1)
+	game.stop()
+	of_match = play()
+	if of_match == null:
+		return
+	_point_at_piece(of_match, 0, 0)
+	say(1)
+	pictures(10)
+	eq([of_match.hand_of(0).held, of_match.hand_of(0).happenings], [-1, 0], "nothing taken")
+
+
 func test_a_side_that_is_away_for_30_s_loses() -> void:
 	var of_match := _two()
 	if of_match == null:

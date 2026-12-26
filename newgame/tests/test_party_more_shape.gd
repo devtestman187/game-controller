@@ -1,5 +1,5 @@
-## More's rows for the two games: "Games" and the puzzle rows. Playing alone always; a party with phones only once
-## PHONE_PARTY_ROWS is on. Kept after a restart, worked by finger and arrow keys, and read at every size.
+## More's rows for the two games: "Games" and the puzzle rows. Playing alone always, and in a party with phones.
+## Kept after a restart, worked by finger and arrow keys, and read at every size.
 extends "res://tests/more_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
@@ -32,15 +32,17 @@ func test_the_games_choice_is_read_back_by_another_reader() -> void:
 	eq(_setup_file().game_choice(), "both", "the last one stays")
 
 
-func test_a_party_with_phones_has_no_shape_rows_until_they_are_turned_on() -> void:
+func test_a_party_with_phones_has_the_shape_rows_as_the_page_is_made() -> void:
+	as_made = true
 	await _more(false)
 	for name: String in ["games_0", "puzzles_0", "time_0"]:
 		var found := more.find_child(name, true, false) as Button
-		check(found == null or not found.is_visible_in_tree(), name + " hidden")
-	eq(_texts().size(), 16, "only the race's")
+		check(found != null and found.is_visible_in_tree(), name + " shown")
+	# The 28 of playing alone and the switch.
+	eq(_texts().size(), 29, "the race's and the Shape Race's")
 
 
-func test_turned_on_a_party_with_phones_has_the_shape_rows_and_only_the_approved_words() -> void:
+func test_a_party_with_phones_has_the_shape_rows_and_only_the_approved_words() -> void:
 	phone_rows = true
 	await _more(false)
 	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
