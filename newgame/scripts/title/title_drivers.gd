@@ -28,7 +28,7 @@ static func mesh(color_index: int, paint: Material) -> ArrayMesh:
 	HeadMesh.add(m, head, color)
 	HeadMesh.add_details(m, head, color)
 	var pen := Pen.new(head)
-	Faces.draw(pen, look.face, Today.Face.CHEERING)
+	Faces.draw(pen, look.face, Today.Face.DELIGHTED)
 	m.take(pen)
 	m.move(from, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT))
 	return m.mesh(paint)
