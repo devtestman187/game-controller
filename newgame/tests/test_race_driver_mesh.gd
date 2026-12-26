@@ -1,6 +1,6 @@
 ## The driver's poses, read off their vertices. In a mesh's units the face looks toward +Z, the driver's left is +X and
-## the head is a ball of radius 1 about (0, 1.25, 0). Car "a" wears the ears: nothing white and nothing one-sided, so
-## what is white off the middle is a hand.
+## the head is a ball of radius 1 about (0, 1.25, 0). Car "a" is a bear with no hat: nothing white far off the middle
+## and nothing one-sided but the glints in its eyes, so what is white out there is a hand.
 extends "res://tests/case.gd"
 
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -24,6 +24,10 @@ const POSES: Array[Array] = [[PLAIN, 0], [TURN, -1], [TURN, 1], [BUMP, 0], [BUMP
 const HEAD_Y := 1.25
 ## Eyes and mouth end inside this; a hand's middle is outside it.
 const FACE_HALF := 0.7
+## The bear's snout starts its ink nose over this: the mouth is under it.
+const UNDER_NOSE := 0.96
+## A hand held ahead of the face is farther out than this.
+const AHEAD := 1.12
 ## Vertex colors are kept in 8 bits a channel.
 const COLOR_SLACK := 0.01
 
@@ -59,14 +63,6 @@ func _box(mesh: ArrayMesh, color: Color, where: Callable) -> AABB:
 # The white hand on one side, -1 or 1.
 func _hand(mesh: ArrayMesh, x_sign: float) -> AABB:
 	return _box(mesh, Kit.WHITE, func(p: Vector3) -> bool: return p.x * x_sign > FACE_HALF)
-
-
-func test_plain_is_todays_driver() -> void:
-	var built := DriverMesh.new(_kit, _looks())
-	var cars := SpeedCars.new(_kit)
-	for look in _looks():
-		var today := cars.driver_mesh(PlayerColors.of(look.color), look.hat)
-		eq(_points(built.mesh_of(look.id, PLAIN, 0)), _points(today), "plain of " + look.id)
 
 
 func test_every_mesh_is_one_surface() -> void:
@@ -144,10 +140,12 @@ func test_the_hands_are_where_the_sketch_has_them() -> void:
 	for row in want:
 		var mesh := built.mesh_of("a", row[0], 0)
 		for i in 2:
-			# Only the wide eyes are white besides the hands; with other faces the whole side is the hand's.
+			# The face has white of its own (wide eyes, teeth): out to the side, or ahead for a bump, is the hand's.
 			var side := -1.0 if i == 0 else 1.0
-			var from := FACE_HALF if row[0] == BUMPED else 0.0
-			var at := _box(mesh, Kit.WHITE, func(p: Vector3) -> bool: return p.x * side > from).get_center()
+			var from := 0.42 if row[0] == BUMP else FACE_HALF
+			var ahead := AHEAD if row[0] == BUMP else -INF
+			var at := _box(mesh, Kit.WHITE, func(p: Vector3) -> bool:
+				return p.x * side > from and p.z > ahead).get_center()
 			var hand: Vector3 = row[i + 1]
 			# A ball of ten flat sides: its box is a little off its middle.
 			check(at.distance_to(hand) < 0.05, "%s hand at %s, want %s" % [row[0], at, hand])
@@ -156,7 +154,8 @@ func test_the_hands_are_where_the_sketch_has_them() -> void:
 func test_the_head_keeps_its_place_and_size() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var skin := PlayerColors.of(0).lightened(0.45)
-	var all := func(_p: Vector3) -> bool: return true
+	# The skull alone: the ears have a lighter inside of the same paint, off it.
+	var all := func(p: Vector3) -> bool: return ((p - Vector3(0, HEAD_Y, 0)) / SpeedCars.SKULL).length() < 1.02
 	var plain := _box(built.mesh_of("a", PLAIN, 0), skin, all)
 	check(plain.get_center().distance_to(Vector3(0, HEAD_Y, 0)) < 0.03, "plain head at %s" % plain.get_center())
 	for pose in POSES:
@@ -172,19 +171,19 @@ func test_only_bumped_has_wide_white_eyes() -> void:
 		var mesh := built.mesh_of("a", pose[0], pose[1])
 		# The eyes lie on the head; a hand held ahead of the face is farther out.
 		var eye := _box(mesh, Kit.WHITE, func(p: Vector3) -> bool:
-			return p.x > 0.0 and p.x < FACE_HALF and p.y < 1.75 and p.z < 1.05)
-		eq(eye.size.y > 0.5, pose[0] == BUMPED, "white of the eye in %s is %s high" % [pose, eye.size.y])
+			return p.x > 0.0 and p.x < FACE_HALF and p.y > HEAD_Y - 0.1 and p.y < 1.75 and p.z < 1.05)
+		eq(eye.size.y > 0.42, pose[0] == BUMPED, "white of the eye in %s is %s high" % [pose, eye.size.y])
 
 
 func _mouth(mesh: ArrayMesh) -> AABB:
-	# The plain eye ends at y = 1.33 - 0.19 = 1.14, the widest mouth at 0.91 + 0.22 = 1.13.
-	return _box(mesh, Kit.INK, func(p: Vector3) -> bool: return absf(p.x) < 0.42 and p.y < 1.135 and p.z > 0.6)
+	return _box(mesh, Kit.INK, func(p: Vector3) -> bool:
+		return absf(p.x) < 0.42 and p.y < UNDER_NOSE and p.z > 0.6)
 
 
 # The dark of the eye on the driver's left.
 func _eye(mesh: ArrayMesh) -> AABB:
 	return _box(mesh, Kit.INK, func(p: Vector3) -> bool:
-		return p.x > 0.05 and p.x < FACE_HALF and p.y > 1.15 and p.y < 1.7 and p.z > 0.6)
+		return p.x > 0.05 and p.x < FACE_HALF and p.y > 1.2 and p.y < 1.75 and p.z > 0.6)
 
 
 func test_bumped_has_a_small_round_mouth() -> void:
@@ -199,7 +198,9 @@ func test_gain_and_win_laugh_with_happy_eyes() -> void:
 	for kind: DriverState.Kind in [GAIN, WIN]:
 		var mesh := built.mesh_of("a", kind, 0)
 		var mouth := _mouth(mesh).size
-		check(mouth.x > plain.x + 0.1 and mouth.y > plain.y * 2.0, "open mouth %s: %s" % [kind, mouth])
+		# The mouth on a snout is three quarters the size of the plain head's.
+		# A smile is a wide thin line, the open mouth round: as high again as the line and more.
+		check(mouth.x > 0.35 and mouth.y > plain.y * 1.5, "open mouth %s: %s, plain %s" % [kind, mouth, plain])
 		var inside := _box(mesh, tongue, func(p: Vector3) -> bool: return absf(p.x) < 0.25)
 		check(inside.size.x > 0.2, "a tongue in %s" % kind)
 		# A shut, laughing eye is an arch: wider than it is high, where the plain eye is higher than wide.
@@ -207,9 +208,10 @@ func test_gain_and_win_laugh_with_happy_eyes() -> void:
 		check(eye.x > eye.y * 1.3, "arched eye in %s: %s" % [kind, eye])
 
 
-func test_the_plain_turn_and_bump_mouths_smile() -> void:
+## At rest the picked face, here the smile; a bump grits its teeth (test_toy_in_games).
+func test_the_plain_and_turn_mouths_smile() -> void:
 	var built := DriverMesh.new(_kit, _looks())
-	for pose: Array in [[PLAIN, 0], [TURN, -1], [TURN, 1], [BUMP, 0]]:
+	for pose: Array in [[PLAIN, 0], [TURN, -1], [TURN, 1]]:
 		var mesh := built.mesh_of("a", pose[0], pose[1])
 		# A turned head is turned back, so that left and right are the face's own.
 		var back := Basis(Vector3.UP, deg_to_rad(30.0 * pose[1]))
@@ -219,8 +221,8 @@ func test_the_plain_turn_and_bump_mouths_smile() -> void:
 		var points := _points(mesh)
 		for i in points.size():
 			var p := back * points[i]
-			if colors[i].get_luminance() > Kit.INK.get_luminance() + 0.02 or p.y > 1.135 or p.y < 0.7 or p.z < 0.6 \
-					or absf(p.x) > 0.42:
+			if colors[i].get_luminance() > Kit.INK.get_luminance() + 0.02 or p.y > UNDER_NOSE or p.y < 0.6 \
+					or p.z < 0.6 or absf(p.x) > 0.42:
 				continue
 			if absf(p.x) < 0.04:
 				middle = maxf(middle, p.y)
@@ -231,18 +233,36 @@ func test_the_plain_turn_and_bump_mouths_smile() -> void:
 			check(corner > middle + 0.06, "%s mouth: corner top %.2f, middle top %.2f" % [pose, corner, middle])
 
 
+# The color seen at (x, y) from before the face: that of the frontmost triangle there.
+func _front_color(mesh: ArrayMesh, x: float, y: float) -> Color:
+	var points := _points(mesh)
+	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var out := Color.BLACK
+	var nearest := -INF
+	for first in range(0, points.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(x, y, 10), Vector3.FORWARD, points[first],
+			points[first + 1], points[first + 2])
+		if hit != null:
+			var at: Vector3 = hit
+			if at.z > nearest:
+				nearest = at.z
+				out = colors[first]
+	return out
+
+
 func test_the_laughing_mouth_shows_its_tongue_under_thin_eyes() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var tongue := Color("#f28b8b")
 	for kind: DriverState.Kind in [GAIN, WIN]:
 		var mesh := built.mesh_of("a", kind, 0)
 		var mouth := _mouth(mesh)
-		var inside := _box(mesh, tongue, func(p: Vector3) -> bool: return absf(p.x) < 0.3 and p.y < 1.135)
+		var inside := _box(mesh, tongue, func(p: Vector3) -> bool: return absf(p.x) < 0.3 and p.y < UNDER_NOSE)
 		var share := inside.size.y / mouth.size.y
-		check(share > 0.45, "%s tongue is %.2f of the mouth's height" % [kind, share])
+		check(share > 0.4,"%s tongue is %.2f of the mouth's height" % [kind, share])
 		check(inside.size.x > mouth.size.x * 0.55, "%s tongue %s in mouth %s" % [kind, inside.size, mouth.size])
-		check(inside.end.z > mouth.end.z + 0.02, "%s tongue not in front: %s, %s" % [kind, inside.end, mouth.end])
-		check(_eye(mesh).size.y < 0.21, "%s eyes %.2f high" % [kind, _eye(mesh).size.y])
+		check(_front_color(mesh, 0.0, inside.get_center().y).is_equal_approx(tongue), "%s tongue not in front" % kind)
+		# The arch of a laughing eye, its thick stroke and all.
+		check(_eye(mesh).size.y < 0.36,"%s eyes %.2f high" % [kind, _eye(mesh).size.y])
 
 
 # Ink is what is as dark as the ink line; the topmost row of it in a column of the ranking's face, from `from` down.
@@ -300,7 +320,15 @@ func test_turning_left_is_the_mirror_of_turning_right() -> void:
 	for p in _points(right):
 		there[Vector3i((p * 100.0).round())] = true
 	var missing := 0
-	for p in _points(left):
+	var colors: PackedColorArray = left.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var points := _points(left)
+	for i in points.size():
+		var p := points[i]
+		# The glint sits on the same side of both eyes.
+		var own := Basis(Vector3.UP, deg_to_rad(-30.0)) * (p - Vector3(0, HEAD_Y, 0))
+		if colors[i].is_equal_approx(Kit.WHITE) and absf(own.x) < FACE_HALF and own.z > 0.6:
+			continue
+		# A glint on the right has no twin on the left either: only what is not one is looked up.
 		var key := Vector3i((Vector3(-p.x, p.y, p.z) * 100.0).round())
 		var found := false
 		# A rounding edge may put the same point one step aside.

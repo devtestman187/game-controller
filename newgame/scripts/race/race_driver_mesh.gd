@@ -1,14 +1,22 @@
 ## Every driver mesh of a race, one per car and pose, all built at once so that a change of pose only swaps the mesh.
-## Plain is speed_cars.gd's driver; the others add arms with white hands and another face. In a mesh's units the face
-## looks toward +Z and +X is the driver's left.
+## A driver is the player's animal with their hat and face; plain has no arms, the others have arms with white hands
+## and the face of the moment. In a mesh's units the head is a ball of radius 1, the face looks toward +Z and +X is
+## the driver's left.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Inked := preload("res://scripts/shape/worker_skin.gd")
+const Meshes := preload("res://scripts/shape/worker_meshes.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
+const Heads := preload("res://scripts/toys/heads.gd")
+const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Pen := preload("res://scripts/toys/face_pen.gd")
+const Angel := preload("res://scripts/toys/angel.gd")
 
 ## Where the arms start: inside the torso, the driver's right one mirrored.
 const SHOULDER := Vector3(0.5, 0.45, 0.0)
@@ -32,21 +40,26 @@ const WIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 
 const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.
 const LEFT_SLOT := DriverState.Kind.WIN + 1
+## Corners round the skull and its rings.
+const SKULL_DETAIL := Vector2i(14, 9)
+## How much higher than on Shape Race's toy the angel's wings sit, in head radii: clear of the car's cabin.
+const WING_LIFT := 0.45
 
 ## The meshes of one car: one a slot.
 const SLOTS := LEFT_SLOT + 1
 
-## Every mesh built so far, by color set, color, hat and slot: a later race takes them as they are.
+## Every mesh built so far, by color set, look and slot: a later race takes them as they are.
 static var _built: Dictionary[String, ArrayMesh] = {}
+## Each look's head with its hat and halo round the origin, and each animal's wings in their place on the driver.
+static var _heads: Dictionary[String, Inked] = {}
+static var _wings: Dictionary[float, Inked] = {}
 
 var _material: Material
-var _cars: SpeedCars
 var _meshes: Dictionary[String, Array] = {}
 
 
 func _init(kit: Kit, looks: Array[CarLook]) -> void:
 	_material = kit.material
-	_cars = SpeedCars.new(kit)
 	for look in looks:
 		var slots: Array[ArrayMesh] = []
 		for slot in SLOTS:
@@ -57,6 +70,8 @@ func _init(kit: Kit, looks: Array[CarLook]) -> void:
 ## Drops the kept meshes, so that a test sees what gets built from then on.
 static func forget() -> void:
 	_built.clear()
+	_heads.clear()
+	_wings.clear()
 
 
 static func kept() -> int:
@@ -82,28 +97,77 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 	return _meshes[id][slot]
 
 
+## This look's head and wings, built ahead of its slots, which then only put them together.
+static func keep_head(look: CarLook) -> void:
+	_head(look)
+	if Faces.known(look.face) == "angel":
+		_wings_of(look)
+
+
 func _build(look: CarLook, slot: int) -> ArrayMesh:
-	if slot == DriverState.Kind.PLAIN:
-		return _cars.driver_mesh(PlayerColors.of(look.color), look.drawn_hat())
-	if slot == LEFT_SLOT:
-		return _posed(look, DriverState.Kind.TURN, -1)
-	return _posed(look, slot as DriverState.Kind, 1)
-
-
-# `side` mirrors the pose: 1 as written, -1 the other way round.
-func _posed(look: CarLook, pose: DriverState.Kind, side: int) -> ArrayMesh:
-	var color := PlayerColors.of(look.color)
-	var body := Models.Mesher.new()
-	SpeedCars.add_torso(body, color)
-	for hand in _hands(pose):
-		_add_arm(body, color, hand * Vector3(side, 1, 1))
-	var head := Models.Mesher.new()
-	SpeedCars.add_skull(head, color)
-	_add_face(head, pose)
-	SpeedCars.add_hat(head, color, look.drawn_hat())
+	# A turn is written for a bend to the right; the left one is its mirror.
+	var side := -1 if slot == LEFT_SLOT else 1
+	var pose := DriverState.Kind.TURN if slot == LEFT_SLOT else slot as DriverState.Kind
+	var color := look.ink()
+	var m := Inked.new()
+	SpeedCars.add_torso(m, color)
+	if pose != DriverState.Kind.PLAIN:
+		for hand in _hands(pose):
+			_add_arm(m, color, hand * Vector3(side, 1, 1))
+	if Faces.known(look.face) == "angel":
+		m.take(_wings_of(look))
+	var from := m.corners()
+	m.take(_head(look))
+	var pen := Pen.new(Heads.of(look.animal))
+	Faces.draw(pen, look.face, _face_of(pose))
+	m.take(pen)
 	# The driver's right is -X, which a turn about +Y by a negative angle brings the face to.
 	var yaw := deg_to_rad(-TURN_YAW_DEG * side) if pose == DriverState.Kind.TURN else 0.0
-	return _joined(body.mesh(_material), head.mesh(_material), Basis(Vector3.UP, yaw))
+	m.move(from, Transform3D(Basis(Vector3.UP, yaw), SpeedCars.HEAD_AT))
+	return m.mesh(_material)
+
+
+static func _head(look: CarLook) -> Inked:
+	var key := "%s %s" % [look.paint_key(), look.hat]
+	if not _heads.has(key):
+		var head := Heads.of(look.animal)
+		var color := look.ink()
+		var m := Inked.new()
+		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), SKULL_DETAIL)
+		HeadMesh.add(m, head, color)
+		HeadMesh.add_hat(m, head, color, look.hat)
+		if Faces.known(look.face) == "angel":
+			Angel.halo(m, head.halo_high, HeadMesh.hat_top(head, color, look.hat))
+		# No ink line, as nothing else on the track has one; it would double the triangles of eight heads.
+		HeadMesh.add_details(m, head, color)
+		_heads[key] = m
+	return _heads[key]
+
+
+# The toy's wings, taken from its body's units to the driver's.
+static func _wings_of(look: CarLook) -> Inked:
+	var back := Heads.of(look.animal).wings_back_driving
+	if not _wings.has(back):
+		var m := Inked.new()
+		Angel.wings(m, back)
+		var size := 1.0 / Meshes.HEAD_R
+		var at := SpeedCars.HEAD_AT + Vector3(0, WING_LIFT - Meshes.HEAD_HIGH * size, 0)
+		m.move(0, Transform3D(Basis.from_scale(Vector3.ONE * size), at))
+		_wings[back] = m
+	return _wings[back]
+
+
+# What the face does in a pose: cheering for a gain or a win, effort to hold on, surprise when bumped.
+static func _face_of(pose: DriverState.Kind) -> int:
+	match pose:
+		DriverState.Kind.GAIN, DriverState.Kind.WIN:
+			return Moment.Face.DELIGHTED
+		DriverState.Kind.BUMP:
+			return Moment.Face.STRAINING
+		DriverState.Kind.BUMPED:
+			return Moment.Face.OOPS
+		_:
+			return Moment.Face.CALM
 
 
 static func _hands(pose: DriverState.Kind) -> Array[Vector3]:
@@ -126,66 +190,3 @@ static func _add_arm(m: Models.Mesher, color: Color, to: Vector3) -> void:
 	m.cylinder(from + way * 0.5, Vector3(ARM_RADII.x, ARM_RADII.y, way.length()), color.darkened(ARM_SHADE), 8,
 		Basis(Quaternion(Vector3.UP, way.normalized())))
 	m.ball(to, Vector3.ONE * HAND_RADIUS, Kit.WHITE, Vector2i(10, 6))
-
-
-static func _add_face(m: Models.Mesher, pose: DriverState.Kind) -> void:
-	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
-		_add_eye(m, pose, x)
-		SpeedCars.add_cheek(m, x)
-	_add_mouth(m, pose)
-
-
-# Shapes and sizes are those of the approved sketch.
-static func _add_eye(m: Models.Mesher, pose: DriverState.Kind, x: float) -> void:
-	var eye := SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.9)
-	match pose:
-		DriverState.Kind.GAIN, DriverState.Kind.WIN:
-			# Two strokes that meet at the top: an eye shut with laughing.
-			for half: float in [-1.0, 1.0]:
-				m.box(eye + Vector3(half * 0.09, 0, 0.05), Vector3(0.24, 0.055, 0.07), Kit.INK,
-					Basis(Vector3.BACK, -half * 0.7))
-		DriverState.Kind.BUMP:
-			# Screwed up for the knock.
-			m.box(eye + Vector3(0, 0, 0.05), Vector3(0.34, 0.09, 0.09), Kit.INK, Basis(Vector3.BACK, signf(x) * 0.35))
-		DriverState.Kind.BUMPED:
-			m.ball(eye, Vector3(0.26, 0.3, 0.09), Kit.WHITE, Vector2i(10, 5))
-			m.ball(eye + Vector3(0, 0, 0.07), Vector3(0.11, 0.13, 0.06), Kit.INK, Vector2i(8, 4))
-		_:
-			m.ball(eye, Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
-
-
-static func _add_mouth(m: Models.Mesher, pose: DriverState.Kind) -> void:
-	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
-	match pose:
-		DriverState.Kind.GAIN, DriverState.Kind.WIN:
-			# Open and round, more tongue than rim: a flat dark mouth with a dab of pink reads as a moustache.
-			m.ball(mouth + Vector3(0, -0.03, -0.02), Vector3(0.31, 0.23, 0.11), Kit.INK, Vector2i(10, 6))
-			m.ball(mouth + Vector3(0, -0.12, 0.07), Vector3(0.21, 0.13, 0.09), SpeedCars.CHEEK, Vector2i(10, 5))
-		DriverState.Kind.BUMPED:
-			m.ball(mouth, Vector3(0.17, 0.2, 0.11), Kit.INK, Vector2i(8, 4))
-		_:
-			SpeedCars.add_smile(m)
-
-
-# One surface of the body and the head turned by `turn`.
-func _joined(body: ArrayMesh, head: ArrayMesh, turn: Basis) -> ArrayMesh:
-	var arrays := body.surface_get_arrays(0)
-	var more := head.surface_get_arrays(0)
-	# Read back, a mesh has tangents it never had: they would not cover the head's vertices.
-	arrays[Mesh.ARRAY_TANGENT] = null
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var head_points: PackedVector3Array = more[Mesh.ARRAY_VERTEX]
-	var head_normals: PackedVector3Array = more[Mesh.ARRAY_NORMAL]
-	var head_colors: PackedColorArray = more[Mesh.ARRAY_COLOR]
-	points.append_array(Transform3D(turn) * head_points)
-	normals.append_array(Transform3D(turn) * head_normals)
-	colors.append_array(head_colors)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(0, _material)
-	return out

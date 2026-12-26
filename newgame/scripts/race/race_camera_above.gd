@@ -120,6 +120,6 @@ func stand(camera: Camera3D, car_at: Vector3) -> void:
 static func lean(marker: Node3D, car: Node3D, facing: Basis) -> void:
 	var size := car.transform.basis.get_scale().x
 	var lift := facing.y * (Cars.MARKER_OVER + POINTER_UP) + facing.z * POINTER_TOWARD
-	var at := car.transform * Cars.MARKER_CROWN + lift * size
+	var at := car.transform * Cars.crown_of(car) + lift * size
 	var wanted := Transform3D(facing.scaled_local(Vector3.ONE * POINTER_SCALE * size), at)
 	marker.transform = car.transform.affine_inverse() * wanted

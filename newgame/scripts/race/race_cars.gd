@@ -16,6 +16,8 @@ const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
 const Reach := preload("res://scripts/race/race_ramp_reach.gd")
 const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Limits := preload("res://scripts/limits.gd")
@@ -27,8 +29,14 @@ const JUMP_PITCH_RAD := 0.3
 ## Smaller than in the speed scene, which looks from far off: from close behind, a big head hides the road ahead.
 const DRIVER_SCALE := 0.95
 ## The pointer over the player's car: the crown of their driver's head, and how far over it the pointer's middle is.
-## Its point hangs between the ears, 0.16 over the crown: higher up it looks like a thing on the road ahead.
+## Its point hangs 0.16 over the crown: higher up it looks like a thing on the road ahead. The crown is this high at
+## least; long ears or a hat that reach higher where the pointer hangs raise it (crown_of()).
 const MARKER_CROWN := Vector3(0, 3.14, CarParts.DRIVER_AT.z)
+const CROWN_META := "crown"
+## How far from the head's upright middle something counts as under the pointer, in car units: a bunny's ears do, a
+## bear's do not. And how much of it, an ink line's worth, may reach up without moving the pointer.
+const CROWN_REACH := 0.47
+const CROWN_SLACK := 0.1
 const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Vector3(0, 1.0, 2.25)
@@ -50,6 +58,7 @@ var _index: Dictionary[String, int] = {}
 var _wheel_rows := PackedVector4Array()
 var _key_rows := PackedVector4Array()
 var _marker: MeshInstance3D
+var _marker_crown := MARKER_CROWN
 var _scale: float
 var _eases: Dictionary[String, RampEase] = {}
 var _noses: Dictionary[String, NoseEase] = {}
@@ -70,6 +79,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_scale = car_scale
 	_looks = looks if not looks.is_empty() else grid_looks()
 	var meshes := SpeedCars.new(kit)
+	var drivers := DriverMesh.new(kit, [] as Array[CarLook])
 	var blank: Array[Transform3D] = []
 	blank.resize(_looks.size() * 4)
 	blank.fill(Transform3D.IDENTITY)
@@ -80,12 +90,13 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
 		_index[look.id] = _index.size()
-		var color := look.ink()
-		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
-		var driver := kit.instance(meshes.driver_mesh(color, look.drawn_hat()), "Driver", false, body)
+		var body := kit.instance(meshes.body_mesh(look.ink()), look.id, false, parent)
+		var driver := kit.instance(drivers.mesh_in(look, DriverState.Kind.PLAIN), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), CarParts.DRIVER_AT)
 		bodies[look.id] = body
+		if look.marked:
+			body.set_meta(CROWN_META, Vector3(0, _crown_high(driver.mesh), MARKER_CROWN.z))
 		_eases[look.id] = RampEase.new()
 		_noses[look.id] = NoseEase.new()
 		if _grounds == null:
@@ -208,13 +219,28 @@ func _mark(kit: Kit, body: Node3D) -> void:
 	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.38, 0.65), Color("#ffd23f"), 8)
 	m.cylinder(Vector3(0, 0.355, 0), Vector3(0.38, 0.38, 0.06), Kit.WHITE, 8)
 	_marker = kit.instance(m.mesh(kit.material), "Marker", false, body)
+	_marker_crown = crown_of(body)
 	_stand_marker(0.0)
+
+
+static func _crown_high(driver: Mesh) -> float:
+	var points: PackedVector3Array = driver.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var top := 0.0
+	for p in points:
+		if Vector2(p.x, p.z).length() * DRIVER_SCALE < CROWN_REACH:
+			top = maxf(top, p.y)
+	return maxf(MARKER_CROWN.y, CarParts.DRIVER_AT.y + top * DRIVER_SCALE - CROWN_SLACK)
+
+
+## The crown of this car's driver, in the car's space.
+static func crown_of(car: Node3D) -> Vector3:
+	return car.get_meta(CROWN_META, MARKER_CROWN)
 
 
 # Upright over the head however far the car's nose is up: tipped back, it shows only its cap and looks like a hat.
 func _stand_marker(pitch: float) -> void:
 	var upright := Basis(Vector3.RIGHT, -pitch)
-	_marker.transform = Transform3D(upright, MARKER_CROWN + upright * Vector3(0, MARKER_OVER, 0))
+	_marker.transform = Transform3D(upright, _marker_crown + upright * Vector3(0, MARKER_OVER, 0))
 
 
 func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:

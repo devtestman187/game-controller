@@ -231,14 +231,14 @@ func _send(_seat: int, message: Message) -> bool:
 
 func test_no_two_cars_have_one_color() -> void:
 	# Each mix: the players' picks, then every car's color and hat as they should be, sorted by color. A lone player
-	# has three computer cars, in the first colors the player has not, each with that color's hat (the cap, color 3,
-	# is worn to the side when seen from above).
+	# has three computer cars, in the first colors the player has not, each that color's animal with no hat. The cap is
+	# worn to the side when seen from above; an old pick of "ears" is a bear with no hat.
 	var mixes := [
-		[[[0, "bow"]], ["0 bow", "1 antenna", "2 bow", "3 cap_side"]],
-		[[[2, "tuft"]], ["0 ears", "1 antenna", "2 tuft", "3 cap_side"]],
-		[[[7, "ears"]], ["0 ears", "1 antenna", "2 bow", "7 ears"]],
+		[[[0, "bow"]], ["0 bow", "1 none", "2 none", "3 none"]],
+		[[[2, "tuft"]], ["0 none", "1 none", "2 tuft", "3 none"]],
+		[[[7, "ears"]], ["0 none", "1 none", "2 none", "7 none"]],
 		[[[3, "cap"], [0, "cap"]], ["0 cap_side", "3 cap_side"]],
-		[[[4, "ears"], [5, "ears"], [6, "ears"], [7, "ears"]], ["4 ears", "5 ears", "6 ears", "7 ears"]],
+		[[[4, "ears"], [5, "ears"], [6, "ears"], [7, "ears"]], ["4 none", "5 none", "6 none", "7 none"]],
 		[[[7, "bow"], [2, "cap"], [5, "antenna"]], ["2 cap_side", "5 antenna", "7 bow"]],
 	]
 	for mix: Array in mixes:

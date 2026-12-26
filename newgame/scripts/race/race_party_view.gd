@@ -206,10 +206,10 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	return looks
 
 
-## The look of a car as this picture shows it: the hat that is drawn, as it is worn.
+## The look of a car as this picture shows it: the hat as it is worn.
 static func look_of(look: CarLook) -> CarLook:
 	var out := CarLook.of(look.id, look)
-	out.hat = CarParts.worn(look.drawn_hat())
+	out.hat = CarParts.worn(look.hat)
 	return out
 
 

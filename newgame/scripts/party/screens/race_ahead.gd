@@ -87,6 +87,7 @@ func _queue(players: Array[Player]) -> void:
 
 
 func _queue_driver(look: CarLook) -> void:
+	_jobs.append(DriverMesh.keep_head.bind(look))
 	for slot in DriverMesh.SLOTS:
 		_jobs.append(_drivers.mesh_in.bind(look, slot))
 	# After its driver's meshes, which they then only read: a piece each pose, then the car's own.
