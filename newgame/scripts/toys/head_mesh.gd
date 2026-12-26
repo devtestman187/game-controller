@@ -64,6 +64,13 @@ static func add_hat(m: Inked, head: Head, color: Color, hat_name: String) -> voi
 	m.move(from, moved * Transform3D(Basis.IDENTITY, -SpeedCars.HEAD_AT))
 
 
+## How high this hat reaches on this head; 0 with no hat.
+static func hat_top(head: Head, color: Color, hat_name: String) -> float:
+	var m := Inked.new()
+	add_hat(m, head, color, hat_name)
+	return m.top()
+
+
 ## The head's parts as they are drawn, outline and all, without the skull and the hat.
 static func parts(head: Head, color: Color) -> ArrayMesh:
 	var m := Inked.new()

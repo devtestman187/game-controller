@@ -134,8 +134,8 @@ func test_a_toy_body_is_built_in_at_most_8_ms_and_kept() -> void:
 		for run in 3:
 			ToyMeshes.forget()
 			var started := Time.get_ticks_usec()
-			ToyMeshes.body(look, animal, false)
+			ToyMeshes.body(look, animal, "smile", false)
 			best = minf(best, (Time.get_ticks_usec() - started) / 1000.0)
 		check(best <= STEP_MS, "%s took %.1f ms" % [animal, best])
-		var mesh := ToyMeshes.body(look, animal, false)
-		check(_points(mesh).size() > 0 and ToyMeshes.body(look, animal, false) == mesh, animal + " built once")
+		var mesh := ToyMeshes.body(look, animal, "smile", false)
+		check(_points(mesh).size() > 0 and ToyMeshes.body(look, animal, "smile", false) == mesh, animal + " built once")

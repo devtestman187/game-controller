@@ -8,6 +8,8 @@ const Inked := preload("res://scripts/shape/worker_skin.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
 const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Angel := preload("res://scripts/toys/angel.gd")
 
 static var _built: Dictionary[String, ArrayMesh] = {}
 
@@ -16,9 +18,10 @@ static func forget() -> void:
 	_built.clear()
 
 
-static func body(look: PlayerLook, animal: String, away: bool) -> ArrayMesh:
+static func body(look: PlayerLook, animal: String, face_name: String, away: bool) -> ArrayMesh:
 	var head := Heads.of(animal)
-	var key := "%s %s %s %s" % [head.animal, look.paint_key(), look.hat, away]
+	var angel := Faces.known(face_name) == "angel"
+	var key := "%s %s %s %s %s" % [head.animal, look.paint_key(), look.hat, angel, away]
 	if not _built.has(key):
 		var color := look.ink()
 		var m := Inked.new()
@@ -27,7 +30,11 @@ static func body(look: PlayerLook, animal: String, away: bool) -> ArrayMesh:
 		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), Meshes.SKULL_DETAIL)
 		HeadMesh.add(m, head, color)
 		HeadMesh.add_hat(m, head, color, look.hat)
+		if angel:
+			Angel.halo(m, head.halo_high, HeadMesh.hat_top(head, color, look.hat))
 		m.move(from, Meshes.head_place())
+		if angel:
+			Angel.wings(m)
 		m.outline(Meshes.EDGE)
 		from = m.corners()
 		HeadMesh.add_details(m, head, color)

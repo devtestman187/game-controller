@@ -13,6 +13,14 @@ func corners() -> int:
 	return _points.size()
 
 
+## The highest corner over the origin, or 0 with nothing there.
+func top() -> float:
+	var out := 0.0
+	for p in _points:
+		out = maxf(out, p.y)
+	return out
+
+
 ## Moves everything added since `from` corners: a turn, a shift and one size for all three ways.
 func move(from: int, at: Transform3D) -> void:
 	var turn := at.basis.orthonormalized()
