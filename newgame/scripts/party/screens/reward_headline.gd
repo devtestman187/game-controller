@@ -1,18 +1,23 @@
 ## The card that says who won, at the top left of the screen: a sentence for each winner, side by side and in rows,
 ## as large as leaves every house and toy seen. One winner's sentence stands over two lines, or on one where two
-## would cover something.
+## would cover something. Where even the least size covers something, there is no card.
 extends Panel
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
-## Shares of the safe area's height: the words' most and least size (64 and 40 px of 1080; players are as young as 6)
-## and the room around them on the card.
-const TEXT_MOST := 0.06
+## Shares of the safe area's height: the words' most size, that of the board's title plate, their least (40 px of
+## 1080; players are as young as 6) and the room around them on the card.
+const TEXT_MOST := 0.08
 const TEXT_LEAST := 40.0 / 1080.0
 const CARD_PAD := 0.012
 ## The share of the safe area's width that one winner's card may take, which keeps it beside a close view's winner.
 const ONE_WIDE := 0.45
+## And the most for several winners' card, in safe heights as the words are, so that it stays a card at the top left
+## and no banner across the sky: eight sentences in two rows are wider.
+const MANY_WIDE := 1.1
+## A young reader takes in no more lines than this at once.
+const MOST_ROWS := 2
 ## The sizes tried between the most and the least go down by this much.
 const STEP_PX := 2
 
@@ -25,12 +30,9 @@ func _init() -> void:
 
 
 ## Writes `said`, a sentence a winner, each starting with its name in `names`. `taken` are the parts of the picture
-## that the card should leave seen; where no size does, it stands at the least size.
+## that the card must leave seen; where no size does, nothing is written.
 func write(said: PackedStringArray, names: PackedStringArray, area: Rect2, taken: Array[Rect2]) -> void:
-	for line in lines:
-		remove_child(line)
-		line.free()
-	lines.clear()
+	_clear_lines()
 	visible = not said.is_empty()
 	if said.is_empty():
 		return
@@ -43,12 +45,12 @@ func write(said: PackedStringArray, names: PackedStringArray, area: Rect2, taken
 	add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	var wide := area.size.x * ONE_WIDE
 	if said.size() > 1:
-		wide = Parts.corner_rect(area).position.x - high * CARD_PAD - position.x
+		wide = high * MANY_WIDE
 	var least := int(high * TEXT_LEAST)
 	var px := int(high * TEXT_MOST)
 	while true:
 		_size_text(px)
-		for columns in range(said.size(), 0, -1):
+		for columns in range(said.size(), ceili(float(said.size()) / MOST_ROWS) - 1, -1):
 			for split: bool in ([true, false] if said.size() == 1 else [false]):
 				if split:
 					lines[0].text = names[0] + "\n" + said[0].trim_prefix(names[0] + " ")
@@ -60,18 +62,15 @@ func write(said: PackedStringArray, names: PackedStringArray, area: Rect2, taken
 		if px <= least:
 			break
 		px = maxi(px - STEP_PX, least)
-	_fall_back(least, wide, names, high * CARD_PAD)
+	_clear_lines()
+	visible = false
 
 
-# Nothing is clear: the fewest rows the width allows, one winner over two lines.
-func _fall_back(px: int, wide: float, names: PackedStringArray, pad: float) -> void:
-	if lines.size() == 1:
-		lines[0].text = names[0] + "\n" + lines[0].text.trim_prefix(names[0] + " ")
-	_size_text(px)
-	for columns in range(lines.size(), 0, -1):
-		_lay(columns, pad)
-		if size.x <= wide:
-			return
+func _clear_lines() -> void:
+	for line in lines:
+		remove_child(line)
+		line.free()
+	lines.clear()
 
 
 # Once for each size tried: writing is measured anew after every change.
