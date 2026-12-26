@@ -1,4 +1,5 @@
-## The builder of the finished robot, a carved wind-up toy robot on a little plinth: camera lenses for eyes, a wide smile, a
+## The builder of the finished robot, a carved wind-up toy robot on a little plinth: a screen for a face, round ears that
+## glow, a
 ## dial and three lamps on its chest, a flag in its claw and a key in its back. tools/build_model.gd saves what build()
 ## gives as data/shape/models/robot.res, which is what the game loads; this file is not in the app.
 ## The puzzle's picture is drawn around x = 41, so that the arm with the flag does not reach far off the stand; the
@@ -10,21 +11,19 @@ const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 const Palette := preload("res://tools/models/kit/palette.gd")
 const Stand := preload("res://tools/models/kit/stand.gd")
 const Props := preload("res://tools/models/kit/props.gd")
-const Lens := preload("res://tools/models/robot_lens.gd")
+const Screen := preload("res://tools/models/robot_screen.gd")
 
 ## The puzzle's own colors that the palette lacks.
 const ARM := Color("#D64545")
 const SKY := Color("#85C1E9")
 const SILVER := Color("#9FB8CE")
 const DARK := Color("#2B2F38")
-const MOUTH := Color("#8E2F3F")
-const TONGUE := Color("#FF7A8C")
-const CHEEK := Color("#FF8FA3")
+const STEEL := Color("#454956")
 
 ## The parts in the shader's order, and their ids and middles. All but "extra" are pieces of the puzzle.
 enum {BODY, HEAD, EYE_LEFT, EYE_RIGHT, ARM_LEFT, ARM_RIGHT, LEG_LEFT, LEG_RIGHT, BASE, EXTRA}
 const PARTS: Dictionary[String, Vector3] = {"body": Vector3(-1.1, 30, 0), "head": Vector3(-1.1, 50, 0),
-	"eye left": Vector3(-8, 51.7, 10), "eye right": Vector3(5.8, 51.7, 10), "arm left": Vector3(-18.4, 28, 0),
+	"eye left": Vector3(-7.1, 52.4, 10), "eye right": Vector3(4.9, 52.4, 10), "arm left": Vector3(-18.4, 28, 0),
 	"arm right": Vector3(20, 32, 0), "leg left": Vector3(-7.3, 13.5, 0), "leg right": Vector3(5.8, 13.5, 0),
 	"base": Vector3(-1.1, 5, 0), "extra": Vector3(0, -1.5, 0)}
 ## Each piece's back and how thick it gets, about as deep as its part.
@@ -39,11 +38,9 @@ const BASE_HEIGHT := 4.6
 ## Half the width of the box around the toy, and its height.
 const REACH := 36.0
 const HEIGHT := 76.0
-## The light in the chest lamps and in the eyes, by day and at dusk.
+## The light in the chest lamps, the face and the ears, by day and at dusk.
 const WINDOW_DAY := 0.35
 const WINDOW_DUSK := 1.0
-const EYE_DAY := 0.15
-const EYE_DUSK := 0.6
 
 ## The model is this much of the puzzle's size, around this x of the picture and above its foot at this y.
 const SIZE := 1.08
@@ -51,13 +48,12 @@ const MIDDLE_X := 41.0
 const FOOT_Y := 70.0
 ## Where the plinth's lower edge stands: in the grass, not floating on it.
 const FOOT_UP := 0.5
-## The eyes' middles in the picture.
-const EYES: Array[Vector2] = [Vector2(33.6, 21.6), Vector2(46.4, 21.6)]
-
-
-static func build() -> ModelData:
+## The head's corner radius, and the height of its ears, over the flag.
+const HEAD_CORNER := 5.0
+const EAR_Y := 51.0
+static func build(look: Screen.Face = Screen.SHOWN) -> ModelData:
 	var out := ModelData.new()
-	out.arrays = _mesh_arrays()
+	out.arrays = _mesh_arrays(look)
 	var corners: PackedInt32Array = out.arrays[Mesh.ARRAY_INDEX]
 	out.triangles = int(corners.size() / 3.0)
 	for id in PARTS:
@@ -72,12 +68,10 @@ static func build() -> ModelData:
 	out.hub = Vector3(0, 30, 0)
 	out.window_day = WINDOW_DAY
 	out.window_dusk = WINDOW_DUSK
-	out.cloth_day = EYE_DAY
-	out.cloth_dusk = EYE_DUSK
 	return out
 
 
-static func _mesh_arrays() -> Array:
+static func _mesh_arrays(look: Screen.Face) -> Array:
 	var m := Mesher.new()
 	m.part = BASE
 	_plinth(m)
@@ -90,10 +84,8 @@ static func _mesh_arrays() -> Array:
 	_key(m)
 	m.part = HEAD
 	_head(m)
-	_face(m)
-	for side: int in 2:
-		m.part = EYE_LEFT + side
-		Lens.lay(m, _p(EYES[side].x, EYES[side].y), side)
+	_ears(m)
+	Screen.lay(m, Vector3i(HEAD, EYE_LEFT, EYE_RIGHT), look)
 	m.part = ARM_LEFT
 	_arm_left(m)
 	m.part = ARM_RIGHT
@@ -194,34 +186,34 @@ static func _key(m: Mesher) -> void:
 		m.rod(bow, 1.0, Palette.YELLOW, 6)
 
 
-## The purple piece, with a silver ear on each side and an aerial with a knob in the winner's color.
+## The purple piece with soft corners, and an aerial with a knob in the winner's color.
 static func _head(m: Mesher) -> void:
-	_box(m, Vector2(27, 16.2), Vector2(53, 32.6), Vector3(-8, 8, 2.4), Palette.PURPLE)
+	var low := _p(27, 32.6)
+	var high := _p(53, 16.2)
+	m.prism(Screen.rounded((low + high) / 2.0, (high - low) / 2.0, HEAD_CORNER), Vector3(-8, 8, 1.8), Palette.PURPLE,
+		true)
 	var top := _p(40.0, 16.2)
 	m.rod([Vector3(top.x, top.y - 0.5, 0), Vector3(top.x, top.y + 2.0, 0)], 0.9, SILVER, 6)
 	m.accent = 1.12
 	m.lathe([Vector2(0.0, 1.4), Vector2(2.1, 2.1), Vector2(2.9, 3.8), Vector2(2.1, 5.5), Vector2(0.0, 6.2)].map(
 		func(p: Vector2) -> Vector2: return p + Vector2(0, top.y)), [ARM], 8, true)
 	m.accent = 0.0
-	for side: float in [-1.0, 1.0]:
-		_box(m, Vector2(40 + side * 12.6, 21), Vector2(40 + side * 15.4, 27.5), Vector3(-3, 3, 0.8), SILVER)
-		_box(m, Vector2(40 + side * 15.0, 22.8), Vector2(40 + side * 16.6, 25.7), Vector3(-1.8, 1.8, 0.4),
-			Palette.ORANGE)
 	for y: float in [21.0, 24.4, 27.8]:
 		_box(m, Vector2(33, y - 0.7), Vector2(47, y + 0.7), Vector3(-8.7, -7.8, 0.3), Palette.PURPLE.darkened(0.3))
 
 
-## A wide open smile with a row of teeth and a tongue, and a rosy cheek under each eye.
-static func _face(m: Mesher) -> void:
-	var lips: PackedVector2Array = [_p(33.8, 27.8), _p(37.0, 29.0), _p(40, 29.3), _p(43.0, 29.0), _p(46.2, 27.8),
-		_p(44.8, 30.8), _p(42.6, 32.2), _p(40, 32.5), _p(37.4, 32.2), _p(35.2, 30.8)]
-	m.prism(lips, Vector3(7.8, 8.8, 0.3), MOUTH)
-	m.prism([_p(36.0, 29.0), _p(40, 29.6), _p(44.0, 29.0), _p(43.5, 30.3), _p(40, 30.7), _p(36.5, 30.3)],
-		Vector3(8.4, 9.1, 0.15), Color.WHITE)
-	m.prism([_p(37.8, 32.0), _p(38.8, 31.2), _p(41.2, 31.2), _p(42.2, 32.0), _p(40, 32.3)],
-		Vector3(8.4, 9.0, 0.15), TONGUE)
-	for x: float in [30.4, 49.6]:
-		m.prism(Mesher.ring_points(_p(x, 30.0), 1.9, 10), Vector3(7.8, 8.6, 0.4), CHEEK)
+## A round cap on each side of the head: silver, with a dark ring and a glowing blue middle.
+static func _ears(m: Mesher) -> void:
+	var was := m.place
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(Screen.MIDDLE.x + side * (_p(53, 0).x - Screen.MIDDLE.x), EAR_Y, 0)
+		m.place = was * Transform3D(Basis(Vector3.UP, side * PI / 2.0), at)
+		m.prism(Mesher.ring_points(Vector2.ZERO, 5.0, 14), Vector3(-1.0, 1.7, 0.8), SILVER)
+		m.prism(Mesher.ring_points(Vector2.ZERO, 3.6, 14), Vector3(1.4, 2.2, 0.2), STEEL)
+		m.glow = 1.0
+		m.prism(Mesher.ring_points(Vector2.ZERO, 2.3, 12), Vector3(1.9, 2.9, 0.4), Screen.LIGHT)
+		m.glow = 0.0
+	m.place = was
 
 
 ## The red piece hanging at the left, with a shoulder and a claw.
