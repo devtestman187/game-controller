@@ -7,9 +7,9 @@ const Pages := preload("res://scripts/toys_trial/pages.gd")
 
 ## How many meshes each page draws at least.
 func test_every_page_is_made_at_the_tvs_size() -> void:
-	# Heads and toys are 2 meshes each: 2 animals x 8 faces; 2 x 6 hats x plain and angel; 4 rows x 7 moments;
+	# Heads and toys are 2 meshes each: 3 animals x 8 faces; 3 x 8 (6 hats, two under a halo); 4 rows x 7 moments;
 	# 9 toys; and at least 5 toys and 5 drivers in the two cameras.
-	var want: Dictionary[String, int] = {"faces": 32, "hats": 48,"moments": 56, "views": 18, "game": 20}
+	var want: Dictionary[String, int] = {"faces": 48, "hats": 48, "moments": 56, "views": 18, "game": 20}
 	eq(Pages.NAMES, ["faces", "hats", "moments", "views", "game"] as Array[String], "the pages")
 	for page: String in want:
 		var view := Pages.make(page)

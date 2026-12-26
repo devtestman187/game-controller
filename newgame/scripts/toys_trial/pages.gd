@@ -9,10 +9,14 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SIZE := Vector2i(1920, 1080)
 const NAMES: Array[String] = ["faces", "hats", "moments", "views", "game"]
+## The animals on the faces and hats pages; the moments are shown on the two hardest heads.
+const ANIMALS: Array[String] = ["bear", "elephant", "frog"]
 const BUILT: Array[String] = ["elephant", "frog"]
 ## Each animal's color number.
 const COLOR: Dictionary[String, int] = {"bear": 0, "elephant": 3, "frog": 2}
 const HATS: Array[String] = ["", "antenna", "bow", "cap", "tuft", "party"]
+## The hats shown once more under the angel's halo: none, and the highest one.
+const HALO_HATS: Array[String] = ["", "party"]
 const MOMENTS: Array[int] = [Today.Face.FOCUSED, Today.Face.STRAINING, Today.Face.TURNING, Today.Face.DELIGHTED,
 	Today.Face.OOPS, Today.Face.CURIOUS, Today.Face.CHEERING]
 const MOMENT_NAMES: Array[String] = ["focused", "straining", "turning", "delighted", "oops", "curious", "cheering"]
@@ -58,28 +62,34 @@ static func _put(view: SubViewport, at: Vector2i, head: Node3D, words: String) -
 	Stand.label(view, words, Vector2(middle.x, (at.y + 1) * cell.y - 16))
 
 
+## A row an animal, its eight faces.
 static func _faces() -> SubViewport:
-	var view := _grid(Vector2(480, 270), 3.5)
-	for row in BUILT.size():
-		var animal := BUILT[row]
+	var view := _grid(Vector2(240, 360), 4.6)
+	for row in ANIMALS.size():
+		var animal := ANIMALS[row]
 		for i in Faces.NAMES.size():
 			var face := Faces.NAMES[i]
 			var head := Stand.head(look_of(animal), animal, face == "angel", Faces.mesh(animal, face))
-			_put(view, Vector2i(i % 4, row * 2 + i / 4), head, "%s, %s" % [animal, face])
+			_put(view, Vector2i(i, row), head, "%s, %s" % [animal, face])
 	return view
 
 
-## Each animal's six hats, and once more under the angel's halo.
+## A row an animal: its six hats, and two of them under the angel's halo.
 static func _hats() -> SubViewport:
-	var view := _grid(Vector2(320, 270), 4.6)
-	for row in BUILT.size() * 2:
-		var animal := BUILT[row / 2]
-		var face := "angel" if row % 2 == 1 else "smile"
+	var view := _grid(Vector2(240, 360), 4.6)
+	for row in ANIMALS.size():
 		for i in HATS.size():
-			var head := Stand.head(look_of(animal, HATS[i]), animal, face == "angel", Faces.mesh(animal, face))
-			var words := "none" if HATS[i] == "" else HATS[i]
-			_put(view, Vector2i(i, row), head, "%s, %s" % [words, face])
+			_hat_head(view, Vector2i(i, row), HATS[i], "smile")
+		for i in HALO_HATS.size():
+			_hat_head(view, Vector2i(HATS.size() + i, row), HALO_HATS[i], "angel")
 	return view
+
+
+static func _hat_head(view: SubViewport, at: Vector2i, hat: String, face: String) -> void:
+	var animal := ANIMALS[at.y]
+	var head := Stand.head(look_of(animal, hat), animal, face == "angel", Faces.mesh(animal, face))
+	var words := "none" if hat == "" else hat
+	_put(view, at, head, "%s, %s" % [words, face])
 
 
 ## Today's faces of a moment on both heads, without the sunglasses and with them.
