@@ -92,7 +92,7 @@ func lay_out(area: Rect2) -> void:
 		return
 	_area = area
 	_lawn.size = get_viewport_rect().size
-	Parts.place(again, Parts.flat_rect(area), Parts.MAIN_TEXT, area)
+	Parts.place(again, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 	Parts.place(new_party, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	_lay_out_card(_title.text)
 	# The town is asked again, for the new room.

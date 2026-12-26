@@ -57,6 +57,37 @@ func test_the_button_is_flat_in_the_bottom_right_corner() -> void:
 			unmount()
 
 
+## The words get air: 6 % of the button's width free at each side inside the focus frame, one size for all three.
+func test_the_words_in_the_flat_button_have_air() -> void:
+	for row: Array in CASES:
+		var area: Rect2 = row[1]
+		var sizes: Array[int] = []
+		for page: Control in [BoardPage.new(), EndPage.new(), RewardPage.new()]:
+			mount(page, row[0])
+			page.size = Vector2(row[0])
+			page.call("lay_out", area)
+			var button: Button
+			var words := "Next game"
+			if page is BoardPage:
+				button = (page as BoardPage).next
+			elif page is RewardPage:
+				button = (page as RewardPage).go_on
+				words = "Go on"
+			else:
+				button = (page as EndPage).again
+				words = "Play again"
+			var px := button.get_theme_font_size("font_size")
+			var wide := button.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			var frame := (button.get_theme_stylebox("focus") as StyleBoxFlat).border_width_left
+			var air := (button.size.x - wide) * 0.5 - frame
+			check(air >= 0.06 * button.size.x, "%s at %s: %.1f px of air, want %.1f" % [words, row[0], air,
+				0.06 * button.size.x])
+			check(px >= 0.059 * area.size.y, "%s at %s: %d px, under 6 %% of the height" % [words, row[0], px])
+			sizes.append(px)
+			unmount()
+		eq([sizes[0], sizes[1]], [sizes[2], sizes[2]], "one size at %s" % row[0])
+
+
 func test_the_towers_get_all_above_the_flat_button() -> void:
 	var area := Rect2(0, 0, 1920, 1080)
 	# 1080 less the button's top edge at 940.4.

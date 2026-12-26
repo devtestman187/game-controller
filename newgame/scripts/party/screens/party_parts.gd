@@ -11,6 +11,8 @@ const MAIN_WIDE := 0.42
 const MAIN_HIGH := 0.2
 const MAIN_BOTTOM := 0.05
 const MAIN_TEXT := 0.08
+## The flat button's words: "Next game", the longest of its three, keeps 6 % of the button free at each side.
+const FLAT_TEXT := 0.064
 ## The small button in the top right corner; its gaps to the edges keep it off the page's title.
 const CORNER_WIDE := 0.2
 const CORNER_HIGH := 0.11
