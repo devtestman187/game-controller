@@ -42,6 +42,8 @@ var ahead := Ahead.new()
 ## Set by a page that leaves the crown no room over the houses, to the foot of what hangs there (px): it hangs under
 ## that instead (house_crown_sky.gd). 0: it hangs over the houses and the camera steps back for it.
 var crown_under := 0.0
+## Set by the end page of a party for one: the camera holds at least this house height, where its crown hangs.
+var height_held := 0.0
 
 var _hung := 0.0
 var _kit := Kit.new()
@@ -179,7 +181,7 @@ func lower_crown(share: float, lot: int) -> void:
 
 ## HouseSizes.height of the tallest house asked for with its pale floors; a bare foundation and roof when there is none.
 func tallest() -> float:
-	var out := Sizes.height([] as Array[HouseFloor])
+	var out := maxf(Sizes.height([] as Array[HouseFloor]), height_held)
 	for lot in _lots:
 		if not lot.free:
 			out = maxf(out, Sizes.height(Entry.floors(lot.entries)) + lot.pale * HousePale.HIGH)

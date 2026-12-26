@@ -33,6 +33,7 @@ const SECOND_LIGHTER := 0.35
 const EMBER_DARKER := 0.3
 
 var _view: HouseTown
+var _hangs_at := -1.0
 var _lots: Array[ViewLot] = []
 ## The places in _lots whose players win the crown.
 var _winners: Array[int] = []
@@ -44,7 +45,10 @@ var _fireworks: Fireworks
 var _warm_up: MultiMeshInstance3D
 
 
-func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int]) -> void:
+## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more,
+## whose crown waits in the sky.
+func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at := -1.0) -> void:
+	_hangs_at = hangs_at
 	_view = view
 	_lots = lots
 	_winners = winners
@@ -158,7 +162,10 @@ func _place_crowns(share: float) -> void:
 		return
 	var first := surround.get_node("Crown") as Node3D
 	# drop() hangs the crown over a house of this height.
-	var from := _sky_foot() - Layout.TOY_HIGH - Surround.CROWN_GAP
+	var from := _hangs_at if _hangs_at >= 0.0 else _sky_foot() - Layout.TOY_HIGH - Surround.CROWN_GAP
+	if _winners.is_empty() and _hangs_at >= 0.0:
+		first.visible = true
+		Surround.drop(first, 0.0, from, Vector3.ZERO)
 	var n := 0
 	for i: int in _winners:
 		var toy := _view.toy_of(i)

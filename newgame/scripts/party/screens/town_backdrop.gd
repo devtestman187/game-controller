@@ -16,6 +16,8 @@ const FADE_S := 0.4
 var crowned := false
 ## And what that crown hangs under (house_town.crown_under); 0 on every other page.
 var crown_under := 0.0
+## The house height the town's camera holds at least (house_town.height_held); 0 on every page but a party for one's end.
+var height_held := 0.0
 ## Whether the town is on the screen behind the page.
 var shows := false
 ## The town has stood under this page: from then on its changes are seen as they happen.
@@ -74,6 +76,7 @@ func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2)
 		_set_seen(false)
 	_came_out = false
 	_town.view.crown_under = crown_under
+	_town.view.height_held = height_held
 	if not _town.build(lots, above_px, below_px, sides, crowned) and shows and not revealed:
 		revealed = true
 		_set_seen(true)

@@ -28,8 +28,9 @@ func unmount() -> void:
 	server = null
 
 
-## A party that is over, `points` by seat. The town is not run: it builds as the pictures pass.
-func _to_end(points: Array[int], screen: Array = TV) -> bool:
+## A party that is over, `points` by seat and `floors` floors in every house. The town is not run: it builds as the
+## pictures pass.
+func _to_end(points: Array[int], screen: Array = TV, floors := 0) -> bool:
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
@@ -54,6 +55,7 @@ func _to_end(points: Array[int], screen: Array = TV) -> bool:
 	await _picture()
 	for i in points.size():
 		_party().player(i + 1).points = points[i]
+	_give_houses(points.size(), floors)
 	_party().end_party()
 	await _picture()
 	check(page.ending != null, "an end page is there")

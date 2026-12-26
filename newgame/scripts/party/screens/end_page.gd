@@ -19,11 +19,16 @@ const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 
 const WINS := "%s wins the party!"
 const TIE := "It's a tie!"
+const GREAT := "Great tower!"
+## Over the height where a party for one's crown hangs, the camera holds this much for the crown itself (town units).
+const CROWN_ROOM := 3.4
 ## The title stands on a card at the top, centered clear of the corner button, and ends above the champions' crowns.
 ## Shares of the safe height: the card's top, the room above and under the words and at their sides, and the text.
 ## The card's width is at most a share of the safe width.
@@ -167,10 +172,17 @@ func _show_title(party: Party) -> void:
 	var words := TIE if champions.size() > 1 else ""
 	if champions.size() == 1:
 		words = WINS % party.player(champions[0]).name
+	if _sat and party.players.size() == 1:
+		words = WINS % party.players[0].name if _reached(party) else GREAT
 	if _title.text == words:
 		return
 	_lay_out_card(words)
 	writes += 1
+
+
+# Whether the one player's tower reaches the crown.
+static func _reached(party: Party) -> bool:
+	return HouseEnd.reaches(HouseFloor.parts_of(Entry.floors(party.players[0].entries)), party.length)
 
 
 ## The champions, their name cards and the newest rewards are kept under the card and the corner button and over
@@ -179,16 +191,22 @@ func _build_town(party: Party) -> void:
 	var room := room_of(_area, get_viewport_rect().size.y)
 	var lots := TownGate.lots_of(party)
 	var winners: Array[int] = []
+	var alone := party.players.size() == 1
+	var hangs_at := HouseEnd.crown_high(party.length) if alone else -1.0
 	for i in lots.size():
+		if alone and not lots[i].free:
+			# Alone nobody is beaten: the tower wins by reaching the crown, however early the party ended.
+			lots[i].champion = _reached(party)
 		if lots[i].champion:
 			winners.append(i)
+	_lawn.height_held = hangs_at + CROWN_ROOM if alone else 0.0
 	_lawn.ask(lots, room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 	if _town == null:
 		return
 	if _show == null:
 		_show = HouseEndShow.new()
 		_town.view.add_child(_show)
-	_show.setup(_town.view, lots, winners)
+	_show.setup(_town.view, lots, winners, hangs_at)
 	# A town that stands takes the crown's place at once.
 	_show.play(_time_s)
 

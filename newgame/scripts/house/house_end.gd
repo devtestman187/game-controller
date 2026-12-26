@@ -3,10 +3,29 @@
 ## games; a tower that reaches it wins it.
 extends RefCounted
 
+const Sizes := preload("res://scripts/house/house_sizes.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+
+## Alone, the tower to reach has this many stars a floor, and this many floors more than there are games.
+const STARS_WANTED := 2
+const FLOORS_MORE := 1
 ## The town is seen with the crown in its sky for this long, then the way down takes this long.
 const WAIT_S := 0.6
 const DOWN_S := 1.2
 const SITS_S := WAIT_S + DOWN_S
+
+
+## Where the alone party's crown hangs, as a house's height (HouseSizes.height).
+static func crown_high(games: int) -> float:
+	return Sizes.BASE_HIGH + Sizes.PART * _parts_wanted(games) + Sizes.ROOF_HIGH
+
+
+static func reaches(floors_parts: int, games: int) -> bool:
+	return floors_parts >= _parts_wanted(games)
+
+
+static func _parts_wanted(games: int) -> int:
+	return (games + FLOORS_MORE) * (HouseFloor.PARTS_BARE + STARS_WANTED)
 
 
 ## The crown's way from its sky (0) onto the toys (1), `t` seconds after the town was seen.
