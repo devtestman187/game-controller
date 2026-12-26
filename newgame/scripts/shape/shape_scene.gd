@@ -200,6 +200,9 @@ func _process(delta: float) -> void:
 	time_s += delta
 	# Before the ending's own step, so that a skip at its end starts from this picture.
 	celebration.step(delta)
+	# After time up the toy still claps beside the card.
+	if flow.screen == Flow.Screen.END and marks.visible:
+		marks.show_round(game, time_s)
 	if flow.screen == Flow.Screen.COUNT and not paused:
 		if flow.step(delta):
 			_show_screen()
@@ -254,6 +257,7 @@ func _deal(puzzle: Puzzle) -> void:
 
 ## A finished picture goes through the ending step; time up has no winner and no ending.
 func _end() -> void:
+	marks.end(Marks.PLAYER if game.phase == Round.Phase.FINISHED else -1)
 	if game.phase != Round.Phase.FINISHED:
 		_show_card()
 		return
@@ -292,7 +296,9 @@ func _show_screen() -> void:
 	# The end card stands in the tray's place, and the tray's frame would show round it. In the ending the tray is
 	# already empty and only the picture stays.
 	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
-	marks.visible = playing or screen == Flow.Screen.COUNT
+	# The celebration takes a finished board over; after time up the toy stays on it.
+	marks.visible = playing or screen == Flow.Screen.COUNT or (
+		screen == Flow.Screen.END and game.phase == Round.Phase.TIME_UP)
 	clock.visible = playing
 	# A party's "Pause" also stays over the end card and the results on it.
 	var over := party_puzzle != "" and screen == Flow.Screen.END
