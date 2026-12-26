@@ -38,7 +38,8 @@ func test_games_allows_only_the_chosen_kinds_and_an_empty_choice_all() -> void:
 
 
 func test_a_kind_that_does_not_fit_the_players_is_left_out() -> void:
-	eq(_list([RALLY, SHAPE], 5, 3, 1), _ids([RALLY, RALLY, RALLY]), "five players")
+	_made_up(BALLOONS).most = 4
+	eq(_list([RALLY, BALLOONS], 5, 3, 1), _ids([RALLY, RALLY, RALLY]), "five players")
 
 
 func test_three_and_four_kinds_keep_every_rule_of_the_list() -> void:

@@ -241,7 +241,7 @@ func _start(game: Result.Game) -> bool:
 		check(false, "no setup")
 		return false
 	var kinds: Array[int] = [game]
-	_party().kinds = kinds
+	_party().offered = kinds
 	await _tap("Start")
 	await _go_past_goal()
 	eq(_party().phase, Party.Phase.CARD, "get ready")
@@ -288,7 +288,7 @@ func test_a_town_still_building_unseen_is_put_away_by_start() -> void:
 	check(page.setup != null and page.setup.is_visible_in_tree(), "setup again")
 	check(page.town != null and page.town.view.ahead.left() > 0, "still building unseen")
 	var rally: Array[int] = [Result.Game.RALLY]
-	_party().kinds = rally
+	_party().offered = rally
 	await _tap("Start")
 	await _go_past_goal()
 	eq(_party().phase, Party.Phase.CARD, "get ready")

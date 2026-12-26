@@ -1,0 +1,75 @@
+## A game as the party's host knows it: whatever the kind, the host does only this with it. A kind's own script
+## extends this one; the table of kinds names it.
+extends RefCounted
+
+const HostServer := preload("res://scripts/join/host_server.gd")
+const Message := preload("res://scripts/join/message.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+
+
+## Once, as the host is made: what the game needs of the link.
+func open(_server: HostServer) -> void:
+	pass
+
+
+## The players with their seats, and the chance of this game. False, and nothing started, when it cannot be played.
+func start(_players: Array[Player], _game_seed: int) -> bool:
+	return false
+
+
+## Started and not yet stopped: still so when it is over, as the big screen goes on showing it.
+func under_way() -> bool:
+	return false
+
+
+func stop() -> void:
+	pass
+
+
+## One picture, in every phase; exact_s as HostRace.step takes it.
+func step(_delta_ms: int, _exact_s: float) -> void:
+	pass
+
+
+## Whether the party is paused, and whether it is in the game: told after whatever may have changed either.
+func hold(_paused: bool, _playing: bool) -> void:
+	pass
+
+
+## The party went on after a pause.
+func go_on() -> void:
+	pass
+
+
+func input(_seat: int, _message: Message) -> void:
+	pass
+
+
+## A phone is at this seat, new or back.
+func came(_seat: int, _number: int) -> void:
+	pass
+
+
+func gone(_seat: int) -> void:
+	pass
+
+
+## Asked after every picture of the game: null while it runs, then the same every time.
+func result(_players: Array[Player]) -> Result:
+	return null
+
+
+## Whether the last asked result is there.
+func is_over() -> bool:
+	return false
+
+
+## What a save has to hold of this game; nothing where a game is simply played again.
+func to_save() -> Dictionary:
+	return {}
+
+
+## The host's choices for the next party's games.
+func read_choices() -> void:
+	pass

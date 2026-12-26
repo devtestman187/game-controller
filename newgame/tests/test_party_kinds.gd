@@ -10,7 +10,8 @@ func test_the_table_has_rally_and_shape_race_as_the_plan_names_them() -> void:
 	var shape := Kinds.row(SHAPE)
 	eq(Kinds.table.size(), 2, "rows")
 	eq([rally.title, shape.title], ["Rally", "Shape Race"], "names")
-	eq([rally.fewest, rally.most, shape.fewest, shape.most], [1, 8, 1, 4], "players")
+	# A party's own cap (4 today) is the host's; each game is written for every seat.
+	eq([rally.fewest, rally.most, shape.fewest, shape.most], [1, 8, 1, 8], "players")
 	eq([rally.teams, shape.teams], [false, true], "teams")
 	eq([rally.places, shape.places], [true, false], "places")
 	eq([rally.head_start, shape.head_start], [0, 0], "head start")
@@ -23,8 +24,11 @@ func test_with_phones_only_the_rally_is_offered() -> void:
 
 
 func test_a_kind_fits_from_its_fewest_to_its_most_players() -> void:
-	eq([Kinds.fits(SHAPE, 0), Kinds.fits(SHAPE, 1), Kinds.fits(SHAPE, 4), Kinds.fits(SHAPE, 5)],
-			[false, true, true, false], "shape race")
+	var row := _made_up(BALLOONS)
+	row.fewest = 2
+	row.most = 4
+	eq([Kinds.fits(BALLOONS, 1), Kinds.fits(BALLOONS, 2), Kinds.fits(BALLOONS, 4), Kinds.fits(BALLOONS, 5)],
+			[false, true, true, false], "two to four")
 	eq([Kinds.fits(RALLY, 8), Kinds.fits(RALLY, 9), Kinds.fits(7, 2)], [true, false, false], "rally, unknown")
 
 

@@ -24,6 +24,9 @@ class Kind:
 	var phones := false
 	## Pieces already in place for a side of one.
 	var head_start := 0
+	## The path of the party_game.gd script the host runs; "" where a page plays the game and hands in its result.
+	## A path, so that a game loads only with a host.
+	var game := ""
 
 
 static var table: Array[Kind] = [_rally(), _shape_race()]
@@ -71,6 +74,7 @@ static func _rally() -> Kind:
 	kind.title = "Rally"
 	kind.places = true
 	kind.phones = true
+	kind.game = "res://scripts/party/party_rally_game.gd"
 	return kind
 
 
@@ -80,7 +84,6 @@ static func _shape_race() -> Kind:
 	kind.title = "Shape Race"
 	# Its results name their puzzle; a floor without one would pass for a Rally's.
 	kind.prize = "present"
-	kind.most = Limits.PARTY_PLAYERS
 	kind.teams = true
 	kind.phones = SHAPE_WITH_PHONES
 	return kind

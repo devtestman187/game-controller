@@ -149,7 +149,7 @@ func test_a_car_s_outlines_are_made_once_and_another_look_gets_its_own() -> void
 
 func test_a_second_race_builds_neither_again() -> void:
 	await _to_setup()
-	_party().kinds = [0, 0]
+	_party().offered = [0, 0]
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	_to_race()

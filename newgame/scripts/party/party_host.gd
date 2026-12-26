@@ -1,5 +1,6 @@
-## The host of a party: it puts the server, the party, the party's side of the phones and the Rally together. Nothing is
-## drawn here: the page gives it the started server and each picture's time, and reads `party` and `race` from it.
+## The host of a party: it puts the server, the party, the party's side of the phones and the games together, and knows
+## a game only as party_game.gd. Nothing is drawn here: the page gives it the started server and each picture's time,
+## and reads `party` and `race` from it.
 ## It must hear of every phone from the start of hosting: call open_party() before the server's first step.
 extends Node
 
@@ -8,25 +9,21 @@ const HostRace := preload("res://scripts/join/host_race.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
-const Sliders := preload("res://scripts/race/race_sliders.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Phones := preload("res://scripts/party/party_phones.gd")
 const Acks := preload("res://scripts/party/party_acks.gd")
-const PartyRally := preload("res://scripts/party/party_rally.gd")
-const Result := preload("res://scripts/party/party_result.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
+const Games := preload("res://scripts/party/party_games.gd")
 const PartySave := preload("res://scripts/party/party_save.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
-const Names := preload("res://scripts/party/party_names.gd")
+const Saved := preload("res://scripts/party/party_saved.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
-const SeatPlayer := preload("res://scripts/join/seat_player.gd")
 const Limits := preload("res://scripts/limits.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
-## The 3-2-1 before a race goes on after a pause.
-const RESUME_MS := 3000
 
 ## A write or removal of the save failed. Only the error's name, never anything of a player.
 signal save_failed(error_name: String)
@@ -38,14 +35,22 @@ var setup := SetupFile.new()
 
 ## Null until a party is opened.
 var party: Party
-## The Rally on the screen: its session is there in the game and, for the places, in the results.
-var race: HostRace
-## What the next race is run with; its track is always set to the party's.
-var options := Options.new()
-## Where More keeps the race's choices; set before a party is opened. Null leaves `options` as they are.
-var race_file: RaceFile
-## What is left of the 3-2-1 that holds the race after going on, for the page; 0 with no count.
-var resume_left_ms := 0
+## The Rally's race, choices and count, as party_rally_game.gd holds them, for its pages. `race_file` is set before a
+## party is opened.
+var race: HostRace:
+	get:
+		return _games.rally.race
+var options: Options:
+	get:
+		return _games.rally.options
+var race_file: RaceFile:
+	get:
+		return _games.rally.race_file
+	set(value):
+		_games.rally.race_file = value
+var resume_left_ms: int:
+	get:
+		return _games.rally.resume_left_ms
 ## Gives the player color set the phones are told: the big screen's own. Tests replace it, as they run host and phone
 ## in one process.
 var color_set: Callable = ColorHelp.own
@@ -54,7 +59,7 @@ var _server: HostServer
 var _rng: RandomNumberGenerator
 var _phones: Phones
 var _acks: Acks
-var _rally := PartyRally.new()
+var _games: Games
 var _joining_closed := false
 ## Set by the party's save_due, which comes before joining is closed; written afterwards.
 var _save_due := false
@@ -64,12 +69,12 @@ var _ended_early := false
 var _was_over := false
 
 
-## `rng` is the chance for the party, its names and each race.
+## `rng` is the chance for the party, its names and each game.
 func _init(server: HostServer, rng: RandomNumberGenerator) -> void:
 	_server = server
 	_rng = rng
-	race = HostRace.new(server.send_race)
 	_acks = Acks.new(server)
+	_games = Games.new(server, rng)
 
 
 func _enter_tree() -> void:
@@ -105,8 +110,7 @@ func open_party() -> void:
 	_server.set_cap(CAP)
 	_server.open_joining()
 	_joining_closed = false
-	var offered: Array[int] = [Result.Game.RALLY]
-	_take(Party.new(offered, _rng))
+	_take(Party.new(_offered(), _rng))
 	# So that a Start by a phone plays the last choice too.
 	party.set_length(setup.length())
 
@@ -119,15 +123,10 @@ func set_length(games: int) -> bool:
 	return true
 
 
-## Takes More's three rows from the race's file. Called as a party begins and as More saves, never during a party's
-## games, so a change then counts from the next party.
+## Takes More's rows for every game. Called as a party begins and as More saves, never during a party's games, so a
+## change then counts from the next party.
 func read_choices() -> void:
-	if race_file == null:
-		return
-	var saved := Sliders.load_from(race_file)
-	options.laps = saved.laps
-	options.car_speed = saved.car_speed
-	options.help = saved.help
+	_games.read_choices()
 
 
 ## Whether there is a party to go on with.
@@ -142,7 +141,7 @@ func go_on_saved() -> bool:
 	if saved == null:
 		return false
 	_server.set_cap(CAP)
-	if not _server.restore(_seats_of(saved), saved.highest_number):
+	if not _server.restore(Saved.seats_of(saved), saved.highest_number):
 		return false
 	# The seats come back with joining closed.
 	_joining_closed = true
@@ -165,15 +164,15 @@ func leave() -> void:
 	_server.close(Message.BYE_ENDED if over else Message.BYE_CLOSING)
 
 
-## One picture: the phones are heard, the party and then the race move on, a finished race gives its result, and only
+## One picture: the phones are heard, the party and then the games move on, a finished game gives its result, and only
 ## then are the phones told.
 func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	_server.step(delta_ms)
 	party.step(delta_ms)
 	_follow_party()
-	race.step(delta_ms, exact_s)
-	_count_down(delta_ms)
-	_give_result()
+	_games.step(delta_ms, exact_s)
+	if _games.give_result(party):
+		_follow_party()
 	_phones.colors = color_set.call()
 	_phones.step(delta_ms)
 	_acks.step(delta_ms)
@@ -183,13 +182,20 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 func ask(what: Asks.What, turn: int) -> bool:
 	var was_paused := party.paused
 	var done := Asks.take(party, Party.SCREEN, what, turn)
-	_follow_going_on(was_paused)
+	_games.go_on(party, was_paused)
 	_follow_party()
 	return done
 
 
+## The kinds this host can run: with phones, those the table lets phones play.
+func _offered() -> Array[int]:
+	return Kinds.offered(true)
+
+
 func _take(next: Party) -> void:
 	party = next
+	# A saved party holds its list of games; "Play again" picks a new one from all this host can run.
+	party.offered = _offered()
 	_save_due = false
 	_ended_early = false
 	_was_over = false
@@ -200,19 +206,11 @@ func _take(next: Party) -> void:
 	_phones = Phones.new(party, _server.send_party)
 
 
-# Called after whatever may have changed the party, so that joining and the race are never a picture behind it.
+# Called after whatever may have changed the party, so that joining and the game are never a picture behind it.
 func _follow_party() -> void:
 	_follow_joining()
 	_follow_next_party()
-	if party.phase == Party.Phase.GAME:
-		# Another game has no race under it.
-		if race.session == null and party.kind() == Result.Game.RALLY:
-			_rally.start(race, options, _rng.randi(), party.players)
-	elif party.phase != Party.Phase.RESULTS and race.session != null:
-		race.stop()
-	if party.paused or party.phase != Party.Phase.GAME:
-		resume_left_ms = 0
-	race.paused = party.paused or resume_left_ms > 0
+	_games.follow(party)
 	if _save_due:
 		_write()
 	_follow_early_end()
@@ -224,26 +222,6 @@ func _follow_next_party() -> void:
 	if _was_over and not over:
 		read_choices()
 	_was_over = over
-
-
-# After a request: the players get a count again before the cars go. A race still in its start countdown begins that
-# one anew, so that there is never a second count after it; one whose cars are driving is held for a count first.
-func _follow_going_on(was_paused: bool) -> void:
-	var went_on := was_paused and not party.paused and party.phase == Party.Phase.GAME
-	if not went_on or race.session == null:
-		return
-	if race.session.countdown_left_s() > 0.0:
-		race.session.restart_countdown()
-	else:
-		resume_left_ms = RESUME_MS
-
-
-# After the race's picture, so that the whole count is held: the race runs again in the picture after its last.
-func _count_down(delta_ms: int) -> void:
-	if resume_left_ms == 0:
-		return
-	resume_left_ms = maxi(0, resume_left_ms - delta_ms)
-	race.paused = resume_left_ms > 0
 
 
 # A party ended before its last game is not to be gone on with, even if the system closes the app on the end page.
@@ -271,31 +249,8 @@ func _report(error: Error) -> void:
 		save_failed.emit(error_string(error))
 
 
-## The saved party, or null. A name the rules refuse refuses it all, and so do more players than the Rally has cars
-## and any game but the Rally: the reader takes both, but this host would stand in such a game with no race, or run a
-## Rally and call it something else.
 func _read_saved() -> Party:
-	var saved := PartySave.from_data(SavedJson.read(save_path, PartySave.VERSION), _rng)
-	if saved == null or saved.players.size() > CAP:
-		return null
-	if saved.kinds.any(func(kind: int) -> bool: return kind != Result.Game.RALLY):
-		return null
-	for player in saved.players:
-		player.name = Names.clean(player.name)
-		if player.name == "":
-			return null
-	return saved
-
-
-func _seats_of(saved: Party) -> Array[SeatPlayer]:
-	var seats: Array[SeatPlayer] = []
-	for player in saved.players:
-		var seat := SeatPlayer.new()
-		seat.number = player.number
-		seat.seat = player.seat
-		seat.secret_hash = player.secret_hash
-		seats.append(seat)
-	return seats
+	return Saved.read(save_path, _rng, _offered())
 
 
 # Open in the lobby; else only for the party's own numbers.
@@ -323,35 +278,25 @@ func _party_numbers() -> Array[int]:
 	return numbers
 
 
-# The party takes a result only in a game that is not paused, so it gets each race's once.
-func _give_result() -> void:
-	if party.phase != Party.Phase.GAME or race.session == null:
-		return
-	var result := _rally.read(race.session, party.players)
-	if result != null:
-		party.game_done(result)
-		_follow_party()
-
-
 func _on_save_due() -> void:
 	_save_due = true
 
 
 func _on_joined(seat: int) -> void:
 	var number := _server.player_of(seat)
-	race.joined(seat, number)
+	_games.came(seat, number)
 	_phones.came(seat, number)
 	_acks.came(seat)
 
 
 func _on_gone(seat: int) -> void:
-	race.gone(seat)
+	_games.gone(seat)
 	_phones.gone(seat)
 	_acks.gone(seat)
 
 
 func _on_input(seat: int, message: Message) -> void:
-	race.input(seat, message.x)
+	_games.input(seat, message)
 	_acks.applied(seat, message.seq)
 
 
@@ -368,5 +313,5 @@ func _on_looked(player: int, color: int, hat: String) -> void:
 func _on_asked(player: int, what: String, turn: int) -> void:
 	var was_paused := party.paused
 	_phones.asked(player, what, turn)
-	_follow_going_on(was_paused)
+	_games.go_on(party, was_paused)
 	_follow_party()

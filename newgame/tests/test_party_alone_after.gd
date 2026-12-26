@@ -59,7 +59,7 @@ func _to_card(game: Result.Game, games := 3) -> bool:
 		check(false, "no setup")
 		return false
 	var kinds: Array[int] = [game, game]
-	_party().kinds = kinds
+	_party().offered = kinds
 	_party().length = games
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	past_goal(_party())
