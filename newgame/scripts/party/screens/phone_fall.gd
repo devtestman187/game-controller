@@ -14,9 +14,10 @@ const LIFT_S := 0.6
 const GROUP_S := 1.0
 ## A floor travels in the first part of its turn and then rests.
 const TRAVEL_SHARE := 0.7
-## It starts this share of the way to the eye, and this many of its own heights up.
+## It starts this share of the way to the eye, and this many of its own heights up: low enough to fly under the toy's
+## face, which looks up at it.
 const TO_EYE_SHARE := 0.25
-const UP_SHARE := 0.6
+const UP_SHARE := 0.25
 ## The "+" comes when its floor has landed, and takes this long to grow.
 const SIGN_GROW_S := 0.25
 ## A floor of this many stars makes the toy hop twice after it lands, this high (in house units) for this long.
