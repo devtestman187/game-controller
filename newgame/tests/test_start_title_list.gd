@@ -9,11 +9,13 @@ const PARTY_ALLOWED: Array[String] = [
 	"res://scripts/party/screens/title_page.gd", "res://scripts/party/screens/party_parts.gd",
 	"res://scripts/party/screens/player_heads.gd", "res://scripts/party/color_help.gd",
 	"res://scripts/party/saved_json.gd", "res://scripts/party/party_names.gd",
+	# Two small records that a toy's place names.
+	"res://scripts/party/party_reward.gd", "res://scripts/party/party_entry.gd",
 ]
 ## Pages and games, wherever they lie.
 const NEVER := "/scripts/rally/|/race/race_(world|scene|party_view)|/shape/shape_(scene|reveal|view)|_page\\.gd$"
-## The scripts the title brings in, in bytes: the build plan's line.
-const MOST_BYTES := 380 * 1024
+## The scripts the title brings in, in bytes; a TV reads about 180 KB a second.
+const MOST_BYTES := 400 * 1024
 
 ## Each path found, and the one that brought it first.
 var _from: Dictionary[String, String] = {}

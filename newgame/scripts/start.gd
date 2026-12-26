@@ -21,6 +21,8 @@ const RESULTS_VIEW := "res://scripts/results_view.gd"
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The trophy street's speed trial: no row either, only --scene=houses.
 const HOUSES := {"name": "houses", "path": "res://scenes/house_trial.tscn"}
+## The title screen's speed trial, the same way: only --scene=title.
+const TITLE := {"name": "title", "path": "res://scenes/title_trial.tscn"}
 ## The scene buttons and the toggles stand this many to a row.
 const COLUMNS := 2
 ## "rules" runs the speed test with the real game rules, as --rules=rally does; a phone takes no flags.
@@ -178,7 +180,7 @@ func _open_title() -> void:
 
 ## `given` is set on the page before it enters the tree.
 func open(scene_name: String, given: Dictionary = {}) -> bool:
-	for entry: Dictionary in scenes + [PARTY, HOUSES]:
+	for entry: Dictionary in scenes + [PARTY, HOUSES, TITLE]:
 		if entry.name == scene_name:
 			close()
 			current = (load(entry.path) as PackedScene).instantiate()

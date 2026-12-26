@@ -1,6 +1,6 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
 ## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers --moves=<0|1> --shots=<folder>
-## --parts=<a,b>. A bad value keeps the default and adds one line to errors.
+## --parts=<a,b> --rest --shot=<folder> (the same as --shots). A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -31,6 +31,8 @@ var moves := true
 var shots := ""
 ## The speed trial's parts to run; empty for all of them.
 var parts := PackedStringArray()
+## The title's speed trial measures the standing title, with no show.
+var rest := false
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -51,8 +53,9 @@ func _take(arg: String) -> void:
 			scene = value
 		"--seconds" when value.is_valid_int() and value.to_int() > 0:
 			seconds = value.to_int()
-		"--quit" when eq < 0:
-			quit = true
+		# The switches without a value: each is the variable of the same name.
+		"--quit", "--rest", "--host-paces", "--timers" when eq < 0:
+			set(key.trim_prefix("--").replace("-", "_"), true)
 		"--scale" when value.is_valid_float() and value.to_float() >= 0.5 and value.to_float() <= 1.0:
 			scale = value.to_float()
 		"--msaa" when value in ["0", "2", "4"]:
@@ -61,17 +64,13 @@ func _take(arg: String) -> void:
 			work_ms = value.to_int()
 		"--shadows" when value in ["0", "1"]:
 			shadows = value == "1"
-		"--host-paces" when eq < 0:
-			host_paces = true
-		"--timers" when eq < 0:
-			timers = true
 		"--rules" when value == "rally":
 			rules = value
 		"--fps" when value in ["60", "max"]:
 			fps = value
 		"--moves" when value in ["0", "1"]:
 			moves = value == "1"
-		"--shots" when value != "":
+		"--shots", "--shot" when value != "":
 			shots = value
 		"--parts" when value != "":
 			parts = value.split(",", false)
