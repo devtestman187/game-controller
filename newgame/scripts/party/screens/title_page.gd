@@ -157,3 +157,24 @@ func _neighbors(b: Button, to: Array[Button]) -> void:
 	b.focus_neighbor_top = b.get_path_to(to[1])
 	b.focus_neighbor_right = b.get_path_to(to[2])
 	b.focus_neighbor_bottom = b.get_path_to(to[3])
+
+
+## Where the name stands and where the buttons begin, in this safe area: the same for every title page.
+static func name_rect(area: Rect2) -> Rect2:
+	return Rect2(area.position.x, area.position.y + area.size.y * NAME_TOP, area.size.x, area.size.y * NAME_TEXT)
+
+
+static func buttons_top(area: Rect2) -> float:
+	return area.position.y + area.size.y * ROW_TOP
+
+
+## Off while a TV's show plays: it goes on by itself.
+func show_buttons(on: bool) -> void:
+	for b: Button in [main, _corner, settings] + _others:
+		if b != null:
+			b.visible = on
+
+
+## The button that was pressed before the game was in stays down and fills up to `share`; &"" for none.
+func fill(_choice: StringName, _share: float) -> void:
+	pass

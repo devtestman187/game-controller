@@ -117,6 +117,11 @@ var ending: EndPage:
 var pause: PausePage:
 	get:
 		return _pause.page
+## The street behind the title, standing already; start.gd hands it over before the page enters the tree. Null: the page
+## makes its own.
+var title_world: Node3D
+## The way in that was chosen before the page was made; &"" for none.
+var chosen_ahead: StringName = &""
 ## The picture choices of the race; start.gd sets the game's own.
 var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
