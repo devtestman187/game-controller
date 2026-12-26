@@ -99,13 +99,14 @@ func asked(number: int, what: String, turn: int) -> void:
 	Asks.take(_party, number, at as Asks.What, turn)
 
 
-## A wished color and hat; the party's rules judge it, and take one in the lobby only. It is answered even if it
-## changed nothing: the phone's page already shows the pick, so it has to learn what it has.
-func looked(number: int, color: int, hat: String) -> void:
+## A wished look, its animal the color's own when none is named; the party's rules judge it, and take one in the lobby
+## only. It is answered even if it changed nothing: the phone's page already shows the pick, so it has to learn what it
+## has.
+func looked(number: int, color: int, hat: String, animal := "", face := PlayerLook.FACES[0]) -> void:
 	var phone: Phone = _phones.get(number)
 	if phone == null:
 		return
-	_party.wish(number, PlayerLook.new(color, hat), not phone.told_looks)
+	_party.wish(number, PlayerLook.new(color, hat, animal, face), not phone.told_looks)
 	phone.looks = null
 
 
@@ -188,12 +189,13 @@ func _tell(player: Player, phone: Phone) -> bool:
 func _tell_looks(player: Player, phone: Phone) -> void:
 	var last := phone.looks
 	if last != null and last.color == player.look.color and last.hat == player.look.hat \
-			and Looks.says(last.heads, _party.players) \
+			and last.animal == player.look.animal and last.face == player.look.face \
+			and Looks.says(last.heads, _party.players) and Looks.says_toys(last.animals, last.faces, _party.players) \
 			and Looks.says_picks(last.picks, _party.players, _party.pick_of):
 		return
 	made += 1
-	var message := Message.looks(player.look.color, player.look.hat, Looks.heads(_party.players),
-			Looks.picks(_party.players, _party.pick_of))
+	var message := Message.looks(player.look, Looks.heads(_party.players), Looks.picks(_party.players, _party.pick_of),
+			Looks.animals(_party.players), Looks.faces(_party.players))
 	phone.tried_ms = _now_ms
 	if _send.call(player.number, message):
 		phone.looks = message

@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Stage := preload("res://tests/party_phone_stage.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const HandInput := preload("res://scripts/join/hand_input.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Settings := preload("res://scripts/party/screens/settings_gate.gd")
@@ -51,7 +52,7 @@ func _tell(kind := "shape", paused := false, picks := "10------") -> void:
 	said.kind = kind
 	said.paused = paused
 	stage.client.said = said
-	stage.client.seen = Message.looks(1, "cap", "--------", picks)
+	stage.client.seen = Message.looks(PlayerLook.new(1, "cap"), "--------", picks)
 	stage.page.show_told(said)
 
 

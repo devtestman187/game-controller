@@ -28,7 +28,7 @@ func test_the_sign_for_being_in_the_lead_is_a_crown() -> void:
 
 func test_each_color_s_animal_stands_in_with_the_color_s_old_hat() -> void:
 	# The first six take the six drawings in turn; the seventh and eighth wear the cap and the bow again.
-	eq(PlayerLook.STAND_IN_HATS, ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"] as Array[String],
+	eq(Parts.STAND_IN_HATS, ["ears","antenna", "bow", "cap", "tuft", "party", "cap", "bow"] as Array[String],
 		"stand-in hats")
 
 
@@ -49,5 +49,5 @@ func test_every_default_hat_can_be_picked() -> void:
 	for color in 8:
 		var hat := PlayerLook.of_color(color).hat
 		check(PICKABLE.has(hat), "color %d starts with %s" % [color, hat])
-		var drawn := PlayerLook.STAND_IN_HATS[color]
+		var drawn := Parts.STAND_IN_HATS[color]
 		check(drawn == "ears" or PICKABLE.has(drawn), "color %d is drawn with %s" % [color, drawn])

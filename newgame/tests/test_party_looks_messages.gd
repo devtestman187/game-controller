@@ -32,7 +32,7 @@ func _last(client: Client) -> Array:
 
 
 func _say_look(client: Client, color: int, hat: String) -> void:
-	client.socket.send_text(Codec.encode(Message.look(color, hat)))
+	client.socket.send_text(Codec.encode(Message.look(PlayerLook.new(color, hat))))
 	client.poll()
 
 

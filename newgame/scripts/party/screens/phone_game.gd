@@ -7,7 +7,6 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
-const Names := preload("res://scripts/party/party_names.gd")
 
 ## Set before adding to the tree.
 var client: JoinClient
@@ -47,10 +46,7 @@ func ask_pause() -> void:
 		_asked_in = told.turn
 
 
-## Whether this phone paused the party: the pause came right after its own ask, under its own name. The message names no
-## player number, and the host may have numbered a double ("Mia 2").
+## Whether this phone paused the party: the pauser's seat is its own. Names are not compared, as the phone and the host
+## can hold different ones; 0, the big screen, is no phone's seat.
 func is_pauser(told: Message) -> bool:
-	var mine := Names.from_wire(client.wire_name())
-	var who := Names.from_wire(told.who)
-	var numbered := mine.left(Names.CUT_CHARS).rstrip(" ") + " "
-	return told.turn == _asked_in + 1 and mine != "" and (who == mine or who.begins_with(numbered))
+	return told.ws == client.seat()

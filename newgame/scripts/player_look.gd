@@ -9,9 +9,6 @@ const Limits := preload("res://scripts/limits.gd")
 ## The animals and faces a player can pick. A new toy's animal is the one in its color's place.
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 const FACES: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
-## What a toy with no hat wears until the animals are drawn, one for each animal in ANIMALS' order: the hat that the
-## animal's color used to start with. The slice that draws the animals removes this and drawn_hat().
-const STAND_IN_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
 ## What the game showed before there were animals: a saved "ears" is a bear with no hat.
 const OLD_EARS := "ears"
 
@@ -41,9 +38,9 @@ func paint_key() -> String:
 	return "%d:%d:%s:%s" % [PlayerColors.active(), color, animal, face]
 
 
-## The hat that is drawn.
+## The hat that is drawn. The slice that draws the animals removes this, with CarParts.STAND_IN_HATS.
 func drawn_hat() -> String:
-	return STAND_IN_HATS[ANIMALS.find(animal)] if hat == CarParts.NO_HAT else hat
+	return CarParts.STAND_IN_HATS[ANIMALS.find(animal)] if hat == CarParts.NO_HAT else hat
 
 
 func copy() -> PlayerLook:
@@ -71,15 +68,15 @@ static func animal_of(color_index: int) -> String:
 ## color is taken as given.
 static func read(color_index: int, hat_name: Variant, animal_name: Variant, face_name: Variant) -> PlayerLook:
 	var out := PlayerLook.new(color_index)
-	if typeof(hat_name) == TYPE_STRING and hat_name == OLD_EARS:
-		out.animal = ANIMALS[0]
-		return out
-	if typeof(hat_name) == TYPE_STRING and CarParts.PICKABLE_HATS.has(hat_name):
-		out.hat = hat_name
 	if typeof(animal_name) == TYPE_STRING and ANIMALS.has(animal_name):
 		out.animal = animal_name
 	if typeof(face_name) == TYPE_STRING and FACES.has(face_name):
 		out.face = face_name
+	# The old ears are a bear with no hat, whatever else is said.
+	if typeof(hat_name) == TYPE_STRING and hat_name == OLD_EARS:
+		out.animal = ANIMALS[0]
+	elif typeof(hat_name) == TYPE_STRING and CarParts.PICKABLE_HATS.has(hat_name):
+		out.hat = hat_name
 	return out
 
 

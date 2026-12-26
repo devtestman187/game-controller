@@ -169,7 +169,7 @@ func test_every_prize_stays_in_its_floor_and_in_sight_while_it_moves() -> void:
 			for houses: int in [4, 8]:
 				_stays_in(HouseFloor.of(puzzle, stars), houses, Sizes.BASE_HIGH)
 	# Golden floors, high up, and every hat (a hat or an antenna is the widest and highest of a car).
-	for hat: String in PlayerLook.STAND_IN_HATS:
+	for hat: String in CarParts.STAND_IN_HATS:
 		# One color for all: what a prize's shape depends on is the hat.
 		var look := PlayerLook.new(0, hat)
 		for houses: int in [4, 8]:

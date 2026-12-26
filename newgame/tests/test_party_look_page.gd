@@ -49,7 +49,7 @@ func _open(size := SIZES[0]) -> void:
 
 
 func _tell(color: int, hat: String, heads: String) -> void:
-	page.tell(Message.looks(color, hat, heads))
+	page.tell(Message.looks(PlayerLook.new(color, hat), heads))
 	await settle()
 
 

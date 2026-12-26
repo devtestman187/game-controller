@@ -10,7 +10,6 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## How long the race takes: by then even the last car has left the widest picture.
 const LASTS_S := 3.5
@@ -167,7 +166,7 @@ func _add_car(i: int) -> void:
 	var color := PlayerColors.of(COLORS[i])
 	var m := Models.Mesher.new()
 	m.add_mesh(_parts.body_mesh(color), Transform3D.IDENTITY)
-	m.add_mesh(_driver_mesh(color, CarParts.worn(PlayerLook.STAND_IN_HATS[COLORS[i]])), _driver())
+	m.add_mesh(_driver_mesh(color, CarParts.worn(CarParts.STAND_IN_HATS[COLORS[i]])), _driver())
 	_dress(m, color, i == WAVES)
 	var car := _kit.instance(m.mesh(_kit.material), "Car%d" % i, false, self)
 	car.visible = false

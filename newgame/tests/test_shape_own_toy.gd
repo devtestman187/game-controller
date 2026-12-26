@@ -48,7 +48,7 @@ func test_the_shape_scene_by_itself_wears_the_kept_look() -> void:
 
 func test_with_nothing_kept_it_wears_the_first_color_and_its_hat() -> void:
 	var scene: Scene = await _scene()
-	_wears(scene, PlayerLook.new(0, "ears"), "blue with ears")
+	_wears(scene, PlayerLook.new(0), "the blue bear")
 
 
 func test_a_look_given_to_the_scene_goes_over_the_kept_one() -> void:
@@ -108,5 +108,6 @@ func test_the_picked_toy_is_the_one_in_a_partys_round() -> void:
 		await tree.process_frame
 	var scene := page.shape
 	check(scene != null, "the Shape Race")
+	# The player joined as the first color, a bear: picking a color and a hat keeps the animal.
 	if scene != null:
-		_wears(scene, PlayerLook.new(PURPLE, TUFT), "purple with the tuft")
+		_wears(scene, PlayerLook.new(PURPLE, TUFT, "bear"), "a purple bear with the tuft")

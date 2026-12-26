@@ -35,6 +35,7 @@ const NO_PICKS := "--------"
 const NO_COLOR := -1
 ## One character of "heads" stands for one color: the holder's hat as its place in the pickable hats, or this.
 const HEAD_FREE := "-"
+const NO_HEADS := "--------"
 ## The three kinds of reward; the game follows from the kind. "won" joins them with WON_MARK, oldest first, and a
 ## statue is followed by PUZZLE_MARK and its puzzle id. "floors" is every entry's text (party_entry.gd) joined with
 ## WON_MARK too, oldest first.
@@ -129,13 +130,20 @@ var kind := ""
 ## This player's points, and those of them gained in the last game.
 var points := 0
 var gain := 0
-## A party message: the color of the player `who` names, NO_COLOR for nobody. With the looks' heads it gives their toy.
-var who_color := NO_COLOR
-## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
+## A party message: the color of the player `who` names ("who color"), NO_COLOR for nobody. With the looks' heads it
+## gives their toy. Its name and the next are short so that the longest message stays in 256 bytes.
+var wc := NO_COLOR
+## The seat of the player `who` names ("who seat"), 0 for nobody: a phone tells itself from the others by it, as two can
+## hold one name.
+var ws := 0
+## A look and a looks carry a color, a hat (one of the pickable hats), an animal and a face; a looks also says every
+## color's holder.
 var hat := ""
 var heads := ""
 var animal := ""
 var face := ""
+var animals := ""
+var faces := ""
 ## A looks also says what each color's player picked (Message.NO_PICKS while nobody has).
 var picks := ""
 ## A hand also uses phase (PHASES). Whether it holds a piece, its side, and the held piece's color (0xRRGGBB) and
@@ -243,12 +251,16 @@ func own_look() -> PlayerLook:
 	return PlayerLook.new(color, hat, animal, face)
 
 
-static func looks(own_color: int, own_hat: String, all_heads: String, all_picks := NO_PICKS) -> Message:
+## `all_heads`, `all_animals` and `all_faces` say for each color its holder's hat, animal and face as their places in
+## the lists, or HEAD_FREE.
+static func looks(own: PlayerLook, all_heads: String, all_picks := NO_PICKS, all_animals := NO_HEADS,
+		all_faces := NO_HEADS) -> Message:
 	var message := _of(LOOKS)
-	message.color = own_color
-	message.hat = own_hat
+	message._take(own)
 	message.heads = all_heads
 	message.picks = all_picks
+	message.animals = all_animals
+	message.faces = all_faces
 	return message
 
 

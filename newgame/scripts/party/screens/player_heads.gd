@@ -21,11 +21,21 @@ static func own(looks: Message, seat: int) -> PlayerLook:
 	return PlayerLook.of_seat(seat) if looks == null else looks.own_look()
 
 
-## The look of the player who holds `color`, from the host's last looks; that color's own hat until they have come.
+## The look of the player who holds `color`, from the host's last looks; that color's own toy where they say nothing.
 static func held(looks: Message, color: int) -> PlayerLook:
-	var mark := "" if looks == null else looks.heads.substr(color, 1)
-	var hat := CarParts.PICKABLE_HATS[int(mark)] if mark.is_valid_int() else PlayerLook.of_seat(color + 1).hat
-	return PlayerLook.new(color, hat)
+	var out := PlayerLook.of_seat(color + 1)
+	if looks == null:
+		return out
+	var hat := looks.heads.substr(color, 1)
+	var animal := looks.animals.substr(color, 1)
+	var face := looks.faces.substr(color, 1)
+	if hat.is_valid_int():
+		out.hat = CarParts.PICKABLE_HATS[int(hat)]
+	if animal.is_valid_int():
+		out.animal = PlayerLook.ANIMALS[int(animal)]
+	if face.is_valid_int():
+		out.face = PlayerLook.FACES[int(face)]
+	return out
 
 
 ## Where only the seat (1 to 8) is known: the title's row of heads.

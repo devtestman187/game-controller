@@ -7,6 +7,7 @@ const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const TownState := preload("res://tests/town_state.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SCREEN: Array = [Vector2i(844, 390), Rect2(0, 0, 844, 390)]
 const FRAME_MS := 100
@@ -93,13 +94,17 @@ func _shows(face: Node) -> PackedByteArray:
 	return picture.texture.get_image().get_data()
 
 
-## What the lot's toy was built with: [color, hat].
+## What the lot's toy was built with: [color, hat]. The key also names the animal and face; a bear with no hat is what
+## showed "ears", and each other animal with no hat stands in with its own.
 func _toy(index: int) -> Array:
 	var lot := page.town.view.get_node_or_null("Built/Lot%d" % index)
 	if lot == null:
 		return []
 	var stands: Array = lot.get_meta("stands")
-	return stands.slice(0, 2)
+	var key: String = stands[0]
+	var hat: String = stands[1]
+	var look := PlayerLook.new(key.get_slice(":", 1).to_int(), hat, key.get_slice(":", 2))
+	return ["%s:%s" % [key.get_slice(":", 0), key.get_slice(":", 1)], look.drawn_hat()]
 
 
 ## Whether the house says its player is away: the words on its foundation and a toy without the seat's color.

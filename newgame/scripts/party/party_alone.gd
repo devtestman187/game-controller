@@ -9,7 +9,6 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const PartyShape := preload("res://scripts/party/party_shape.gd")
 const Result := preload("res://scripts/party/party_result.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The one player: their seat, which is their number too.
 const SEAT := 1
