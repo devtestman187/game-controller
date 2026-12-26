@@ -32,6 +32,13 @@ const STICK_TURN_FACTOR := 1.5
 ## A longer step counts as this long, so a stall cannot carry a piece across the board.
 const MAX_STEP_S := 0.1
 
+## Several hands start this far above each other, or closer when so many would not fit: a little more than a ring is
+## wide, so that every head is seen.
+const HAND_GAP := 12.0
+## A held piece looks middling from this many square board units, and heavy from the other.
+const MIDDLE_FROM_AREA := 90.0
+const HEAVY_FROM_AREA := 200.0
+
 const FIELD_SIZE := Vector2(160, 90)
 ## The strip along the top is for the clock; nothing goes into it.
 const FIELD_TOP := 10.0

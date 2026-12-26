@@ -1,5 +1,7 @@
-## The rules of one board and one player: moving, picking up, turning and dropping. Positions are field units. There
-## is no clock here: a round (shape_round.gd) steps the board and decides when it ends.
+## The rules of one board and its hands, in seat order: moving, picking up, turning and dropping. Positions are field
+## units. There is no clock here: a round (shape_round.gd) or a match (shape_match.gd) steps the board and decides
+## when it ends. Hands pass through each other. What a hand holds is kept by the hand, not by the piece, so that one
+## piece can later have two holders.
 extends RefCounted
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -11,6 +13,7 @@ const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
+const Hand := preload("res://scripts/shape/shape_hand.gd")
 
 var puzzle: Puzzle
 ## What the sliders set, for this round.
@@ -19,13 +22,22 @@ var tuning: Tuning
 var frames: Frames
 ## Where each piece is, in the puzzle's order.
 var lies: Array[Lie] = []
-var pointer: Vector2
-## The index of the piece in hand, or -1.
-var held: int = -1
+## One per player on this board, in seat order; one unless seat_hands() made more.
+var hands: Array[Hand] = []
+## The pieces that snapped in, by their index in the puzzle, first placed first.
+var placed_order: Array[int] = []
+## The first hand's, for a board with one player.
+var pointer: Vector2:
+	get:
+		return hands[0].pointer
+	set(value):
+		hands[0].pointer = value
+var held: int:
+	get:
+		return hands[0].held
+	set(value):
+		hands[0].held = value
 
-## From the held piece's middle to the pointer.
-var _grab: Vector2 = Vector2.ZERO
-var _grab_down: bool = false
 ## The layer the next piece put down gets: above every other.
 var _next_layer: int = 0
 
@@ -36,9 +48,34 @@ func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = nu
 	tuning = Tuning.new() if of_tuning == null else of_tuning
 	puzzle = of_puzzle
 	frames = Frames.new() if of_frames == null else of_frames
-	pointer = frames.start
 	lies = Deal.deal(puzzle, rng, frames.tray_frame)
 	_next_layer = lies.size()
+	seat_hands(1)
+
+
+## Gives the board this many hands, before the first step. One starts at the frames' start; several stand above each
+## other around it.
+func seat_hands(count: int) -> void:
+	hands.clear()
+	var room := frames.field.size.y - 2 * Constants.POINTER_RADIUS
+	var gap := minf(Constants.HAND_GAP, room / count)
+	for i in count:
+		var hand := Hand.new()
+		var offset := Vector2(0, (i - (count - 1) / 2.0) * gap)
+		hand.pointer = frames.start if count == 1 else _pointer_in_field(frames.start + offset)
+		hands.append(hand)
+
+
+## A player who leaves puts their piece down where it is.
+func leave(index: int) -> void:
+	_let_go(hands[index])
+	hands[index].away = true
+	hands[index].grab_down = false
+
+
+## And comes back with an empty hand.
+func come_back(index: int) -> void:
+	hands[index].away = false
 
 
 ## Where a piece's target is in the field.
@@ -51,19 +88,48 @@ func placed_count() -> int:
 
 
 func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
+	var all: Array[Controls] = [controls]
+	return step_hands(dt_s, all)
+
+
+## One step for every hand, lower seats first, so of two hands grabbing one piece the lower seat gets it. The controls
+## are in the hands' order; an away hand does nothing.
+func step_hands(dt_s: float, controls: Array[Controls]) -> Array[ShapeEvent]:
 	var dt := clampf(dt_s, 0.0, Constants.MAX_STEP_S)
-	var pressed := controls.grab and not _grab_down
-	_grab_down = controls.grab
-	_move(controls.move.limit_length() * tuning.stick_speed_per_s * dt)
-	if held >= 0:
-		_turn(controls, dt)
+	var held_before: Array[int] = []
+	for hand in hands:
+		held_before.append(hand.held)
 	var events: Array[ShapeEvent] = []
-	if pressed:
-		if held >= 0:
-			_drop(events)
-		else:
-			_pick_up(events)
+	for i in mini(controls.size(), hands.size()):
+		if not hands[i].away:
+			_step_hand(hands[i], controls[i], dt, events)
+	for i in hands.size():
+		_update_hint(hands[i], held_before[i], dt)
 	return events
+
+
+func _step_hand(hand: Hand, controls: Controls, dt: float, events: Array[ShapeEvent]) -> void:
+	var pressed := controls.grab and not hand.grab_down
+	hand.grab_down = controls.grab
+	hand.turning = false
+	_move(hand, controls.move.limit_length() * tuning.stick_speed_per_s * dt)
+	if hand.held >= 0:
+		_turn(hand, controls, dt)
+	if pressed:
+		if hand.held >= 0:
+			_drop(hand, events)
+		else:
+			_pick_up(hand, events)
+
+
+## The wait starts with the first step after the one that picked the piece up.
+func _update_hint(hand: Hand, held_before: int, dt: float) -> void:
+	if hand.held < 0 or hand.held != held_before:
+		hand.held_s = 0.0
+		hand.hint_slot = -1
+		return
+	hand.held_s += dt
+	hand.hint_slot = nearest_free_slot(hand.held) if hand.held_s >= Constants.HINT_DELAY_S else -1
 
 
 ## The nearest free target the piece fits, however far and however turned, or -1.
@@ -81,17 +147,27 @@ func nearest_free_slot(piece: int) -> int:
 
 
 ## The target the piece in hand would snap into if it were dropped now, or -1.
-func drop_slot() -> int:
-	return -1 if held < 0 else _matching_slot(held)
+func drop_slot(index: int = 0) -> int:
+	var piece := hands[index].held
+	return -1 if piece < 0 else _matching_slot(piece)
 
 
-## Lets go of the piece in hand where it is, without judging the place.
+## Every hand lets go where it is, without judging the place, and no hint stays.
 func put_down() -> void:
-	if held < 0:
+	for hand in hands:
+		_let_go(hand)
+
+
+func _let_go(hand: Hand) -> void:
+	hand.turning = false
+	hand.hint_slot = -1
+	hand.held_s = 0.0
+	if hand.held < 0:
 		return
-	lies[held].state = Lie.State.LOOSE
-	_put_on_top(lies[held])
-	held = -1
+	lies[hand.held].state = Lie.State.LOOSE
+	_put_on_top(lies[hand.held])
+	hand.held = -1
+	hand.note(Hand.Happening.DROPPED)
 
 
 func _put_on_top(lie: Lie) -> void:
@@ -99,15 +175,16 @@ func _put_on_top(lie: Lie) -> void:
 	_next_layer += 1
 
 
-func _move(push: Vector2) -> void:
-	if held < 0:
-		pointer = _pointer_in_field(pointer + push)
+func _move(hand: Hand, push: Vector2) -> void:
+	if hand.held < 0:
+		hand.pointer = _pointer_in_field(hand.pointer + push)
 		return
-	lies[held].pos = _inside_field(held, lies[held].pos + push)
-	pointer = _pointer_in_field(lies[held].pos + _grab)
+	var lie := lies[hand.held]
+	lie.pos = _inside_field(hand.held, lie.pos + push)
+	hand.pointer = _pointer_in_field(lie.pos + hand.grip)
 
 
-func _turn(controls: Controls, dt: float) -> void:
+func _turn(hand: Hand, controls: Controls, dt: float) -> void:
 	var turn := controls.turn_buttons * Constants.ROTATION_SPEED_DEG_PER_S * dt
 	var past := absf(controls.turn_stick) - Constants.STICK_DEAD_ZONE
 	if past > 0:
@@ -116,13 +193,14 @@ func _turn(controls: Controls, dt: float) -> void:
 		turn += signf(controls.turn_stick) * push * most
 	if turn == 0:
 		return
-	var lie := lies[held]
+	hand.turning = true
+	var lie := lies[hand.held]
 	lie.angle_deg = fposmod(lie.angle_deg + turn, 360.0)
 	# A turned outline can be wider than before.
-	var inside := _inside_field(held, lie.pos)
+	var inside := _inside_field(hand.held, lie.pos)
 	if inside != lie.pos:
 		lie.pos = inside
-		pointer = _pointer_in_field(inside + _grab)
+		hand.pointer = _pointer_in_field(inside + hand.grip)
 
 
 func _pointer_in_field(at: Vector2) -> Vector2:
@@ -143,22 +221,24 @@ static func _between(at: float, low: float, high: float) -> float:
 	return (low + high) / 2.0 if low > high else clampf(at, low, high)
 
 
-## The pointer takes the top piece it stands on, else the one with the nearest outline within reach.
-func _pick_up(events: Array[ShapeEvent]) -> void:
-	var body := pointer - Vector2(0, Constants.BODY_STAND_SHARE * Constants.PICKUP_REACH)
+## The pointer takes the top piece it stands on, else the one with the nearest outline within reach. A piece another
+## hand holds cannot be taken.
+func _pick_up(hand: Hand, events: Array[ShapeEvent]) -> void:
+	var pointer_at := hand.pointer
+	var body := pointer_at - Vector2(0, Constants.BODY_STAND_SHARE * Constants.PICKUP_REACH)
 	var best := -1
 	var best_on := false
 	var best_distance := INF
 	for i in lies.size():
 		var lie := lies[i]
-		if lie.state == Lie.State.LOCKED:
+		if lie.state == Lie.State.LOCKED or hands.any(func(other: Hand) -> bool: return other.held == i):
 			continue
 		var outline := puzzle.pieces[i].outline
-		var distance := minf(outline.distance_to(pointer, lie.pos, lie.angle_deg),
+		var distance := minf(outline.distance_to(pointer_at, lie.pos, lie.angle_deg),
 			outline.distance_to(body, lie.pos, lie.angle_deg))
 		if distance > Constants.PICKUP_REACH * tuning.grab_range:
 			continue
-		var on := outline.contains(pointer, lie.pos, lie.angle_deg)
+		var on := outline.contains(pointer_at, lie.pos, lie.angle_deg)
 		# Among the pieces stood on, only the layer counts.
 		var rank := 0.0 if on else distance
 		var higher := best >= 0 and lie.layer > lies[best].layer
@@ -169,17 +249,19 @@ func _pick_up(events: Array[ShapeEvent]) -> void:
 			best_distance = rank
 	if best < 0:
 		return
-	held = best
+	hand.held = best
+	hand.weight = Hand.weight_of(Hand.area_of(puzzle.pieces[best].outline))
 	lies[best].state = Lie.State.HELD
-	_grab = pointer - lies[best].pos
+	hand.grip = pointer_at - lies[best].pos
 	events.append(ShapeEvent.new(ShapeEvent.Kind.PICKUP, best))
 
 
 ## A drop near a free target that fits snaps in; elsewhere on the board it is wrong; off the board it just lies.
-func _drop(events: Array[ShapeEvent]) -> void:
-	var piece := held
+func _drop(hand: Hand, events: Array[ShapeEvent]) -> void:
+	var piece := hand.held
 	var lie := lies[piece]
-	held = -1
+	hand.held = -1
+	hand.turning = false
 	_put_on_top(lie)
 	# The same question drop_slot() answers while the piece is still in hand.
 	var slot := _matching_slot(piece)
@@ -190,11 +272,15 @@ func _drop(events: Array[ShapeEvent]) -> void:
 		lie.angle_deg = Outline.snap_angle_deg(
 			lie.angle_deg, _fit_angle(piece, slot), puzzle.pieces[piece].outline.symmetry_deg())
 		events.append(ShapeEvent.new(ShapeEvent.Kind.SNAP, piece))
+		placed_order.append(piece)
+		hand.note(Hand.Happening.PLACED)
 	elif frames.board_frame.has_point(lie.pos):
 		lie.state = Lie.State.WRONG
 		events.append(ShapeEvent.new(ShapeEvent.Kind.WRONG, piece))
+		hand.note(Hand.Happening.WRONG)
 	else:
 		lie.state = Lie.State.LOOSE
+		hand.note(Hand.Happening.DROPPED)
 
 
 ## The angle at which the piece fills the slot, or NAN when their outlines are not twins.
