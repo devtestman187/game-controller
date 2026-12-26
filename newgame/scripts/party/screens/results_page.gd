@@ -1,6 +1,6 @@
 ## A game's results over the standing race picture: who won (no line when a computer car did), the drivers in the
-## order of their places with what each gained, and "Next game" ("Go on" after the last one). Who has which place is party_told's rule, so the big
-## screen and the phones agree. It asks for nothing itself: the shell hears next_chosen.
+## order of their places with what each gained, and "Next game" ("Go on" after the last one). Who has which place is
+## party_told's rule, so the big screen and the phones agree. It asks for nothing itself: the shell hears next_chosen.
 extends Control
 
 ## With the turn that was on screen.
