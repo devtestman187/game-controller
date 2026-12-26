@@ -14,6 +14,7 @@ const Card := preload("res://scripts/party/screens/look_card.gd")
 const Tab := preload("res://scripts/party/screens/look_tab.gd")
 const Sheet := preload("res://scripts/party/screens/look_sheet.gd")
 const Focus := preload("res://scripts/party/screens/look_focus.gd")
+const Builder := preload("res://scripts/party/screens/look_builder.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const Message := preload("res://scripts/join/message.gd")
@@ -45,6 +46,8 @@ const TILE_GAP := Vector2(0.008, 0.016)
 const SHEET_PAD := Vector2(0.012, 0.022)
 ## Between two tabs, as a share of the safe width.
 const TAB_GAP := 0.004
+## The most of an equal tab's width its word may take before the tabs are made wide by their words.
+const WORD_MOST := 0.82
 const RENAME_TEXT := 0.055
 
 ## This player's look: what was picked, or what the host said last.
@@ -63,6 +66,7 @@ var _rename := Parts.button("ChangeName", "Change name")
 var _done := Parts.main_button("Done", "Done")
 var _fresh := Fresh.new()
 var _focus := Focus.new()
+var _builder := Builder.new()
 
 
 func _init() -> void:
@@ -94,6 +98,22 @@ func _input(event: InputEvent) -> void:
 	_watch()
 	if _fresh.swallows(event):
 		get_viewport().set_input_as_handled()
+
+
+# The heads are painted a little in every picture, so that the page never stops.
+func _process(_delta: float) -> void:
+	if is_visible_in_tree():
+		build_frame()
+
+
+## Whether heads are still being painted.
+func building() -> bool:
+	return _builder.busy()
+
+
+## One picture's share of the painting.
+func build_frame() -> void:
+	_builder.run()
 
 
 ## Lets the guard's time pass.
@@ -162,15 +182,31 @@ func _place_tabs() -> void:
 	var high := _area.size.y
 	var left := _paper.position.x + Parts.radius_px(high) * 0.5
 	var gap := roundf(_area.size.x * TAB_GAP)
-	var wide := floorf((_paper.size.x - Parts.radius_px(high) - gap * (_tabs.size() - 1)) / _tabs.size())
+	var room := _paper.size.x - Parts.radius_px(high) - gap * (_tabs.size() - 1)
+	var widths := _tab_widths(room, high)
 	var closed := _paper.position.y - roundf(_area.position.y + high * TAB_TOP)
 	var stacked := false
-	for tab in _tabs:
-		stacked = stacked or tab.wide_beside(high, closed) > wide
+	for i in _tabs.size():
+		stacked = stacked or _tabs[i].wide_beside(high, closed) > widths[i]
 	for i in _tabs.size():
 		var top := roundf(_area.position.y + high * (OPEN_TOP if i == _open_sheet else TAB_TOP))
-		var rect := Rect2(left + (wide + gap) * i, top, wide, _paper.position.y - top)
+		var rect := Rect2(left, top, widths[i], _paper.position.y - top)
 		_tabs[i].place(rect, _area, i == _open_sheet, stacked)
+		left += widths[i] + gap
+
+
+# Equal tabs while the longest word has its room in one; else each gets its word and an equal share of what is left.
+func _tab_widths(room: float, high: float) -> Array[float]:
+	var words: Array[float] = []
+	var total := 0.0
+	for tab in _tabs:
+		words.append(tab.word_wide(high))
+		total += words.back()
+	var equal := floorf(room / _tabs.size())
+	var out: Array[float] = []
+	for word: float in words:
+		out.append(equal if words.max() <= equal * WORD_MOST else floorf(word + (room - total) / _tabs.size()))
+	return out
 
 
 func _open_tab(kind: Sheet.Kind) -> void:
@@ -206,16 +242,19 @@ func _show() -> void:
 	if not _area.has_area():
 		return
 	var high := _area.size.y
-	_card.show_look(_look)
+	_builder.clear()
+	_card.show_ground(_look)
+	_builder.want_at_once(_look, _card.toy_times(), _card.show_toy)
 	_paper.add_theme_stylebox_override("panel",
 		Parts.box(PAPERS[_open_sheet], Style.INK, Parts.edge_px(high), high))
 	_place_tabs()
 	_show_icons()
 	var sheet := _sheets[_open_sheet]
 	var held := _held_focus(sheet)
+	var holders := _holders()
 	for other in _sheets:
 		other.visible = other == sheet
-	sheet.show_choices(_look, _holders(), high)
+		other.show_choices(_look, holders, high, _builder)
 	# A color that was taken while it held the focus hands it to the own one.
 	if held != null and held.disabled:
 		sheet.cells[Sheet.chosen_of(_open_sheet, _look)].grab_focus()
@@ -234,8 +273,8 @@ func _show_icons() -> void:
 	_tabs[Sheet.Kind.COLOR].show_disc(PlayerColors.of(_look.color), _area.size.y)
 	for kind: Sheet.Kind in [Sheet.Kind.ANIMAL, Sheet.Kind.FACE, Sheet.Kind.HAT]:
 		var look := Sheet.head_of(kind, _look, Sheet.chosen_of(kind, _look))
-		var times := clampi(ceili(_tabs[kind].icon_side() / Heads.HeadPicture.SIDE), 1, Sheet.MOST_TIMES)
-		_tabs[kind].show_head(Heads.for_look(look, false, times))
+		var times := clampi(ceili(_tabs[kind].icon_side() / Builder.HeadPicture.SIDE), 1, Sheet.MOST_TIMES)
+		_builder.want(look, times, _tabs[kind].show_head)
 
 
 func _link_focus() -> void:

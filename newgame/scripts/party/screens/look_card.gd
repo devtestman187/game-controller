@@ -49,12 +49,20 @@ func show_name(text: String) -> void:
 	_place_name()
 
 
-func show_look(look: PlayerLook) -> void:
+## The card's ground takes the look's color.
+func show_ground(look: PlayerLook) -> void:
 	var high := _area.size.y
 	var fill := look.ink().lerp(Style.CARD, CARD_PALE)
 	_card.add_theme_stylebox_override("panel", Parts.box(fill, Style.INK, Parts.edge_px(high), high))
-	var times := clampi(ceili(_toy.size.x / Heads.HeadPicture.SIDE), 1, TOY_MOST_TIMES)
-	_toy.texture = Heads.for_look(look, false, times)
+
+
+## How many times a head's own size the big head is painted to be sharp.
+func toy_times() -> int:
+	return clampi(ceili(_toy.size.x / Heads.HeadPicture.SIDE), 1, TOY_MOST_TIMES)
+
+
+func show_toy(texture: Texture2D) -> void:
+	_toy.texture = texture
 
 
 ## As large as the strip is high, or smaller where the name is too wide for the card.

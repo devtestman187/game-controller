@@ -39,7 +39,7 @@ func _init(words := "", color := Style.CARD) -> void:
 
 ## The width a tab of this safe height needs to hold its picture beside the word.
 func wide_beside(high: float, tab_high: float) -> float:
-	return (_word_wide(high) + _beside_side(high, tab_high) + tab_high * INSET_HIGH) / (1.0 - 2.0 * INSET_WIDE)
+	return (word_wide(high) + _beside_side(high, tab_high) + tab_high * INSET_HIGH) / (1.0 - 2.0 * INSET_WIDE)
 
 
 ## Puts the tab on its rectangle, whose foot is the sheet's top edge. `stacked` puts the picture over the word, for
@@ -52,7 +52,7 @@ func place(rect: Rect2, area: Rect2, open: bool, stacked: bool) -> void:
 	_paper.size = rect.size
 	_paper.shape(Parts.edge_px(high), Parts.radius_px(high), open)
 	_word.add_theme_font_size_override("font_size", int(high * WORD_TEXT))
-	var line := Vector2(_word_wide(high), ceilf(_word.get_theme_font("font").get_height(int(high * WORD_TEXT))))
+	var line := Vector2(word_wide(high),ceilf(_word.get_theme_font("font").get_height(int(high * WORD_TEXT))))
 	var inset := rect.size.y * INSET_HIGH
 	if stacked:
 		_word.size = Vector2(rect.size.x, line.y)
@@ -94,7 +94,8 @@ func _put_icon(rect: Rect2) -> void:
 	_disc.size = rect.size * 0.8
 
 
-func _word_wide(high: float) -> float:
+## How wide the word is at this safe height.
+func word_wide(high: float) -> float:
 	var px := int(high * WORD_TEXT)
 	return ceilf(_word.get_theme_font("font").get_string_size(_word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 

@@ -41,6 +41,11 @@ static func paint(color: Color, look: Look, happy := false, times := 1) -> Textu
 	return _painted[key]
 
 
+## Whether this head is painted already, so that paint() costs nothing.
+static func has(color: Color, look: Look, happy := false, times := 1) -> bool:
+	return _painted.has(_key(color, look, happy, times))
+
+
 ## What is left of painting this head, in small steps for a page that builds ahead; paint() after the last step costs
 ## nothing. None when the picture is kept already.
 static func steps(color: Color, look: Look, happy := false, times := 1) -> Array[Step]:

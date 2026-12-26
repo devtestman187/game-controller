@@ -58,6 +58,9 @@ func test_tab_words_are_as_large_as_color_was_and_stay_on_their_tabs() -> void:
 			var box := word.get_global_rect()
 			check(need.x <= box.size.x + 0.5 and need.y <= box.size.y + 0.5, "%s at %s cut" % [sheet, at[0]])
 			check(tab.get_global_rect().grow(0.5).encloses(box), "%s at %s: the word off its tab" % [sheet, at[0]])
+			# The sides lean in, so the word needs paper left and right of it: a twelfth of the tab at least.
+			check(need.x <= tab.size.x * 0.88, "%s at %s: the word fills its tab, %s of %s" % [sheet, at[0],
+				need.x, tab.size.x])
 			var picture := tab.get_node("Icon" if sheet != "Color" else "Disc") as Control
 			check(tab.get_global_rect().grow(0.5).encloses(picture.get_global_rect()),
 				"%s at %s: the picture off its tab" % [sheet, at[0]])

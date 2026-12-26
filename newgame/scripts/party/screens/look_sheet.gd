@@ -5,7 +5,7 @@ extends Control
 signal tapped(index: int)
 
 const Cell := preload("res://scripts/party/screens/look_cell.gd")
-const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const Builder := preload("res://scripts/party/screens/look_builder.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
@@ -85,19 +85,25 @@ func place(inside: Rect2, gap: Vector2, area: Rect2) -> void:
 		cells[i].place(Rect2(at, tile), area)
 
 
-## `holders` says for each color the look of the other player who has it, or null. Colors show only those heads.
-func show_choices(look: PlayerLook, holders: Array[PlayerLook], high: float) -> void:
+## `holders` says for each color the look of the other player who has it, or null. Colors show only those heads. The
+## heads come from `builder`; a sheet that is not open yet gets theirs after everything else, at their own small size.
+func show_choices(look: PlayerLook, holders: Array[PlayerLook], high: float, builder: Builder) -> void:
 	for i in cells.size():
 		var cell := cells[i]
 		var taken := kind == Kind.COLOR and holders[i] != null
 		if kind == Kind.COLOR:
 			cell.show_swatch(PlayerColors.of(i), high)
-			cell.show_head(_painted(holders[i], cell) if taken else null)
+			if taken:
+				_want(holders[i], cell, builder)
+			else:
+				cell.show_head(null)
 		else:
-			cell.show_head(_painted(head_of(kind, look, i), cell))
+			_want(head_of(kind, look, i), cell, builder)
 		cell.mark_state(i == chosen_of(kind, look), taken, high)
 
 
-static func _painted(look: PlayerLook, cell: Cell) -> Texture2D:
-	var times := clampi(ceili(cell.head_side() / Heads.HeadPicture.SIDE), 1, MOST_TIMES)
-	return Heads.for_look(look, false, times)
+func _want(look: PlayerLook, cell: Cell, builder: Builder) -> void:
+	if not visible:
+		builder.want(look, 1, cell.show_head, Builder.Turn.LATER)
+		return
+	builder.want(look, clampi(ceili(cell.head_side() / Builder.HeadPicture.SIDE), 1, MOST_TIMES), cell.show_head)

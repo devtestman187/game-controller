@@ -67,6 +67,9 @@ func _tell(color: int, hat: String, heads: String, animal := "", face := "smile"
 ## Lets the pictures that are built in steps get there.
 func _built_up() -> void:
 	await settle()
+	while page.has_method("building") and page.building():
+		page.build_frame()
+	await settle()
 
 
 func _part(node_name: String) -> Control:
