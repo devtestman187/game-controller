@@ -177,4 +177,5 @@ func test_a_second_puzzle_replaces_the_first() -> void:
 	view.show_puzzle(Loader.new().load_puzzle("boat"))
 	eq(view.pieces.size(), 8, "boat pieces")
 	await settle()
-	eq(view.find_children("*", "MeshInstance3D", true, false).size(), 18, "board, tray, 8 pieces and their 8 shades")
+	eq(view.find_children("*", "MeshInstance3D", true, false).size(), 19,
+		"board, tray, 8 pieces, their 8 shades and the shelf's marks")

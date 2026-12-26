@@ -38,6 +38,8 @@ func _lay(scene: Scene, i: int, state: Lie.State, at: Vector2) -> void:
 	if state == Lie.State.HELD:
 		scene.game.board.held = i
 		scene.game.board.pointer = at
+	# Long enough for a piece set by hand to be all the way out of its cell at the next picture.
+	scene.time_s += 1.0
 
 
 ## The field box of the vertices of one color, or an empty box when there are none.
@@ -93,6 +95,8 @@ func test_the_piece_dropped_last_lies_on_top_but_the_picture_keeps_its_order() -
 func test_the_held_piece_is_lifted_and_bigger() -> void:
 	var scene: Scene = await _scene()
 	_lay(scene, 0, Lie.State.HELD, Vector2(100, 50))
+	# Another one out of its cell too, to compare with: the shelved ones are drawn small.
+	_lay(scene, 1, Lie.State.LOOSE, Vector2(120, 40))
 	# The toy lifts it: full size after a moment.
 	_pass(scene, 0.5)
 	var held := scene.view.pieces[0]

@@ -9,6 +9,7 @@ const Board := preload("res://scripts/shape/shape_board.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const ShelfView := preload("res://scripts/shape/shape_shelf_view.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Same := preload("res://scripts/shape/shape_board_node.gd")
 
@@ -176,7 +177,8 @@ func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:
 
 
 func _build_tray(all: Array[Same], frames: Frames) -> void:
-	var mesh := Models.tray_mesh(_kit.material, frames.tray_frame)
+	var mesh := Models.tray_mesh(_kit.material, frames.tray_frame) if frames.shelf == null else \
+		ShelfView.base_mesh(frames.shelf, _kit.material)
 	for node in all:
 		node.tray.mesh = mesh
 

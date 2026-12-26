@@ -241,6 +241,8 @@ func show_state() -> void:
 	marks.show_round(game, time_s)
 	if game.board.held >= 0 and not celebration.owns_board():
 		view.lift(game.board.held, marks.toy.piece_scale, marks.toy.shadow_offset)
+	if not celebration.owns_board():
+		view.shelf.show_board(game.board, view.pieces, player_look.ink(), time_s)
 	clock.show_time(game.time_left_s, game.warning(), time_s)
 	pad.show_state(game.board.held >= 0)
 
