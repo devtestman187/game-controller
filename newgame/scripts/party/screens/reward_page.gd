@@ -10,7 +10,7 @@ signal pause
 ## The town came onto the screen or left it, so the shell's paper has to make way or come back.
 signal town_changed
 
-const Style := preload("res://scripts/style.gd")
+const RewardHeadline := preload("res://scripts/party/screens/reward_headline.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
@@ -21,12 +21,6 @@ const Message := preload("res://scripts/join/message.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseMoment := preload("res://scripts/house/house_moment.gd")
 const HouseMomentShow := preload("res://scripts/house/house_moment_show.gd")
-
-## Shares of the safe area: the words' size, the room around them on their card, and the card's most width, which keeps
-## it beside the winner of a close view. It hangs at the top left, as far in as Pause at the top right.
-const WORDS_TEXT := 0.06
-const CARD_PAD := 0.012
-const CARD_WIDE := 0.45
 
 ## Set before show_host: whether a finger can press this screen.
 var finger := false
@@ -54,8 +48,7 @@ var _ahead: RewardAhead
 var _turn := 0
 var _area := Rect2()
 var _lawn := TownBackdrop.new()
-var _card := Panel.new()
-var _lines: Array[Label] = []
+var _card := RewardHeadline.new()
 ## The RewardAhead.asks the town was last asked for here, and the card written for.
 var _asked := 0
 ## Null until the town first stands here, and where there is nothing to play.
@@ -66,8 +59,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lawn.changed.connect(town_changed.emit)
 	add_child(_lawn)
-	_card.name = "WonCard"
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
 	go_on.pressed.connect(func() -> void: go_chosen.emit(_turn))
 	add_child(go_on)
@@ -127,7 +118,7 @@ func refresh() -> void:
 		_asked = _ahead.asks
 		# The town is about to be built anew: the moment starts again from what stands then.
 		end_moment()
-		_write_card()
+		_write_card([])
 		_lawn.ask(_ahead.lots, _ahead.above_px, _ahead.below_px, _ahead.sides)
 	_play()
 
@@ -150,12 +141,14 @@ func _play() -> void:
 	var time_s := party.reward_ms / 1000.0
 	# Without a result the houses' newest floors are not from a game just played.
 	if _moment == null and party.last_result != null and _town.is_standing() and time_s < HouseMoment.TOTAL_S:
-		_moment = HouseMomentShow.new(_town.view, _ahead.lots)
+		_moment = HouseMomentShow.new(_town.view, _ahead.lots, _ahead.below_px)
+		# Now that the houses can be seen, the card makes way for them.
+		_write_card(_moment.covered_px())
 	if _moment != null and time_s >= HouseMoment.TOTAL_S:
 		_moment.finish()
 	elif _moment != null:
 		_moment.pose(time_s)
-	_card.visible = not _lines.is_empty() \
+	_card.visible = not _card.lines.is_empty() \
 		and (_moment == null or _moment.is_over() or _moment.times.cheer(time_s) > 0.0)
 
 
@@ -166,34 +159,12 @@ static func _words_of(lot: ViewLot) -> String:
 	return "%s won a trophy!" % lot.name
 
 
-## Who won, at the top left of the screen: one winner's name over what was won, several a line each.
-func _write_card() -> void:
-	for line in _lines:
-		_card.remove_child(line)
-		line.free()
-	_lines.clear()
-	var high := _area.size.y
-	var wide := _area.size.x * CARD_WIDE
-	var pad := high * CARD_PAD
-	var down := pad
-	var widest := 0.0
-	var winners := _ahead.lots.filter(
-		func(lot: ViewLot) -> bool: return lot.cheers and not lot.rewards.is_empty())
-	for lot: ViewLot in winners:
-		var words := _words_of(lot)
-		if winners.size() == 1:
-			words = lot.name + "\n" + words.trim_prefix(lot.name + " ")
-		var line := Parts.line("Words%d" % _lines.size(), words)
-		line.add_theme_font_size_override("font_size", mini(int(high * WORDS_TEXT), Parts.name_px(words, wide)))
-		_card.add_child(line)
-		line.size = line.get_minimum_size()
-		line.position = Vector2(pad, down)
-		down += line.size.y
-		widest = maxf(widest, line.size.x)
-		_lines.append(line)
-	for line in _lines:
-		line.size.x = widest
-	_card.visible = not _lines.is_empty()
-	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	_card.size = Vector2(widest + pad * 2.0, down + pad)
-	_card.position = _area.position + Vector2(_area.size.x * Parts.CORNER_SIDE, high * Parts.CORNER_TOP)
+## Who won, a sentence each, on the card that stays clear of `taken`.
+func _write_card(taken: Array[Rect2]) -> void:
+	var said: PackedStringArray = []
+	var names: PackedStringArray = []
+	for lot in _ahead.lots:
+		if lot.cheers and not lot.rewards.is_empty():
+			said.append(_words_of(lot))
+			names.append(lot.name)
+	_card.write(said, names, _area, taken)

@@ -140,6 +140,23 @@ func test_the_camera_goes_to_the_winner_and_the_writing_fades() -> void:
 	eq(town.camera.transform, row, "back")
 
 
+## Who won is not told before the winner's floor has come: until the cheer their toy stands like the others.
+func test_the_winner_stands_calm_until_the_cheer() -> void:
+	var lots := _lots(["-3", "-1"])
+	var town := await _town(lots)
+	var built := town.toy_of(0).get_node("ArmLeft") as Node3D
+	var up := built.transform.basis.y.normalized()
+	var calm := (town.toy_of(1).get_node("ArmLeft") as Node3D).transform.basis.y.normalized()
+	var show := Show.new(town, lots)
+	for time_s: float in [0.0, 1.0, 2.0]:
+		show.pose(time_s)
+		var way := built.transform.basis.y.normalized()
+		check(way.distance_to(calm) < NEAR, "at %s s the arm points %s, a calm one %s" % [time_s, way, calm])
+	show.pose(8.0)
+	check(built.transform.basis.y.normalized().distance_to(up) < NEAR, "up again at the end")
+	show.finish()
+
+
 ## Close to the winner's floor and toy, not to the whole tower: a 3-star floor (3.28) with roof, toy and hop is under
 ## 9 of the units that fill about 880 px, so the floor alone is over 250 px; with three floors it would be under 220.
 func test_close_up_the_new_floor_is_large() -> void:

@@ -104,17 +104,18 @@ func _pose_floor(k: int, time_s: float, eye: Vector3) -> void:
 	node.position = _rest[k] + off * (1.0 - come)
 
 
-# Down while the moment runs, up for the cheer, and at its end as they were built.
+# Down from the start, so that nobody sees who won before the floors have come; up for the cheer, and at the end as
+# they were built.
 func _pose_arms(time_s: float) -> void:
 	var cheer := _times.cheer(time_s)
 	var up := Moment.eased(cheer, 0.0, ARMS_SHARE) - Moment.eased(cheer, 1.0 - ARMS_SHARE, ARMS_SHARE)
-	var away := Moment.eased(time_s, 0.0, Moment.LIFT_S) - Moment.eased(time_s, Moment.BACK_AT_S, Moment.BACK_S)
+	var back := Moment.eased(time_s, Moment.BACK_AT_S, Moment.BACK_S)
 	for side in _arms.size():
-		if up <= 0.0 and away <= 0.0:
+		if back >= 1.0:
 			_arms[side].transform = _arms_at[side]
 		else:
-			var rest := 1.0 if _built_up else 0.0
-			_arms[side].transform = Toy.arm_at(side, lerpf(lerpf(rest, 0.0, away), 1.0, up), _built_up)
+			var rest := back if _built_up else 0.0
+			_arms[side].transform = Toy.arm_at(side, lerpf(rest, 1.0, up), _built_up)
 
 
 # Placed by place_signs(); its text is written once.
