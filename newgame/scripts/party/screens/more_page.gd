@@ -1,6 +1,6 @@
 ## More, off setup: laps, car speed and steering help are the race's own rows, kept in the race's own file, so there is
 ## one truth. The rows about Shape Race are kept in the party's choices.
-## Back at the top left, "Back to normal" at the bottom left. A hidden page is not refreshed, and only what changed is
+## Back at the top left, "Defaults" at the bottom left. A hidden page is not refreshed, and only what changed is
 ## written.
 extends Control
 
@@ -27,7 +27,7 @@ const GAME_WORDS: Array[String] = ["Both", "Rally", "Shape Race"]
 ## Whether a party with phones is shown the rows about Shape Race, which the host can play with them.
 const PHONE_PARTY_ROWS := true
 ## Shares of the safe area: the title's text, the rows' top, the gap under them, the gaps between rows and between the
-## two columns, the margin at the sides, and "Back to normal"'s width and margin under it.
+## two columns, the margin at the sides, and "Defaults"'s width and margin under it.
 const TITLE_TEXT := 0.075
 const ROWS_TOP := 0.165
 const ROWS_ABOVE_NORMAL := 0.015
@@ -51,14 +51,14 @@ var writes := 0
 
 var _title := Style.label("More", Style.title_font(), 16)
 var _back := Parts.button("Back", "Back")
-var _normal := Parts.button("Normal", "Back to normal")
+var _normal := Parts.button("Normal", "Defaults")
 var _laps: Row
 var _help: Row
 var _speed: Row
 var _games: Row
 var _puzzles: Row
 var _time: Row
-## The switch beside "Back to normal", and the track drawn on it.
+## The switch beside "Defaults", and the track drawn on it.
 var _one_team := Switch.button("OneTeam", "One team")
 var _track: Switch = _one_team.get_node("Track")
 ## The race's rows by their names in its file.

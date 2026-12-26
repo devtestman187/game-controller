@@ -1,4 +1,4 @@
-## More, off setup: the race's own rows in the race's own file, the shape rows playing alone, "Back to normal" for what is
+## More, off setup: the race's own rows in the race's own file, the shape rows playing alone, "Defaults" for what is
 ## shown and nothing else; read at every screen and worked with a remote, a finger or a mouse.
 extends "res://tests/more_case.gd"
 
@@ -32,15 +32,15 @@ func _saved() -> Options:
 
 func test_a_party_has_the_three_race_rows_and_only_the_approved_words() -> void:
 	await _more(false)
-	var want: Array[String] = ["+", "-", "10", "2", "3", "5", "7", "Back", "Back to normal", "Car speed", "Laps",
+	var want: Array[String] = ["+", "-", "10", "2", "3", "5", "7", "Back", "Car speed", "Defaults", "Laps",
 			"Light", "More", "Off", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
 
 func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
-	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
-			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off",
+	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+			"Both", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
@@ -124,7 +124,7 @@ func test_the_puzzle_file_means_the_defaults_when_wrong_and_takes_only_offered_v
 	eq(file.set_puzzle_time_s(91), ERR_INVALID_PARAMETER, "not offered")
 
 
-func test_back_to_normal_resets_what_is_shown_and_nothing_else() -> void:
+func test_defaults_resets_what_is_shown_and_nothing_else() -> void:
 	for alone: bool in [false, true]:
 		SavedJson.remove(PATH)
 		var file := _setup_file()
@@ -201,7 +201,7 @@ func test_the_page_reads_and_fits_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Title, Back, Back to normal, three rows of 5, 4 and 4 texts; alone three rows of 4 more.
+			# Title, Back, Defaults, three rows of 5, 4 and 4 texts; alone three rows of 4 more.
 			eq(r.seen, 28 if alone else 16, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()

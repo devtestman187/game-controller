@@ -236,8 +236,8 @@ func test_mores_picks_are_used_saved_and_reset() -> void:
 	await _press(page.setup, "More")
 	eq(SetupFile.new().puzzles(), "easy", "a new shell finds Easy")
 	await _press(page.more, "Normal")
-	eq(SetupFile.new().puzzles(), "mixed", "Back to normal: puzzles")
-	eq(SetupFile.new().puzzle_time_s(), 120, "Back to normal: time")
+	eq(SetupFile.new().puzzles(), "mixed", "Defaults: puzzles")
+	eq(SetupFile.new().puzzle_time_s(), 120, "Defaults: time")
 
 
 func test_pause_stops_the_clock_and_it_goes_on() -> void:

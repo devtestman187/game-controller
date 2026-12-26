@@ -45,8 +45,8 @@ func test_a_party_with_phones_has_the_shape_rows_as_the_page_is_made() -> void:
 func test_a_party_with_phones_has_the_shape_rows_and_only_the_approved_words() -> void:
 	phone_rows = true
 	await _more(false)
-	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
-			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
+	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+			"Both", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 	eq(_marked(), ["games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "start values")
@@ -65,7 +65,7 @@ func test_a_finger_picks_games_and_they_show_again_after_a_restart() -> void:
 	eq(_marked().has("games_2"), true, "after a restart")
 
 
-func test_back_to_normal_resets_the_games_choice_only_where_it_is_shown() -> void:
+func test_defaults_resets_the_games_choice_only_where_it_is_shown() -> void:
 	for shown: bool in [false, true]:
 		SavedJson.remove(PATH)
 		_setup_file().set_game_choice("shape")

@@ -329,5 +329,5 @@ func test_mores_choices_reach_the_race_alone_and_are_found_again() -> void:
 		return
 	await _choose(["Normal"])
 	# The defaults: 5 laps, speed 2, help Light.
-	eq(await _raced(), [5, 2.0, SteeringHelp.Help.LIGHT], "Back to normal")
+	eq(await _raced(), [5, 2.0, SteeringHelp.Help.LIGHT], "Defaults")
 	SavedJson.remove(CHOICES)
