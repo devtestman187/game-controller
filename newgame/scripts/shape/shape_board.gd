@@ -70,6 +70,14 @@ func seat_hands(count: int) -> void:
 		hands.append(hand)
 
 
+## Lays the loose pieces where a layout says, in the puzzle's order, instead of the deal; before the first step.
+func lay(places: Array[Lie]) -> void:
+	for i in lies.size():
+		lies[i].pos = places[i].pos
+		lies[i].angle_deg = places[i].angle_deg
+		lies[i].layer = places[i].layer
+
+
 ## A player who leaves puts their piece down where it is.
 func leave(index: int) -> void:
 	_let_go(hands[index])

@@ -13,6 +13,7 @@ const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
 
 enum Phase { PLAYING, OVER }
 ## AWAY: a whole side stayed away too long.
@@ -62,6 +63,12 @@ func _init(puzzle: Puzzle, seed_value: int, side_of: PackedInt32Array, tuning: T
 		board.seat_hands(count)
 		boards.append(board)
 		_away_s.append(0.0)
+
+
+## Every board gets this tray, as the search for the big screen's scale laid it; before the first step.
+func lay(places: Array[Lie]) -> void:
+	for board in boards:
+		board.lay(places)
 
 
 ## One step with the controls of every player, in player order. While a whole side is away the match waits: only that
