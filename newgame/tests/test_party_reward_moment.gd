@@ -158,6 +158,24 @@ func test_a_town_that_stands_late_joins_at_the_time_reached() -> void:
 	check(_floor(WINNER).position.distance_to(on_the_way) > NEAR, "it was not at rest yet")
 
 
+func test_a_game_nobody_won_plays_its_floors_without_a_headline() -> void:
+	var unfinished := Result.new()
+	unfinished.kind = Result.Game.SHAPE_RACE
+	unfinished.puzzle = "house"
+	unfinished.places = [1, 2] as Array[int]
+	if not await _to_results(0, unfinished):
+		return
+	await _prepare()
+	await _click(page.results_page.next)
+	check(page.reward != null, "a reward page")
+	if page.reward == null:
+		return
+	eq(_floor(WINNER).visible, false, "the floor is still to come")
+	await _picture(5000)
+	eq(_floor(WINNER).visible, true, "it came")
+	eq(page.reward.find_children("Words*", "Label", true, false).size(), 0, "no headline")
+
+
 func test_after_no_game_result_nothing_is_played() -> void:
 	if not await _to_results():
 		return

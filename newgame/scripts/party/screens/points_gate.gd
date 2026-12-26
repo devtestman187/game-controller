@@ -63,7 +63,7 @@ func follow(host: HostPage, town: TownGate) -> void:
 		reward = null
 	if town == null or in_reward:
 		return
-	var coming := party.phase == Party.Phase.RESULTS and party.reward_length_ms > 0 and not party.rewarded.is_empty()
+	var coming := party.phase == Party.Phase.RESULTS and party.has_reward()
 	if coming:
 		town.set_backstage(true)
 		_ahead.follow(town, party, _area)

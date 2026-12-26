@@ -51,7 +51,7 @@ func _watch(screen: Vector2i, newest: Array) -> void:
 	await settle()
 	var show := Show.new(town, lots)
 	var picture := Rect2(Vector2.ZERO, Vector2(screen))
-	var plate := Layout.reserved(Vector2(screen), picture, false)[0]
+	var plate := Layout.reserved(Vector2(screen), picture)[0]
 	var seen := 0
 	var wrong := ""
 	for step in int(LAST_S / STEP_S):
