@@ -15,7 +15,11 @@ const Names := preload("res://scripts/party/party_names.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
 const NameCard := preload("res://scripts/party/screens/phone_name_card.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
+const CardPage := preload("res://scripts/party/screens/card_page.gd")
 
+## Shares of the safe height: the top and text of the words before the last game, the same as the goal page's.
+const LAST_TOP := 0.04
+const LAST_TEXT := 0.1
 const LOOK_WORDS := "Look at the big screen"
 const NEXT_WORDS := "Next game"
 const AGAIN_WORDS := "Play again"
@@ -54,7 +58,9 @@ var _look := Parts.line("LookUp", LOOK_WORDS)
 ## "Next game", or "Play again" at the end.
 var _main: Button
 var _fresh := Parts.button("Fresh", FRESH_WORDS)
-## The card under "Look at the big screen" where it stands over the lot; the results stand on paper and have none.
+## On the board only, before the last game.
+var _last := Parts.line("LastGame", CardPage.LAST_GAME)
+## The cards under the words that stand over the lot; the results stand on paper and have none.
 var _cards: Array[TextCard] = []
 
 
@@ -86,6 +92,21 @@ func _add_numbers() -> void:
 	_cards = [TextCard.new(_look)]
 	for node: Control in [_card, _cards[0], _look, _main, _fresh]:
 		add_child(node)
+	if _kind == Kind.BOARD:
+		_cards.append(TextCard.new(_last))
+		_last.visible = false
+		add_child(_cards[1])
+		add_child(_last)
+
+
+## Whether the next game is the party's last; only a board's message is asked.
+static func is_last(told: Message) -> bool:
+	return told.game == told.games - 1
+
+
+## Where the words before the last game end, for what stands under them; 0 before the page is laid out.
+func words_bottom() -> float:
+	return _last.position.y + _last.size.y
 
 
 ## In this control's own coordinates.
@@ -97,6 +118,7 @@ func lay_out(area: Rect2) -> void:
 		_lay_out_results(area)
 	else:
 		_card.lay_out(area)
+	Parts.place_line(_last, area, LAST_TOP, int(high * LAST_TEXT))
 	# Only as wide as the button it stands in for, so that it lies over nothing of the house beside it.
 	Parts.place_line(_look, area, LOOK_TOP, int(high * LOOK_TEXT), Parts.MAIN_WIDE)
 	Parts.place(_main, Parts.main_rect(area), Parts.MAIN_TEXT, area)
@@ -132,6 +154,8 @@ func refresh() -> void:
 		_show_numbers(told)
 	elif _card.show_player(Names.from_wire(client.wire_name()), look.color, told.points):
 		writes += 1
+	if _kind == Kind.BOARD:
+		_show(_last, is_last(told))
 	_show(_main, told.lead)
 	_show(_fresh, told.lead and _kind == Kind.END)
 	_show(_look, not told.lead)

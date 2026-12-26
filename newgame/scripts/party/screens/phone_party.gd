@@ -178,6 +178,9 @@ func _room(phase: String) -> Rect2:
 		out = Rect2(size.x * LOBBY_LEFT, top, size.x * (1.0 - LOBBY_LEFT), main.position.y - gap - top)
 	else:
 		var top := size.y * ROOM_TOP
+		# The house stands under the words about the last game.
+		if phase == "board" and PhoneScore.is_last(_player.client.party()):
+			top = board.words_bottom() + gap
 		var right := get_viewport_rect().size.x - position.x if is_inside_tree() else area.end.x
 		out = Rect2(main.end.x + gap, top, right - main.end.x - gap, area.end.y - top)
 	# The lot fills the whole screen, which starts this far up and left of the page.

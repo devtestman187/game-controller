@@ -73,6 +73,56 @@ func test_the_board_shows_the_points_and_the_leaders_next_game() -> void:
 	eq(_shown(), ["Points=3", "Next=Next game"] as Array[String], "board")
 
 
+## As the big screen: the board before the last game says that it brings two floors, over the player's house.
+func test_the_board_before_the_last_game_says_so_and_covers_nothing() -> void:
+	for screen: Array in SCREENS:
+		for leads: bool in [true, false]:
+			await _check_last_board(screen, leads)
+			unmount()
+
+
+func _check_last_board(screen: Array, leads: bool) -> void:
+	await _to_results(screen, leads, 2)
+	hosting.ask(Asks.What.NEXT, hosting.party.turn)
+	await _watch_moment()
+	var lot := _phone().pages.lot
+	for i in 400:
+		if lot.is_standing():
+			break
+		await tree.process_frame
+	var size: Vector2i = screen[0]
+	var at := "%dx%d, leads %s" % [size.x, size.y, leads]
+	var words := _seen("LastGame") as Label
+	eq(_words("LastGame"), "Last game! Two floors!", "words " + at)
+	var toy := lot.view.get_node_or_null("Built/Lot0/Toy/Body") as MeshInstance3D
+	check(toy != null, "a toy " + at)
+	if words == null or toy == null:
+		return
+	# 40 px on a picture 1080 high.
+	var px := words.get_theme_font_size("font_size")
+	check(px >= ceili(40.0 * size.y / 1080.0), "%s: %d px" % [at, px])
+	eq(words.get_line_count(), 1, "lines " + at)
+	var found: Dictionary = Readability.check(shell, Vector2(size))
+	var faults: Array[String] = found.faults
+	eq(faults, [] as Array[String], "readable " + at)
+	var plate := (_seen("LastGameCard") as Control).get_global_rect()
+	check(Rect2(Vector2.ZERO, Vector2(size)).encloses(plate), "%s: the plate is whole %s" % [at, plate])
+	for node_name: String in ["MyCard", "Next", "LookUp"]:
+		var other_thing := _seen(node_name)
+		if other_thing != null:
+			check(not plate.intersects(other_thing.get_global_rect()), "%s: the words cover %s" % [at, node_name])
+	var box := Rect2(lot.view.camera.unproject_position(toy.global_transform * toy.get_aabb().get_endpoint(0)), Vector2.ZERO)
+	for i in range(1, 8):
+		box = box.expand(lot.view.camera.unproject_position(toy.global_transform * toy.get_aabb().get_endpoint(i)))
+	check(Rect2(Vector2.ZERO, Vector2(size)).encloses(box), "%s: the toy is seen %s" % [at, box])
+	check(not plate.intersects(box), "%s: the words %s cover the toy %s" % [at, plate, box])
+
+
+func test_the_board_before_an_earlier_game_has_no_such_words() -> void:
+	await _to_board()
+	eq(_words("LastGame"), "", "no words with 4 games to go")
+
+
 func test_the_board_tells_the_others_to_look_at_the_big_screen() -> void:
 	await _to_board(SCREENS[0], false)
 	eq(_shown(), ["Points=3", "LookUp=Look at the big screen"] as Array[String], "board")
