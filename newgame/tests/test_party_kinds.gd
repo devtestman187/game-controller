@@ -18,8 +18,8 @@ func test_the_table_has_rally_and_shape_race_as_the_plan_names_them() -> void:
 	check(Kinds.row(7) == null, "an unknown id has no row")
 
 
-func test_with_phones_only_the_rally_is_offered() -> void:
-	eq(Kinds.offered(true), _ids([RALLY]), "with phones")
+func test_with_phones_and_alone_both_games_are_offered() -> void:
+	eq(Kinds.offered(true), _ids([RALLY, SHAPE]), "with phones")
 	eq(Kinds.offered(false), _ids([RALLY, SHAPE]), "alone")
 
 

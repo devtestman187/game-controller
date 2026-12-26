@@ -32,16 +32,16 @@ func test_one_team_is_read_back_by_another_reader() -> void:
 	eq(_setup_file().length(), 7, "the length is kept")
 
 
-func test_only_a_turned_on_party_with_phones_has_the_switch() -> void:
+func test_only_a_party_with_phones_has_the_switch() -> void:
+	as_made = true
 	await _more(false)
-	eq(_switch_shown(), false, "a party with phones today")
+	eq(_switch_shown(), true, "a party with phones, as the page is made")
 	unmount()
 	await _more(true)
 	eq(_switch_shown(), false, "playing alone: nobody to be a team with")
 	unmount()
-	phone_rows = true
 	await _more(false)
-	eq(_switch_shown(), true, "a party with phones, turned on")
+	eq(_switch_shown(), false, "a page without the shape rows")
 
 
 func test_the_switch_is_off_at_first_and_a_finger_turns_it_on_and_off() -> void:

@@ -5,8 +5,10 @@ extends RefCounted
 const Result := preload("res://scripts/party/party_result.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-## Whether the Shape Race can be played with phones. Team S turns it on.
-const SHAPE_WITH_PHONES := false
+## Whether the Shape Race can be played with phones.
+const SHAPE_WITH_PHONES := true
+## Two boards need a big screen: below this the smallest piece is too small to see from a sofa (the plan).
+const SHAPE_LEAST_SCREEN := Vector2i(1280, 720)
 
 
 class Kind:
@@ -22,6 +24,10 @@ class Kind:
 	## A result with places: it gives a cup, not statues, and fits as the last game.
 	var places := false
 	var phones := false
+	## With phones, the least big screen in px; a phone as the big screen never has it. Zero asks for none.
+	var least_screen := Vector2i.ZERO
+	## The word of More's "Games" that picks this kind alone (party_setup_file.gd).
+	var choice := ""
 	## Pieces already in place for a side of one.
 	var head_start := 0
 	## The path of the party_game.gd script the host runs; "" where a page plays the game and hands in its result.
@@ -49,6 +55,25 @@ static func offered(with_phones: bool) -> Array[int]:
 	return ids
 
 
+## Of these, the ids a big screen of this size can run with phones; `phone`: the big screen is a phone.
+static func on_screen(ids: Array[int], px: Vector2i, phone: bool) -> Array[int]:
+	var out: Array[int] = []
+	for id in ids:
+		var least := row(id).least_screen
+		if least == Vector2i.ZERO or (not phone and px.x >= least.x and px.y >= least.y):
+			out.append(id)
+	return out
+
+
+## The ids More's "Games" picks: the kind of this word, or none, which stands for all.
+static func chosen(word: String) -> Array[int]:
+	var out: Array[int] = []
+	for kind in table:
+		if kind.choice == word:
+			out.append(kind.id)
+	return out
+
+
 static func fits(id: int, players: int) -> bool:
 	var kind := row(id)
 	return kind != null and players >= kind.fewest and players <= kind.most
@@ -74,6 +99,7 @@ static func _rally() -> Kind:
 	kind.title = "Rally"
 	kind.places = true
 	kind.phones = true
+	kind.choice = "rally"
 	kind.game = "res://scripts/party/party_rally_game.gd"
 	return kind
 
@@ -86,4 +112,7 @@ static func _shape_race() -> Kind:
 	kind.prize = "present"
 	kind.teams = true
 	kind.phones = SHAPE_WITH_PHONES
+	kind.least_screen = SHAPE_LEAST_SCREEN
+	kind.choice = "shape"
+	kind.game = "res://scripts/party/party_shape_game.gd"
 	return kind

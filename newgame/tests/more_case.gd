@@ -23,14 +23,18 @@ var PATH := run_path("party_more_setup.json")
 
 var more: More
 var race: FakeRaceFile
-## Set before _more: a party with phones is shown the shape rows, as when team S has turned them on.
+## Set before _more: whether a party with phones is shown the shape rows. The files about the race's own rows ask for
+## the page without them.
 var phone_rows := false
+## Set before _more: the page keeps its own choice of that, as the game makes it.
+var as_made := false
 var _backs := 0
 
 
 func unmount() -> void:
 	more = null
 	phone_rows = false
+	as_made = false
 	super()
 	SavedJson.remove(PATH)
 
@@ -52,8 +56,8 @@ func _more(alone: bool, content := "", screen: Array = SCREENS[PHONE], keep_setu
 	root.add_child(paper)
 	more = More.new()
 	more.alone = alone
-	if phone_rows:
-		more.phone_rows = true
+	if not as_made:
+		more.phone_rows = phone_rows
 	more.race_file = race
 	more.setup_file = _setup_file()
 	root.add_child(more)

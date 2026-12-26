@@ -27,6 +27,8 @@ func _open() -> void:
 	_size_before = tree.root.size
 	tree.root.size = SCREEN
 	var more := More.new()
+	# The stick is tried on the race's row alone, which then has the focus.
+	more.phone_rows = false
 	more.race_file = FakeRaceFile.new('{"laps": 3}')
 	tree.root.add_child(more)
 	_mounted.append(more)

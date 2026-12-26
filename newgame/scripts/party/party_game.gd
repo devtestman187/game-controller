@@ -74,3 +74,24 @@ func to_save() -> Dictionary:
 ## The host's choices for the next party's games.
 func read_choices() -> void:
 	pass
+
+
+## The big screen's size and the part of it that is safe to draw in, in px.
+func on_screen(_view: Vector2, _safe: Rect2) -> void:
+	pass
+
+
+## Who stands on which side, in player order: 0 Left, 1 Right. Told before ahead() and start().
+func stand(_sides: PackedInt32Array) -> void:
+	pass
+
+
+## Called in every picture before the game, on its card: what takes long can be made early. `draw` gives a seed of the
+## party's chance; call it only when something new is made.
+func ahead(_players: Array[Player], _draw: Callable) -> void:
+	pass
+
+
+## What ahead() made is not wanted after all.
+func drop_ahead() -> void:
+	pass
