@@ -119,6 +119,7 @@ func _open_picking() -> void:
 	_shell.add_child(picking)
 	added.emit()
 	picking.show_look(_alone().me().look)
+	picking.show_name(_alone().me().name)
 	picking.open()
 
 
@@ -178,4 +179,5 @@ func _close_namer() -> void:
 	namer.queue_free()
 	namer = null
 	picking.visible = true
+	picking.show_name(_alone().me().name)
 	picking.open()

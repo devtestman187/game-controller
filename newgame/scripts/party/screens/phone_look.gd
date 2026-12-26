@@ -10,6 +10,7 @@ const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
 ## Set before the page is used; picks go through it.
 var client: JoinClient
@@ -59,8 +60,9 @@ func close() -> bool:
 	return true
 
 
-## The host's looks, if any have come.
+## The name this phone is shown by, and the host's looks, if any have come.
 func tell() -> void:
+	_page.show_name(Names.from_wire(client.wire_name()))
 	var looks := client.looks()
 	if looks != null:
 		_page.tell(looks)

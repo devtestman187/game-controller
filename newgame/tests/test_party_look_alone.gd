@@ -185,6 +185,12 @@ func test_change_name_comes_back_with_the_new_name() -> void:
 	check(_seen("NameField") == null and _on_picking(), "the picking page again")
 	eq(_party().players[0].name, "Star", "the player's name")
 	eq(NameFile.new().saved(), "Star", "kept")
+	eq(_toy_name(), "Star", "under the toy")
+
+
+func _toy_name() -> String:
+	var label := _seen("ToyName") as Label
+	return "" if label == null else label.text
 
 
 func test_back_from_the_name_page_returns_to_the_picking_page() -> void:
@@ -216,6 +222,7 @@ func test_a_first_start_alone_is_player_1() -> void:
 	if not await _play(""):
 		return
 	eq(_party().players[0].name, "Player 1", "the name")
+	eq(_toy_name(), "Player 1", "under the toy")
 
 
 func test_ones_own_toy_on_setup_opens_the_page_again() -> void:

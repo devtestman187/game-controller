@@ -26,12 +26,14 @@ const TOY_WIDE := 0.33
 const CHOICES_LEFT := 0.35
 const CHOICES_WIDE := 0.64
 const CHOICE_GAP := 0.008
-## The toy's card is at most this much higher than wide.
+## The toy's card, without the name's strip, is at most this much higher than wide.
 const CARD_TALL := 1.2
 ## Shares of the safe height: the card's room, which ends above "Done" since the card reaches over its left end.
 const CARD_TOP := 0.04
 const CARD_BOTTOM := 0.73
-## The toy's share of its card, so that a tall hat keeps clear of the frame.
+## Share of the safe height: the strip at the card's foot for the player's name, which the toy keeps above.
+const NAME_HIGH := 0.13
+## The toy's share of the room over the name, so that a tall hat keeps clear of the frame.
 const TOY_SHARE := 0.95
 ## The largest the toy is painted, in heads' own sizes; it never shows larger.
 const TOY_MOST_TIMES := 5
@@ -58,6 +60,7 @@ var _heads := ""
 var _area := Rect2()
 var _card := Panel.new()
 var _toy := TextureRect.new()
+var _name := Parts.line("ToyName", "")
 var _color_word := Parts.line("ColorWord", "Color")
 var _hat_word := Parts.line("HatWord", "Hat")
 var _colors: Array[Cell] = []
@@ -74,7 +77,7 @@ func _init() -> void:
 	_toy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_toy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_toy.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for node: Control in [_card, _toy]:
+	for node: Control in [_card, _toy, _name]:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(node)
 	add_child(_rename)
@@ -125,6 +128,12 @@ func show_look(look: PlayerLook) -> void:
 	_color = look.color
 	_hat = look.hat
 	_show()
+
+
+## The player's name, under the toy.
+func show_name(text: String) -> void:
+	_name.text = text
+	_place_name()
 
 
 ## For a remote or a pad: the focus starts on the own color.
@@ -181,13 +190,28 @@ func _watch() -> void:
 func _lay_out_toy() -> void:
 	var wide := _area.size.x * TOY_WIDE
 	var room := _area.size.y * (CARD_BOTTOM - CARD_TOP)
-	var card := Vector2(wide, minf(wide * CARD_TALL, room))
+	var card := Vector2(wide, minf(wide * CARD_TALL + _area.size.y * NAME_HIGH, room))
 	var top := _area.size.y * CARD_TOP + (room - card.y) / 2.0
 	_card.position = _area.position + Vector2(_area.size.x * TOY_LEFT, top)
 	_card.size = card
-	var side := minf(minf(card.x, card.y) * TOY_SHARE, float(Face.SIDE * TOY_MOST_TIMES))
+	var over := Vector2(card.x, card.y - _area.size.y * NAME_HIGH)
+	var side := minf(minf(over.x, over.y) * TOY_SHARE, float(Face.SIDE * TOY_MOST_TIMES))
 	_toy.size = Vector2(side, side)
-	_toy.position = _card.position + (card - _toy.size) / 2.0
+	_toy.position = _card.position + (over - _toy.size) / 2.0
+	_place_name()
+
+
+## As large as the strip is high, or smaller where the name is too wide for the card.
+func _place_name() -> void:
+	if not _area.has_area():
+		return
+	var strip := _area.size.y * NAME_HIGH
+	var font := _name.get_theme_font("font")
+	var high_px := int(strip * Parts.MEASURE_PX / font.get_height(Parts.MEASURE_PX))
+	var px := mini(high_px, Parts.name_px(_name.text, _card.size.x))
+	_name.add_theme_font_size_override("font_size", px)
+	_name.size = Vector2(_card.size.x, ceilf(font.get_height(px)))
+	_name.position = Vector2(_card.position.x, _card.get_rect().end.y - strip + (strip - _name.size.y) / 2.0)
 
 
 func _place_word(word: Label, top: float) -> void:

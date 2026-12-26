@@ -141,6 +141,7 @@ func _on_named(name: String) -> void:
 		return
 	phone.player.client.set_player_name(name)
 	phone.lobby.show_name(name)
+	phone.look.tell()
 	_show_phone()
 
 

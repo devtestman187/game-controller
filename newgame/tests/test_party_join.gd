@@ -252,6 +252,18 @@ func test_a_phone_that_does_not_lead_has_no_start() -> void:
 	check(_seen("Start") == null, "no Start")
 
 
+func test_the_picking_page_in_the_lobby_shows_the_name_and_follows_a_change() -> void:
+	await _title()
+	await _to_join_page()
+	await _join_the_host()
+	eq(_words("ToyName"), "Mia", "the kept name")
+	await _press("ChangeName")
+	_type_name("")
+	await _press("Done")
+	await _heard()
+	eq(_words("ToyName"), "Player 1", "the number name after clearing")
+
+
 func test_tapping_the_name_changes_it() -> void:
 	await _in_lobby(SCREENS[1], "Dino")
 	await _press("MyName")
