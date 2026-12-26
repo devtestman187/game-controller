@@ -1,4 +1,4 @@
-pack d7ff3dee84716be34855dc20b9b251344cafa37d28198835e2bd0181394b04a3
+pack 2c3b8d3730c11b627e427e7c3208380a58423921c3a250befccb45ed8063723a
 349b6ecef8a358ede29b7bf74a08196be5d71b25 assets/fonts/fredoka/Fredoka-Variable.ttf
 e4b141a857b0f2b382cc630e23ef6c74d0ef31b9 assets/fonts/fredoka/Fredoka-Variable.ttf.import
 791a98de7893b9bb62d06729745d00655e791a40 assets/fonts/fredoka/OFL.txt
@@ -263,7 +263,7 @@ db51a67211d7b4c4310e98537f968eb0e7d42e71 scripts/party/screens/shown_party.gd
 aaba79c92299d540fa1460b537210eaa59a635d4 scripts/party/screens/text_card.gd
 fb6253835501b775f72b567aad2b4ed22ab86793 scripts/party/screens/title_page.gd
 ceae3e4d25be2a1e85f1a5707c9faabffe1462b1 scripts/party/screens/town_backdrop.gd
-2dae1d475a1ca0e00a999837a77505d6ee3dd5b1 scripts/party/screens/town_gate.gd
+316630a35f56bbb884a0b276b86105163aa6a591 scripts/party/screens/town_gate.gd
 7cf8915b60fcc528cd77e820be602376e036d6d2 scripts/player_colors.gd
 942eef4fecdadc4d7f814eecdf1839d1179f7000 scripts/player_look.gd
 b9b41a384105b1181a1e069817c5f9db91622f46 scripts/race/race_alone_picture.gd
