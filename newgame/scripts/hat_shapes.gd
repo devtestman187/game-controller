@@ -21,8 +21,13 @@ const PEAK_THICK := 0.1
 const PEAK_HANG := 0.22
 const PEAK_DEEPER := 0.22
 ## The rings along the peak, as parts of its length, and the corners of each.
-const PEAK_RINGS: Array[float] = [0.0, 0.32, 0.6, 0.8, 0.93, 1.0]
-const PEAK_SIDES := 10
+const PEAK_RINGS: Array[float] = [0.0, 0.5, 0.8, 0.95, 1.0]
+const PEAK_SIDES := 8
+## The corners of the dome and of the button: few, as the town draws many hats.
+const DOME_DETAIL := Vector2i(12, 3)
+const BUTTON_DETAIL := Vector2i(6, 3)
+const LOOP_SIDES := 14
+const KNOT_DETAIL := Vector2i(6, 4)
 ## The bow's loops: their middles from the knot, their size, how far they lift outward, and the knot.
 const LOOP_OUT := 0.33
 const LOOP := Vector3(0.31, 0.24, 0.13)
@@ -35,15 +40,15 @@ const BENDS: Array[Vector3] = [Vector3(-0.2, 0.7, 0.0), Vector3(-0.16, 0.62, 0.0
 const TIPS: Array[Vector3] = [Vector3(0.34, 0.7, -0.2), Vector3(-0.66, 0.44, 0.0), Vector3(0.68, 0.3, 0.0),
 	Vector3(0.0, 0.34, -0.68)]
 ## Each lock's rings: how far along it, and its radius there.
-const LOCK_RINGS: Array[Vector2] = [Vector2(0, 0.2), Vector2(0.3, 0.175), Vector2(0.58, 0.12),
-	Vector2(0.82, 0.065), Vector2(1.0, 0.0)]
-const LOCK_SIDES := 8
+const LOCK_RINGS: Array[Vector2] = [Vector2(0, 0.2), Vector2(0.42, 0.15), Vector2(0.77, 0.08),
+	Vector2(1.0, 0.0)]
+const LOCK_SIDES := 6
 
 
 ## A cap with its button and its rounded peak, the peak to the front or `aside`. `head` is the head's middle.
 static func cap(m: Models.Mesher, head: Vector3, deep: Color, aside: bool) -> void:
-	m.ball(head + DOME_AT, DOME, deep, Vector2i(14, 4), PI / 2.0)
-	m.ball(head + DOME_AT + Vector3(0, DOME.y - 0.02, 0), BUTTON, Kit.WHITE, Vector2i(8, 4))
+	m.ball(head + DOME_AT, DOME, deep, DOME_DETAIL, PI / 2.0)
+	m.ball(head + DOME_AT + Vector3(0, DOME.y - 0.02, 0), BUTTON, Kit.WHITE, BUTTON_DETAIL)
 	var turn := Basis(Vector3.UP, deg_to_rad(PEAK_ASIDE_DEG if aside else 0.0))
 	var rings: Array[PackedVector3Array] = []
 	for along in PEAK_RINGS:
@@ -60,13 +65,13 @@ static func bow(m: Models.Mesher, at: Vector3, deep: Color, lean: Basis, size: f
 		var rings: Array[PackedVector3Array] = []
 		var turn := lean * Basis(Vector3.BACK, side * deg_to_rad(LOOP_LIFT_DEG))
 		var middle := at + lean * Vector3(side * LOOP_OUT, 0.02, 0) * size
-		for i in 5:
-			var down := PI * i / 4.0
+		for i in 4:
+			var down := PI * i / 3.0
 			var out := sin(down) * size
 			rings.append(Loft.oval(middle + turn.z * cos(down) * LOOP.z * size, turn.x * LOOP.x * out,
-				turn.y * LOOP.y * out, -turn.y * LOOP.y * out, 14))
+				turn.y * LOOP.y * out, -turn.y * LOOP.y * out, LOOP_SIDES))
 		Loft.skin(m, rings, Kit.WHITE)
-	m.ball(at + lean.z * 0.05 * size, KNOT * size, deep, Vector2i(10, 5))
+	m.ball(at + lean.z * 0.05 * size, KNOT * size, deep, KNOT_DETAIL)
 
 
 ## Soft brown locks from the top of the head, `top`.

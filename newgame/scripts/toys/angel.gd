@@ -9,7 +9,7 @@ const GOLD := Color("#ffd34d")
 ## toward the face so that it reads from above, and its corners round and across.
 const HALO_REACH := 0.55
 const HALO_THICK := 0.075
-const HALO_GAP := 0.24
+const HALO_GAP := 0.27
 const HALO_TIP_DEG := 12.0
 const HALO_ROUND := 24
 const HALO_ACROSS := 4
