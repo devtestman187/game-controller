@@ -33,9 +33,9 @@ const FOLDER_WIDE := 0.655
 const DONE_LEFT := 0.63
 const DONE_WIDE := 0.36
 ## Shares of the safe height, top to bottom: the open tab's top, a closed tab's, the sheet, and the buttons under it.
-const OPEN_TOP := 0.015
-const TAB_TOP := 0.045
-const SHEET_TOP := 0.22
+const OPEN_TOP := 0.005
+const TAB_TOP := 0.03
+const SHEET_TOP := 0.23
 const SHEET_BOTTOM := 0.795
 const CARD_TOP := 0.03
 const FOOT_TOP := 0.825

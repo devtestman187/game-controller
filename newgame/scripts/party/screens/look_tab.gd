@@ -57,7 +57,8 @@ func place(rect: Rect2, area: Rect2, open: bool, stacked: bool) -> void:
 	if stacked:
 		_word.size = Vector2(rect.size.x, line.y)
 		_word.position = Vector2(0.0, rect.size.y - line.y - inset / 2.0)
-		var side := _word.position.y - inset
+		# A pixel short, so that the two never share an edge.
+		var side := floorf(_word.position.y - inset) - 1.0
 		_put_icon(Rect2((rect.size.x - side) / 2.0, inset, side, side))
 		return
 	var side := _beside_side(high, rect.size.y)
