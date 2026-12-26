@@ -146,7 +146,7 @@ func test_a_side_that_is_away_for_30_s_loses() -> void:
 	var left := of_match.time_left_s
 	pictures(299)
 	eq(game.result(players), null, "29.9 s: still waiting")
-	pictures(2)
+	pictures(2 + END_PICTURES)
 	var result := game.result(players) as SideResult
 	check(result != null, "over")
 	if result == null:

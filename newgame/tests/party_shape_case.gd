@@ -22,6 +22,8 @@ const PICTURE_MS := 100
 const MOST_WAITS := 2000
 ## Pictures of the 3-2-1 of 3 s.
 const COUNT_PICTURES := 30
+## More pictures than the longest ending takes.
+const END_PICTURES := 70
 
 
 ## Notes the hands instead of sending them.

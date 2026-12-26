@@ -140,10 +140,18 @@ func read_choices() -> void:
 	_read_games_choice()
 
 
-# More's "Games", which the next Start takes. More writes its file and tells nobody of this row, so it is read again as
-# a request comes that may be a Start.
 func _read_games_choice() -> void:
 	party.allowed = Kinds.chosen(setup.game_choice())
+	party.one_team = setup.one_team()
+
+
+# As a request comes that may be a Start: More writes its files and tells nobody of its new rows. In a party's games
+# only the list of the next party is taken; how this one is played stays.
+func _read_for_start() -> void:
+	if party.phase == Party.Phase.LOBBY:
+		read_choices()
+	else:
+		party.allowed = Kinds.chosen(setup.game_choice())
 
 
 ## Whether there is a party to go on with.
@@ -198,7 +206,7 @@ func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 ## The big screen's request, in the turn it shows; true when done.
 func ask(what: Asks.What, turn: int) -> bool:
 	var was_paused := party.paused
-	_read_games_choice()
+	_read_for_start()
 	var done := Asks.take(party, Party.SCREEN, what, turn)
 	_games.go_on(party, was_paused)
 	_follow_party()
@@ -343,7 +351,7 @@ func _on_looked(player: int, color: int, hat: String) -> void:
 # Followed at once: the next packet of the same picture may be a join, which a start has to turn away.
 func _on_asked(player: int, what: String, turn: int) -> void:
 	var was_paused := party.paused
-	_read_games_choice()
+	_read_for_start()
 	_phones.asked(player, what, turn)
 	_games.go_on(party, was_paused)
 	_follow_party()

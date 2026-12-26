@@ -12,6 +12,8 @@ const Match := preload("res://scripts/shape/shape_match.gd")
 const RALLY := Result.Game.RALLY
 const SHAPE := Result.Game.SHAPE_RACE
 const MOST_WAITS := 600
+## 0.5 s of pictures, in which a new page takes no tap, and a picture more.
+const FRESH_PICTURES := 6
 
 ## The port the next host listens on; 0 takes any.
 var _port := 0
@@ -87,7 +89,8 @@ func test_a_saved_party_with_shape_race_is_offered_again_and_goes_on() -> void:
 		picture()
 	settle()
 	eq(hosting.party.kind(), SHAPE, "with Shape Race")
-	check(screen(Asks.What.NEXT), "to its card")
+	check(screen(Asks.What.NEXT), "to picking sides")
+	_all_ready()
 	var of_match := _to_match()
 	check(of_match != null, "and it plays")
 
@@ -103,18 +106,59 @@ func test_a_small_screen_does_not_offer_a_saved_party_with_shape_race() -> void:
 
 
 func test_rally_shape_race_rally_with_2_phones() -> void:
-	_whole_party(["Ann", "Ben"], [0, 1], [3, 1])
+	_whole_party(["Ann", "Ben"])
 
 
 func test_rally_shape_race_rally_with_3_phones() -> void:
-	_whole_party(["Ann", "Ben", "Cid"], [0, 1, 0], [3, 1, 3])
+	_whole_party(["Ann", "Ben", "Cid"])
 
 
 func test_rally_shape_race_rally_with_4_phones() -> void:
-	_whole_party(["Ann", "Ben", "Cid", "Dot"], [0, 0, 1, 1], [3, 3, 1, 1])
+	_whole_party(["Ann", "Ben", "Cid", "Dot"])
 
 
-# Between the cases of one test: everything gone, and nothing left to be freed a second time.
+func test_one_team_reaches_the_party_and_nobody_picks_a_side() -> void:
+	_open(Vector2i(1920, 1080), false, 2)
+	# As More does: it writes its file and tells the host nothing.
+	SetupFile.new().set_game_choice("shape")
+	SetupFile.new().set_one_team(true)
+	SetupFile.new().set_puzzle_time_s(SetupFile.PUZZLE_TIMES_S[0])
+	check(screen(Asks.What.START), "started")
+	past_goal(hosting.party)
+	eq(hosting.party.phase, Party.Phase.CARD, "no page to pick a side")
+	var of_match := _to_match()
+	if of_match != null:
+		eq(of_match.boards.size(), 1, "one board for all")
+		eq(of_match.limit_s, float(SetupFile.PUZZLE_TIMES_S[0]), "the time chosen in the same lobby")
+
+
+func test_the_tray_is_looked_for_while_sides_are_picked_and_a_change_of_side_keeps_it() -> void:
+	_open(Vector2i(1920, 1080), false, 3)
+	SetupFile.new().set_game_choice("shape")
+	check(screen(Asks.What.START), "started")
+	while hosting.party.phase == Party.Phase.GOAL:
+		picture()
+	eq(hosting.party.phase, Party.Phase.TEAMS, "sides are picked")
+	picture()
+	var asked := hosting.shape.planned_puzzle()
+	check(asked != "", "a picture is picked already")
+	settle(FRESH_PICTURES)
+	var before := hosting.party.sides.duplicate()
+	var mover := before.find(0 if before.count(0) == 2 else 1)
+	tap(phones[mover], "pick_%d" % (1 - before[mover]))
+	picture()
+	check(hosting.party.sides != before, "somebody changed sides")
+	var now := hosting.party.sides.duplicate()
+	eq(hosting.shape.planned_puzzle(), asked, "the same picture")
+	eq(hosting.shape.plans_made, 1, "looked for once")
+	_all_ready()
+	var of_match := _to_match()
+	if of_match == null:
+		return
+	for player in 3:
+		eq(of_match.board_of(player), of_match.boards[now[player]], "player %d plays on the side picked" % (player + 1))
+
+
 func _close() -> void:
 	unmount()
 	phones.clear()
@@ -159,26 +203,38 @@ func _on_from_results(to: Party.Phase) -> void:
 		check(screen(Asks.What.NEXT), "Next at the board")
 
 
-# `sides` by player, and the stars each gets from the Shape Race, which the first player of side 0 builds.
-func _whole_party(names: Array[String], sides: Array[int], stars: Array[int]) -> void:
+# The page is up long enough to take a tap.
+func _all_ready() -> void:
+	settle(FRESH_PICTURES)
+	for phone in phones:
+		tap(phone, "ready")
+	picture()
+
+
+# The sides are as dealt; a player of side 0 builds the Shape Race's picture, so that side gets 3 stars, the other 1.
+func _whole_party(names: Array[String]) -> void:
 	SetupFile.new().set_puzzles("easy")
 	_open(Vector2i(1920, 1080), false, names.size())
 	check(screen(Asks.What.START), "started")
 	past_goal(hosting.party)
 	eq(hosting.party.kinds, [RALLY, SHAPE, RALLY] as Array[int], "the list")
-	hosting.shape.sides = PackedInt32Array(sides)
 	check(pictures_to(Party.Phase.RESULTS), "the first Rally ends")
 	_on_from_results(Party.Phase.BOARD)
+	eq(hosting.party.phase, Party.Phase.TEAMS, "sides are picked first")
+	var sides := hosting.party.sides.duplicate()
+	eq(sides.size(), names.size(), "everybody stands somewhere")
+	_all_ready()
 	var of_match := _to_match()
 	if of_match == null:
 		return
 	eq(phones[0].party().kind, "shape", "the phones hear of it")
 	var builder := sides.find(0)
 	check(Robot.new(phones[builder], picture).build(of_match, builder), "Left builds its picture")
-	eq(hosting.party.phase, Party.Phase.RESULTS, "results")
+	eq(hosting.party.phase, Party.Phase.GAME, "the picture comes to life first")
+	check(pictures_to(Party.Phase.RESULTS), "results")
 	var want: Dictionary[int, int] = {}
-	for i in stars.size():
-		want[i + 1] = stars[i]
+	for i in sides.size():
+		want[i + 1] = 3 if sides[i] == 0 else 1
 	eq(hosting.party.gains, want, "stars")
 	eq(hosting.party.player(1).entries[-1].puzzle, of_match.boards[0].puzzle.id, "the statue on the tower")
 	_on_from_results(Party.Phase.BOARD)

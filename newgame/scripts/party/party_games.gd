@@ -72,7 +72,7 @@ func input(seat: int, message: Message) -> void:
 
 
 ## Starts the game of the party's kind in GAME, or passes over one that cannot be played; stops it after the results,
-## and holds it while the party is paused. On its card the game may get ready early.
+## and holds it while the party is paused. While sides are picked and on its card the game may get ready early.
 func follow(party: Party) -> void:
 	var playing := party.phase == Party.Phase.GAME
 	var current := _current(party)
@@ -90,24 +90,22 @@ func follow(party: Party) -> void:
 		game.hold(party.paused, playing)
 
 
-# Outside the card and the game, what was made early is not wanted after all.
+# Outside picking sides, the card and the game, what was made early is not wanted after all.
 func _follow_ahead(party: Party) -> void:
 	if party.phase == Party.Phase.GAME:
 		return
 	var current := _current(party)
 	for game: Game in _games.values():
-		if game == current and party.phase == Party.Phase.CARD:
+		if game == current and (party.phase == Party.Phase.TEAMS or party.phase == Party.Phase.CARD):
 			game.ahead(party.players, _rng.randi)
 		else:
 			game.drop_ahead()
 
 
-# Who stands where; a party without the teams page keeps no sides.
+# Who stands where; empty for a game without teams.
 func _tell_sides(party: Party, game: Game) -> void:
-	var sides: Variant = party.get("sides")
-	if game != null and sides is PackedInt32Array:
-		var held: PackedInt32Array = sides
-		game.stand(held)
+	if game != null:
+		game.stand(party.sides, party.one_team)
 
 
 ## After a request: tells the game when it was one that went on after a pause.

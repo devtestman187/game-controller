@@ -25,6 +25,10 @@ const KIND := Result.Game.SHAPE_RACE
 const STEP_S := 1.0 / 60.0
 ## The 3-2-1 before the clock runs, at the start and after a pause.
 const COUNT_MS := 3000
+## How long the boards stay up before the results: as long as a finished picture takes to come to life (the reveal's
+## length), else a short look.
+const ALIVE_MS := 6000
+const LOOK_MS := 1500
 ## A side of this many gets no picture with fewer pieces, so that each hand places two or more (the plan).
 const MANY_HANDS := 3
 const MANY_HANDS_PIECES := 8
@@ -40,8 +44,9 @@ class Plan:
 	var fit: Fit
 
 
-## Who stands where, in player order: 0 Left, 1 Right.
+## Who stands where, in player order: 0 Left, 1 Right; and whether everybody builds on one board. The party's to say.
 var sides := PackedInt32Array()
+var one_team := false
 ## The big screen's size and safe part, in px.
 var view := Vector2(1920, 1080)
 var safe := Rect2(Vector2.ZERO, Vector2(1920, 1080))
@@ -51,9 +56,13 @@ var layout: Big
 ## Null while the game gets ready.
 var game_match: Match
 var count_left_ms := 0
+## What is left of the look at the boards after the match.
+var ending_left_ms := 0
 ## What happened in the last picture, and on which side (-1 for the clock).
 var events: Array[ShapeEvent] = []
 var event_sides := PackedInt32Array()
+## How often a picture was picked and its tray looked for.
+var plans_made := 0
 
 var _server: HostServer
 var _seats := Seats.new()
@@ -64,7 +73,6 @@ var _owed_s := 0.0
 var _result: Result
 var _puzzle_choice := SetupFile.PUZZLES_START
 var _time_s := SetupFile.PUZZLE_TIME_START_S
-var _one_team := false
 var _hand := Message.hand()
 
 
@@ -76,7 +84,6 @@ func read_choices() -> void:
 	var setup := SetupFile.new()
 	_puzzle_choice = setup.puzzles()
 	_time_s = setup.puzzle_time_s()
-	_one_team = setup.one_team()
 
 
 func on_screen(screen_view: Vector2, screen_safe: Rect2) -> void:
@@ -84,8 +91,9 @@ func on_screen(screen_view: Vector2, screen_safe: Rect2) -> void:
 	safe = screen_safe
 
 
-func stand(of_sides: PackedInt32Array) -> void:
+func stand(of_sides: PackedInt32Array, together: bool) -> void:
 	sides = of_sides.duplicate()
+	one_team = together
 
 
 func ahead(players: Array[Player], draw: Callable) -> void:
@@ -104,12 +112,15 @@ func start(players: Array[Player], game_seed: int) -> bool:
 	if _plan == null or _plan.key != _key(players):
 		if not _make_plan(players, game_seed):
 			return false
+	# Sides may have changed since the picture was picked.
+	_plan.side_of = _side_of(_plan.numbers, _plan.deal_seed)
 	_on = true
 	_result = null
 	game_match = null
 	layout = null
 	_owed_s = 0.0
 	count_left_ms = 0
+	ending_left_ms = 0
 	_seats.renew()
 	return true
 
@@ -125,6 +136,7 @@ func stop() -> void:
 	layout = null
 	_result = null
 	count_left_ms = 0
+	ending_left_ms = 0
 	events.clear()
 	event_sides.clear()
 
@@ -183,28 +195,35 @@ func gone(seat: int) -> void:
 		game_match.leave(index)
 
 
+## Null until the look at the boards is over.
 func result(_players: Array[Player]) -> Result:
-	if _result == null and game_match != null and game_match.phase == Match.Phase.OVER:
-		var away: Array[int] = []
-		for number in _plan.numbers:
-			if _seats.seat_of(number) == 0:
-				away.append(number)
-		_result = PartyShape.side_result(_plan.numbers, _plan.side_of, game_match, away)
-	return _result
+	return _result if is_over() else null
 
 
 func is_over() -> bool:
-	return _result != null
+	return _result != null and ending_left_ms == 0
+
+
+# Decided as the match ends: who leaves while the picture comes to life was there for the whole game.
+func _decide() -> void:
+	var away: Array[int] = []
+	for number in _plan.numbers:
+		if _seats.seat_of(number) == 0:
+			away.append(number)
+	var decided := PartyShape.side_result(_plan.numbers, _plan.side_of, game_match, away)
+	_result = decided
+	ending_left_ms = ALIVE_MS if decided.finished else LOOK_MS
 
 
 func _index_of(number: int) -> int:
 	return -1 if _plan == null else _plan.numbers.find(number)
 
 
-# What a plan was made from: a change of any of it asks for a new one.
+# What a plan was made from: a change of any of it asks for a new one. Who stands on which side is not in it, as the
+# boards and the tray are the same for all of them: a change of side while sides are picked looks for nothing anew.
 func _key(players: Array[Player]) -> String:
 	var numbers := players.map(func(player: Player) -> int: return player.number)
-	return str([numbers, sides, _one_team, _puzzle_choice, view, safe, _used(players)])
+	return str([numbers, one_team, _puzzle_choice, view, safe, _used(players)])
 
 
 # The puzzles the towers show, the newest last.
@@ -239,6 +258,7 @@ func _make_plan(players: Array[Player], game_seed: int) -> bool:
 	plan.fit = Fit.new()
 	plan.fit.start(plan.puzzle, view, safe, 2 if plan.side_of.has(1) else 1, game_seed)
 	_plan = plan
+	plans_made += 1
 	return true
 
 
@@ -247,7 +267,7 @@ func _make_plan(players: Array[Player], game_seed: int) -> bool:
 func _side_of(numbers: Array[int], game_seed: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(numbers.size())
-	if _one_team or numbers.size() < 2:
+	if one_team or numbers.size() < 2:
 		return out
 	if sides.size() == numbers.size() and sides.has(0) and sides.has(1):
 		return sides.duplicate()
@@ -283,6 +303,8 @@ func _build_if_found() -> void:
 
 
 func _advance(delta_ms: int, seconds: float) -> void:
+	if _result != null:
+		ending_left_ms = maxi(0, ending_left_ms - delta_ms)
 	if count_left_ms > 0 or game_match.phase != Match.Phase.PLAYING:
 		count_left_ms = maxi(0, count_left_ms - delta_ms)
 		_owed_s = 0.0
@@ -297,6 +319,8 @@ func _advance(delta_ms: int, seconds: float) -> void:
 			controls.append(_seats.controls(_plan.numbers[i], game_match.hand_of(i).grab_down))
 		events.append_array(game_match.step(STEP_S, controls))
 		event_sides.append_array(game_match.event_sides)
+	if game_match.phase == Match.Phase.OVER:
+		_decide()
 
 
 # Every phone is told its hand; the server sends it only when it changed.

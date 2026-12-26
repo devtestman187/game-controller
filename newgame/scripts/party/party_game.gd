@@ -82,7 +82,7 @@ func on_screen(_view: Vector2, _safe: Rect2) -> void:
 
 
 ## Who stands on which side, in player order: 0 Left, 1 Right. Told before ahead() and start().
-func stand(_sides: PackedInt32Array) -> void:
+func stand(_sides: PackedInt32Array, _together: bool) -> void:
 	pass
 
 

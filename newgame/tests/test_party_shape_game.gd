@@ -38,7 +38,7 @@ func test_the_result_of_a_full_board_gives_three_and_one() -> void:
 	var total := of_match.boards[0].lies.size()
 	fill(of_match, 0, 2)
 	fill(of_match, 1, total)
-	pictures(1)
+	pictures(END_PICTURES)
 	var result := game.result(players) as SideResult
 	check(result != null and game.is_over(), "over with a result")
 	if result == null:
@@ -62,7 +62,7 @@ func test_time_up_with_the_same_count_is_a_draw_of_two_stars() -> void:
 	fill(of_match, 0, 1)
 	fill(of_match, 1, 1)
 	of_match.time_left_s = 0.01
-	pictures(1)
+	pictures(END_PICTURES)
 	var result := game.result(players) as SideResult
 	check(result != null, "over")
 	if result == null:
@@ -72,10 +72,10 @@ func test_time_up_with_the_same_count_is_a_draw_of_two_stars() -> void:
 
 
 func test_one_team_builds_on_one_board_for_three_or_one() -> void:
-	SetupFile.new().set_one_team(true)
 	for finished: bool in [true, false]:
-		make(3, [0, 1, 0])
-		game.read_choices()
+		# As the party tells it with "One team": everybody Left.
+		make(3, [0, 0, 0])
+		game.one_team = true
 		var of_match := play()
 		if of_match == null:
 			return
@@ -84,7 +84,7 @@ func test_one_team_builds_on_one_board_for_three_or_one() -> void:
 			fill(of_match, 0, of_match.boards[0].lies.size())
 		else:
 			of_match.time_left_s = 0.01
-		pictures(1)
+		pictures(END_PICTURES)
 		var result := game.result(players) as SideResult
 		check(result != null, "over")
 		if result == null:
@@ -111,7 +111,7 @@ func test_who_is_away_at_the_end_gets_one_star_and_no_statue() -> void:
 		return
 	game.gone(3)
 	fill(of_match, 0, of_match.boards[0].lies.size())
-	pictures(1)
+	pictures(END_PICTURES)
 	var result := game.result(players) as SideResult
 	check(result != null, "over")
 	if result == null:
@@ -188,3 +188,37 @@ func test_a_start_after_asking_early_takes_the_same_picture() -> void:
 	var of_match := start_and_wait(999)
 	if of_match != null:
 		eq(of_match.boards[0].puzzle.id, asked, "the same one")
+
+
+func test_the_result_waits_until_the_finished_picture_came_to_life() -> void:
+	# What is on the boards at the end, and how long the big screen shows it before the results.
+	for case: Array in [["finished", 6000], ["more pieces", 1500], ["draw", 1500]]:
+		make(2, [0, 1])
+		var of_match := play()
+		if of_match == null:
+			return
+		match case[0]:
+			"finished":
+				fill(of_match, 0, of_match.boards[0].lies.size())
+			"more pieces":
+				fill(of_match, 0, 1)
+				of_match.time_left_s = 0.01
+			"draw":
+				of_match.time_left_s = 0.01
+		pictures(1)
+		eq(of_match.phase, Match.Phase.OVER, "%s: the match is over" % case[0])
+		var most: int = case[1]
+		pictures(most / PICTURE_MS - 1)
+		eq([game.result(players), game.is_over()], [null, false], "%s: still shown" % case[0])
+		# Who leaves now was there for the whole game.
+		game.gone(2)
+		game.hold(true, true)
+		pictures(5)
+		eq(game.is_over(), false, "%s: a pause holds it" % case[0])
+		game.hold(false, true)
+		pictures(1)
+		var result := game.result(players) as SideResult
+		check(result != null and game.is_over(), "%s: the results" % case[0])
+		if result != null:
+			eq(result.away, [] as Array[int], "%s: nobody was away" % case[0])
+		unmount()
