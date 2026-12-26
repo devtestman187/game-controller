@@ -116,6 +116,9 @@ func show_lot(lot: ViewLot, drop := false, group := 0) -> void:
 		if dropping():
 			_hold_fall()
 		set_process(true)
+	# A house emptied for a new party: the old picture must not be seen while the bare one is built.
+	if lot.entries.is_empty() and not view.floors.is_empty():
+		_shown_picture.visible = false
 	# The paint key holds the color set too: the same lot is another picture in another set.
 	_wanted = [lot.look.paint_key(), lot.look.hat, lot.cheers, lot.champion,
 		lot.entries.map(func(entry: Entry) -> String: return entry.text())]

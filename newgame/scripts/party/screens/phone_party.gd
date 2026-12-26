@@ -135,6 +135,10 @@ func _show_lot() -> void:
 	if not on:
 		return
 	var mine := PhoneLot.lot_of(client.looks(), client.seat(), client.wire_name(), told.points, client.lot())
+	# No party has floors in its lobby or on its goal page: the lot held may still be the last party's, as the news
+	# of "New party" or "Play again" comes before the emptied lot.
+	if told.phase == "lobby" or told.phase == "goal":
+		mine.entries.clear()
 	# At the end place 1 is the champion's; on the reward it only says whose the reward is.
 	mine.champion = told.phase == "end" and told.place == 1
 	mine.leads = mine.champion
