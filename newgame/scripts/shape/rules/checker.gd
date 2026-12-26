@@ -11,7 +11,7 @@ const Picture := preload("res://scripts/shape/rules/rules_picture.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const Screen := preload("res://scripts/shape/rules/rules_screen.gd")
 const Listing := preload("res://scripts/shape/rules/rules_listing.gd")
-const Fit := preload("res://scripts/shape/shape_fit.gd")
+const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Alone := preload("res://scripts/shape/shape_layout.gd")
 const BigFit := preload("res://scripts/shape/shape_big_fit.gd")
@@ -28,9 +28,9 @@ const TWO_BOARD_PX: Dictionary[String, Vector2i] = {
 ## for them, and test_shape_big_fit.gd tries more.
 static func new_game_layouts(puzzle: Puzzle) -> Array[Layout]:
 	var view := Vector2(NARROWEST_PHONE_PX)
-	# The game's own layout code: one scale for every start, since the zoom is searched over all of them.
-	var fit := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), true)
-	var layout := Layout.new("the narrowest phone", NARROWEST_PHONE_PX, fit.layout.px_per_unit)
+	# One scale for every start, since the zoom is searched over all of them.
+	var fit := TrayFit.of(puzzle, view, Rect2(Vector2.ZERO, view))
+	var layout := Layout.new("the narrowest phone", NARROWEST_PHONE_PX, fit.px_per_unit)
 	layout.holds_every_deal = fit.is_zoomed()
 	var out: Array[Layout] = [layout]
 	for screen_name: String in TWO_BOARD_PX:

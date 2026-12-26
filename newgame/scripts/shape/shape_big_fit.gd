@@ -61,7 +61,7 @@ func _join() -> void:
 ## The search itself, for a caller that can wait. Two boards have their trays below; one board may also have it
 ## beside, whichever draws bigger.
 func run(puzzle: Puzzle, view: Vector2, safe: Rect2, sides: int, number: int) -> Big:
-	var picture := Fit._picture(puzzle).grow(Fit.PICTURE_MARGIN)
+	var picture := Fit.picture_of(puzzle).grow(Fit.PICTURE_MARGIN)
 	var drawings := _draw(puzzle, number)
 	var out: Big = null
 	for below: bool in ([true] if sides > 1 else [true, false]):

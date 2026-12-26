@@ -1,196 +1,206 @@
-## The per-puzzle zoom. u is the control unit (view height, or width * 390 / 844): 295.7346 at 640 x 356. A phone's
-## controls are: margin 0.013u = 3.8445 px, stick column 0.2u = 59.147, right column 0.343u = 101.437 (two 0.165u
-## Turns, 0.013u apart), Grab 0.245u. So the frames get 640 - 59.147 - 101.437 - 4 margins = 464.038 by
-## 356 - 2 margins = 348.311 px.
+## Where one board's puzzle, its shelf and the controls go (shape_fit.gd). Expected numbers are worked by hand. u is
+## the control unit (view height, or width * 390 / 844): 440 at 956 x 440. There the safe area is x 62..894, y 0..419;
+## with the margin 0.013u = 5.72 above and below, the room is x 62..894, y 5.72..413.28.
 extends "res://tests/case.gd"
 
 const Fit := preload("res://scripts/shape/shape_fit.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
-const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
-const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Library := preload("res://tools/puzzle_library.gd")
 
-const PHONE := Vector2(640, 356)
-## A px is 1/160 inch.
-const PX_PER_MM := 160.0 / 25.4
-const NEAR := 0.05
-## The fit searches for its scale; this is how close it must come.
-const NEAR_SCALE := 0.01
-## Turned corners and 32-bit rects.
-const SLACK := 0.01
+const NEAR := 0.1
+const SLACK := 0.02
+## View, safe insets left, top, right, bottom, and whether it is a phone.
+const VIEWS: Array[Array] = [
+	[Vector2(956, 440), Vector4(62, 0, 62, 21), true], [Vector2(844, 390), Vector4(47, 0, 47, 21), true],
+	[Vector2(667, 375), Vector4.ZERO, true], [Vector2(640, 360), Vector4.ZERO, true],
+	[Vector2(1194, 834), Vector4.ZERO, false], [Vector2(1366, 1024), Vector4.ZERO, false],
+	[Vector2(1280, 800), Vector4.ZERO, false]]
+## Px per unit of each puzzle on the 956 x 440 phone before the shelf (the owner's measured list).
+const BEFORE: Dictionary[String, float] = {
+	"house": 5.823, "rocket": 7.181, "tree": 5.392, "sun": 5.377, "fish": 5.815, "snowman": 7.409, "boat": 5.183,
+	"car": 5.643, "robot": 5.629, "train": 5.749, "castle": 5.149, "butterfly": 5.746, "dragon": 4.923,
+	"windmill": 5.279, "lighthouse": 4.900, "dinosaur": 5.580, "tractor": 5.980, "tower": 5.738}
 
-## The library and the template, and each one's fit on the narrowest phone, worked once for all tests.
 static var _puzzles: Array[Puzzle] = []
-static var _fits: Array[Fit] = []
 
 
-func _load() -> void:
-	if not _puzzles.is_empty():
-		return
-	_puzzles = Library.read("res://data/shape").puzzles
-	var template := FileAccess.get_file_as_string("res://data/shape/_template.json")
-	_puzzles.append(Loader.new().parse(template, "template"))
-	for puzzle in _puzzles:
-		_fits.append(_fit(puzzle, PHONE))
+func _library() -> Array[Puzzle]:
+	if _puzzles.is_empty():
+		_puzzles = Library.read("res://data/shape").puzzles
+	return _puzzles
 
 
-func _fit(puzzle: Puzzle, view: Vector2, phone: bool = true) -> Fit:
-	return Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), phone)
+func _named(id: String) -> Puzzle:
+	return Loader.new().load_puzzle(id)
 
 
-## One 40 x 20 piece that is never turned, at (40, 36): its picture is x 20..60, y 26..46.
-func _plank() -> Puzzle:
+func _safe(row: Array) -> Rect2:
+	var view: Vector2 = row[0]
+	var insets: Vector4 = row[1]
+	return Rect2(Vector2(insets.x, insets.y), view - Vector2(insets.x + insets.z, insets.y + insets.w))
+
+
+func _fit(puzzle: Puzzle, row: Array, stick_size: float = 1.0) -> Fit:
+	return Fit.of(puzzle, row[0], _safe(row), row[2], stick_size)
+
+
+## A rect of the field as the layout draws it.
+func _on_view(layout: Layout, box: Rect2) -> Rect2:
+	return Rect2(layout.at_field(box.position), box.size * layout.px_per_unit)
+
+
+## Whether the round has a shelf, checked: nothing else can be looked at without one.
+func _shelved(fit: Fit, at: String) -> bool:
+	check(fit.shelf != null, at + ": no shelf")
+	return fit.shelf != null
+
+
+func _one(size: Array) -> Puzzle:
 	return Loader.new().parse(JSON.stringify({"format": 1, "id": "x", "name": "X", "level": "easy",
-		"pieces": [{"id": "plank", "shape": {"rect": [40, 20]}, "color": "blue", "at": [40, 36]}]}), "x")
+		"pieces": [{"id": "p", "shape": {"rect": size}, "color": "blue", "at": [40, 36]}]}), "x")
 
 
-func _rect(got: Rect2, want: Rect2, what: String) -> void:
-	check(got.position.distance_to(want.position) < NEAR and got.size.distance_to(want.size) < NEAR,
-		"%s: got %s, want %s" % [what, got, want])
+## Every puzzle on every view: the shelf stands at the right of the puzzle's board, never under it; board and shelf
+## are inside the safe area; a cell is at least 48 px on the 360 high phone's share of the height (at most 74 of 440).
+func test_every_puzzle_has_its_shelf_at_the_right_on_every_view() -> void:
+	eq(_library().size(), 18, "puzzles")
+	for row in VIEWS:
+		var view: Vector2 = row[0]
+		var unit := minf(view.y, view.x * 390.0 / 844.0)
+		var least := minf(48.0 / 360.0 * view.y, 74.0 / 440.0 * unit)
+		for puzzle in _library():
+			var fit := _fit(puzzle, row)
+			var at := "%s on %s" % [puzzle.id, view]
+			if not _shelved(fit, at):
+				continue
+			var shelf := _on_view(fit.layout, fit.shelf.rect)
+			check(shelf.position.x >= fit.layout.board.end.x - SLACK, "%s: shelf %s beside %s" %
+				[at, shelf, fit.layout.board])
+			var safe := _safe(row).grow(NEAR)
+			check(safe.encloses(shelf) and safe.encloses(fit.layout.board), "%s: off the safe area: %s %s" %
+				[at, fit.layout.board, shelf])
+			var cell := fit.shelf.cell * fit.layout.px_per_unit
+			check(cell >= least - NEAR, "%s: cell %.1f under %.1f" % [at, cell, least])
 
 
-func _smallest_mm(puzzle: Puzzle, px_per_unit: float) -> float:
-	var radius := INF
-	for piece in puzzle.pieces:
-		radius = minf(radius, piece.outline.radius)
-	return 2.0 * radius * px_per_unit / PX_PER_MM
+func test_on_956_by_440_every_puzzle_is_as_large_as_before_and_40_percent_larger_on_average() -> void:
+	var gained := 0.0
+	for puzzle in _library():
+		var scale := _fit(puzzle, VIEWS[0]).layout.px_per_unit
+		check(scale >= BEFORE[puzzle.id] - 0.001, "%s: %.3f, before %.3f" % [puzzle.id, scale, BEFORE[puzzle.id]])
+		gained += scale / BEFORE[puzzle.id] - 1.0
+		print("shelf fit: %s %.3f before %.3f" % [puzzle.id, scale, BEFORE[puzzle.id]])
+	var mean := gained / _library().size()
+	print("shelf fit: mean gain %.3f" % mean)
+	check(mean >= 0.4, "mean gain %.3f" % mean)
 
 
-## The picture plus 1 unit is 42 x 22, at (16 + 19, 13 + 25). The tray needs the piece and 2 on each side, 44 wide,
-## so the two take 86 units: 464.038 / 86 = 5.3958 px per unit. The tray takes the room's height, 348.311 / 5.3958 =
-## 64.55 units, around the picture's middle (y = 49).
-func test_the_frames_are_the_picture_and_the_tray_beside_it() -> void:
-	var fit := _fit(_plank(), PHONE)
-	check(absf(fit.layout.px_per_unit - 5.3958) < NEAR_SCALE, "px per unit %f" % fit.layout.px_per_unit)
-	_rect(fit.board_frame, Rect2(35, 38, 42, 22), "board frame")
-	check(fit.tray_frame.position.distance_to(Vector2(77, 16.72)) < 0.2, "tray at %s" % fit.tray_frame.position)
-	check(fit.tray_frame.size.distance_to(Vector2(44, 64.55)) < 0.2, "tray size %s" % fit.tray_frame.size)
+## The controls lie over the picture: the clock under Pause at the left, and no cell of the shelf under it or under
+## Back. Everything a finger presses is on the safe area and 48 px or more.
+func test_the_clock_is_under_pause_and_over_no_cell() -> void:
+	for row in VIEWS:
+		for puzzle in _library():
+			var fit := _fit(puzzle, row)
+			var got := fit.layout
+			var at := "%s on %s" % [puzzle.id, row[0]]
+			check(absf(got.clock.position.x - got.back.position.x) < NEAR and got.clock.position.y >= got.back.end.y,
+				"%s: clock %s under Back %s" % [at, got.clock, got.back])
+			if _shelved(fit, at):
+				for cell in fit.shelf.cells:
+					var box := _on_view(got, cell)
+					check(not box.intersects(got.clock) and not box.intersects(got.back), "%s: cell %s" % [at, box])
+			var safe := _safe(row).grow(NEAR)
+			for part: Rect2 in [got.back, got.clock, got.grab, got.turn_ccw, got.turn_cw, got.stick]:
+				check(part.has_area() and safe.encloses(part), "%s: %s off the safe area" % [at, part])
+			for part: Rect2 in [got.grab, got.turn_ccw, got.turn_cw, got.stick]:
+				check(minf(part.size.x, part.size.y) >= 48.0, "%s: small target %s" % [at, part])
 
 
-## The room starts one stick column and two margins in, x = 66.84, and one margin down.
-func test_the_frames_are_placed_in_the_room_between_the_controls() -> void:
-	var got := _fit(_plank(), PHONE).layout
-	check(absf(got.board.position.x - 66.84) < 0.2, "board x %s" % got.board.position.x)
-	check(absf(got.tray.position.y - 3.84) < 0.2, "tray y %s" % got.tray.position.y)
-	check(absf(got.tray.end.x - 530.87) < 0.2, "tray right %s" % got.tray.end.x)
+## One 40 x 20 piece: the picture with its margin is 42 x 22, the shelf one cell of 74 in 6 of wood, 86 across, 8 off
+## the board. Across: (832 - 86 - 8) / 42 = 17.571; down: 407.56 / 22 = 18.525. Board and shelf then take the whole 832,
+## past Grab (x = 894 - 5.72 - 107.8), so they stand against the right: the board at x 62, the shelf at 808 from the
+## room's top.
+func test_a_group_as_wide_as_the_safe_area_takes_all_of_it() -> void:
+	var fit := _fit(_one([40, 20]), VIEWS[0])
+	check(absf(fit.layout.px_per_unit - 17.571) < 0.01, "px per unit %f" % fit.layout.px_per_unit)
+	check(absf(fit.layout.board.position.x - 62.0) < NEAR, "board x %s" % fit.layout.board.position.x)
+	if _shelved(fit, "plank"):
+		var shelf := _on_view(fit.layout, fit.shelf.rect)
+		check(shelf.position.distance_to(Vector2(808, 5.72)) < NEAR, "shelf at %s" % shelf.position)
 
 
-## Lower right corner at (636.16, 352.16): Grab 72.46, the Turns 48.80 and 0.04u = 11.83 above it, the clock
-## 0.12u = 35.49 high at the top of the same column.
-func test_a_phone_gets_narrow_controls() -> void:
-	var got := _fit(_plank(), PHONE).layout
-	_rect(got.grab, Rect2(563.70, 279.70, 72.46, 72.46), "grab")
-	_rect(got.turn_cw, Rect2(587.36, 219.07, 48.80, 48.80), "turn cw")
-	_rect(got.turn_ccw, Rect2(534.72, 219.07, 48.80, 48.80), "turn ccw")
-	_rect(got.clock, Rect2(534.72, 3.84, 101.44, 35.49), "clock")
+## A 20 x 60 piece: the picture is 22 x 62, scale 407.56 / 62 = 6.5735, board 144.6, group 238.6. Grab is at 780.48, so
+## the group has 62..772.48 and stands in its middle: x = 62 + (710.48 - 238.6) / 2 = 297.9, clear of the stick.
+func test_a_narrow_group_stands_between_the_stick_and_grab() -> void:
+	var fit := _fit(_one([20, 60]), VIEWS[0])
+	check(absf(fit.layout.board.position.x - 297.9) < 0.2, "board x %s" % fit.layout.board.position.x)
 
 
-func test_no_frame_lies_under_a_control_and_every_target_is_48_px() -> void:
-	_load()
-	for i in _puzzles.size():
-		_controls_are_clear(_fits[i].layout, Rect2(Vector2.ZERO, PHONE), _puzzles[i].id)
-	# The plank on the other phones: a small one, a wide one and one with a notch and a home bar.
-	var plank := _plank()
-	for view: Vector2 in [Vector2(640, 360), Vector2(844, 390)]:
-		_controls_are_clear(_fit(plank, view).layout, Rect2(Vector2.ZERO, view), "%s" % view)
-	var notch := Rect2(47, 0, 750, 369)
-	_controls_are_clear(Fit.of(plank, Vector2(844, 390), notch, true).layout, notch, "notch")
+## A 60 x 40 piece: picture 62 x 42, scale 407.56 / 42 = 9.704, board 601.6, group 695.6. Its middle would be x 69.4,
+## over the stick: it goes right as far as the shelf stays left of Grab, 772.48 - 695.6 = 76.9.
+func test_a_wide_group_goes_right_as_far_as_grab_lets_it() -> void:
+	var fit := _fit(_one([60, 40]), VIEWS[0])
+	check(absf(fit.layout.board.position.x - 76.9) < 0.2, "board x %s" % fit.layout.board.position.x)
+	if _shelved(fit, "slab"):
+		var shelf := _on_view(fit.layout, fit.shelf.rect)
+		check(absf(shelf.end.x - 772.48) < 0.2, "shelf right %s" % shelf.end.x)
 
 
-func _controls_are_clear(got: Layout, safe: Rect2, at: String) -> void:
-	var controls: Array[Rect2] = [got.clock, got.stick, got.grab, got.turn_ccw, got.turn_cw]
-	for control in controls:
-		check(control.has_area() and safe.grow(NEAR).encloses(control), "%s: control %s" % [at, control])
-		check(not control.grow(-NEAR).intersects(got.board) and not control.grow(-NEAR).intersects(got.tray),
-			"%s: %s lies on a frame" % [at, control])
-	for target: Rect2 in [got.stick, got.grab, got.turn_ccw, got.turn_cw]:
-		check(minf(target.size.x, target.size.y) >= 48.0, "%s: target %s" % [at, target])
-	check(safe.grow(NEAR).encloses(got.board) and safe.grow(NEAR).encloses(got.tray), "%s: off screen" % at)
-	_ring(got, at)
+## The pointer and every piece stay in the field: board, shelf and, around them, the whole safe area.
+func test_the_field_holds_the_board_the_shelf_and_the_safe_area() -> void:
+	for row in VIEWS:
+		for puzzle in _library():
+			var fit := _fit(puzzle, row)
+			var at := "%s on %s" % [puzzle.id, row[0]]
+			if not _shelved(fit, at):
+				continue
+			var field := fit.field.grow(SLACK)
+			check(field.encloses(fit.board_frame) and field.encloses(fit.shelf.rect), at + ": field")
+			check(_on_view(fit.layout, field).encloses(_safe(row)), at + ": the safe area")
+			eq(fit.tray_frame, fit.shelf.rect, at + ": the toy's room")
+			check(fit.board_frame.has_point(fit.start), at + ": start %s" % fit.start)
 
 
-## The stick's ring at rest stays in its column.
-func _ring(got: Layout, at: String) -> void:
-	var radius := got.stick_radius()
-	check(got.stick_rest.x - radius >= got.stick.position.x and got.stick_rest.x + radius <= got.stick.end.x,
-		"%s: ring of %s at %s in %s" % [at, radius, got.stick_rest, got.stick])
+## A notch that appears mid-round moves and shrinks the picture, but the field units the pieces lie in stay.
+func test_a_new_safe_area_keeps_the_rounds_frames() -> void:
+	var fit := _fit(_named("train"), VIEWS[3])
+	if not _shelved(fit, "train"):
+		return
+	var before: Array = [fit.board_frame, fit.field, fit.shelf.rect]
+	var safe := Rect2(47, 0, 593, 360)
+	fit.relay(Vector2(640, 360), safe)
+	eq([fit.board_frame, fit.field, fit.shelf.rect], before, "frames")
+	var shelf := _on_view(fit.layout, fit.shelf.rect)
+	check(safe.grow(NEAR).encloses(shelf) and safe.grow(NEAR).encloses(fit.layout.board), "inside %s %s" %
+		[fit.layout.board, shelf])
 
 
-## The outline lines are 0.7 wide, so they reach 0.35 past the piece's own box.
-func test_every_picture_outline_is_inside_the_board_frame() -> void:
-	_load()
-	eq(_puzzles.size(), 19, "18 puzzles and the template")
-	for i in _puzzles.size():
-		for piece in _puzzles[i].pieces:
-			var box := piece.outline.bounds(piece.target_angle_deg)
-			box.position += Constants.BOARD.position + piece.target
-			check(_fits[i].board_frame.encloses(box.grow(0.35)),
-				"%s/%s: %s outside %s" % [_puzzles[i].id, piece.id, box, _fits[i].board_frame])
+## The end card stands where the shelf was, at least 0.25u = 110 px wide here, to be read. It lies on the board only
+## where the screen right of the board is narrower than that.
+func test_the_end_card_stands_at_the_shelf() -> void:
+	for puzzle in _library():
+		var fit := _fit(puzzle, VIEWS[0])
+		var card := fit.layout.tray
+		if not _shelved(fit, puzzle.id):
+			continue
+		var shelf := _on_view(fit.layout, fit.shelf.rect)
+		check(card.size.x >= 110.0 - NEAR and card.position.x <= shelf.position.x + NEAR, "%s: card %s" %
+			[puzzle.id, card])
+		check(_safe(VIEWS[0]).grow(NEAR).encloses(card), "%s: card off %s" % [puzzle.id, card])
+		check(card.position.x >= fit.layout.board.end.x - NEAR or card.size.x <= 110.0 + NEAR,
+			"%s: card %s on the board %s" % [puzzle.id, card, fit.layout.board])
 
 
-func test_the_screen_maps_the_frames_at_one_scale() -> void:
-	_load()
-	for fit in _fits:
-		var got := fit.layout
-		for pair: Array in [[fit.board_frame, got.board], [fit.tray_frame, got.tray]]:
-			var frame: Rect2 = pair[0]
-			_rect(pair[1], Rect2(got.at_field(frame.position), frame.size * got.px_per_unit), "frame on screen")
-
-
-## The frames stay in the field the pointer moves in (160 x 90, below the top 10), and do not cover each other.
-func test_the_frames_are_in_the_field_side_by_side() -> void:
-	_load()
-	var field := Rect2(0, Constants.FIELD_TOP, 160, 90 - Constants.FIELD_TOP).grow(SLACK)
-	for fit in _fits:
-		check(field.encloses(fit.board_frame) and field.encloses(fit.tray_frame),
-			"%s and %s" % [fit.board_frame, fit.tray_frame])
-		check(fit.board_frame.end.x <= fit.tray_frame.position.x + SLACK, "tray over the picture")
-
-
-func test_every_start_from_0_to_199_lies_inside_the_tray_frame() -> void:
-	_load()
-	for i in _puzzles.size():
-		check(_bad_start(_puzzles[i], _fits[i].tray_frame) == -1,
-			"%s: start %d" % [_puzzles[i].id, _bad_start(_puzzles[i], _fits[i].tray_frame)])
-
-
-## The first start whose boxes leave the tray or cover each other, or -1.
-func _bad_start(puzzle: Puzzle, tray: Rect2) -> int:
-	for start in 200:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = start
-		var lies := Deal.deal(puzzle, rng, tray)
-		var boxes: Array[Rect2] = []
-		for i in lies.size():
-			var box := puzzle.pieces[i].outline.bounds(lies[i].angle_deg)
-			box.position += lies[i].pos
-			if not tray.grow(SLACK).encloses(box):
-				return start
-			for other in boxes:
-				if other.grow(-SLACK).intersects(box.grow(-SLACK)):
-					return start
-			boxes.append(box)
-	return -1
-
-
-## The floor is 8.5 mm. The scale is the same at every start, so this covers starts 1 to 21.
-func test_every_piece_is_8_and_a_half_mm_on_the_narrowest_phone() -> void:
-	_load()
-	for i in _puzzles.size():
-		var mm := _smallest_mm(_puzzles[i], _fits[i].layout.px_per_unit)
-		check(mm >= 8.5, "%s: %.2f mm at %.3f px per unit" % [_puzzles[i].id, mm, _fits[i].layout.px_per_unit])
-		print("fit: %s %.3f px/unit, smallest %.2f mm" % [_puzzles[i].id, _fits[i].layout.px_per_unit, mm])
-
-
-func test_tablets_and_tvs_keep_their_layout() -> void:
-	_load()
-	for view: Vector2 in [Vector2(1280, 800), Vector2(1920, 1080), Vector2(1024, 768)]:
-		var fit := _fit(_puzzles[0], view, false)
-		var old := Layout.of(view, Rect2(Vector2.ZERO, view))
-		eq(fit.board_frame, Constants.BOARD, "board frame at %s" % view)
-		eq(fit.tray_frame, Constants.TRAY, "tray frame at %s" % view)
-		eq(fit.layout.px_per_unit, old.px_per_unit, "scale at %s" % view)
-		_rect(fit.layout.board, old.board, "board")
-		_rect(fit.layout.grab, old.grab, "grab")
+## A big stick takes no room from the picture, which only stands further right, and keeps clear of Grab and Pause.
+func test_the_stick_size_leaves_the_picture_as_large_as_it_is() -> void:
+	var small := _fit(_named("house"), VIEWS[0])
+	var big := _fit(_named("house"), VIEWS[0], 2.5)
+	eq(big.layout.board.size, small.layout.board.size, "board")
+	check(big.layout.board.position.x >= small.layout.board.position.x, "board %s" % big.layout.board)
+	check(big.layout.stick_radius() > small.layout.stick_radius(), "bigger ring")
+	var at := big.layout.stick_rest
+	var radius := big.layout.stick_radius()
+	for part: Rect2 in [big.layout.grab, big.layout.back, big.layout.turn_ccw]:
+		check(at.distance_to(at.clamp(part.position, part.end)) >= radius - NEAR, "ring on %s" % part)

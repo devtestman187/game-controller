@@ -3,6 +3,7 @@
 extends "res://tests/reveal_case.gd"
 
 const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Closer := preload("res://scripts/shape/shape_closer.gd")
 
 ## Width, height, is a phone.
 const VIEWS: Array[Vector3i] = [Vector3i(956, 440, 1), Vector3i(1280, 800, 0), Vector3i(1920, 1080, 0)]
@@ -25,6 +26,18 @@ func _layout(puzzle: Puzzle, row: Vector3i) -> Fit:
 func _screen(puzzle: Puzzle, row: Vector3i) -> Rect2:
 	var layout := _layout(puzzle, row).layout
 	return Rect2(-layout.origin / layout.px_per_unit, _view(row) / layout.px_per_unit)
+
+
+## What the camera shows at this moment: on the way from the round's view to the closest, where the board's plate fills
+## 92 percent of the screen and stands in its middle. Beside a shelf the closest can show more than the round's view.
+func _seen(puzzle: Puzzle, row: Vector3i, t_s: float) -> Rect2:
+	var home := _screen(puzzle, row)
+	var view := _view(row)
+	var board := _layout(puzzle, row).board_frame
+	var px := 0.92 * minf(view.x / board.size.x, view.y / board.size.y)
+	var close := Rect2(board.get_center() - view / 2.0 / px, view / px)
+	var weight := Closer.weight_at(t_s)
+	return Rect2(home.position.lerp(close.position, weight), home.size.lerp(close.size, weight))
 
 
 ## The part of it left of where the end card stands.
@@ -112,7 +125,7 @@ func _check_inside(what: String, puzzle: Puzzle, boxes: Array[Array]) -> void:
 		var bad := ""
 		for moment in boxes:
 			var at_s: float = moment[0]
-			var open := _open_field(puzzle, row) if at_s >= Reveal.LENGTH_S - 0.01 else _screen(puzzle, row)
+			var open := _open_field(puzzle, row) if at_s >= Reveal.LENGTH_S - 0.01 else _seen(puzzle, row, at_s)
 			var box: AABB = moment[2]
 			var flat := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 			if not open.grow(0.01).encloses(flat) or box.end.y > MOST_HEIGHT or box.position.y < -0.01:

@@ -1,4 +1,4 @@
-## The checker against what the phone really deals: the puzzle's own zoom (shape_fit.gd) and every start of the tray.
+## The checker against its own tray rule: the puzzle's zoom (shape_tray_fit.gd) and every start of the tray.
 extends "res://tests/case.gd"
 
 const Checker := preload("res://scripts/shape/rules/checker.gd")
@@ -6,7 +6,7 @@ const Facts := preload("res://scripts/shape/rules/check_facts.gd")
 const Colors := preload("res://scripts/shape/rules/rules_colors.gd")
 const RuleIssue := preload("res://scripts/shape/rules/rule_issue.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
-const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Fit := preload("res://scripts/shape/shape_tray_fit.gd")
 const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -56,8 +56,8 @@ func test_a_piece_no_zoom_holds_is_refused() -> void:
 func test_a_puzzle_that_barely_fits_passes_at_every_start_from_0_to_199() -> void:
 	var puzzle := _puzzle([_piece("wide", [50, 20], [40, 36], false), _piece("small", [20, 10], [40, 55], true)])
 	eq(_messages(puzzle, _facts(puzzle), "fit"), [] as Array[String], "fit issues")
-	var fit := Fit.of(puzzle, PHONE, Rect2(Vector2.ZERO, PHONE), true)
-	check(absf(fit.layout.px_per_unit - 4.3785) < 0.01, "px per unit %f" % fit.layout.px_per_unit)
+	var fit := Fit.of(puzzle, PHONE, Rect2(Vector2.ZERO, PHONE))
+	check(absf(fit.px_per_unit - 4.3785) < 0.01, "px per unit %f" % fit.px_per_unit)
 	var outside: Array[int] = []
 	var angles: Dictionary[float, bool] = {}
 	for start in 200:

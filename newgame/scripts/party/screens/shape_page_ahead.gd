@@ -160,7 +160,7 @@ func _begin(host: HostPage, id: String, sides: PackedInt32Array, looks: Array[Pl
 
 
 func _make_room(size: Vector2, safe: Rect2, sides: int) -> void:
-	var picture := Fit._picture(_puzzle).grow(Fit.PICTURE_MARGIN)
+	var picture := Fit.picture_of(_puzzle).grow(Fit.PICTURE_MARGIN)
 	nominal = Big.new(size, safe, picture, sides)
 	var scale := NOMINAL * minf(safe.size.x / sides / picture.size.x, safe.size.y / picture.size.y)
 	while not nominal.place(scale, true):

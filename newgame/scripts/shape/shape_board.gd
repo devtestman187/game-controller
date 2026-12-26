@@ -52,7 +52,9 @@ func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = nu
 	tuning = Tuning.new() if of_tuning == null else of_tuning
 	puzzle = of_puzzle
 	frames = Frames.new() if of_frames == null else of_frames
-	lies = Deal.deal(puzzle, rng, frames.tray_frame)
+	# With a shelf only the deal's angles count: the first drawing, however it would lie in a tray.
+	var attempts := Constants.DEAL_ATTEMPTS if frames.shelf == null else 1
+	lies = Deal.deal(puzzle, rng, frames.tray_frame, attempts)
 	_next_layer = lies.size()
 	if frames.shelf != null:
 		for piece in lies.size():

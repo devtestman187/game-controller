@@ -83,6 +83,21 @@ func test_every_piece_starts_in_its_cell_at_the_deals_angle() -> void:
 		eq(board.lies[i].angle_deg, plain.lies[i].angle_deg, "angle of %d" % i)
 
 
+## The round's frames name the shelf as the toy's room, far too narrow to hold a row of pieces: the angles are still
+## the first drawing's, not the drawing that sticks out of it least.
+func test_the_angles_do_not_depend_on_the_room_the_shelf_takes() -> void:
+	for number in 8:
+		var frames := _frames()
+		frames.tray_frame = frames.shelf.rect
+		var rng := RandomNumberGenerator.new()
+		rng.seed = number
+		var narrow := Board.new(_puzzle(), rng, frames)
+		var again := RandomNumberGenerator.new()
+		again.seed = number
+		var plain := Board.new(_puzzle(), again, Frames.new())
+		eq(narrow.lies[0].angle_deg, plain.lies[0].angle_deg, "angle at seed %d" % number)
+
+
 ## The turned piece is wider than its cell: the field is given room for it beside the shelf.
 func test_grab_pulls_a_piece_from_its_cell_into_the_hand() -> void:
 	var frames := _frames()

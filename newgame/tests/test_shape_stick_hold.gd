@@ -1,7 +1,8 @@
 ## The stick keeps hold of the thumb: the newest finger has it, a floating ring follows, and there is more room to
 ## land. Real input events at 844x390, where u = 390, the travel is R = 50.388, a fixed stick rests at
 ## (60.45, 315.9), the stick's column ends at x = 113.1 and the board starts at (120.9, 77.477).
-## The landing room reaches 0.83u = 323.7 across and starts 0.19u = 74.1 down.
+## The landing room reaches 0.83u = 323.7 across and starts 0.19u = 74.1 down. These are shape_layout's controls, which
+## the pad is given; only a "phone" round keeps its own screen's.
 extends "res://tests/case.gd"
 
 const Scene := preload("res://scripts/shape/shape_scene.gd")
@@ -39,6 +40,9 @@ func _start(saved: String, safe: Variant = null, size := PHONE, phone := false) 
 	await mount(scene, size)
 	scene.set_process(false)
 	scene.start(Loader.new().parse('{"id": "t", "name": "t", "level": "easy", "pieces": [%s]}' % PIECE, "t"))
+	if not phone:
+		var part: Rect2 = Rect2(Vector2.ZERO, Vector2(size)) if safe == null else safe
+		scene.pad.place(Layout.of(Vector2(size), part, scene.game.board.tuning.stick_size))
 
 
 func _touch(finger: int, at: Vector2, down: bool, canceled := false) -> void:

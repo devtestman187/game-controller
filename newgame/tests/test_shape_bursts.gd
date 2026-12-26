@@ -65,9 +65,11 @@ func test_the_bursts_open_bigger_and_wider_than_the_board() -> void:
 		for n in 3:
 			check(at[n].w > OLD_REACH[n], "%s burst %d reaches %.1f" % [size, n, at[n].w])
 		check(at[0].x - at[0].w < -BOARD_EDGE - 10.0, "%s pink reaches past the board: %s" % [size, at[0]])
-		# The sun's stalk stands 24 units right of the middle, the sails end 13 right and the hub is at (-5, 11).
+		# The sun's stalk stands 24 units right of the middle, the sails end 13 right and the hub is at (-5, 11). The
+		# board is the picture alone, so the closest view ends about 38 units above the middle and the gold one, of
+		# reach 19, opens at 16 or more.
 		check(at[1].x >= 36.0, "%s blue right of the stalk: %s" % [size, at[1]])
-		check(at[2].y >= 17.0 and at[2].x - at[2].w >= 9.0, "%s gold high and clear of the hub: %s" % [size, at[2]])
+		check(at[2].y >= 16.0 and at[2].x - at[2].w >= 9.0, "%s gold high and clear of the hub: %s" % [size, at[2]])
 		unmount()
 
 

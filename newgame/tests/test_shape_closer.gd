@@ -78,8 +78,10 @@ func test_the_view_glides_and_does_not_jump() -> void:
 	for i in 95:
 		player.wait(1)
 		sizes.append(scene.view.camera.size)
-	var whole: float = sizes[0] - sizes[48]
-	check(whole > 1.0, "it comes closer: %s" % whole)
+	# Beside its shelf the picture may already be as large as at the closest, or larger: the view then draws back a
+	# little as it moves to the middle.
+	var whole := absf(sizes[0] - sizes[48])
+	check(whole > 1.0, "the view moves: %s" % whole)
 	var most := 0.0
 	for i in range(1, sizes.size()):
 		most = maxf(most, absf(sizes[i] - sizes[i - 1]))
