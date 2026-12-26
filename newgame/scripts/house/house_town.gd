@@ -28,9 +28,8 @@ const Daylight := preload("res://scripts/house/house_light.gd")
 
 ## More than this share of the screen's height kept over the layout's button means a button of the page's own.
 const OWN_BUTTON_SHARE := 0.06
-## A holder's metas: what stands in it (set by its last step), and what its toy was made for.
+## A holder's meta: what stands in it, set by its last step.
 const STANDS := "stands"
-const TOY_FOR := "toy_for"
 
 var camera := Camera3D.new()
 var signs := Signs.new()
@@ -331,7 +330,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 		_built.add_child(holder)
 	(holder.get_node("House") as House).flag_apart = lot.pale > 0
 	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
-	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
+	var out := _toys.town_steps(lot.look, lot.cheers, not lot.here)
 	(holder.get_node("House") as House).gold_flag = lot.champion
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
 	var commit: Step = grown.pop_back()
@@ -351,15 +350,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 
 # The last step of a lot: the toy takes its place on the house as it now is, and all of it is shown.
 func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
-	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers]
-	var toy := holder.get_node_or_null("Toy") as Node3D
-	if toy == null or holder.get_meta(TOY_FOR) != toy_for:
-		if toy != null:
-			holder.remove_child(toy)
-			toy.free()
-		toy = _toys.make(lot.look, lot.cheers, not lot.here)
-		holder.add_child(toy)
-		holder.set_meta(TOY_FOR, toy_for)
+	var toy := _toys.stand_on(holder, lot)
 	holder.position = spot_of(index)
 	var roof := (holder.get_node("House") as House).toy_spot()
 	toy.position = roof + Vector3(0, _lift, 0)

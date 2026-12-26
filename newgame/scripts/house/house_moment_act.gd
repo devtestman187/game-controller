@@ -40,6 +40,10 @@ var _toy_at := Vector3.ZERO
 var _arms: Array[Node3D] = []
 var _arms_at: Array[Transform3D] = []
 var _built_up := false
+## A toy built laughing: its body, the laughing mesh it was built with and the calm one; no body where it was not.
+var _body: MeshInstance3D
+var _laughing: Mesh
+var _calm: Mesh
 var _plus: Plus
 var _town: HouseTown
 ## The stars of each new floor, and the player's count with all of them.
@@ -72,6 +76,10 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 	_roof_at = _roof.position
 	_toy_at = _toy.position
 	_built_up = lot.cheers
+	_calm = Toy.calm_body(lot.look, not lot.here)
+	if _built_up and _calm != null:
+		_body = _toy.get_node("Body") as MeshInstance3D
+		_laughing = _body.mesh
 	for name: String in ["ArmRight", "ArmLeft"]:
 		var arm := _toy.get_node(name) as Node3D
 		_arms.append(arm)
@@ -130,8 +138,15 @@ func place_signs(camera: Camera3D, time_s: float) -> void:
 		_plus.hide_all()
 
 
+## The toy is left as built, also where the town could not be posed any more.
 func drop() -> void:
+	_wear(true)
 	_plus.drop()
+
+
+func _wear(laughing: bool) -> void:
+	if is_instance_valid(_body):
+		_body.mesh = _laughing if laughing else _calm
 
 
 func _pose_floor(k: int, time_s: float, eye: Vector3) -> void:
@@ -155,10 +170,11 @@ func _count(time_s: float) -> void:
 	writing.count(points)
 
 
-# Down from the start, so that nobody sees who won before the floors have come; up for the cheer, and at the end as
-# they were built.
+# Arms down and the calm face from the start, so that nobody sees who won before the floors have come; up and
+# laughing from the cheer on, and at the end as they were built.
 func _pose_arms(time_s: float) -> void:
 	var cheer := _times.cheer(time_s)
+	_wear(cheer > 0.0)
 	var up := Moment.eased(cheer, 0.0, ARMS_SHARE) - Moment.eased(cheer, 1.0 - ARMS_SHARE, ARMS_SHARE)
 	var back := Moment.eased(time_s, Moment.BACK_AT_S, Moment.BACK_S)
 	for side in _arms.size():

@@ -10,7 +10,10 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
+## On a holder of a toy: what the standing toy was made for.
+const TOY_FOR := "toy_for"
 ## The driver's neck sits this high over the ground.
 const NECK_HIGH := 0.85
 const SHOULDER := Vector3(0.5, 1.25, 0.05)
@@ -37,7 +40,7 @@ func _init(kit: Kit) -> void:
 
 ## The toy's meshes ahead of make(), in pieces: the head, the body, the arms. None for what is made.
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
-	if _built.has("body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away]):
+	if _built.has(_body_key(look, arms_up, away)):
 		return []
 	var out: Array[Step] = []
 	for worn: PlayerLook in [look, _under_crown(look)]:
@@ -47,6 +50,34 @@ func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
 	return out
+
+
+## ready_steps() for a toy of the town: a laughing one gets the calm toy made too, which it wears in the moment after
+## a game until its arms go up.
+func town_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
+	var out := ready_steps(look, arms_up, away)
+	if arms_up:
+		out.append_array(ready_steps(look, false, away))
+	return out
+
+
+## The smiling body of this look at rest, if it has been made; null else. It builds nothing.
+static func calm_body(look: PlayerLook, away: bool) -> Mesh:
+	return _built.get(_body_key(look, false, away))
+
+
+## The holder's toy for this lot; made anew only when its look or pose has changed.
+func stand_on(holder: Node3D, lot: ViewLot) -> Node3D:
+	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers]
+	var toy := holder.get_node_or_null("Toy") as Node3D
+	if toy == null or holder.get_meta(TOY_FOR) != toy_for:
+		if toy != null:
+			holder.remove_child(toy)
+			toy.free()
+		toy = make(lot.look, lot.cheers, not lot.here)
+		holder.add_child(toy)
+		holder.set_meta(TOY_FOR, toy_for)
+	return toy
 
 
 ## What the toys are drawn with, for a part put on one.
@@ -102,8 +133,12 @@ static func arm_at(side: int, raised: float, built_up: bool) -> Transform3D:
 		_from(side, built_up))
 
 
+static func _body_key(look: PlayerLook, arms_up: bool, away: bool) -> String:
+	return "body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away]
+
+
 func _body_mesh(look: PlayerLook, arms_up: bool, away: bool) -> ArrayMesh:
-	return _kept("body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away], away, _body.bind(look, arms_up))
+	return _kept(_body_key(look, arms_up, away), away, _body.bind(look, arms_up))
 
 
 func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayMesh:
