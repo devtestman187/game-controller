@@ -28,13 +28,16 @@ const ARM_SHADE := 0.25
 const UNDER_CROWN := &"body_under_crown"
 
 static var _built: Dictionary[String, ArrayMesh] = {}
+## One paint for every toy, the first one's: the meshes are kept for good, so each would else carry the paint of
+## whoever made it first, and a screen's draws would depend on who had cheered where.
+static var _paint: Material
 
-var _kit: Kit
 var _cars: SpeedCars
 
 
 func _init(kit: Kit) -> void:
-	_kit = kit
+	if _paint == null:
+		_paint = kit.material
 	_cars = SpeedCars.new(kit)
 
 
@@ -82,7 +85,7 @@ func stand_on(holder: Node3D, lot: ViewLot) -> Node3D:
 
 ## What the toys are drawn with, for a part put on one.
 func material() -> Material:
-	return _kit.material
+	return _paint
 
 
 ## The toy with its feet at the node's origin, facing +Z.
@@ -156,7 +159,7 @@ func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
 func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
 	if not _built.has(key):
 		var mesh: ArrayMesh = build.call()
-		_built[key] = TownMesh.gray(mesh, _kit.material) if away else mesh
+		_built[key] = TownMesh.gray(mesh, _paint) if away else mesh
 	return _built[key]
 
 
@@ -168,8 +171,8 @@ func _body(look: PlayerLook, wins: bool) -> ArrayMesh:
 	for x: float in [-0.36, 0.36]:
 		body.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
 	var head := _head(look, wins)
-	return TownMesh.joined([body.mesh(_kit.material), head],
-		[Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0))], _kit.material)
+	return TownMesh.joined([body.mesh(_paint), head],
+		[Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0))], _paint)
 
 
 # The winner's head: the race driver's with eyes shut in laughing and an open mouth.
@@ -188,11 +191,11 @@ func _laughing(look: PlayerLook) -> ArrayMesh:
 	m.ball(mouth, Vector3(0.23, 0.17, 0.1), Kit.INK, Vector2i(10, 5))
 	m.ball(mouth + Vector3(0, -0.07, 0.06), Vector3(0.13, 0.08, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
 	SpeedCars.add_hat(m, color, CarParts.worn(look.hat))
-	return m.mesh(_kit.material)
+	return m.mesh(_paint)
 
 
 func _arm(look: PlayerLook, length: float, radii: Vector3) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.cylinder(Vector3(0, length * 0.5, 0), Vector3(radii.x, radii.y, length), look.ink().darkened(ARM_SHADE), 7)
 	m.ball(Vector3(0, length, 0), Vector3.ONE * radii.z, Kit.WHITE, Vector2i(8, 5))
-	return m.mesh(_kit.material)
+	return m.mesh(_paint)

@@ -12,6 +12,24 @@ func _toy(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	return Toy.new(Kit.new()).make(look, arms_up, away)
 
 
+## The meshes are kept for good: each carried the paint of whichever town made it first, so how many paints a screen
+## drew with depended on who had cheered where.
+func test_every_toy_has_one_paint_whoever_made_its_mesh() -> void:
+	Toy._built.clear()
+	var look := PlayerLook.of_color(0)
+	var calm := _toy(look)
+	var other := Toy.new(Kit.new())
+	var cheering := other.make(look, true)
+	var away := other.make(look, false, true)
+	var first := _part(calm, "Body").mesh.surface_get_material(0)
+	for toy: Node3D in [calm, cheering, away]:
+		for name in TOWN_PARTS:
+			eq(_part(toy, name).mesh.surface_get_material(0), first, "%s: %s" % [toy.name, name])
+	eq(other.material(), first, "what is put on a toy is drawn with it too")
+	for toy: Node3D in [calm, cheering, away]:
+		toy.free()
+
+
 func _part(toy: Node3D, name: String) -> MeshInstance3D:
 	var node := toy.get_node_or_null(name) as MeshInstance3D
 	check(node != null, "the toy has its " + name)
