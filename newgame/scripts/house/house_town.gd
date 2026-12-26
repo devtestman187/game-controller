@@ -7,6 +7,7 @@ extends Node3D
 signal lot_stood(index: int, holder: Node3D)
 
 const House := preload("res://scripts/house/house.gd")
+const HousePale := preload("res://scripts/house/house_pale.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -47,6 +48,12 @@ var _above_px := 0.0
 var _below_px := 0.0
 ## What the standing writings say.
 var _signed: Array = []
+## What show_pale, lift_toys and lower_crown were last told: what is built later takes it too.
+var _pale_grown := 0.0
+var _pale_alpha := 1.0
+var _lift := 0.0
+var _crown_share := 0.0
+var _crown_lot := 0
 
 
 func _init() -> void:
@@ -127,12 +134,44 @@ func writing_of(index: int) -> Writing:
 	return signs.writing_of(index)
 
 
-## HouseSizes.height of the tallest house asked for; a bare foundation and roof when there is none.
+func pale_of(index: int) -> HousePale:
+	var holder := _holder(index)
+	return null if holder == null else holder.get_node_or_null("Pale") as HousePale
+
+
+## Every lot's pale floors: `grown` of them stand, the last one part grown, seen by `alpha`.
+func show_pale(grown: float, alpha: float) -> void:
+	_pale_grown = grown
+	_pale_alpha = alpha
+	for i in Layout.HOUSES_MOST:
+		var pale := pale_of(i)
+		if pale != null:
+			pale.show_pale(grown, alpha)
+
+
+## Every toy stands this far over its roof.
+func lift_toys(height: float) -> void:
+	_lift = height
+	for i in Layout.HOUSES_MOST:
+		var toy := toy_of(i)
+		if toy != null:
+			toy.position = house_of(i).toy_spot() + Vector3(0, _lift, 0)
+	_place_crown()
+
+
+## The big crown's way from its sky (0) onto the head of the toy on lot `lot` (1), half as large there.
+func lower_crown(share: float, lot: int) -> void:
+	_crown_share = clampf(share, 0.0, 1.0)
+	_crown_lot = lot
+	_place_crown()
+
+
+## HouseSizes.height of the tallest house asked for with its pale floors; a bare foundation and roof when there is none.
 func tallest() -> float:
 	var out := Sizes.height([] as Array[HouseFloor])
 	for lot in _lots:
 		if not lot.free:
-			out = maxf(out, Sizes.height(Entry.floors(lot.entries)))
+			out = maxf(out, Sizes.height(Entry.floors(lot.entries)) + lot.pale * HousePale.HIGH)
 	return out
 
 
@@ -176,6 +215,20 @@ func _crown_wrong() -> bool:
 func _aim() -> void:
 	camera.transform = _eye()
 	Surround.show_crown(_built.get_node("Surroundings") as Node3D, _crown, tallest())
+	_place_crown()
+
+
+# Where the crown is now: in the sky, or on its way onto its lot's toy; without a house there it stays in the sky.
+func _place_crown() -> void:
+	var surround := _built.get_node_or_null("Surroundings") as Node3D
+	if surround == null:
+		return
+	# A lot past the row's end may still hold the house of a longer row, until its own step takes it away.
+	var house := house_of(_crown_lot) if _crown_lot < _houses() else null
+	var onto := Vector3.ZERO
+	if house != null:
+		onto = Layout.places(_houses())[_crown_lot] + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
+	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, tallest(), onto)
 
 
 func _holder(index: int) -> Node3D:
@@ -185,11 +238,12 @@ func _holder(index: int) -> Node3D:
 func _free(holder: Node3D) -> void:
 	_built.remove_child(holder)
 	holder.free()
+	_place_crown()
 
 
 func _key(lot: ViewLot) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
-	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, _houses()]
+	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses()]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -207,14 +261,35 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)
+	var pale_commit := _pale_steps(holder, lot, out)
 	if signs.writing_of(index) == null:
 		out.append(Step.new("sign", signs.make.bind(index, lot)))
 	var key := _key(lot)
 	out.append(Step.new("lot", func() -> void:
 		if commit != null:
 			commit.run.call()
+		if pale_commit != null:
+			pale_commit.run.call()
 		_finish(holder, index, lot, key), true))
 	return out
+
+
+# Adds what builds the lot's pale floors to `out` and gives back the step that shows them, which the lot's last step
+# runs; null when there is none to run.
+func _pale_steps(holder: Node3D, lot: ViewLot, out: Array[Step]) -> Step:
+	var pale := holder.get_node_or_null("Pale") as HousePale
+	if lot.pale <= 0:
+		return null
+	if pale == null:
+		pale = HousePale.new()
+		pale.name = "Pale"
+		holder.add_child(pale)
+	var built := pale.steps(lot.pale, lot.pale_golden, lot.look, _houses())
+	if built.is_empty():
+		return null
+	var last: Step = built.pop_back()
+	out.append_array(built)
+	return last
 
 
 # The last step of a lot: the toy takes its place on the house as it now is, and all of it is shown.
@@ -229,9 +304,18 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 		holder.add_child(toy)
 		holder.set_meta(TOY_FOR, toy_for)
 	holder.position = Layout.places(_houses())[index]
-	toy.position = (holder.get_node("House") as House).toy_spot()
+	var roof := (holder.get_node("House") as House).toy_spot()
+	toy.position = roof + Vector3(0, _lift, 0)
+	var pale := holder.get_node_or_null("Pale") as HousePale
+	if pale != null and lot.pale <= 0:
+		holder.remove_child(pale)
+		pale.free()
+	elif pale != null:
+		pale.position = Vector3(0, roof.y, 0)
+		pale.show_pale(_pale_grown, _pale_alpha)
 	holder.visible = true
 	holder.set_meta(STANDS, key)
+	_place_crown()
 	lot_stood.emit(index, holder)
 
 

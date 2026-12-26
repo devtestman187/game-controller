@@ -17,9 +17,9 @@ const HIGH := Goal.HIGH
 const PRIZES := 3
 const STATUE := "castle"
 ## Firmer than the wall behind it, so that a child can tell what it is.
-const PRIZE_ALPHA := 0.8
-## How much of its room's width, height and depth a prize takes at most.
-const PRIZE_ROOM := Vector3(0.7, 0.85, 0.8)
+const PRIZE_ALPHA := 0.85
+## How much of its room's width, height and depth a prize takes at most: the whole height, to be seen from the sofa.
+const PRIZE_ROOM := Vector3(0.85, 1.0, 0.8)
 
 var _material := ShaderMaterial.new()
 var _key := ""
@@ -78,7 +78,7 @@ func _floor(into: Array[Array], at: int, golden: bool, look: PlayerLook, houses:
 	into[at] = made.mesh(_material).surface_get_arrays(0)
 
 
-# Stands the prize in the middle of the room's floor, as large as PRIZE_ROOM lets it be.
+# Stands the prize on the room's floor just behind the front pillars, as large as PRIZE_ROOM lets it be.
 static func _put(made: HouseMesh, prize: HouseStatue, room: AABB) -> void:
 	var corners := prize.arrays.duplicate()
 	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
@@ -93,7 +93,7 @@ static func _put(made: HouseMesh, prize: HouseStatue, room: AABB) -> void:
 	var fit := room.size * PRIZE_ROOM / box.size
 	var size := minf(fit.x, minf(fit.y, fit.z))
 	var stands := Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	var at := Vector3(room.get_center().x, room.position.y, room.get_center().z)
+	var at := Vector3(room.get_center().x, room.position.y, room.end.z - HouseMesh.PILLAR - box.size.z * size * 0.5)
 	made.add_corners(corners, Transform3D(Basis.from_scale(Vector3.ONE * size), at - stands * size))
 
 

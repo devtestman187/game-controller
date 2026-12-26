@@ -53,6 +53,8 @@ const STAR_WAIST := 0.5
 ## green, and through a thin frame the iPhone's renderer shows sand, so the frame is firm and the wall is white glass.
 const PALE_FRAME := 0.85
 const PALE_WALL := 0.4
+## A player's ink is dark enough to stay itself over the sky with less, and reads as not yet built.
+const PALE_INK_FRAME := 0.6
 const PALE_SPARK := 0.65
 const PALE_GOLD := Color("#ffd000")
 const PALE_TRIM := Color("#ffdc4d")
@@ -215,7 +217,8 @@ func add_pale_floor(houses: int, foot: float, ink: Color, golden: bool) -> void:
 	var light := CREAM if golden else ink.lerp(WARM, WALL_LIFT)
 	_wall(Rect2(-half, foot + Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), Color(light, PALE_WALL),
 		Color(WARM, PALE_WALL))
-	_frame(Rect2(-half, foot, half * 2.0, high), Color(PALE_GOLD if golden else ink, PALE_FRAME), golden)
+	var frame := Color(PALE_GOLD, PALE_FRAME) if golden else Color(ink, PALE_INK_FRAME)
+	_frame(Rect2(-half, foot, half * 2.0, high), frame, golden)
 	if golden:
 		for side: float in [-0.5, 0.5]:
 			var spot := Vector3(side * half, foot + (Sizes.LEDGE + high) * 0.5 + side * 0.3, WALL + 0.02)
