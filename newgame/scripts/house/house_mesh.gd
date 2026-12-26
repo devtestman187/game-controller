@@ -53,6 +53,8 @@ const STAR_WAIST := 0.5
 ## green, and through a thin frame the iPhone's renderer shows sand, so the frame is firm and the wall is white glass.
 const PALE_FRAME := 0.85
 const PALE_WALL := 0.4
+## A player's ink is dark enough to stay itself over the sky with less, and reads as not yet built.
+const PALE_INK_FRAME := 0.6
 const PALE_SPARK := 0.65
 const PALE_GOLD := Color("#ffd000")
 const PALE_TRIM := Color("#ffdc4d")
@@ -62,7 +64,6 @@ var _marks := PackedVector2Array()
 ## Each corner's spin, 4 bytes (house_motion.gd), as far as one was set; what does not turn has zeros.
 var _spins := PackedByteArray()
 
-static var _pale: StandardMaterial3D
 ## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that
 ## they are seen as bright as their paint: a face to the front alone would look gray. Light as data, no lamps.
 static var _lit := -TownPlants.SUN_WAY.normalized()
@@ -209,28 +210,25 @@ func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
 		_marks[i] = Vector2(maxf(0.0, -wide * HouseRoof.POLE_SHARE - _points[i].x), code)
 
 
-## A golden floor to come: see-through, without stars, its foot at 0.
-static func pale_floor(houses: int) -> ArrayMesh:
-	var made := HouseMesh.new()
+## A floor to come, standing at `foot`: see-through, without stars, its frame in the player's ink or, if golden, gold.
+func add_pale_floor(houses: int, foot: float, ink: Color, golden: bool) -> void:
 	var half := Sizes.width(houses) * 0.5
 	var high := Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_LEAST)
-	var light := Color(CREAM, PALE_WALL)
-	made._wall(Rect2(-half, Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), light, Color(WARM, PALE_WALL))
-	made._frame(Rect2(-half, 0, half * 2.0, high), Color(PALE_GOLD, PALE_FRAME), true)
-	for side: float in [-0.5, 0.5]:
-		var spot := Vector3(side * half, (Sizes.LEDGE + high) * 0.5 + side * 0.3, WALL + 0.02)
-		made._sparkle(spot, Color(Color.WHITE, PALE_SPARK))
-	return made.mesh(pale_paint())
+	var light := CREAM if golden else ink.lerp(WARM, WALL_LIFT)
+	_wall(Rect2(-half, foot + Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), Color(light, PALE_WALL),
+		Color(WARM, PALE_WALL))
+	var frame := Color(PALE_GOLD, PALE_FRAME) if golden else Color(ink, PALE_INK_FRAME)
+	_frame(Rect2(-half, foot, half * 2.0, high), frame, golden)
+	if golden:
+		for side: float in [-0.5, 0.5]:
+			var spot := Vector3(side * half, foot + (Sizes.LEDGE + high) * 0.5 + side * 0.3, WALL + 0.02)
+			_sparkle(spot, Color(Color.WHITE, PALE_SPARK))
 
 
-static func pale_paint() -> StandardMaterial3D:
-	if _pale == null:
-		_pale = StandardMaterial3D.new()
-		_pale.vertex_color_use_as_albedo = true
-		_pale.vertex_color_is_srgb = true
-		_pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return _pale
+## Gives every corner this mark, over what it had (house_pale.gdshader reads its own marks).
+func mark(value: Vector2) -> void:
+	_marks.resize(_points.size())
+	_marks.fill(value)
 
 
 # Ledge and pillars of the floor that fills `area` of the front; a golden one has a beam on top.
@@ -248,7 +246,7 @@ func _frame(area: Rect2, color: Color, golden: bool) -> void:
 		color, true, shine)
 	var trim := Color.WHITE if golden else CREAM
 	if color.a < 1.0:
-		trim = PALE_TRIM
+		trim = PALE_TRIM if golden else CREAM
 	_front(Rect2(-half, low - TRIM, area.size.x, TRIM), FRONT + 0.005, Color(trim, color.a))
 	for side: float in [-1.0, 1.0]:
 		var x := side * (half - thick * 0.5)

@@ -115,7 +115,7 @@ func test_a_golden_ledge_shines_over_a_yellow_one() -> void:
 # gold (red over green by 0.06) and the wall must not turn green (blue at least as strong as green).
 func test_the_pale_floor_stays_gold_over_the_sky() -> void:
 	var sky := Color("#8ad2fb")
-	var mesh := HouseMesh.pale_floor(4)
+	var mesh := _golden_to_come(4)
 	var points := _points(mesh)
 	var colors := _colors(mesh)
 	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
@@ -140,7 +140,7 @@ func test_the_pale_floor_stays_gold_over_the_sky() -> void:
 # gold: bright red and green, and far less blue than red.
 func test_the_pale_floors_ledge_is_light_gold_on_the_phone_too() -> void:
 	var sky := Color("#8ad2fb")
-	var mesh := HouseMesh.pale_floor(4)
+	var mesh := _golden_to_come(4)
 	var points := _points(mesh)
 	var colors := _colors(mesh)
 	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
@@ -159,9 +159,7 @@ func test_the_pale_floors_ledge_is_light_gold_on_the_phone_too() -> void:
 
 func test_the_pale_floor_is_see_through_and_as_high_as_a_one_star_floor() -> void:
 	for houses: int in [1, 8]:
-		var mesh := HouseMesh.pale_floor(houses)
-		var paint := mesh.surface_get_material(0) as StandardMaterial3D
-		check(paint != null and paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "see-through paint")
+		var mesh := _golden_to_come(houses)
 		# The wall lets most of the sky through; the frame may be firmer, so that its gold does not turn to sand.
 		for color in _colors(mesh):
 			if color.a > 0.86:
@@ -237,6 +235,12 @@ func _floors(count: int, stars: int) -> Array[HouseFloor]:
 	for i in count:
 		out.append(HouseFloor.of("", stars))
 	return out
+
+
+func _golden_to_come(houses: int) -> ArrayMesh:
+	var made := HouseMesh.new()
+	made.add_pale_floor(houses, 0.0, PlayerLook.of_color(0).ink(), true)
+	return made.mesh(StandardMaterial3D.new())
 
 
 func _whole(floors: Array[HouseFloor], houses: int) -> ArrayMesh:

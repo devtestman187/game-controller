@@ -30,11 +30,15 @@ func test_the_outer_toys_are_in_the_picture_of_a_full_street() -> void:
 		for roof: float in [3.814, 29.21]:
 			var eye := Layout.row(8, roof, view, Rect2(Vector2.ZERO, view))
 			var far := absf(Layout.places(8)[0].x) + reach.x
+			# 1.5% of the width stays free at each side: 0.97 of the half picture. Where the width decides the size of
+			# 8 houses, a 1-star prize at 1.5% would be under 46 px of 1080 (45.9 on the TV, less on the tablets), so
+			# the margin is 1% (0.98): low roofs on every screen, and tall ones on the 4:3 tablet. Else the height
+			# decides and there is room.
+			var most := 0.9801 if roof < 10.0 or view == VIEWS[2] else 0.9701
 			for x: float in [-far, far]:
 				var q := eye.affine_inverse() * Vector3(x, roof + reach.y * 0.5, 0)
 				var across := q.x / -q.z / (tan(deg_to_rad(13.0)) * view.x / view.y)
-				# 1.5% of the width stays free at each side: 0.97 of the half picture.
-				check(absf(across) <= 0.9701, "%s, roof %.1f: a toy at %.4f of the half width" % [view, roof, across])
+				check(absf(across) <= most, "%s, roof %.1f: a toy at %.4f of the half width" % [view, roof, across])
 
 
 # (half width, height) of the widest and highest toy, over every hat and every place of its arms.

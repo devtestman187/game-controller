@@ -18,9 +18,14 @@ var rewards: Array[Reward] = []
 var entries: Array[Entry] = []
 var here := true
 var ready := false
+## The party has not played yet (the lobby, also after a new party): the row keeps its four places.
+var unplayed := false
 ## Said by the caller, never worked out from the points here.
 var leads := false
 ## Won the party: also stands large on the street, with crown and cup. Said by the caller.
 var champion := false
 ## The last winner's raised arms.
 var cheers := false
+## How many pale floors to come stand ready over the house (house_pale.gd), and whether they are golden ones.
+var pale := 0
+var pale_golden := false

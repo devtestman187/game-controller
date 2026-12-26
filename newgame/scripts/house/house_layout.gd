@@ -41,6 +41,16 @@ const FEET_UNDER_PX := 100.0
 const FEET_UNDER_LEAST_PX := 56.0
 ## The least gap between the houses and the button, as a share of the screen's width.
 const BESIDE_GAP_SHARE := 0.02
+## The row stays in the middle while a 1-star prize is at least this high, px at SCREEN_HIGH_PX lines: easy to see.
+const PRIZE_LARGE_PX := 60.0
+## The share of the width a moved row leaves free at the left. The boxes kept for a toy are deeper than its arms, so
+## the toy itself gets 0.65 % (4:3) to 0.95 % (TV) more than this: 1.5 % at least. A full street whose prizes would be
+## under PRIZE_LEAST_PX goes down to SIDE_LEAST_SHARE, which still leaves its toys 1 %.
+const BESIDE_SIDE_SHARE := 0.0085
+const SIDE_LEAST_SHARE := 0.0038
+const PRIZE_LEAST_PX := 46.0
+## A 1-star floor's opening: its 3 parts less the front edge.
+const PRIZE_OPENING := HouseSizes.PART * 3.0 - HouseSizes.LEDGE
 ## Where a fit puts the spare room at a side: the points on the frame's right edge.
 const SIDE_RIGHT := 1.0
 ## Two camera distances this near are the same size of house: the fits round differently.
@@ -82,16 +92,31 @@ static func reserved(view: Vector2, safe: Rect2) -> Array[Rect2]:
 
 ## The camera for the whole row. `tallest` is HouseSizes.height of the tallest house as it will be after the coming
 ## floor. The houses stand beside the button, their feet where the writing under them still fits, as large as the
-## height and the room left of the button allow. They stand in the middle of the screen; a row too wide for that moves
-## left until it ends on the button's line, and gets smaller only when it is too wide for that too.
+## height and the room left of the button allow. They stand in the middle of the screen as long as that shows them as
+## large as the whole room would, or their prizes are still large; else they move left until the row ends on the
+## button's line, and get smaller only when it is too wide for that too.
 static func row(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
 	var points := _row_corners(houses, tallest)
-	var room := _beside(view, safe)
+	var room := _beside(view, safe, BESIDE_SIDE_SHARE)
 	var half := room.end.x - safe.get_center().x
 	var middle := Rect2(safe.get_center().x - half, room.position.y, 2.0 * half, room.size.y)
 	var centered := _fit(points, middle, view, ANCHOR_FOOT)
 	var pushed := _fit(points, room, view, ANCHOR_FOOT, SIDE_RIGHT)
-	return centered if _away(centered) < _away(pushed) + SAME_AWAY else pushed
+	if houses >= HOUSES_MOST and _prize_px(pushed, tallest, view) < PRIZE_LEAST_PX:
+		pushed = _fit(points, _beside(view, safe, SIDE_LEAST_SHARE), view, ANCHOR_FOOT, SIDE_RIGHT)
+	var as_large := _away(centered) < _away(pushed) + SAME_AWAY
+	return centered if as_large or _prize_px(centered, tallest, view) >= PRIZE_LARGE_PX else pushed
+
+
+# The smallest opening of a 1-star floor, the lowest or the highest of the house, in px at SCREEN_HIGH_PX lines.
+static func _prize_px(eye: Transform3D, tallest: float, view: Vector2) -> float:
+	var focal := view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+	var least := INF
+	for low: float in [HouseSizes.BASE_HIGH, tallest - HouseSizes.ROOF_HIGH - PRIZE_OPENING]:
+		var foot := eye.affine_inverse() * Vector3(0, low, 0)
+		var head := eye.affine_inverse() * Vector3(0, low + PRIZE_OPENING, 0)
+		least = minf(least, (head.y / -head.z - foot.y / -foot.z) * focal)
+	return least * SCREEN_HIGH_PX / view.y
 
 
 ## row() for a page whose own button is wider or taller than the layout's: the houses stand on the line over it.
@@ -175,12 +200,11 @@ static func _between(view: Vector2, safe: Rect2) -> Rect2:
 	return Rect2(safe.position.x + side, top, safe.size.x - 2.0 * side, bottom - top)
 
 
-# The part under the title plate and left of the button, down to the line the feet stand on. It reaches the safe
-# part's left edge: a house's corners already keep room for a toy's arm, so the houses themselves stay clear of it,
-# and 8 houses need the width for their 46 px.
-static func _beside(view: Vector2, safe: Rect2) -> Rect2:
+# The part under the title plate and left of the button, down to the line the feet stand on, with `side` of the width
+# free at the left.
+static func _beside(view: Vector2, safe: Rect2, side: float) -> Rect2:
 	var frame := _between(view, safe)
-	frame.position.x = safe.position.x
+	frame.position.x = safe.position.x + safe.size.x * side
 	frame.end.x = reserved(view, safe)[1].position.x - BESIDE_GAP_SHARE * view.x
 	frame.end.y = safe.end.y - maxf(FEET_UNDER_PX * view.y / SCREEN_HIGH_PX, FEET_UNDER_LEAST_PX)
 	return frame

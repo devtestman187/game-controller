@@ -8,20 +8,12 @@ extends Node3D
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
-const HouseRoof := preload("res://scripts/house/house_roof.gd")
 const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
-
-## The pale floors hover this far over the roof, clear of the flag's knob, and this far over each other.
-const PALE_HOVER := HouseRoof.POLE + HouseRoof.KNOB + 0.2
-const PALE_APART := 0.25
-
-## The pale floor of each house width.
-static var _pales: Dictionary[float, ArrayMesh] = {}
 
 ## Pieces made so far, each with its foot at 0, filed under look, houses and what it is.
 var _parts: Dictionary[String, ArrayMesh] = {}
@@ -35,12 +27,10 @@ var _shown: Array[HouseFloor] = []
 var _shown_houses := 1
 var _shown_key := ""
 var _shown_asked := 0
-var _pale_on := false
 var _body: MeshInstance3D
 var _under: MeshInstance3D
 var _newest: MeshInstance3D
 var _roof: MeshInstance3D
-var _pale: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
@@ -51,9 +41,6 @@ func _init() -> void:
 	_under.visible = false
 	_newest = TownMesh.node(self, "Newest", null)
 	_roof = TownMesh.node(self, "Roof", null)
-	for i in 2:
-		_pale.append(TownMesh.node(self, "Pale%d" % i, null))
-		_pale[i].visible = false
 
 
 # While in the tree, a house's prizes may be the one of the street that hops, and it moves the paint's clock on.
@@ -142,12 +129,6 @@ func writing_size() -> Vector2:
 	return HouseMesh.writing_size(_shown_houses)
 
 
-## The two pale golden floors of the last game, hovering over the house.
-func show_pale(on: bool) -> void:
-	_pale_on = on
-	_place_pale()
-
-
 func _run(all: Array[Step]) -> void:
 	for step in all:
 		step.run.call()
@@ -223,7 +204,6 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	_shown_houses = houses
 	_shown_key = _key(floors, look, houses, apart)
 	_forget_other_looks()
-	_place_pale()
 
 
 # The newest floor, or both golden ones of the last game's double entry.
@@ -249,17 +229,3 @@ func _forget_other_looks() -> void:
 	for key: String in _parts.keys():
 		if not key.begins_with(still):
 			_parts.erase(key)
-
-
-func _place_pale() -> void:
-	# The least floor's height: a pale one has no stars to say more.
-	var high := Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_LEAST)
-	for i in _pale.size():
-		_pale[i].visible = _pale_on
-		if not _pale_on:
-			continue
-		var wide := Sizes.width(_shown_houses)
-		if not _pales.has(wide):
-			_pales[wide] = HouseMesh.pale_floor(_shown_houses)
-		_pale[i].mesh = _pales[wide]
-		_pale[i].position = Vector3(0, Sizes.height(_shown) + PALE_HOVER + i * (high + PALE_APART), 0)
