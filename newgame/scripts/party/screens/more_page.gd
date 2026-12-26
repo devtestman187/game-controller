@@ -140,9 +140,9 @@ func refresh() -> void:
 		_refresh_one_team()
 
 
-## "One team" is there only where Shape Race can come up; the walk of the focus follows it.
+## "One team" is there only with phones and where Shape Race can come up; the walk of the focus follows it.
 func _refresh_one_team() -> void:
-	var shown := setup_file.game_choice() != SetupFile.GAMES_RALLY_ONLY
+	var shown := not alone and setup_file.game_choice() != SetupFile.GAMES_RALLY_ONLY
 	if _track.put(setup_file.one_team()):
 		writes += 1
 	if _one_team.visible != shown:
@@ -219,7 +219,8 @@ func _back_to_normal() -> void:
 		_report(setup_file.set_game_choice(SetupFile.GAMES_START))
 		_report(setup_file.set_puzzles(SetupFile.PUZZLES_START))
 		_report(setup_file.set_puzzle_time_s(SetupFile.PUZZLE_TIME_START_S))
-		_report(setup_file.set_one_team(false))
+		if not alone:
+			_report(setup_file.set_one_team(false))
 	refresh()
 
 

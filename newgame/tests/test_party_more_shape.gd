@@ -112,7 +112,7 @@ func test_the_shape_rows_read_and_fit_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# 16 as without the shape rows, Games' 4, the puzzle rows' 8 and the switch.
-			eq(r.seen, 29, "texts seen " + at)
+			# 16 as without the shape rows, Games' 4, the puzzle rows' 8 and, with phones, the switch.
+			eq(r.seen, 28 if alone else 29, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()

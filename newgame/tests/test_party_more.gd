@@ -40,7 +40,7 @@ func test_a_party_has_the_three_race_rows_and_only_the_approved_words() -> void:
 func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
 	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
-			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
+			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off", 
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
@@ -201,8 +201,8 @@ func test_the_page_reads_and_fits_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Title, Back, Back to normal, three rows of 5, 4 and 4 texts; alone three rows of 4 more and the switch.
-			eq(r.seen, 29 if alone else 16, "texts seen " + at)
+			# Title, Back, Back to normal, three rows of 5, 4 and 4 texts; alone three rows of 4 more.
+			eq(r.seen, 28 if alone else 16, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
 

@@ -1,5 +1,6 @@
 ## More's switch "One team": off at first, shown only where Shape Race can come up (not with "Games" on Rally), kept after
-## a restart, worked by finger and arrow keys, and read at every size. A party with phones has it with the shape rows.
+## a restart, worked by finger and arrow keys, and read at every size. A party with phones has it with the shape rows;
+## playing alone never has it.
 extends "res://tests/more_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
@@ -31,12 +32,12 @@ func test_one_team_is_read_back_by_another_reader() -> void:
 	eq(_setup_file().length(), 7, "the length is kept")
 
 
-func test_playing_alone_and_a_turned_on_party_have_the_switch_and_a_party_today_has_not() -> void:
+func test_only_a_turned_on_party_with_phones_has_the_switch() -> void:
 	await _more(false)
 	eq(_switch_shown(), false, "a party with phones today")
 	unmount()
 	await _more(true)
-	eq(_switch_shown(), true, "playing alone")
+	eq(_switch_shown(), false, "playing alone: nobody to be a team with")
 	unmount()
 	phone_rows = true
 	await _more(false)
@@ -56,7 +57,8 @@ func test_the_switch_is_off_at_first_and_a_finger_turns_it_on_and_off() -> void:
 
 
 func test_the_knob_stands_left_when_off_and_right_when_on() -> void:
-	await _more(true)
+	phone_rows = true
+	await _more(false)
 	var button := _button("OneTeam")
 	if button == null:
 		return
@@ -76,7 +78,8 @@ func test_the_knob_stands_left_when_off_and_right_when_on() -> void:
 
 func test_it_is_on_after_a_restart() -> void:
 	_setup_file().set_one_team(true)
-	await _more(true, "", SCREENS[PHONE], true)
+	phone_rows = true
+	await _more(false, "", SCREENS[PHONE], true)
 	eq(_marked().has("OneTeam"), true, "marked")
 
 
@@ -97,10 +100,15 @@ func test_back_to_normal_turns_it_off_only_where_it_is_shown() -> void:
 		await _press("Normal")
 		eq(_setup_file().one_team(), not shown, "one team, shown %s" % shown)
 		unmount()
+	_setup_file().set_one_team(true)
+	await _more(true, "", SCREENS[PHONE], true)
+	await _press("Normal")
+	eq(_setup_file().one_team(), true, "playing alone keeps the party's choice")
 
 
 func test_the_arrow_keys_reach_the_switch_beside_back_to_normal() -> void:
-	await _more(true)
+	phone_rows = true
+	await _more(false)
 	for step: Array in [[KEY_DOWN, "puzzles_0"], [KEY_DOWN, "time_0"], [KEY_DOWN, "Normal"], [KEY_RIGHT, "OneTeam"],
 			[KEY_UP, "car_speed_minus"], [KEY_DOWN, "OneTeam"], [KEY_DOWN, "OneTeam"], [KEY_RIGHT, "OneTeam"],
 			[KEY_LEFT, "Normal"], [KEY_RIGHT, "OneTeam"]]:
@@ -111,7 +119,8 @@ func test_the_arrow_keys_reach_the_switch_beside_back_to_normal() -> void:
 
 
 func test_the_focus_walk_leaves_a_hidden_switch_out_and_takes_it_back() -> void:
-	await _more(true)
+	phone_rows = true
+	await _more(false)
 	await _press("games_1")
 	_button("games_1").grab_focus()
 	for step: Array in [[KEY_DOWN, "puzzles_1"], [KEY_DOWN, "time_1"], [KEY_DOWN, "Normal"]]:
@@ -130,7 +139,8 @@ func test_the_switch_reads_and_fits_at_every_screen() -> void:
 		for on: bool in [false, true]:
 			SavedJson.remove(PATH)
 			_setup_file().set_one_team(on)
-			await _more(true, "", screen, true)
+			phone_rows = true
+			await _more(false, "", screen, true)
 			var size: Vector2i = screen[0]
 			var at := "at %s, on %s" % [size, on]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
