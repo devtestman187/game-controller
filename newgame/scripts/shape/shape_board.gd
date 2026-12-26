@@ -274,8 +274,7 @@ func _within_reach(hand: Hand) -> Vector2i:
 	var best_distance := INF
 	for i in lies.size():
 		var lie := lies[i]
-		if lie.state in [Lie.State.LOCKED, Lie.State.ON_SHELF] or hands.any(
-				func(other: Hand) -> bool: return other.held == i):
+		if lie.state in [Lie.State.LOCKED, Lie.State.ON_SHELF] or _in_a_hand(i):
 			continue
 		var outline := puzzle.pieces[i].outline
 		var distance := minf(outline.distance_to(pointer_at, lie.pos, lie.angle_deg),
@@ -298,13 +297,18 @@ func _within_reach(hand: Hand) -> Vector2i:
 	return Vector2i(best, -1)
 
 
-## The filled cell that holds the pointer, or with none holding it the nearest filled one within reach, or -1.
+## The filled cell that holds the pointer, or with none holding it the nearest filled one within reach, or -1. A hand
+## on a cell whose piece a partner holds moves on to the nearest filled one, however far.
 func _cell_within_reach(pointer_at: Vector2, body: Vector2) -> int:
 	var under := frames.shelf.cell_at(pointer_at)
-	if under >= 0:
-		return under if _filled(under) else -1
-	var best := -1
 	var best_distance := Constants.PICKUP_REACH * tuning.grab_range
+	if under >= 0:
+		if _filled(under):
+			return under
+		if not _in_a_hand(frames.shelf.pieces[under]):
+			return -1
+		best_distance = INF
+	var best := -1
 	for cell in frames.shelf.cells.size():
 		var distance := _cell_distance(cell, pointer_at, body)
 		if _filled(cell) and distance <= best_distance:
@@ -319,6 +323,10 @@ func _cell_distance(cell: int, pointer_at: Vector2, body: Vector2) -> float:
 		return 0.0
 	return minf(pointer_at.distance_to(pointer_at.clamp(box.position, box.end)),
 		body.distance_to(body.clamp(box.position, box.end)))
+
+
+func _in_a_hand(piece: int) -> bool:
+	return hands.any(func(hand: Hand) -> bool: return hand.held == piece)
 
 
 func _filled(cell: int) -> bool:

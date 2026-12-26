@@ -100,7 +100,7 @@ func show_match(game_match: Match, delta_s: float) -> void:
 		_show_hand(game_match, player, delta_s)
 	_time_s += delta_s
 	for side in boards.size():
-		boards[side].show_shelf(game_match.boards[side], _inks[side][0], _time_s)
+		boards[side].show_shelf(game_match.boards[side], _inks[side], _time_s)
 		var covered: Array[Rect2] = []
 		var sizes := PackedFloat64Array()
 		var toys: Array[Toy] = []

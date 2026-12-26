@@ -118,8 +118,8 @@ func lift(index: int, size: float, offset: Vector2) -> void:
 
 
 ## The shelf, after show_lies() and lift(): its marks, and its pieces small in their cells. Nothing without a shelf.
-func show_shelf(board_state: Board, ink: Color, time_s: float) -> void:
-	shelf.show_board(board_state, pieces, ink, time_s)
+func show_shelf(board_state: Board, inks: PackedColorArray, time_s: float) -> void:
+	shelf.show_board(board_state, pieces, inks, time_s)
 
 
 ## The base of the piece in hand, over every piece that lies.
