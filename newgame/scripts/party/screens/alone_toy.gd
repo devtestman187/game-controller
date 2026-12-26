@@ -3,9 +3,8 @@
 extends RefCounted
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 ## The toy's share of its frame left free on each side, and how many times a head's size it is painted.
 const INSET := 0.08
@@ -28,7 +27,7 @@ static func make() -> Button:
 
 static func show_look(toy: Button, look: PlayerLook) -> void:
 	var head: TextureRect = toy.get_node("Head")
-	head.texture = Face.paint(look.ink(), CarParts.worn(look.drawn_hat()), false, PAINT_TIMES)
+	head.texture = Heads.for_look(look, false, PAINT_TIMES)
 
 
 static func place(toy: Button, area: Rect2) -> void:

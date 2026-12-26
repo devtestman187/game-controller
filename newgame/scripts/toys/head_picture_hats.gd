@@ -10,8 +10,8 @@ const HALO_Y := 16.0
 const HALO_Y_OVER_HAT: Dictionary[String, float] = {"party": -11.0, "antenna": -14.0, "cap": 2.0, "tuft": -8.0,
 	"bow": 5.0}
 const HALO_Y_OVER_ANIMAL: Dictionary[String, float] = {"bunny": -13.0, "dino": -6.0}
-## A frog's eyes stand on top of its head, so its hats sit this much higher, on the two bumps.
-const FROG_LIFT: Dictionary[String, float] = {"party": 18.0, "antenna": 2.0, "bow": 19.0, "cap": 25.0, "tuft": 14.0}
+## A frog's hats sit this much higher than on a round head, down between its eye bumps.
+const FROG_LIFT: Dictionary[String, float] = {"party": 9.0, "antenna": 2.0, "bow": 8.0, "cap": 14.0, "tuft": 4.0}
 ## The party hat's tip and foot, and half the foot's width.
 const CONE_TIP := 11.0
 const CONE_FOOT := 40.0

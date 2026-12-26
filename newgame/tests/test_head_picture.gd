@@ -85,18 +85,64 @@ func test_no_hat_covers_an_eye() -> void:
 		for look in _looks():
 			var parts := Head.shapes(BLUE, look, happy)
 			var eyes: Array[Rect2] = []
+			# Only a hat part painted after an eye can cover it: a frog's hats sit behind its eye bumps.
 			for part in parts:
 				if part.tag == &"eye" or part.tag == &"glasses":
 					eyes.append(part.bounds())
-			if eyes.is_empty():
-				eyeless += 1
-			# Part by part: a hat's thin stem may stand between a frog's eyes.
-			for part in parts:
-				if part.tag == &"hat" and eyes.any(part.bounds().intersects):
+				elif part.tag == &"hat" and eyes.any(part.bounds().intersects):
 					covered.append(_name(look, happy))
 					break
+			if not parts.any(func(part: Shape) -> bool: return part.tag == &"eye" or part.tag == &"glasses"):
+				eyeless += 1
 	eq(eyeless, 0, "heads without eyes")
 	eq(covered.slice(0, 5), [] as Array[String], "%d hats over eyes" % covered.size())
+
+
+## The eyes' height on a frog, and how far above it a hat's lowest point may end: the bumps reach 20 points above it,
+## so a hat that ends higher than 10 above hovers over them.
+func test_a_frogs_hats_sit_down_between_its_eye_bumps() -> void:
+	for hat: String in ["antenna", "bow", "cap", "tuft", "party"]:
+		var parts := Head.shapes(BLUE, Look.new("frog", "smile", hat))
+		var eyes := _box(parts, &"eye")
+		var worn := _box(parts, &"hat")
+		check(worn.end.y >= eyes.get_center().y - 10.0,
+			"%s ends at %.1f, above the eyes' %.1f" % [hat, worn.end.y, eyes.get_center().y])
+
+
+# The first row from `from` down that is as dark as the ink line in this column.
+func _ink_top(image: Image, x: int, from: int) -> int:
+	for y in range(from, image.get_height()):
+		var color := image.get_pixel(x, y)
+		if color.a > 0.9 and color.get_luminance() < 0.14:
+			return y
+	return -1
+
+
+func test_the_plain_mouth_smiles() -> void:
+	var parts := Head.shapes(BLUE, Look.new("bear", "smile", "none"))
+	var mouth := _box(parts, &"mouth")
+	var image := Head.paint(BLUE, Look.new("bear", "smile", "none")).get_image()
+	var from := int(mouth.position.y) - 1
+	var middle := _ink_top(image, 64, from)
+	for x: int in [int(mouth.position.x) + 2, int(mouth.end.x) - 3]:
+		var corner := _ink_top(image, x, from)
+		check(corner > 0 and corner <= middle - 2, "mouth at x %d from y %d, middle from %d" % [x, corner, middle])
+
+
+# The winner's laugh: eyes as arches, so lower than the plain ones, and an open mouth with a tongue in it.
+func test_the_laughing_head_has_arched_eyes_and_an_open_mouth_with_a_tongue() -> void:
+	var look := Look.new("bear", "smile", "bow")
+	var plain := Head.shapes(BLUE, look)
+	var happy := Head.shapes(BLUE, look, true)
+	check(_box(happy, &"eye").size.y < _box(plain, &"eye").size.y, "arches are lower than round eyes")
+	var mouth := _box(happy, &"mouth")
+	check(mouth.size.y > _box(plain, &"mouth").size.y, "the laughing mouth is open")
+	var image := Head.paint(BLUE, look, true).get_image()
+	var pink := 0
+	for y in range(int(mouth.position.y), int(mouth.end.y)):
+		for x in range(int(mouth.position.x), int(mouth.end.x)):
+			pink += 1 if image.get_pixel(x, y).is_equal_approx(Color("#f58c8c")) else 0
+	check(pink > 40, "tongue pixels: %d" % pink)
 
 
 func test_heads_of_one_size_look_about_equally_large() -> void:

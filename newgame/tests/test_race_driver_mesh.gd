@@ -10,8 +10,6 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
-const PartyFace := preload("res://scripts/race/race_party_face.gd")
-const Style := preload("res://scripts/style.gd")
 
 const PLAIN := DriverState.Kind.PLAIN
 const TURN := DriverState.Kind.TURN
@@ -243,38 +241,6 @@ func test_the_laughing_mouth_shows_its_tongue_under_thin_eyes() -> void:
 		check(inside.size.x > mouth.size.x * 0.55, "%s tongue %s in mouth %s" % [kind, inside.size, mouth.size])
 		check(inside.end.z > mouth.end.z + 0.02, "%s tongue not in front: %s, %s" % [kind, inside.end, mouth.end])
 		check(_eye(mesh).size.y < 0.21, "%s eyes %.2f high" % [kind, _eye(mesh).size.y])
-
-
-# Ink is what is as dark as the ink line; the topmost row of it in a column of the ranking's face, from `from` down.
-func _ink_top(image: Image, x: int, from: int) -> int:
-	for y in range(from, image.get_height()):
-		var color := image.get_pixel(x, y)
-		if color.a > 0.9 and color.get_luminance() < Style.INK.get_luminance() + 0.1:
-			return y
-	return -1
-
-
-func test_the_rankings_plain_face_smiles() -> void:
-	var image := PartyFace.paint(PlayerColors.of(0), "ears").get_image()
-	# The mouth is under y = 85 and about the middle column, 64; 10 to each side are its corners.
-	var middle := _ink_top(image, 64, 85)
-	for x: int in [54, 74]:
-		var corner := _ink_top(image, x, 85)
-		check(corner > 0 and corner <= middle - 3, "mouth at x %d from y %d, middle from %d" % [x, corner, middle])
-
-
-func test_the_rankings_laughing_face_shows_its_tongue() -> void:
-	var image := PartyFace.paint(PlayerColors.of(0), "ears", true).get_image()
-	var pink := 0
-	var ink := 0
-	# The open mouth's box: under its top edge, 87, down to 105.
-	for y in range(89, 105):
-		for x in range(46, 83):
-			var color := image.get_pixel(x, y)
-			pink += 1 if color.is_equal_approx(Color("#f28b8b")) else 0
-			ink += 1 if color.get_luminance() < Style.INK.get_luminance() + 0.05 else 0
-	var share := float(pink) / maxi(1, pink + ink)
-	check(share > 0.35, "tongue is %.2f of the open mouth" % share)
 
 
 func test_a_turn_looks_and_steers_into_the_bend() -> void:

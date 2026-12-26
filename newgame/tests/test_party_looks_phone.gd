@@ -2,7 +2,7 @@
 ## looks changes it at once, and the lost page keeps the last one.
 extends "res://tests/party_phone_case.gd"
 
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
@@ -25,7 +25,8 @@ func _forget_looks() -> void:
 
 
 func _head(color: String, hat: String) -> PackedByteArray:
-	return Face.paint(Color(color), hat).get_image().get_data()
+	var number: int = {GREEN: 7, RED: 6, SEAT_BLUE: 0}[color]
+	return Head.of(Color(color), number, hat).get_image().get_data()
 
 
 func _shows(node_name: String) -> PackedByteArray:

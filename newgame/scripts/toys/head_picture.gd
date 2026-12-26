@@ -77,8 +77,13 @@ static func shapes(color: Color, look: Look, happy := false) -> Array[Shape]:
 	Animals.head(pen, look.animal)
 	Faces.blush(pen, look.animal, look.face)
 	Faces.mouth(pen, look.animal, look.face, happy)
-	Faces.eyes(pen, look.animal, look.face, happy)
-	Hats.wear(pen, look.animal, look.hat)
+	# A frog's eyes stand on top of its head: its hat is painted first, so that it sits between the bumps.
+	if look.animal == "frog":
+		Hats.wear(pen, look.animal, look.hat)
+		Faces.eyes(pen, look.animal, look.face, happy)
+	else:
+		Faces.eyes(pen, look.animal, look.face, happy)
+		Hats.wear(pen, look.animal, look.hat)
 	if look.face == "angel":
 		Hats.halo(pen, look.animal, look.hat)
 	_place(pen.parts)

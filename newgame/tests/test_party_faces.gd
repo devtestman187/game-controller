@@ -2,7 +2,7 @@
 ## they are away. On the board and at the end the town's toys wear the same color and hat.
 extends "res://tests/join_net_case.gd"
 
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -84,7 +84,8 @@ func _stand() -> void:
 ## The race's head of this seat, as bytes.
 func _head(seat: int, away := false) -> PackedByteArray:
 	var color := Color(AWAY if away else SEAT_COLORS[seat - 1])
-	return Face.paint(color, SEAT_HATS[seat - 1]).get_image().get_data()
+	# A new toy has its color's animal and no hat.
+	return Head.of(color, seat - 1).get_image().get_data()
 
 
 func _shows(face: Node) -> PackedByteArray:
@@ -154,10 +155,10 @@ func test_a_head_is_painted_once_for_every_page_and_picture() -> void:
 	_party().pause(2)
 	await _picture()
 	var first := page.pause.face.texture
-	check(first == Face.paint(Color(SEAT_COLORS[1]), SEAT_HATS[1]), "Pause has the race's picture")
+	check(first == Head.of(Color(SEAT_COLORS[1]), 1), "Pause has the race's picture")
 	_party().set_here(2, false)
 	await _picture()
 	var gray := page.pause.face.texture
-	check(gray == Face.paint(Color(AWAY), SEAT_HATS[1]), "the gray head is the race's picture")
+	check(gray == Head.of(Color(AWAY), 1), "the gray head is the race's picture")
 	await _picture()
 	check(page.pause.face.texture == gray, "still the same picture")

@@ -3,7 +3,6 @@
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
@@ -98,20 +97,6 @@ func test_a_driven_minute_keeps_every_head_and_hat_in_reach_and_on_the_screen() 
 		eq(beyond, 0, "%s: head or hat points past the car's reach" % size)
 		eq(outside, 0, "%s: head or hat points off the screen" % size)
 		unmount()
-
-
-# The ranking's flat face: from above the eyes (top at 68 of 128) up by 12, only bare skin may show across them.
-func test_the_flat_cap_leaves_the_forehead_bare_above_the_eyes() -> void:
-	var looks := View.looks_of(_session())
-	var picture := Face.paint(TEAL, looks[CAP_SEAT].hat).get_image()
-	var skin := TEAL.lightened(0.45)
-	var covered := 0
-	for y in range(56, 68):
-		for x in range(44, 85):
-			var c := picture.get_pixel(x, y)
-			if absf(c.r - skin.r) + absf(c.g - skin.g) + absf(c.b - skin.b) > 0.05:
-				covered += 1
-	eq(covered, 0, "pixels other than skin in the band over the eyes")
 
 
 func test_the_worn_cap_stays_above_and_behind_the_eyes() -> void:

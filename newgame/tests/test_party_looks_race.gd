@@ -13,7 +13,8 @@ const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
@@ -61,7 +62,7 @@ func _open(kind: Page.Kind, size: Vector2i) -> void:
 	HostPage.default_port = 0
 	HostPage.default_save_path = run_path("party_looks_race.json")
 	NetSavedJson.remove(HostPage.default_save_path)
-	Face.forget()
+	HeadPicture.forget()
 	DriverMesh.forget()
 	Scenery.forget()
 	Poses.forget()
@@ -146,10 +147,10 @@ func test_the_lobby_prepares_the_picked_look_before_the_card() -> void:
 	for slot in DriverMesh.SLOTS:
 		meshes.mesh_in(CarLook.new("", COLOR, HAT), slot)
 	eq(DriverMesh.kept(), drivers, "the picked driver was built in the lobby")
-	var faces := Face.kept()
-	Face.paint(PlayerColors.of(COLOR), HAT)
-	Face.paint(PlayerColors.of(COLOR), HAT, true)
-	eq(Face.kept(), faces, "the picked head was painted in the lobby")
+	var faces := HeadPicture.kept()
+	Head.of(PlayerColors.of(COLOR), COLOR, HAT)
+	Head.of(PlayerColors.of(COLOR), COLOR, HAT, true)
+	eq(HeadPicture.kept(), faces, "the picked head was painted in the lobby")
 
 
 func test_the_race_and_its_results_show_the_picked_look() -> void:
@@ -167,17 +168,17 @@ func test_the_race_and_its_results_show_the_picked_look() -> void:
 	# The card makes what is left, one piece a screen's picture, and the race nothing more.
 	var built: Array[int] = []
 	for i in MOST_CARD_PICTURES:
-		built = [Face.kept(), DriverMesh.kept(), Poses.builds]
+		built = [HeadPicture.kept(), DriverMesh.kept(), Poses.builds]
 		page.host.picture(SCREEN_MS)
 		if page.rally != null:
 			break
 	await settle()
 	check(page.rally != null, "the race is up")
-	eq([Face.kept(), DriverMesh.kept(), Poses.builds], built, "heads and drivers built by the change to the race")
+	eq([HeadPicture.kept(), DriverMesh.kept(), Poses.builds], built, "heads and drivers built by the change to the race")
 	var car := page.rally.view.cars["s1"]
 	check(_has_color(car, PlayerColors.of(COLOR)), "the car has the picked color")
 	check(_drives_as(car, COLOR, HAT), "the driver has the picked color and hat")
-	var head := Face.paint(PlayerColors.of(COLOR), HAT)
+	var head := Head.of(PlayerColors.of(COLOR), COLOR, HAT)
 	check(_faces_in(page.rally.hud.ranking).has(head), "the ranking has the picked head")
 	var result := Result.new()
 	result.places = [1, 0, 0, 0]

@@ -7,7 +7,7 @@ const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const TownState := preload("res://tests/town_state.gd")
@@ -41,7 +41,7 @@ func _forget() -> void:
 	Scenery.forget()
 	Poses.forget()
 	DriverMesh.forget()
-	Face.forget()
+	HeadPicture.forget()
 
 
 ## The engine's own pictures: each makes at most one piece. Returns how many were made.

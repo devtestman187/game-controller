@@ -8,7 +8,9 @@ const Chip := preload("res://scripts/race/race_chip.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const RaceCount := preload("res://scripts/race/race_count.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
+const Cars := preload("res://scripts/race/race_cars.gd")
 const Places := preload("res://scripts/race/race_party_places.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -127,9 +129,12 @@ func _start_over(session: RaceSession) -> void:
 	card.hide()
 	_faces.clear()
 	var happy_faces: Dictionary[String, Texture2D] = {}
-	for look in PartyView.looks_of(session):
-		_faces[look.id] = Face.paint(look.ink(), look.drawn_hat())
-		happy_faces[look.id] = Face.paint(look.ink(), look.drawn_hat(), true)
+	var ids: Array[String] = []
+	ids.assign(session.sim.cars.keys())
+	for look in Cars.looks_for(ids, session.players):
+		var drawn := HeadLook.new(look.animal, look.face, look.hat)
+		_faces[look.id] = HeadPicture.paint(look.ink(), drawn)
+		happy_faces[look.id] = HeadPicture.paint(look.ink(), drawn, true)
 	ranking.start(session, _faces, happy_faces)
 
 

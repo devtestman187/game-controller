@@ -2,12 +2,14 @@
 ## only the sign for being in the lead.
 extends "res://tests/case.gd"
 
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 
+## The hats the 3D driver wears; "ears" is the bear's, which the flat heads draw as the animal and not as a hat.
 const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
+const FLAT_HATS: Array[String] = ["antenna", "bow", "cap", "tuft", "party"]
 const TEAL := Color("#1aa59a")
 ## Pixels of the 128 x 128 head that must differ: a patch of 20 x 20. A ranking row shows the head at about 48 px,
 ## where that patch is still 7 x 7, which a child of six can see.
@@ -23,7 +25,7 @@ const POMPOM_HIGH := 0.48
 
 
 func _flat(hat: String) -> Image:
-	return Face.paint(TEAL, hat).get_image()
+	return Head.of(TEAL, 0, hat).get_image()
 
 
 func _apart_px(a: Image, b: Image) -> int:
@@ -51,25 +53,24 @@ func test_the_leader_sign_stays_a_crown_that_nobody_picks() -> void:
 	check(not CarParts.PICKABLE_HATS.has(CarParts.LEADER_SIGN), "the crown can be picked")
 
 
-func test_six_flat_heads_are_six_pictures_and_none_is_bare() -> void:
+func test_five_flat_hats_are_five_pictures_and_none_is_bare() -> void:
 	var bare := _flat("")
-	for i in HATS.size():
-		var head := _flat(CarParts.worn(HATS[i]))
+	for i in FLAT_HATS.size():
+		var head := _flat(FLAT_HATS[i])
 		var from_bare := _apart_px(head, bare)
-		check(from_bare >= SEEN_PX, "%s: %d px from a bare head, want %d" % [HATS[i], from_bare, SEEN_PX])
+		check(from_bare >= SEEN_PX, "%s: %d px from a bare head, want %d" % [FLAT_HATS[i], from_bare, SEEN_PX])
 		for j in i:
-			var from_other := _apart_px(head, _flat(CarParts.worn(HATS[j])))
-			check(from_other >= SEEN_PX, "%s and %s: %d px apart, want %d" % [HATS[i], HATS[j], from_other, SEEN_PX])
+			var from_other := _apart_px(head, _flat(FLAT_HATS[j]))
+			check(from_other >= SEEN_PX,
+				"%s and %s: %d px apart, want %d" % [FLAT_HATS[i], FLAT_HATS[j], from_other, SEEN_PX])
 
 
-func test_every_pickable_hat_is_drawn_on_the_head_and_on_the_driver() -> void:
-	var bare := _flat("")
+func test_every_pickable_hat_is_drawn_on_the_driver() -> void:
 	var bare_points := _points(_driver("")).size()
-	# The names as drawn: a toy with no hat is drawn with one of these until the animals are.
+	# The names as drawn: the 3D driver with no hat is drawn with one of these until it is an animal.
 	for hat in HATS:
-		# As picked, and as the race and the pages wear it.
+		# As picked, and as the race wears it.
 		for worn: String in [hat, CarParts.worn(hat)]:
-			check(_apart_px(_flat(worn), bare) >= SEEN_PX, "no flat drawing of " + worn)
 			check(_points(_driver(worn)).size() > bare_points, "no 3D drawing of " + worn)
 
 

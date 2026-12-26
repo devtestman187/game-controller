@@ -2,7 +2,8 @@
 ## A new pick shows at once; away stays gray with the player's own hat.
 extends "res://tests/join_net_case.gd"
 
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -87,7 +88,8 @@ func _bytes(texture: Texture2D) -> PackedByteArray:
 
 
 func _head(color: String, hat: String) -> PackedByteArray:
-	return _bytes(Face.paint(Color(color), hat))
+	# Seat 1 holds color 7 unless a test gives it color 6.
+	return _bytes(Head.of(Color(color), 6 if color == RED else 7, hat))
 
 
 # What the first lot's holder says it was built with (house_town.gd): [color set and number, hat, ...]. The key also
@@ -177,6 +179,7 @@ func test_the_away_sign_is_gray_with_the_players_own_hat_and_follows_it() -> voi
 	player.name = "Abe"
 	player.here = false
 	player.look.color = 7
+	player.look.animal = "dino"
 	player.look.hat = "antenna"
 	var players: Array[Player] = [player]
 	view.show_players(players)
@@ -207,12 +210,12 @@ func test_a_puzzles_results_show_the_picked_head() -> void:
 	eq(shown.size(), 1, "the green head with the antenna is on the page")
 
 
-## The race wears a cap peak to the side; the pages show that same picture, painted once.
+## The pages and the race show one flat head, painted once.
 func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
-	Face.forget()
+	HeadPicture.forget()
 	await _to_board("cap")
 	_party().pause(1)
 	_party().set_here(1, false)
 	await _picture()
-	var race := Face.paint(Color(AWAY), "cap_side")
+	var race := Head.of(Color(AWAY), 7, "cap")
 	check(page.pause != null and page.pause.face.texture == race, "the very picture the race paints, gray while away")
