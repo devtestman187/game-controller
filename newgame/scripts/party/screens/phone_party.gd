@@ -216,7 +216,9 @@ func lay_out(area: Rect2) -> void:
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
 	lot.room = _room(_phase)
-	lot.buttons_top = Parts.main_rect(Rect2(Vector2.ZERO, area.size)).position.y + position.y
+	var main := Parts.main_rect(Rect2(Vector2.ZERO, area.size))
+	lot.buttons_top = main.position.y + position.y
+	lot.buttons_wide = Vector2(main.position.x, main.end.x) + Vector2(position.x, position.x)
 	lot.size = get_viewport_rect().size if is_inside_tree() else area.size
 	reward.lay_out(area)
 	lobby.lay_out(area)

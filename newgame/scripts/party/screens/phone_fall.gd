@@ -29,10 +29,13 @@ const HOPS := 2
 const SIGN_GOLD := Color(1.0, 0.82, 0.22)
 const SIGN_EDGE_COLOR := Color(0.14, 0.09, 0.02)
 const SIGN_TEXT := 0.16
+const SIGN_TEXT_TWO := 0.13
 const SIGN_EDGE := 0.22
 const SIGN_GAP := 0.012
 
 var time_s := 0.0
+## Where the page's buttons are: a "+" that reaches into their columns stays above them.
+var buttons := Rect2()
 var _stars := 1
 var _double := false
 
@@ -71,9 +74,12 @@ func text() -> String:
 	return "+%d" % _stars
 
 
-## How large the "+" is now, 0 (not there) to 1.
-func sign_size() -> float:
-	return clampf((time_s - start_s() - SIGN_SHARE * GROUP_S) / SIGN_GROW_S, 0.0, 1.0)
+## How large a "+" is now, 0 (not there) to 1: `below` 0 is the newest floor's, 1 that of a double entry's lower floor.
+## Each comes with its own floor's time.
+func sign_size(below := 0) -> float:
+	if below > 0 and not _double:
+		return 0.0
+	return clampf((time_s - _from_s(below) - SIGN_SHARE * _turn_s()) / SIGN_GROW_S, 0.0, 1.0)
 
 
 ## Puts the house, which stands with its newest floor apart, and its toy where they are now. `eye` is the camera's
@@ -88,18 +94,18 @@ func pose(house: House, toy: Node3D, floors: Array[HouseFloor], eye: Vector3) ->
 	moving.append(newest)
 	var lifted := 0.0
 	var foot := Sizes.BASE_HIGH + Sizes.PART * HouseFloor.parts_of(floors.slice(0, floors.size() - moving.size()))
-	# A double entry's two floors share the turn, the lower one first even where it stands in the body already.
-	var turn := GROUP_S * (0.5 if _double else 1.0)
+	var turn := _turn_s()
 	for i in moving.size():
 		var high := Sizes.PART * floors[floors.size() - moving.size() + i].parts()
-		var from_s := start_s() + turn * (i + (1 if _double and not pair else 0))
+		var from_s := _from_s(moving.size() - 1 - i)
 		var rest := Vector3(0, foot, 0)
 		var far := rest + (eye - rest) * TO_EYE_SHARE + Vector3(0, UP_SHARE * high, 0)
 		moving[i].visible = time_s >= from_s
 		moving[i].position = far.lerp(rest, smoothstep(0.0, 1.0, (time_s - from_s) / (TRAVEL_SHARE * turn)))
 		foot += high
 		lifted += high
-	var roof_low := lifted * (1.0 - smoothstep(0.0, 1.0, time_s / LIFT_S))
+	# The roof stays on the old floors until just before the first floor comes.
+	var roof_low := lifted * (1.0 - smoothstep(0.0, 1.0, (time_s - start_s() + LIFT_S) / LIFT_S))
 	(house.get_node("Roof") as Node3D).position = Vector3(0, foot - roof_low, 0)
 	toy.position = house.toy_spot() + Vector3(0, _hop() - roof_low, 0)
 
@@ -115,21 +121,23 @@ static func new_sign() -> Label:
 	return out
 
 
-## The "+" beside the newest floor as `camera` sees it: right of the house, or left of it where `area` has no room
-## there, so that it covers neither the prize nor the toy.
-func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: Rect2) -> void:
-	var grown := sign_size()
-	plus.visible = grown > 0.0
+## The "+" beside the floor `below` the newest (see sign_size) as `camera` sees it: right of the house, or left of it
+## where `area` has no room there, so that it covers neither the prize nor the toy.
+func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: Rect2, below := 0) -> void:
+	var grown := sign_size(below)
+	plus.visible = grown > 0.0 and floors.size() > below
 	if not plus.visible:
 		return
 	var view := camera.get_viewport().get_visible_rect().size
-	var high := int(view.y * SIGN_TEXT)
+	# Two signs, one above the other, are a little smaller.
+	var high := int(view.y * (SIGN_TEXT_TWO if _double else SIGN_TEXT))
 	plus.text = text()
 	plus.add_theme_font_size_override("font_size", high)
 	plus.add_theme_constant_override("outline_size", int(high * SIGN_EDGE))
 	plus.reset_size()
-	# The newest floor's middle, at the front of the house, and the roof's edges, the widest of it.
-	var middle := Sizes.BASE_HIGH + Sizes.PART * (HouseFloor.parts_of(floors) - floors[-1].parts() * 0.5)
+	# The floor's middle, at the front of the house, and the roof's edges, the widest of it.
+	var upto: Array[HouseFloor] = floors.slice(0, floors.size() - below)
+	var middle := Sizes.BASE_HIGH + Sizes.PART * (HouseFloor.parts_of(upto) - upto[-1].parts() * 0.5)
 	var half := (Sizes.width(1) + Sizes.ROOF_MORE) * 0.5
 	var front := (Sizes.DEEP + Sizes.ROOF_MORE) * 0.5
 	var gap := view.x * SIGN_GAP
@@ -137,15 +145,27 @@ func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: 
 	if x + plus.size.x > area.end.x:
 		x = camera.unproject_position(Vector3(-half, middle, front)).x - gap - plus.size.x
 	var y := camera.unproject_position(Vector3(0, middle, front)).y - plus.size.y * 0.5
-	plus.position = Vector2(x, minf(y, area.end.y - plus.size.y))
+	var bottom := area.end.y
+	if buttons.has_area() and x < buttons.end.x and x + plus.size.x > buttons.position.x:
+		bottom = minf(bottom, buttons.position.y)
+	plus.position = Vector2(x, minf(y, bottom - plus.size.y))
 	plus.pivot_offset = plus.size * 0.5
 	plus.scale = Vector2.ONE * grown
 
 
+# How long one floor's turn is: a double entry's two floors share it.
+func _turn_s() -> float:
+	return GROUP_S * (0.5 if _double else 1.0)
+
+
+# When the floor `below` the newest starts: a double entry's lower floor first, even where it stands in the body.
+func _from_s(below: int) -> float:
+	return start_s() + (_turn_s() if _double and below == 0 else 0.0)
+
+
 # When the newest floor has arrived.
 func _landed_s() -> float:
-	var turn := GROUP_S * (0.5 if _double else 1.0)
-	return start_s() + (turn if _double else 0.0) + TRAVEL_SHARE * turn
+	return _from_s(0) + TRAVEL_SHARE * _turn_s()
 
 
 func _hop() -> float:

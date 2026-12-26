@@ -58,8 +58,8 @@ func _next() -> void:
 
 ## A first game won by player `winner`; this phone is player 1 when it leads, else 2. The fall's time is left to the
 ## test from here on, and the lot stands.
-func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY) -> void:
-	await _to_game(SCREENS[0], 5, leads)
+func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY, games := 5) -> void:
+	await _to_game(SCREENS[0], games, leads)
 	hosting.party.reward_length_ms = LONG_MS
 	await _finish([winner, 3 - winner] as Array[int], kind)
 	await _next()
@@ -90,12 +90,15 @@ func test_the_winners_floor_comes_in_under_the_lifted_roof_and_the_toy_hops() ->
 	check(not _shown("House/Newest"), "no floor before its time")
 	# Under 0.1 s in: the roof has barely left the old floors (at 1.19).
 	check(_high("House/Roof") < 1.6, "roof low: %s" % _high("House/Roof"))
-	_lot().advance(0.7)
-	_at("House/Roof", Vector3(0, 4.47, 0), "lifted by 0.7 s")
-	_lot().advance(1.7)
+	# The roof lifts in the 0.6 s before the floor of 3 stars comes, so from 2.0 to 2.6 s.
+	_lot().advance(1.9)
+	_at("House/Roof", Vector3(0, 1.19, 0), "still on the old floors at 1.9 s")
+	_lot().advance(0.5)
 	check(not _shown("House/Newest"), "3 stars start at 2.6 s, not at 2.4")
+	check(_high("House/Roof") > 2.0 and _high("House/Roof") < 4.4, "lifting at 2.4 s: %s" % _high("House/Roof"))
 	_lot().advance(0.3)
 	check(_shown("House/Newest"), "in the air at 2.7 s")
+	_at("House/Roof", Vector3(0, 4.47, 0), "lifted by 2.6 s")
 	var at := Vector3.ZERO if _part("House/Newest") == null else _part("House/Newest").position
 	check(at.y > 1.6 and at.z > 0.5, "from above and from toward the camera: %s" % at)
 	eq(_signed(), "", "no sign before 3.0 s")
@@ -144,6 +147,45 @@ func test_the_sign_is_large_gold_with_a_dark_edge_and_beside_the_house() -> void
 	var right := camera.unproject_position(Vector3(2.275, 2.83, 1.5)).x
 	var left := camera.unproject_position(Vector3(-2.275, 2.83, 1.5)).x
 	check(box.position.x >= right or box.end.x <= left, "beside the floor %s..%s: %s" % [left, right, box])
+
+
+## The "+" beside a double entry's lower floor.
+func _under_sign() -> Label:
+	return _lot().get_node_or_null("PlusSignUnder") as Label
+
+
+# The only game of a party is its last one: it counts twice, two golden floors of 3 stars.
+func test_the_last_game_puts_a_plus_beside_each_golden_floor() -> void:
+	await _to_reward(1, true, Result.Game.RALLY, 1)
+	check(_lot().shown_lot().entries[-1].double, "a double entry")
+	_lot().advance(6.0)
+	var upper := _sign()
+	var lower := _under_sign()
+	check(upper != null and upper.visible and lower != null and lower.visible, "two signs")
+	if upper == null or lower == null:
+		return
+	eq(upper.text, "+3", "the upper")
+	eq(lower.text, "+3", "the lower")
+	var camera := _lot().view.camera
+	# Two floors of 5 parts on the foundation at 1.19: their middles are 2.5 and 7.5 parts of 0.656 above it.
+	var low := camera.unproject_position(Vector3(0, 2.83, 1.5)).y
+	var high := camera.unproject_position(Vector3(0, 6.11, 1.5)).y
+	for pair: Array in [[lower, low], [upper, high]]:
+		var plus: Label = pair[0]
+		var middle: float = pair[1]
+		var box := plus.get_rect()
+		check(box.position.y < middle and box.end.y > middle, "beside its floor at %s: %s" % [middle, box])
+		check(Rect2(Vector2.ZERO, _lot().size).encloses(box), "on the screen: %s" % box)
+		check(not plus.get_global_rect().intersects(_seen("GoOn").get_global_rect()), "clear of Go on")
+	check(not upper.get_rect().intersects(lower.get_rect()), "apart: %s %s" % [upper.get_rect(), lower.get_rect()])
+	_lot().end_fall()
+	check(not upper.visible and not lower.visible, "both go")
+
+
+func test_a_single_floor_has_one_plus() -> void:
+	await _to_reward(1)
+	_lot().advance(6.0)
+	check(_under_sign() == null or not _under_sign().visible, "no second sign")
 
 
 func test_a_still_lot_after_the_fall_draws_nothing_new() -> void:

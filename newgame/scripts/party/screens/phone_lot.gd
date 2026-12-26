@@ -34,6 +34,8 @@ var picture := SubViewport.new()
 var room := Rect2()
 ## Where the page's buttons start, in its own coordinates: the "+" stays above them. 0 while no page says.
 var buttons_top := 0.0
+## The columns those buttons take, left to right edge; a "+" clear of them may stand beside them. No width: all.
+var buttons_wide := Vector2.ZERO
 ## How often a new drawing was asked for.
 var draws := 0
 
@@ -41,6 +43,8 @@ var _sky := ColorRect.new()
 var _lawn := ColorRect.new()
 var _shown_picture := TextureRect.new()
 var _plus := Fall.new_sign()
+## The "+" of a double entry's lower floor.
+var _plus_under := Fall.new_sign()
 ## The new floor's coming, from the reward's message until the page moves on; null else.
 var _fall: Fall
 var _lot: ViewLot
@@ -77,6 +81,8 @@ func _init() -> void:
 	_sky.anchor_bottom = HORIZON
 	_lawn.anchor_top = HORIZON
 	add_child(_plus)
+	_plus_under.name = "PlusSignUnder"
+	add_child(_plus_under)
 	view.ahead.done.connect(_stands)
 	resized.connect(_start)
 
@@ -154,6 +160,7 @@ func end_fall() -> void:
 	_pose()
 	_fall = null
 	_plus.visible = false
+	_plus_under.visible = false
 	HousePaint.release(FALL_HOLD)
 	if is_standing() and picture.get_parent() == self:
 		_draw_once()
@@ -235,8 +242,10 @@ func _pose() -> void:
 	# A picture put away has no screen to place the "+" on.
 	if picture.is_inside_tree():
 		var wide := room.end.x if room.has_area() else size.x
-		var area := Rect2(0, 0, wide, buttons_top if buttons_top > 0.0 else size.y)
+		var area := Rect2(0, 0, wide, size.y)
+		_fall.buttons = Rect2(buttons_wide.x, buttons_top, buttons_wide.y - buttons_wide.x, size.y - buttons_top)
 		_fall.place_sign(_plus, view.camera, view.floors, area)
+		_fall.place_sign(_plus_under, view.camera, view.floors, area, 1)
 
 
 func _asked() -> Array:

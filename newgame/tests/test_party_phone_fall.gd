@@ -49,7 +49,11 @@ func test_both_floors_come_one_after_the_other_under_a_roof_lifted_by_both() -> 
 	fall.pose(house, toy, _floors(), EYE)
 	_at(roof, 3.158, "the roof on the old floor")
 	check(not under.visible and not newest.visible, "neither floor yet")
-	fall.advance(1.8)
+	# The roof lifts from 1.0 to 1.6 s, just before the first of the two comes.
+	fall.advance(0.9)
+	fall.pose(house, toy, _floors(), EYE)
+	_at(roof, 3.158, "the roof still on the old floor at 0.9 s")
+	fall.advance(0.9)
 	fall.pose(house, toy, _floors(), EYE)
 	_at(roof, 8.406, "the roof lifted by both")
 	check(under.visible and not newest.visible, "the lower first, from 1.6 s")
@@ -77,3 +81,15 @@ func test_a_house_without_the_second_node_brings_the_upper_floor_alone() -> void
 	_at(house.get_node("Roof") as Node3D, 5.782, "the roof on the lower floor")
 	check(not newest.visible, "hidden")
 	toy.free()
+
+
+# The lower floor's "+" comes 0.2 s into its turn from 1.6 s, the upper's 0.2 s into its turn from 2.1 s.
+func test_each_golden_floors_plus_comes_with_its_own_floor() -> void:
+	var fall := Fall.new(2, true)
+	fall.advance(1.7)
+	eq(fall.sign_size(1), 0.0, "none at 1.7 s")
+	fall.advance(0.2)
+	check(fall.sign_size(1) > 0.0, "the lower's by 1.9 s")
+	eq(fall.sign_size(), 0.0, "not yet the upper's")
+	fall.advance(0.6)
+	check(fall.sign_size() > 0.0, "the upper's by 2.5 s")
