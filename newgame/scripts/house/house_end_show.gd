@@ -22,6 +22,19 @@ const POSED := &"end_pose"
 const SKY_SHARE := 0.24
 ## From the crown's foot to its middle, in town units, as large as it is in the sky.
 const CROWN_HALF_HIGH := 1.6
+## The camera looks down, so the waiting crown's highest point on the screen is a tip at its back: this far over the
+## foot and behind the middle (town units). It stays this share of the screen's height under the top.
+const CROWN_TIP_UP := 3.65
+const CROWN_TIP_BACK := 2.8
+const TOP_SHARE := 0.015
+## The evening behind the houses, so that the fireworks show as they do in Shape Race's: its color, how much of the
+## sky it covers, and how long it takes to fall and to lift.
+const DUSK := Color("#1d2657")
+const DUSK_MOST := 0.62
+const DUSK_FALLS_S := 0.4
+const DUSK_LIFTS_S := 0.8
+## Down this share of the sheet the evening is full; under it, it fades to nothing where the sheet meets the lawn.
+const DUSK_FULL_TO := 0.6
 ## The fireworks burst this far behind the houses, in town units, and in front of the small houses at the back.
 const BEHIND := 8.0
 ## Where each of the three opens, in shares of the screen: beside and over the houses, under the title.
@@ -43,6 +56,7 @@ var _ahead: Array[Step] = []
 ## Made with the crown still on its way, so that the landing has nothing to build.
 var _fireworks: Fireworks
 var _warm_up: MultiMeshInstance3D
+var _dusk: MeshInstance3D
 
 
 ## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more,
@@ -68,6 +82,8 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 		add_child(_fireworks)
 		_warm_up = Fireworks.warm_up_node()
 		add_child(_warm_up)
+		_dusk = _sheet()
+		add_child(_dusk)
 	_paint_fireworks()
 
 
@@ -112,6 +128,11 @@ func _play_fireworks(since: float) -> void:
 		return
 	_place_fireworks()
 	_fireworks.set_time(Fireworks.begins_s() + since if since >= 0.0 else -1.0)
+	var lasts := Fireworks.ends_s() - Fireworks.begins_s()
+	var dark := DUSK_MOST * minf(clampf(since / DUSK_FALLS_S, 0.0, 1.0),
+		clampf((lasts + DUSK_LIFTS_S - since) / DUSK_LIFTS_S, 0.0, 1.0))
+	(_dusk.material_override as StandardMaterial3D).albedo_color.a = dark
+	_dusk.visible = dark > 0.0
 	if _warm_up != null and since >= 0.0:
 		_warm_up.queue_free()
 		_warm_up = null
@@ -149,6 +170,37 @@ func _place_fireworks() -> void:
 	_fireworks.set_places(places)
 	if _warm_up != null:
 		_warm_up.transform = _fireworks.transform
+	_place_dusk(camera, deep + 0.5, screen * per_px)
+
+
+# A sheet across the picture, facing the camera, from over its top down to where it meets the lawn.
+func _place_dusk(camera: Camera3D, deep: float, seen: Vector2) -> void:
+	var middle := camera.position - camera.basis.z * deep
+	var up := camera.basis.y
+	var top := seen.y * 0.6
+	var bottom := -middle.y / up.y
+	_dusk.transform = Transform3D(camera.basis.scaled_local(Vector3(seen.x * 1.2, top - bottom, 1)),
+		middle + up * (top + bottom) * 0.5)
+
+
+static func _sheet() -> MeshInstance3D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, DUSK_FULL_TO, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = fade
+	texture.fill_to = Vector2(0, 1)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = texture
+	material.albedo_color = Color(DUSK, 0.0)
+	var out := MeshInstance3D.new()
+	out.name = "Dusk"
+	out.mesh = QuadMesh.new()
+	out.material_override = material
+	out.visible = false
+	return out
 
 
 func _surround() -> Node3D:
@@ -162,8 +214,10 @@ func _place_crowns(share: float) -> void:
 		return
 	var first := surround.get_node("Crown") as Node3D
 	# drop() hangs the crown over a house of this height.
-	var from := _hangs_at if _hangs_at >= 0.0 else _sky_foot() - Layout.TOY_HIGH - Surround.CROWN_GAP
-	if _winners.is_empty() and _hangs_at >= 0.0:
+	# A crown nobody wins stays at its own height; one that is won waits in the sky like any other.
+	var stays := _winners.is_empty() and _hangs_at >= 0.0
+	var from := _hangs_at if stays else _sky_foot() - Layout.TOY_HIGH - Surround.CROWN_GAP
+	if stays:
 		first.visible = true
 		Surround.drop(first, 0.0, from, Vector3.ZERO)
 	var n := 0
@@ -191,7 +245,11 @@ func _sky_foot() -> float:
 	var from := camera.project_ray_origin(at)
 	var way := camera.project_ray_normal(at)
 	var seen := from.y - way.y * from.z / way.z
-	return maxf(seen - CROWN_HALF_HIGH, _view.tallest() + Layout.TOY_HIGH + Surround.CROWN_GAP)
+	var at_top := Vector2(at.x, screen.y * TOP_SHARE)
+	var top_from := camera.project_ray_origin(at_top)
+	var top_way := camera.project_ray_normal(at_top)
+	var highest := top_from.y + top_way.y * (-CROWN_TIP_BACK - top_from.z) / top_way.z
+	return minf(seen - CROWN_HALF_HIGH, highest - CROWN_TIP_UP)
 
 
 static func _rgb(color: Color) -> Vector3:

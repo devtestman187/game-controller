@@ -73,6 +73,46 @@ func test_a_tie_gets_a_crown_for_each() -> void:
 	eq(_words("Title"), "It's a tie!", "title")
 
 
+## The highest point of the waiting crown on the screen: the camera looks down, so it is the ball of a point at the
+## back, 0.93 over the middle and 0.87 behind it, at 3.2 times the size.
+func _crown_top_px() -> float:
+	var crown := _crowns()[0]
+	var tip := crown.position + Vector3(0, 0.93, -0.87) * 3.2 * crown.scale.x
+	return page.town.view.camera.unproject_position(tip).y
+
+
+func test_the_waiting_crown_is_whole_on_the_screen() -> void:
+	# Few towers are drawn large and leave the least sky over them.
+	for floors: int in [2, 4, 8]:
+		if await _to_end([6, 13], TV, floors):
+			page.ending.set_process(false)
+			await _stand()
+			page.ending.advance(0.1)
+			check(_crown_top_px() >= 0.0, "top of the crown at %f px with %d floors" % [_crown_top_px(), floors])
+		page.get_parent().remove_child(page)
+		page.free()
+		unmount()
+
+
+func test_evening_falls_behind_the_houses_for_the_fireworks_only() -> void:
+	if not await _open([2, 7, 3]):
+		return
+	page.ending.advance(1.0)
+	check(_dusk() <= 0.0, "day while the crown comes down: %f" % _dusk())
+	page.ending.advance(2.0)
+	check(_dusk() > 0.4, "dusk under the fireworks: %f" % _dusk())
+	page.ending.advance(5.0)
+	check(_dusk() <= 0.0, "day again: %f" % _dusk())
+
+
+# How much of the sky the evening covers; 0 where there is none.
+func _dusk() -> float:
+	var sheet := page.town.view.find_child("Dusk", true, false) as MeshInstance3D
+	if sheet == null or not sheet.visible:
+		return 0.0
+	return (sheet.material_override as StandardMaterial3D).albedo_color.a
+
+
 func test_the_hat_goes_and_the_winner_cheers_when_the_crown_sits() -> void:
 	if not await _open([2, 7, 3]):
 		return

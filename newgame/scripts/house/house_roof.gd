@@ -23,7 +23,7 @@ const KNOB := 0.09
 const CLOTH_LONG := 0.7
 const CLOTH_HIGH := 0.72
 ## The golden cloth is this much longer and higher, to be seen from the sofa.
-const GOLD_GROWN := 1.4
+const GOLD_GROWN := 1.7
 ## The pole stands this share of the house's width left of the middle.
 const POLE_SHARE := 0.38
 ## The cloth is the last thing add() makes: 4 quads of 2 triangles.

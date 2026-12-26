@@ -20,6 +20,7 @@ const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const HouseSizes := preload("res://scripts/house/house_sizes.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
@@ -27,8 +28,8 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const WINS := "%s wins the party!"
 const TIE := "It's a tie!"
 const GREAT := "Great tower!"
-## Over the height where a party for one's crown hangs, the camera holds this much for the crown itself (town units).
-const CROWN_ROOM := 3.4
+## Over the one tower, or the height its crown hangs at, the camera holds this much for the crown itself (town units).
+const CROWN_ROOM := 5.0
 ## The title stands on a card at the top, centered clear of the corner button, and ends above the champions' crowns.
 ## Shares of the safe height: the card's top, the room above and under the words and at their sides, and the text.
 ## The card's width is at most a share of the safe width.
@@ -185,6 +186,10 @@ static func _reached(party: Party) -> bool:
 	return HouseEnd.reaches(HouseFloor.parts_of(Entry.floors(party.players[0].entries)), party.length)
 
 
+static func _tower(party: Party) -> float:
+	return HouseSizes.height(Entry.floors(party.players[0].entries))
+
+
 ## The champions, their name cards and the newest rewards are kept under the card and the corner button and over
 ## "Play again".
 func _build_town(party: Party) -> void:
@@ -199,7 +204,8 @@ func _build_town(party: Party) -> void:
 			lots[i].champion = _reached(party)
 		if lots[i].champion:
 			winners.append(i)
-	_lawn.height_held = hangs_at + CROWN_ROOM if alone else 0.0
+	# Alone, the one tower is under the crown's way, so the camera holds room for the crown over it too.
+	_lawn.height_held = maxf(hangs_at, _tower(party)) + CROWN_ROOM if alone else 0.0
 	_lawn.ask(lots, room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 	if _town == null:
 		return
