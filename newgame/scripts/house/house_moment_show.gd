@@ -170,6 +170,8 @@ func finish() -> void:
 	_town.veil.modulate.a = 1.0
 	HousePaint.release(HOLD)
 	_town.posed = false
+	if _town.is_inside_tree():
+		_town.aim_if_due()
 	_over = true
 
 
