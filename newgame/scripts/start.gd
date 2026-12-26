@@ -12,27 +12,17 @@ const SpeedResults := preload("res://scripts/speed_results.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const LoadingScreen := preload("res://scripts/loading_screen.gd")
 const CodeAhead := preload("res://scripts/code_ahead.gd")
-const Limits := preload("res://scripts/limits.gd")
+const TitleList := preload("res://scripts/title/title_list.gd")
+const StartRows := preload("res://scripts/start_rows.gd")
+const Device := preload("res://scripts/device.gd")
 ## Loaded by name, as every page is: nothing of the game is preloaded here, so that the app's first picture comes soon.
 const RESULTS_VIEW := "res://scripts/results_view.gd"
 ## The party's scene. It has no row: the app opens it by itself, or --scene=party.
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The trophy street's speed trial: no row either, only --scene=houses.
 const HOUSES := {"name": "houses", "path": "res://scenes/house_trial.tscn"}
-## Rows of buttons, as shares of the safe height: from under the title to above the hint.
-const ROWS_TOP := 0.26
-const ROWS_SPACE := 0.6
-## The widest spacing, for a page with few rows; a row is its spacing less the gap.
-const ROW_PITCH := 0.19
-const ROW_GAP := 0.02
-const ROW_HIGH := 0.16
-## Two columns, so the scene rows and the toggles fit on a phone: shares of the safe width.
+## The scene buttons and the toggles stand this many to a row.
 const COLUMNS := 2
-const COLUMN_WIDE := 0.44
-const COLUMN_GAP := 0.02
-## The text is this share of the safe height, and never more than a column's width takes of the longest words.
-const TEXT_HIGH := 0.07
-const WIDE_PER_TEXT := 13.0
 ## "rules" runs the speed test with the real game rules, as --rules=rally does; a phone takes no flags.
 const SCENES: Array[Dictionary] = [
 	{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"},
@@ -52,6 +42,8 @@ var flags: Flags
 var current: Node = null
 ## Set before adding to the tree to run the loading screen or not; null: only as the app's main scene.
 var preloads: Variant = null
+## The title in front of the game while the rest is read (title_front.gd); null once the party's page has taken over.
+var front: Control = null
 var buttons: Array[Button] = []
 ## Set before adding to the tree to replace the saved graphics choices (tests).
 var graphics: Graphics
@@ -72,10 +64,12 @@ var _hint: Label
 var _args := PackedStringArray()
 ## True once the app opened with the party's title: it is then one step behind the trial page.
 var _title_behind := false
+## The games' effects have not been drawn yet: a title in front of the game puts it off to the first page change.
+var _effects_due := false
 
 
 func _ready() -> void:
-	_add_remote_ok()
+	Device.add_remote_ok()
 	_args = args if args != null else OS.get_cmdline_user_args()
 	flags = Flags.parse(_args)
 	if graphics == null:
@@ -97,25 +91,74 @@ func _ready() -> void:
 		_open_title.call_deferred()
 
 
-## The loading screen, with nothing to press under it: the pages are read and what the game draws is drawn once, and
-## only then the app goes on.
+## The loading screen, with nothing to press under it. As the app starts, only the title is read behind it and then
+## stands in front of the game. With a scene to open, every page is read and what the game draws is drawn once first.
 func _load_first() -> void:
 	_show_page(false)
 	get_viewport().gui_release_focus()
 	graphics.apply(get_viewport())
 	var loading := LoadingScreen.new()
-	loading.reader = CodeAhead.new(CodeAhead.PAGES)
-	loading.draws_the_game = true
 	loading.safe = safe
-	loading.done.connect(func() -> void:
-		loading.queue_free()
+	if get_tree().current_scene == self and flags.scene == "":
+		loading.reader = CodeAhead.new(TitleList.PATHS)
+		loading.done.connect(_title_in.bind(loading), CONNECT_ONE_SHOT)
+	else:
+		loading.reader = CodeAhead.new(CodeAhead.PAGES)
+		loading.draws_the_game = true
+		loading.done.connect(_pages_in.bind(loading))
+	add_child(loading)
+
+
+func _pages_in(loading: LoadingScreen) -> void:
+	loading.queue_free()
+	_show_page(true)
+	buttons[0].grab_focus()
+	# The party claims the screen while the loading screen's picture is still on it, so its buffers are made once.
+	_open_title()
+	graphics.restore()
+	_begin()
+
+
+## The title's code is in: it is built under the loading screen, which goes when the street stands.
+func _title_in(loading: LoadingScreen) -> void:
+	front = (load(TitleList.FRONT) as GDScript).new()
+	front.set("graphics", graphics)
+	front.set("safe", safe)
+	front.connect("shown", loading.leave)
+	front.connect("go", _on_title_go)
+	_effects_due = true
+	add_child(front)
+	move_child(front, loading.get_index())
+	graphics.restore()
+	_begin()
+
+
+## The game is in: the party's page takes over in the same picture, or the trial page if that was asked for.
+func _on_title_go(choice: StringName) -> void:
+	_title_behind = true
+	if front.get("drew_effects"):
+		_effects_due = false
+	if choice == TitleList.TEST_PAGES:
 		_show_page(true)
 		buttons[0].grab_focus()
-		# The party claims the screen while the loading screen's picture is still on it, so its buffers are made once.
-		_open_title()
-		graphics.restore()
-		_begin())
-	add_child(loading)
+	else:
+		open(PARTY.name, front.call("given"))
+		front.call("hand_to", current)
+		if choice != &"":
+			_draw_effects()
+	remove_child(front)
+	front.queue_free()
+	front = null
+
+
+## Draws the games' effects once, under the paper, at a change of page.
+func _draw_effects(_choice: StringName = &"") -> void:
+	if not _effects_due:
+		return
+	_effects_due = false
+	var cover: LoadingScreen = LoadingScreen.under_paper(safe)
+	cover.done.connect(cover.queue_free)
+	add_child(cover)
 
 
 ## Opens the scene the flags name.
@@ -133,7 +176,8 @@ func _open_title() -> void:
 		open("party")
 
 
-func open(scene_name: String) -> bool:
+## `given` is set on the page before it enters the tree.
+func open(scene_name: String, given: Dictionary = {}) -> bool:
 	for entry: Dictionary in scenes + [PARTY, HOUSES]:
 		if entry.name == scene_name:
 			close()
@@ -143,6 +187,10 @@ func open(scene_name: String) -> bool:
 			current.set("safe", safe)
 			current.set("graphics", graphics)
 			current.set("results", results)
+			for key: String in given:
+				current.set(key, given[key])
+			if _effects_due and entry.name == PARTY.name:
+				current.connect("asked", _draw_effects, CONNECT_ONE_SHOT)
 			current.connect("finished", _on_finished)
 			current.connect("back_requested", close)
 			_show_page(false)
@@ -188,7 +236,10 @@ func _open_results() -> void:
 ## party's title it leaves the app.
 func go_back() -> void:
 	if current == null:
-		if _title_behind:
+		if front != null:
+			if not front.call("go_back"):
+				_leave()
+		elif _title_behind:
 			open("party")
 		else:
 			_leave()
@@ -225,15 +276,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_finished() -> void:
 	if flags.quit:
 		quit_app.call()
-
-
-## A TV remote or pad's OK can arrive as joypad button A.
-func _add_remote_ok() -> void:
-	var ok := InputEventJoypadButton.new()
-	ok.button_index = JOY_BUTTON_A
-	ok.device = -1
-	if not InputMap.action_has_event("ui_accept", ok):
-		InputMap.action_add_event("ui_accept", ok)
 
 
 func _build() -> void:
@@ -310,7 +352,7 @@ func _layout() -> void:
 	_title.add_theme_font_size_override("font_size", int(high * 0.1))
 	_title.position = area.position + Vector2(0, high * 0.1)
 	_title.size = Vector2(area.size.x, 0)
-	_layout_rows(area)
+	StartRows.lay(_rows(), area)
 	_hint.add_theme_font_size_override("font_size", int(high * 0.045))
 	_hint.position = area.position + Vector2(0, high * 0.85)
 	_hint.size = Vector2(area.size.x, 0)
@@ -336,45 +378,6 @@ func _rows() -> Array[Array]:
 	if _last.visible and not shares:
 		rows.append([_last])
 	return rows
-
-
-func _layout_rows(area: Rect2) -> void:
-	var rows := _rows()
-	var pitch := minf(ROW_PITCH, ROWS_SPACE / rows.size())
-	var high := area.size.y
-	var wide := area.size.x * COLUMN_WIDE
-	var text_size := int(minf(high * TEXT_HIGH, wide / WIDE_PER_TEXT))
-	var tall := maxf(high * minf(ROW_HIGH, pitch - ROW_GAP), Limits.MIN_TOUCH_PX)
-	for r in rows.size():
-		# A row with one button has it in the middle.
-		var count: int = rows[r].size()
-		var left := (area.size.x - wide * count - area.size.x * COLUMN_GAP * (count - 1)) / 2.0
-		for c in count:
-			var b: Button = rows[r][c]
-			b.add_theme_font_size_override("font_size", text_size)
-			b.size = Vector2(wide, tall)
-			b.position = area.position + Vector2(left + (wide + area.size.x * COLUMN_GAP) * c,
-				high * (ROWS_TOP + pitch * r))
-	_link_focus(rows)
-
-
-## Arrows move by row and column and stop at the edges; Tab goes through them all in reading order.
-func _link_focus(rows: Array[Array]) -> void:
-	var all: Array[Button] = []
-	for row: Array in rows:
-		all.append_array(row)
-	for r in rows.size():
-		for c in rows[r].size():
-			var b: Button = rows[r][c]
-			var above: Array = rows[maxi(r - 1, 0)]
-			var below: Array = rows[mini(r + 1, rows.size() - 1)]
-			b.focus_neighbor_left = b.get_path_to(rows[r][maxi(c - 1, 0)])
-			b.focus_neighbor_right = b.get_path_to(rows[r][mini(c + 1, rows[r].size() - 1)])
-			b.focus_neighbor_top = b.get_path_to(b if r == 0 else above[mini(c, above.size() - 1)])
-			b.focus_neighbor_bottom = b.get_path_to(b if r == rows.size() - 1 else below[mini(c, below.size() - 1)])
-			var i := all.find(b)
-			b.focus_next = b.get_path_to(all[(i + 1) % all.size()])
-			b.focus_previous = b.get_path_to(all[i - 1])
 
 
 func _show_page(shown: bool) -> void:

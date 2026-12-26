@@ -5,6 +5,15 @@ extends RefCounted
 const TV_FEATURE := "android.software.leanback"
 
 
+## A TV remote or pad's OK can arrive as joypad button A.
+static func add_remote_ok() -> void:
+	var ok := InputEventJoypadButton.new()
+	ok.button_index = JOY_BUTTON_A
+	ok.device = -1
+	if not InputMap.action_has_event("ui_accept", ok):
+		InputMap.action_add_event("ui_accept", ok)
+
+
 ## Only Android has TVs here.
 static func is_tv() -> bool:
 	if not Engine.has_singleton("AndroidRuntime"):

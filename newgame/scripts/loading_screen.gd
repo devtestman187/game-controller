@@ -18,6 +18,8 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 const SHOWN_AFTER_MS := 300
 ## Past this the app goes on with what is read, and then past this again with what is drawn.
 const LIMIT_MS := 10000
+## How long it takes to fade over the title.
+const FADE_S := 0.25
 ## Of the bar, what reading the code fills; drawing fills the rest. Reading is by far the longer on a TV.
 const CODE_SHARE := 0.8
 ## The title's four faces, so that the two screens are seen as one; shares of the safe height.
@@ -44,6 +46,8 @@ var entries: Array[Entry] = []
 var reader := CodeAhead.new()
 ## Set to draw the game's own list (effects_ahead.gd) after `entries`; its script is then read by the reader.
 var draws_the_game := false
+## Set for paper alone, no faces and no bar: a cover for drawing the game's list at a change of page.
+var plain := false
 ## The safe area (safe_area.gd).
 var safe: Variant = null
 var clock := func() -> int: return Time.get_ticks_msec()
@@ -62,10 +66,38 @@ var _phase_from_ms := 0
 var _read := false
 var _reads := false
 var _effects: GDScript
+## The camera that saw before the stage's took over.
+var _seen_by: Camera3D
+
+
+## A plain one that draws the game's list, for a change of page. Its code must be read by then.
+static func under_paper(safe_rect: Variant) -> Control:
+	var script: GDScript = load("res://scripts/loading_screen.gd")
+	var cover: Control = script.new()
+	cover.set("draws_the_game", true)
+	cover.set("plain", true)
+	cover.set("safe", safe_rect)
+	return cover
+
+
+## Fades away over what stands behind it, which takes presses from now on.
+func leave() -> void:
+	name = "Leaving"
+	var all: Array[Node] = find_children("*", "Control", true, false)
+	all.append(self)
+	for node: Node in all:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fade := create_tween()
+	fade.tween_property(self, "modulate:a", 0.0, FADE_S)
+	fade.tween_callback(queue_free)
+
+
+func _exit_tree() -> void:
+	reader.stop()
 
 
 func _ready() -> void:
-	name = "Loading"
+	name = "UnderPaper" if plain else "Loading"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cover.name = "Cover"
 	_cover.color = Style.PAPER
@@ -91,6 +123,8 @@ func _process(_delta: float) -> void:
 		if _next < entries.size():
 			push_warning("loading gave up after %d of %d" % [_next, entries.size()])
 		set_process(false)
+		if is_instance_valid(_seen_by):
+			_seen_by.make_current()
 		done.emit()
 		return
 	_draw_next()
@@ -126,6 +160,7 @@ func _draw_next() -> void:
 		_effects = load(EFFECTS) as GDScript
 	if _stage == null:
 		_stage = _effects.call("stage")
+		_seen_by = get_viewport().get_camera_3d()
 		add_child(_stage)
 	_piece = made
 	_effects.call("keep", _piece)
@@ -134,7 +169,7 @@ func _draw_next() -> void:
 
 # Every path and every entry before the next one is done.
 func _show_progress(waited: int) -> void:
-	_bar.visible = waited >= SHOWN_AFTER_MS
+	_bar.visible = not plain and waited >= SHOWN_AFTER_MS
 	var code := CODE_SHARE if _reads else 0.0
 	var drawn := float(_next) / maxi(entries.size(), 1)
 	var share := code * reader.share() + (1.0 - code) * drawn
@@ -145,6 +180,7 @@ func _show_progress(waited: int) -> void:
 
 func _build() -> void:
 	_faces.name = "Faces"
+	_faces.visible = not plain
 	add_child(_faces)
 	var shade := _shade()
 	for seat in FACES:
@@ -173,9 +209,9 @@ func _layout() -> void:
 	_bar.size = Vector2(area.size.x * BAR_WIDE, area.size.y * BAR_HIGH)
 	_bar.position = Vector2(area.get_center().x - _bar.size.x / 2.0, area.position.y + area.size.y * BAR_TOP)
 	var edge := int(_bar.size.y * EDGE_SHARE)
-	_bar.add_theme_stylebox_override("panel", _round(Style.CARD, edge, _bar.size.y))
+	_bar.add_theme_stylebox_override("panel", round_box(Style.CARD, edge, _bar.size.y))
 	_fill.position = Vector2.ONE * _bar.size.y * EDGE_SHARE
-	_fill.add_theme_stylebox_override("panel", _round(Style.ACCENT, 0, _bar.size.y))
+	_fill.add_theme_stylebox_override("panel", round_box(Style.ACCENT, 0, _bar.size.y))
 
 
 func _picture(node_name: String, texture: Texture2D) -> TextureRect:
@@ -201,7 +237,8 @@ static func _shade() -> GradientTexture2D:
 	return out
 
 
-static func _round(fill: Color, edge: int, high: float) -> StyleBoxFlat:
+## The bar's look, for the TV's small one on the title too.
+static func round_box(fill: Color, edge: int, high: float) -> StyleBoxFlat:
 	var out := StyleBoxFlat.new()
 	out.bg_color = fill
 	out.border_color = Style.INK

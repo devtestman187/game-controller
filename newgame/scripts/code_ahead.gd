@@ -58,6 +58,15 @@ func poll() -> bool:
 	return _next >= _paths.size()
 
 
+## Takes what was asked for and has not been taken, waiting if it must, so that the app can close in the middle of
+## reading with nothing left over.
+func stop() -> void:
+	if _asked:
+		held.append(ResourceLoader.load_threaded_get(_paths[_next]))
+		_next += 1
+		_asked = false
+
+
 ## How much is in, 0 to 1.
 func share() -> float:
 	return 1.0 if _paths.is_empty() else float(_next) / _paths.size()

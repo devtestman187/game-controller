@@ -59,9 +59,11 @@ func _time_run(booted: int) -> void:
 	var stop_ms := 1000.0 / DisplayServer.screen_get_refresh_rate() + STEP_MOST_MS
 	var from := Time.get_ticks_msec()
 	var page: Node = (load("res://scenes/start.tscn") as PackedScene).instantiate()
-	page.set("preloads", true)
+	# The engine makes a scene the current one before it is ready, and only then does the app start with its title.
+	root.child_entered_tree.connect(func(node: Node) -> void:
+		if node == page:
+			current_scene = page, CONNECT_ONE_SHOT)
 	root.add_child(page)
-	current_scene = page
 	await RenderingServer.frame_post_draw
 	var first := Time.get_ticks_msec()
 	print("START run: booted %d ms, first picture %d ms later" % [booted, first - from])
@@ -87,7 +89,27 @@ func _time_run(booted: int) -> void:
 				"-" if loading == null else str(loading.get("_next"))])
 	print("START run: title %d ms after the first picture, %d pictures, longest gap %.1f ms, %d over %.1f ms" % [
 		Time.get_ticks_msec() - first, frames, longest, long_ones, stop_ms])
+	await _time_behind(page, first)
 	quit()
+
+
+# Behind the title: when the rest of the code is in, and how long the party's page then takes. The show is cut short
+# by setting the street's clock past its end.
+func _time_behind(page: Node, first: int) -> void:
+	var front: Node = page.get("front")
+	if front == null:
+		return
+	var reader: CodeAhead = front.get("reader")
+	while reader.share() < 1.0:
+		await process_frame
+	var code_in := Time.get_ticks_msec()
+	print("START run: code in %d ms after the first picture" % (code_in - first))
+	var world: Node = front.get("world")
+	world.set("time_s", 1000.0)
+	while page.get("front") != null:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	print("START run: the party's page %d ms after that" % (Time.get_ticks_msec() - code_in))
 
 
 # Post-order, so that each load is that file's own work.
