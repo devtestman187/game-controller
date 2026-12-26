@@ -231,6 +231,8 @@ func save_battery(on: bool) -> void:
 func apply(viewport: Viewport) -> void:
 	if viewport != _viewport:
 		restore()
+		# What was there is the rate from before the saving.
+		save_battery(false)
 		_viewport = viewport
 		_old = _picture_of(viewport)
 		_old.merge({"max_fps": Engine.max_fps, "wish": _pacer.wish()})

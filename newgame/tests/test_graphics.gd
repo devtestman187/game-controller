@@ -225,3 +225,16 @@ func test_a_rate_set_while_saving_is_not_taken_back_by_the_waking() -> void:
 	g.save_battery(false)
 	eq(Engine.max_fps, 60, "after waking")
 	Engine.max_fps = before
+
+
+## A scene that takes the screen while the title saves the battery gives back the rate from before the saving.
+func test_a_scene_opened_while_saving_gives_back_the_waking_rate() -> void:
+	var before := Engine.max_fps
+	var g := _graphics(120.0)
+	Engine.max_fps = 25
+	g.save_battery(true)
+	g.apply(tree.root)
+	eq(Engine.max_fps, 60, "the scene's rate")
+	g.restore()
+	eq(Engine.max_fps, 25, "given back")
+	Engine.max_fps = before
