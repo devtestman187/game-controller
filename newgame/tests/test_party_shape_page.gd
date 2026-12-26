@@ -127,7 +127,7 @@ func _check_clear(what: String) -> void:
 		cards.append(named("Side%d" % side) as Control)
 	for i in cards.size():
 		var rect := cards[i].get_global_rect()
-		for plate: Rect2 in shape.layout.boards + shape.layout.trays:
+		for plate: Rect2 in shape.layout.boards + shape.layout.shelves:
 			check(not rect.intersects(plate), "%s: %s over a board: %s, %s" % [what, cards[i].name, rect, plate])
 		for k in range(i + 1, cards.size()):
 			check(not rect.intersects(cards[k].get_global_rect()),

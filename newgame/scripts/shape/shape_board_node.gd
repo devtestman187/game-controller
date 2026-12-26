@@ -1,5 +1,5 @@
-## The board, tray and pieces of one board as a node in field units, without camera, light or environment: playing
-## alone (shape_view.gd) and the big screen's match (shape_big_view.gd) both draw a board with it.
+## The board, tray or shelf, and pieces of one board as a node in field units, without camera, light or environment:
+## playing alone (shape_view.gd) and the big screen's match (shape_big_view.gd) both draw a board with it.
 extends Node3D
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -26,6 +26,8 @@ const SHADE_OVER := 0.05
 
 var board := MeshInstance3D.new()
 var tray := MeshInstance3D.new()
+## The shelf's marks and its small pieces; on the tray's plate, so that they are hidden with it.
+var shelf := ShelfView.new()
 var pieces: Array[MeshInstance3D] = []
 ## By piece: the flat shadow of a piece in hand, aside of it.
 var shades: Array[MeshInstance3D] = []
@@ -53,6 +55,8 @@ func _init(kit: Kit = null) -> void:
 		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(plate)
 	tray.mesh = Models.tray_mesh(_kit.material)
+	shelf.material = _kit.material
+	tray.add_child(shelf)
 
 
 ## Builds the puzzle's board and pieces; the pieces stand on their targets until they are placed elsewhere.
@@ -111,6 +115,11 @@ func lift(index: int, size: float, offset: Vector2) -> void:
 	# The shade is its piece's child, so that it goes where the piece goes from view.
 	shade.transform = piece.transform.affine_inverse() * Transform3D(piece.basis * Basis.from_scale(
 		Vector3(1.0, SHADE_FLAT, 1.0)), world_at(Vector2(piece.position.x, piece.position.z) + offset, high))
+
+
+## The shelf, after show_lies() and lift(): its marks, and its pieces small in their cells. Nothing without a shelf.
+func show_shelf(board_state: Board, ink: Color, time_s: float) -> void:
+	shelf.show_board(board_state, pieces, ink, time_s)
 
 
 ## The base of the piece in hand, over every piece that lies.

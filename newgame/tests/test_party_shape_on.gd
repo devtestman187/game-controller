@@ -132,7 +132,7 @@ func test_one_team_reaches_the_party_and_nobody_picks_a_side() -> void:
 		eq(of_match.limit_s, float(SetupFile.PUZZLE_TIMES_S[0]), "the time chosen in the same lobby")
 
 
-func test_the_tray_is_looked_for_while_sides_are_picked_and_a_change_of_side_keeps_it() -> void:
+func test_the_picture_is_picked_while_sides_are_picked_and_a_change_of_side_keeps_it() -> void:
 	_open(Vector2i(1920, 1080), false, 3)
 	SetupFile.new().set_game_choice("shape")
 	check(screen(Asks.What.START), "started")
@@ -160,7 +160,7 @@ func test_the_tray_is_looked_for_while_sides_are_picked_and_a_change_of_side_kee
 
 
 ## A tablet as the big screen has rounded corners and a home bar.
-func test_boards_trays_and_words_keep_off_what_covers_the_screen() -> void:
+func test_boards_shelves_and_words_keep_off_what_covers_the_screen() -> void:
 	var free := Rect2(40, 24, 1200, 740)
 	remove_save()
 	mount_host()
@@ -180,7 +180,7 @@ func test_boards_trays_and_words_keep_off_what_covers_the_screen() -> void:
 	var layout := hosting.shape.layout
 	var parts: Array[Rect2] = [layout.clock]
 	parts.append_array(layout.boards)
-	parts.append_array(layout.trays)
+	parts.append_array(layout.shelves)
 	parts.append_array(layout.words)
 	for part in parts:
 		check(free.grow(0.5).encloses(part), "%s in %s" % [part, free])

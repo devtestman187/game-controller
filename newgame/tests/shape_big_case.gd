@@ -1,5 +1,5 @@
 ## Base of the big screen's picture tests: a match of four players, two a side (0 and 2 on the left, 1 and 3 on the
-## right), laid out at 8 px a unit on a 42 x 22 picture, and the helpers that read what the picture shows.
+## right), laid out as a TV lays out the puzzle, and the helpers that read what the picture shows.
 extends "res://tests/case.gd"
 
 const BigView := preload("res://scripts/shape/shape_big_view.gd")
@@ -12,9 +12,6 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
 const TV := Vector2(1920, 1080)
-## One 40 x 20 piece at (40, 36) with one unit around it (test_shape_big_layout.gd).
-const PLANK := Rect2(35, 38, 42, 22)
-const SCALE := 8.0
 const NEAR := 0.05
 
 var _views: Array[BigView] = []
@@ -27,10 +24,8 @@ func unmount() -> void:
 	super()
 
 
-func layout_for(screen: Vector2, sides: int) -> Big:
-	var big := Big.new(screen, Rect2(Vector2.ZERO, screen), PLANK, sides)
-	check(big.place(SCALE, true), "it fits")
-	return big
+func layout_for(screen: Vector2, sides: int, id := "house") -> Big:
+	return Big.of(Loader.new().load_puzzle(id), screen, Rect2(Vector2.ZERO, screen), sides, false)
 
 
 ## A match on the layout's frames; "sides" gives each player's side.

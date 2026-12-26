@@ -32,7 +32,11 @@ var _flat := HandLook.unlit(_kit)
 ## By player: the board they are on. By board: its players, in seat order.
 var _side_of := PackedInt32Array()
 var _on_side: Array[PackedInt32Array] = []
+## By board: its players' colors, in seat order.
+var _inks: Array[PackedColorArray] = []
 var _ended := false
+## The pictures' time, which the shelves' pieces grow and shrink by.
+var _time_s := 0.0
 
 
 func _init(shadows: bool = true) -> void:
@@ -53,6 +57,7 @@ func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[Playe
 		var colors: Array[Color] = []
 		for player in _on_side[side]:
 			colors.append(looks[player].ink())
+		_inks.append(PackedColorArray(colors))
 		var signs := HandMarks.new(colors, _flat)
 		boards[side].add_child(signs)
 		marks.append(signs)
@@ -93,7 +98,9 @@ func show_match(game_match: Match, delta_s: float) -> void:
 		boards[side].show_lies(game_match.boards[side])
 	for player in hands.size():
 		_show_hand(game_match, player, delta_s)
+	_time_s += delta_s
 	for side in boards.size():
+		boards[side].show_shelf(game_match.boards[side], _inks[side][0], _time_s)
 		var covered: Array[Rect2] = []
 		var sizes := PackedFloat64Array()
 		var toys: Array[Toy] = []
@@ -110,7 +117,7 @@ func show_match(game_match: Match, delta_s: float) -> void:
 
 
 ## The player's toy and the piece it holds. When the celebration shows its own picture in the flat pieces' place, the
-## toys of that board go on in its empty tray: nothing stands in front of the model.
+## toys of that board go on in its emptied shelf: nothing stands in front of the model.
 func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 	var side := _side_of[player]
 	var board := game_match.boards[side]
@@ -138,7 +145,7 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		boards[side].lift(hand.held, look.toy.piece_scale, look.toy.shadow_offset)
 
 
-## The feet of toy `index` of `count` side by side in the middle of a tray.
+## The feet of toy `index` of `count` side by side in the middle of a shelf.
 static func _tray_spot(tray: Rect2, index: int, count: int) -> Vector2:
 	var x := tray.position.x + tray.size.x * (index + 1) / (count + 1)
 	return Vector2(x, tray.get_center().y + (Stance.TALL - Stance.BELOW) / 2.0)
@@ -152,6 +159,7 @@ func _clear() -> void:
 	hands.clear()
 	marks.clear()
 	rings.clear()
+	_inks.clear()
 	_ended = false
 
 

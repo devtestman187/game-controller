@@ -14,8 +14,6 @@ const SHADOW_REACH := 130.0
 const CLOSE_FILLS := 0.92
 
 var camera: Camera3D
-## The shelf's marks and its small pieces; on the tray's plate, so that they are hidden with it.
-var shelf := ShelfView.new()
 
 var _light := Light.new()
 ## The part of the field the board's plate covers.
@@ -32,8 +30,6 @@ var _closeness := 0.0
 func _init(shadows: bool = true) -> void:
 	super()
 	camera = stand_light(_light, self, shadows)
-	shelf.material = _kit.material
-	tray.add_child(shelf)
 
 
 ## The board's light, sky and straight-down camera, added to the parent. Returns the camera: the one the light's
