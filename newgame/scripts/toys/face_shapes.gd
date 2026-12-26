@@ -33,8 +33,8 @@ static func eyes(pen: Pen, face: String) -> void:
 			"googly":
 				_googly(pen, e, s)
 			"star":
-				_star(pen, e, STAR_REACH + Vector2.ONE * STAR_RIM, Kit.INK, 0.07)
-				_star(pen, e, STAR_REACH, STAR, 0.09)
+				_star(pen, e, STAR_REACH + Vector2.ONE * STAR_RIM, Kit.INK, 0.17)
+				_star(pen, e, STAR_REACH, STAR, 0.19)
 			"cool":
 				_lens(pen, e)
 			"angel":
@@ -105,10 +105,11 @@ static func _star(pen: Pen, at: Vector2, reach: Vector2, color: Color, out: floa
 static func _lens(pen: Pen, at: Vector2) -> void:
 	var glass: PackedVector2Array = [at + Vector2(-0.27, 0.18), at + Vector2(0.27, 0.18),
 		at + Vector2(0.21, -0.15), at + Vector2(-0.21, -0.15)]
-	pen.shape(glass, LENS, 0.12)
+	# Far enough out that the dog's ears, which lie on the head beside the eyes, stay behind the glasses.
+	pen.shape(glass, LENS, 0.19)
 	glass.append(glass[0])
-	pen.stroke(glass, 0.03, Kit.INK, 0.13)
-	pen.stroke([at + Vector2(-0.14, 0.08), at + Vector2(-0.05, 0.08)], 0.027, Kit.WHITE, 0.15)
+	pen.stroke(glass, 0.03, Kit.INK, 0.2)
+	pen.stroke([at + Vector2(-0.14, 0.08), at + Vector2(-0.05, 0.08)], 0.027, Kit.WHITE, 0.22)
 
 
 static func _bridge(pen: Pen) -> void:
@@ -116,7 +117,7 @@ static func _bridge(pen: Pen) -> void:
 	var high := head.eye.y + 0.1 if head != null else Pen.PLAIN_EYE.y + 0.1
 	var half := (head.eye.x if head != null else Pen.PLAIN_EYE.x) - 0.24
 	pen.own_places(head.eye_front if head != null else 0.0)
-	pen.stroke([Vector2(-half, high), Vector2(0, high + 0.03), Vector2(half, high)], 0.035, Kit.INK, 0.14)
+	pen.stroke([Vector2(-half, high), Vector2(0, high + 0.03), Vector2(half, high)], 0.035, Kit.INK, 0.21)
 
 
 ## A big ink eye with two glints and two short lashes on its outer side.

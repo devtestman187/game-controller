@@ -22,7 +22,7 @@ const SPIKE_DEEP := 0.75
 ## depth their middles never go behind.
 const DOG_SIDES := 12
 const DOG_RINGS := 9
-const DOG_LIFT := 0.065
+const DOG_LIFT := 0.045
 const DOG_BEHIND := 0.36
 ## The mane: its tufts, their reach from the head's middle and their own radius; corners a tuft, and the reach and
 ## depths of its inner front edge, its widest, its back and the middle of the back.

@@ -9,16 +9,17 @@ const Kit := preload("res://scripts/speed_kit.gd")
 ## The cap's dome: a half egg this far over the head's middle, and its button on top.
 const DOME_AT := Vector3(0, 0.45, 0)
 const DOME := Vector3(1.03, 0.64, 0.98)
-const BUTTON := Vector3(0.17, 0.08, 0.17)
+const BUTTON := Vector3(0.2, 0.09, 0.2)
 ## The peak: how far it turns from the front toward the side when worn so, where it leaves the dome, its length, half
-## width and half thickness, and how far its end hangs.
-const PEAK_ASIDE_DEG := 38.0
-const PEAK_FROM := 0.74
-const PEAK_HIGH := 0.52
-const PEAK_LONG := 0.92
-const PEAK_HALF := 0.66
-const PEAK_THICK := 0.075
-const PEAK_HANG := 0.12
+## width and half thickness, how far its end hangs, and how much darker than the dome it is.
+const PEAK_ASIDE_DEG := 46.0
+const PEAK_FROM := 0.72
+const PEAK_HIGH := 0.55
+const PEAK_LONG := 1.04
+const PEAK_HALF := 0.7
+const PEAK_THICK := 0.1
+const PEAK_HANG := 0.22
+const PEAK_DEEPER := 0.22
 ## The rings along the peak, as parts of its length, and the corners of each.
 const PEAK_RINGS: Array[float] = [0.0, 0.32, 0.6, 0.8, 0.93, 1.0]
 const PEAK_SIDES := 10
@@ -29,13 +30,13 @@ const LOOP_LIFT_DEG := 12.0
 const KNOT := Vector3(0.15, 0.18, 0.17)
 ## The tuft's locks, each from the top of the head: the bend and the tip of its middle line. A tall one that curls
 ## over, one to each side and one to the back, so that it is a tuft from any side.
-const BENDS: Array[Vector3] = [Vector3(-0.16, 0.62, 0.0), Vector3(-0.3, 0.6, 0.0), Vector3(0.34, 0.48, 0.0),
+const BENDS: Array[Vector3] = [Vector3(-0.2, 0.7, 0.0), Vector3(-0.16, 0.62, 0.0), Vector3(0.24, 0.52, 0.0),
 	Vector3(0.0, 0.58, -0.26)]
-const TIPS: Array[Vector3] = [Vector3(0.34, 0.66, -0.2), Vector3(-0.74, 0.32, 0.0), Vector3(0.76, 0.2, 0.0),
+const TIPS: Array[Vector3] = [Vector3(0.34, 0.7, -0.2), Vector3(-0.66, 0.44, 0.0), Vector3(0.68, 0.3, 0.0),
 	Vector3(0.0, 0.34, -0.68)]
 ## Each lock's rings: how far along it, and its radius there.
-const LOCK_RINGS: Array[Vector2] = [Vector2(0, 0.19), Vector2(0.35, 0.17), Vector2(0.65, 0.125),
-	Vector2(0.88, 0.07), Vector2(1.0, 0.0)]
+const LOCK_RINGS: Array[Vector2] = [Vector2(0, 0.2), Vector2(0.3, 0.175), Vector2(0.58, 0.12),
+	Vector2(0.82, 0.065), Vector2(1.0, 0.0)]
 const LOCK_SIDES := 8
 
 
@@ -50,7 +51,7 @@ static func cap(m: Models.Mesher, head: Vector3, deep: Color, aside: bool) -> vo
 		var thick := PEAK_THICK * sqrt(1.0 - pow(along, 6.0))
 		var at := head + turn * Vector3(0, PEAK_HIGH - PEAK_HANG * along * along, PEAK_FROM + PEAK_LONG * along)
 		rings.append(Loft.oval(at, turn.x * wide, Vector3.UP * thick, Vector3.DOWN * thick, PEAK_SIDES))
-	Loft.skin(m, rings, deep.darkened(0.12))
+	Loft.skin(m, rings, deep.darkened(PEAK_DEEPER))
 
 
 ## Two round white loops and the knot between them, at `at`, leaning by `lean`.
