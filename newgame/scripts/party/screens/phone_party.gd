@@ -53,6 +53,8 @@ var _phase := ""
 var _seen_phase := ""
 ## This phone saw the reward begin and its lot has not been asked for it yet.
 var _drop_due := false
+## That reward was told under Pause, which ends the big screen's moment: its floor has come.
+var _drop_missed := false
 
 
 func _init() -> void:
@@ -88,6 +90,7 @@ func show_told(message: Message) -> void:
 	_phase = message.phase
 	if _phase != _seen_phase:
 		_drop_due = _phase == "reward" and _seen_phase == "results"
+		_drop_missed = _drop_due and message.paused
 		_seen_phase = _phase
 		if _phase != "reward":
 			lot.end_fall()
@@ -145,8 +148,9 @@ func _show_lot() -> void:
 	mine.cheers = told.phase == "reward" and told.place == 1
 	lot.room = _room(told.phase)
 	var drop := _drop_due and not mine.entries.is_empty()
-	lot.show_lot(mine, drop, client.lot().group if drop else 0)
+	lot.show_lot(mine, drop, client.lot().group if drop else 0, _drop_missed)
 	_drop_due = false
+	_drop_missed = false
 	reward.waiting = lot.awaiting_landing()
 	reward.refresh()
 
