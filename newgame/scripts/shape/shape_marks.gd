@@ -106,7 +106,9 @@ func show_round(game: Round, time_s: float) -> void:
 	_look.visible = playing or _ended
 	if _look.visible:
 		toy.board = board.frames.board_frame
-		toy.room = board.frames.board_frame.merge(board.frames.tray_frame)
+		# Beside a shelf the toy may also stand on the free screen around board and shelf.
+		var frames := board.frames
+		toy.room = frames.field if frames.shelf != null else frames.board_frame.merge(frames.tray_frame)
 		var held := PackedVector2Array()
 		if board.held >= 0:
 			held = corners_of(board, board.held, View.HELD_SIZE)

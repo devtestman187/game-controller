@@ -3,22 +3,19 @@
 extends "res://tests/shape_big_case.gd"
 
 const Constants := preload("res://scripts/shape/shape_constants.gd")
-const Faces := preload("res://scripts/shape/worker_faces.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
 
 ## The most draws for two boards of the windmill (the brief).
-const MOST_DRAWS := 80
+const MOST_DRAWS := 78
 ## The longest one step of the building may take on this PC.
 const MOST_STEP_MS := 8.0
 const PICTURES := 60
 
 
-## At 8 px a unit, the picture's top left (35, 38) is at (329.6, 75.6) and (1254.4, 75.6) on the TV, and at (169.6, 56)
-## and (774.4, 56) on the tablet: there the margin is 4, the words 52, half of the 8.8 between the boards 35.2 and the
-## field starts at x 22.6. The picture's bottom right is (42, 22) * 8 = (336, 176) further.
+## The picture's two corners on the field are drawn at the corners of the layout's board (test_shape_big_layout.gd).
 func test_both_boards_stand_where_the_layout_says_at_both_sizes() -> void:
-	for row: Array in [[TV, Vector2(329.6, 75.6), Vector2(1254.4, 75.6)],
-			[Vector2(1280, 800), Vector2(169.6, 56), Vector2(774.4, 56)]]:
-		var screen: Vector2 = row[0]
+	for screen: Vector2 in [TV, Vector2(1280, 800)]:
 		var layout := layout_for(screen, 2)
 		var view := view_of(new_match(layout), layout, screen)
 		eq(view.boards.size(), 2, "boards")
@@ -26,11 +23,11 @@ func test_both_boards_stand_where_the_layout_says_at_both_sizes() -> void:
 			return
 		await mount(view, Vector2i(screen))
 		for side in 2:
-			var from: Vector2 = row[side + 1]
-			for more: Vector2 in [Vector2.ZERO, Vector2(42, 22)]:
-				var world := view.boards[side].global_transform * Vector3(35 + more.x, 0, 38 + more.y)
-				var got := view.camera.unproject_position(world)
-				var want := from + more * SCALE
+			var picture := layout.frames.board_frame
+			for corner: Vector2 in [Vector2.ZERO, Vector2.ONE]:
+				var at := picture.position + picture.size * corner
+				var got := view.camera.unproject_position(view.boards[side].global_transform * Vector3(at.x, 0, at.y))
+				var want := layout.boards[side].position + layout.boards[side].size * corner
 				check(got.distance_to(want) < NEAR, "%s board %d: %s, want %s" % [screen, side, got, want])
 		_views.erase(view)
 
@@ -50,20 +47,6 @@ func test_everybody_on_one_board_shows_one_board() -> void:
 	eq(view.hands.size(), 2, "hands")
 
 
-## Without a layout the whole board and tray of playing alone (160 x 80 units from (0, 10)) stand in each half.
-func test_without_a_layout_two_whole_boards_stand_side_by_side() -> void:
-	var view := view_of(new_match(null), null)
-	eq(view.boards.size(), 2, "boards")
-	if view.boards.size() != 2:
-		return
-	await mount(view, Vector2i(TV))
-	# Half is 960 px for 160 units: 6 px a unit. The field is 480 px high, so it starts at (1080 - 480) / 2 = 300.
-	for side in 2:
-		var got := view.camera.unproject_position(view.boards[side].global_transform * Vector3(0, 0, 10))
-		check(got.distance_to(Vector2(960 * side, 300)) < NEAR, "board %d: %s" % [side, got])
-	_views.erase(view)
-
-
 func test_looking_at_a_match_changes_nothing_in_it() -> void:
 	var layout := layout_for(TV, 2)
 	var game := new_match(layout)
@@ -78,8 +61,11 @@ func test_the_pieces_stand_where_each_board_has_them() -> void:
 	var layout := layout_for(TV, 2)
 	var game := new_match(layout)
 	var view := view_of(game, layout)
+	# Out of their cells, each where a hand left it.
+	game.boards[0].lies[0].state = Lie.State.LOOSE
+	game.boards[1].lies[0].state = Lie.State.LOOSE
 	game.boards[1].lies[0].pos = Vector2(50, 100)
-	view.show_match(game, 0.0)
+	view.show_match(game, 1.0)
 	if view.boards.size() != 2:
 		check(false, "boards")
 		return
@@ -89,10 +75,11 @@ func test_the_pieces_stand_where_each_board_has_them() -> void:
 		check(flat_xz(view.boards[0].pieces[0].position).distance_to(game.boards[0].lies[0].pos) < NEAR, "left")
 
 
-## The windmill has 11 pieces and the pieces cast: 2 x (board + tray + 2 x 11) = 48, and 4 players' ring, head, lit
-## target, sign and outline = 20, and by board the wrong outlines and two badge draws = 6. That is 74.
-func test_two_windmill_boards_take_at_most_80_draws() -> void:
-	var layout := layout_for(TV, 2)
+## The windmill has 11 pieces and the pieces cast: 2 x (board + shelf + its marks + 2 x 11) = 50, and 4 players' ring,
+## head, lit target, sign and outline = 20, and by board the wrong outlines and two badge draws = 6. That is 76. With
+## the tray it was 74, and the shelf may add 2 a board.
+func test_two_windmill_boards_take_at_most_78_draws() -> void:
+	var layout := layout_for(TV, 2, "windmill")
 	var game := new_match(layout, [0, 1, 0, 1], "windmill")
 	eq(game.boards[0].lies.size(), 11, "pieces")
 	for player in 4:
@@ -109,7 +96,7 @@ func test_two_windmill_boards_take_at_most_80_draws() -> void:
 
 ## Four hands move and two carry a piece for 60 pictures: no node, mesh or material may be new.
 func test_moving_hands_build_nothing() -> void:
-	var layout := layout_for(TV, 2)
+	var layout := layout_for(TV, 2, "windmill")
 	var game := new_match(layout, [0, 1, 0, 1], "windmill")
 	give(game, 0, 1)
 	give(game, 1, 2)
@@ -120,8 +107,9 @@ func test_moving_hands_build_nothing() -> void:
 		start.append(game.hand_of(player).pointer)
 	var parts := _parts(view)
 	# A toy swaps between the faces that the steps built.
-	for face: int in Faces.Face.values():
-		parts[Faces.mesh(face).get_instance_id()] = true
+	for look in looks(4):
+		for face: int in Moment.Face.values():
+			parts[Faces.moment(look.animal, look.face, face).get_instance_id()] = true
 	var nodes := view.find_children("*", "", true, false).size()
 	var new_parts := 0
 	# The hands go once round a circle, so how far they got is the farthest they were.
@@ -146,7 +134,7 @@ func test_moving_hands_build_nothing() -> void:
 
 
 func test_building_two_boards_is_split_in_steps_of_at_most_8_ms() -> void:
-	var layout := layout_for(TV, 2)
+	var layout := layout_for(TV, 2, "windmill")
 	var game := new_match(layout, [0, 1, 0, 1], "windmill")
 	var view := BigView.new()
 	_views.append(view)

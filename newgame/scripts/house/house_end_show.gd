@@ -257,4 +257,6 @@ func _over_the_picture(z: float, size: float) -> float:
 
 
 static func _bare(look: PlayerLook) -> PlayerLook:
-	return PlayerLook.new(look.color, "")
+	var out := look.copy()
+	out.hat = ""
+	return out

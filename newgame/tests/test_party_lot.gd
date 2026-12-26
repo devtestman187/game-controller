@@ -190,10 +190,10 @@ func test_the_named_player_comes_with_their_color() -> void:
 	party.reward_length_ms = 8000
 	phones.looked(2, 5, "bow")
 	_settle()
-	eq(_told(1).who_color, -1, "nobody is named in the lobby")
+	eq(_told(1).wc, -1, "nobody is named in the lobby")
 	_rally([2, 1])
 	_settle()
-	eq([party.phase, _told(1).who_color], [Party.Phase.RESULTS, 5], "results")
+	eq([party.phase, _told(1).wc], [Party.Phase.RESULTS, 5], "results")
 	_moment()
 	_settle()
-	eq([party.phase, _told(1).who_color], [Party.Phase.REWARD, 5], "the moment")
+	eq([party.phase, _told(1).wc], [Party.Phase.REWARD, 5], "the moment")

@@ -25,6 +25,8 @@ func differs(party: Party, area: Rect2, card: Rect2, screen: Vector2) -> bool:
 		_note(player.name)
 		_note(player.look.color)
 		_note(player.look.hat)
+		_note(player.look.animal)
+		_note(player.look.face)
 		_note(player.points)
 		_note(player.rewards.size())
 		_note(player.here)

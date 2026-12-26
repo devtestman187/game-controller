@@ -187,7 +187,7 @@ func test_a_name_and_a_color_set_changed_in_settings_show_on_the_lobby() -> void
 		check(false, "no toy")
 		return
 	eq(PlayerColors.active(), 1, "the chosen set")
-	var want := Face.paint(PlayerColors.of_set(1, me.look.color), CarParts.worn(me.look.hat), false,
+	var want := Face.paint(PlayerColors.of_set(1, me.look.color), CarParts.worn(me.look.drawn_hat()), false,
 		AloneToy.PAINT_TIMES)
 	check((toy.get_node("Head") as TextureRect).texture == want, "the toy button is in the new set")
 	TownState.run(page.town.view)

@@ -2,7 +2,7 @@
 ## gave before (fixtures/fit_today.json, recorded from the search that dealt every start anew).
 extends "res://tests/case.gd"
 
-const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Fit := preload("res://scripts/shape/shape_tray_fit.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Outline := preload("res://scripts/shape/shape_outline.gd")
@@ -50,11 +50,11 @@ func _screen(screen: Dictionary, boards: Dictionary) -> void:
 	var fits: Dictionary = screen["fits"]
 	var loader := Loader.new()
 	for id: String in boards:
-		var fit := Fit.of(loader.load_puzzle(id), view, safe, true)
+		var fit := Fit.of(loader.load_puzzle(id), view, safe)
 		var tray := fit.tray_frame
 		var board := fit.board_frame
 		var at := "%s on %s %s" % [id, view, insets]
-		eq(_exact([fit.layout.px_per_unit, tray.position.x, tray.position.y, tray.size.x, tray.size.y]),
+		eq(_exact([fit.px_per_unit,tray.position.x, tray.position.y, tray.size.x, tray.size.y]),
 			fits[id], "%s: scale and tray" % at)
 		eq(_exact([board.position.x, board.position.y, board.size.x, board.size.y]), boards[id], "%s: board" % at)
 
@@ -72,7 +72,7 @@ func test_a_search_works_each_piece_out_once() -> void:
 		for piece in puzzle.pieces:
 			piece.outline = _counted(piece.outline)
 		Fit._scales.clear()
-		check(Fit.of(puzzle, VIEW, Rect2(Vector2.ZERO, VIEW), true).is_zoomed(), "%s: not zoomed" % id)
+		check(Fit.of(puzzle, VIEW, Rect2(Vector2.ZERO, VIEW)).is_zoomed(), "%s: not zoomed" % id)
 		for piece in puzzle.pieces:
 			var got: Counted = piece.outline
 			var at := "%s/%s" % [id, piece.id]

@@ -119,7 +119,9 @@ static func lion() -> Head:
 	out.animal = "lion"
 	out.parts.append(Shapes.mane())
 	out.details.append_array(Shapes.back_tufts())
-	out.wings_back = 3.0
+	out.wings_back = 0.9
+	out.wings_drop = 2.2
+	out.wings_back_driving = 3.1
 	snout(out)
 	_big_tongue(out)
 	out.eye = Vector2(0.33, 0.15)

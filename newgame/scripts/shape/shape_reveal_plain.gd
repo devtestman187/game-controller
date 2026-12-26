@@ -263,11 +263,13 @@ static func _on_stage(field: Vector2) -> Vector2:
 
 func _pose_stand(t_s: float) -> void:
 	var up := soft(part(t_s, CHANGE_AT_S, RISE_S))
+	# As fast as the pieces grow to their goals, so that none leaves the screen on the way.
+	var fits := soft(part(t_s, CHANGE_AT_S, THICKEN_S))
 	var turned := TURN_BACK_DEG * soft(part(t_s, CHANGE_AT_S, TURN_BACK_S)) \
 		+ TURN_ON_DEG * soft(part(t_s, CHANGE_AT_S + TURN_ON_AFTER_S, TURN_ON_S))
-	stand.position = pivot + Vector3(aside.x * up, aside.y * up, OUT * up)
+	stand.position = pivot + Vector3(aside.x * fits, aside.y * fits, OUT * up)
 	stand.basis = (Basis(Vector3.RIGHT, deg_to_rad(LEAN_DEG * up)) * Basis(Vector3.UP, deg_to_rad(turned))).scaled_local(
-		Vector3.ONE * lerpf(1.0, size_up, up))
+		Vector3.ONE * lerpf(1.0, size_up, fits))
 
 
 ## Piece i in the stand's units: at thick 0 exactly where it lay, at 1 grown and at its goal. The pop's height is not in it:

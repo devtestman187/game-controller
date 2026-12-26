@@ -1,13 +1,38 @@
 ## No part, piece or burst leaves the picture, on a phone, a tablet and a TV, for every puzzle at every sampled time.
 extends "res://tests/picture_case.gd"
 
+const Scene := preload("res://scripts/shape/shape_scene.gd")
+
+
+## A screen alone keeps its model inside what the closest camera shows: beside a shelf the closest view is no wider
+## than the picture needs.
+func test_a_finished_round_keeps_the_model_in_the_closest_view() -> void:
+	var scene: Scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
+	scene.phone = true
+	await mount(scene, Vector2i(956, 440))
+	scene.set_process(false)
+	scene.start(_puzzle("windmill"))
+	for lie in scene.game.board.lies:
+		lie.state = 4 # Locked: the picture is complete.
+	for i in 3:
+		scene._process(0.05)
+	var reveal := scene.celebration.reveal
+	if reveal == null or reveal.model == null:
+		check(false, "no model in the ending")
+		return
+	reveal.pose(1.7)
+	var box := _model_box(reveal.model)
+	var shown := scene.view.close_shows()
+	check(shown.grow(0.01).encloses(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)),
+		"model %s in %s" % [box, shown])
+
 
 func test_the_windmill_and_its_trophy_stay_in_the_picture() -> void:
 	var puzzle := _puzzle("windmill")
 	for trophy: Color in [Color(0, 0, 0, 0), Color("#e84393")]:
 		var reveal := await _reveal(puzzle, _done(puzzle), true, trophy)
 		check(reveal.model != null, "a model")
-		_check_inside("windmill %s" % trophy.a, puzzle, _boxes(reveal))
+		_check_model_inside("windmill %s" % trophy.a, puzzle, reveal)
 		unmount()
 
 

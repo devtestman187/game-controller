@@ -79,8 +79,9 @@ func _screen(puzzle: Puzzle, screen: Array, size: float) -> void:
 	# None of these screens is so small that a ring is held back.
 	check(absf(got.layout.stick_radius() - size * small.layout.stick_radius()) < NEAR,
 		"%s: radius %s" % [at, got.layout.stick_radius()])
-	eq([got.layout.board, got.layout.tray, got.board_frame, got.tray_frame],
-		[small.layout.board, small.layout.tray, small.board_frame, small.tray_frame], at + " board and tray")
+	# The picture may stand further right of a bigger ring, but never gets smaller.
+	eq([got.layout.board.size, got.layout.tray.size, got.board_frame, got.tray_frame],
+		[small.layout.board.size, small.layout.tray.size, small.board_frame, small.tray_frame], at + " board and card")
 
 
 func _sweep(from: int) -> void:
@@ -125,14 +126,15 @@ func test_a_tablet_keeps_its_board_at_250_percent() -> void:
 	check(got.size.distance_to(Vector2(631.259, 568.133)) < NEAR, "board size %s" % got.size)
 
 
-## The plank of test_shape_fit on its 640 x 356 phone: 5.3958 px per unit, the board from x = 66.84.
-func test_a_zoomed_phone_keeps_its_board_at_250_percent() -> void:
+## A plank beside its shelf on a 640 x 356 phone: the room is 632.31 wide, the one cell's shelf 57.81, 5.38 off the
+## board, and the picture 42 units: 13.55 px per unit, board and shelf across the whole room from x = 3.84.
+func test_a_phone_keeps_its_board_at_250_percent() -> void:
 	var plank := Loader.new().parse(JSON.stringify({"format": 1, "id": "x", "name": "X", "level": "easy",
 		"pieces": [{"id": "plank", "shape": {"rect": [40, 20]}, "color": "blue", "at": [40, 36]}]}), "x")
 	var view := Vector2(640, 356)
 	var got := Fit.of(plank, view, Rect2(Vector2.ZERO, view), true, 2.5).layout
-	check(absf(got.px_per_unit - 5.3958) < 0.01, "px per unit %s" % got.px_per_unit)
-	check(absf(got.board.position.x - 66.84) < 0.2, "board x %s" % got.board.position.x)
+	check(absf(got.px_per_unit - 13.55) < 0.01, "px per unit %s" % got.px_per_unit)
+	check(absf(got.board.position.x - 3.84) < 0.2, "board x %s" % got.board.position.x)
 
 
 ## u = 390, margin 0.02u = 7.8, Grab 132.6. At 200% the ring is 100.776: the column's middle 60.45 is too near the

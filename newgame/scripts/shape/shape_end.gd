@@ -1,4 +1,4 @@
-## The card after a round: how it ended, the time, Again and Back. It stands where the tray was, so the picture on
+## The card after a round: how it ended, the time, Again and Back. It stands over the emptied shelf, so the picture on
 ## the board stays in view.
 extends Panel
 
@@ -20,6 +20,8 @@ const AGAIN_ROW := Vector3(0.44, 0.23, 0.09)
 const BACK_ROW := Vector3(0.72, 0.23, 0.09)
 const BUTTON_WIDTH := 0.82
 const CORNER_SHARE := 0.06
+## A card at a narrow shelf has its text by its width instead: "Time is up" then still fits in it.
+const TEXT_PER_WIDTH := 0.2
 
 var title := Style.label("", Style.title_font(), 16)
 var time := Style.label("", Style.number_font(), 16)
@@ -72,6 +74,6 @@ func show_end(finished: bool, taken_s: float) -> void:
 
 
 func _row(node: Control, row: Vector3, width: float) -> void:
-	node.add_theme_font_size_override("font_size", roundi(size.y * row.z))
+	node.add_theme_font_size_override("font_size", roundi(minf(size.y * row.z, size.x * TEXT_PER_WIDTH)))
 	node.size = Vector2(size.x * width, size.y * row.y)
 	node.position = Vector2((size.x - node.size.x) / 2.0, size.y * row.x)

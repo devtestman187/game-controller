@@ -3,9 +3,7 @@
 extends "res://tests/case.gd"
 
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
-const Fit := preload("res://scripts/shape/shape_fit.gd")
-const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
-const Library := preload("res://tools/puzzle_library.gd")
+const Layout := preload("res://scripts/shape/shape_layout.gd")
 const SHADER_FILE := "res://scripts/shape/shape_fireworks.gdshader"
 ## The board Rect2(16, 13, 80, 72) has its middle at (56, 49).
 const MIDDLE := Vector3(56, 0, 49)
@@ -37,17 +35,11 @@ func _on_the_board() -> Fireworks:
 	return out
 
 
-func _windmill() -> Puzzle:
-	for puzzle: Puzzle in Library.read("res://data/shape").puzzles:
-		if puzzle.id == "windmill":
-			return puzzle
-	return null
-
-
-## The part of the field a screen shows left of where the end card stands (the tray's place).
-func _open_field(puzzle: Puzzle, row: Vector3i) -> Rect2:
+## The part of the field a screen shows left of where the end card stands (the tray's place), with the whole board and
+## tray: the fireworks' own places are made for that; a round's screen moves them into its view.
+func _open_field(row: Vector3i) -> Rect2:
 	var view := Vector2(row.x, row.y)
-	var layout := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), row.z == 1).layout
+	var layout := Layout.of(view, Rect2(Vector2.ZERO, view))
 	var from := -layout.origin / layout.px_per_unit
 	var to := (view - layout.origin) / layout.px_per_unit
 	var card := (layout.tray.position.x - layout.origin.x) / layout.px_per_unit
@@ -177,9 +169,8 @@ func test_the_ring_stays_inside_the_picture_left_of_the_end_card() -> void:
 	var high := Vector3(ring.x + 0.920 * radius + 0.3, ring.y + 0.606 * radius + 0.3, 0.0)
 	var a := node.global_transform * low
 	var b := node.global_transform * high
-	var puzzle := _windmill()
 	for row in VIEWS:
-		var open := _open_field(puzzle, row)
+		var open := _open_field(row)
 		# Up on the stage is up on the screen: the field's y grows downward.
 		var box := Rect2(Vector2(a.x, b.z), Vector2(b.x - a.x, a.z - b.z))
 		check(open.encloses(box), "%dx%d: ring %s in %s" % [row.x, row.y, box, open])
@@ -189,14 +180,13 @@ func test_every_ball_opens_inside_the_picture() -> void:
 	var node := await _on_the_board()
 	var places := _places(node)
 	eq(places.size(), 3, "fireworks")
-	var puzzle := _windmill()
 	for i in places.size():
 		# A ball's widest spark: 1.06 x the reach, and 1.006 for the depth.
 		var radius := places[i].w * 1.06 * 1.006
 		var middle := node.global_transform * Vector3(places[i].x, places[i].y, 0.0)
 		var box := Rect2(middle.x - radius, middle.z - radius, 2.0 * radius, 2.0 * radius)
 		for row in VIEWS:
-			var open := _open_field(puzzle, row)
+			var open := _open_field(row)
 			check(open.encloses(box), "%dx%d burst %d: %s in %s" % [row.x, row.y, i, box, open])
 
 

@@ -112,7 +112,7 @@ func _open_namer() -> void:
 
 func _keep(name: String) -> void:
 	var file := NameFile.new()
-	if file.saved() != name:
+	if file.saved() != name or not file.asked():
 		var error := file.keep(name)
 		if error != OK:
 			push_error("cannot save the name: " + error_string(error))

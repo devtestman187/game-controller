@@ -1,4 +1,4 @@
-## A match of teams: one board, or two with the same tray from the same seed, under one clock. A player is a number
+## A match of teams: one board, or two with the same pieces from the same seed, under one clock. A player is a number
 ## from 0 in seat order, and each side's hands are its players in that order. No hand reaches the other board. Like
 ## the boards it knows no nodes and no real clock.
 extends RefCounted
@@ -63,12 +63,6 @@ func _init(puzzle: Puzzle, seed_value: int, side_of: PackedInt32Array, tuning: T
 		board.seat_hands(count)
 		boards.append(board)
 		_away_s.append(0.0)
-
-
-## Every board gets this tray, as the search for the big screen's scale laid it; before the first step.
-func lay(places: Array[Lie]) -> void:
-	for board in boards:
-		board.lay(places)
 
 
 ## One step with the controls of every player, in player order. While a whole side is away the match waits: only that

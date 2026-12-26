@@ -1,12 +1,11 @@
-## The Shape Race as a game in the party: a match of the party's sides, stepped by the host only. The tray comes from
-## the search for the big screen's scale, which runs on a worker thread; until it is done the game is under way and
-## getting ready, with no match. Then 3-2-1 and the clock. The big screen reads `game_match`, `layout`, `events` and
-## `count_left_ms` and draws them.
+## The Shape Race as a game in the party: a match of the party's sides, stepped by the host only. From its start until
+## the first step it is under way and getting ready, with no match; then the big screen's layout and the match are
+## there, and 3-2-1 and the clock. The big screen reads `game_match`, `layout`, `events` and `count_left_ms` and draws
+## them.
 extends "res://scripts/party/party_game.gd"
 
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
-const Fit := preload("res://scripts/shape/shape_big_fit.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
@@ -41,17 +40,17 @@ class Plan:
 	var deal_seed: int
 	var numbers: Array[int] = []
 	var side_of := PackedInt32Array()
-	var fit: Fit
 
 
 ## Who stands where, in player order: 0 Left, 1 Right; and whether everybody builds on one board. The party's to say.
 var sides := PackedInt32Array()
 var one_team := false
-## The big screen's size and safe part, in px.
+## The big screen's size and safe part, in px, and whether it is a phone.
 var view := Vector2(1920, 1080)
 var safe := Rect2(Vector2.ZERO, Vector2(1920, 1080))
+var phone := false
 var loader := Loader.new()
-## Null until the search is done, and after it when no scale holds the deal: then the boards are as alone.
+## Null while the game gets ready.
 var layout: Big
 ## Null while the game gets ready.
 var game_match: Match
@@ -61,7 +60,7 @@ var ending_left_ms := 0
 ## What happened in the last picture, and on which side (-1 for the clock).
 var events: Array[ShapeEvent] = []
 var event_sides := PackedInt32Array()
-## How often a picture was picked and its tray looked for.
+## How often a picture was picked.
 var plans_made := 0
 
 var _server: HostServer
@@ -86,9 +85,10 @@ func read_choices() -> void:
 	_time_s = setup.puzzle_time_s()
 
 
-func on_screen(screen_view: Vector2, screen_safe: Rect2) -> void:
+func on_screen(screen_view: Vector2, screen_safe: Rect2, screen_phone: bool) -> void:
 	view = screen_view
 	safe = screen_safe
+	phone = screen_phone
 
 
 func stand(of_sides: PackedInt32Array, together: bool) -> void:
@@ -141,11 +141,6 @@ func stop() -> void:
 	event_sides.clear()
 
 
-## Whether a search for a tray runs or waits to be taken.
-func searching() -> bool:
-	return _plan != null and _plan.fit != null
-
-
 ## The id of the picture picked, "" with none.
 func planned_puzzle() -> String:
 	return "" if _plan == null else _plan.puzzle.id
@@ -158,8 +153,8 @@ func step(delta_ms: int, exact_s: float) -> void:
 	events.clear()
 	event_sides.clear()
 	if game_match == null:
-		_build_if_found()
-	if _held or game_match == null:
+		_build()
+	if _held:
 		# Nothing that is pressed now is meant for the game.
 		_seats.drain()
 	else:
@@ -220,10 +215,10 @@ func _index_of(number: int) -> int:
 
 
 # What a plan was made from: a change of any of it asks for a new one. Who stands on which side is not in it, as the
-# boards and the tray are the same for all of them: a change of side while sides are picked looks for nothing anew.
+# picture is the same for all of them: a change of side while sides are picked picks nothing anew.
 func _key(players: Array[Player]) -> String:
 	var numbers := players.map(func(player: Player) -> int: return player.number)
-	return str([numbers, one_team, _puzzle_choice, view, safe, _used(players)])
+	return str([numbers, one_team, _puzzle_choice, _used(players)])
 
 
 # The puzzles the towers show, the newest last.
@@ -255,8 +250,6 @@ func _make_plan(players: Array[Player], game_seed: int) -> bool:
 	plan.puzzle = null if id == "" else loader.load_puzzle(id)
 	if plan.puzzle == null:
 		return false
-	plan.fit = Fit.new()
-	plan.fit.start(plan.puzzle, view, safe, 2 if plan.side_of.has(1) else 1, game_seed)
 	_plan = plan
 	plans_made += 1
 	return true
@@ -278,24 +271,14 @@ func _side_of(numbers: Array[int], game_seed: int) -> PackedInt32Array:
 
 
 func _abandon() -> void:
-	if _plan != null and _plan.fit != null:
-		_plan.fit.stop()
 	_plan = null
 
 
-func _build_if_found() -> void:
-	if not searching() or not _plan.fit.is_done():
-		return
-	layout = _plan.fit.take()
-	_plan.fit = null
+func _build() -> void:
+	layout = Big.of(_plan.puzzle, view, safe, 2 if _plan.side_of.has(1) else 1, phone)
 	var tuning := Tuning.new()
 	tuning.clock_s = _time_s
-	var frames := layout.frames if layout != null else null
-	game_match = Match.new(_plan.puzzle, _plan.deal_seed, _plan.side_of, tuning, frames)
-	if layout != null:
-		game_match.lay(layout.lies)
-	else:
-		push_warning("Shape Race: no scale holds %s on %s" % [_plan.puzzle.id, view])
+	game_match = Match.new(_plan.puzzle, _plan.deal_seed, _plan.side_of, tuning, layout.frames)
 	for i in _plan.numbers.size():
 		if _seats.seat_of(_plan.numbers[i]) == 0:
 			game_match.leave(i)

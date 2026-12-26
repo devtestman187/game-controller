@@ -16,11 +16,14 @@ const CAP_SEAT := 3
 const TEAL := Color("#1acfbe")
 const STEP_S := 1.0 / 60.0
 const MINUTE_STEPS := 3600
-## In the driver's units from the head's middle. The eyes are balls at height 0.08 with half height 0.19, so their tops
-## are at 0.27; at 0.9 forward with half depth 0.09, so their fronts are at 0.99. A cap stays 0.15 above and behind.
+## In the driver's units from the head's middle. The open eye of a face is at height 0.1 to 0.16 and at most 0.25 high,
+## so its top is under 0.42; a cap stays over that and behind the face's front.
 const CAP_LOWEST := 0.42
 const CAP_FRONT := 0.99
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const CarLook := preload("res://scripts/race/race_car_look.gd")
 
 
 func _session() -> RaceSession:
@@ -115,8 +118,12 @@ func test_the_flat_cap_leaves_the_forehead_bare_above_the_eyes() -> void:
 
 
 func test_the_worn_cap_stays_above_and_behind_the_eyes() -> void:
-	var view := await _view(_session(), Vector2i(1920, 1080))
-	var arrays := _driver(view, "p%d" % CAP_SEAT).mesh.surface_get_arrays(0)
+	# The same driver with and without the cap: the ears are of the cap's color too.
+	var drivers := DriverMesh.new(Kit.new(), [] as Array[CarLook])
+	var bare := {}
+	for p: Vector3 in drivers.mesh_in(CarLook.new("a", CAP_SEAT, "none"), 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		bare[p] = true
+	var arrays := drivers.mesh_in(CarLook.new("a", CAP_SEAT, "cap_side"), 0).surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var cap := TEAL.darkened(0.2)
@@ -124,7 +131,7 @@ func test_the_worn_cap_stays_above_and_behind_the_eyes() -> void:
 	var front := -INF
 	for i in points.size():
 		var c := colors[i]
-		if absf(c.r - cap.r) + absf(c.g - cap.g) + absf(c.b - cap.b) < 0.02:
+		if not bare.has(points[i]) and absf(c.r - cap.r) + absf(c.g - cap.g) + absf(c.b - cap.b) < 0.02:
 			var at := points[i] - HEAD_MIDDLE
 			lowest = minf(lowest, at.y)
 			front = maxf(front, at.z)

@@ -166,7 +166,7 @@ func _add_car(i: int) -> void:
 	var color := PlayerColors.of(COLORS[i])
 	var m := Models.Mesher.new()
 	m.add_mesh(_parts.body_mesh(color), Transform3D.IDENTITY)
-	m.add_mesh(_driver_mesh(color, CarParts.worn(CarParts.DEFAULT_HAT_BY_COLOR[COLORS[i]])), _driver())
+	m.add_mesh(_driver_mesh(color, CarParts.worn(CarParts.STAND_IN_HATS[COLORS[i]])), _driver())
 	_dress(m, color, i == WAVES)
 	var car := _kit.instance(m.mesh(_kit.material), "Car%d" % i, false, self)
 	car.visible = false

@@ -21,6 +21,15 @@ func top() -> float:
 	return out
 
 
+## What it covers seen from straight above once turned by `turn`: x to the right, y along z.
+func seen(turn: Basis) -> Rect2:
+	var out := Rect2()
+	for i in _points.size():
+		var at := turn * _points[i]
+		out = Rect2(at.x, at.z, 0, 0) if i == 0 else out.expand(Vector2(at.x, at.z))
+	return out
+
+
 ## Moves everything added since `from` corners: a turn, a shift and one size for all three ways.
 func move(from: int, at: Transform3D) -> void:
 	var turn := at.basis.orthonormalized()

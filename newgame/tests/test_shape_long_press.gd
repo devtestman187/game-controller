@@ -6,6 +6,7 @@ extends "res://tests/case.gd"
 const Scene := preload("res://scripts/shape/shape_scene.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Finale := preload("res://scripts/shape/shape_finale.gd")
+const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Touch := preload("res://scripts/shape/shape_touch.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
 
@@ -32,6 +33,9 @@ func _start(saved: String) -> void:
 	await mount(scene, PHONE)
 	scene.set_process(false)
 	scene.start(Loader.new().parse('{"id": "t", "name": "t", "level": "easy", "pieces": [%s]}' % PIECE, "t"))
+	# shape_layout's controls, whose places the numbers here are.
+	scene.pad.place(Layout.of(Vector2(PHONE), Rect2(Vector2.ZERO, Vector2(PHONE)),
+		scene.game.board.tuning.stick_size))
 
 
 func _press(at: Vector2, long := false) -> InputEventScreenTouch:

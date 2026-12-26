@@ -6,7 +6,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const Toy := preload("res://scripts/shape/worker_toy.gd")
-const Meshes := preload("res://scripts/shape/worker_meshes.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -49,7 +49,7 @@ func configure(look: PlayerLook) -> void:
 
 ## configure(), split: the toy's meshes, the dot, then the toy. Starts a new round.
 func steps(look: PlayerLook) -> Array[Step]:
-	var out := Meshes.steps(look)
+	var out := ToyMeshes.ready_steps(look)
 	out.append(Step.new("toy dot", func() -> void: _build_dot(look.ink())))
 	out.append(Step.new("toy", func() -> void: _dress(look)))
 	return out

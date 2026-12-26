@@ -1,6 +1,6 @@
 ## The party's Shape Race on the big screen: the boards of the match, the 3-2-1 in the middle, the clock, a card over
 ## each board and a finger's "Pause". It draws the match and never steps or changes it; while the game gets ready it
-## shows the empty plates. It holds no rules.
+## shows the empty boards and shelves. It holds no rules.
 extends "res://scripts/party/screens/shape_place.gd"
 
 const Style := preload("res://scripts/style.gd")
@@ -113,10 +113,11 @@ func _draw_picture() -> void:
 	ahead.follow(_host)
 	_adopt()
 	if _match == null:
-		if game_match == null or not ahead.built() or not ahead.lay(shape.layout):
+		if game_match == null or not ahead.built():
 			if _layout() != _placed_by:
 				_place_words()
 			return
+		ahead.show_pieces()
 		_show_match_first(game_match)
 	ahead.view.show_match(game_match, delta)
 	_show_words(delta)
@@ -213,7 +214,7 @@ func _place_words() -> void:
 	var px := ceili(view.y * Style.CORNER_TEXT)
 	_count.lay_out_count(view, _area)
 	var big := _layout()
-	if big == null or big.words.is_empty():
+	if big == null:
 		return
 	for side in _sides.size():
 		_sides[side].lay_out(big.words[side], px, _area.size.y)

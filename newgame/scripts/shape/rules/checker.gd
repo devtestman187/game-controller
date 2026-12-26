@@ -11,10 +11,10 @@ const Picture := preload("res://scripts/shape/rules/rules_picture.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const Screen := preload("res://scripts/shape/rules/rules_screen.gd")
 const Listing := preload("res://scripts/shape/rules/rules_listing.gd")
-const Fit := preload("res://scripts/shape/shape_fit.gd")
+const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Alone := preload("res://scripts/shape/shape_layout.gd")
-const BigFit := preload("res://scripts/shape/shape_big_fit.gd")
+const Big := preload("res://scripts/shape/shape_big_layout.gd")
 
 ## The smallest phone screen this game is checked on, in px.
 const NARROWEST_PHONE_PX := Vector2i(640, 356)
@@ -24,13 +24,12 @@ const TWO_BOARD_PX: Dictionary[String, Vector2i] = {
 
 
 ## The screens this game is checked on: the narrowest phone with one board, at the puzzle's own zoom, and a TV and a
-## tablet with two. The two boards' pieces lie anew each round; the round of the seed the tray is measured at stands
-## for them, and test_shape_big_fit.gd tries more.
+## tablet with two, whose pieces lie on shelves and so are the same in every round.
 static func new_game_layouts(puzzle: Puzzle) -> Array[Layout]:
 	var view := Vector2(NARROWEST_PHONE_PX)
-	# The game's own layout code: one scale for every start, since the zoom is searched over all of them.
-	var fit := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), true)
-	var layout := Layout.new("the narrowest phone", NARROWEST_PHONE_PX, fit.layout.px_per_unit)
+	# One scale for every start, since the zoom is searched over all of them.
+	var fit := TrayFit.of(puzzle, view, Rect2(Vector2.ZERO, view))
+	var layout := Layout.new("the narrowest phone", NARROWEST_PHONE_PX, fit.px_per_unit)
 	layout.holds_every_deal = fit.is_zoomed()
 	var out: Array[Layout] = [layout]
 	for screen_name: String in TWO_BOARD_PX:
@@ -41,11 +40,9 @@ static func new_game_layouts(puzzle: Puzzle) -> Array[Layout]:
 static func _two_boards(puzzle: Puzzle, screen_name: String) -> Layout:
 	var screen := TWO_BOARD_PX[screen_name]
 	var whole := Rect2(Vector2.ZERO, Vector2(screen))
-	var big := BigFit.new().run(puzzle, whole.size, whole, 2, Tray.OVERFLOW_START)
-	var scale := 0.0 if big == null else big.px_per_unit
-	var out := Layout.new(screen_name, screen, scale, scale / Alone.of(whole.size, whole).px_per_unit)
-	out.holds_every_deal = big != null
-	return out
+	var scale := Big.of(puzzle, whole.size, whole, 2, false).px_per_unit
+	# A shelf has a cell for every piece, so it holds every deal.
+	return Layout.new(screen_name, screen, scale, scale / Alone.of(whole.size, whole).px_per_unit)
 
 
 ## Every issue a puzzle has on its own. [library] adds the rule that a puzzle id is used once.

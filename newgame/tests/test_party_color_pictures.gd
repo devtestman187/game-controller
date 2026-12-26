@@ -226,12 +226,12 @@ func test_each_toy_has_its_color_of_the_set() -> void:
 		view.free()
 
 
-## The town's own toy with the "ears" hat and arms down: the very same meshes.
+## The town's own bear with no hat (so with ears) and arms down: the very same meshes.
 func test_the_toys_are_the_towns_with_ears_and_arms_down() -> void:
 	var view := Scene.build(0)
 	var toys := Toy.new(Kit.new())
 	for color in 8:
-		var own := toys.make(PlayerLook.new(color, "ears"))
+		var own := toys.make(PlayerLook.new(color, "none", "bear"))
 		for part: String in ["Body", "ArmLeft", "ArmRight"]:
 			var there := view.get_node_or_null("Toy%d/%s" % [color, part]) as MeshInstance3D
 			check(there != null and there.mesh == (own.get_node(part) as MeshInstance3D).mesh,
@@ -272,12 +272,12 @@ func test_drawing_the_sets_leaves_the_set_in_use_and_other_pictures_alone() -> v
 	ColorHelp.follow_host(2)
 	var head := Heads.of(0)
 	var toys := Toy.new(Kit.new())
-	var before := toys.make(PlayerLook.new(0, "ears"))
+	var before := toys.make(PlayerLook.new(0))
 	for set_number in 3:
 		Scene.ready_toy(set_number, 0)
 		Scene.build(set_number).free()
 		eq(PlayerColors.active(), 2, "the host's set after set %d" % set_number)
-	var after := toys.make(PlayerLook.new(0, "ears"))
+	var after := toys.make(PlayerLook.new(0))
 	check(Heads.of(0) == head, "the same head picture")
 	check((after.get_node("Body") as MeshInstance3D).mesh == (before.get_node("Body") as MeshInstance3D).mesh,
 		"the same toy")

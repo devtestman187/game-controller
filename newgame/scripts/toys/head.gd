@@ -22,6 +22,10 @@ var tongue_long := 1.0
 var tongue_wide := 1.0
 ## How far behind their usual place the angel's wings sit, in the body's units, so that a mane does not cut them.
 var wings_back := 0.0
+## And how much lower, so that they come out under a mane and stay close to the torso.
+var wings_drop := 0.0
+## The same as wings_back on Rally's driver, whose head is not tipped back, so that a mane stands elsewhere behind it.
+var wings_back_driving := 0.0
 var cheek := Vector2(0.6, -0.2)
 ## A snout the mouth lies on, or null.
 var muzzle: Part

@@ -76,9 +76,9 @@ func show_told(message: Message, looks: Message) -> void:
 	var toy: Texture2D = null
 	if message.place == 1:
 		said = YOU_STATUE_WORDS if statue else YOU_TROPHY_WORDS
-	elif message.who != "" and message.who_color != Message.NO_COLOR:
+	elif message.who != "" and message.wc != Message.NO_COLOR:
 		said = (STATUE_WORDS if statue else TROPHY_WORDS) % Names.from_wire(message.who)
-		toy = Heads.for_look(Heads.held(looks, message.who_color))
+		toy = Heads.for_look(Heads.held(looks, message.wc))
 	words.text = said
 	words.visible = said != "" and not (waiting and message.place == 1)
 	head.texture = toy
