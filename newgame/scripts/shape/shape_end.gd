@@ -1,4 +1,4 @@
-## The card after a round: how it ended, the time, Again and Back. It stands where the tray was, so the picture on
+## The card after a round: how it ended, the time, Again and Back. It stands over the emptied shelf, so the picture on
 ## the board stays in view.
 extends Panel
 

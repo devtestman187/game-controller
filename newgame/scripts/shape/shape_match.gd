@@ -1,4 +1,4 @@
-## A match of teams: one board, or two with the same tray from the same seed, under one clock. A player is a number
+## A match of teams: one board, or two with the same pieces from the same seed, under one clock. A player is a number
 ## from 0 in seat order, and each side's hands are its players in that order. No hand reaches the other board. Like
 ## the boards it knows no nodes and no real clock.
 extends RefCounted

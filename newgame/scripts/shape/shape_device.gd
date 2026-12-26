@@ -1,4 +1,4 @@
-## Whether the screen is a phone, which is zoomed to the puzzle (shape_fit.gd), or a tablet, TV or PC. Today's app
+## Whether the screen is a phone, which has its own sizes of the controls (shape_fit.gd), or a tablet, TV or PC. Today's app
 ## calls a screen a tablet when its shorter side is at least 600 dp; a TV is told apart by device.gd.
 extends RefCounted
 
