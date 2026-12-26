@@ -8,6 +8,7 @@ extends SceneTree
 const KINDS := {"gd": "scripts", "tscn": "scenes", "ttf": "fonts", "png": "pictures", "svg": "pictures",
 	"jpg": "pictures", "gdshader": "shaders", "json": "data"}
 
+const CodeAhead := preload("res://scripts/code_ahead.gd")
 const STEP_MOST_MS := 8
 
 var _preload := RegEx.create_from_string("(?m)^[^#\\n]*\\bpreload\\(\"(res://[^\"]+)\"\\)")
@@ -52,9 +53,10 @@ func _initialize() -> void:
 	quit()
 
 
-# Pictures as fast as they come, so that a stop shows as a long gap between two of them.
+# A stop shows as a gap between two pictures that is longer than a refresh and a step.
 func _time_run(booted: int) -> void:
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# With vsync, as on the TV: without it the main thread spins and starves the one that reads.
+	var stop_ms := 1000.0 / DisplayServer.screen_get_refresh_rate() + STEP_MOST_MS
 	var from := Time.get_ticks_msec()
 	var page: Node = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.set("preloads", true)
@@ -74,9 +76,17 @@ func _time_run(booted: int) -> void:
 		last = now
 		frames += 1
 		longest = maxf(longest, gap)
-		long_ones += 1 if gap > STEP_MOST_MS else 0
-	print("START run: title %d ms after the first picture, %d pictures, longest gap %.1f ms, %d over %d ms" % [
-		Time.get_ticks_msec() - first, frames, longest, long_ones, STEP_MOST_MS])
+		if gap > stop_ms:
+			long_ones += 1
+			var loading := page.get_node_or_null("Loading")
+			var at := "title"
+			if loading != null:
+				var reader: CodeAhead = loading.get("reader")
+				at = "read %.2f" % reader.share()
+			print("START stop %.1f ms at %d ms, %s, drawn %s" % [gap, Time.get_ticks_msec() - first, at,
+				"-" if loading == null else str(loading.get("_next"))])
+	print("START run: title %d ms after the first picture, %d pictures, longest gap %.1f ms, %d over %.1f ms" % [
+		Time.get_ticks_msec() - first, frames, longest, long_ones, stop_ms])
 	quit()
 
 

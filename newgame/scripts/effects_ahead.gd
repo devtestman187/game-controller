@@ -13,6 +13,11 @@ static func entries() -> Array[Entry]:
 	return HouseEffects.entries()
 
 
+## The light and camera the entries' pieces are drawn under.
+static func stage() -> Node3D:
+	return HouseEffects.stage()
+
+
 ## Holds what `piece` and the nodes under it are drawn with.
 static func keep(piece: Node) -> void:
 	var all := piece.find_children("*", "GeometryInstance3D", true, false)
