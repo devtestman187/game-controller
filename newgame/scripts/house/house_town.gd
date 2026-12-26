@@ -14,6 +14,7 @@ const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
 const Signs := preload("res://scripts/house/house_signs.gd")
+const View := preload("res://scripts/house/house_view.gd")
 const CrownSky := preload("res://scripts/house/house_crown_sky.gd")
 const Writing := preload("res://scripts/house/house_writing.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
@@ -26,8 +27,6 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const GoalLine := preload("res://scripts/house/house_goal_line.gd")
 const Daylight := preload("res://scripts/house/house_light.gd")
 
-## More than this share of the screen's height kept over the layout's button means a button of the page's own.
-const OWN_BUTTON_SHARE := 0.06
 ## A holder's meta: what stands in it, set by its last step.
 const STANDS := "stands"
 
@@ -233,30 +232,23 @@ func spot_of(index: int) -> Vector3:
 	return Layout.places(_houses())[at]
 
 
-# The layout keeps its own title plate and button free; a page that asks for more gets that much more.
+# The town as the screen sees it now.
+func _view() -> View:
+	var out := View.new()
+	out.houses = _houses()
+	out.tallest = tallest()
+	out.sky_height = _sky_height()
+	out.screen = get_viewport().get_visible_rect().size
+	out.above_px = _above_px
+	out.below_px = _below_px
+	out.sides = signs.sides
+	out.crown_asked = crown_asked
+	out.crown_under = crown_under
+	return out
+
+
 func _eye() -> Transform3D:
-	var view := get_viewport().get_visible_rect().size
-	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * view.y / Layout.SCREEN_HIGH_PX)
-	var bottom := _bottom_px()
-	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
-	var held := _held()
-	if crown_asked and crown_under == 0.0:
-		return Surround.start_camera(_houses(), _sky_height(), view, safe, held)
-	var fit := func(more: float) -> Transform3D:
-		return (Layout.over if held else Layout.row).call(_houses(), tallest(), view, safe.grow_side(SIDE_TOP, -more))
-	return CrownSky.roomy(fit, crown_under if crown_asked else 0.0, Layout.places(_houses()), tallest(), view)
-
-
-# What the page keeps free at the bottom beyond the layout's own button.
-func _bottom_px() -> float:
-	var s := get_viewport().get_visible_rect().size.y / Layout.SCREEN_HIGH_PX
-	return maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
-
-
-# A page that keeps much more than the layout's button (a phone's inset is less) has a taller button of its own
-# there, which no house may stand beside and no writing under.
-func _held() -> bool:
-	return _bottom_px() > get_viewport().get_visible_rect().size.y * OWN_BUTTON_SHARE
+	return _view().eye()
 
 
 func _crown_wrong() -> bool:
@@ -382,18 +374,8 @@ func _said() -> Array:
 
 
 func _write(said: Array) -> void:
-	var front := Vector3(0, 0, Sizes.DEEP * 0.5)
-	var feet: Array[Vector2] = []
-	var tops: Array[Vector2] = []
+	var spots: Array[Vector3] = []
 	for i in _lots.size():
-		feet.append(camera.unproject_position(spot_of(i) + front))
-		tops.append(camera.unproject_position(spot_of(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
-	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
-	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
-	var low := 0.0 if _writes_down_to_the_edge() else get_viewport().get_visible_rect().size.y - _bottom_px()
-	signs.place(_lots, feet, tops, wide, low)
+		spots.append(spot_of(i))
+	_view().write(signs, camera, _lots, spots)
 	_signed = said
-
-
-func _writes_down_to_the_edge() -> bool:
-	return _held() or crown_asked and _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
