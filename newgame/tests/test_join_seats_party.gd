@@ -114,6 +114,22 @@ func test_closed_joining_keeps_a_gone_players_seat_past_30_s() -> void:
 	eq(rejoin(2, _secret("01")), welcomed(2, 1, "01"), "back")
 
 
+## Nobody else gets a gone player's seat until the party ends: a newcomer is turned away however long it has been, and
+## once the party is over and the player let go, the seat is free.
+func test_a_gone_players_seat_goes_to_nobody_else_until_the_party_ends() -> void:
+	start()
+	join(1)
+	join(2)
+	host.close_joining([1, 2])
+	host.closed(1)
+	wait_ms(3600000, [2])
+	eq(join(3), turned_away(3, "party_on"), "no newcomer")
+	eq(_saved(), ["1 1 " + HASH_1, "2 2 " + HASH_2] as Array[String], "seat 1 is still the gone player's")
+	host.keep_only([2])
+	host.open_joining()
+	eq(join(4), welcomed(4, 1, "03"), "free after the party")
+
+
 func test_closing_forgets_a_lapsed_players_secret() -> void:
 	start()
 	join(1)
