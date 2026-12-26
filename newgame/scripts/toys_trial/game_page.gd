@@ -1,11 +1,10 @@
 ## The animal toys in the two games' own cameras at the size they have on a phone (956x440), and the same pictures
 ## twice as large below: working toys on Shape Race's board seen from straight above, and drivers in their cars as
-## Rally's camera sees them, each beside today's bear.
+## Rally's camera sees them, all eight animals.
 extends RefCounted
 
 const Stand := preload("res://scripts/toys_trial/stand.gd")
 const AnimalToy := preload("res://scripts/toys/animal_toy.gd")
-const WorkerToy := preload("res://scripts/shape/worker_toy.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const ShapeView := preload("res://scripts/shape/shape_view.gd")
@@ -18,14 +17,19 @@ const Drivers := preload("res://scripts/toys_trial/drivers.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const PHONE := Vector2i(956, 440)
-## The toys shown: animal, face, hat and color number. The first is today's bear, not an animal toy.
-const SHOWN: Array[Array] = [["bear", "smile", "ears", 0], ["elephant", "smile", "", 3], ["frog", "smile", "", 2],
-	["elephant", "angel", "bow", 1], ["frog", "cool", "cap", 5]]
+## The toys shown: animal, face, hat and color number.
+const SHOWN: Array[Array] = [["bear", "smile", "", 0], ["cat", "cool", "", 1], ["bunny", "smile", "bow", 4],
+	["dog", "angel", "", 5], ["frog", "smile", "", 2], ["elephant", "teeth", "", 3], ["lion", "star", "", 6],
+	["dino", "tongue", "party", 7]]
+## How many stand in a row.
+const IN_ROW := 4
 ## How far apart the toys stand on the board, in field units, and the cars in Rally, in world units.
 const BOARD_APART := 14.0
-const CARS_APART := 3.5
+const BOARD_ROWS := Vector2(-3.0, 14.0)
+const CARS_APART := 3.2
+const CAR_ROWS := Vector2(-8.0, 0.5)
 ## The part of a phone's picture, in its pixels, that holds the toys in both games.
-const MIDDLE := Rect2(188, 100, 580, 315)
+const MIDDLE := Rect2(188, 80, 580, 315)
 
 
 static func make() -> SubViewport:
@@ -70,17 +74,15 @@ static func _board() -> SubViewport:
 	camera.position = Vector3(0, ShapeView.CAMERA_HEIGHT, 0)
 	camera.make_current()
 	for i in SHOWN.size():
-		_working_toy(view, i, Vector2((i - (SHOWN.size() - 1) / 2.0) * BOARD_APART, 5.0))
+		var column := i % IN_ROW - (IN_ROW - 1) / 2.0
+		_working_toy(view, i, Vector2(column * BOARD_APART, BOARD_ROWS[i / IN_ROW]))
 	return view
 
 
 static func _working_toy(view: SubViewport, i: int, spot: Vector2) -> void:
-	var toy: WorkerToy = WorkerToy.new()
-	if i > 0:
-		var animal := AnimalToy.new()
-		animal.animal = SHOWN[i][0]
-		animal.face_name = SHOWN[i][1]
-		toy = animal
+	var toy := AnimalToy.new()
+	toy.animal = SHOWN[i][0]
+	toy.face_name = SHOWN[i][1]
 	view.add_child(toy)
 	toy.room = Rect2(-200, -200, 400, 400)
 	toy.configure(PlayerLook.new(SHOWN[i][3], SHOWN[i][2]))
@@ -102,6 +104,7 @@ static func _road() -> SubViewport:
 	camera.make_current()
 	for i in SHOWN.size():
 		var car := Drivers.car(PlayerLook.new(SHOWN[i][3], SHOWN[i][2]), SHOWN[i][0], SHOWN[i][1])
-		car.position = Vector3((i - (SHOWN.size() - 1) / 2.0) * CARS_APART, 0, 0)
+		var column := i % IN_ROW - (IN_ROW - 1) / 2.0
+		car.position = Vector3(column * CARS_APART, 0, CAR_ROWS[i / IN_ROW])
 		view.add_child(car)
 	return view

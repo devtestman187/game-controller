@@ -1,5 +1,5 @@
 ## The trial page of the animal toys, never part of the game: it shows each picture of pages.gd and, after "--" with
-## --shots=<folder>, saves them there, named by the renderer, and quits. Run it as
+## --shots=<folder>, saves them there, named by the renderer and --suffix=<text>, and quits. Run it as
 ## godot --path newgame res://scenes/toys_trial.tscn -- --shots=<folder>
 extends Control
 
@@ -12,13 +12,16 @@ const PAGE_S := 6.0
 
 func _ready() -> void:
 	var shots := ""
+	var suffix := ""
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--shots="):
 			shots = argument.trim_prefix("--shots=")
-	_run(shots)
+		elif argument.begins_with("--suffix="):
+			suffix = argument.trim_prefix("--suffix=")
+	_run(shots, suffix)
 
 
-func _run(shots: String) -> void:
+func _run(shots: String, suffix: String) -> void:
 	var shown := TextureRect.new()
 	shown.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -35,7 +38,7 @@ func _run(shots: String) -> void:
 		if shots == "":
 			await get_tree().create_timer(PAGE_S).timeout
 		else:
-			var file := "%s-%s.png" % [page, RenderingServer.get_current_rendering_method()]
+			var file := "%s-%s%s.png" % [page, RenderingServer.get_current_rendering_method(), suffix]
 			var saved := view.get_texture().get_image().save_png(shots.path_join(file))
 			if saved != OK:
 				push_error("could not save " + file)

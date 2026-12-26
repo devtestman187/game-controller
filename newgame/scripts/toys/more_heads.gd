@@ -55,12 +55,12 @@ static func cat() -> Head:
 	var ear: PackedVector2Array = [Vector2(21, 64), Vector2(25, 9), Vector2(59, 35)]
 	var inner: PackedVector2Array = [Vector2(29, 50), Vector2(31, 23), Vector2(49, 37)]
 	for side: float in [-1.0, 1.0]:
-		out.parts.append(_flat(Rims.soft(Rims.side_of(ear, side)), -0.27, 0.12, Part.Paint.DEEP))
+		out.parts.append(_flat(Rims.soft(Rims.side_of(ear, side)), -0.31, 0.16, Part.Paint.DEEP))
 		out.details.append(_flat(Rims.soft(Rims.side_of(inner, side)), -0.13, 0.03, Part.Paint.PINK))
 		for whisker: Vector2 in [Vector2(90, 87), Vector2(95, 98)]:
 			var line := Rims.line(Vector2(side * 24, 76 - whisker.x) * Rims.POINT,
 				Vector2(side * 43, 76 - whisker.y) * Rims.POINT, 0.04)
-			var on_skin := _flat(line, 0.25, 0.02, Part.Paint.INK)
+			var on_skin := _flat(line, 0.25, 0.01, Part.Paint.INK)
 			on_skin.drape = true
 			out.details.append(on_skin)
 	_pink_nosed(out)
@@ -82,19 +82,18 @@ static func bunny() -> Head:
 	_hats_forward(out, 0.1)
 	# The tuft's side locks would reach into the ears.
 	out.hat_moves["tuft"] = Transform3D(Basis.from_scale(Vector3.ONE * 0.82), Vector3(0, 0.17, 0.45))
-	out.halo_high = 2.2
+	out.halo_high = 2.3
 	return out
 
 
-## Long ears hanging at the sides, over the head.
+## Long ears hanging at the sides, over the head, their tops leaning in.
 static func dog() -> Head:
 	var out := Head.new()
 	out.animal = "dog"
-	var ear: PackedVector2Array = [Vector2(37, 36), Vector2(19, 41), Vector2(7, 66), Vector2(6, 94),
-		Vector2(17, 104), Vector2(27, 93), Vector2(32, 64)]
 	for side: float in [-1.0, 1.0]:
-		var hanging := _flat(Rims.soft(Rims.side_of(ear, side)), 0.34, 0.11, Part.Paint.DEEP)
-		hanging.drape = true
+		var hanging := Part.new(Vector3(side * 0.93, 0.08, 0.42), Vector3(0.31, 0.68, 0.24), Part.Paint.DEEP,
+			Vector2i(20, 4))
+		hanging.turn = side * deg_to_rad(20.0)
 		out.parts.append(hanging)
 	snout(out)
 	out.eye = Vector2(0.33, 0.13)
@@ -110,7 +109,7 @@ static func dog() -> Head:
 static func lion() -> Head:
 	var out := Head.new()
 	out.animal = "lion"
-	out.parts.append(_flat(Rims.scallops(14, 1.0, 0.3, 5), -0.38, 0.12, Part.Paint.DEEP))
+	out.parts.append(_flat(Rims.scallops(14, 1.0, 0.3, 5), -0.46, 0.2, Part.Paint.DEEP))
 	snout(out)
 	out.eye = Vector2(0.33, 0.15)
 	out.mouth_high = -0.45
@@ -130,7 +129,7 @@ static func dino() -> Head:
 		Vector4(19, 58, -1.05, 0.95), Vector4(109, 58, 1.05, 0.95)]
 	for spike in crest:
 		var rim := Rims.spike(Vector2(spike.x, spike.y), spike.z, spike.w)
-		out.parts.append(_flat(Rims.soft(rim), -0.3, 0.12, Part.Paint.DEEP))
+		out.parts.append(_flat(Rims.soft(rim), -0.34, 0.16, Part.Paint.DEEP))
 	_muzzle(out, Vector3(0.52, 0.37, 0.2))
 	for side: float in [-1.0, 1.0]:
 		out.details.append(Part.new(Vector3(side * 0.2, -0.22, 0.96), Vector3(0.06, 0.08, 0.05), Part.Paint.INK,

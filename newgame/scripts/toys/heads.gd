@@ -96,7 +96,8 @@ static func _frog() -> Head:
 	out.mouth_high = -0.34
 	out.mouth_size = 1.15
 	out.cheek = Vector2(0.62, -0.17)
-	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0.1)),
+	# The bow rests on top of the two bumps, clear of the eyes.
+	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0.4)),
 		"cap": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-25.0)), Vector3(0, 0.3, -0.22)),
 		"tuft": Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0)),
 		"party": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(0, 0.08, -0.24))}

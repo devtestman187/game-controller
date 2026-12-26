@@ -1,5 +1,5 @@
 ## An animal toy as a driver in Rally's car, for the trial's picture only: the car and torso of today, the animal's
-## head and face. The first, today's bear, is Rally's own driver.
+## head and face.
 extends RefCounted
 
 const Stand := preload("res://scripts/toys_trial/stand.gd")
@@ -22,9 +22,6 @@ static func car(look: PlayerLook, animal: String, face_name: String) -> Node3D:
 		Stand.part(out, cars.wheel_mesh(), Transform3D(Basis.IDENTITY, at))
 	var seat := Transform3D(Basis(Vector3.RIGHT, LEAN).scaled_local(Vector3.ONE * SpeedCars.DRIVER_SCALE),
 		CarParts.DRIVER_AT)
-	if animal == "bear":
-		Stand.part(out, cars.driver_mesh(look.ink(), look.hat), seat)
-		return out
 	var torso := Inked.new()
 	SpeedCars.add_torso(torso, look.ink())
 	Stand.part(out, torso.mesh(Stand.Meshes.material()), seat)
