@@ -37,6 +37,8 @@ const TOY_FOR := "toy_for"
 
 var camera := Camera3D.new()
 var signs := Signs.new()
+## Holds the writings: the moment after a game hides them by this alpha while a page's fade writes theirs.
+var veil := Control.new()
 var ahead := Ahead.new()
 ## Set by a page that leaves the crown no room over the houses: the pieces of free sky it may hang in instead
 ## (house_crown_sky.gd). Empty: it hangs over the houses and the camera steps back for it.
@@ -71,9 +73,12 @@ func _init() -> void:
 	var over := CanvasLayer.new()
 	over.name = "Over"
 	add_child(over)
+	veil.name = "Veil"
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.add_child(veil)
 	signs.name = "Signs"
 	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(signs)
+	veil.add_child(signs)
 	ahead.name = "Ahead"
 	add_child(ahead)
 

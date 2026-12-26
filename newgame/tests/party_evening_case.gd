@@ -167,8 +167,9 @@ func cards(page: Page) -> Dictionary[int, Dictionary]:
 	var view := town(page)
 	if view == null:
 		return out
-	var signs := view.get_node("Over/Signs") as Control
-	if not signs.visible or signs.modulate.a < 0.99:
+	var veil := view.get_node("Over/Veil") as Control
+	var signs := veil.get_node("Signs") as Control
+	if not signs.visible or minf(veil.modulate.a, signs.modulate.a) < 0.99:
 		return out
 	for child in signs.get_children():
 		var card := child as Control
@@ -188,7 +189,7 @@ func rewards_on(page: Page, lot: int) -> int:
 	for child in holder.get_children():
 		if String(child.name).begins_with("Reward") and (child as Node3D).visible:
 			count += 1
-	var more := view.get_node_or_null("Over/Signs/More%d" % lot) as Control
+	var more := view.get_node_or_null("Over/Veil/Signs/More%d" % lot) as Control
 	if more != null and more.visible:
 		count += int((more.get_node("Text") as Label).text)
 	return count

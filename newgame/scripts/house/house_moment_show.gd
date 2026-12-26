@@ -7,6 +7,8 @@ extends RefCounted
 const HouseTown := preload("res://scripts/house/house_town.gd")
 const Moment := preload("res://scripts/house/house_moment.gd")
 const Act := preload("res://scripts/house/house_moment_act.gd")
+const Plus := preload("res://scripts/house/house_moment_plus.gd")
+const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -41,12 +43,14 @@ func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
 		doubles.append(newest != null and newest.double)
 	times = Moment.new(stars, doubles)
 	_houses = lots.size()
-	var layer := town.signs.get_parent()
+	# Beside the veil, not in it: the "+N" stay seen while the writings are hidden.
+	var layer := town.veil.get_parent()
 	for i in lots.size():
 		if times.floors_of(i) > 0 and town.house_of(i) != null:
 			_acts.append(Act.new(town, i, lots[i], times, layer))
 	if not times.close_ones().is_empty():
 		_close = _close_eye(lots)
+		_place_close_signs(lots)
 
 
 ## The town at `time_s`. Nothing after finish().
@@ -57,8 +61,8 @@ func pose(time_s: float) -> void:
 	var row := _town.row_eye()
 	var near := times.nearness(time_s)
 	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
-	# Not from how the writing is seen now: a town that stood late is still fading in.
-	_town.signs.modulate.a = times.writing_shown(time_s)
+	# The veil's own alpha: a town that stood late is still fading its signs in.
+	_town.veil.modulate.a = times.writing_shown(time_s)
 	for act in _acts:
 		act.pose(time_s, row.origin)
 		act.place_signs(_town.camera, time_s)
@@ -117,8 +121,37 @@ func finish() -> void:
 		pose(Moment.TOTAL_S)
 	for act in _acts:
 		act.drop()
+	# Also for a town out of the tree: it may come back.
+	_town.veil.modulate.a = 1.0
 	HousePaint.release(HOLD)
 	_over = true
+
+
+# The "+N" close up stand clear of every house's stars and prizes and of every toy, as the camera sees them there.
+func _place_close_signs(lots: Array[ViewLot]) -> void:
+	var camera := _town.camera
+	var stood := camera.transform
+	camera.transform = _close
+	var taken: Array[Rect2] = []
+	for i in _houses:
+		var house := _town.house_of(i)
+		if house == null or lots[i].free:
+			continue
+		var newest := house.get_node_or_null("Newest") as MeshInstance3D
+		if newest != null:
+			var top := Sizes.height(Entry.floors(lots[i].entries)) - Sizes.ROOF_HIGH
+			var half := newest.mesh.get_aabb().end.x - HouseMesh.PILLAR
+			taken.append(Plus.front_px(camera, house.global_position, half, top))
+		for node in _town.toy_of(i).find_children("*", "MeshInstance3D", true, false):
+			var part := node as MeshInstance3D
+			if part.mesh != null and part.is_visible_in_tree():
+				taken.append(_seen(part, camera))
+	var hops: Array[float] = [0.0, Act.HOP_HIGH]
+	for act in _acts:
+		taken.append_array(act.cheer_px(hops, _seen.bind(camera)))
+	for act in _acts:
+		act.choose_close(camera, taken)
+	camera.transform = stood
 
 
 func _close_eye(lots: Array[ViewLot]) -> Transform3D:

@@ -44,7 +44,7 @@ static func _part(town: HouseTown, house: int, name: String) -> MeshInstance3D:
 
 # Everything the moment may move, as one list.
 static func _seen(town: HouseTown, houses: int) -> Array:
-	var out: Array = [town.camera.transform, town.signs.modulate]
+	var out: Array = [town.camera.transform, town.signs.modulate, _alpha(town.signs)]
 	for i in houses:
 		if town.house_of(i) == null:
 			continue
@@ -133,7 +133,7 @@ func test_the_camera_goes_to_the_winner_and_the_writing_fades() -> void:
 	show.pose(5.5)
 	check(town.camera.transform.origin.z < row.origin.z - 3.0, "closer: %s" % town.camera.transform.origin)
 	check(absf(town.camera.transform.origin.x - town.toy_of(1).global_position.x) < 1.0, "at the winner")
-	eq(town.signs.modulate.a, 0.0, "writing faded")
+	eq(_alpha(town.signs), 0.0, "writing faded")
 	var arm := town.toy_of(1).get_node("ArmLeft") as Node3D
 	check(arm.transform.basis.y.y > 0.7, "the arm is up: %s" % arm.transform.basis.y)
 	show.finish()
@@ -180,6 +180,29 @@ func test_prizes_hold_still_until_finish() -> void:
 	eq(HousePaint.is_still(), true, "while posing")
 	show.finish()
 	eq(HousePaint.is_still(), false, "after finish")
+
+
+## How clearly the item is seen: its own alpha times that of everything it hangs in.
+static func _alpha(item: CanvasItem) -> float:
+	var out := 1.0
+	while item != null:
+		out *= item.modulate.a
+		item = item.get_parent() as CanvasItem
+	return out
+
+
+## A town that stands late is still fading in, and that fade writes the signs' own alpha after the moment's pose. The
+## groups of 1 and 3 stars end at 2.6 s, so at 3.1 s the camera is half way and at 5.5 s it is close.
+func test_a_fade_cannot_show_the_names_while_the_camera_glides_or_is_close() -> void:
+	var lots := _lots(["-1", "-3"])
+	var town := await _town(lots)
+	var show := Show.new(town, lots)
+	for time_s: float in [3.1, 5.5]:
+		show.pose(time_s)
+		town.signs.modulate.a = 1.0
+		eq(_alpha(town.signs), 0.0, "the names at %s s" % time_s)
+	show.finish()
+	eq(_alpha(town.signs), 1.0, "seen again after it")
 
 
 ## With two taken places of four the row is laid out for two (at -3.25 and 3.25), not for four (-9.75 to 9.75): the
