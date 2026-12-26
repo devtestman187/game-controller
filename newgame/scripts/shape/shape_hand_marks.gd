@@ -1,0 +1,183 @@
+## The signs on one board of a match. Each hand has its own: the outline of the piece it holds in its player's color,
+## the fitting sign and the lit target; two hands on one board can have one each. The wrong pieces are marked for all.
+## Everything is built with the puzzle and only moved and shown afterwards; the wrong outlines alone are built again,
+## and only when a wrong piece comes or goes.
+extends Node3D
+
+const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
+const Board := preload("res://scripts/shape/shape_board.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
+const Hand := preload("res://scripts/shape/shape_hand.gd")
+const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
+const Marks := preload("res://scripts/shape/shape_marks.gd")
+const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
+const PieceModels := preload("res://scripts/shape/shape_models.gd")
+const Models := preload("res://scripts/models.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const Same := preload("res://scripts/shape/shape_hand_marks.gd")
+
+## The outline of a held piece lies this far outside its rim, so that the fitting sign on the rim leaves it free.
+const HELD_OUT := 1.6
+## Its dark edge and the color on it.
+const HELD_EDGE := 2.4
+const HELD_BAND := 1.4
+
+
+## The meshes of one puzzle's signs; boards of one match share them.
+class Meshes:
+	var ready: Array[ArrayMesh] = []
+	var held: Array[ArrayMesh] = []
+	var hint: Array[ArrayMesh] = []
+
+
+## By hand: the fitting sign, the lit target and the outline of the piece in hand.
+var ready_signs: Array[MeshInstance3D] = []
+var lit: Array[MeshInstance3D] = []
+var outlines: Array[MeshInstance3D] = []
+## One mesh for every wrong piece's outline, and one draw for all badges of a kind.
+var wrong := MeshInstance3D.new()
+var crosses := MultiMeshInstance3D.new()
+var checks := MultiMeshInstance3D.new()
+
+var _meshes := Meshes.new()
+var _flat: StandardMaterial3D
+var _wrong_from: Array = []
+var _time_s := 0.0
+
+
+## One color a hand, in seat order; flat is the unlit material the signs share.
+func _init(colors: Array[Color], flat: StandardMaterial3D) -> void:
+	_flat = flat
+	for color in colors:
+		var tint: StandardMaterial3D = flat.duplicate()
+		tint.albedo_color = color
+		outlines.append(_add(MeshInstance3D.new()))
+		outlines[-1].material_override = tint
+		ready_signs.append(_add(MeshInstance3D.new()))
+		lit.append(_add(MeshInstance3D.new()))
+	for node: GeometryInstance3D in [wrong, crosses, checks]:
+		_add(node)
+
+
+## The steps that build the meshes of this puzzle's signs; "twins" are the other boards' marks, which share them.
+func steps(puzzle: Puzzle, twins: Array[Same] = []) -> Array[Step]:
+	var all: Array[Same] = [self]
+	all.append_array(twins)
+	var count := puzzle.pieces.size()
+	var shared := Meshes.new()
+	shared.ready.resize(count)
+	shared.held.resize(count)
+	shared.hint.resize(count)
+	for node in all:
+		node._meshes = shared
+	var out: Array[Step] = [Step.new("badges", func() -> void: _build_badges(all, count))]
+	for i in count:
+		out.append(Step.new("signs%d" % i, func() -> void: _build_signs(puzzle, i)))
+	return out
+
+
+## Moves and shows the signs as the board stands. While not playing no hand has a sign; the wrong pieces stay marked.
+func show_board(board: Board, delta_s: float, playing: bool) -> void:
+	_time_s += delta_s
+	var pointers := PackedVector2Array()
+	for hand in board.hands:
+		pointers.append(hand.pointer)
+	_show_wrong(board, pointers)
+	var fitting := 0
+	for i in mini(board.hands.size(), outlines.size()):
+		var hand := board.hands[i]
+		var held := hand.held if playing else -1
+		var slot := board.drop_slot(i) if held >= 0 else -1
+		_show_held(board, i, held, slot >= 0)
+		if slot >= 0:
+			_set_badge(checks, fitting, Marks.badge_at(board, held, pointers), _top(board) + Shapes.PART_STEP)
+			fitting += 1
+		lit[i].visible = playing and hand.hint_slot >= 0
+		if lit[i].visible:
+			lit[i].mesh = _meshes.hint[hand.hint_slot]
+			lit[i].transform = Marks.hint_transform(board, hand.hint_slot, _time_s)
+	checks.multimesh.visible_instance_count = fitting
+
+
+static func _top(board: Board) -> float:
+	return BoardNode.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + 0.2
+
+
+func _add(node: GeometryInstance3D) -> MeshInstance3D:
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node as MeshInstance3D
+
+
+func _show_held(board: Board, hand: int, piece: int, fits: bool) -> void:
+	outlines[hand].visible = piece >= 0
+	ready_signs[hand].visible = fits
+	if piece < 0:
+		return
+	var lie := board.lies[piece]
+	var turn := Basis(Vector3.UP, -deg_to_rad(lie.angle_deg))
+	outlines[hand].mesh = _meshes.held[piece]
+	outlines[hand].transform = Transform3D(turn, BoardNode.world_at(lie.pos, _top(board) - Shapes.PART_STEP * 2))
+	ready_signs[hand].mesh = _meshes.ready[piece]
+	ready_signs[hand].transform = Transform3D(turn, BoardNode.world_at(lie.pos, _top(board)))
+
+
+func _show_wrong(board: Board, pointers: PackedVector2Array) -> void:
+	var lying := 2 * board.lies.size() * BoardNode.LAYER_STEP + PieceModels.PIECE_HEIGHT + 0.2
+	var from: Array = []
+	var count := 0
+	for i in board.lies.size():
+		var lie := board.lies[i]
+		if lie.state != Lie.State.WRONG:
+			continue
+		from.append_array([i, lie.pos, lie.angle_deg])
+		_set_badge(crosses, count, Marks.badge_at(board, i, pointers), lying + Shapes.PART_STEP)
+		count += 1
+	crosses.multimesh.visible_instance_count = count
+	if from == _wrong_from:
+		return
+	_wrong_from = from
+	var m := Models.Mesher.new()
+	for n in range(0, from.size(), 3):
+		var piece: int = from[n]
+		var corners := Marks.corners_of(board, piece, 1.0)
+		Shapes.outline(m, corners, Vector2(Marks.EDGE_WIDTH, lying), Shapes.WRONG)
+	wrong.mesh = m.mesh(_flat) if m.triangles() > 0 else null
+
+
+static func _set_badge(into: MultiMeshInstance3D, index: int, at: Vector2, height: float) -> void:
+	into.multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, BoardNode.world_at(at, height)))
+
+
+func _build_badges(all: Array[Same], count: int) -> void:
+	var cross := Models.Mesher.new()
+	Shapes.cross_badge(cross, Vector2.ZERO, 0.0)
+	var check := Models.Mesher.new()
+	Shapes.check_badge(check, Vector2.ZERO, 0.0)
+	var meshes: Array[ArrayMesh] = [cross.mesh(_flat), check.mesh(_flat)]
+	for node in all:
+		node.crosses.multimesh = _many(meshes[0], count)
+		node.checks.multimesh = _many(meshes[1], count)
+
+
+static func _many(mesh: ArrayMesh, count: int) -> MultiMesh:
+	var out := MultiMesh.new()
+	out.transform_format = MultiMesh.TRANSFORM_3D
+	out.mesh = mesh
+	out.instance_count = count
+	out.visible_instance_count = 0
+	return out
+
+
+func _build_signs(puzzle: Puzzle, index: int) -> void:
+	var piece := puzzle.pieces[index]
+	var rim := Transform2D.IDENTITY.scaled(Vector2.ONE * BoardNode.HELD_SIZE) * PieceModels.rim_of(piece.outline)
+	var ready := Models.Mesher.new()
+	Shapes.outline(ready, rim, Vector2(Marks.EDGE_WIDTH, 0.0), Shapes.READY)
+	_meshes.ready[index] = ready.mesh(_flat)
+	var held := Models.Mesher.new()
+	for around in Geometry2D.offset_polygon(rim, HELD_OUT):
+		Shapes.outline(held, around, Vector2(HELD_EDGE, 0.0), Shapes.INK)
+		Shapes.outline(held, around, Vector2(HELD_BAND, Shapes.PART_STEP), Shapes.WHITE)
+	_meshes.held[index] = held.mesh(_flat)
+	_meshes.hint[index] = Marks.hint_mesh(piece, _flat)
