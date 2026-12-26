@@ -9,7 +9,7 @@ const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 ## eyes looking a little up, a small open smile and cheeks.
 enum Face {CALM, DELIGHTED, CURIOUS}
 ## The look the robot wears.
-const SHOWN := Face.DELIGHTED
+const SHOWN := Face.CALM
 
 const GLASS := Color("#141B34")
 const SHINE := Color("#3A4668")
