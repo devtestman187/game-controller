@@ -22,10 +22,13 @@ const HOP_HIGH := 0.6
 const HOPS := 3
 ## The shares of the cheer in which the arms go up, and come down again at its end.
 const ARMS_SHARE := 0.15
-## The "+N": gold with an ink edge, this many px on a picture SCREEN_HIGH_PX high (players are as young as 6).
-const PLUS_PX := 54
-## The edge's share of the text's size; a wider one reaches into the next house when there are 8.
-const PLUS_EDGE_SHARE := 0.16
+## The "+N": gold with an ink edge, this many px on a picture SCREEN_HIGH_PX high (players are as young as 6), and the
+## edge's share of the text's size. Between wide houses there is room for large ones; between narrow ones (more than
+## Sizes.WIDE_MOST houses) a larger one reaches into the next house.
+const PLUS_WIDE_PX := 64
+const PLUS_WIDE_EDGE_SHARE := 0.28
+const PLUS_NARROW_PX := 54
+const PLUS_NARROW_EDGE_SHARE := 0.16
 const SCREEN_HIGH_PX := 1080.0
 const GOLD := Color("#ffc41f")
 ## The shares of the arms' way at which a cheering toy covers the most: down, level and up.
@@ -164,11 +167,14 @@ func _pose_arms(time_s: float) -> void:
 # Placed by place_signs(); its text is written once.
 func _sign(town: HouseTown, name: String, stars: int, signs: Node) -> Label:
 	var s := town.get_viewport().get_visible_rect().size.y / SCREEN_HIGH_PX
-	var out := Style.label("+%d" % stars, Style.number_font(), ceili(PLUS_PX * s))
+	var wide := _house.writing_size().x >= HouseMesh.writing_size(Sizes.WIDE_MOST).x
+	var px := (PLUS_WIDE_PX if wide else PLUS_NARROW_PX) * s
+	var edge := PLUS_WIDE_EDGE_SHARE if wide else PLUS_NARROW_EDGE_SHARE
+	var out := Style.label("+%d" % stars, Style.number_font(), ceili(px))
 	out.name = name
 	out.add_theme_color_override("font_color", GOLD)
 	out.add_theme_color_override("font_outline_color", Style.INK)
-	out.add_theme_constant_override("outline_size", ceili(PLUS_PX * s * PLUS_EDGE_SHARE))
+	out.add_theme_constant_override("outline_size", ceili(px * edge))
 	out.visible = false
 	signs.add_child(out)
 	out.size = out.get_minimum_size()
