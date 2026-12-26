@@ -1,7 +1,8 @@
 ## --scene=houses: a self-running speed trial of the trophy street (plan section 6, T0), never part of the game. It
 ## shows 4 houses of 5 floors and 8 of 8, each still and with the camera gliding to one house while its newest floor
-## falls in, and prints one SPEED-FINAL line a part. --seconds=N sets a part's length, --moves=0 stops the prizes'
-## own movement, --shots=<folder> saves pictures on a PC.
+## falls in; then the party's own town (trial_town.gd). It prints one SPEED-FINAL line a part. --seconds=N sets a
+## part's length, --parts=a,b runs only those, --moves=0 stops the prizes' own movement, --shots=<folder> saves
+## pictures on a PC.
 extends Node3D
 
 signal finished
@@ -9,6 +10,7 @@ signal back_requested
 
 const Parts := preload("res://scripts/house_trial/trial_parts.gd")
 const Street := preload("res://scripts/house_trial/trial_street.gd")
+const TrialTown := preload("res://scripts/house_trial/trial_town.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseSky := preload("res://scripts/house/house_sky.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
@@ -44,9 +46,15 @@ var results: SpeedResults = null
 var lines: Array[String] = []
 
 var _kit := Kit.new()
+## The town of the part that runs, where it has one.
+var stage: TrialTown = null
+
 var _camera := Camera3D.new()
 var _street: Street
+## The street's own light and surroundings; the town brings its own, so these go when the first town comes.
+var _set := Node3D.new()
 var _surround: Node3D
+var _names: Array[String] = []
 var _part := -1
 var _at_s := 0.0
 var _ms: Array[float] = []
@@ -76,12 +84,14 @@ func _ready() -> void:
 	_camera.far = 500.0
 	add_child(_camera)
 	_camera.make_current()
-	_surround = HouseSky.build(self, _kit)
+	_surround = HouseSky.build(_set, _kit)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_names = Parts.chosen(flags.parts)
 	_next_part()
 
 
 func _exit_tree() -> void:
+	_close_stage()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
 	Paint.release(HOLD)
 	graphics.restore()
@@ -99,7 +109,7 @@ func _process(_delta: float) -> void:
 
 ## One picture that took `ms`: counts it once the part has settled, moves the scene on, and ends the part.
 func advance(ms: float) -> void:
-	if _part >= Parts.PARTS.size():
+	if _part >= _names.size() or _waits_for_town(ms):
 		return
 	_at_s += ms / 1000.0
 	var length := _length()
@@ -112,8 +122,25 @@ func advance(ms: float) -> void:
 		_end_part()
 
 
+# Nothing is measured until the part's town stands, but for build-4, which is that building: its first picture starts
+# it, each one after that is a step's, and the one after the last step ends it.
+func _waits_for_town(ms: float) -> bool:
+	var building := _names[_part] == Parts.BUILD
+	if stage == null or (stage.stands and not building):
+		return false
+	if not stage.stands and not stage.is_building():
+		stage.build(SafeArea.of(get_viewport(), safe))
+		return true
+	if building:
+		_count(ms)
+		if stage.stands:
+			_save_shot(0)
+			_end_part()
+	return true
+
+
 func _length() -> float:
-	return float(flags.seconds) if flags.given.has("--seconds") else Parts.PART_S
+	return float(flags.seconds) if flags.given.has("--seconds") else Parts.length_s(_names[_part])
 
 
 func _light() -> void:
@@ -123,15 +150,16 @@ func _light() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Light.AIR_COLOR
 	env.ambient_light_energy = Light.AIR_ENERGY
+	add_child(_set)
 	var world := WorldEnvironment.new()
 	world.environment = env
-	add_child(world)
+	_set.add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Light.SUN_COLOR
 	sun.light_energy = Light.SUN_ENERGY
 	sun.shadow_enabled = false
 	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
-	add_child(sun)
+	_set.add_child(sun)
 
 
 func _next_part() -> void:
@@ -141,10 +169,19 @@ func _next_part() -> void:
 	_ms.clear()
 	_most = {"triangles": 0, "draws": 0}
 	_sums = Vector2.ZERO
-	if _part >= Parts.PARTS.size():
+	_close_stage()
+	if _part >= _names.size():
 		_finish()
 		return
-	var count: int = Parts.PARTS[_part][0]
+	if Parts.STREETS.has(_names[_part]):
+		_open_street(Parts.STREETS[_names[_part]][0])
+	else:
+		_open_town(_names[_part])
+	# Building took time that belongs to no picture of the part.
+	_last_usec = 0
+
+
+func _open_street(count: int) -> void:
 	if _street == null or _street.houses.size() != count:
 		if _street != null:
 			_street.free()
@@ -154,18 +191,43 @@ func _next_part() -> void:
 	# After the street: the hold of the one taken down ended with its last house.
 	if not flags.moves:
 		Paint.hold(HOLD)
-	# Building took time that belongs to no picture of the part.
-	_last_usec = 0
 	_pose(0.0)
+
+
+func _open_town(part: String) -> void:
+	if _street != null:
+		_street.free()
+		_street = null
+	if _set != null:
+		_set.free()
+		_set = null
+	stage = TrialTown.new(part)
+	add_child(stage)
+	# After the town stands: its houses are then there to be held.
+	stage.stood.connect(func() -> void:
+		if not flags.moves:
+			Paint.hold(HOLD))
+
+
+func _close_stage() -> void:
+	if stage == null:
+		return
+	stage.close()
+	remove_child(stage)
+	stage.queue_free()
+	stage = null
 
 
 # The camera and the chosen house at `share` of the part.
 func _pose(share: float) -> void:
+	if stage != null:
+		stage.pose(share * Parts.length_s(_names[_part]), _at_s > Parts.SETTLE_S)
+		return
 	var count := _street.houses.size()
 	var view := Vector2(get_viewport().get_visible_rect().size)
 	var area := SafeArea.of(get_viewport(), safe)
 	var whole := HouseSky.start_camera(count, _street.tallest(), view, area)
-	var gliding: bool = Parts.PARTS[_part][1]
+	var gliding: bool = Parts.STREETS[_names[_part]][1]
 	var near := smoothstep(GLIDE.x, GLIDE.y, share) if gliding else 0.0
 	# The crown climbs out of the closer view, which would cut it in half.
 	HouseSky.show_crown(_surround, true, _street.tallest() + CROWN_LEAVES * near)
@@ -195,8 +257,7 @@ func _end_part() -> void:
 	var drawn := graphics.drawn_size(get_viewport().get_visible_rect().size)
 	shown.merge({"size": "%dx%d" % [drawn.x, drawn.y], "msaa": graphics.msaa(), "renderer": "%s/%s" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()]})
-	var glide: bool = Parts.PARTS[_part][1]
-	lines.append(SpeedLog.put(Parts.line(Parts.name_of(Parts.PARTS[_part][0], glide), _ms, shown)))
+	lines.append(SpeedLog.put(Parts.line(_names[_part], _ms, shown)))
 	_next_part()
 
 
@@ -218,10 +279,16 @@ func _finish() -> void:
 
 
 func _take_shot(share: float) -> void:
-	if flags.shots == "" or _shot >= SHOTS.size() or share < SHOTS[_shot]:
+	if _shot >= SHOTS.size() or share < SHOTS[_shot]:
 		return
-	var path := "%s/%s_%d.png" % [flags.shots,Parts.name_of(Parts.PARTS[_part][0], Parts.PARTS[_part][1]), _shot]
+	_save_shot(_shot)
 	_shot += 1
+
+
+func _save_shot(number: int) -> void:
+	if flags.shots == "":
+		return
+	var path := "%s/%s_%d.png" % [flags.shots, _names[_part], number]
 	var error := get_viewport().get_texture().get_image().save_png(path)
 	if error != OK:
 		push_error("no picture at %s: %d" % [path, error])

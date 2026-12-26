@@ -1,6 +1,6 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers --moves=<0|1> --shots=<folder>. A bad value keeps
-## the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers --moves=<0|1> --shots=<folder>
+## --parts=<a,b>. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -29,6 +29,8 @@ var timers := false
 var moves := true
 ## Where the speed trial saves its pictures; empty for none.
 var shots := ""
+## The speed trial's parts to run; empty for all of them.
+var parts := PackedStringArray()
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -38,6 +40,7 @@ static func parse(args: PackedStringArray) -> Flags:
 	return f
 
 
+# --feed-port and --feed-token: the phone app always passes them. There is no feed here, so only who started us is noted.
 func _take(arg: String) -> void:
 	var eq := arg.find("=")
 	var key := arg if eq < 0 else arg.left(eq)
@@ -70,8 +73,9 @@ func _take(arg: String) -> void:
 			moves = value == "1"
 		"--shots" when value != "":
 			shots = value
+		"--parts" when value != "":
+			parts = value.split(",", false)
 		"--feed-port", "--feed-token":
-			# The phone app always passes these two. There is no feed here, so only note who started us.
 			embedded = true
 		_:
 			errors.append("bad flag ignored: " + arg)

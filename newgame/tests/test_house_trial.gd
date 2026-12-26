@@ -24,7 +24,8 @@ func test_the_streets_hold_every_prize_and_end_in_two_golden_floors() -> void:
 ## Each part is 2 s unmeasured and then 1 s here; 100 pictures of 10 ms fill a part, and a 25 ms one is late.
 func test_it_prints_one_line_for_each_of_the_four_parts_and_ends() -> void:
 	var trial := Trial.new()
-	trial.flags = Flags.parse(["--scene=houses", "--seconds=1", "--moves=0"])
+	trial.flags = Flags.parse(["--scene=houses", "--seconds=1", "--moves=0",
+		"--parts=4houses_still,4houses_glide,8houses_still,8houses_glide"])
 	var ended := [0]
 	trial.finished.connect(func() -> void: ended[0] += 1)
 	# The scene's own clock stands still: only the times below pass.

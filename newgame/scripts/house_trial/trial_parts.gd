@@ -2,18 +2,51 @@
 extends RefCounted
 
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const HouseMoment := preload("res://scripts/house/house_moment.gd")
 
+## A street's part; the town's parts are as long as what they show.
 const PART_S := 10.0
-## Left out after a street is built, so that its first pictures (and their shaders) are not in the numbers.
+const LAST_S := 6.0
+const END_S := 10.0
+## Left out after a street or a town is built, so that its first pictures (and their shaders) are not in the numbers.
 const SETTLE_S := 2.0
 ## Floors a house has in the street of this many houses.
 const FLOORS_OF: Dictionary[int, int] = {4: 5, 8: 8}
-## A part is named by its houses and whether the camera glides.
-const PARTS: Array[Array] = [[4, false], [4, true], [8, false], [8, true]]
+## The street's parts: the houses and whether the camera glides.
+const STREETS: Dictionary[String, Array] = {"4houses_still": [4, false], "4houses_glide": [4, true],
+	"8houses_still": [8, false], "8houses_glide": [8, true]}
+## The town's parts, made of the party's own pages' pieces (trial_town.gd).
+const MOMENT := "moment-4"
+const LAST := "last-4"
+const END_4 := "end-4"
+const END_8 := "end-8"
+## The building of a town, one step a picture: it has no length of its own.
+const BUILD := "build-4"
+## Every part, in the order they run; the street's come first, as old numbers are compared with them. The building
+## comes before the other towns, which would leave it meshes already made.
+const NAMES: Array[String] = ["4houses_still", "4houses_glide", "8houses_still", "8houses_glide", BUILD, MOMENT,
+	LAST, END_4, END_8]
 
 
-static func name_of(houses: int, glide: bool) -> String:
-	return "%dhouses_%s" % [houses, "glide" if glide else "still"]
+## The parts to run for --parts: the named ones in the trial's order; all when none is named that there is.
+static func chosen(wanted: PackedStringArray) -> Array[String]:
+	for name in wanted:
+		if not name in NAMES:
+			push_warning("no such part: " + name)
+	var out: Array[String] = []
+	out.assign(NAMES.filter(func(name: String) -> bool: return name in wanted))
+	return out if not out.is_empty() else NAMES.duplicate()
+
+
+static func length_s(name: String) -> float:
+	match name:
+		MOMENT:
+			return HouseMoment.TOTAL_S
+		LAST:
+			return LAST_S
+		END_4, END_8:
+			return END_S
+	return PART_S
 
 
 ## The line of one part from its picture times; `shown` holds the fields that are not about time, in print order.
