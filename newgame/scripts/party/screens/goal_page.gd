@@ -1,6 +1,7 @@
 ## The big screen's page before the first game: what the party is played for, on a plate over the town with the crown
 ## in its sky, "Go on" in the corner and "Pause". The party counts its time. It asks for nothing itself: the shell
 ## hears go_chosen and pause.
+## The town plays the page's picture by the party's time (house_goal.gd) and is left as it was found.
 extends Control
 
 ## With the turn that was on screen.
@@ -16,6 +17,8 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
 const WORDS := "Build the tallest trophy tower!"
 ## Shares of the safe area: the words' size, the room around them, how far under the top the plate hangs, and its
@@ -41,6 +44,7 @@ var covered := false:
 			refresh()
 
 var _host: HostPage
+var _town: TownGate
 var _turn := 0
 var _area := Rect2()
 var _lawn := TownBackdrop.new()
@@ -73,6 +77,7 @@ func _init() -> void:
 ## Once, in the tree and laid out. "Go on" has the focus.
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_town = town
 	_lawn.attach(town)
 	_lawn.show_over(true)
 	corner.visible = finger
@@ -101,14 +106,53 @@ func refresh() -> void:
 		return
 	_turn = party.turn
 	var view := get_viewport_rect().size
-	_lawn.ask(TownGate.lots_of(party), _plate.position.y + _plate.size.y, view.y - go_on.position.y,
-		TownGate.sides_of(_area, view.x))
+	var lots := _lots(party)
+	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
+	# After the asking, which takes the crown out of the lobby's free sky.
+	_play(party.goal_ms / 1000.0, _first_taken(lots))
 
 
 func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host = null
+	# The town is every page's: the next one finds nothing of this picture.
+	if _town != null:
+		_town.view.show_pale(0.0, 1.0)
+		_town.view.lift_toys(0.0)
+		_town.view.lower_crown(0.0, 0)
+		_town = null
+
+
+# Every tower has room for its pale floors from the start, so that the camera holds them and does not move; nothing has
+# been played, so nothing is counted.
+static func _lots(party: Party) -> Array[ViewLot]:
+	var out := TownGate.lots_of(party)
+	for lot in out:
+		lot.unplayed = true
+		if not lot.free:
+			lot.pale = HouseGoal.FLOORS
+	return out
+
+
+# The first player's lot: seat one may be empty.
+static func _first_taken(lots: Array[ViewLot]) -> int:
+	for i in lots.size():
+		if not lots[i].free:
+			return i
+	return 0
+
+
+# The picture `t` seconds after the page came. A tower built only later takes what was told last.
+func _play(t: float, first: int) -> void:
+	if _town == null:
+		return
+	var grown := 0.0
+	for each in HouseGoal.grown(t):
+		grown += each
+	_town.view.show_pale(grown, HouseGoal.seen(t))
+	_town.view.lift_toys(HouseGoal.lift(t))
+	_town.view.lower_crown(HouseGoal.crown_down(t), first)
 
 
 func _write_plate() -> void:

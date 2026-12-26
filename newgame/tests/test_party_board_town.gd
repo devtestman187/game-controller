@@ -168,11 +168,10 @@ func test_the_next_games_words_are_on_a_card_over_the_town_with_next_game_under_
 	if card == null:
 		check(false, "no card for the words")
 		return
-	for called: String in ["Next", "Last"]:
-		var line := _named(called)
-		check(line.is_visible_in_tree() and card.get_global_rect().grow(0.5).encloses(line.get_global_rect()),
-			"%s is on the card" % called)
-	eq((_named("Last") as Label).text, "Last game! Double points!", "the warning stays")
+	var line := _named("Next") as Label
+	check(line.is_visible_in_tree() and card.get_global_rect().grow(0.5).encloses(line.get_global_rect()),
+		"the words are on the card")
+	eq(line.text, "Last game! Two floors!", "the warning")
 	eq(page.board.next.text, "Next game", "button")
 	check(page.board.next.get_global_rect().position.y > card.get_global_rect().end.y, "under the words")
 
@@ -317,7 +316,7 @@ func _check_clear(players: int, screen: Array) -> void:
 	for i in players:
 		_party().player(i + 1).points = 999
 		_party().player(i + 1).entries = [Entry.of("", 3), Entry.of("rocket", 1)] as Array[Entry]
-	# The last game: the taller card.
+	# The last game: its own words and two floors more on every house.
 	_party().games_played = 4
 	await _picture()
 	await _stand()

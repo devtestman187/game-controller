@@ -140,14 +140,18 @@ static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Ve
 	var foot := Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP, 0).lerp(onto, share)
 	holder.scale = Vector3.ONE * size
 	holder.position = foot - Vector3(0, Crown.FOOT * CROWN_SCALE * size, 0)
+	# A lobby may have cut its light smaller (house_crown_sky.gd).
+	var light := holder.get_node("Light") as Node3D
+	light.scale = Vector3.ONE
+	light.position = Vector3.ZERO
 
 
-## Layout.row with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
+## Layout.crowned with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
 ## page's own button.
 static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2, held := false) -> Transform3D:
 	if held:
 		return Layout.over(houses, tallest + CROWN_OVER, view, safe)
-	return Layout.row(houses, tallest + CROWN_OVER, view, safe)
+	return Layout.crowned(houses, tallest + CROWN_OVER, view, safe)
 
 
 static func _unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:

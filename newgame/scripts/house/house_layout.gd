@@ -17,6 +17,9 @@ const APART_NARROW := 4.75
 ## stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
 const TOY_HIGH := 4.2
 const TOY_HALF := 2.8
+## A toy that only stands, arms down, under the tallest hat (measured, town_toy.gd).
+const TOY_STANDING_HALF := 1.46
+const TOY_STANDING_HIGH := 4.14
 ## The winner's flag: its pole at this share of the house's width from the middle, its cloth this far outwards.
 const POLE_SHARE := 0.38
 const FLAG_OUT := 1.4
@@ -117,6 +120,19 @@ static func _prize_px(eye: Transform3D, tallest: float, view: Vector2) -> float:
 		var head := eye.affine_inverse() * Vector3(0, low + PRIZE_OPENING, 0)
 		least = minf(least, (head.y / -head.z - foot.y / -foot.z) * focal)
 	return least * SCREEN_HIGH_PX / view.y
+
+
+## row() for a picture with the crown over it, which makes it high: a row that row() would move left stands in the
+## middle over the button's line instead, if its prizes are still large there. Nothing can touch the button then.
+static func crowned(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+	var out := row(houses, tallest, view, safe)
+	var middle := out.affine_inverse() * Vector3.ZERO
+	var focal := view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+	# Within a px of the middle: it did not move.
+	if absf(view.x * 0.5 + middle.x / -middle.z * focal - safe.get_center().x) < 1.0:
+		return out
+	var raised := over(houses, tallest, view, safe)
+	return raised if _prize_px(raised, tallest, view) >= PRIZE_LARGE_PX else out
 
 
 ## row() for a page whose own button is wider or taller than the layout's: the houses stand on the line over it.

@@ -489,8 +489,7 @@ func test_the_board_says_rally_before_a_rally() -> void:
 
 
 ## Skipping the fourth of five games leaves the fifth, kinds[0] again.
-func test_before_a_last_shape_race_the_board_keeps_the_double_points_line() -> void:
+func test_before_a_last_shape_race_the_board_says_two_floors() -> void:
 	var shape_first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	if await _to_board(shape_first, SCREENS[1], 3):
-		eq(_line("Next").text, "Next: Shape Race", "the last game")
-		eq(_line("Last").text, "Last game! Double points!", "warned")
+		eq(_line("Next").text, "Last game! Two floors!", "warned; the card names the game")

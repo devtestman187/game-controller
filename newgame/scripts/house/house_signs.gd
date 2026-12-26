@@ -32,6 +32,9 @@ var sides := Vector2.ZERO
 ## How often the writings were placed: it stays while nothing changes.
 var writes := 0
 
+## A foundation's width as seen; no writing over one is wider, unless its name at the least size already is.
+var _foundation := 0.0
+
 
 func writing_of(index: int) -> Writing:
 	return get_node_or_null("Writing%d" % index) as Writing
@@ -52,6 +55,7 @@ func make(index: int, lot: ViewLot) -> void:
 ## lot's are not read. `low` is the lowest a writing may reach, 0 where the houses stand on the page's own button.
 func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2], wide: float, low: float) -> void:
 	var taken := _say(lots)
+	_foundation = wide
 	writes += 1
 	if taken.is_empty():
 		return
@@ -61,6 +65,7 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2], wid
 	var most := maxi(least, ceili(TEXT_MOST_PX * s))
 	for i in taken:
 		writing_of(i).visible = true
+		writing_of(i).most_wide = wide
 	if low - feet[taken[0]].y < Names.line(least):
 		var unplayed := lots[taken[0]].unplayed
 		var biggest := maxi(most, ceili(TEXT_UNPLAYED_PX * s)) if unplayed else most
@@ -110,7 +115,7 @@ func _stack(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], sizes
 			slot = minf(slot, (feet[taken[at]].x - feet[taken[at - 1]].x) / (taken[at] - taken[at - 1]))
 		high = minf(high, feet[taken[at]].y - tops[taken[at]].y)
 	var px := clampi(roundi(high * share), sizes.x, sizes.y)
-	var room := slot - APART_PX * s
+	var room := minf(slot - APART_PX * s, _foundation)
 	# Long names first make all text smaller, down to the least; then they stand at two heights.
 	while px > sizes.x and _widest_name(taken, px) > room:
 		px -= 1

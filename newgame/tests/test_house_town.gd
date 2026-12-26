@@ -33,6 +33,36 @@ func test_a_free_place_has_no_house() -> void:
 	eq(town.writing_of(1) == null, true, "the free lot has no writing")
 
 
+func test_before_the_first_game_a_free_place_has_a_pale_foundation_until_someone_joins() -> void:
+	var lots: Array[ViewLot] = [_lot(1, "Mia", []), _lot(2, "Leo", [])]
+	lots[1].free = true
+	for lot in lots:
+		lot.unplayed = true
+	var town := await _town(lots)
+	eq(town.get_node_or_null("Built/Free0") == null, true, "no pale one under a taken place")
+	var pale := town.get_node_or_null("Built/Free1") as MeshInstance3D
+	eq(pale != null, true, "a pale foundation on the free place")
+	eq(town.toy_of(1) == null and town.writing_of(1) == null, true, "no toy and no name")
+	if pale == null:
+		return
+	# 2 places stand 6.5 apart around the middle.
+	check(absf(pale.position.x - 3.25) < NEAR, "it stands on its place, %s" % pale.position.x)
+	var paint := pale.material_override as StandardMaterial3D
+	check(paint.albedo_color.a > 0.3 and paint.albedo_color.a < 0.7, "half see-through: %s" % paint.albedo_color)
+	check(paint.albedo_color.s < 0.15 and paint.albedo_color.v > 0.8, "gray-white: %s" % paint.albedo_color)
+	lots[1].free = false
+	town.show_town(lots, 0, 0)
+	eq(town.get_node_or_null("Built/Free1") == null, true, "gone when someone joins")
+	eq(town.house_of(1) != null and town.toy_of(1) != null, true, "their house and toy instead")
+	lots[1].free = true
+	town.show_town(lots, 0, 0)
+	eq(town.get_node_or_null("Built/Free1") != null, true, "back when they leave")
+	for lot in lots:
+		lot.unplayed = false
+	town.show_town(lots, 0, 0)
+	eq(town.get_node_or_null("Built/Free1") == null, true, "nothing after the lobby")
+
+
 func test_the_toy_stands_on_the_roof() -> void:
 	var town := await _town([_lot(1, "Mia", ["-1"]), _lot(2, "Leo", [])] as Array[ViewLot])
 	for i in 2:

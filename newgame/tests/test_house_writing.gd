@@ -29,6 +29,38 @@ const EIGHT_REAL: Array[String] = ["Sam", "Mia", "Leo", "Ava", "Max", "Zoe", "Be
 const SLACK := 1.0
 
 
+func test_a_name_plate_is_round_with_room_beside_the_text_and_no_wider_than_the_foundation() -> void:
+	# Players, then whether the party has not played yet (names alone, stacked over the foundations).
+	for case: Array in [[4, true], [4, false], [8, false]]:
+		var players: int = case[0]
+		var lots := _lots(EIGHT_REAL.slice(0, players), 0 if case[1] else 1)
+		for lot in lots:
+			lot.unplayed = case[1]
+		var town := HouseTown.new()
+		await mount(town, SCREENS[0][0])
+		await _show(town, SCREENS[0], lots)
+		var half := Vector3((Sizes.width(players) + Sizes.BASE_MORE) * 0.5, 0, Sizes.DEEP * 0.5)
+		var wide := town.camera.unproject_position(half).x
+		wide -= town.camera.unproject_position(half * Vector3(-1, 1, 1)).x
+		for i in players:
+			var writing := town.writing_of(i)
+			var plate := writing.get_node("Plate") as Panel
+			var named := writing.get_node("Name") as Label
+			var what := "%s, %s" % [lots[i].name, case]
+			var round_px := (plate.get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_top_left
+			eq(round_px, roundi(plate.size.y / 3.0), "%s: corners, a third of %s" % [what, plate.size.y])
+			var room := roundi(named.get_theme_font_size("font_size") * 0.2)
+			# A name about as wide as its foundation, or wider, keeps only the least room.
+			var fits := named.size.x + 2.0 * room <= wide
+			if fits:
+				check(named.position.x - plate.position.x >= room, "%s: room left, %s in %s" % [what, named, plate])
+				check(plate.get_rect().end.x - named.get_rect().end.x >= room, "%s: room right, %s in %s"
+					% [what, named.get_rect(), plate.get_rect()])
+			var most := wide if fits else named.size.x + room
+			check(plate.size.x <= most + SLACK, "%s: %.0f wide, at most %.0f" % [what, plate.size.x, most])
+		unmount()
+
+
 func _lots(names: Array[String], games: int) -> Array[ViewLot]:
 	var out: Array[ViewLot] = []
 	for i in names.size():

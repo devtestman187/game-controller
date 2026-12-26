@@ -153,7 +153,6 @@ func test_the_board_shows_points_on_the_lots_the_next_game_and_next_game_button(
 	_give([2, 5, 5, 0])
 	await _picture()
 	eq(_words(page.board, "Next"), "Next: Rally", "what comes next")
-	eq(_words(page.board, "Last"), "", "not the last game yet")
 	# The lots stand in seat order, whoever leads.
 	eq(_written("Name"), ["Abe", "Bo", "Cal", "Dee"] as Array[String], "order")
 	eq(_written("Count"), ["2", "5", "5", "0"] as Array[String], "points")
@@ -186,14 +185,14 @@ func test_the_board_writes_only_what_changed_and_is_not_refreshed_hidden() -> vo
 	eq(page.board.refreshes, refreshes, "hidden")
 
 
-func test_before_the_last_game_the_board_says_double_points() -> void:
+func test_before_the_last_game_the_board_says_two_floors() -> void:
 	if not await _to_board(1):
 		return
-	# Four of five games played: the next one is the last.
+	# Four of five games played: the next one is the last. The card after the board names the game.
 	_party().games_played = 4
 	await _picture()
-	eq(_words(page.board, "Last"), "Last game! Double points!", "warned")
-	eq(_words(page.board, "Next"), "Next: Rally", "still says what")
+	eq(_words(page.board, "Next"), "Last game! Two floors!", "warned in the title's place")
+	check(page.board.find_child("Last", true, false) == null, "one line")
 
 
 func test_pause_on_the_board_is_a_fingers_button_and_back() -> void:

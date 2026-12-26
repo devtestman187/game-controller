@@ -86,7 +86,7 @@ func test_the_card_and_the_game_are_readable() -> void:
 			var what := "card %d %s" % [games, screen[0]]
 			# The game, its kind and "Get ready!"; no Back.
 			_is_readable(screen, what, 3)
-			eq(_words("Game"), "Game 1 of 5" if games == 5 else "Last game! Double points!", what)
+			eq(_words("Game"), "Game 1 of 5" if games == 5 else "Last game! Two floors!", what)
 			unmount()
 		await _to_game(screen)
 		# Three chips and Pause.

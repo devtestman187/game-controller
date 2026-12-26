@@ -12,15 +12,21 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 ## The ink edge and the room between two things, as shares of the text's size.
 const EDGE_SHARE := 0.3
 const GAP_SHARE := 0.22
-## The room at each end of a name's own plate: little, as long names fill the room of two houses.
-const NAME_PAD_SHARE := 0.1
+## The room left and right of the text on a name's plate, shares of the text's size: the most where the plate then
+## stays on its foundation's width, else the least, as long names fill the room of two houses.
+const PAD_SHARE := 0.25
+const PAD_LEAST_SHARE := 0.1
+## A plate's corners are round by this share of its height.
+const ROUND_SHARE := 1.0 / 3.0
 ## How far the plate is darkened from the player's color: white on the lightest one (yellow) still stands out.
 const PLATE_DARK := 0.6
+
+## The foundation's width as seen, which the room beside the text keeps a plate within.
+var most_wide := INF
 
 var _plate := Panel.new()
 ## The count's own plate on the foundation, when the name stands apart below it.
 var _count_plate := Panel.new()
-var _fill := StyleBoxFlat.new()
 var _title := Style.title_font()
 var _name := _white(_title)
 var _count := _white(Style.number_font())
@@ -40,7 +46,8 @@ func _init() -> void:
 	_count_plate.name = "CountPlate"
 	for plate: Panel in [_plate, _count_plate]:
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plate.add_theme_stylebox_override("panel", _fill)
+		plate.add_theme_stylebox_override("panel", StyleBoxFlat.new())
+		plate.resized.connect(_shape.bind(plate))
 	_away.text = (AwaySign.WORDS % "").strip_edges()
 	# The plates first: they are drawn behind the rest.
 	for part: Control in [_plate, _count_plate, _name, _count, _away, _star, _tick]:
@@ -48,7 +55,8 @@ func _init() -> void:
 
 
 func say(lot: ViewLot) -> void:
-	_fill.bg_color = lot.look.ink().darkened(PLATE_DARK)
+	for plate: Panel in [_plate, _count_plate]:
+		(plate.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = lot.look.ink().darkened(PLATE_DARK)
 	_name.text = lot.name
 	_count.text = str(lot.points)
 	_away.visible = not lot.here
@@ -58,26 +66,33 @@ func say(lot: ViewLot) -> void:
 	_tick.visible = lot.ready and lot.here
 
 
+# Every plate's corners, here alone.
+func _shape(plate: Panel) -> void:
+	(plate.get_theme_stylebox("panel") as StyleBoxFlat).set_corner_radius_all(roundi(plate.size.y * ROUND_SHARE))
+
+
 ## The star count alone, as it is while the newest floors are still on their way.
 func count(points: int) -> void:
 	_count.text = str(points)
 
 
-## The name's width with text of `px`.
+## The name's width on its plate with text of `px`.
 func name_wide(px: int) -> float:
-	return ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + ceilf(px * EDGE_SHARE)
+	var text := ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + ceilf(px * EDGE_SHARE)
+	return text + 2.0 * _pad(px, text)
 
 
 ## The size of all of it in one row.
 func row_size(px: int) -> Vector2:
 	_dress(px)
-	return Vector2(_name.size.x + _after_name(px), _line_high())
+	var wide := _name.size.x + _after_name(px)
+	return Vector2(wide + 2.0 * _pad(px, wide), _line_high())
 
 
 ## The name's plate when it stands apart, with text of `px`.
 func name_size(px: int) -> Vector2:
 	var wide := ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
-	return Vector2(wide + 2.0 * roundf(px * NAME_PAD_SHARE), ceilf(_title.get_height(px)))
+	return Vector2(wide + 2.0 * _pad(px, wide + ceilf(px * EDGE_SHARE)), ceilf(_title.get_height(px)))
 
 
 ## The plate of the count, or of the away words, when the name stands apart.
@@ -134,8 +149,18 @@ func arrange(px: int, two_rows: bool) -> void:
 	var around := _name.get_rect()
 	for part in second:
 		around = around.merge(part.get_rect())
+	# The room beside the text is part of the size.
+	var pad := _pad(px, size.x)
+	for part: Control in [_name] + second:
+		part.position.x += pad
+	size.x += 2.0 * pad
 	_plate.position = around.position
-	_plate.size = around.size
+	_plate.size = around.size + Vector2(2.0 * pad, 0)
+
+
+# The room at each side of `text` wide, in text of `px`.
+func _pad(px: int, text: float) -> float:
+	return clampf(floorf((most_wide - text) * 0.5), roundf(px * PAD_LEAST_SHARE), roundf(px * PAD_SHARE))
 
 
 # The star, count and tick, or the away words, from `at` on in a row `line` px high, text of `px`.
