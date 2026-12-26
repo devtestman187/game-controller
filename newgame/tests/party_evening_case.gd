@@ -335,6 +335,8 @@ func setup_page(at: String) -> void:
 	check_common(at + " setup")
 	await press(big, "Short")
 	await press(big, "Start")
+	past_goal(party())
+	await heard()
 
 
 func card_page(at: String, game: int) -> void:
@@ -460,6 +462,8 @@ func evening(names: Array[String]) -> void:
 	await setup_page("first")
 	await play_party("first")
 	await press(big, "Again")
+	past_goal(party())
+	await heard()
 	for player in party().players:
 		eq(player.points, 0, "points after Play again")
 		eq(player.rewards.size(), 0, "rewards after Play again")

@@ -82,6 +82,7 @@ func test_a_phones_lot_is_painted_again_when_the_set_changes_in_the_lobby_and_on
 	await _heard()
 	await _lot_is_in(2, "after a change in the lobby")
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	settle(CARD_PICTURES)
 	await _heard()

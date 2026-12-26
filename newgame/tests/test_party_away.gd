@@ -206,6 +206,8 @@ func _press(button: Control) -> void:
 func _start() -> void:
 	await _press(page.lobby.find_child("Start", true, false) as Button)
 	await _press(page.setup.find_child("Start", true, false) as Button)
+	past_goal(page.host.party_host.party)
+	await _run(1)
 
 
 func _run(count: int) -> void:

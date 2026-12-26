@@ -193,6 +193,8 @@ func _take(next: Party) -> void:
 	_save_due = false
 	_ended_early = false
 	_was_over = false
+	# Every start on this screen shows the goal first; a saved party goes on past its start.
+	party.goal_length_ms = Party.GOAL_MS
 	read_choices()
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)

@@ -142,7 +142,7 @@ func test_one_calm_press_works_at_once() -> void:
 	await _calm(END_CALM)
 	finger(big.get_viewport(), _centre(big.ending.again))
 	await settle()
-	eq(party().phase, Party.Phase.CARD, "Play again")
+	eq(party().phase, Party.Phase.GOAL, "Play again")
 
 
 func test_results_then_board_a_second_press_stays_on_the_board() -> void:

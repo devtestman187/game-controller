@@ -22,6 +22,7 @@ func _four(winners: int, names: Array[String], screen: Vector2i) -> bool:
 	await settle()
 	await _click(page.lobby.find_child("Start", true, false) as Button)
 	await _click(page.setup.find_child("Start", true, false) as Button)
+	past_goal(_party())
 	for i in names.size():
 		for game in 2:
 			_party().player(i + 1).entries.append(Entry.of("", 1 + (i + game) % 3, false))

@@ -201,6 +201,8 @@ func test_a_press_begun_before_the_race_presses_nothing_there() -> void:
 	await _lobby()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(page.host.party_host.party)
+	page.host.picture(100)
 	await settle()
 	check(page.card != null and page.card.corner.visible, "the card's Pause is up")
 	if page.card == null:

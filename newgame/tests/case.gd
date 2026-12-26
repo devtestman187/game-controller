@@ -1,6 +1,7 @@
 ## Base of every test file: checks, and scenes mounted at a given size.
 extends RefCounted
 
+const PartyRules := preload("res://scripts/party/party.gd")
 const NetPage := preload("res://scripts/join/join_page.gd")
 const NetFinder := preload("res://scripts/join/finder.gd")
 const NetFakeFinder := preload("res://scripts/join/fake_finder.gd")
@@ -98,6 +99,12 @@ func past_fresh(on: Node) -> void:
 		# The first call sees the page in front, the second is its wait.
 		node.call("pass_time", 0.0)
 		node.call("pass_time", NetFresh.END_FRESH_S)
+
+
+## Every hosted party and every party alone starts on the goal; this is the one step a helper takes from it to the card.
+func past_goal(party: PartyRules) -> void:
+	if party.phase == PartyRules.Phase.GOAL:
+		party.next_step()
 
 
 ## Adds the node to a viewport of that size and waits for the layout.

@@ -81,6 +81,8 @@ func start_by_phones() -> void:
 			continue
 		tap(phone, "ready")
 	tap(phones[0], "start")
+	past_goal(hosting.party)
+	settle()
 
 
 ## The car ids of the race that is on or showing, first to last, as player numbers: 0 for a computer car.

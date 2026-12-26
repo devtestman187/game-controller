@@ -21,14 +21,14 @@ func test_a_phones_start_closes_joining_before_the_next_phone_is_heard() -> void
 	newcomer.socket.send_text(join_text())
 	newcomer.poll()
 	check(got(newcomer, 1), "answered")
-	eq(hosting.party.phase, Party.Phase.CARD, "started")
+	eq(hosting.party.phase, Party.Phase.GOAL, "started")
 	eq(first_answer(newcomer).reason, Message.PARTY_ON, "the newcomer")
 
 
 func test_a_party_phone_comes_back_while_joining_is_closed() -> void:
 	open_room(2)
 	var secret := first_answer(clients[1]).secret
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	drop(clients[1], 2)
 	var back := arrive(Codec.encode(Message.join_with_secret(secret)))
 	eq(first_answer(back).type, Message.WELCOME, "welcomed")
@@ -37,7 +37,7 @@ func test_a_party_phone_comes_back_while_joining_is_closed() -> void:
 
 func test_play_again_keeps_joining_closed_and_new_party_opens_it() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.END), "ended")
 	check(screen(Asks.What.AGAIN), "again")
 	eq(first_answer(arrive(join_text())).reason, Message.PARTY_ON, "during the second party")
@@ -53,7 +53,7 @@ func test_play_again_keeps_joining_closed_and_new_party_opens_it() -> void:
 func test_new_party_frees_a_dropped_players_seat_for_a_newcomer() -> void:
 	open_room(4)
 	check(hosting.set_length(3), "three games")
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	drop(clients[3], 4)
 	for i in 2:
 		check(screen(Asks.What.SKIP), "skipped")
@@ -68,7 +68,7 @@ func test_new_party_frees_a_dropped_players_seat_for_a_newcomer() -> void:
 func test_the_big_screen_asks_with_the_turn_it_shows() -> void:
 	open_room(1)
 	var shown := hosting.party.turn
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	eq(hosting.ask(Asks.What.PAUSE, shown), false, "the old turn")
 	eq(hosting.party.paused, false, "not paused")
 	check(screen(Asks.What.PAUSE), "the current turn")
@@ -80,7 +80,7 @@ func test_the_background_pauses_from_card_to_board_and_nowhere_else() -> void:
 	open_room(1)
 	background()
 	eq(hosting.party.paused, false, "lobby")
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	_pauses("card")
 	check(pictures_to(Party.Phase.GAME), "game")
 	_pauses("game")
@@ -97,7 +97,7 @@ func test_the_background_pauses_from_card_to_board_and_nowhere_else() -> void:
 
 func test_the_background_leaves_a_players_pause_theirs() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.PAUSE), "paused")
 	var turn := hosting.party.turn
 	background()

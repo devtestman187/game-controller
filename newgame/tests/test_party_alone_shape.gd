@@ -107,6 +107,7 @@ func _to_shape_card() -> void:
 	await _press(page.setup, "Start")
 	var first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	_party().kinds = first
+	past_goal(_party())
 	page.host.picture(FRAME_MS)
 	await settle()
 
@@ -216,6 +217,7 @@ func test_mores_picks_are_used_saved_and_reset() -> void:
 	await _press(page.setup, "Start")
 	var first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	_party().kinds = first
+	past_goal(_party())
 	for i in MOST_PICTURES:
 		page.host.picture(FRAME_MS)
 		if _party().phase != Party.Phase.CARD:

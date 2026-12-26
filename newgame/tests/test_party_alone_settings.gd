@@ -122,6 +122,7 @@ func test_settings_goes_when_the_party_starts() -> void:
 	await _tap("Settings")
 	check(_settings_open(), "Settings is open")
 	page.host.party_host.ask(Asks.What.START, page.host.party_host.party.turn)
+	past_goal(page.host.party_host.party)
 	page.host.picture(100)
 	await settle()
 	eq(page.host.party_host.party.phase, Party.Phase.CARD, "get ready")

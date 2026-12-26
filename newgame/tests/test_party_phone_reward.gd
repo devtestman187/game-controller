@@ -46,6 +46,7 @@ func test_the_lot_stands_behind_the_lobby_and_is_put_away_to_play() -> void:
 	await _in_lobby()
 	check(_lot_shown(), "lobby")
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	check(not _lot_shown(), "card")
 	settle(CARD_PICTURES)

@@ -14,7 +14,7 @@ func test_start_saves_the_party_with_each_phones_secret_hash() -> void:
 	var first := first_answer(clients[0]).secret
 	var second := first_answer(clients[1]).secret
 	eq(saved(), {}, "nothing before the start")
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	var data := saved()
 	eq(data.get("played"), 0.0, "no game yet")
 	eq(data.get("highest"), 2.0, "the counter")
@@ -33,7 +33,7 @@ func test_a_listed_player_whose_link_lapsed_keeps_the_secret_hash() -> void:
 		OS.delay_msec(LINE_MS)
 		server.step(LAPSE_TURN_MS)
 	eq(server.saved_players().size(), 1, "lapsed on the link")
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	eq(_hashes(saved()), [first.sha256_text(), second.sha256_text()], "both still saved")
 
 
@@ -55,7 +55,7 @@ func test_each_games_points_and_a_skip_are_saved() -> void:
 func test_nothing_else_writes() -> void:
 	open_room(1)
 	var secret := first_answer(clients[0]).secret
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	remove_save()
 	check(pictures_to(Party.Phase.GAME), "game")
 	_not_written("entering the game")
@@ -78,7 +78,7 @@ func test_a_failed_write_is_told_once_by_its_name_and_changes_nothing() -> void:
 	var told_errors: Array[String] = []
 	hosting.save_failed.connect(func(name: String) -> void: told_errors.append(name))
 	hosting.save_path = NOWHERE_PATH
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	for i in PING_EVERY:
 		picture()
 	eq(told_errors, [expected] as Array[String], "once, the error's name alone")
@@ -97,7 +97,7 @@ func test_opening_a_lobby_leaves_a_waiting_save() -> void:
 
 func test_new_party_removes_both_files() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.END), "ended")
 	_write_second_file()
 	check(screen(Asks.What.FRESH), "new party")
@@ -118,7 +118,7 @@ func test_saying_no_to_going_on_removes_both_files() -> void:
 
 func test_leaving_at_the_end_says_ended_and_removes_the_save() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.END), "ended")
 	eq(_leave_and_hear(clients[0]), Message.BYE_ENDED, "bye")
 	check(not FileAccess.file_exists(SAVE_PATH), "removed")
@@ -126,7 +126,7 @@ func test_leaving_at_the_end_says_ended_and_removes_the_save() -> void:
 
 func test_leaving_before_the_end_says_closing_and_keeps_the_save() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	eq(_leave_and_hear(clients[0]), Message.BYE_CLOSING, "bye")
 	eq(saved().get("played"), 0.0, "kept")
 
@@ -162,7 +162,7 @@ func test_a_saved_party_with_another_game_is_refused_and_the_file_stays() -> voi
 
 func test_ending_early_from_a_phone_on_the_board_removes_both_files_at_once() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.SKIP), "on the board")
 	_write_second_file()
 	say_ask(clients[0], "end")
@@ -204,7 +204,7 @@ func test_a_party_that_skipped_its_last_game_keeps_the_save() -> void:
 
 func test_play_again_after_an_early_end_saves_anew() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(screen(Asks.What.END), "ended")
 	check(screen(Asks.What.AGAIN), "again")
 	eq(saved().get("played"), 0.0, "a new save")
@@ -213,7 +213,7 @@ func test_play_again_after_an_early_end_saves_anew() -> void:
 ## A file held open cannot be removed on Windows, where the tests run.
 func test_a_failed_removal_at_an_early_end_is_told_once() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	var held := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	var error := DirAccess.remove_absolute(SAVE_PATH)
 	check(error != OK, "cannot be removed")
@@ -234,7 +234,7 @@ func _not_written(after: String) -> void:
 func _to_the_third_card() -> void:
 	open_room(1)
 	check(hosting.party.set_length(3), "three games")
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	for i in 2:
 		check(screen(Asks.What.SKIP), "skipped")
 		check(screen(Asks.What.NEXT), "the next card")

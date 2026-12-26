@@ -184,6 +184,8 @@ func test_a_town_left_half_built_is_finished_by_the_next_race() -> void:
 func test_the_shell_makes_nothing_during_a_game() -> void:
 	await _to_setup()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	_pictures(1)
 	await settle()
 	check(page.card != null, "the card is up")
 	_forget()

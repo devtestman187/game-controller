@@ -7,7 +7,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 
 func test_the_race_is_made_in_the_picture_that_enters_the_game() -> void:
 	open_room(2)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	drop(clients[1], 2)
 	eq(hosting.party.phase, Party.Phase.CARD, "on the card")
 	check(hosting.race.session == null, "no race on the card")
@@ -139,7 +139,7 @@ func test_a_phones_steering_and_name_reach_the_race_and_the_party() -> void:
 ## The points are set by hand on each card. The most points start in front; the one computer car is last.
 func test_the_partys_points_decide_who_starts_in_front() -> void:
 	open_room(3)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	_starts_in_order([2, 9, 5], ["s2", "s3", "s1"])
 	check(screen(Asks.What.SKIP), "skipped")
 	check(screen(Asks.What.NEXT), "the next card")

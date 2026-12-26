@@ -51,6 +51,7 @@ func _pictures(count: int) -> void:
 func _start() -> void:
 	await _press(page.lobby, "Start")
 	await _press(page.setup, "Start")
+	past_goal(page.host.party_host.party)
 	await _pictures(1)
 
 

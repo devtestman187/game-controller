@@ -150,9 +150,15 @@ func pictures_to(phase: Party.Phase) -> bool:
 	return hosting.party.phase == phase
 
 
+## The big screen starts, and the party is on the card.
+func start_to_card() -> void:
+	check(screen(Asks.What.START), "started")
+	past_goal(hosting.party)
+
+
 ## The big screen starts and the card runs out.
 func to_game() -> void:
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	check(pictures_to(Party.Phase.GAME), "in the game")
 
 

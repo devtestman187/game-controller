@@ -73,6 +73,7 @@ func _close() -> void:
 
 func _to_card() -> void:
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
 	await _pictures(1)
 
 

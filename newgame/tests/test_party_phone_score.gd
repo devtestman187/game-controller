@@ -149,7 +149,7 @@ func test_next_game_goes_from_the_results_to_the_board_and_on_to_the_card() -> v
 func test_play_again_starts_the_party_over() -> void:
 	await _to_end()
 	await _press("Again")
-	eq(hosting.party.phase, Party.Phase.CARD, "card")
+	eq(hosting.party.phase, Party.Phase.GOAL, "the goal again")
 
 
 func test_new_party_goes_to_the_lobby() -> void:
@@ -162,6 +162,7 @@ func test_no_back_on_any_page_after_start() -> void:
 	await _in_lobby()
 	check(_seen("LeaveJoin") != null, "the lobby has Back")
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	check(_seen("LeaveJoin") == null, "none on the card")
 	settle(CARD_PICTURES)

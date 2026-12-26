@@ -75,6 +75,7 @@ func _to_shape(id: String) -> ShapeScene:
 	page.host.set_process(false)
 	await _press(page.lobby, "Start")
 	await _press(page.setup, "Start")
+	past_goal(page.host.party_host.party)
 	var games: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	page.host.party_host.party.kinds = games
 	for i in MOST:

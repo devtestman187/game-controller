@@ -29,7 +29,8 @@ const ENDING_PICTURES := 11
 const LEAVING: Array[String] = ["LeaveJoin"]
 ## The phases that may follow each one while only the way on is pressed: a game's, in their order.
 const WAY_ON_NEXT: Dictionary[Party.Phase, Array] = {
-	Party.Phase.LOBBY: [Party.Phase.CARD],
+	Party.Phase.LOBBY: [Party.Phase.GOAL],
+	Party.Phase.GOAL: [Party.Phase.CARD],
 	Party.Phase.CARD: [Party.Phase.GAME],
 	Party.Phase.GAME: [Party.Phase.RESULTS],
 	Party.Phase.RESULTS: [Party.Phase.REWARD, Party.Phase.BOARD, Party.Phase.END],
@@ -276,6 +277,8 @@ func _to_the_end() -> void:
 func _way_on() -> Button:
 	if big.pause != null:
 		return big.pause.no if big.pause.no.visible else big.pause.keep
+	if big.goal != null and party().phase == Party.Phase.GOAL:
+		return big.goal.go_on
 	if big.results_page != null and party().phase == Party.Phase.RESULTS:
 		return big.results_page.next
 	if big.reward != null and party().phase == Party.Phase.REWARD:
