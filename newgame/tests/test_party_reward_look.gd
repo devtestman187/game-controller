@@ -30,8 +30,8 @@ func _reward_of(players: int, winners: int, screen: Vector2i) -> bool:
 		for game in 2:
 			_party().player(i + 1).entries.append(Entry.of("", 1 + (i + game) % 3, false))
 	_party().games_played = 2
+	# The result is handed in before the next picture: the Rally takes at most four and would be passed over.
 	_party().step(CARD_MS)
-	await _picture()
 	var result := Result.new()
 	result.kind = Result.Game.SHAPE_RACE
 	result.puzzle = "lighthouse"
