@@ -121,7 +121,8 @@ func _height_scale(extra: float) -> float:
 		(_high() - extra) / (_picture.size.y + CHARACTER.y / 2.0))
 
 
-## The shelf in this many rows under the board, or null when its cells would be under the least.
+## The shelf in this many rows under the board, or null when its cells would be under the least. The puzzle is drawn as
+## large as cells of the least size leave it; then the cells grow into what is left.
 func _below(puzzle: Puzzle, rows: int) -> Place:
 	var out := Place.new()
 	var low := 0.0
@@ -129,31 +130,41 @@ func _below(puzzle: Puzzle, rows: int) -> Place:
 	for step in HALVINGS + 1:
 		# The widest scale first, which most screens take.
 		var scale := high if step == 0 else (low + high) / 2.0
-		var shelf := _rows(puzzle.pieces.size(), rows, _half() - _inset() * scale, _unit())
-		var fits := shelf.cell >= _least - SAME_SCALE and \
-			scale <= _height_scale(Shelf.BETWEEN_SHARE * _unit() + shelf.rect.size.y)
-		if fits:
+		var small := _rows(puzzle.pieces.size(), rows, Vector2(_half() - _inset() * scale, _least), _unit())
+		if small.cell >= _least - SAME_SCALE and \
+				scale <= _height_scale(Shelf.BETWEEN_SHARE * _unit() + small.rect.size.y):
 			low = scale
-			out.shelf = shelf
 			out.scale = scale
 			if step == 0:
 				break
 		else:
 			high = scale
-	if out.shelf == null:
+	if out.scale == 0.0:
 		return null
+	var room := Vector2(_half() - _inset() * out.scale, _most_cell(puzzle.pieces.size(), rows, out.scale))
+	out.shelf = _rows(puzzle.pieces.size(), rows, room, _unit())
 	out.shelf.pieces = Shelf.order(puzzle)
 	return out
 
 
-## Cells in rows, filled row by row, as large as this width and the phone's most allow.
-static func _rows(count: int, rows: int, wide: float, unit: float) -> Shelf:
+## The largest cell the height leaves under a picture at this scale, up to the phone's most.
+func _most_cell(count: int, rows: int, scale: float) -> float:
+	var unit := _unit()
+	var high := minf(_high() - WORDS_HEIGHT_SHARE * _view.y - scale * _picture.size.y,
+		_high() - scale * (_picture.size.y + CHARACTER.y / 2.0)) - Shelf.BETWEEN_SHARE * unit
+	var down := ceili(count / float(ceili(count / float(rows))))
+	var cell := (high - 2.0 * Shelf.PAD_SHARE * unit - (down - 1) * Shelf.GAP_SHARE * unit) / down
+	return clampf(cell, _least, Shelf.CELL_SHARE * unit)
+
+
+## Cells in rows, filled row by row, as large as the room's width allows and no larger than its y.
+static func _rows(count: int, rows: int, room: Vector2, unit: float) -> Shelf:
 	var across := ceili(count / float(rows))
 	var pad := Shelf.PAD_SHARE * unit
 	var gap := Shelf.GAP_SHARE * unit
 	var out := Shelf.new()
 	out.columns = across
-	out.cell = minf(Shelf.CELL_SHARE * unit, (wide - 2.0 * pad - (across - 1) * gap) / across)
+	out.cell = minf(room.y, (room.x - 2.0 * pad - (across - 1) * gap) / across)
 	var step := out.cell + gap
 	out.rect.size = Vector2(across, ceili(count / float(across))) * step - Vector2.ONE * gap + Vector2.ONE * 2.0 * pad
 	for i in count:

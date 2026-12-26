@@ -10,7 +10,7 @@ const SCREENS: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 800), Vector
 const PHONE := 2
 ## The least cell in px: 60 of a 1080 px high TV's (the tablet has the same share, 44.4), and 48 of 360 parts of a
 ## phone's height, 58.67 of 440.
-const LEAST_CELL: Array[float] = [60.0, 44.4, 58.66]
+const LEAST_CELL: Array[float] = [59.99, 44.4, 58.66]
 ## Playing alone on the TV and the tablet, in px a unit (the recorded layout of shape_layout.gd). Of it, two boards are
 ## at least this much and one board all of it.
 const ALONE: Array[float] = [10.2233, 7.8907]

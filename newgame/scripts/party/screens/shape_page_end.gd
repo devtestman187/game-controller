@@ -8,6 +8,7 @@ const Match := preload("res://scripts/shape/shape_match.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
+const Stance := preload("res://scripts/shape/worker_stance.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 const Evening := preload("res://scripts/shape/shape_evening.gd")
@@ -91,5 +92,7 @@ static func _room_for_model(frames: Frames, open: Rect2, words: float) -> Rect2:
 	var tray := frames.tray_frame
 	var least := Vector2(open.position.x + EDGE, open.position.y + words)
 	if tray.position.y >= frames.board_frame.end.y - 0.01:
-		return Rect2(least, Vector2(open.end.x - EDGE, tray.get_center().y - TOYS_HIGH) - least)
+		# In a low shelf a toy is kept above its lower edge, and so reaches higher.
+		var toys := minf(tray.get_center().y - TOYS_HIGH, tray.end.y - Stance.TALL - Stance.BELOW)
+		return Rect2(least, Vector2(open.end.x - EDGE, toys) - least)
 	return Rect2(least, Vector2(tray.position.x - EDGE, frames.field.end.y) - least)

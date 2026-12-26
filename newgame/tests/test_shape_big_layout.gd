@@ -61,12 +61,15 @@ func test_the_words_are_over_the_boards_and_the_clock_between() -> void:
 	_rect(big.clock, Rect2(852, 5.4, 216, 70.2), "clock")
 
 
-## One board, the wide plank. Shelf beside it: (1920 - 16.13 - 173.41) / (42 + 17.6) = 29.0. Under it the height
-## holds it: (1080 - 2 * 5.4 - 16.13 - 173.41) / (22 + 5.76) = 31.69, which is bigger.
-func test_one_wide_board_has_its_shelf_below() -> void:
+## One board, the wide plank. Shelf beside it: (1920 - 16.13 - 173.41) / (42 + 17.6) = 29.0. Under it the width holds
+## it, 1920 / (42 + 17.6) = 32.215, as long as the cell gives way: under 32.215 * 27.76 = 894.28 px of picture and half
+## a character there are 1069.2 - 16.13 - 894.28 = 158.79 px of shelf, a cell of 134.59 and not the most, 149.21.
+func test_one_wide_board_has_its_shelf_below_with_cells_that_give_way() -> void:
 	var big := _big(PLANK, 1)
 	check(big.shelf_below, "below")
-	check(absf(big.px_per_unit - 31.689) < 0.01, "scale %f" % big.px_per_unit)
+	check(absf(big.px_per_unit - 32.215) < 0.01, "scale %f" % big.px_per_unit)
+	var cell := 0.0 if big.frames.shelf == null else big.frames.shelf.cell * big.px_per_unit
+	check(absf(cell - 134.59) < NEAR, "cell %f" % cell)
 
 
 ## The upright post: below (879.66 px of height) / (42 + 5.76) = 18.42; beside, the whole height, 1069.2 / 47.76 =
