@@ -1,9 +1,9 @@
 # vf-2dev-round — in-round and results, TV host + tablet controller
 
 Worker: `vf-2dev-round`. Scope: the **in-round and results** flow of a Thumb Party night
-between the TV host (`com.thumbparty.tv`, serial `192.168.1.100:5555`) and the tablet
+between the TV host (`com.thumbparty.tv`, serial `<TV address>:5555`) and the tablet
 controller (`com.thumbparty.app`, serial
-`adb-3817105H80BRQP-cAkbcX._adb-tls-connect._tcp`). Theme: **Sunny** (afternoon). No code,
+`adb-<tablet serial>._adb-tls-connect._tcp`). Theme: **Sunny** (afternoon). No code,
 test, protocol, map or dependency was touched. No `wm size` / `wm density` was issued on
 either device — both stayed at their native settings — and no device or app setting was
 changed. The keyguard/lockscreen was not touched: the tablet was already unlocked with a
@@ -23,7 +23,7 @@ round's data** — it went `A OK / B Back` (waiting) → `A Dash` with a `Pause`
 
 | Item | TV host | Tablet controller |
 |---|---|---|
-| Serial | `192.168.1.100:5555` | `adb-3817105H80BRQP-cAkbcX._adb-tls-connect._tcp` |
+| Serial | `<TV address>:5555` | `adb-<tablet serial>._adb-tls-connect._tcp` |
 | `wm size` | `Physical size: 3840x2160` / `Override size: 1920x1080` | `Physical size: 1600x2560` (no override) |
 | `wm density` | `Physical density: 320` | `Physical density: 320` / `Override density: 354` |
 | `dumpsys window displays` | `init=3840x2160 320dpi base=1920x1080 320dpi cur=1920x1080 app=1920x1080` | `init=1600x2560 320dpi base=1600x2560 354dpi cur=2560x1600 app=2560x1600` |
@@ -96,7 +96,7 @@ assumed, and the code was read off the TV twice, live:
 - TV card listed the tablet as `P1 Phone 1719`, `Not ready yet` → the link was up.
 - Tablet pill read `● Android TV · 68 ms` at 15:45 and `· 8…18 ms` through the night.
 - Tablet `Connect to a TV` (Record 11) listed **one** discovered host, `Thumb Party TV
-  (Android TV)` / `TV · 192.168.1.100:45780`, with a **✓** instead of a `>`, status
+  (Android TV)` / `TV · <TV address>:45780`, with a **✓** instead of a `>`, status
   `● Connected · 11 ms`, and the right pane `Connected to Android TV`.
 
 So the discovery row, the port (`45780`) and the live code are all confirmed; the only part of
@@ -775,7 +775,7 @@ Form factor: tablet, landscape. Theme: **Sunny** — corners `#7DC9F8` (§3 `bac
 | 8 | Discovered host row | 53,266–1368,425 (paper 60,273–1361,417) | 1315 x 159 | 594.4 x 71.9 | `paper`, ink edge 8 px |
 | 9 | Monitor glyph | 78,316–150,375 | 72 x 59 | 32.5 x 26.7 | ink on `paper` |
 | 10 | Row title "Thumb Party TV (Android TV)" | 182,300–779,339 | 598 x 40 | 270.3 x 18.1 | ink on `paper` = 15.53:1 |
-| 11 | Row subtitle "TV · 192.168.1.100:45780" | 181,342–654,388 | 473 x 47 | 213.8 x 21.2 | `#615975` on `paper` — `unmeasured` (raw 6.12:1) |
+| 11 | Row subtitle "TV · <TV address>:45780" | 181,342–654,388 | 473 x 47 | 213.8 x 21.2 | `#615975` on `paper` — `unmeasured` (raw 6.12:1) |
 | 12 | Row state ✓ | 1298,324–1342,367 | 44 x 43 | 19.9 x 19.4 | ink circle with a tick (this screen's connected marker) |
 | 13 | Pane divider | 1421,0–1422,1600 | 2 x 1600 | 0.9 x 723.2 | ink hairline |
 | 14 | Right-pane check disc | 1955,632–2027,704 | 73 x 73 | 33 x 33 | `good` `#2FCB74` |

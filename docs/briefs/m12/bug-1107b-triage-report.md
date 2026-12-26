@@ -102,7 +102,7 @@ a first address; the TV sample has one.
    the owner was blocked by this or by something else (tapping should have worked).
 2. Cellular-only hosting: should the host chip say "Turn on Wi-Fi so other phones can join" when no address is left
    after dropping cellular, or keep the 10.x address last as a hint that hosting won't work?
-3. The diagnostics mix a 22 s host session with "Discovery: running true" and an old TV target 192.168.1.100 — was
+3. The diagnostics mix a 22 s host session with "Discovery: running true" and an old TV target <TV address> — was
    that report captured before "Host a game" (hosting stops discovery, `hosting.dart:34`), or in two takes?
 4. Did the same `DefunctConnection` error come back after the restart? One occurrence suggests a network transition;
    a repeat suggests something on this phone.

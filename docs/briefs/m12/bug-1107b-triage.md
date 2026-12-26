@@ -4,7 +4,7 @@ read: packages/party_host/lib/src/{network_addresses,host_service,host_view_stat
 
 the owner's report:
 - did: iPhone, build m12.4 (0.12.0, 187), Wi-Fi on (Wi-Fi 6, 192.168.50.193/24) with mobile data on, Host a game · expected: the host chip shows the phone's Wi-Fi address · happened: "the phone is showing a 10.x.x.x subnet IP for hosting where the phone's actual IP is 192.168.x.x. This prevents me from hosting a game."
-- Diagnostics from the same iPhone: a host session of 22 s, one player (its own), `watched: host_phone`; the controller part still points at an old TV 192.168.1.100 (timed out, expected: no TV there); `Discovery: running true, 0 found`; one `Bonsoir … -65569: DefunctConnection` discovery error at 17:38:44, then a restart.
+- Diagnostics from the same iPhone: a host session of 22 s, one player (its own), `watched: host_phone`; the controller part still points at an old TV <TV address> (timed out, expected: no TV there); `Discovery: running true, 0 found`; one `Bonsoir … -65569: DefunctConnection` discovery error at 17:38:44, then a restart.
 - my guess, check it: `_interfaceRank` knows Windows names only. On iOS Wi-Fi is `en0` and mobile data `pdp_ip0` (a carrier 10.x address); both rank 1, so the OS's order decides and the chip shows `addresses.first`. Android has the same gap (`wlan0` vs `rmnet*`, `ccmni*`); also iOS `utun*`, `ipsec*`, `bridge100` (Personal Hotspot), `awdl0`, `llw0`.
 
 questions:
