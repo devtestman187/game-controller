@@ -188,3 +188,20 @@ func test_a_long_name_stands_below_and_the_count_stays_on_the_foundation() -> vo
 		var mid := mark.get_center()
 		check(mid.y > base.position.y and mid.y < base.end.y, "mark %d on the foundation: %s, %s" % [i, mark, base])
 		check(absf(name.get_center().x - base.position.x) < name.size.x * 0.5, "name %d under its house" % i)
+
+
+# The sizing tries many text sizes; laying the labels out anew for each made the "writing" step too long.
+func test_asking_how_large_a_writing_would_be_changes_nothing_on_it() -> void:
+	var writing := Writing.new()
+	await mount(writing, SCREENS[0][0])
+	writing.say(_lots(["Mia"] as Array[String], 1)[0])
+	writing.arrange(20, false)
+	var labels: Array[Node] = [writing.get_node("Name"), writing.get_node("Count"), writing.get_node("Away")]
+	var was := labels.map(func(one: Label) -> Array: return [one.get_theme_font_size("font_size"), one.size])
+	var row := writing.row_size(40)
+	var mark := writing.mark_size(40)
+	eq(labels.map(func(one: Label) -> Array: return [one.get_theme_font_size("font_size"), one.size]), was, "labels")
+	# And the answer is what laying it out then takes.
+	writing.arrange(40, false)
+	eq(row.x, writing.size.x, "a row's width")
+	check(mark.x > 0.0 and mark.y >= (writing.get_node("Count") as Label).size.y, "the count's plate %s" % mark)

@@ -84,9 +84,8 @@ func name_wide(px: int) -> float:
 
 ## The size of all of it in one row.
 func row_size(px: int) -> Vector2:
-	_dress(px)
-	var wide := _name.size.x + _after_name(px)
-	return Vector2(wide + 2.0 * _pad(px, wide), _line_high())
+	var wide := _text_size(_name, px).x + _after_name(px)
+	return Vector2(wide + 2.0 * _pad(px, wide), _line_high(px))
 
 
 ## The name's plate when it stands apart, with text of `px`.
@@ -97,10 +96,9 @@ func name_size(px: int) -> Vector2:
 
 ## The plate of the count, or of the away words, when the name stands apart.
 func mark_size(px: int) -> Vector2:
-	_dress(px)
 	var high := 0.0
 	for part in _second():
-		high = maxf(high, part.size.y if part is Label else float(px))
+		high = maxf(high, _text_size(part, px).y if part is Label else float(px))
 	return Vector2(_wide_of(_second(), px) + 2.0 * roundf(px * GAP_SHARE), high)
 
 
@@ -116,6 +114,8 @@ func split(name_px: int, mark_px: int, name_at: Vector2, mark_top: Vector2) -> v
 	_plate.position = named.position - position
 	_plate.size = named.size
 	_dress_label(_name, name_px)
+	_dress_label(_count, mark_px)
+	_dress_label(_away, mark_px)
 	_name.position = _plate.position + ((named.size - _name.size) * 0.5).round()
 	_count_plate.visible = not _second().is_empty()
 	_count_plate.position = mark.position - position
@@ -132,7 +132,7 @@ func arrange(px: int, two_rows: bool) -> void:
 	var second_wide := _wide_of(second, px)
 	# The number's line is higher than the name's: a row is as high as the higher one, so that no box reaches into
 	# the next row.
-	var line := _line_high()
+	var line := _line_high(px)
 	var down := roundf((line - _name.size.y) * 0.5)
 	if two_rows:
 		size = Vector2(maxf(_name.size.x, second_wide), line * 2.0)
@@ -186,8 +186,9 @@ func _second() -> Array[Control]:
 	return out
 
 
-func _line_high() -> float:
-	return maxf(_name.size.y, _count.size.y) if _count.visible or _away.visible else _name.size.y
+func _line_high(px: int) -> float:
+	var named := _text_size(_name, px).y
+	return maxf(named, _text_size(_count, px).y) if _count.visible or _away.visible else named
 
 
 # What the row takes after the name: nothing when nothing stands there.
@@ -199,13 +200,19 @@ func _after_name(px: int) -> float:
 func _wide_of(parts: Array[Control], px: int) -> float:
 	var out := roundf(px * GAP_SHARE) * (parts.size() - 1)
 	for part in parts:
-		out += part.size.x if part is Label else float(px)
+		out += _text_size(part, px).x if part is Label else float(px)
 	return out
 
 
 func _dress(px: int) -> void:
 	for label: Label in [_name, _count, _away]:
 		_dress_label(label, px)
+
+
+# A label's size with text of `px`, asked of the font: dressing a label for every size tried costs eight times as much.
+static func _text_size(part: Control, px: int) -> Vector2:
+	var label := part as Label
+	return label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
 
 
 static func _dress_label(label: Label, px: int) -> void:
