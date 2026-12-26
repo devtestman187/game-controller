@@ -42,6 +42,11 @@ func warning() -> bool:
 	return time_left_s < Constants.WARNING_S
 
 
+## Whether the clock, going from "before" to "after", has reached a new second of the warning time.
+static func ticks(before: float, after: float) -> bool:
+	return after > 0 and after < Constants.WARNING_S and ceili(before) != ceili(after)
+
+
 func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 	var events: Array[ShapeEvent] = []
 	if phase != Phase.PLAYING:
@@ -57,7 +62,7 @@ func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 func _count_down(dt: float, events: Array[ShapeEvent]) -> void:
 	var before := time_left_s
 	time_left_s = maxf(0.0, time_left_s - dt)
-	if time_left_s > 0 and warning() and ceili(before) != ceili(time_left_s):
+	if ticks(before, time_left_s):
 		events.append(ShapeEvent.new(ShapeEvent.Kind.TICK))
 
 

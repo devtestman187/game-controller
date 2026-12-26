@@ -39,6 +39,9 @@ const HAND_GAP := 12.0
 const MIDDLE_FROM_AREA := 90.0
 const HEAVY_FROM_AREA := 200.0
 
+## A match ends for the other side when a whole side has been away this long, as in Rally's wait.
+const AWAY_LIMIT_S := 30.0
+
 const FIELD_SIZE := Vector2(160, 90)
 ## The strip along the top is for the clock; nothing goes into it.
 const FIELD_TOP := 10.0
