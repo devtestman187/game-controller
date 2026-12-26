@@ -153,7 +153,7 @@ func test_the_crown_is_in_the_picture_large_and_clear_of_the_title_plate() -> vo
 				HouseSky.show_crown(surround, true, _tall(3, stars))
 				var rect := _on_screen(crown, HouseSky.start_camera(houses, _tall(3, stars), view, safe), view)
 				check(safe.encloses(rect), "%s: crown in the picture %s" % [what, rect])
-				for taken in Layout.reserved(view, safe, false):
+				for taken in Layout.reserved(view, safe):
 					check(not taken.intersects(rect), "%s: crown %s under %s" % [what, rect, taken])
 				# Big: at least a twelfth of the picture's height.
 				check(rect.size.y >= view.y / 12.0, "%s: crown only %.0f high" % [what, rect.size.y])

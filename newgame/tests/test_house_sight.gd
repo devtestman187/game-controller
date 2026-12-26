@@ -102,7 +102,7 @@ func _eyes(each: HouseFloor, houses: int, spot: Vector3, own: float) -> Array[Ve
 	for view in SCREENS:
 		var safe := Rect2(Vector2.ZERO, view)
 		var cameras: Array[Transform3D] = [Layout.row(houses, own, view, safe),
-			Layout.row(houses, tallest, view, safe), Layout.row(houses, own, view, safe, true),
+			Layout.row(houses, tallest, view, safe),
 			Layout.close([Vector3(spot.x, 0, 0)] as Array[Vector3], minf(foot, own - ROOF), own, view, safe)]
 		for camera in cameras:
 			if _in_view(camera, view, middle):

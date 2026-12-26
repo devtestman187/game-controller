@@ -108,9 +108,16 @@ func test_eight_long_names_stay_apart_and_on_the_screen() -> void:
 		check(name.size.x >= name.get_minimum_size().x, "name %d is not clipped" % i)
 		var rect := writing.get_global_rect()
 		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(rect), "writing %d on the screen: %s" % [i, rect])
-		for other in rects:
-			check(not rect.intersects(other), "writing %d overlaps: %s and %s" % [i, rect, other])
-		rects.append(rect)
+		# By its parts: a name below may reach past the count of the house beside it, a row higher.
+		var own: Array[Rect2] = []
+		for part: Control in writing.get_children():
+			if not part.visible:
+				continue
+			for other in rects:
+				check(not part.get_global_rect().intersects(other),
+					"writing %d overlaps: %s %s and %s" % [i, part.name, part.get_global_rect(), other])
+			own.append(part.get_global_rect())
+		rects.append_array(own)
 
 
 ## On a phone's picture the number's line is higher than the name's; neither box may reach into the other's row, in

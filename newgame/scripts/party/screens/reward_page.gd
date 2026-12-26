@@ -96,7 +96,7 @@ func lay_out(area: Rect2) -> void:
 		return
 	_area = area
 	_lawn.size = get_viewport_rect().size
-	Parts.place(go_on, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	Parts.place(go_on, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	_asked = 0
 	refresh()

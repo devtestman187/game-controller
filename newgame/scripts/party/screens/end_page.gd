@@ -58,7 +58,7 @@ static func room_of(area: Rect2, screen_high: float) -> Vector2:
 	var high := area.size.y
 	var card_foot := area.position.y + high * (CARD_TOP + CARD_PAD_HIGH * 2.0)
 	card_foot += ceilf(Style.title_font().get_height(int(high * TITLE_TEXT)))
-	return Vector2(maxf(card_foot, Parts.corner_rect(area).end.y), screen_high - Parts.main_rect(area).position.y)
+	return Vector2(maxf(card_foot, Parts.corner_rect(area).end.y), screen_high - Parts.flat_rect(area).position.y)
 
 
 func _init() -> void:
@@ -92,7 +92,7 @@ func lay_out(area: Rect2) -> void:
 		return
 	_area = area
 	_lawn.size = get_viewport_rect().size
-	Parts.place(again, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	Parts.place(again, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 	Parts.place(new_party, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	_lay_out_card(_title.text)
 	# The town is asked again, for the new room.
