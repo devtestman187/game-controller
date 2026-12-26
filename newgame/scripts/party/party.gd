@@ -9,6 +9,7 @@ const Points := preload("res://scripts/party/party_points.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Rewards := preload("res://scripts/party/party_rewards.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
+const Picker := preload("res://scripts/party/party_picker.gd")
 const FreshRule := preload("res://scripts/join/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
@@ -48,8 +49,12 @@ var paused_by := NOBODY
 ## Goes up on every phase change, pause and go-on and never goes back: a request made for an older one is dropped.
 var turn := 0
 var length := START_LENGTH
-## Result.Game values in the order they take turns; game n is kinds[n % size].
+## The list of games by Result.Game number, made at Start: game n is kinds[n % size]. Before Start, what is offered.
 var kinds: Array[int] = []
+## What this host can run.
+var offered: Array[int] = []
+## More's "Games": the ids that may be picked; empty for all.
+var allowed: Array[int] = []
 var games_played := 0
 var highest_number := 0
 var players: Array[Player] = []
@@ -77,8 +82,9 @@ var _page_fresh := FreshRule.new()
 var _rng: RandomNumberGenerator
 
 
-func _init(offered: Array[int], rng: RandomNumberGenerator) -> void:
-	kinds = offered.duplicate()
+func _init(can_run: Array[int], rng: RandomNumberGenerator) -> void:
+	offered = can_run.duplicate()
+	kinds = can_run.duplicate()
 	_rng = rng
 
 
@@ -211,11 +217,10 @@ func step(delta_ms: int) -> void:
 		_step_goal(delta_ms)
 
 
-## Start and Play again: points from 0, Rally first where it is offered, then the goal or the first card.
+## Start and Play again: points from 0, a new list of games, then the goal or the first card.
 func start() -> void:
 	_clear_points()
-	var first := maxi(kinds.find(Result.Game.RALLY), 0)
-	kinds = kinds.slice(first) + kinds.slice(0, first)
+	kinds = Picker.list(offered, allowed, players.size(), length, _rng)
 	_enter(Phase.GOAL if goal_length_ms > 0 else Phase.CARD)
 	save_due.emit()
 

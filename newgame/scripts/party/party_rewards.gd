@@ -5,6 +5,7 @@ const Message := preload("res://scripts/join/message.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 
 ## What one game earned, by player number. A player who was away earns nothing, computer cars never do, and the last
@@ -13,7 +14,7 @@ static func earned(result: Result) -> Dictionary[int, Reward]:
 	var won: Dictionary[int, Reward] = {}
 	if result.skipped:
 		return won
-	if result.kind == Result.Game.RALLY:
+	if Kinds.has_places(result.kind):
 		_add_rally(result, won)
 	else:
 		_add_statues(result, won)
@@ -56,4 +57,4 @@ static func _add_statues(result: Result, won: Dictionary[int, Reward]) -> void:
 		winners.assign(result.places)
 	for number in winners:
 		if not result.away.has(number):
-			won[number] = Reward.new(Message.REWARD_STATUE, result.puzzle)
+			won[number] = Reward.new(Message.REWARD_STATUE, Kinds.prize_word(result))

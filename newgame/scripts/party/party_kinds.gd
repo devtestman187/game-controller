@@ -1,0 +1,86 @@
+## What the party knows of each kind of game, one row each, so that no rule of the party asks which kind it is. A
+## further kind is one row here, its number in party_result.gd and its word in join/message.gd.
+extends RefCounted
+
+const Result := preload("res://scripts/party/party_result.gd")
+const Limits := preload("res://scripts/limits.gd")
+
+## Whether the Shape Race can be played with phones. Team S turns it on.
+const SHAPE_WITH_PHONES := false
+
+
+class Kind:
+	## Its Result.Game number, which the save holds.
+	var id: int
+	## The approved name.
+	var title: String
+	## The prize word of a floor whose result names none; "" is the Rally's plain floor.
+	var prize := ""
+	var fewest := 1
+	var most := Limits.SEATS
+	var teams := false
+	## A result with places: it gives a cup, not statues, and fits as the last game.
+	var places := false
+	var phones := false
+	## Pieces already in place for a side of one.
+	var head_start := 0
+
+
+static var table: Array[Kind] = [_rally(), _shape_race()]
+
+
+## Null for a number no kind has.
+static func row(id: int) -> Kind:
+	for kind in table:
+		if kind.id == id:
+			return kind
+	return null
+
+
+## The ids a host can offer, in the table's order.
+static func offered(with_phones: bool) -> Array[int]:
+	var ids: Array[int] = []
+	for kind in table:
+		if kind.phones or not with_phones:
+			ids.append(kind.id)
+	return ids
+
+
+static func fits(id: int, players: int) -> bool:
+	var kind := row(id)
+	return kind != null and players >= kind.fewest and players <= kind.most
+
+
+static func has_places(id: int) -> bool:
+	var kind := row(id)
+	return kind != null and kind.places
+
+
+## What the floors and statues of this result are called; "" for the plain floor.
+static func prize_word(result: Result) -> String:
+	var kind := row(result.kind)
+	if kind == null:
+		return result.puzzle
+	# The Rally's floor stays plain whatever a result carries.
+	return result.puzzle if result.puzzle != "" and kind.prize != "" else kind.prize
+
+
+static func _rally() -> Kind:
+	var kind := Kind.new()
+	kind.id = Result.Game.RALLY
+	kind.title = "Rally"
+	kind.places = true
+	kind.phones = true
+	return kind
+
+
+static func _shape_race() -> Kind:
+	var kind := Kind.new()
+	kind.id = Result.Game.SHAPE_RACE
+	kind.title = "Shape Race"
+	# Its results name their puzzle; a floor without one would pass for a Rally's.
+	kind.prize = "present"
+	kind.most = Limits.PARTY_PLAYERS
+	kind.teams = true
+	kind.phones = SHAPE_WITH_PHONES
+	return kind
