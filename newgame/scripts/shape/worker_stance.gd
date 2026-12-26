@@ -1,0 +1,168 @@
+## Where the carrying toy stands and where its gloves are, in field units (y down the screen). It stands beside the
+## piece it holds, at the piece's edge; the piece never moves for it. It knows no nodes and no clock.
+extends RefCounted
+
+## A toy's size on the screen: half its width, its height over its feet and what its ring takes below them.
+const HALF_WIDE := 4.4
+const TALL := 11.5
+const BELOW := 2.8
+## From the piece's edge (or the pointer) to the feet: far enough that the head does not cover the gloves' edge.
+const STAND := 4.4
+## The feet are this far below the piece's middle, so that the gloves are at the belly and under the chin.
+const UNDER := 3.6
+## The gloves are this far above and below the middle between them; closer on a small piece.
+const GLOVES_APART := 1.4
+const SMALL_SHARE := 0.3
+## The feet follow with this time constant: a steady move is followed this long behind, half of what is allowed.
+const FOLLOW_S := 0.05
+## A change of side is a hop this long and this high.
+const HOP_S := 0.2
+const HOP_HIGH := 4.0
+## A toy this far off or farther does not matter for the choice of a side.
+const OTHERS_FAR := 20.0
+## A side with room beats any other reason.
+const FITS_SCORE := 1000.0
+
+## Where it may stand: the board with its tray. Half a toy's height over the top is free too.
+var room := Rect2(0, 0, 160, 90)
+## Where the other toys stand.
+var others := PackedVector2Array()
+var feet := Vector2.ZERO
+var gloves := PackedVector2Array()
+## 1 when it stands right of the piece or pointer, -1 left of it.
+var side := 1.0
+
+var _placed := false
+var _holding := false
+var _hop := 1.0
+var _hop_from := Vector2.ZERO
+
+
+## held is the held piece's outline on the board, empty when the hand is.
+func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
+	var box := _box(held)
+	var middle := pointer if held.is_empty() else box.get_center()
+	var foot_y := _foot_y(middle.y)
+	var picked_up := not held.is_empty() and not _holding
+	_holding = not held.is_empty()
+	if picked_up or not _placed:
+		var chosen := _best_side(held, middle, foot_y)
+		if _placed and chosen != side:
+			_start_hop()
+		side = chosen
+	elif not _fits(held, middle, foot_y, side) and _fits(held, middle, foot_y, -side):
+		side = -side
+		_start_hop()
+	gloves = _gloves(held, middle, foot_y)
+	_follow(Vector2(_foot_x(held, middle, foot_y, side), foot_y), delta_s)
+
+
+func hopping() -> bool:
+	return _hop < 1.0
+
+
+## How high over its place it is in a hop.
+func hop_height() -> float:
+	return sin(clampf(_hop, 0.0, 1.0) * PI) * HOP_HIGH
+
+
+func too_small() -> bool:
+	return room.size.x < 2.0 * HALF_WIDE or room.size.y + TALL / 2.0 < TALL + BELOW
+
+
+func _start_hop() -> void:
+	_hop = 0.0
+	_hop_from = feet
+
+
+func _follow(to: Vector2, delta_s: float) -> void:
+	if not _placed:
+		_placed = true
+		feet = to
+	elif hopping():
+		_hop = minf(1.0, _hop + delta_s / HOP_S)
+		feet = _hop_from.lerp(to, smoothstep(0.0, 1.0, _hop))
+	else:
+		feet = feet.lerp(to, 1.0 - exp(-delta_s / FOLLOW_S))
+	feet.x = clampf(feet.x, room.position.x + HALF_WIDE, maxf(room.position.x + HALF_WIDE, room.end.x - HALF_WIDE))
+	var top := room.position.y + TALL / 2.0
+	feet.y = clampf(feet.y, top, maxf(top, room.end.y - BELOW))
+
+
+func _foot_y(middle_y: float) -> float:
+	var top := room.position.y + TALL / 2.0
+	return clampf(middle_y + UNDER, top, maxf(top, room.end.y - BELOW))
+
+
+## The side with room, then the one farther from the other toys and from the nearer end of the room.
+func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> float:
+	var best := 1.0
+	var score := -INF
+	for way: float in [1.0, -1.0]:
+		var spot := Vector2(_foot_x(held, middle, foot_y, way), foot_y)
+		var near := OTHERS_FAR
+		for other in others:
+			near = minf(near, spot.distance_to(other))
+		var space := room.end.x - middle.x if way > 0.0 else middle.x - room.position.x
+		var value := near + 10.0 * space / maxf(room.size.x, 1.0)
+		if _fits(held, middle, foot_y, way):
+			value += FITS_SCORE
+		if value > score:
+			score = value
+			best = way
+	return best
+
+
+func _fits(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> bool:
+	var x := _foot_x(held, middle, foot_y, way)
+	return x - HALF_WIDE >= room.position.x and x + HALF_WIDE <= room.end.x
+
+
+## The gloves' two rows on the screen, the upper one first.
+func _rows(held: PackedVector2Array, foot_y: float) -> Vector2:
+	var box := _box(held)
+	var apart := minf(GLOVES_APART, box.size.y * SMALL_SHARE)
+	var mid := clampf(foot_y - UNDER, box.position.y + 2.0 * apart, box.end.y - 2.0 * apart)
+	return Vector2(mid - apart, mid + apart)
+
+
+func _foot_x(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> float:
+	if held.is_empty():
+		return middle.x + way * STAND
+	var rows := _rows(held, foot_y)
+	var edge := maxf(way * _edge_x(held, rows.x, way), way * _edge_x(held, rows.y, way))
+	# Never over the piece's middle, however narrow the piece is where the gloves are.
+	return way * maxf(edge + STAND, way * middle.x + HALF_WIDE + 0.2)
+
+
+func _gloves(held: PackedVector2Array, middle: Vector2, foot_y: float) -> PackedVector2Array:
+	if held.is_empty():
+		var x := middle.x + side * 0.6
+		return PackedVector2Array([Vector2(x, middle.y - 1.2), Vector2(x, middle.y + 1.2)])
+	var rows := _rows(held, foot_y)
+	return PackedVector2Array([Vector2(_edge_x(held, rows.x, side), rows.x),
+		Vector2(_edge_x(held, rows.y, side), rows.y)])
+
+
+## The outline's farthest point to this side along the line at height y.
+static func _edge_x(outline: PackedVector2Array, y: float, way: float) -> float:
+	var best := -INF
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		if (a.y - y) * (b.y - y) > 0.0:
+			continue
+		if is_equal_approx(a.y, b.y):
+			best = maxf(best, maxf(way * a.x, way * b.x))
+		else:
+			best = maxf(best, way * lerpf(a.x, b.x, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0)))
+	return way * best
+
+
+static func _box(outline: PackedVector2Array) -> Rect2:
+	if outline.is_empty():
+		return Rect2()
+	var out := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		out = out.expand(point)
+	return out
