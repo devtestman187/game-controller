@@ -15,9 +15,6 @@ const SEAT := 1
 ## Opens the party with its player in it, their car kept for this device.
 func open_alone(player_name: String) -> void:
 	open_party()
-	# The party puts a first one by chance at Start.
-	var both: Array[int] = [Result.Game.RALLY, Result.Game.SHAPE_RACE]
-	party.kinds = both
 	party.join(SEAT, SEAT)
 	rename(player_name)
 	var kept := JoinParty.saved_look()
@@ -52,6 +49,11 @@ func steer(held: Steer.Kind) -> void:
 func shape_done(finished: bool, puzzle: String) -> void:
 	party.game_done(PartyShape.result(SEAT, finished, puzzle))
 	_follow_party()
+
+
+## Alone every kind can be played: a page plays what the host has no game for.
+func _offered() -> Array[int]:
+	return Kinds.offered(false)
 
 
 func forget_saved() -> void:

@@ -145,9 +145,10 @@ func test_both_games_take_turns_and_rally_is_first() -> void:
 	for seed_value in 20:
 		page.host.rng.seed = seed_value
 		_party().start()
-		var kinds := _party().kinds.duplicate()
-		kinds.sort()
-		eq(kinds, [Result.Game.RALLY, Result.Game.SHAPE_RACE], "both games take turns")
+		var rally := Result.Game.RALLY
+		var shape := Result.Game.SHAPE_RACE
+		# Five games, written at Start.
+		eq(_party().kinds, [rally, shape, rally, shape, rally] as Array[int], "both games take turns")
 		eq(_party().kind(), Result.Game.RALLY, "Rally first, seed %d" % seed_value)
 		_party().fresh()
 

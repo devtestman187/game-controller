@@ -133,7 +133,8 @@ func test_rally_is_the_first_game_and_stays_first_on_play_again() -> void:
 	for chance_seed in 40:
 		var party := _party(1, [SHAPE, RALLY], chance_seed)
 		_ask(party, Party.SCREEN, Asks.What.START)
-		eq(party.kinds, [RALLY, SHAPE] as Array[int], "seed %d" % chance_seed)
+		# A party of five games, listed whole at Start.
+		eq(party.kinds, [RALLY, SHAPE, RALLY, SHAPE, RALLY] as Array[int], "seed %d" % chance_seed)
 		_ask(party, 1, Asks.What.END)
 		_ask(party, 1, Asks.What.AGAIN)
 		eq(party.kind(), RALLY, "again, seed %d" % chance_seed)
@@ -142,4 +143,4 @@ func test_rally_is_the_first_game_and_stays_first_on_play_again() -> void:
 func test_without_rally_the_offered_order_stays() -> void:
 	var party := _party(1, [SHAPE])
 	_ask(party, Party.SCREEN, Asks.What.START)
-	eq(party.kinds, [SHAPE] as Array[int], "kinds")
+	eq(party.kinds, [SHAPE, SHAPE, SHAPE, SHAPE, SHAPE] as Array[int], "kinds")

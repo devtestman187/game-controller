@@ -4,6 +4,7 @@ extends RefCounted
 const Player := preload("res://scripts/party/party_player.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 ## Points for the first four places of a Rally; alone, computer cars hold places too.
 const PLACE_POINTS: Array[int] = [3, 2, 1, 1]
@@ -39,7 +40,7 @@ static func award(players: Array[Player], result: Result, last_game: bool) -> Di
 	if result.skipped:
 		return gained
 	var stars := _stars(result)
-	var puzzle := result.puzzle if result.kind == Result.Game.SHAPE_RACE else ""
+	var puzzle := Kinds.prize_word(result)
 	for player in players:
 		if not stars.has(player.number):
 			stars[player.number] = UNNAMED_POINTS
@@ -72,7 +73,7 @@ static func _stars(result: Result) -> Dictionary[int, int]:
 		_add_sides(result, stars)
 	elif result.teams == Result.Teams.TOGETHER:
 		_add_together(result, stars)
-	elif result.kind == Result.Game.RALLY:
+	elif Kinds.has_places(result.kind):
 		_add_places(result, stars)
 	else:
 		for number in result.places:

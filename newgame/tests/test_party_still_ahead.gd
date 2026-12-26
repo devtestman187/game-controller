@@ -261,7 +261,7 @@ func test_play_here_makes_pieces_on_the_title_and_the_card_finishes() -> void:
 	page.host.set_process(false)
 	# Alone, the first game may be a puzzle, which needs none of this.
 	var rallies: Array[int] = [0, 0, 0]
-	page.host.party_host.party.kinds = rallies
+	page.host.party_host.party.offered = rallies
 	(seen(page, "Start") as Button).pressed.emit()
 	past_goal(page.host.party_host.party)
 	page.host.picture(SCREEN_MS)

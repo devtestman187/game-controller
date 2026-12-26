@@ -63,7 +63,7 @@ func _play_here() -> bool:
 	page.host.set_process(false)
 	# These tests are about the Rally; the turns with the Shape Race are test_party_alone_shape's.
 	var rally: Array[int] = [Result.Game.RALLY]
-	_party().kinds = rally
+	_party().offered = rally
 	return true
 
 

@@ -70,7 +70,7 @@ func _party() -> Party:
 func _ready_host() -> void:
 	page.host.set_process(false)
 	var rally: Array[int] = [Result.Game.RALLY]
-	_party().kinds = rally
+	_party().offered = rally
 	page.host.party_host.options.laps = 1
 	page.host.party_host.options.car_speed = 5.0
 

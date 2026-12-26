@@ -42,7 +42,8 @@ func test_the_saved_fields_are_the_plans() -> void:
 		"length": 3,
 		# Lobby 0, card 1, game 2, results 3.
 		"turn": 3,
-		"kinds": [RALLY],
+		# The list of games is written at Start, as long as the party.
+		"kinds": [RALLY, RALLY, RALLY],
 		"played": 1,
 		"highest": 2,
 		"players": [
