@@ -8,6 +8,7 @@ const PlayerPage := preload("res://scripts/join/player_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Names := preload("res://scripts/party/party_names.gd")
+const LinkStats := preload("res://scripts/join/link_stats.gd")
 
 ## The shapes the job names, each with its safe area: a phone with a notch, a small phone and a tablet.
 const SCREENS: Array = [
@@ -73,7 +74,14 @@ var _player := PlayerPage.new()
 func _init() -> void:
 	_player.client.free()
 	_player.client = client
+	# A seated phone has its link's numbers.
+	_player.stats = LinkStats.new(client.seat())
 	page.setup(_player)
+
+
+## Lets the player page's pictures of `delta_ms` pass, as the shell's loop does.
+func picture(delta_ms: int) -> void:
+	_player.picture(delta_ms)
 
 
 func free_parts() -> void:

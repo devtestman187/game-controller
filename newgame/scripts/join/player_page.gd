@@ -12,6 +12,7 @@ const LinkStats := preload("res://scripts/join/link_stats.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const Message := preload("res://scripts/join/message.gd")
 const SendPace := preload("res://scripts/join/send_pace.gd")
+const HandSender := preload("res://scripts/join/hand_sender.gd")
 const FindView := preload("res://scripts/join/find_view.gd")
 const Finder := preload("res://scripts/join/finder.gd")
 const FoundHost := preload("res://scripts/join/found_host.gd")
@@ -50,6 +51,9 @@ var _now_ms := 0
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
 var _pace := SendPace.new()
+## The Shape Race's stick and buttons, which go out by their own pace while its controls are up. Its count of taps
+## is sent with every other input too, or the host would take a count gone back to 0 for taps.
+var _hand := HandSender.new()
 var _playing := false
 ## A seat is held, or being won back.
 var _seated := false
@@ -105,12 +109,42 @@ func _notification(what: int) -> void:
 ## A finger's lift may never reach a phone that left the app or a page that was covered, so the car is told now to go
 ## straight.
 func let_go() -> void:
+	_let_go_hand()
 	if race.release():
 		# Noted like any other: the host counts it, and an uncounted one would hide a loss.
-		var seq := client.send_input(0.0, 0.0, 0)
+		var seq := client.send_input(0.0, 0.0, _hand.buttons())
 		if seq > 0:
 			_pace.sent(0.0)
 		stats.sent(seq, _now_ms)
+
+
+## The Shape Race's controls came or went. Gone, every finger is let go.
+func hold_hand(up: bool) -> void:
+	_hand.up = up
+	if not up:
+		_let_go_hand()
+
+
+## What the fingers on the Shape Race's controls hold now: the stick and HandInput's buttons. A button goes at once.
+func steer_hand(stick: Vector2, held: int) -> void:
+	_hand.hold(stick, held)
+	if _hand.due(0):
+		_send_hand()
+
+
+func _send_hand() -> void:
+	if client.state() != JoinClient.State.PLAYING:
+		return
+	var seq := client.send_input(_hand.stick.x, _hand.stick.y, _hand.buttons())
+	if seq > 0:
+		_hand.sent()
+		stats.sent(seq, _now_ms)
+
+
+## Sent whatever the pace says, as a stick back in the middle may be its last word.
+func _let_go_hand() -> void:
+	if _hand.let_go():
+		_send_hand()
 
 
 func _process(delta: float) -> void:
@@ -137,15 +171,22 @@ func picture(delta_ms: int) -> void:
 	_show_found()
 	if stats == null:
 		return
-	# Asked every picture, so the pace is that of the time, not of the seat.
+	if not _hand.up:
+		_send_steer(delta_ms)
+	elif _hand.due(delta_ms):
+		_send_hand()
+	stats.step(_now_ms)
+	play.show_numbers(stats.run, states_received)
+
+
+## Asked every picture, so the pace is that of the time, not of the seat.
+func _send_steer(delta_ms: int) -> void:
 	var x := race.x()
 	if _pace.wants(delta_ms, x, race.driving()) and client.state() == JoinClient.State.PLAYING:
-		var seq := client.send_input(x, 0.0, 0)
+		var seq := client.send_input(x, 0.0, _hand.buttons())
 		if seq > 0:
 			_pace.sent(x)
 		stats.sent(seq, _now_ms)
-	stats.step(_now_ms)
-	play.show_numbers(stats.run, states_received)
 
 
 func lay_out(area: Rect2) -> void:
