@@ -36,7 +36,7 @@ const TV_TOP := 0.05
 const TV_HIGH := 0.38
 const TV_SHAPE := 1.7
 const WORD_HIGH := 0.19
-const FOOT := 0.04
+const FOOT := 0.1
 ## Another player's head, as a share of this player's.
 const OTHER_HEAD := 0.62
 ## The TV picture: its frame, the foot's width and height, and the boards' gap, as shares of its height.
