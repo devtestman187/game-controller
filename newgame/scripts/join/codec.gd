@@ -1,4 +1,4 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":4,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":5,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
 ## and booleans: the engine's object decoders are never used. The party's fields are checked in party_checks.gd.
 extends RefCounted
@@ -9,7 +9,7 @@ const Values := preload("res://scripts/join/value_checks.gd")
 const Party := preload("res://scripts/join/party_checks.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-const VERSION := 4
+const VERSION := 5
 ## Every message is under this (a party's is the longest); checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := Limits.SEATS
@@ -26,6 +26,8 @@ const RACE_MAX_LAPS := 99
 ## own copy so it does not depend on the rally track's data.
 const RACE_MAX_BOLTS := 594
 const RACE_MAX_COLOR := Limits.PLAYER_COLORS - 1
+## A hand's piece color as 0xRRGGBB, at most white.
+const MAX_RGB := 0xFFFFFF
 const CODE_DIGITS := 4
 const SECRET_CHARS := 32
 ## A refused field's name is the sender's own text, so it is cut before it can reach a log.
@@ -52,8 +54,9 @@ const FIELDS: Dictionary[String, Array] = {
 		"gain", "who", "who_color", "colors"],
 	Message.BYE: ["reason"],
 	Message.LOOK: ["color", "hat"],
-	Message.LOOKS: ["color", "hat", "heads"],
+	Message.LOOKS: ["color", "hat", "heads", "picks"],
 	Message.LOT: ["count", "won", "floors", "group"],
+	Message.HAND: ["phase", "holding", "side", "rgb", "heavy"],
 }
 
 
@@ -164,6 +167,20 @@ static func _is_valid(kind: String, field: String, value: Variant) -> bool:
 			return Values.is_whole(value, 0, RACE_MAX_BOLTS)
 		"color":
 			return Values.is_whole(value, 0, RACE_MAX_COLOR)
+	return _is_valid_hand(field, value)
+
+
+## The fields of a hand, but for its phase, which is one of a race's.
+static func _is_valid_hand(field: String, value: Variant) -> bool:
+	match field:
+		"holding":
+			return typeof(value) == TYPE_BOOL
+		"side":
+			return Values.is_whole(value, Message.SIDE_LEFT, Message.SIDE_RIGHT)
+		"rgb":
+			return Values.is_whole(value, 0, MAX_RGB)
+		"heavy":
+			return Values.is_whole(value, Message.HEAVY_LIGHT, Message.HEAVY_HEAVY)
 	return false
 
 

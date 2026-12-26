@@ -159,7 +159,8 @@ func test_200_random_taps_never_skip_a_game_or_stick() -> void:
 			settle()
 		if failures.size() > 0:
 			break
-	for what: String in Message.WHATS:
+	# The picks after these do nothing until there is a phase to pick in, so they are not tapped.
+	for what: String in Message.WHATS.slice(0, WEIGHTS.size()):
 		check(_worked.has(what), "%s did something at least once" % what)
 	check(_finished >= 2, "games finished: %d" % _finished)
 	_not_stuck()
