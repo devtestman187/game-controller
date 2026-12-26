@@ -33,6 +33,8 @@ const OTHER_WAYS: Dictionary[Kind, Array] = {
 ## Reading that takes longer than this is left: the party's page then reads what it needs by itself. Counted in
 ## pictures, so that a pause by the system does not use it up.
 const READ_LIMIT_S := 30.0
+## The name is made next to the street, in about 20 pictures; after this many more the show begins without it.
+const NAME_PICTURES := 120
 ## The most one picture counts for, so that the first one after a pause is not the whole pause.
 const PICTURE_MOST_S := 0.25
 ## The TV's bar: shares of the safe width and height, and its gap to the bottom.
@@ -64,6 +66,8 @@ var drew_effects := false
 
 var _steps: Array[Step] = []
 var _drawn := false
+## Pictures waited for the name's own picture so far.
+var _waited := 0
 var _code_in := false
 var _read_s := 0.0
 ## The button that was pressed before the game was in; &"" for none.
@@ -190,6 +194,9 @@ func _build() -> void:
 	if not _steps.is_empty():
 		var step: Step = _steps.pop_front()
 		step.run.call()
+		return
+	if world.name_sign != null and not world.name_sign.is_ready() and _waited < NAME_PICTURES:
+		_waited += 1
 		return
 	if not _drawn:
 		_drawn = true

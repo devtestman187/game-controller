@@ -139,8 +139,7 @@ func test_the_title_page_lies_over_the_world_with_the_name_given_to_it() -> void
 	var join := trial.find_child("Host", true, false) as Button
 	check(join != null and join.is_visible_in_tree(), "no button to host")
 	check(trial.world.name_sign != null and trial.world.name_sign.is_inside_tree(), "no name for the world")
-	var words := trial.find_child("Name", true, false) as Control
-	check(words == null or not words.visible, "the page's plain name lies over the wooden one")
+	eq(trial.world.name_sign, trial.find_child("Name", true, false), "the page's own name is the one that moves")
 
 
 func test_leaving_gives_the_window_back_as_it_was() -> void:

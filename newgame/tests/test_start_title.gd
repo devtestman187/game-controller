@@ -61,6 +61,39 @@ func test_back_takes_the_choice_away_and_only_then_leaves() -> void:
 		eq(choice_of(parties[0]), &"", "the press that was taken back is not acted on")
 
 
+## A name whose picture is made when the test says.
+class SlowName extends TitleFront.TitleName:
+	static var made := false
+
+	func is_ready() -> bool:
+		return made
+
+
+func test_the_show_waits_for_the_names_picture_but_not_forever() -> void:
+	for made: bool in [true, false]:
+		SlowName.made = false
+		TitleFront.make_title = func() -> Title:
+			var title := MadeTitle.new()
+			title.name_sign.free()
+			title.name_sign = SlowName.new()
+			return title
+		TitleFront.make_world = func() -> TitleWorld:
+			world = MadeWorld.new()
+			return world
+		TitleFront.make_reader = func() -> CodeAhead: return held
+		TitleFront.default_kind = func() -> TitleFront.Kind: return TitleFront.Kind.PHONE
+		world = null
+		start()
+		await until(func() -> bool: return world != null and world.ran == 3)
+		for i in 20:
+			await tree.process_frame
+		eq(world.begun.size(), 0, "no show before the name is made")
+		SlowName.made = made
+		await until(func() -> bool: return not world.begun.is_empty())
+		eq(world.begun.size(), 1, "the show, name made: %s" % made)
+		unmount()
+
+
 # Each path's arrival is one step of the bar: a press on either side of each is kept, and the last one counts.
 func test_a_press_at_each_step_of_the_reading_is_kept_and_acted_on_once() -> void:
 	var page := await app(TitleFront.Kind.PHONE)

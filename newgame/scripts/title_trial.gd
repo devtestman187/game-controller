@@ -8,7 +8,6 @@ signal finished
 signal back_requested
 
 const TitleWorld := preload("res://scripts/title/title_world.gd")
-const TitleName := preload("res://scripts/title/title_name.gd")
 const TitlePage := preload("res://scripts/party/screens/title_page.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Flags := preload("res://scripts/flags.gd")
@@ -101,16 +100,8 @@ func _lay_title() -> void:
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(page)
 	page.refresh(area)
-	# The wooden name and the toys take the place of the page's plain name and flat faces.
-	for child in page.get_children():
-		if child.name == &"Name" or str(child.name).begins_with("Face"):
-			(child as Control).visible = false
-	var name_sign := TitleName.new()
-	layer.add_child(name_sign)
-	var name_rect := TitlePage.name_rect(area)
-	name_sign.lay_out(name_rect)
-	world.name_sign = name_sign
-	world.lay_out(area, name_rect.end.y, TitlePage.buttons_top(area))
+	world.name_sign = page.name_sign
+	world.lay_out(area, TitlePage.name_rect(area).end.y, TitlePage.buttons_top(area))
 
 
 # The show begins on the picture after the last step: that picture's time is the step's and is counted nowhere.
@@ -120,6 +111,8 @@ func _build_one() -> void:
 		var from := Time.get_ticks_usec()
 		step.run.call()
 		_longest_step_ms = maxf(_longest_step_ms, (Time.get_ticks_usec() - from) / 1000.0)
+		return
+	if DisplayServer.get_name() != "headless" and not world.name_sign.is_ready():
 		return
 	_built = true
 	_say("TITLE steps=%d longest_ms=%.2f" % [_steps, _longest_step_ms])
