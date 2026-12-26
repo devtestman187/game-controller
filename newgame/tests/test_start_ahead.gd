@@ -6,6 +6,8 @@ const Loading := preload("res://scripts/loading_screen.gd")
 const CodeAhead := preload("res://scripts/code_ahead.gd")
 const Entry := preload("res://scripts/effect_entry.gd")
 const Start := preload("res://scripts/start.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const FakeResults := preload("res://tests/fake_results_file.gd")
 
 const SCREEN := Vector2i(956, 440)
 
@@ -105,6 +107,25 @@ func test_code_that_never_comes_is_left_after_10_s() -> void:
 		await tree.process_frame
 	eq(made[0], 1, "drawn after 10 s")
 	eq(finished[0], true, "done")
+
+
+# As the app starts: first the loading screen alone, and the title only when that is done.
+func test_the_app_shows_the_title_only_after_the_loading_screen() -> void:
+	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
+	page.args = PackedStringArray()
+	page.results = SpeedResults.new(FakeResults.new())
+	page.preloads = true
+	tree.root.add_child(page)
+	_mounted.append(page)
+	tree.current_scene = page
+	check(page.get_node_or_null("Loading") != null, "the loading screen first")
+	eq(page.current, null, "no title yet")
+	var frames := 0
+	while page.current == null and frames < 600:
+		await tree.process_frame
+		frames += 1
+	check(page.current != null and page.current.scene_file_path == Start.PARTY.path, "then the title")
+	tree.current_scene = null
 
 
 func test_every_page_the_start_page_opens_is_read_ahead() -> void:
