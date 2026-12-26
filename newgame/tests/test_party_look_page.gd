@@ -194,7 +194,8 @@ func test_the_big_toy_is_painted_at_least_as_large_as_it_shows() -> void:
 		var toy := _part("Toy") as TextureRect
 		check(toy.size.x >= size.y * 0.5, "a big toy at %s: %s" % [size, toy.size])
 		check(toy.texture.get_width() >= toy.size.x, "sharp at %s: %s for %s" % [size, toy.texture.get_width(), toy.size])
-		check(_shows(toy, 7, "antenna", true), "the green toy with the antenna at %s" % size)
+		# The face of the game, two eyes and a smile: the laughing one is for a win.
+		check(_shows(toy, 7, "antenna"), "the green toy with the antenna at %s" % size)
 		unmount()
 
 
@@ -246,7 +247,7 @@ func test_before_the_first_looks_the_seats_look_shows() -> void:
 	eq(_ticked("Color", 8), [2] as Array[int], "color")
 	eq(_ticked("Hat", 6), [2] as Array[int], "hat")
 	eq(_with_heads(), [] as Array[int], "nothing taken")
-	check(_shows(_part("Toy"), 2, "bow", true), "the toy")
+	check(_shows(_part("Toy"), 2, "bow"), "the toy")
 
 
 func test_the_page_follows_the_host_each_time_it_is_told() -> void:
@@ -259,7 +260,7 @@ func test_the_page_follows_the_host_each_time_it_is_told() -> void:
 	eq(_ticked("Hat", 6), [5] as Array[int], "hat")
 	eq(_with_heads(), [2] as Array[int], "taken")
 	check(not (_part("Color0") as Button).disabled, "a freed color is live again")
-	check(_shows(_part("Toy"), 5, "party", true), "the toy")
+	check(_shows(_part("Toy"), 5, "party"), "the toy")
 
 
 func test_a_tap_on_a_free_color_or_a_hat_picks_and_shows_at_once() -> void:
@@ -270,14 +271,14 @@ func test_a_tap_on_a_free_color_or_a_hat_picks_and_shows_at_once() -> void:
 	await _tap("Color4")
 	eq(picks, [[4, "antenna"]], "a color")
 	eq(_ticked("Color", 8), [4] as Array[int], "color tick")
-	check(_shows(_part("Toy"), 4, "antenna", true), "the pink toy")
+	check(_shows(_part("Toy"), 4, "antenna"), "the pink toy")
 	# The heads still hold color 7 for this player until the host answers.
 	eq(_with_heads(), [0, 3] as Array[int], "the color just left is not another's")
 	check(not (_part("Color7") as Button).disabled, "it can be taken back")
 	await _tap("Hat4")
 	eq(picks, [[4, "antenna"], [4, "tuft"]], "a hat")
 	eq(_ticked("Hat", 6), [4] as Array[int], "hat tick")
-	check(_shows(_part("Toy"), 4, "tuft", true), "the toy with the tuft")
+	check(_shows(_part("Toy"), 4, "tuft"), "the toy with the tuft")
 
 
 func test_a_tap_on_a_taken_color_or_on_what_is_chosen_does_nothing() -> void:

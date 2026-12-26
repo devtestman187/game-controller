@@ -238,7 +238,7 @@ func _show() -> void:
 	var look := PlayerLook.new(_color, _hat)
 	var fill := look.ink().lerp(Style.CARD, CARD_PALE)
 	_card.add_theme_stylebox_override("panel", Parts.box(fill, Style.INK, Parts.edge_px(high), high))
-	_toy.texture = Face.paint(look.ink(), CarParts.worn(_hat), true, _times(_toy.size.x))
+	_toy.texture = Face.paint(look.ink(), CarParts.worn(_hat), false, _times(_toy.size.x))
 	for i in _colors.size():
 		_show_color(i, high)
 	for i in _hats.size():
