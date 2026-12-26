@@ -1,5 +1,5 @@
 ## The big screen's town of trophy houses, from plain data (town_view_lot.gd): for each taken lot a house with its
-## newest floor apart, the toy on its roof and the writing on its foundation; free places stay empty. It is built as
+## newest floor apart, the toy on its roof and the writing on its foundation; a free place shows a pale foundation in the lobby and nothing after it. It is built as
 ## a list of small steps, and a house that stands keeps what it has: one more entry builds one more floor.
 extends Node3D
 
@@ -7,6 +7,7 @@ extends Node3D
 signal lot_stood(index: int, holder: Node3D)
 
 const House := preload("res://scripts/house/house.gd")
+const HouseFree := preload("res://scripts/house/house_free.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -97,6 +98,11 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
+		var pale := i < _lots.size() and _lots[i].free and _lots[i].unplayed
+		if pale and not HouseFree.stands(_built, i, _houses(), _spot(i)):
+			out.append(Step.new("free", HouseFree.put.bind(_built, i, _houses(), _spot(i)), true))
+		elif not pale and _built.has_node(HouseFree.node_name(i)) and (i >= _lots.size() or _lots[i].free):
+			out.append(Step.new("unfree", HouseFree.drop.bind(_built, i), true))
 		if i >= _lots.size() or _lots[i].free:
 			if holder != null:
 				out.append(Step.new("gone", _free.bind(holder), true))
@@ -260,6 +266,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 	holder.position = _spot(index)
 	toy.position = (holder.get_node("House") as House).toy_spot()
 	holder.visible = true
+	HouseFree.drop(_built, index)
 	holder.set_meta(STANDS, key)
 	lot_stood.emit(index, holder)
 
