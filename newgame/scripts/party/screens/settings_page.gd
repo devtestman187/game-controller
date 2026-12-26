@@ -93,8 +93,7 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
-	# A stick let go while the page is hidden is never heard here.
-	visibility_changed.connect(_latch.clear)
+	_latch.follow(self)
 
 
 func _input(event: InputEvent) -> void:

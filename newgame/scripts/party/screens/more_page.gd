@@ -72,8 +72,7 @@ func _init() -> void:
 	_normal.pressed.connect(_back_to_normal)
 	add_child(_normal)
 	visibility_changed.connect(refresh)
-	# A stick let go while the page is hidden is never heard here.
-	visibility_changed.connect(_stick.clear)
+	_stick.follow(self)
 
 
 func _ready() -> void:

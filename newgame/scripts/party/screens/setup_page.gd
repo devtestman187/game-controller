@@ -69,8 +69,7 @@ func _init() -> void:
 	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
 	add_child(_start)
 	visibility_changed.connect(refresh)
-	# A stick let go while the page is hidden is never heard here.
-	visibility_changed.connect(_latch.clear)
+	_latch.follow(self)
 
 
 func _input(event: InputEvent) -> void:

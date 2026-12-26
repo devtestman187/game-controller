@@ -4,6 +4,8 @@ extends RefCounted
 
 ## Under this share of the stick's way it is at rest; well under the 0.5 where ui_left and ui_right begin.
 const REST_SHARE := 0.3
+## The engine's pad numbers run from 0 to under this (its JOYPADS_MAX); a number with no pad reads as at rest.
+const PADS_MOST := 16
 
 ## The way each pad's stick is pushed along each of its axes, -1 or 1; an axis at rest has no entry.
 var _held: Dictionary[Vector2i, int] = {}
@@ -37,6 +39,25 @@ func hold_back(event: InputEvent, page: Control) -> void:
 		page.get_viewport().set_input_as_handled()
 
 
-## For when moves may have gone unheard.
+## For a menu's `_init`: moves go unheard before the page is in the tree and while it is hidden, so on each of these the
+## sticks are taken as they stand.
+func follow(page: Control) -> void:
+	page.tree_entered.connect(take_over)
+	page.visibility_changed.connect(take_over)
+
+
+## Forgets what was counted.
 func clear() -> void:
 	_held.clear()
+
+
+## Counts every push that stands now, so that more of it moves nothing; a stick not past the push point counts anew.
+func take_over() -> void:
+	clear()
+	for device in PADS_MOST:
+		for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+			var stands := InputEventJoypadMotion.new()
+			stands.device = device
+			stands.axis = axis
+			stands.axis_value = Input.get_joy_axis(device, axis)
+			repeats(stands)
