@@ -18,7 +18,7 @@ static func for_look(look: PlayerLook, away := false, times := 1) -> Texture2D:
 
 ## A phone's own look: what the host's last looks say, or the seat's until one has come.
 static func own(looks: Message, seat: int) -> PlayerLook:
-	return PlayerLook.of_seat(seat) if looks == null else PlayerLook.new(looks.color, looks.hat)
+	return PlayerLook.of_seat(seat) if looks == null else looks.own_look()
 
 
 ## The look of the player who holds `color`, from the host's last looks; that color's own hat until they have come.

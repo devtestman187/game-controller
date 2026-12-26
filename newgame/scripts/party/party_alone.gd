@@ -22,7 +22,7 @@ func open_alone(player_name: String) -> void:
 	rename(player_name)
 	var kept := JoinParty.saved_look()
 	if kept != null:
-		party.wish(SEAT, PlayerLook.new(kept.color, kept.hat))
+		party.wish(SEAT, kept.own_look())
 	race.joined(SEAT, SEAT)
 
 

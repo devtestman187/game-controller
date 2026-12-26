@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 const JOIN := "join"
 const WELCOME := "welcome"
@@ -133,6 +134,8 @@ var who_color := NO_COLOR
 ## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
 var hat := ""
 var heads := ""
+var animal := ""
+var face := ""
 ## A looks also says what each color's player picked (Message.NO_PICKS while nobody has).
 var picks := ""
 ## A hand also uses phase (PHASES). Whether it holds a piece, its side, and the held piece's color (0xRRGGBB) and
@@ -222,11 +225,22 @@ static func party() -> Message:
 	return _of(PARTY)
 
 
-static func look(wished_color: int, wished_hat: String) -> Message:
+static func look(wished: PlayerLook) -> Message:
 	var message := _of(LOOK)
-	message.color = wished_color
-	message.hat = wished_hat
+	message._take(wished)
 	return message
+
+
+func _take(toy: PlayerLook) -> void:
+	color = toy.color
+	hat = toy.hat
+	animal = toy.animal
+	face = toy.face
+
+
+## The look a look or looks message carries.
+func own_look() -> PlayerLook:
+	return PlayerLook.new(color, hat, animal, face)
 
 
 static func looks(own_color: int, own_hat: String, all_heads: String, all_picks := NO_PICKS) -> Message:

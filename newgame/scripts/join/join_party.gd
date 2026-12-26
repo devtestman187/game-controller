@@ -7,10 +7,13 @@ const Codec := preload("res://scripts/join/codec.gd")
 const Checks := preload("res://scripts/join/party_checks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 const LOOK_VERSION := 1
 const COLOR_KEY := "color"
 const HAT_KEY := "hat"
+const ANIMAL_KEY := "animal"
+const FACE_KEY := "face"
 
 ## Where the wished look outlives the app; tests replace it, so none touches the player's file.
 static var default_look_path := "user://party_look.json"
@@ -72,31 +75,28 @@ func welcomed(send: Callable, number_name: String) -> void:
 		send.call(_wished)
 
 
-## The wish kept on this device; null when there is none that can be read.
+## The wish kept on this device; null when there is none with a color that can be read. An older or damaged file's
+## other parts fall back one by one (PlayerLook.read).
 static func saved_look() -> Message:
 	var held := SavedJson.read(default_look_path, LOOK_VERSION)
-	return _look(held.get(COLOR_KEY), held.get(HAT_KEY))
-
-
-## Keeps the wish, sends it through `send` when one is given, and saves it. ERR_INVALID_PARAMETER for a wish the host
-## could not read, which changes nothing; else the saving's result.
-func wish(color: int, hat: String, send: Callable, _animal := "", _face := "") -> Error:
-	var message := _look(color, hat)
-	if message == null:
-		return ERR_INVALID_PARAMETER
-	_wished = message
-	if send.is_valid():
-		send.call(message)
-	return SavedJson.write(default_look_path, LOOK_VERSION, {COLOR_KEY: color, HAT_KEY: hat})
-
-
-## Null unless both pass the codec's own checks.
-static func _look(color: Variant, hat: Variant) -> Message:
-	if not Checks.is_valid(COLOR_KEY, color) or not Checks.is_valid(HAT_KEY, hat):
+	var color: Variant = held.get(COLOR_KEY)
+	if not Checks.is_valid(COLOR_KEY, color):
 		return null
-	var color_number: int = color
-	var hat_name: String = hat
-	return Message.look(color_number, hat_name)
+	var number: float = color
+	return Message.look(PlayerLook.read(int(number), held.get(HAT_KEY), held.get(ANIMAL_KEY), held.get(FACE_KEY)))
+
+
+## Keeps the wish, sends it through `send` when one is given, and saves it. ERR_INVALID_PARAMETER for a wish nobody can
+## have, which changes nothing; else the saving's result. No animal is the color's own, no face the first.
+func wish(color: int, hat: String, send: Callable, animal := "", face := "") -> Error:
+	var look := PlayerLook.new(color, hat, animal, face if face != "" else PlayerLook.FACES[0])
+	if not look.is_pickable():
+		return ERR_INVALID_PARAMETER
+	_wished = Message.look(look)
+	if send.is_valid():
+		send.call(_wished)
+	return SavedJson.write(default_look_path, LOOK_VERSION,
+		{COLOR_KEY: color, HAT_KEY: hat, ANIMAL_KEY: look.animal, FACE_KEY: look.face})
 
 
 ## Null for an ask the host could not read: it would take that for a bad message and drop the player.

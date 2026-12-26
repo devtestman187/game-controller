@@ -312,7 +312,7 @@ func _name_sign() -> TitleName:
 # A phone's own toy waves: the color and hat its player wished.
 func _own_look() -> PlayerLook:
 	var wish: Message = JoinParty.saved_look() if kind == Kind.PHONE else null
-	return null if wish == null else PlayerLook.new(wish.color, wish.hat)
+	return null if wish == null else wish.own_look()
 
 
 static func _device_kind() -> Kind:
