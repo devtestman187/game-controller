@@ -148,7 +148,9 @@ func _put_second(at: Vector2, line: float, px: int) -> void:
 func _second() -> Array[Control]:
 	if _away.visible:
 		return [_away]
-	var out: Array[Control] = [_star, _count]
+	var out: Array[Control] = []
+	if _count.visible:
+		out = [_star, _count]
 	if _tick.visible:
 		out.append(_tick)
 	return out

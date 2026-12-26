@@ -111,3 +111,15 @@ func test_before_the_first_game_a_foundation_says_the_name_and_the_check_mark_la
 	eq(shown, [true, true, false, false], "name, tick, star, count")
 	var px := (writing.get_node("Name") as Label).get_theme_font_size("font_size")
 	check(px >= NAME_LEAST_PX, "the name is %d px of text" % px)
+
+
+func test_a_plate_keeps_no_room_for_a_count_that_is_not_there() -> void:
+	await _open(TV, 1)
+	page.host.party_host.party.player(1).ready = false
+	page.lobby.refresh()
+	TownState.run(page.town.view)
+	await settle()
+	var writing: Control = page.town.view.writing_of(0)
+	var plate := (writing.get_node("Plate") as Control).size.x
+	var named := (writing.get_node("Name") as Control).size.x
+	check(plate <= named + 1.0, "the plate is %.0f px wide, the name %.0f" % [plate, named])
