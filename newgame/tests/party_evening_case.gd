@@ -277,6 +277,7 @@ func moment_page(at: String) -> void:
 ## What every page holds while the moment shows.
 func check_moment(at: String) -> void:
 	await check_town_big(at + " moment")
+	await wait_for_card(at + " moment")
 	var winners: Array[Party.Player] = []
 	for number in party().rewarded:
 		winners.append(party().player(number))

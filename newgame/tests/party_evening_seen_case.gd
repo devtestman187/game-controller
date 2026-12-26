@@ -5,8 +5,12 @@ extends "res://tests/party_whole_case.gd"
 ## What the town still has to build; the big screen's houses and a phone's lot both have one.
 const Ahead := preload("res://scripts/town/town_ahead.gd")
 
+const RewardHeadline := preload("res://scripts/party/screens/reward_headline.gd")
+
 ## A town is built a piece a frame; this is far more frames than any town has pieces.
 const TOWN_FRAMES := 900
+## The card tries some 24 sizes, 6 a frame; this is far more frames than that.
+const CARD_FRAMES := 60
 
 
 ## Controls of this class that are on the page's own picture and not faded out.
@@ -103,6 +107,19 @@ func wait_for_town(page: Page, lots: int) -> void:
 		tick(0)
 		await tree.process_frame
 	check(false, "the town with %d name cards came up" % lots)
+
+
+## Waits, picture by picture, until the big screen's winners' card has found its size. It is searched in the card's own
+## pictures, which pictures() does not give; a card that found none has no words, and the check after this says so.
+func wait_for_card(at: String) -> void:
+	var card := big.find_child("WonCard", true, false) as RewardHeadline
+	for i in CARD_FRAMES:
+		if not card.searching:
+			break
+		await tree.process_frame
+	check(not card.searching, at + ": the winners' card found its size")
+	# The page shows the card at the host's next step.
+	tick(0)
 
 
 func _left_to_build(page: Page) -> int:
