@@ -19,6 +19,7 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const StarNumber := preload("res://scripts/party/screens/star_number.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Told := preload("res://scripts/party/party_told.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 ## The line of a game between sides or of one team, over the head and the numbers, as shares of the safe height.
 const OUTCOME_TOP := 0.02
@@ -185,7 +186,9 @@ func refresh() -> void:
 
 ## A player who was away has no place and may have gained nothing: neither is said then.
 func _show_numbers(told: Message) -> void:
-	var said: String = Told.OUTCOME_WORDS.get(told.place, "") if told.kind == "shape" else ""
+	# The words start with the empty one, and then follow Result.Game. Only a game with sides tells an outcome.
+	var row := Kinds.row(Message.KINDS.find(told.kind) - 1)
+	var said: String = Told.OUTCOME_WORDS.get(told.place, "") if row != null and row.teams else ""
 	_write(_outcome, said)
 	_write(_place, Words.ordinal(told.place) if told.place > 0 and said == "" else "")
 	if _gain.say("+%d" % told.gain if told.gain > 0 else ""):
