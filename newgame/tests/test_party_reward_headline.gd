@@ -1,5 +1,6 @@
 ## Where the headline of the moment after a game stands: in the free sky, over no house and no toy, every winner's
-## sentence whole. By house_moment's sums the camera steps to one or two winners from 3.6 s, is there at 4.6 s and home
+## sentence whole. A winner is always named: where the sky has no room, the card may lie over raised hands, never over a
+## face, a house with its stars, a "+N" or a button. By house_moment's sums the camera steps to one or two winners from 3.6 s, is there at 4.6 s and home
 ## at 8.0 s; with three winners it stays and they cheer from 3.6 s.
 extends "res://tests/reward_town_case.gd"
 
@@ -8,7 +9,9 @@ const RewardHeadline := preload("res://scripts/party/screens/reward_headline.gd"
 
 ## The least text, in px of a 1080 high screen.
 const TEXT_LEAST_PX := 40.0
-const WIDE_NAME := "WWWWWWWWW"
+## Ten wide letters, the longest name the rules take.
+const WIDE_NAME := "WWWWWWWWWW"
+const NAMED_SCREENS: Array[Vector2i] = [TV, Vector2i(1280, 720), Vector2i(956, 440)]
 
 
 ## Four players with two games behind them, so that the houses are as high as in a real party; the first `winners`
@@ -58,15 +61,15 @@ func _lines() -> Array[Label]:
 	return out
 
 
-# What is seen of a house or a toy that the card lies on.
-func _under(card: Rect2, houses: int) -> Array[String]:
+# What is seen of a house or a toy that the card lies on; without `arms`, its toy's arms and hands are left out.
+func _under(card: Rect2, houses: int, arms := true) -> Array[String]:
 	var camera := _view().camera
 	var out: Array[String] = []
 	for i in houses:
 		for whole: Node3D in [_view().house_of(i), _view().toy_of(i)]:
 			for node in whole.find_children("*", "MeshInstance3D", true, false):
 				var part := node as MeshInstance3D
-				if not part.is_visible_in_tree():
+				if not part.is_visible_in_tree() or (not arms and String(part.name).begins_with("Arm")):
 					continue
 				var box := part.mesh.get_aabb()
 				var seen := Rect2(camera.unproject_position(part.global_transform * box.get_endpoint(0)), Vector2.ZERO)
@@ -112,12 +115,82 @@ func _check_headline(winners: int, names: Array[String], screen: Vector2i) -> vo
 	unmount()
 
 
+# The "+N" signs that are seen and that the card lies on.
+func _under_signs(card: Rect2) -> Array[String]:
+	var out: Array[String] = []
+	for node in _view().get_parent().find_children("Plus*", "Label", true, false):
+		var label := node as Label
+		if label.is_visible_in_tree() and card.intersects(label.get_global_transform() * Rect2(Vector2.ZERO, label.size)):
+			out.append(String(label.name))
+	return out
+
+
+# Who won is on the screen at every time from the cheer on, whole, in at most two rows, over no face, house, "+N" or
+# button.
+func _check_named(winners: int, names: Array[String], screen: Vector2i) -> void:
+	if not await _four(winners, names, screen):
+		check(false, "no reward page")
+		return
+	# The card's size is searched over the pictures of the first second or so; this test's time jumps past them.
+	var searched := page.reward.find_child("WonCard", true, false) as RewardHeadline
+	for picture in 20:
+		if searched.searching:
+			await tree.process_frame
+	var reached := 0
+	for at_ms: int in [4700, 5800, 6900, 7500, 7900]:
+		await _picture(at_ms - reached)
+		reached = at_ms
+		var what := "%d winners %s at %d" % [winners, screen, at_ms]
+		var card := page.reward.find_child("WonCard", true, false) as Control
+		var lines := _lines()
+		if not card.is_visible_in_tree() or lines.size() != winners:
+			check(false, what + ": nobody is named")
+			break
+		var rect := card.get_global_rect()
+		eq(_under(rect, names.size(), false), [] as Array[String], what + ": covered")
+		eq(_under_signs(rect), [] as Array[String], what + ": +N covered")
+		check(Rect2(Vector2.ZERO, screen).encloses(rect), what + ": on the screen %s" % rect)
+		for button: Button in [page.reward.corner, page.reward.go_on]:
+			check(not rect.intersects(button.get_global_rect()), "%s: on %s %s" % [what, button.name, rect])
+		var rows: Dictionary[float, bool] = {}
+		for i in lines.size():
+			eq(_said(lines[i]), "%s won a statue!" % names[i], what + ": the words")
+			check(lines[i].get_line_count() <= 2, what + ": lines %d" % lines[i].get_line_count())
+			var size := lines[i].get_theme_font_size("font_size")
+			check(size >= floorf(TEXT_LEAST_PX * screen.y / 1080.0), what + ": text of %d px" % size)
+			check(rect.encloses(lines[i].get_global_rect()), what + ": outside the card")
+			rows[lines[i].position.y] = true
+		check(rows.size() <= RewardHeadline.MOST_ROWS, what + ": rows %d" % rows.size())
+	unmount()
+
+
+func test_two_long_names_are_said() -> void:
+	for screen in NAMED_SCREENS:
+		await _check_named(2, [WIDE_NAME, WIDE_NAME, "Sam", "Ava"] as Array[String], screen)
+
+
+func test_three_long_names_are_said() -> void:
+	for screen in NAMED_SCREENS:
+		await _check_named(3, [WIDE_NAME, WIDE_NAME, WIDE_NAME, "Ava"] as Array[String], screen)
+
+
+func test_four_long_names_are_said() -> void:
+	for screen in NAMED_SCREENS:
+		await _check_named(4, [WIDE_NAME, WIDE_NAME, WIDE_NAME, WIDE_NAME] as Array[String], screen)
+
+
+func test_long_and_short_names_are_said() -> void:
+	for winners: int in [2, 3]:
+		for screen in NAMED_SCREENS:
+			await _check_named(winners, [WIDE_NAME, "Al", WIDE_NAME, "Sam"] as Array[String], screen)
+
+
 ## Eight winners with ten wide letters make the longest search for the card's size. It may not all be done in the
 ## picture that starts the show, and no later picture tries more sizes than the card's share of one.
 func test_the_card_of_eight_is_written_over_several_pictures() -> void:
 	var names: Array[String] = []
 	for i in 8:
-		names.append(WIDE_NAME + str(i))
+		names.append(WIDE_NAME.left(9) + str(i))
 	if not await _four(8, names, TV):
 		check(false, "no reward page")
 		return
@@ -140,7 +213,8 @@ func test_one_winner() -> void:
 
 
 func test_two_winners_with_ten_wide_letters() -> void:
-	await _check_headline(2, [WIDE_NAME + "A", WIDE_NAME + "B", "Sam", "Ava"] as Array[String], Vector2i(1280, 800))
+	await _check_headline(2, [WIDE_NAME.left(9) + "A", WIDE_NAME.left(9) + "B", "Sam", "Ava"] as Array[String],
+		Vector2i(1280, 800))
 
 
 func test_three_winners() -> void:

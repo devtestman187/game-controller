@@ -72,9 +72,10 @@ func is_over() -> bool:
 	return _over
 
 
-## Where the parts of the houses and toys are seen, over the whole row, close to the winners and on the way between,
-## as they stand after the game: for what is written over the picture. Ask before the first pose().
-func covered_px() -> Array[Rect2]:
+## Where the parts of the houses and toys and the "+N" signs are seen, over the whole row, close to the winners and on
+## the way between, as they stand after the game: for what is written over the picture. The toys' arms and hands go
+## into `arms` instead, as what is written may have to lie over them. Ask before the first pose().
+func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
 	var eyes: Array[Transform3D] = [_town.row_eye()]
 	if not times.close_ones().is_empty():
 		for step in range(1, GLIDE_STEPS + 1):
@@ -88,18 +89,22 @@ func covered_px() -> Array[Rect2]:
 			if whole != null:
 				parts.append_array(whole.find_children("*", "MeshInstance3D", true, false))
 	var out: Array[Rect2] = []
-	for eye in eyes:
-		camera.transform = eye
+	var see := func(part: MeshInstance3D) -> void:
+		var into := arms if String(part.name).begins_with("Arm") else out
+		into.append(_seen(part, camera))
+	for step in eyes.size():
+		camera.transform = eyes[step]
 		for node in parts:
 			var part := node as MeshInstance3D
 			if part.mesh != null and part.is_visible_in_tree():
-				out.append(_seen(part, camera))
+				see.call(part)
 		# While close the cheering toys hop; over the whole row they only raise their arms.
 		var hops: Array[float] = [0.0]
-		if eye != eyes[0]:
+		if step > 0:
 			hops.append(Act.HOP_HIGH)
 		for act in _acts:
-			out.append_array(act.cheer_px(hops, _seen.bind(camera)))
+			act.see_cheer(hops, see)
+			out.append_array(act.signs_px(camera, float(step) / GLIDE_STEPS))
 	camera.transform = stood
 	return out
 
@@ -148,7 +153,7 @@ func _place_close_signs(lots: Array[ViewLot]) -> void:
 				taken.append(_seen(part, camera))
 	var hops: Array[float] = [0.0, Act.HOP_HIGH]
 	for act in _acts:
-		taken.append_array(act.cheer_px(hops, _seen.bind(camera)))
+		act.see_cheer(hops, func(part: MeshInstance3D) -> void: taken.append(_seen(part, camera)))
 	for act in _acts:
 		act.choose_close(camera, taken)
 	camera.transform = stood

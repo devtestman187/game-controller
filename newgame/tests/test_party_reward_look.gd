@@ -124,12 +124,60 @@ func test_eight_winners_leave_no_room_for_a_headline() -> void:
 		unmount()
 
 
-func _card(taken: Array[Rect2]) -> RewardHeadline:
+func _card(taken: Array[Rect2], hands: Array[Rect2] = []) -> RewardHeadline:
 	var card := RewardHeadline.new()
 	await mount(card, TV)
-	card.write(["Leo won a trophy!"], ["Leo"], Rect2(Vector2.ZERO, TV), taken)
+	card.write(["Leo won a trophy!"], ["Leo"], Rect2(Vector2.ZERO, TV), taken, hands)
 	await settle()
 	return card
+
+
+func _px(card: RewardHeadline) -> int:
+	return card.lines[0].get_theme_font_size("font_size")
+
+
+# Two sentences of ten wide letters stand in one row from 125 px down: wider than the 1.1 screen heights (1188 px) a
+# card takes where the sky has room for two rows.
+func test_where_only_one_row_fits_the_card_takes_all_the_width() -> void:
+	var card := RewardHeadline.new()
+	await mount(card, TV)
+	var said: PackedStringArray = ["WWWWWWWWWW won a statue!", "WWWWWWWWWW won a statue!"]
+	var low := Rect2(0, 125, TV.x, TV.y - 125)
+	card.write(said, ["WWWWWWWWWW", "WWWWWWWWWW"], Rect2(Vector2.ZERO, TV), [low])
+	await settle()
+	check(card.visible, "seen")
+	if card.visible:
+		eq(card.lines[0].position.y, card.lines[1].position.y, "one row")
+		check(card.size.x > 1188.0 and Rect2(0, 0, TV.x, 125).encloses(Rect2(card.position, card.size)),
+			"%s %s" % [card.position, card.size])
+
+
+# The corner is 2 % of 1920 and 3 % of 1080 in: (38.4, 32.4). The least text is 40 px of a 1080 high screen.
+func test_with_only_hands_in_the_way_the_card_covers_them_at_the_least_size() -> void:
+	var card := await _card([], [Rect2(Vector2.ZERO, TV)])
+	eq(card.visible, true, "seen")
+	if card.visible:
+		eq([_px(card), card.position.is_equal_approx(Vector2(38.4, 32.4))], [40, true], "at the corner")
+
+
+func test_where_a_face_is_at_the_corner_the_card_moves() -> void:
+	var face := Rect2(0, 0, TV.x, 300)
+	var card := await _card([face])
+	eq(card.visible, true, "seen")
+	if card.visible:
+		eq(_px(card), 40, "text")
+		check(card.position.y >= 300.0 and Rect2(Vector2.ZERO, TV).encloses(Rect2(card.position, card.size)),
+			"moved to %s" % card.position)
+
+
+# The hands take the left half below the face: the card goes where it covers nothing of them.
+func test_a_moved_card_goes_where_it_covers_the_least() -> void:
+	var face := Rect2(0, 0, TV.x, 300)
+	var hands := Rect2(0, 300, 960, 780)
+	var card := await _card([face], [hands])
+	eq(card.visible, true, "seen")
+	if card.visible:
+		check(card.position.x >= 960.0 and card.position.y >= 300.0, "at %s" % card.position)
 
 
 # 8 % of 1080 is 86.4.

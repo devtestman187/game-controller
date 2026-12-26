@@ -102,12 +102,11 @@ func pose(time_s: float, eye: Vector3) -> void:
 			_pose_arms(time_s)
 
 
-## The cheering toy as it covers the picture at any time of the cheer, `hops` being the heights to look at: each of
-## its meshes as `seen` answers for it. The toy stands as before after it. Ask before the first pose().
-func cheer_px(hops: Array[float], seen: Callable) -> Array[Rect2]:
-	var out: Array[Rect2] = []
+## The cheering toy at any time of the cheer, `hops` being the heights to look at: each of its meshes is given to
+## `see` as it stands then. The toy stands as before after it. Ask before the first pose().
+func see_cheer(hops: Array[float], see: Callable) -> void:
 	if not _index in _times.cheering() or not is_instance_valid(_toy):
-		return out
+		return
 	var parts := _toy.find_children("*", "MeshInstance3D", true, false)
 	for hop in hops:
 		_toy.position = _toy_at + Vector3(0, hop, 0)
@@ -115,11 +114,16 @@ func cheer_px(hops: Array[float], seen: Callable) -> Array[Rect2]:
 			for side in _arms.size():
 				_arms[side].transform = Toy.arm_at(side, raised, _built_up)
 			for part: MeshInstance3D in parts:
-				out.append(seen.call(part))
+				see.call(part)
 	_toy.position = _toy_at
 	for side in _arms.size():
 		_arms[side].transform = _arms_at[side]
-	return out
+
+
+## Where the "+N" signs are seen with `camera` the share `way` of its way to the winners.
+func signs_px(camera: Camera3D, way: float) -> Array[Rect2]:
+	var near := way if _index in _times.close_ones() else 0.0
+	return _plus.px_at(camera, near)
 
 
 ## Places the "+N" signs close up, if this house is one the camera goes to; `camera` stands there

@@ -118,20 +118,34 @@ func place(camera: Camera3D, time_s: float) -> void:
 	for k in _labels.size():
 		var label := _labels[k]
 		var shown := _times.plus_shown(_index, k, time_s)
-		var left := _left[k] and near >= 0.5
 		# A sign that changes its side fades out on one and in on the other: it never crosses its floor.
 		if _left[k]:
 			shown *= absf(1.0 - 2.0 * near)
 		label.visible = shown > 0.0
 		label.modulate.a = shown
-		# Grown by its scale on the way, and written at its close size once there, which is sharper.
-		if near >= 1.0:
-			_size(label, ceili(_close_px[k]), _edge)
-			label.scale = Vector2.ONE
-		else:
-			_size(label, ceili(_px), _edge)
-			label.scale = Vector2.ONE * lerpf(1.0, _close_px[k] / _px, near)
-		label.position = _at(camera, k, left, lerpf(LEVELS[0], _levels[k], near), near)
+		label.position = _stand(camera, k, near)
+
+
+## Where each sign is seen with `camera` standing there, `near` of the way to its close place.
+func px_at(camera: Camera3D, near: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for k in _labels.size():
+		var at := _stand(camera, k, near)
+		out.append(Rect2(at, _labels[k].size * _labels[k].scale))
+	return out
+
+
+# Gives sign `k` its size `near` of the way close, and says where it then stands.
+func _stand(camera: Camera3D, k: int, near: float) -> Vector2:
+	var label := _labels[k]
+	# Grown by its scale on the way, and written at its close size once there, which is sharper.
+	if near >= 1.0:
+		_size(label, ceili(_close_px[k]), _edge)
+		label.scale = Vector2.ONE
+	else:
+		_size(label, ceili(_px), _edge)
+		label.scale = Vector2.ONE * lerpf(1.0, _close_px[k] / _px, near)
+	return _at(camera, k, _left[k] and near >= 0.5, lerpf(LEVELS[0], _levels[k], near), near)
 
 
 func hide_all() -> void:

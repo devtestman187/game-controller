@@ -121,7 +121,7 @@ func refresh() -> void:
 		_lawn.ask(_ahead.lots, _ahead.above_px, _ahead.below_px, _ahead.sides)
 		# Where the moment starts in this very picture it writes the card itself: once is enough.
 		if not _moment_can_start():
-			_write_card([])
+			_write_card([], [])
 	_play()
 
 
@@ -144,7 +144,8 @@ func _play() -> void:
 	if _moment == null and _moment_can_start():
 		_moment = HouseMomentShow.new(_town.view, _ahead.lots, _ahead.below_px)
 		# Now that the houses can be seen, the card makes way for them; its size is looked for in the pictures after.
-		_write_card(_moment.covered_px(), true)
+		var arms: Array[Rect2] = []
+		_write_card(_moment.covered_px(arms), arms, true)
 	if _moment != null and time_s >= HouseMoment.TOTAL_S:
 		_moment.finish()
 	elif _moment != null:
@@ -168,8 +169,12 @@ static func _words_of(lot: ViewLot) -> String:
 	return "%s won a trophy!" % lot.name
 
 
-## Who won, a sentence each, on the card that stays clear of `taken`; at once, or over the coming pictures.
-func _write_card(taken: Array[Rect2], over_pictures := false) -> void:
+## Who won, a sentence each, on the card that stays clear of `taken` and the buttons, and of `arms` while it can; at
+## once, or over the coming pictures.
+func _write_card(taken: Array[Rect2], arms: Array[Rect2], over_pictures := false) -> void:
+	taken.append(go_on.get_global_rect())
+	if corner.visible:
+		taken.append(corner.get_global_rect())
 	var said: PackedStringArray = []
 	var names: PackedStringArray = []
 	for lot in _ahead.lots:
@@ -177,6 +182,6 @@ func _write_card(taken: Array[Rect2], over_pictures := false) -> void:
 			said.append(_words_of(lot))
 			names.append(lot.name)
 	if over_pictures:
-		_card.begin(said, names, _area, taken)
+		_card.begin(said, names, _area, taken, arms)
 	else:
-		_card.write(said, names, _area, taken)
+		_card.write(said, names, _area, taken, arms)
