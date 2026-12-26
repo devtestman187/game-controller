@@ -5,7 +5,7 @@ extends RefCounted
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 
-enum What { READY, UNREADY, START, NEXT, PAUSE, GO_ON, SKIP, END, AGAIN, FRESH }
+enum What { READY, UNREADY, START, NEXT, PAUSE, GO_ON, SKIP, END, AGAIN, FRESH, PICK_0, PICK_1, PICK_2, PICK_3 }
 
 
 ## Does what was asked if the asker saw the current turn and may ask it; true when done.
@@ -49,6 +49,7 @@ static func allowed(party: Party, actor: int, what: What) -> bool:
 			return leads and party.phase == Party.Phase.END and party.anyone_here()
 		What.FRESH:
 			return leads and party.phase == Party.Phase.END
+	# The picks (PICK_0 to PICK_3) are refused: there is no phase to pick in yet.
 	return false
 
 

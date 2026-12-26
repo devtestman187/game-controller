@@ -5,7 +5,7 @@ const Message := preload("res://scripts/join/message.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 
 ## A good party message without "colors".
-const PARTY := {"v": 4, "t": "party", "turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false,
+const PARTY := {"v": 5, "t": "party", "turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false,
 	"can_start": false, "game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": "",
 	"who_color": -1}
 ## Missing is tried apart. Each is no set, or no whole number.
