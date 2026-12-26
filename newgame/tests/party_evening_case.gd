@@ -405,7 +405,8 @@ func check_moment(at: String) -> void:
 func board_page(at: String) -> void:
 	eq(party().phase, Party.Phase.BOARD, at + ": the board")
 	await check_town_big(at + " board")
-	says(big, "Next: Rally", at + " board")
+	var last := party().games_played == party().length - 1
+	says(big, "Last game! Two floors!" if last else "Next: Rally", at + " board")
 	for phone in phones:
 		says(phone, player_of(phone).name, at + " board, phone name")
 		says(phone, str(player_of(phone).points), at + " board, phone points")

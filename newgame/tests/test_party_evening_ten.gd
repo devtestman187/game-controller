@@ -55,7 +55,7 @@ func test_ten_games_stay_level() -> void:
 			await press(big, "Again")
 			continue
 		await _still()
-		after_game[game] = _counts()
+		after_game[game] = _without_floors_to_come(_counts(), "game %d" % game)
 		print("after game %d: %s" % [game, after_game[game]])
 		_check_designed_growth("game %d" % game)
 		await press(big, "Next")
@@ -67,6 +67,18 @@ func test_ten_games_stay_level() -> void:
 		for key: String in after_game[2]:
 			check(after_game[game][key] <= after_game[2][key], "game %d: %s %d, after game 2 %d" % [game, key,
 				after_game[game][key], after_game[2][key]])
+
+
+## The board before the last game has the floors to come over each house, by design one node, mesh and material each:
+## they are checked here and left out of the level counts.
+func _without_floors_to_come(counts: Dictionary, at: String) -> Dictionary:
+	if party().games_played != party().length - 1:
+		return counts
+	var floors := town(big).find_children("Pale", "MeshInstance3D", true, false)
+	eq(floors.size(), party().players.size(), at + ": floors to come, one over each house")
+	for key: String in ["nodes", "meshes", "materials"]:
+		counts[key] -= floors.size()
+	return counts
 
 
 ## One game from its card to the board or the end.
