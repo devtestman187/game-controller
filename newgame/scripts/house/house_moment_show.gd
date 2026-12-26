@@ -87,6 +87,12 @@ func covered_px() -> Array[Rect2]:
 			var part := node as MeshInstance3D
 			if part.mesh != null and part.is_visible_in_tree():
 				out.append(_seen(part, camera))
+		# While close the cheering toys hop; over the whole row they only raise their arms.
+		var hops: Array[float] = [0.0]
+		if eye != eyes[0]:
+			hops.append(Act.HOP_HIGH)
+		for act in _acts:
+			out.append_array(act.cheer_px(hops, _seen.bind(camera)))
 	camera.transform = stood
 	return out
 

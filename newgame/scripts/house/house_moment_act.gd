@@ -27,6 +27,8 @@ const PLUS_PX := 64
 const PLUS_EDGE_SHARE := 0.28
 const SCREEN_HIGH_PX := 1080.0
 const GOLD := Color("#ffc41f")
+## The shares of the arms' way at which a cheering toy covers the most: down, level and up.
+const REACH: Array[float] = [0.0, 0.5, 1.0]
 
 var _index := 0
 var _times: Moment
@@ -86,6 +88,26 @@ func pose(time_s: float, eye: Vector3) -> void:
 		_toy.position = _toy_at + Vector3(0, hop - down, 0)
 		if _index in _times.cheering():
 			_pose_arms(time_s)
+
+
+## The cheering toy as it covers the picture at any time of the cheer, `hops` being the heights to look at: each of
+## its meshes as `seen` answers for it. The toy stands as before after it. Ask before the first pose().
+func cheer_px(hops: Array[float], seen: Callable) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not _index in _times.cheering() or not is_instance_valid(_toy):
+		return out
+	var parts := _toy.find_children("*", "MeshInstance3D", true, false)
+	for hop in hops:
+		_toy.position = _toy_at + Vector3(0, hop, 0)
+		for raised in REACH:
+			for side in _arms.size():
+				_arms[side].transform = Toy.arm_at(side, raised, _built_up)
+			for part: MeshInstance3D in parts:
+				out.append(seen.call(part))
+	_toy.position = _toy_at
+	for side in _arms.size():
+		_arms[side].transform = _arms_at[side]
+	return out
 
 
 func drop() -> void:
