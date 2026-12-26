@@ -75,8 +75,8 @@ cross-screen inconsistencies versus the other screens
 
 | Device | adb serial | App | Launch | Native display |
 |---|---|---|---|---|
-| Pixel Tablet (controller) | `adb-3817105H80BRQP-cAkbcX._adb-tls-connect._tcp` | `com.thumbparty.app` | `com.thumbparty.app/.MainActivity` | 1600x2560 @ 320 (override density 354); landscape viewport 2560x1600 |
-| Sony BRAVIA TV (host) | `192.168.1.100:5555` | `com.thumbparty.tv` | `com.thumbparty.tv/.MainActivity` | 3840x2160 panel, override 1920x1080 @ 320 (960x540 dp) |
+| Pixel Tablet (controller) | `adb-<tablet serial>._adb-tls-connect._tcp` | `com.thumbparty.app` | `com.thumbparty.app/.MainActivity` | 1600x2560 @ 320 (override density 354); landscape viewport 2560x1600 |
+| Sony BRAVIA TV (host) | `<TV address>:5555` | `com.thumbparty.tv` | `com.thumbparty.tv/.MainActivity` | 3840x2160 panel, override 1920x1080 @ 320 (960x540 dp) |
 
 ### Size-matrix override (tablet only, when your brief says so)
 

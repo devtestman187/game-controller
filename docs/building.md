@@ -98,7 +98,7 @@ It prints each state change and the ping (with the last 30 s summary) every 5 se
 
 For a long-session test (M6), `--stream` sends a gyro-like tilt 60 times a second, as gyro mode does, and `--seconds` stops it. At the end it prints a summary: how long it ran, the input states sent, the drops and the ping over the session. The TV logs the input delay every 30 s; save the log afterwards (see the TV app README).
 ```powershell
-dart run connection:sim_controller --host 192.168.1.100 --code 1234 --stream --seconds 1800   # 30 minutes
+dart run connection:sim_controller --host <TV address> --code 1234 --stream --seconds 1800   # 30 minutes
 ```
 
 ## Network ports

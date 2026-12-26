@@ -6,7 +6,7 @@ issued (native-size pass); the TV was not touched.
 
 ## Capture facts (measured before each screenshot)
 
-- Device: `tangorpro` / Pixel Tablet, adb serial `adb-3817105H80BRQP-cAkbcX._adb-tls-connect._tcp`.
+- Device: `tangorpro` / Pixel Tablet, adb serial `adb-<tablet serial>._adb-tls-connect._tcp`.
 - App: `com.thumbparty.app`, launched with `am start -n com.thumbparty.app/.MainActivity` after
   `am force-stop com.thumbparty.app`; the pad screen was captured 4.0 s after launch.
 - `wm size` → `Physical size: 1600x2560` (no override).
