@@ -4,7 +4,6 @@
 extends "res://tests/case.gd"
 
 const Readability := preload("res://tests/readability.gd")
-const NameFile := preload("res://scripts/party/name_file.gd")
 const Start := preload("res://scripts/start.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -180,8 +179,6 @@ func test_the_main_button_is_bottom_center_and_the_biggest() -> void:
 
 
 func test_each_button_asks_for_its_choice() -> void:
-	# With a kept name, so that one Back from Join is the title again: a first join goes on by Back instead.
-	eq(NameFile.new().keep("Mia"), OK, "a kept name")
 	var page := await _page(Page.Kind.PHONE)
 	eq(_asked, [] as Array[StringName], "nothing asked at first")
 	for step: Array in [["Join", &"join"], ["Play", &"play"], ["Host", &"host"]]:

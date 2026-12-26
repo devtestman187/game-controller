@@ -205,13 +205,16 @@ func _lay_out_toy() -> void:
 func _place_name() -> void:
 	if not _area.has_area():
 		return
-	var strip := _area.size.y * NAME_HIGH
+	# Two frame widths stay free at the card's foot, so that no letter's tail touches the frame.
+	var foot := 2.0 * Parts.edge_px(_area.size.y)
+	# Whole, so that the label's height, rounded up, is no higher.
+	var strip := floorf(_area.size.y * NAME_HIGH - foot)
 	var font := _name.get_theme_font("font")
 	var high_px := int(strip * Parts.MEASURE_PX / font.get_height(Parts.MEASURE_PX))
 	var px := mini(high_px, Parts.name_px(_name.text, _card.size.x))
 	_name.add_theme_font_size_override("font_size", px)
 	_name.size = Vector2(_card.size.x, ceilf(font.get_height(px)))
-	_name.position = Vector2(_card.position.x, _card.get_rect().end.y - strip + (strip - _name.size.y) / 2.0)
+	_name.position = Vector2(_card.position.x, _card.get_rect().end.y - foot - _name.size.y - maxf(strip - _name.size.y, 0.0) / 2.0)
 
 
 func _place_word(word: Label, top: float) -> void:

@@ -140,35 +140,35 @@ func _type_name(text: String) -> void:
 		field.text = text
 
 
-## On the first join the name page may be left with nothing typed, by either button: it goes on without a name.
-func test_done_with_nothing_typed_goes_on_without_a_name() -> void:
+## Done with nothing typed goes on without a name, and the page does not open by itself again.
+func test_done_with_nothing_typed_is_remembered() -> void:
 	await _title(SCREENS[1], "")
 	await _press("Join")
 	await _press("Done")
 	check(shell.joining.namer == null, "the name page is gone")
 	check(shell.joining.phone != null, "the join page")
-	eq(NameFile.new().saved(), "", "nothing kept")
-
-
-func test_back_with_nothing_typed_goes_on_without_a_name() -> void:
-	await _title(SCREENS[1], "")
-	await _press("Join")
-	check(shell.go_back(), "Back is used")
+	eq(NameFile.new().saved(), "", "no name kept")
+	shell.go_back()
 	await _frames()
-	check(shell.joining.namer == null, "the name page is gone")
-	check(shell.joining.phone != null, "the join page")
-	eq(NameFile.new().saved(), "", "nothing kept")
-
-
-func test_back_with_something_typed_is_the_title() -> void:
-	await _title(SCREENS[1], "")
 	await _press("Join")
-	_type_name("Fox")
-	check(shell.go_back(), "Back is used")
-	await _frames()
-	check(shell.title.is_visible_in_tree(), "title")
-	eq(NameFile.new().saved(), "", "nothing kept")
-	check(not shell.go_back(), "the title has no step back")
+	check(shell.joining.namer == null, "no name page the second time")
+	check(shell.joining.phone != null, "straight to the join page")
+
+
+## Back goes where the page was opened from, typed or not, and the next Join asks again.
+func test_back_from_the_name_page_is_the_title() -> void:
+	for words: String in ["", "Fox"]:
+		await _title(SCREENS[1], "")
+		await _press("Join")
+		_type_name(words)
+		check(shell.go_back(), "Back is used")
+		await _frames()
+		check(shell.title.is_visible_in_tree(), "title")
+		check(not shell.go_back(), "the title has no step back")
+		await _press("Join")
+		check(shell.joining.namer != null, "asked again after Back with '%s'" % words)
+		eq(NameFile.new().saved(), "", "nothing kept")
+		unmount()
 
 
 ## The seat is 1, so the phone and the big screen both say "Player 1".
