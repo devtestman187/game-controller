@@ -135,11 +135,22 @@ func test_the_same_seed_gets_the_same_answer() -> void:
 	check(_places(other.lies) != _places(first.lies), "another seed, other places")
 
 
-## The pictures go on while it searches, and none waits long for it.
+## The longest of a few pictures with nothing going on: the headless runner paces them itself.
+func _idle_ms() -> float:
+	var longest := 0.0
+	for picture in 20:
+		var began := Time.get_ticks_usec()
+		await tree.process_frame
+		longest = maxf(longest, (Time.get_ticks_usec() - began) / 1000.0)
+	return longest
+
+
+## The pictures go on while it searches, and the search adds little to any of them.
 func test_the_search_runs_off_the_main_thread() -> void:
 	_load()
 	var view := SCREENS[1]
 	var fit := BigFit.new()
+	var idle_ms: float = await _idle_ms()
 	var began := Time.get_ticks_usec()
 	fit.start(_puzzles[0], view, Rect2(Vector2.ZERO, view), 2, 0)
 	var longest_ms := (Time.get_ticks_usec() - began) / 1000.0
@@ -152,8 +163,8 @@ func test_the_search_runs_off_the_main_thread() -> void:
 	began = Time.get_ticks_usec()
 	var got := fit.take()
 	longest_ms = maxf(longest_ms, (Time.get_ticks_usec() - began) / 1000.0)
-	print("search: %d pictures, longest %.2f ms" % [pictures, longest_ms])
-	check(longest_ms <= MOST_MS, "longest picture %.2f ms" % longest_ms)
+	print("search: %d pictures, longest %.2f ms, idle %.2f ms" % [pictures, longest_ms, idle_ms])
+	check(longest_ms - idle_ms <= MOST_MS, "longest picture %.2f ms, idle %.2f ms" % [longest_ms, idle_ms])
 	check(got != null, "found")
 	if got != null:
 		eq(got.px_per_unit, _layout(1, 2, _puzzles[0], 0).px_per_unit, "scale")
