@@ -1,6 +1,6 @@
 ## The own new floor comes into everybody's own house on their phone, timed as the big screen's moment is: the roof
-## lifts 0.6 s, the floor of N stars starts at 0.6 + (N-1) s and travels in the first 0.7 of its 1 s. Against a real
-## party host; the test steps the time itself. Heights are house_sizes' sums by hand: foundation 1.19, a part 0.656,
+## lifts 0.6 s, the floor of N stars starts at 0.6 + (N-1) s (every lower count being somebody's here) and travels in
+## the first 0.7 of its 1 s. Against a real party host; the test steps the time itself. Heights are house_sizes' sums by hand: foundation 1.19, a part 0.656,
 ## a floor of N stars 2 + N parts. A first game's floor stands at 1.19; with 3 stars the roof rests at
 ## 1.19 + 5 * 0.656 = 4.47, with 2 stars at 1.19 + 4 * 0.656 = 3.814.
 extends "res://tests/party_phone_case.gd"
@@ -56,12 +56,19 @@ func _next() -> void:
 	await _heard()
 
 
-## A first game won by player `winner`; this phone is player 1 when it leads, else 2. The fall's time is left to the
-## test from here on, and the lot stands.
+## A first game won by player `winner`; this phone is player 1 when it leads, else 2. A third player comes last, so that
+## somebody has 1, 2 and 3 stars and each count has its turn. The fall's time is left to the test from here on, and the
+## lot stands.
 func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY, games := 5) -> void:
-	await _to_game(SCREENS[0], games, leads)
+	await _in_lobby(SCREENS[0], games, leads)
+	join_phone("Kim")
+	await _heard()
+	hosting.ask(Asks.What.START, hosting.party.turn)
+	await _heard()
+	settle(CARD_PICTURES)
+	await _heard()
 	hosting.party.reward_length_ms = LONG_MS
-	await _finish([winner, 3 - winner] as Array[int], kind)
+	await _finish([winner, 3 - winner, 3] as Array[int], kind)
 	await _next()
 	eq(hosting.party.phase, Party.Phase.REWARD, "reward")
 	_lot().set_process(false)

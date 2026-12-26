@@ -53,9 +53,6 @@ var _phase := ""
 var _seen_phase := ""
 ## This phone saw the reward begin and its lot has not been asked for it yet.
 var _drop_due := false
-## How long ago the reward's lot came while the results still showed: the big screen's moment has run that long when
-## the news of the reward comes. Below 0 while none came.
-var _since_lot_s := -1.0
 
 
 func _init() -> void:
@@ -92,8 +89,6 @@ func show_told(message: Message) -> void:
 	if _phase != _seen_phase:
 		_drop_due = _phase == "reward" and _seen_phase == "results"
 		_seen_phase = _phase
-		if _phase == "results":
-			_since_lot_s = -1.0
 		if _phase != "reward":
 			lot.end_fall()
 		if GLIDE_PHASES.has(_phase):
@@ -146,7 +141,7 @@ func _show_lot() -> void:
 	mine.cheers = told.phase == "reward" and told.place == 1
 	lot.room = _room(told.phase)
 	var drop := _drop_due and not mine.entries.is_empty()
-	lot.show_lot(mine, drop, client.lot().group if drop else 0, maxf(_since_lot_s, 0.0))
+	lot.show_lot(mine, drop, client.lot().group if drop else 0)
 	_drop_due = false
 	reward.waiting = lot.awaiting_landing()
 	reward.refresh()
@@ -182,16 +177,7 @@ func _room(phase: String) -> Rect2:
 
 
 func _on_lot(_message: Message) -> void:
-	if _seen_phase == "results":
-		_since_lot_s = 0.0
 	_show_lot()
-
-
-func _process(delta: float) -> void:
-	var told := _player.client.party() if _since_lot_s >= 0.0 else null
-	# While the party waits the big screen's moment waits too.
-	if told != null and not told.paused:
-		_since_lot_s += delta
 
 
 # A lost line: what comes after it is told late, and nothing drops.
@@ -200,7 +186,6 @@ func _on_state(state: JoinClient.State) -> void:
 		return
 	_seen_phase = ""
 	_drop_due = false
-	_since_lot_s = -1.0
 	lot.finish_drop()
 
 

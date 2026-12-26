@@ -1,6 +1,6 @@
 ## The own new floor coming into the house on a phone, with the big screen's times: the roof lifts, then the floor of N
-## stars comes in from above and from toward the camera, at its group's time: fewer stars first. Only poses what stands: it holds
-## its own time, and the house, the toy and the floors are given to it each time.
+## stars comes in from above and from toward the camera, at its group's time: fewer stars first. Only poses what stands:
+## it holds its own time, and the house, the toy and the floors are given to it each time.
 extends RefCounted
 
 const House := preload("res://scripts/house/house.gd")

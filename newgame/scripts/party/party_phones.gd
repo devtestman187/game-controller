@@ -145,21 +145,24 @@ func _tell_lot(player: Player, phone: Phone) -> bool:
 	lots_looked += 1
 	var won := Message.WON_MARK.join(newest)
 	var all_floors := Message.WON_MARK.join(floors)
-	var text := "" if count == 0 and all_floors == "" else "%d %s %s" % [count, won, all_floors]
+	var group := _group_of(player)
+	var text := "" if count == 0 and all_floors == "" else "%d %s %s %d" % [count, won, all_floors, group]
 	if text == phone.lot_text:
 		phone.lot_seen = now
 		return false
 	made += 1
 	phone.tried_ms = _now_ms
-	if _send.call(player.number, Message.lot(count, won, all_floors, _group_of(player))):
+	if _send.call(player.number, Message.lot(count, won, all_floors, group)):
 		phone.lot_text = text
 		phone.lot_seen = now
 	return true
 
 
-# Which group the player's newest floor falls in on the big screen; 0 where no moment plays.
+# Which group the player's newest floor falls in on the big screen; 0 where no moment plays or comes. The results page
+# counts too: the phone is told its lot there, and it is not sent again when the moment starts.
 func _group_of(player: Player) -> int:
-	if _party.phase != Party.Phase.REWARD or _party.last_result == null or player.entries.is_empty():
+	var moment := _party.phase == Party.Phase.RESULTS or _party.phase == Party.Phase.REWARD
+	if not moment or _party.last_result == null or player.entries.is_empty():
 		return 0
 	var stars: Array[int] = []
 	for other in _party.players:
