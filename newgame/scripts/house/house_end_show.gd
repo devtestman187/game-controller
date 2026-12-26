@@ -13,6 +13,7 @@ const Surround := preload("res://scripts/house/house_sky.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Step := preload("res://scripts/town/town_step.gd")
@@ -156,7 +157,8 @@ func _place_fireworks() -> void:
 		_warm_up.transform = Transform3D(camera.basis, there)
 	_place_dusk(camera, deep + 0.5, screen * per_px)
 	var taken := _kept.duplicate()
-	var winner_x := 0.0
+	var towers: Array[Rect2] = []
+	var half := (Sizes.width(_lots.size()) + Sizes.ROOF_MORE) * 0.5
 	for i in _lots.size():
 		if _lots[i].free:
 			continue
@@ -166,9 +168,11 @@ func _place_fireworks() -> void:
 		var wins := _winners.has(i)
 		var box := _toy_box(toy, TOY_MARGIN + (CROWNED_MORE if wins else 0.0))
 		taken.append(box)
-		if wins:
-			winner_x += box.get_center().x / _winners.size()
-	_fireworks.place(camera, deep, taken, winner_x)
+		var foot := (toy.get_parent() as Node3D).position + toy.position
+		var side := camera.unproject_position(foot + Vector3(half, 0, 0)).x - camera.unproject_position(foot).x
+		var tower := Rect2(box.get_center().x - side, box.end.y, side * 2.0, screen.y - box.end.y)
+		towers.insert(0 if wins else towers.size(), tower)
+	_fireworks.place(camera, deep, taken, towers)
 	_placed_for = seen
 
 

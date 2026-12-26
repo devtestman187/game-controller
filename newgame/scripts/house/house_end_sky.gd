@@ -30,6 +30,9 @@ const EDGE_PX := 2.0
 const ASIDE := 3.0
 const ASIDE_PULL := 0.2
 const HIGH_PULL := 0.3
+## A ball behind a tower at all weighs this much, and each pixel of it more: any place beside the towers wins.
+const HIDDEN_AT_ALL := 2000.0
+const HIDDEN_PULL := 10.0
 ## Farther from the others than this many radii is no better.
 const APART := 3.0
 
@@ -59,8 +62,10 @@ static func sparks_at(t: float) -> int:
 
 
 ## A middle for each burst's ball of this radius, in the screen's pixels: on the screen and behind nothing in `taken`,
-## left and right of the winner by turns while both sides have room. Empty where there is no free sky at all.
-static func spots(screen: Vector2, taken: Array[Rect2], winner_x: float, radius: float) -> Array[Vector2]:
+## left and right of the winner by turns while both sides have room. Behind a tower only where there is no room beside
+## them: the burst would be half hidden. Empty where there is no free sky at all.
+static func spots(screen: Vector2, taken: Array[Rect2], winner_x: float, radius: float,
+		towers: Array[Rect2] = []) -> Array[Vector2]:
 	var sky := _free_sky(screen, taken, radius)
 	var out: Array[Vector2] = []
 	if sky.is_empty():
@@ -69,7 +74,7 @@ static func spots(screen: Vector2, taken: Array[Rect2], winner_x: float, radius:
 		var left := n % 2 == 0
 		var side := sky.filter(func(at: Vector2) -> bool: return (at.x < winner_x) == left)
 		var aside := winner_x + radius * (-ASIDE if left else ASIDE)
-		out.append(_best(side if not side.is_empty() else sky, out, aside, radius))
+		out.append(_best(side if not side.is_empty() else sky, out, Vector2(aside, radius), towers))
 	return out
 
 
@@ -88,7 +93,9 @@ static func _free_sky(screen: Vector2, taken: Array[Rect2], radius: float) -> Ar
 	return out
 
 
-static func _best(places: Array, before: Array[Vector2], aside: float, radius: float) -> Vector2:
+## `like` is where across it would be, and its radius.
+static func _best(places: Array, before: Array[Vector2], like: Vector2, towers: Array[Rect2]) -> Vector2:
+	var radius := like.y
 	var n := before.size()
 	var best: Vector2 = places[0]
 	var most := -INF
@@ -97,7 +104,11 @@ static func _best(places: Array, before: Array[Vector2], aside: float, radius: f
 		for other in n:
 			if _together(n, other):
 				near = minf(near, at.distance_to(before[other]))
-		var score := near - absf(at.x - aside) * ASIDE_PULL - at.y * HIGH_PULL
+		var score := near - absf(at.x - like.x) * ASIDE_PULL - at.y * HIGH_PULL
+		for box in towers:
+			var into := radius - at.distance_to(at.clamp(box.position, box.end))
+			if into > 0.0:
+				score -= HIDDEN_AT_ALL + into * HIDDEN_PULL
 		if score > most:
 			most = score
 			best = at

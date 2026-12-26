@@ -88,6 +88,16 @@ func test_every_burst_is_in_free_sky_left_and_right_of_the_winner() -> void:
 			check(spots[a].distance_to(spots[b]) >= RADIUS, "finale %d and %d apart" % [a, b])
 
 
+func test_a_burst_keeps_clear_of_the_towers_where_there_is_room() -> void:
+	# Two towers, just where a burst would like to open: 3 radii left and right of the winner is x 555 and 1365.
+	var towers: Array[Rect2] = [Rect2(480, 250, 200, 830), Rect2(1270, 250, 200, 830)]
+	var spots := Finale.spots(SCREEN, [] as Array[Rect2], 960.0, RADIUS, towers)
+	eq(spots.size(), Finale.BURSTS, "a place for each")
+	for at in spots:
+		for box in towers:
+			check(at.distance_to(at.clamp(box.position, box.end)) >= RADIUS, "%s is behind the tower %s" % [at, box])
+
+
 func test_with_no_sky_on_one_side_the_other_takes_all() -> void:
 	var taken := _taken()
 	taken.append(Rect2(0, 0, 855, 1080))

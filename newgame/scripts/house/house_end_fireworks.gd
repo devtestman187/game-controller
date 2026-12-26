@@ -40,11 +40,14 @@ func play(since: float) -> void:
 		burst.set_time(since)
 
 
-## The stage faces the camera, `deep` in front of it; the places are worked out on the screen, clear of `taken`.
-func place(camera: Camera3D, deep: float, taken: Array[Rect2], winner_x: float) -> void:
+## The stage faces the camera, `deep` in front of it; the places are worked out on the screen, clear of `taken` and,
+## where there is room, of the `towers`.
+func place(camera: Camera3D, deep: float, taken: Array[Rect2], towers: Array[Rect2]) -> void:
 	var screen := camera.get_viewport().get_visible_rect().size
 	var radius := screen.y * REACH_SHARE
-	var spots := Finale.spots(screen, taken, winner_x, radius)
+	# The winners' towers are first.
+	var winner_x := towers[0].get_center().x if not towers.is_empty() else screen.x * 0.5
+	var spots := Finale.spots(screen, taken, winner_x, radius, towers)
 	visible = not spots.is_empty()
 	if spots.is_empty():
 		return
