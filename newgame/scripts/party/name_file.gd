@@ -27,11 +27,18 @@ func saved() -> String:
 	return Names.clean(text)
 
 
-## An empty or blank name removes the kept one: the player has none. A refused name changes nothing.
+## Whether this device has answered for its name, with one or with none. A broken or missing file means never.
+func asked() -> bool:
+	var held: Variant = SavedJson.read(path, VERSION).get(NAME_KEY)
+	if typeof(held) != TYPE_STRING:
+		return false
+	var text: String = held
+	return text == "" or Names.clean(text) != ""
+
+
+## An empty or blank name is kept as "": the player has none, and has been asked. A refused name changes nothing.
 func keep(text: String) -> Error:
-	if text.lstrip(" ").rstrip(" ") == "":
-		return SavedJson.remove(path)
 	var name := Names.clean(text)
-	if name == "":
+	if name == "" and text.lstrip(" ").rstrip(" ") != "":
 		return ERR_INVALID_PARAMETER
 	return SavedJson.write(path, VERSION, {NAME_KEY: name})
