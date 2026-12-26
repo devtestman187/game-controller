@@ -4,6 +4,9 @@ extends "res://tests/sky_crown_case.gd"
 ## A flag's cloth waves this far, in town units, and the gold keeps this much air from it, in px of a 1080 high picture.
 const FLAG_WAVE := 0.13
 const AIR_PX := 3.0
+## With an odd count the crown hangs in the gap beside the middle toy, and full towers make that gap small. This share of
+## the screen's height it still has there: 70 px of 1080 and 25 of 440 were measured.
+const SMALLEST := 0.055
 ## Floors of each player, seat by seat, taken round: low, even, and uneven up to the most.
 const FLOORS: Array = [[1], [3], [1, 8], [8, 1], [2, 5, 3, 4], [6, 2, 2, 7], [3, 3, 1, 3]]
 
@@ -60,7 +63,7 @@ func _check_heights(screen: Array, players: int, floors: Array) -> void:
 	var gold := _gold_box()
 	check(Rect2(Vector2.ZERO, Vector2(screen[0])).encloses(gold), "%s: whole, %s" % [what, gold])
 	eq(_covered(taken), [] as Array[String], what + ": covered")
-	# How large it is where the odd count's gap limits it is measured, not held: see the sky crown's own tests.
+	check(gold.size.y >= SMALLEST * screen[0].y, "%s: only %.0f px high" % [what, gold.size.y])
 	print("MEASURE crown %s: %.0f px of %.0f least" % [what, gold.size.y, LEAST_SHARE * screen[0].y])
 	unmount()
 
@@ -97,6 +100,25 @@ func test_the_last_boards_risen_floors_and_toys_are_clear_of_the_crown() -> void
 			taken.merge(_controls(page.board, ["NextCard", "Next", "PauseBoard"]))
 			_check_sky_crown(screen, what, taken)
 			unmount()
+
+
+## Three full towers with the golden floors on them, before the last game of seven: the least room a crown gets.
+func test_three_full_towers_leave_the_crown_its_smallest_size() -> void:
+	for screen: Array in [TV, PHONE]:
+		await _to_board(3, 6, 7, screen)
+		for picture in 30:
+			page.host.picture(FRAME_MS)
+		await settle()
+		var what := "last board %s, 3 players after 6 of 7" % [screen[0]]
+		var gold := _gold_box()
+		check(_crown().visible, what + ": a crown")
+		check(Rect2(Vector2.ZERO, Vector2(screen[0])).encloses(gold), "%s: whole, %s" % [what, gold])
+		check(gold.size.y >= SMALLEST * screen[0].y, "%s: only %.0f px high" % [what, gold.size.y])
+		var taken := _solids()
+		taken.merge(_controls(page.board, ["NextCard", "Next", "PauseBoard"]))
+		eq(_covered(taken), [] as Array[String], what + ": covered")
+		print("MEASURE crown %s: %.0f px" % [what, gold.size.y])
+		unmount()
 
 
 func test_a_phone_with_two_three_and_four_players() -> void:

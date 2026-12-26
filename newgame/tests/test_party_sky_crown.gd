@@ -98,6 +98,27 @@ func test_the_crown_does_not_jump_from_the_moment_to_the_board() -> void:
 	unmount()
 
 
+## Skipped while the crown is away for the close view, or just shrinking: the board has it whole, where the row had it.
+func test_a_skipped_moment_gives_the_crown_back() -> void:
+	for players: int in [1, 3, 4]:
+		for ms: int in [3900, 5000]:
+			await _to_moment(players, players, 5, TV)
+			var before := _gold_box()
+			await _picture_of(ms)
+			var away := _gold_box().size.y if _crown().visible else 0.0
+			_party().next_step()
+			await _picture()
+			await _stand()
+			var what := "%d players, skipped at %d ms (crown %.0f px)" % [players, ms, away]
+			eq(_party().phase, Party.Phase.BOARD, what)
+			check(_crown().visible, what + ": a crown")
+			var after := _gold_box()
+			check(before.position.distance_to(after.position) <= NEAR_PX and absf(before.size.y - after.size.y) <= NEAR_PX,
+				"%s: moment %s, board %s" % [what, before, after])
+			print("MEASURE skip %s" % what)
+			unmount()
+
+
 # Alone: the crown's foot at `want`, the line there, the name readable.
 func _check_alone(screen: Array, line: float, want: float, what: String) -> void:
 	var view := Vector2(screen[0])
