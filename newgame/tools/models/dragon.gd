@@ -1,5 +1,5 @@
 ## The builder of the finished dragon of Shape Race: a friendly blue dragon rearing up on its hind legs, both front paws
-## lifted, its purple wings spread wide, the tail curled round in front, the head high and turned to us in a happy roar;
+## lifted, its purple wings spread wide, the tail curled round in front, the head high and turned to us with a happy smile;
 ## golden horns and a scarf in the winner's color. tools/build_model.gd saves what build() gives as
 ## data/shape/models/dragon.res; this file is not in the app.
 ## One unit is one unit of the puzzle: the picture is centered on x = 0 with its foot at y = 0, the front is +z, so
@@ -17,6 +17,7 @@ const Carved := preload("res://tools/models/kit/carved_skin.gd")
 const Split := preload("res://tools/models/kit/piece_split.gd")
 const Bits := preload("res://tools/models/kit/carved_bits.gd")
 const Face := preload("res://tools/models/kit/face_bits.gd")
+const DragonMouth := preload("res://tools/models/dragon_mouth.gd")
 
 const BLUE := Color("#3F9BDC")
 const BELLY := Color("#FFE3A6")
@@ -29,15 +30,21 @@ const IRIS := Color("#E09A16")
 const BROW := Color("#1C4E78")
 const CHEEK := Color("#FF8FA6")
 const NOSTRIL := Color("#1F5A86")
+## The mouth and its tongue, as the face kit paints them.
+const MOUTH := Face.MOUTH
+const TONGUE := Face.TONGUE
 
 ## The head's middle, high at the right, and how far it turns from the front toward the right.
 const HEAD_AT := Vector3(15.5, 44.0, 3.5)
 const HEAD_TURN_RAD := 0.2
+## The chin's faces: lower than this from the head's middle, and no further than this from the lower jaw.
+const CHIN_UNDER := -5.5
+const CHIN_NEAR := 1.0
 ## The skin's measure: the corners of the box around every limb, the grid's cell, and the faces the big size keeps.
 const SKIN_LOW := Vector3(-33, -3, -18)
 const SKIN_HIGH := Vector3(30, 61, 24)
 const CELL := 2.0
-const SKIN_FACES := 336
+const SKIN_FACES := 324
 ## The cream belly is a skin of its own, slimmer than the blue and sunk toward us, so that only its front shows, with a
 ## clean edge. Its path, throat to between the legs: each a middle and the radius of the blue around it.
 const BELLY_SUNK := Vector3(0.4, -1.0, 2.8)
@@ -102,6 +109,7 @@ static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 	_scarf(m)
 	_claws(m)
 	split.split(m, 0)
+	_chin_to_jaw(m, puzzle, split)
 	# Both wings grow out of the one wing piece; by their places the right one would go to the head and the neck.
 	for i in puzzle.pieces.size():
 		if puzzle.pieces[i].id == "wing":
@@ -111,6 +119,19 @@ static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 	m.part = puzzle.pieces.size()
 	_base(m)
 	return m.arrays(_shade.bind(m.part))
+
+
+## The chin goes with the jaw piece: by their places alone its faces would go to the muzzle's pieces.
+static func _chin_to_jaw(m: Mesher, puzzle: Puzzle, split: Split) -> void:
+	var jaw := 0
+	for i in puzzle.pieces.size():
+		if puzzle.pieces[i].id == "jaw":
+			jaw = i
+	var chin := jaw_skin()
+	var back := Basis(Vector3.UP, HEAD_TURN_RAD).inverse()
+	m.part_by_face(0, func(at: Vector3) -> int:
+		var low := (back * (at - HEAD_AT)).y < CHIN_UNDER
+		return jaw if low and chin.far(at) < CHIN_NEAR else split.part_at(at))
 
 
 ## The baked soft shade: darker toward the feet, and on the grass under the dragon.
@@ -147,16 +168,52 @@ static func _body(skin: Carved) -> void:
 		skin.limb(tail[i], tail[i + 1], Vector2(thick[i], thick[i + 1]), BLUE)
 
 
-## The skin without the cream belly: the body and the head's skull, upper muzzle and, well under it for the open mouth,
+## The skin without the cream belly: the body and the head's skull, upper muzzle and, close under it for the open mouth,
 ## lower jaw.
 static func blue_skin() -> Carved:
 	var skin := Carved.new()
 	_body(skin)
+	_skull(skin)
+	_muzzle(skin)
+	_jaw(skin)
+	return skin
+
+
+## The head alone, its muzzle alone and its lower jaw alone, so that they can be measured.
+static func head_skin() -> Carved:
+	var skin := Carved.new()
+	_skull(skin)
+	_muzzle(skin)
+	_jaw(skin)
+	return skin
+
+
+static func muzzle_skin() -> Carved:
+	var skin := Carved.new()
+	_muzzle(skin)
+	return skin
+
+
+static func jaw_skin() -> Carved:
+	var skin := Carved.new()
+	_jaw(skin)
+	return skin
+
+
+static func _skull(skin: Carved) -> void:
 	var turn := Basis(Vector3.UP, HEAD_TURN_RAD)
 	skin.egg(HEAD_AT + Vector3(0, 1.5, 0), Vector3(10.6, 9.6, 9.4), BLUE, turn)
+
+
+static func _muzzle(skin: Carved) -> void:
+	var turn := Basis(Vector3.UP, HEAD_TURN_RAD)
 	skin.egg(HEAD_AT + turn * Vector3(0, -2.6, 7.0), Vector3(7.8, 4.4, 6.0), BLUE.lightened(0.07), turn)
-	skin.egg(HEAD_AT + turn * Vector3(0, -9.4, 5.4), Vector3(6.8, 3.6, 6.2), BLUE, turn)
-	return skin
+
+
+## Shallow and close under the muzzle, its front rounding into it.
+static func _jaw(skin: Carved) -> void:
+	var turn := Basis(Vector3.UP, HEAD_TURN_RAD)
+	skin.egg(HEAD_AT + turn * Vector3(0, -6.6, 6.0), Vector3(6.0, 2.5, 5.6), BLUE, turn)
 
 
 ## The cream belly alone.
@@ -202,7 +259,7 @@ static func rib_lines() -> Array[PackedVector3Array]:
 	return lines
 
 
-## Big golden eyes under raised brows, two nostrils, rosy cheeks and a wide open roar with a tongue and no teeth: all
+## Big golden eyes under raised brows, two nostrils, rosy cheeks and a small open smile with a tongue and no teeth: all
 ## painted last.
 static func _face(m: Mesher, skin: Carved, head: Transform3D) -> void:
 	for side: float in [1.0, -1.0]:
@@ -216,7 +273,7 @@ static func _face(m: Mesher, skin: Carved, head: Transform3D) -> void:
 		Bits.mark(m, Face.on(skin, head, Vector2(2.0 * side, -0.8)), 0.8, NOSTRIL, 7)
 		Bits.mark(m, Face.on(skin, head, Vector2(8.0 * side, -2.4)), 1.7, CHEEK, 9)
 		m.face = false
-	Face.smile(m, skin, head, Vector2(6.0, -3.0), 6.6)
+	DragonMouth.lay(m, skin, head)
 
 
 ## Two golden horns with a ring at the foot, and two purple ears.
@@ -268,13 +325,13 @@ static func _spikes(m: Mesher, skin: Carved) -> void:
 		ORANGE)
 
 
-## The scarf around the neck, its knot and two hanging ends, in the winner's color.
+## The scarf around the neck, low enough for air under the chin, its knot and two hanging ends, in the winner's color.
 static func _scarf(m: Mesher) -> void:
 	m.accent = 1.0
-	Bits.collar(m, Transform3D(Basis(Vector3.BACK, -0.6), Vector3(8.4, 35.2, 4.0)), 7.6, 2.6, RED)
-	Bits.stone(m, Transform3D(Basis.IDENTITY, Vector3(7.0, 32.4, 11.0)), Vector3(2.7, 2.5, 2.2), RED, 6)
+	Bits.collar(m, Transform3D(Basis(Vector3.BACK, -0.6), Vector3(8.4, 33.3, 4.7)), 7.9, 2.8, RED)
+	Bits.stone(m, Transform3D(Basis.IDENTITY, Vector3(7.0, 30.5, 11.0)), Vector3(2.7, 2.5, 2.2), RED, 6)
 	for end: Vector2 in [Vector2(0.2, 9.4), Vector2(-0.55, 11.8)]:
-		m.place = Transform3D(Basis(Vector3.BACK, end.x), Vector3(7.0, 32.0, 13.0 + end.x))
+		m.place = Transform3D(Basis(Vector3.BACK, end.x), Vector3(7.0, 30.1, 13.0 + end.x))
 		m.prism([Vector2(-1.4, 0), Vector2(1.4, 0), Vector2(2.4, -end.y), Vector2(-2.0, 0.6 - end.y)],
 			Vector3(-0.8, 0.9, 0.5), RED, true)
 	m.place = Transform3D.IDENTITY
