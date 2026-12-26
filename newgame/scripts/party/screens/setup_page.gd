@@ -18,6 +18,7 @@ const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
@@ -51,6 +52,7 @@ var _back := Parts.button("Back", "Back")
 var _more := Parts.button("More", "More")
 ## Null until show_toy; a party with phones shows none here.
 var _toy: Button
+var _latch := StickLatch.new()
 
 
 func _init() -> void:
@@ -67,6 +69,12 @@ func _init() -> void:
 	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
 	add_child(_start)
 	visibility_changed.connect(refresh)
+	# A stick let go while the page is hidden is never heard here.
+	visibility_changed.connect(_latch.clear)
+
+
+func _input(event: InputEvent) -> void:
+	_latch.hold_back(event, self)
 
 
 ## Out of the tree the page stops listening to the host, as the host's pictures would still call it.

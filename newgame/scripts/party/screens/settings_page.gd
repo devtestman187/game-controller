@@ -19,6 +19,7 @@ const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
@@ -66,6 +67,7 @@ var _tilt: SliderRow
 var _camera_row: Row
 var _tilt_row: Row
 var _stick: Knob
+var _latch := StickLatch.new()
 
 
 func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile, names: NameFile) -> void:
@@ -91,6 +93,12 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
+	# A stick let go while the page is hidden is never heard here.
+	visibility_changed.connect(_latch.clear)
+
+
+func _input(event: InputEvent) -> void:
+	_latch.hold_back(event, self)
 
 
 ## Once, in the tree and laid out. The first thing to change has the focus.

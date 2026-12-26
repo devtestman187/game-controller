@@ -18,6 +18,7 @@ const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Message := preload("res://scripts/join/message.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 
 const PAUSE := "Pause"
 const PAUSED_BY := "%s paused"
@@ -70,6 +71,7 @@ var _head: Texture2D
 var _may_keep := true
 var _may_skip := true
 var _may_end := true
+var _latch := StickLatch.new()
 
 
 func _init() -> void:
@@ -91,6 +93,12 @@ func _init() -> void:
 	no.pressed.connect(_ask_to_end.bind(false))
 	yes.pressed.connect(func() -> void: end_chosen.emit(_turn))
 	visibility_changed.connect(_on_shown)
+	# A stick let go while the page is hidden is never heard here.
+	visibility_changed.connect(_latch.clear)
+
+
+func _input(event: InputEvent) -> void:
+	_latch.hold_back(event, self)
 
 
 ## Once, in the tree and laid out, while the party waits. "Keep playing" has the focus.

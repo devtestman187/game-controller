@@ -83,9 +83,7 @@ func _ready() -> void:
 
 ## Ahead of the engine's own move of the focus, which takes each crossing of the stick's push point for a new push.
 func _input(event: InputEvent) -> void:
-	var motion := event as InputEventJoypadMotion
-	if motion != null and motion.axis == JOY_AXIS_LEFT_X and is_visible_in_tree() and _stick.repeats(motion):
-		get_viewport().set_input_as_handled()
+	_stick.hold_back(event, self)
 
 
 ## Once, in the tree and laid out. The first row's chosen button has the focus.
