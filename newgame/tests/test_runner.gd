@@ -1,7 +1,38 @@
 extends "res://tests/case.gd"
 
 
+## Every run the tests below ask for. A run is a Godot start of its own, so they go AT_ONCE at a time and not one by one.
+const RUNS: Array[Array] = [["--fixtures"], ["--fixtures=none"], ["--fixtures=filter"],
+	["--fixtures=filter", "--only=test_alpha_"], ["--fixtures=filter", "--skip=test_alpha_"],
+	["--fixtures=filter", "--only=test_", "--skip=test_beta_"], ["--fixtures=filter", "--only=test_alpha_,test_beta_"],
+	["--fixtures=filter", "--skip=test_alpha_,test_beta_"], ["--fixtures=filter", "--skip=test_nothing_,test_alpha_"],
+	["--fixtures=filter", "--only=test_alpha_,"], ["--fixtures=filter", "--only=test_nothing_"]]
+const AT_ONCE := 4
+
+## By flags: a run's exit code and what it printed.
+static var _done: Dictionary[Array, Array] = {}
+
+
+## The exit code and the output of the run with these flags; the first call makes all of RUNS.
 func _runner(flags: Array) -> Array:
+	check(RUNS.has(flags), "%s is one of RUNS" % [flags])
+	if _done.is_empty():
+		for first in range(0, RUNS.size(), AT_ONCE):
+			_run_together(RUNS.slice(first, first + AT_ONCE))
+	return _done.get(flags, [-1, ""])
+
+
+func _run_together(runs: Array[Array]) -> void:
+	var threads: Array[Thread] = []
+	for flags in runs:
+		var thread := Thread.new()
+		eq(thread.start(_start_runner.bind(flags)), OK, "a thread for %s" % [flags])
+		threads.append(thread)
+	for i in threads.size():
+		_done[runs[i]] = threads[i].wait_to_finish()
+
+
+func _start_runner(flags: Array) -> Array:
 	var out := []
 	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/run.gd", "--"]
 	args.append_array(flags)
