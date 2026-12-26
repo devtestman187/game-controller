@@ -143,18 +143,27 @@ func _houses() -> int:
 # The layout keeps its own title plate and button free; a page that asks for more gets that much more.
 func _eye() -> Transform3D:
 	var view := get_viewport().get_visible_rect().size
-	var s := view.y / Layout.SCREEN_HIGH_PX
-	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * s)
-	var bottom := maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
+	var top := maxf(0.0, _above_px - Layout.PLATE_PX.y * view.y / Layout.SCREEN_HIGH_PX)
+	var bottom := _bottom_px()
 	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
-	# A page that keeps much more than the layout's button (a phone's inset is less) has a taller button of its own
-	# there, which no house may stand beside.
-	var held := bottom > view.y * OWN_BUTTON_SHARE
+	var held := _held()
 	if _crown:
 		return Surround.start_camera(_houses(), tallest(), view, safe, held)
 	if held:
 		return Layout.over(_houses(), tallest(), view, safe)
 	return Layout.row(_houses(), tallest(), view, safe)
+
+
+# What the page keeps free at the bottom beyond the layout's own button.
+func _bottom_px() -> float:
+	var s := get_viewport().get_visible_rect().size.y / Layout.SCREEN_HIGH_PX
+	return maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * s)
+
+
+# A page that keeps much more than the layout's button (a phone's inset is less) has a taller button of its own
+# there, which no house may stand beside and no writing under.
+func _held() -> bool:
+	return _bottom_px() > get_viewport().get_visible_rect().size.y * OWN_BUTTON_SHARE
 
 
 func _crown_wrong() -> bool:
@@ -242,7 +251,10 @@ func _write(said: Array) -> void:
 	for i in _lots.size():
 		feet.append(camera.unproject_position(places[i] + front))
 		tops.append(camera.unproject_position(places[i] + front + Vector3(0, Sizes.BASE_HIGH, 0)))
-	signs.place(_lots, feet, tops)
+	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
+	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
+	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()
+	signs.place(_lots, feet, tops, wide, low)
 	_signed = said
 
 

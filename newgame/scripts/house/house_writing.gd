@@ -1,6 +1,6 @@
-## The writing on one house's foundation: the name, the star count beside a gold star and the ready tick, or the
-## game's words for an away player. White with an ink edge on a plate of the player's color, darkened so that white
-## reads on every one of them.
+## The writing of one house: the name, and the star count beside a gold star and the ready tick, or the game's words
+## for an away player; together on the foundation, or the count on the foundation and the name below it. White with an
+## ink edge on a plate of the player's color, darkened so that white reads on every one of them.
 extends Control
 
 const Style := preload("res://scripts/style.gd")
@@ -12,10 +12,14 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 ## The ink edge and the room between two things, as shares of the text's size.
 const EDGE_SHARE := 0.3
 const GAP_SHARE := 0.22
+## The room at each end of a name's own plate: little, as long names fill the room of two houses.
+const NAME_PAD_SHARE := 0.1
 ## How far the plate is darkened from the player's color: white on the lightest one (yellow) still stands out.
 const PLATE_DARK := 0.6
 
 var _plate := Panel.new()
+## The count's own plate on the foundation, when the name stands apart below it.
+var _count_plate := Panel.new()
 var _fill := StyleBoxFlat.new()
 var _title := Style.title_font()
 var _name := _white(_title)
@@ -33,11 +37,13 @@ func _init() -> void:
 	_star.name = "Star"
 	_tick.name = "Tick"
 	_plate.name = "Plate"
-	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.add_theme_stylebox_override("panel", _fill)
+	_count_plate.name = "CountPlate"
+	for plate: Panel in [_plate, _count_plate]:
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.add_theme_stylebox_override("panel", _fill)
 	_away.text = (AwaySign.WORDS % "").strip_edges()
-	# The plate first: it is drawn behind the rest.
-	for part: Control in [_plate, _name, _count, _away, _star, _tick]:
+	# The plates first: they are drawn behind the rest.
+	for part: Control in [_plate, _count_plate, _name, _count, _away, _star, _tick]:
 		add_child(part)
 
 
@@ -56,15 +62,51 @@ func name_wide(px: int) -> float:
 	return ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + ceilf(px * EDGE_SHARE)
 
 
-## The width of all of it in one row.
-func row_wide(px: int) -> float:
+## The size of all of it in one row.
+func row_size(px: int) -> Vector2:
 	_dress(px)
-	return _name.size.x + px * GAP_SHARE * 2.0 + _wide_of(_second(), px)
+	return Vector2(_name.size.x + px * GAP_SHARE * 2.0 + _wide_of(_second(), px), maxf(_name.size.y, _count.size.y))
+
+
+## The name's plate when it stands apart, with text of `px`.
+func name_size(px: int) -> Vector2:
+	var wide := ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	return Vector2(wide + 2.0 * roundf(px * NAME_PAD_SHARE), ceilf(_title.get_height(px)))
+
+
+## The plate of the count, or of the away words, when the name stands apart.
+func mark_size(px: int) -> Vector2:
+	_dress(px)
+	var high := 0.0
+	for part in _second():
+		high = maxf(high, part.size.y if part is Label else float(px))
+	return Vector2(_wide_of(_second(), px) + 2.0 * roundf(px * GAP_SHARE), high)
+
+
+## The count on the foundation, its plate's top middle at `mark_top`, and the name below, its plate's top left corner
+## at `name_at`; all in the signs' places. Takes the size around both.
+func split(name_px: int, mark_px: int, name_at: Vector2, mark_top: Vector2) -> void:
+	var named := Rect2(name_at, name_size(name_px))
+	var high := mark_size(mark_px)
+	var mark := Rect2(Vector2(roundf(mark_top.x - high.x * 0.5), mark_top.y), high)
+	var around := named.merge(mark)
+	position = around.position
+	size = around.size
+	_plate.position = named.position - position
+	_plate.size = named.size
+	_dress_label(_name, name_px)
+	_name.position = _plate.position + ((named.size - _name.size) * 0.5).round()
+	_count_plate.visible = true
+	_count_plate.position = mark.position - position
+	_count_plate.size = mark.size
+	var x := _count_plate.position.x + roundf(mark_px * GAP_SHARE)
+	_put_second(Vector2(x, _count_plate.position.y), high.y, mark_px)
 
 
 ## Lays it out with text of `px`, the count beside the name or (`two_rows`) under it, and takes that size.
 func arrange(px: int, two_rows: bool) -> void:
 	_dress(px)
+	_count_plate.visible = false
 	var second := _second()
 	var second_wide := _wide_of(second, px)
 	# The number's line is higher than the name's: a row is as high as the higher one, so that no box reaches into
@@ -78,19 +120,23 @@ func arrange(px: int, two_rows: bool) -> void:
 		size = Vector2(_name.size.x + px * GAP_SHARE * 2.0 + second_wide, line)
 		_name.position = Vector2(0, down)
 	var x := roundf((size.x - second_wide) * 0.5) if two_rows else size.x - second_wide
-	var y := line if two_rows else 0.0
-	for part in second:
-		var mark := not part is Label
-		if mark:
-			part.size = Vector2(px, px)
-		part.position = Vector2(x, roundf(y + (line - part.size.y) * 0.5))
-		x += part.size.x + roundf(px * GAP_SHARE)
+	_put_second(Vector2(x, line if two_rows else 0.0), line, px)
 	# Around all that shows: the number's line may be higher than the name's.
 	var around := _name.get_rect()
 	for part in second:
 		around = around.merge(part.get_rect())
 	_plate.position = around.position
 	_plate.size = around.size
+
+
+# The star, count and tick, or the away words, from `at` on in a row `line` px high, text of `px`.
+func _put_second(at: Vector2, line: float, px: int) -> void:
+	var x := at.x
+	for part in _second():
+		if not part is Label:
+			part.size = Vector2(px, px)
+		part.position = Vector2(x, roundf(at.y + (line - part.size.y) * 0.5))
+		x += part.size.x + roundf(px * GAP_SHARE)
 	_tick.show_mark(PlayerMark.Mark.READY)
 	_star.queue_redraw()
 
@@ -113,9 +159,13 @@ func _wide_of(parts: Array[Control], px: int) -> float:
 
 func _dress(px: int) -> void:
 	for label: Label in [_name, _count, _away]:
-		label.add_theme_font_size_override("font_size", px)
-		label.add_theme_constant_override("outline_size", ceili(px * EDGE_SHARE))
-		label.size = label.get_minimum_size()
+		_dress_label(label, px)
+
+
+static func _dress_label(label: Label, px: int) -> void:
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_constant_override("outline_size", ceili(px * EDGE_SHARE))
+	label.size = label.get_minimum_size()
 
 
 static func _white(font: Font) -> Label:

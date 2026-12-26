@@ -33,9 +33,12 @@ const BUTTON_PX := Vector2(440, 129.6)
 const BUTTON_EDGE_PX := Vector2(12, 10)
 ## The share of the width left free at each side.
 const SIDE_SHARE := 0.015
-## Under the feet of houses beside the button, for the writing: more would leave a 1-star opening under 46 px after
-## 7 games.
+## Under the feet of houses beside the button, for two rows of names: more would leave a 1-star opening under 46 px
+## after 7 games.
 const FEET_UNDER_PX := 100.0
+## The least of it, in px of the picture: a phone's two rows of 17 px names under a count that hangs over its
+## foundation. The towers give up height, not the names.
+const FEET_UNDER_LEAST_PX := 56.0
 ## The least gap between the houses and the button, as a share of the screen's width.
 const BESIDE_GAP_SHARE := 0.02
 ## Where a fit puts the spare room at a side: the points on the frame's right edge.
@@ -179,7 +182,7 @@ static func _beside(view: Vector2, safe: Rect2) -> Rect2:
 	var frame := _between(view, safe)
 	frame.position.x = safe.position.x
 	frame.end.x = reserved(view, safe)[1].position.x - BESIDE_GAP_SHARE * view.x
-	frame.end.y = safe.end.y - FEET_UNDER_PX * view.y / SCREEN_HIGH_PX
+	frame.end.y = safe.end.y - maxf(FEET_UNDER_PX * view.y / SCREEN_HIGH_PX, FEET_UNDER_LEAST_PX)
 	return frame
 
 
