@@ -60,9 +60,9 @@ func _page_open() -> bool:
 	return big.settings.page != null and big.settings.page.is_visible_in_tree()
 
 
-## The empty stand on Mia's lot, the first, in their color.
-func _stand() -> Node:
-	return big.town.view.get_node("Built/Lot0/Reward0")
+## Mia's house on the first lot, in their color.
+func _house() -> Node:
+	return big.town.view.house_of(0)
 
 
 func _town_put_away() -> bool:
@@ -160,7 +160,7 @@ func test_colorblind_mode_reaches_the_phones_at_once_and_the_town_stands_in_it()
 	party().players[0].look.color = GREEN
 	await heard()
 	State.run(big.town.view)
-	check(State.painted(_stand(), Color(GREEN_BEFORE)), "Mia's green before")
+	check(State.painted(_house(), Color(GREEN_BEFORE)), "Mia's green before")
 	await _finger_on("Settings")
 	await push(_button("color_help_2"), "color_help_2")
 	eq(phone.joining.phone.player.client.party().colors, 2, "told while Settings is open")
@@ -168,8 +168,8 @@ func test_colorblind_mode_reaches_the_phones_at_once_and_the_town_stands_in_it()
 	eq((big.lobby.get_node("Lawn") as CanvasItem).modulate.a, 0.0, "no lawn over the town that comes back")
 	await heard()
 	State.run(big.town.view)
-	check(State.painted(_stand(), Color(GREEN_AFTER)), "the new green")
-	check(not State.painted(_stand(), Color(GREEN_BEFORE)), "none of the old green")
+	check(State.painted(_house(), Color(GREEN_AFTER)), "the new green")
+	check(not State.painted(_house(), Color(GREEN_BEFORE)), "none of the old green")
 
 
 func test_a_leaders_start_closes_settings_and_the_party_starts() -> void:

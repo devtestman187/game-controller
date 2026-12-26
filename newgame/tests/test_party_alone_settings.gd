@@ -185,10 +185,11 @@ func test_a_name_and_a_color_set_changed_in_settings_show_on_the_lobby() -> void
 	check((toy.get_node("Head") as TextureRect).texture == want, "the toy button is in the new set")
 	TownState.run(page.town.view)
 	await settle()
-	var card := page.town.view.signs.get_node_or_null("Card0") as Panel
-	if card == null:
-		check(false, "no name card")
+	var writing := page.town.view.writing_of(0)
+	if writing == null:
+		check(false, "no writing on the house")
 		return
-	eq(str(card.get_node("Name").get("text")), "Moon", "on the lot's card")
-	var edge := card.get_theme_stylebox("panel") as StyleBoxFlat
-	eq(edge.border_color, PlayerColors.of_set(1, me.look.color), "the card's frame is in the new set")
+	eq(str(writing.get_node("Name").get("text")), "Moon", "on the house's foundation")
+	var fill := (writing.get_node("Plate") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	# The plate is the player's color darkened by 0.6, so that white reads on it.
+	eq(fill.bg_color, PlayerColors.of_set(1, me.look.color).darkened(0.6), "the writing's plate is in the new set")

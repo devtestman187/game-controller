@@ -64,7 +64,8 @@ func test_after_the_last_game_the_reward_comes_before_the_end() -> void:
 	eq(party.phase, Party.Phase.END, "then the end")
 
 
-func test_a_game_nobody_got_a_reward_for_goes_straight_on() -> void:
+## A Shape Race nobody finished still gives everybody a 1-star floor, so its moment is shown, with no statue.
+func test_a_game_nobody_won_has_its_moment_too() -> void:
 	var party := _party(2, [SHAPE])
 	party.reward_length_ms = REWARD_MS
 	party.set_length(3)
@@ -74,6 +75,18 @@ func test_a_game_nobody_got_a_reward_for_goes_straight_on() -> void:
 	unfinished.kind = Result.Game.SHAPE_RACE
 	unfinished.places = [1]
 	party.game_done(unfinished)
+	eq(party.player(2).entries.size(), 1, "a floor")
+	_ask(party, 1, Asks.What.NEXT)
+	eq(party.phase, Party.Phase.REWARD, "the moment")
+	eq([_told(party, 1)[1], _told(party, 2)[1], _told(party, 1)[4]], [0, 0, ""], "nobody's reward")
+
+
+func test_a_skipped_game_has_no_moment() -> void:
+	var party := _at_game(2)
+	party.reward_length_ms = REWARD_MS
+	var skipped := Result.new()
+	skipped.skipped = true
+	party.game_done(skipped)
 	_ask(party, 1, Asks.What.NEXT)
 	eq(party.phase, Party.Phase.BOARD, "no reward page")
 

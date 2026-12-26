@@ -102,17 +102,11 @@ func _toy(index: int) -> Array:
 	return stands.slice(0, 2)
 
 
-## What the champion on the street was built with: [color, hat].
-func _champion(index: int) -> Array:
-	var champion := page.town.view.get_node_or_null("Built/Champ%d" % index)
-	if champion == null:
-		return []
-	var made: Array = champion.get_meta("made_from")
-	return made.slice(0, 2)
-
-
-func _away_face(index: int) -> TextureRect:
-	return page.town.view.signs.get_node("Card%d/AwayFace" % index) as TextureRect
+## Whether the house says its player is away: the words on its foundation and a toy without the seat's color.
+func _shown_away(index: int) -> Array:
+	var words := page.town.view.writing_of(index).get_node("Away") as Label
+	var toy := page.town.view.toy_of(index)
+	return [words.visible, words.text, TownState.painted(toy, Color(SEAT_COLORS[index]))]
 
 
 func test_the_title_shows_the_four_race_heads() -> void:
@@ -126,14 +120,12 @@ func test_the_board_s_and_the_end_s_toys_wear_each_seats_color_and_hat() -> void
 	await _stand()
 	for i in 4:
 		eq(_toy(i), ["0:%d" % i, SEAT_HATS[i]], "board, seat %d" % (i + 1))
-	# All four share the most points, so all stand on the street.
-	for i in 4:
-		_party().player(i + 1).points = 5
 	_party().end_party()
 	await _picture()
 	await _stand()
 	for i in 4:
-		eq(_champion(i), ["0:%d" % i, SEAT_HATS[i]], "end, seat %d" % (i + 1))
+		eq(_toy(i), ["0:%d" % i, SEAT_HATS[i]], "end, seat %d" % (i + 1))
+		check(TownState.painted(page.town.view.toy_of(i), Color(SEAT_COLORS[i])), "end, color %d" % (i + 1))
 
 
 func test_pause_shows_the_race_head_of_who_paused() -> void:
@@ -143,16 +135,18 @@ func test_pause_shows_the_race_head_of_who_paused() -> void:
 	check(page.pause != null and _shows(page.pause.face) == _head(4), "seat 4's head on Pause")
 
 
-func test_an_away_players_race_head_is_gray() -> void:
+func test_an_away_player_is_said_to_be_away_on_their_house() -> void:
 	await _to_board(2)
+	await _stand()
+	eq(_shown_away(1), [false, "is away", true], "here: no words, the toy in color")
 	_party().set_here(2, false)
 	await _picture()
 	await _stand()
-	check(_away_face(1).visible and _shows(_away_face(1)) == _head(2, true), "seat 2's head in gray")
+	eq(_shown_away(1), [true, "is away", false], "away: the words and a gray toy")
 	_party().set_here(2, true)
 	await _picture()
 	await _stand()
-	check(not _away_face(1).visible, "back again: no gray head")
+	eq(_shown_away(1), [false, "is away", true], "back again")
 
 
 func test_a_head_is_painted_once_for_every_page_and_picture() -> void:
@@ -162,12 +156,9 @@ func test_a_head_is_painted_once_for_every_page_and_picture() -> void:
 	_party().pause(2)
 	await _picture()
 	check(page.pause != null and page.pause.face.texture == first, "Pause has the title's picture")
-	_party().go_on()
 	_party().set_here(2, false)
 	await _picture()
-	await _stand()
-	var gray := _away_face(1).texture
+	var gray := page.pause.face.texture
 	check(gray == Face.paint(Color(AWAY), SEAT_HATS[1]), "the gray head is the race's picture")
 	await _picture()
-	await _stand()
-	check(_away_face(1).texture == gray, "still the same picture")
+	check(page.pause.face.texture == gray, "still the same picture")

@@ -29,6 +29,8 @@ const LIGHT_DEPTH := 0.4
 const TURN_FLAT := 0.4
 ## Every prize turns this far to each side, like in a shop window: enough to see from the sofa.
 const TURN_DEG := 14.0
+## The most a prize is drawn turned, in a hop: to here the statues' sides are whole.
+const SHOWN_MOST_DEG := 60.0
 ## One period of that turn, in seconds, from the least to the least plus the spread. Calm.
 const TURN_PERIOD_LEAST_S := 5.0
 const TURN_PERIOD_SPREAD_S := 3.0
@@ -147,6 +149,15 @@ static func eased(angle: float, ease: float) -> float:
 	return angle * ease if angle < PI else TAU - (TAU - angle) * ease
 
 
+## The angle a prize is drawn at when it has turned by `angle`. The statues have no back, so from a quarter to three
+## quarters of a turn the front half shows again: half a turn less. Their sides have gaps too, near a quarter, so the
+## drawn turn stops at SHOWN_MOST_DEG and goes over to the other side from there, in the fastest part of the hop. Cups
+## and cars do the same, so that every prize hops alike.
+static func shown_rad(angle: float) -> float:
+	var most := deg_to_rad(SHOWN_MOST_DEG)
+	return clampf(wrapf(angle, -PI / 2.0, PI / 2.0), -most, most)
+
+
 ## A pressed prize's normal after a turn by `angle`.
 static func turned_normal(normal: Vector3, angle: float) -> Vector3:
 	var across := normal.x
@@ -185,7 +196,7 @@ static func offset(mark: Vector2, at: Vector3, spin: Vector3, clock: float,
 		var wave := TAU * (FLAG_HZ * clock - FLAG_WAVES * far + phase(id))
 		return Vector3(0.0, FLAG_WAVE * sin(wave), FLAG_DEEP * cos(wave)) * far
 	var u := _hop_part(id, clock, hop)
-	var angle := turn_rad(id, clock, hop)
+	var angle := shown_rad(turn_rad(id, clock, hop))
 	var wide := 1.0 - (HOP_TUCK * sin(PI * _air(u)) if u > 0.0 else 0.0)
 	var across := at.x - spin.x
 	var back := (at.z - spin.y) / DEPTH_KEPT

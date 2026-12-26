@@ -33,8 +33,9 @@ func unmount() -> void:
 	server = null
 
 
-## The party on the card of its first game, with one player, on a host that only steps when a test says so.
-func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG) -> void:
+## The party on the card of its first game, with one player, on a host that only steps when a test says so. With a
+## `goal_ms` it stops on the goal, shown that long.
+func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG, goal_ms := 0) -> void:
 	_port = HostPage.default_port
 	_save = HostPage.default_save_path
 	HostPage.default_port = 0
@@ -50,6 +51,7 @@ func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG) -> void:
 		page.title.main.pressed.emit()
 	page.host.set_process(false)
 	_party().join(1, 1)
+	_party().goal_length_ms = goal_ms
 	_party().player(1).name = "Leo"
 	page.host.party_host.options.laps = 1
 	page.host.party_host.options.car_speed = 5.0

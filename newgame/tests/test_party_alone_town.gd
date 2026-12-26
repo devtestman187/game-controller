@@ -217,7 +217,7 @@ func test_ones_own_toy_in_the_lobby_opens_picking_and_the_lot_follows() -> void:
 	var plate := (writing.get_node("Plate") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
 	# The plate is the picked color made darker, so that white letters read on it.
 	var picked := preload("res://scripts/player_colors.gd").of(PICK_COLOR)
-	check(absf(plate.bg_color.h - picked.h) < 0.01 and plate.bg_color.v < picked.v, "in the picked color")
+	eq(plate.bg_color, picked.darkened(0.6), "in the picked color")
 	eq(str(page.get_viewport().gui_get_focus_owner().name), "MyHead", "the focus is back on the toy")
 
 

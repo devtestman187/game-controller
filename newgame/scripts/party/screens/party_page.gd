@@ -105,6 +105,10 @@ var board: BoardPage:
 var reward: RewardPage:
 	get:
 		return _points.reward
+## What the party is played for, before the first game; null unless the party is on it.
+var goal: PointsGate.GoalPage:
+	get:
+		return _points.goal
 ## Who won the party, in place of the lobby; null unless the party is over.
 var ending: EndPage:
 	get:
@@ -278,7 +282,7 @@ func _front() -> Control:
 		return results_page
 	if rally != null or shape != null:
 		return null
-	for page: Control in [card, more, setup, ending, reward, board,_hosting.question, lobby, settings.namer, settings.page,
+	for page: Control in [card, more, setup, ending, reward, goal, board,_hosting.question, lobby, settings.namer, settings.page,
 			joining.namer, _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
@@ -307,7 +311,8 @@ func _follow() -> void:
 	_game.follow_card(host)
 	var playing := rally != null or shape != null
 	var covered := playing or settings.page != null or setup != null or card != null
-	_hosting.stand_behind(covered or reward != null or board != null or ending != null, rally)
+	covered = covered or goal != null or reward != null or board != null or ending != null
+	_hosting.stand_behind(covered, rally)
 	# From get ready on, what the town still had to build is given up, not only put off.
 	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
 		town.cancel()
@@ -315,6 +320,8 @@ func _follow() -> void:
 	var behind: Button = null
 	if results_page != null:
 		behind = results_page.next
+	elif goal != null:
+		behind = goal.go_on
 	elif reward != null:
 		behind = reward.go_on
 	elif board != null:
@@ -327,6 +334,7 @@ func _follow() -> void:
 ## The paper is under every page but a game and a page with the town.
 func _show_paper() -> void:
 	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
+		or (goal != null and goal.shows_town) \
 		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
 	_paper.visible = rally == null and shape == null and not town_shown
 

@@ -25,6 +25,7 @@ uniform float depth_kept;
 uniform float turn_flat;
 uniform float light_depth;
 uniform float turn_most;
+uniform float shown_most;
 uniform float turn_period_least_s;
 uniform float turn_period_spread_s;
 uniform vec2 turn_period_per;
@@ -121,6 +122,8 @@ void vertex() {
 				angle += full < PI ? full * moving : TAU - (TAU - full) * moving;
 				wide -= hop_tuck * sin(PI * air_part(u)) * moving;
 			}
+			// Turned away, the front half shows again (shown_rad): the statues have no back.
+			angle = clamp(mod(angle + PI / 2.0, PI) - PI / 2.0, -shown_most, shown_most);
 			float c = cos(angle);
 			float s = sin(angle);
 			float across = VERTEX.x - axis.x;
