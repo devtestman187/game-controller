@@ -27,6 +27,11 @@ class Told extends JoinClient:
 	var said: Message
 	var seen: Message
 	var won: Message
+	var held: Message
+	## What the pages asked for, in order.
+	var asked: Array[String] = []
+	## The inputs sent, as [x, y, buttons].
+	var inputs: Array[Array] = []
 
 	func party() -> Message:
 		return said
@@ -43,8 +48,19 @@ class Told extends JoinClient:
 	func wire_name() -> String:
 		return Names.to_wire(LONG_NAME)
 
-	func ask(_what: String, _turn: int) -> bool:
+	func ask(what: String, _turn: int) -> bool:
+		asked.append(what)
 		return true
+
+	func state() -> State:
+		return State.PLAYING
+
+	func hand() -> Message:
+		return held
+
+	func send_input(x: float, y: float, buttons: int) -> int:
+		inputs.append([x, y, buttons])
+		return inputs.size()
 
 
 ## The pages, one for a test: add `page` to a viewport of the screen's size, then lay it out with `enter`.
