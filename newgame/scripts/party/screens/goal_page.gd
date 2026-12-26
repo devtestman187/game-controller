@@ -20,7 +20,11 @@ const Party := preload("res://scripts/party/party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
+const PartyAlone := preload("res://scripts/party/party_alone.gd")
+
 const WORDS := "Build the tallest trophy tower!"
+## "Play here" has no other tower to beat: the crown's height is the goal.
+const WORDS_ALONE := "Build up to the crown!"
 ## Shares of the safe area: the words' size, the room around them, how far under the top the plate hangs, and its
 ## most width, which leaves the corner button free on both sides.
 const WORDS_TEXT := 0.075
@@ -50,6 +54,8 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _plate := Panel.new()
 var _title := Parts.line("Title", WORDS)
+## Whether this is "Play here".
+var _alone := false
 
 
 func _init() -> void:
@@ -78,6 +84,10 @@ func _init() -> void:
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
 	_town = town
+	_alone = host.party_host is PartyAlone
+	_title.text = WORDS_ALONE if _alone else WORDS
+	# The page is laid out before it has its host: the plate is written again for these words.
+	_write_plate()
 	_lawn.attach(town)
 	_lawn.show_over(true)
 	corner.visible = finger
@@ -106,7 +116,7 @@ func refresh() -> void:
 		return
 	_turn = party.turn
 	var view := get_viewport_rect().size
-	var lots := _lots(party)
+	var lots := _lots(party, _alone)
 	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
 	# After the asking, which takes the crown out of the lobby's free sky.
 	_play(party.goal_ms / 1000.0, _first_taken(lots))
@@ -125,13 +135,16 @@ func _exit_tree() -> void:
 
 
 # Every tower has room for its pale floors from the start, so that the camera holds them and does not move; nothing has
-# been played, so nothing is counted.
-static func _lots(party: Party) -> Array[ViewLot]:
+# been played, so nothing is counted. A free place takes no room here: only the players stand in the row. `alone`: the
+# crown hangs at the height to build up to.
+static func _lots(party: Party, alone: bool) -> Array[ViewLot]:
 	var out := TownGate.lots_of(party)
 	for lot in out:
-		lot.unplayed = true
+		lot.unplayed = not lot.free
 		if not lot.free:
 			lot.pale = HouseGoal.FLOORS
+			if alone:
+				lot.crown_at = HouseGoal.crown_height(party.length)
 	return out
 
 
@@ -152,14 +165,15 @@ func _play(t: float, first: int) -> void:
 		grown += each
 	_town.view.show_pale(grown, HouseGoal.seen(t))
 	_town.view.lift_toys(HouseGoal.lift(t))
-	_town.view.lower_crown(HouseGoal.crown_down(t), first)
+	# Alone the crown is the height to reach: it stays up there.
+	_town.view.lower_crown(0.0 if _alone else HouseGoal.crown_down(t), first)
 
 
 func _write_plate() -> void:
 	var high := _area.size.y
 	var wide := _area.size.x * PLATE_WIDE
 	var pad := high * PLATE_PAD
-	_title.add_theme_font_size_override("font_size", mini(int(high * WORDS_TEXT), Parts.name_px(WORDS, wide)))
+	_title.add_theme_font_size_override("font_size", mini(int(high * WORDS_TEXT), Parts.name_px(_title.text, wide)))
 	Style.fit(_title)
 	_title.position = Vector2(pad, pad)
 	_plate.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))

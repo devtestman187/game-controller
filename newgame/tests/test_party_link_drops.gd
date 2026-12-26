@@ -111,6 +111,8 @@ func test_when_the_leader_drops_the_next_player_can_go_on() -> void:
 	tap(phones[0], "ready")
 	_leave(0)
 	tap(phones[1], "start")
+	past_goal(hosting.party)
+	settle()
 	eq(hosting.party.phase, Party.Phase.CARD, "the second starts")
 	_come_back(0)
 	check(pictures_to(Party.Phase.RESULTS), "results")

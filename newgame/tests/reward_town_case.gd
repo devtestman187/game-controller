@@ -79,6 +79,7 @@ func _to_results(games_played := 0, result: Result = null, screen := TV) -> bool
 	await settle()
 	await _click(page.lobby.find_child("Start", true, false) as Button)
 	await _click(page.setup.find_child("Start", true, false) as Button)
+	past_goal(_party())
 	_party().games_played = games_played
 	_party().step(CARD_MS)
 	await _picture()

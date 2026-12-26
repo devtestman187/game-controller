@@ -141,7 +141,7 @@ func test_a_pause_one_step_after_go_is_held_for_the_count() -> void:
 
 func test_going_on_outside_a_game_has_no_count() -> void:
 	open_room(1)
-	check(screen(Asks.What.START), "started")
+	start_to_card()
 	_pause_and_go_on()
 	eq([hosting.party.phase, hosting.resume_left_ms], [Party.Phase.CARD, 0], "card")
 	check(pictures_to(Party.Phase.RESULTS), "results")

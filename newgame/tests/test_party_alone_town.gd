@@ -243,8 +243,15 @@ func _start(game: Result.Game) -> bool:
 	var kinds: Array[int] = [game]
 	_party().kinds = kinds
 	await _tap("Start")
+	await _go_past_goal()
 	eq(_party().phase, Party.Phase.CARD, "get ready")
 	return _party().phase == Party.Phase.CARD
+
+
+func _go_past_goal() -> void:
+	past_goal(_party())
+	page.host.picture(FRAME_MS)
+	await settle()
 
 
 func _check_town_gone(where: String) -> void:
@@ -283,6 +290,7 @@ func test_a_town_still_building_unseen_is_put_away_by_start() -> void:
 	var rally: Array[int] = [Result.Game.RALLY]
 	_party().kinds = rally
 	await _tap("Start")
+	await _go_past_goal()
 	eq(_party().phase, Party.Phase.CARD, "get ready")
 	_check_town_gone("on the card")
 

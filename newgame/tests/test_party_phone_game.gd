@@ -70,6 +70,7 @@ func test_a_page_that_is_hidden_is_not_refreshed() -> void:
 	eq([_phone().pages.card.builds, _phone().pages.game.refreshes], [0, 0], "in the lobby")
 	var lobby := _phone().lobby.refreshes
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	eq([_phone().pages.card.builds, _phone().pages.game.refreshes], [1, 0], "on the card")
 	settle(CARD_PICTURES)

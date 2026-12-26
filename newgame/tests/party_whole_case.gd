@@ -210,3 +210,5 @@ func start_three_games() -> void:
 	await press(big, "Start")
 	await press(big, "Short")
 	await press(big, "Start")
+	past_goal(party())
+	await heard()

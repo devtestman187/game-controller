@@ -183,6 +183,7 @@ func _to_game(first: Result.Game, second: Result.Game) -> void:
 	await _press(page.lobby, "Start")
 	page.host.set_process(false)
 	await _press(page.setup, "Start")
+	past_goal(page.host.party_host.party)
 	var kinds: Array[int] = [first, second]
 	page.host.party_host.party.kinds = kinds
 	page.host.picture(FRAME_MS)

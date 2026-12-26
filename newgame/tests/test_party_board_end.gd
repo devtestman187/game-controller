@@ -59,6 +59,8 @@ func _to_card(players: int, screen: Array = SCREENS[1], kind := Page.Kind.BIG) -
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	page.host.picture(FRAME_MS)
 	await settle()
 
 
@@ -277,7 +279,7 @@ func test_play_again_starts_a_new_party_of_games() -> void:
 	if not await _to_end([4, 1]):
 		return
 	await _key(KEY_ENTER)
-	eq(_party().phase, Party.Phase.CARD, "card")
+	eq(_party().phase, Party.Phase.GOAL, "the goal again")
 	eq(_party().player(1).points, 0, "points from 0")
 	eq(page.ending, null, "end gone")
 

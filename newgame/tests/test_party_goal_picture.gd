@@ -57,6 +57,7 @@ func test_the_goal_lots_have_pale_floors_and_no_count() -> void:
 		check(absf(pale.mesh.get_aabb().end.y - 3 * HIGH) < NEAR, "three: %s" % pale.mesh.get_aabb().end.y)
 	var count := view.writing_of(0).find_child("Count", true, false) as Label
 	eq(count.visible, false, "no count before the first game")
+	eq(view.find_child("GoalLine", true, false) == null, true, "the gold line is for Play here alone")
 
 
 func test_the_picture_is_right_at_any_time_in_any_order() -> void:
@@ -111,6 +112,17 @@ func test_the_crown_takes_the_first_taken_tower_when_seat_one_is_free() -> void:
 	check(absf(crown.scale.x - 0.5) < NEAR, "the crown is down: %s" % crown.scale.x)
 	var holder := view.toy_of(1)
 	check(holder != null and absf(crown.global_position.x - holder.global_position.x) < NEAR, "over seat 2's toy")
+
+
+## A free place takes no room on the goal: one player stands in the middle, with no pale foundation beside them.
+func test_only_taken_places_are_laid_out() -> void:
+	await _at_goal()
+	var view := page.town.view
+	var toy := view.toy_of(0)
+	check(toy != null and absf(toy.global_position.x) < NEAR, "the only player is in the middle: %s"
+		% ("no toy" if toy == null else str(toy.global_position.x)))
+	for seat: int in [1, 2, 3]:
+		eq(view.find_child("Free%d" % seat, true, false) == null, true, "no free place %d" % seat)
 
 
 func test_floors_toys_and_crown_stay_under_the_title_plate() -> void:

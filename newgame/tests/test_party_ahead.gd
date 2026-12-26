@@ -66,6 +66,8 @@ func _to_card() -> CardPage:
 	Scenery.forget()
 	Poses.forget()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	page.host.picture(0)
 	await settle()
 	check(page.card != null, "the card is up")
 	return page.card

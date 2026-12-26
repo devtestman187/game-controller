@@ -64,6 +64,7 @@ func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY, games := 
 	join_phone("Kim")
 	await _heard()
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	settle(CARD_PICTURES)
 	await _heard()

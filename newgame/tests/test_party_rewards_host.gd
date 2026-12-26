@@ -27,6 +27,7 @@ func test_the_statue_of_play_here_carries_the_puzzle_that_was_played() -> void:
 	var kinds: Array[int] = [Result.Game.SHAPE_RACE]
 	alone.party.kinds = kinds
 	alone.party.start()
+	past_goal(alone.party)
 	alone.party.kinds = kinds
 	alone.party.step(Party.CARD_MS)
 	var page := AloneHost.new()

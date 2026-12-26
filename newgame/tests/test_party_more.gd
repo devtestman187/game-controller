@@ -394,6 +394,7 @@ func test_a_start_by_a_phone_closes_more_and_setup() -> void:
 		check(false, "no More page")
 		return
 	_page.host.party_host.party.start()
+	past_goal(_page.host.party_host.party)
 	_page.host.picture(PICTURE_MS)
 	await settle()
 	eq(_page.more, null, "More closed")

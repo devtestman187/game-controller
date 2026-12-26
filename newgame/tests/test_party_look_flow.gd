@@ -163,6 +163,7 @@ func test_start_closes_the_page_and_a_return_to_the_lobby_does_not_force_it() ->
 	await _tap("Color%d" % PICK_COLOR)
 	await _heard()
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.CARD, "started")
 	eq(hosting.party.players[0].look.color, PICK_COLOR, "they play with the look they have")

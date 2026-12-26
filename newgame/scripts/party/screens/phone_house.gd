@@ -3,7 +3,7 @@
 extends Node3D
 
 const House := preload("res://scripts/house/house.gd")
-const Town := preload("res://scripts/house/house_town.gd")
+const Light := preload("res://scripts/house/house_light.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Backdrop := preload("res://scripts/party/screens/phone_backdrop.gd")
@@ -118,14 +118,14 @@ func _light() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Surround.SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Town.AIR_COLOR
-	env.ambient_light_energy = Town.AIR_ENERGY
+	env.ambient_light_color = Light.AIR_COLOR
+	env.ambient_light_energy = Light.AIR_ENERGY
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Town.SUN_COLOR
-	sun.light_energy = Town.SUN_ENERGY
+	sun.light_color = Light.SUN_COLOR
+	sun.light_energy = Light.SUN_ENERGY
 	sun.shadow_enabled = false
 	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
 	add_child(sun)

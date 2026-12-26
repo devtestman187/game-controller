@@ -166,6 +166,8 @@ func test_a_remote_alone_works_every_page_of_a_tv() -> void:
 	await _walk("setup after More")
 	await _ok(seen(big, "Short") as Button)
 	await _ok(seen(big, "Start") as Button)
+	past_goal(party())
+	await heard()
 	eq(party().phase, Party.Phase.CARD, "the card")
 	await _walk("card")
 	await _walk_the_pause("card")

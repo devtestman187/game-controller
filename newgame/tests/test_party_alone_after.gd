@@ -62,6 +62,8 @@ func _to_card(game: Result.Game, games := 3) -> bool:
 	_party().kinds = kinds
 	_party().length = games
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	page.host.picture(FRAME_MS)
 	await settle()
 	eq(_party().phase, Party.Phase.CARD, "get ready")
 	return _party().phase == Party.Phase.CARD

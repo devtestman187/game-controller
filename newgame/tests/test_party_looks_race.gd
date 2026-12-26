@@ -104,6 +104,7 @@ func _to_race() -> void:
 		(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 		await settle()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(page.host.party_host.party)
 	await settle()
 	_pictures(CARD_PICTURES)
 	await settle()
@@ -159,6 +160,8 @@ func test_the_race_and_its_results_show_the_picked_look() -> void:
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	await settle()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(page.host.party_host.party)
+	page.host.picture(0)
 	await settle()
 	# The card makes what is left, one piece a screen's picture, and the race nothing more.
 	var built: Array[int] = []

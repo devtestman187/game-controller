@@ -51,13 +51,16 @@ func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG, goal_ms := 0) -
 		page.title.main.pressed.emit()
 	page.host.set_process(false)
 	_party().join(1, 1)
-	_party().goal_length_ms = goal_ms
 	_party().player(1).name = "Leo"
 	page.host.party_host.options.laps = 1
 	page.host.party_host.options.car_speed = 5.0
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	if goal_ms == 0:
+		past_goal(_party())
+	else:
+		_party().goal_length_ms = goal_ms
 	await _pictures(1)
 
 

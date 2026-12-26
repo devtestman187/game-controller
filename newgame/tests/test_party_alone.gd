@@ -230,7 +230,10 @@ func test_play_again_and_end_party_write_no_save() -> void:
 	await _press(page.pause, "Yes")
 	check(page.ending != null and page.rally == null, "ended early")
 	await _press(page.ending, "Again")
-	check(page.card != null, "Play again goes to the card")
+	check(page.goal != null, "Play again shows the goal")
+	past_goal(page.host.party_host.party)
+	_pictures(1)
+	check(page.card != null, "and then the card")
 	_pictures(1)
 	eq(_saved_files(), [] as Array[String], "no save file")
 

@@ -219,7 +219,7 @@ func test_start_in_the_shell_starts_the_party() -> void:
 		check(false, "no setup")
 		return
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
-	eq(party.phase, Party.Phase.CARD, "phase")
+	eq(party.phase, Party.Phase.GOAL, "phase")
 
 
 func test_a_tv_lobby_shows_start_only_with_a_phone_in_and_focuses_it_then() -> void:
@@ -272,6 +272,7 @@ func test_no_address_is_asked_from_the_card_through_a_game_and_its_results() -> 
 	host.picture(PICTURE_MS)
 	var party: Party = host.party_host.party
 	party.start()
+	past_goal(party)
 	var before := _asked
 	host.picture(Party.CARD_MS - 1)
 	eq(party.phase, Party.Phase.CARD, "still the card")
@@ -292,6 +293,7 @@ func test_the_first_picture_back_in_a_new_lobby_asks_at_once() -> void:
 	_seat(1, "Leo", true)
 	host.picture(PICTURE_MS)
 	host.party_host.party.start()
+	past_goal(host.party_host.party)
 	host.picture(Party.CARD_MS)
 	check(host.party_host.party.game_done(_result()), "a game is handed in")
 	host.open_party()

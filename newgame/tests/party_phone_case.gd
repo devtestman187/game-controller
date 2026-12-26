@@ -115,6 +115,7 @@ func _done_picking() -> void:
 func _to_card(screen: Array = SCREENS[0], games := 5, leads := true) -> void:
 	await _in_lobby(screen, games, leads)
 	hosting.ask(Asks.What.START, hosting.party.turn)
+	past_goal(hosting.party)
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.CARD, "card")
 

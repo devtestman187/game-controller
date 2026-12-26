@@ -19,13 +19,14 @@ const REST_PICTURES := 35
 ## The phases a tap and the time after it may lead to, by the phase before (names of Message.PARTY_PHASES). The card
 ## runs out by itself and a race ends by itself; go on in the same picture does not change the phase.
 const MAY_FOLLOW := {
-	"lobby": ["lobby", "card"],
+	"lobby": ["lobby", "goal"],
+	"goal": ["goal", "card", "end"],
 	"card": ["card", "game", "board", "end"],
 	"game": ["game", "results", "board", "end"],
 	"results": ["results", "reward", "board", "end"],
 	"reward": ["reward", "board", "end"],
 	"board": ["board", "card", "end"],
-	"end": ["end", "card", "lobby"],
+	"end": ["end", "goal", "lobby"],
 }
 
 var _rng := RandomNumberGenerator.new()
@@ -109,7 +110,7 @@ func _check_step(what: String, before: Array, at: int) -> void:
 		else:
 			eq(hosting.party.games_played, 0, label + ": the first game")
 		_card_game = hosting.party.games_played + 1
-	elif now != "lobby" and from != "lobby" and not (from == "end" and now == "card"):
+	elif now != "lobby" and from != "lobby" and not (from == "end" and now == "goal"):
 		var more := hosting.party.games_played - played
 		check(more == 0 or (more == 1 and now != from), label + ": %d games more" % more)
 

@@ -50,6 +50,7 @@ func test_the_reward_names_the_puzzle_really_played() -> void:
 	var kinds: Array[int] = [Result.Game.SHAPE_RACE]
 	alone.party.kinds = kinds
 	alone.party.start()
+	past_goal(alone.party)
 	alone.party.kinds = kinds
 	alone.party.step(Party.CARD_MS)
 	var host := PicksGone.new()

@@ -24,7 +24,7 @@ const CLOTH_LONG := 0.7
 const CLOTH_HIGH := 0.72
 ## The pole stands this share of the house's width left of the middle.
 const POLE_SHARE := 0.38
-## The cloth is the last thing add() makes: 4 quads of 2 triangles.
+## The cloth is the last thing add_flag() makes: 4 quads of 2 triangles.
 const CLOTH_CORNERS := 24
 
 
@@ -32,7 +32,11 @@ const CLOTH_CORNERS := 24
 static func add(m: Models.Mesher, wide: float, color: Color, foot: float) -> void:
 	_slopes(m, wide, color, foot)
 	_awning(m, wide + Sizes.ROOF_MORE, color, foot)
-	_flag(m, Vector3(-wide * POLE_SHARE,foot + Sizes.ROOF_HIGH, -0.3), color)
+
+
+## The flag that stands on that roof.
+static func add_flag(m: Models.Mesher, wide: float, color: Color, foot: float) -> void:
+	_flag(m, Vector3(-wide * POLE_SHARE, foot + Sizes.ROOF_HIGH, -0.3), color)
 
 
 static func _slopes(m: Models.Mesher, wide: float, color: Color, foot: float) -> void:

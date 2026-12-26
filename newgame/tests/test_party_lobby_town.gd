@@ -264,6 +264,8 @@ func test_nothing_of_the_town_waits_or_stands_in_the_tree_from_get_ready_on() ->
 	check(page.town.view.ahead.left() > 0, "still building when Start is pressed")
 	_button("Start").pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	page.host.picture(100)
 	eq(_party().phase, Party.Phase.CARD, "get ready")
 	check(not page.town.view.is_inside_tree(), "out of the tree on the card")
 	eq(page.town.view.ahead.left(), 0, "nothing waits on the card")

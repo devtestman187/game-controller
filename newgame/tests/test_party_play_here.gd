@@ -285,6 +285,8 @@ func test_the_get_ready_card_makes_the_drivers_the_race_alone_wears() -> void:
 	DriverMesh.forget()
 	Poses.forget()
 	await _press(page.setup, "Start")
+	past_goal(page.host.party_host.party)
+	_pictures(1)
 	check(page.card != null, "the card is up")
 	if page.card == null:
 		return

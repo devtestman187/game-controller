@@ -56,7 +56,7 @@ var card_ms := 0
 var reward_length_ms := REWARD_MS
 ## How long the reward has shown, counted as the card's time is.
 var reward_ms := 0
-## This party's length of the goal; 0 until a page shows it (set to GOAL_MS then), and start goes straight to the card.
+## This party's length of the goal: party_host.gd sets GOAL_MS. 0, as here, takes start straight to the card.
 var goal_length_ms := 0
 ## How long the goal has shown. It runs with nobody here too: the goal waits for no phone.
 var goal_ms := 0

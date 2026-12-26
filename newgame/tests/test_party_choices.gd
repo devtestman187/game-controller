@@ -75,6 +75,7 @@ func _picture() -> void:
 
 ## Steps to the race that the card leads to; its laps, speed and help.
 func _raced() -> Array:
+	past_goal(_party())
 	for i in MOST_PICTURES:
 		if page.host.party_host.race.session != null:
 			break

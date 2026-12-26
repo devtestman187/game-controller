@@ -65,6 +65,8 @@ func _setup_open(players := 1, screen: Array = SCREENS[1], kind := Page.Kind.BIG
 func _to_card(players := 1, screen: Array = SCREENS[1], kind := Page.Kind.BIG) -> bool:
 	await _setup_open(players, screen, kind)
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
+	_pictures(1)
 	await settle()
 	eq(_party().phase, Party.Phase.CARD, "phase")
 	check(page.card != null, "a card page is there")
@@ -77,6 +79,7 @@ func _to_card(players := 1, screen: Array = SCREENS[1], kind := Page.Kind.BIG) -
 func _to_game(players := 1, screen: Array = SCREENS[1]) -> void:
 	await _setup_open(players, screen)
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+	past_goal(_party())
 	# The card lasts 3 s: 31 pictures of 100 ms are past it.
 	_pictures(31)
 	await settle()

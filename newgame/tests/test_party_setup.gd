@@ -313,7 +313,7 @@ func test_the_lobbys_start_opens_setup_and_setups_start_starts_the_party() -> vo
 	eq(party.length, 7, "chosen")
 	_named(page, "Start").pressed.emit()
 	await settle()
-	eq(party.phase, Party.Phase.CARD, "started")
+	eq(party.phase, Party.Phase.GOAL, "started")
 	eq(party.length, 7, "with the length")
 	eq(page.setup, null, "setup closed")
 
@@ -344,6 +344,7 @@ func test_a_start_by_a_phone_closes_setup() -> void:
 		check(false, "no setup")
 		return
 	page.host.party_host.party.start()
+	past_goal(page.host.party_host.party)
 	page.host.picture(PICTURE_MS)
 	await settle()
 	eq(page.setup, null, "setup closed")
@@ -398,7 +399,7 @@ func test_the_last_choice_is_the_length_of_the_next_party_and_of_a_start_by_a_ph
 	party.set_ready(party.players[0].number, true)
 	# A phone's Start, as the server hands it on.
 	server.player_asked.emit(party.players[0].number, "start", party.turn)
-	eq(party.phase, Party.Phase.CARD, "started by the phone")
+	eq(party.phase, Party.Phase.GOAL, "started by the phone")
 	eq(party.length, 3, "with the last choice")
 
 

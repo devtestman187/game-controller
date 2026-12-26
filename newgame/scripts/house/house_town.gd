@@ -22,14 +22,10 @@ const Step := preload("res://scripts/town/town_step.gd")
 const Ahead := preload("res://scripts/town/town_ahead.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const Plants := preload("res://scripts/town/town_plants.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const GoalLine := preload("res://scripts/house/house_goal_line.gd")
+const Daylight := preload("res://scripts/house/house_light.gd")
 
-## The daylight of the town's pictures: a warm sun and a cool light from all around, for the toys.
-const SUN_COLOR := Color("#fff2da")
-const SUN_ENERGY := 0.62
-const AIR_COLOR := Color("#e8eeff")
-const AIR_ENERGY := 0.5
 ## More than this share of the screen's height kept over the layout's button means a button of the page's own.
 const OWN_BUTTON_SHARE := 0.06
 ## A holder's metas: what stands in it (set by its last step), and what its toy was made for.
@@ -70,7 +66,7 @@ func _init() -> void:
 	camera.name = "Camera"
 	camera.fov = Layout.FOV_DEG
 	add_child(camera)
-	_light()
+	Daylight.add(self)
 	var over := CanvasLayer.new()
 	over.name = "Over"
 	add_child(over)
@@ -106,13 +102,14 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var out: Array[Step] = []
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
-	if camera.transform != _eye() or _crown_wrong() or crown_under != _hung:
+	var line_wrong := not is_equal_approx(GoalLine.height_in(_built), _crown_at())
+	if camera.transform != _eye() or _crown_wrong() or crown_under != _hung or line_wrong:
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
 		var pale := i < _lots.size() and _lots[i].free and _lots[i].unplayed
-		if pale and not HouseFree.stands(_built, i, _houses(), _spot(i)):
-			out.append(Step.new("free", HouseFree.put.bind(_built, i, _houses(), _spot(i)), true))
+		if pale and not HouseFree.stands(_built, i, _houses(), spot_of(i)):
+			out.append(Step.new("free", HouseFree.put.bind(_built, i, _houses(), spot_of(i)), true))
 		elif not pale and _built.has_node(HouseFree.node_name(i)) and (i >= _lots.size() or _lots[i].free):
 			out.append(Step.new("unfree", HouseFree.drop.bind(_built, i), true))
 		if i >= _lots.size() or _lots[i].free:
@@ -163,6 +160,15 @@ func show_pale(grown: float, alpha: float) -> void:
 		var pale := pale_of(i)
 		if pale != null:
 			pale.show_pale(grown, alpha)
+			_flag_by_pale(i)
+
+
+# The flag would poke into the first pale floor, so it is away while they stand.
+func _flag_by_pale(index: int) -> void:
+	var house := house_of(index)
+	var pale := pale_of(index)
+	if house != null:
+		house.show_flag(pale == null or not pale.visible)
 
 
 ## A shine over every lot's pale floors, its middle `at` over their foot; house_last.NO_SHINE for none.
@@ -204,13 +210,13 @@ func row_eye() -> Transform3D:
 	return _eye()
 
 
-## The places the row is laid out for: every lot before the party has played, then only the taken ones.
+## The places the row is laid out for: every lot while a free one is shown (the lobby), else only the taken ones.
 func _houses() -> int:
-	return clampi(_lots.size() if _unplayed() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
+	return clampi(_lots.size() if _shows_free() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
 
 
-func _unplayed() -> bool:
-	return _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
+func _shows_free() -> bool:
+	return _lots.any(func(lot: ViewLot) -> bool: return lot.free and lot.unplayed)
 
 
 func _taken_before(index: int) -> int:
@@ -219,7 +225,7 @@ func _taken_before(index: int) -> int:
 
 ## Where the lot's house stands; a free lot's is not read once the party has played.
 func spot_of(index: int) -> Vector3:
-	var at := index if _unplayed() else mini(_taken_before(index), _houses() - 1)
+	var at := index if _shows_free() else mini(_taken_before(index), _houses() - 1)
 	return Layout.places(_houses())[at]
 
 
@@ -231,7 +237,7 @@ func _eye() -> Transform3D:
 	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
 	var held := _held()
 	if _crown and crown_under == 0.0:
-		return Surround.start_camera(_houses(), tallest(), view, safe, held)
+		return Surround.start_camera(_houses(), _sky_height(), view, safe, held)
 	if held:
 		return Layout.over(_houses(), tallest(), view, safe)
 	return Layout.row(_houses(), tallest(), view, safe)
@@ -259,7 +265,8 @@ func _crown_wrong() -> bool:
 func _aim() -> void:
 	camera.transform = _eye()
 	var surround := _built.get_node("Surroundings") as Node3D
-	Surround.show_crown(surround, _crown, tallest())
+	Surround.show_crown(surround, _crown, _sky_height())
+	GoalLine.put(_built, _crown_at())
 	_hung = crown_under
 	if _crown and crown_under > 0.0:
 		CrownSky.hang(surround.get_node("Crown") as Node3D, camera, crown_under, Layout.places(_houses()), tallest())
@@ -278,7 +285,20 @@ func _place_crown() -> void:
 	var onto := Vector3.ZERO
 	if house != null:
 		onto = spot_of(_crown_lot) + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
-	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, tallest(), onto)
+	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, _sky_height(), onto)
+
+
+# The height to build up to, where a page asks for one; else 0.
+func _crown_at() -> float:
+	var out := 0.0
+	for lot in _lots:
+		out = maxf(out, lot.crown_at)
+	return out
+
+
+# The height the sky's crown hangs over: the tallest house, or so high that the crown's foot is on the goal line.
+func _sky_height() -> float:
+	return maxf(tallest(), _crown_at() - Layout.TOY_HIGH - Surround.CROWN_GAP)
 
 
 func _holder(index: int) -> Node3D:
@@ -307,6 +327,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 		made.name = "House"
 		holder.add_child(made)
 		_built.add_child(holder)
+	(holder.get_node("House") as House).flag_apart = lot.pale > 0
 	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
 	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
@@ -346,6 +367,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 	elif pale != null:
 		pale.position = Vector3(0, roof.y, 0)
 		pale.show_pale(_pale_grown, _pale_alpha)
+	_flag_by_pale(index)
 	holder.visible = true
 	HouseFree.drop(_built, index)
 	holder.set_meta(STANDS, key)
@@ -373,23 +395,3 @@ func _write(said: Array) -> void:
 	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()
 	signs.place(_lots, feet, tops, wide, low)
 	_signed = said
-
-
-func _light() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Surround.SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = AIR_COLOR
-	env.ambient_light_energy = AIR_ENERGY
-	var world := WorldEnvironment.new()
-	world.name = "World"
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.light_color = SUN_COLOR
-	sun.light_energy = SUN_ENERGY
-	sun.shadow_enabled = false
-	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
-	add_child(sun)
