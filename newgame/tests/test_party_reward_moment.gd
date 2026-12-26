@@ -28,7 +28,7 @@ func _rests() -> Array[Vector3]:
 
 
 func _plus() -> int:
-	return _view().signs.get_parent().find_children("Plus*", "Label", false, false).size()
+	return _view().veil.get_parent().find_children("Plus*", "Label", false, false).size()
 
 
 # The reward with the town standing, and what that town looked like before the moment.

@@ -76,6 +76,82 @@ func test_no_plus_while_the_floor_is_on_its_way() -> void:
 	show.finish()
 
 
+# Everything a part of the picture covers, as a box.
+static func _box(town: HouseTown, part: MeshInstance3D) -> Rect2:
+	var box := part.mesh.get_aabb()
+	var out := Rect2(town.camera.unproject_position(part.global_transform * box.get_endpoint(0)), Vector2.ZERO)
+	for corner in range(1, 8):
+		out = out.expand(town.camera.unproject_position(part.global_transform * box.get_endpoint(corner)))
+	return out
+
+
+# The "+N" `sign` close up, against every house's front between its pillars (all stars and prizes) and every toy.
+func _check_close_sign(town: HouseTown, sign: Label, lots: Array[ViewLot], screen: Vector2i, what: String) -> void:
+	var rect := sign.get_global_rect()
+	var text_px := sign.get_theme_font_size("font_size") * sign.get_global_transform().get_scale().y
+	# A tenth of the picture; with two winners far apart, where that has no room, still 5 percent of it.
+	var apart: bool = lots.size() == 8 and lots.filter(func(lot: ViewLot) -> bool: return lot.cheers).size() == 2
+	var least := 0.05 if apart else 0.095
+	check(text_px >= floorf(screen.y * least) and text_px <= screen.y * 0.11, "%s: text of %s px" % [what, text_px])
+	check(Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect), "%s: in the picture" % what)
+	var house := int(str(sign.name).trim_prefix("Plus").split("_")[0])
+	var room := (4.55 if lots.size() <= 4 else 3.08) * 0.5 - PILLAR
+	for i in lots.size():
+		var node := town.house_of(i).get_node("Newest") as MeshInstance3D
+		var front := _front(town, node, room, -node.position.y + 1.19, node.mesh.get_aabb().end.y)
+		check(not rect.intersects(front), "%s: over the floors of %d" % [what, i])
+		for part: MeshInstance3D in town.toy_of(i).find_children("*", "MeshInstance3D", true, false):
+			if part.is_visible_in_tree() and rect.intersects(_box(town, part)):
+				check(false, "%s: over %s of toy %d" % [what, part.name, i])
+		if i == house:
+			var middle := rect.get_center().y
+			check(middle > front.position.y and middle < front.end.y, "%s: level" % what)
+
+
+## Close up the "+N" is about a tenth of the picture high and still beside its floor, on either side of it: beside a
+## winner in the middle of low neighbors, between two winners, and among eight narrow houses.
+func test_close_up_each_plus_is_a_tenth_high_and_over_no_star_prize_or_toy() -> void:
+	var middle: Array = ["-1", "-3", "-1", "-1"]
+	var two: Array = ["-3x", "-3", "-1", "-2"]
+	var eight: Array = ["-1", "-2", "-1", "-3", "-1x", "-2", "-1", "-2"]
+	var end: Array = ["-3", "-1"]
+	# Two winners far apart among eight: the camera can hardly come closer, and the gaps between the houses are narrow.
+	var far_in: Array = ["-1", "-3", "-1", "-2", "-1", "-2", "-3", "-1"]
+	var far_out: Array = ["-3", "-1", "-1", "-2", "-1", "-2", "-1", "-3"]
+	for screen: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(956, 440)]:
+		for newest: Array in [middle, two, eight, end, far_in, far_out]:
+			var lots := _lots(newest, 9)
+			# Where one winner stands in the middle, the neighbors have 6 parts under their roofs (5.8 high) and the winner's
+			# new floor starts after 8 (6.4 high): their toys stand level with it, where a "+N" halfway up would go.
+			var winner := newest.find("-3")
+			for i in lots.size():
+				if (newest == middle or newest == eight) and absi(i - winner) == 1:
+					lots[i].entries = [Entry.of_text("-1"), lots[i].entries[-1]]
+			var town := await _town(lots, screen)
+			var show := Show.new(town, lots)
+			show.pose(5.5)
+			var seen := 0
+			for node in town.find_children("Plus*", "Label", true, false):
+				var sign := node as Label
+				if sign.visible:
+					seen += 1
+					_check_close_sign(town, sign, lots, screen, "%s %s %s" % [screen, newest, sign.name])
+			check(seen > 0, "%s %s: no sign seen" % [screen, newest])
+			show.finish()
+			unmount()
+
+
+## In the wide view the "+N" keeps its size: 64 px of a 1080 high picture between wide houses.
+func test_in_the_wide_view_the_plus_keeps_its_size() -> void:
+	var lots := _lots(["-3", "-1"], 9)
+	var town := await _town(lots, Vector2i(1920, 1080))
+	var show := Show.new(town, lots)
+	show.pose(2.55)
+	var sign := town.find_child("Plus0_0", true, false) as Label
+	eq([sign.get_theme_font_size("font_size"), sign.scale], [64, Vector2.ONE], "wide")
+	show.finish()
+
+
 # A floor's front from height `low` to `high` and `half` to each side of its middle, as the camera sees it.
 static func _front(town: HouseTown, node: Node3D, half: float, low: float, high: float) -> Rect2:
 	var at := node.global_position + Vector3(0, 0, FRONT_Z)

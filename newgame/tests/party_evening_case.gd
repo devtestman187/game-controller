@@ -166,7 +166,9 @@ func cards(page: Page) -> Dictionary[int, Dictionary]:
 	var view := town(page)
 	if view == null:
 		return out
-	var signs := view.get_node("Over/Signs") as Control
+	# What the town holds once it is on the screen. The veil over the signs is not asked: close up the moment hides
+	# them on purpose (test_house_moment_show.gd).
+	var signs := view.get_node("Over/Veil/Signs") as Control
 	if not signs.visible or signs.modulate.a < 0.99:
 		return out
 	for child in signs.get_children():
