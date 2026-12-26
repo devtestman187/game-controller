@@ -57,6 +57,7 @@ func test_the_goal_lots_have_pale_floors_and_no_count() -> void:
 		check(absf(pale.mesh.get_aabb().end.y - 3 * HIGH) < NEAR, "three: %s" % pale.mesh.get_aabb().end.y)
 	var count := view.writing_of(0).find_child("Count", true, false) as Label
 	eq(count.visible, false, "no count before the first game")
+	eq(view.find_child("GoalLine", true, false) == null, true, "the gold line is for Play here alone")
 
 
 func test_the_picture_is_right_at_any_time_in_any_order() -> void:

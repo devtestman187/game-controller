@@ -29,3 +29,6 @@ var cheers := false
 ## How many pale floors to come stand ready over the house (house_pale.gd), and whether they are golden ones.
 var pale := 0
 var pale_golden := false
+## How high the big crown hangs over the lawn, where it is the height to build up to; a gold line marks it. 0: the crown
+## hangs over the houses.
+var crown_at := 0.0
