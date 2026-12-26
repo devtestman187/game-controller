@@ -118,6 +118,7 @@ func test_the_picking_pages_cells_follow_the_set() -> void:
 	var page := LookPage.new()
 	await mount(page, SIZES[1])
 	page.lay_out(Rect2(Vector2.ZERO, Vector2(SIZES[1])))
+	(page.find_child("TabColor", true, false) as Button).pressed.emit()
 	var looks := Message.looks(PlayerLook.new(0, "cap"), "0.......")
 	page.tell(looks)
 	eq(_swatch(page), FIRST, "the first swatch")
@@ -127,7 +128,8 @@ func test_the_picking_pages_cells_follow_the_set() -> void:
 
 
 func _swatch(page: LookPage) -> String:
-	var box := (page.get_node("Color0/Swatch") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	var cell := page.find_child("Color0", true, false)
+	var box := (cell.get_node("Swatch") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
 	return box.bg_color.to_html(false)
 
 

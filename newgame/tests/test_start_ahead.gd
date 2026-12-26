@@ -26,8 +26,14 @@ const MAY_PRELOAD: Array[String] = [
 	"res://scripts/speed_results.gd", "res://scripts/results_file.gd", "res://scripts/speed_result.gd",
 	# The four faces.
 	"res://scripts/party/screens/player_heads.gd", "res://scripts/player_look.gd",
-	"res://scripts/car_hats_and_places.gd", "res://scripts/race/race_party_face.gd", "res://scripts/speed_kit.gd",
+	"res://scripts/car_hats_and_places.gd", "res://scripts/speed_kit.gd",
 	"res://scripts/join/message.gd", "res://scripts/models.gd", "res://scripts/track.gd",
+	# The head's painter, and the step it gives a page that builds ahead.
+	"res://scripts/toys/head_picture.gd", "res://scripts/toys/head_picture_look.gd",
+	"res://scripts/toys/head_picture_shape.gd", "res://scripts/toys/head_picture_raster.gd",
+	"res://scripts/toys/head_picture_pen.gd", "res://scripts/toys/head_picture_animals.gd",
+	"res://scripts/toys/head_picture_faces.gd", "res://scripts/toys/head_picture_hats.gd",
+	"res://scripts/toys/head_picture_job.gd", "res://scripts/town/town_step.gd",
 ]
 
 

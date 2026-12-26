@@ -6,8 +6,7 @@ const ColorHelp := preload("res://scripts/party/color_help.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PhoneColors := preload("res://scripts/party/phone_colors.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Head := preload("res://tests/flat_head.gd")
 const TownState := preload("res://tests/town_state.gd")
 
 ## The big screen's set, read by the host in every picture.
@@ -51,7 +50,7 @@ func _shows(set_number: int, when: String) -> void:
 func _head_is_of(set_number: int, when: String) -> void:
 	var client := _phone().player.client
 	var look := Heads.own(client.looks(), client.seat())
-	var want := Face.paint(PlayerColors.of_set(set_number, look.color), CarParts.worn(look.drawn_hat()))
+	var want := Head.of(PlayerColors.of_set(set_number, look.color), look.color, look.hat)
 	var shown := false
 	for node: Node in _phone().lobby.find_children("*", "TextureRect", true, false):
 		shown = shown or (node as TextureRect).texture == want

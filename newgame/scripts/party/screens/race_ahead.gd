@@ -9,7 +9,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
@@ -80,10 +80,10 @@ func _queue(players: Array[Player]) -> void:
 		if not _for_one and (not _before_card or i < players.size()) and not _queued.has("face " + key):
 			_queued["face " + key] = true
 			for happy: bool in [false, true]:
-				_jobs.append(Face.paint.bind(look.ink(), look.drawn_hat(), happy))
+				_jobs.append(Heads.for_look.bind(look, false, 1, happy))
 		if not _queued.has(key):
 			_queued[key] = true
-			_queue_driver(look)
+			_queue_driver(look if _for_one else PartyView.look_of(look))
 
 
 func _queue_driver(look: CarLook) -> void:
@@ -96,7 +96,8 @@ func _queue_driver(look: CarLook) -> void:
 	_jobs.append(_outlines.bind(look))
 
 
-# The players' cars first, then a computer car for each car of a race they leave, as that race's picture shows them.
+# The players' cars first, then a computer car for each car of a race they leave, with the looks as picked: the flat
+# heads take those, the drivers what that race's picture makes of them.
 func _looks_of(players: Array[Player]) -> Array[CarLook]:
 	var ids: Array[String] = []
 	var racing: Array[RacePlayer] = []
@@ -106,13 +107,7 @@ func _looks_of(players: Array[Player]) -> Array[CarLook]:
 		racing.append(RacePlayer.new(ids[i], own.color, own.hat, own.animal, own.face))
 	for i in range(players.size(), Limits.RACE_CARS):
 		ids.append("cpu%d" % i)
-	var looks := Cars.looks_for(ids, racing)
-	if _for_one:
-		return looks
-	var shown: Array[CarLook] = []
-	for look in looks:
-		shown.append(PartyView.look_of(look))
-	return shown
+	return Cars.looks_for(ids, racing)
 
 
 static func _outline(look: CarLook, pose: Vector2i) -> void:

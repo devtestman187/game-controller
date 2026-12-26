@@ -128,7 +128,7 @@ func _toy_on_screen(index: int) -> Rect2:
 func test_the_town_is_built_unseen_while_one_still_picks() -> void:
 	if not await _play():
 		return
-	check(_seen("Color0") != null and not _lobby_shows(), "the picking page first")
+	check(_seen("TabColor") != null and not _lobby_shows(), "the picking page first")
 	check(page.town != null and page.town.view.is_inside_tree(), "the town is somewhere it can be built")
 	check(not _town_on_screen(), "but not on the screen")
 	if page.town == null:
@@ -202,8 +202,9 @@ func test_ones_own_toy_in_the_lobby_opens_picking_and_the_lot_follows() -> void:
 	if not await _stand():
 		return
 	await _tap("MyHead")
-	check(_seen("Color0") != null and not _lobby_shows(), "the picking page")
+	check(_seen("TabColor") != null and not _lobby_shows(), "the picking page")
 	check(not _town_on_screen(), "the town is put away under it")
+	await _tap("TabColor")
 	await _tap("Color%d" % PICK_COLOR)
 	check(page.town.view.ahead.left() > 0, "the change is built under the picking page")
 	await _stand()
@@ -283,6 +284,7 @@ func test_a_town_still_building_unseen_is_put_away_by_start() -> void:
 	await _tap("Done")
 	await _tap("Start")
 	await _tap("MyHead")
+	await _tap("TabColor")
 	await _tap("Color%d" % PICK_COLOR)
 	await _tap("Done")
 	check(page.setup != null and page.setup.is_visible_in_tree(), "setup again")
