@@ -118,7 +118,7 @@ func lay_out(area: Rect2) -> void:
 	for side in _boards.size():
 		var left := area.position.x + area.size.x * SIDE_MARGIN + side * (wide + area.size.x * BETWEEN)
 		_boards[side].lay_out(Rect2(left, top, wide, tall), high)
-	_arrange()
+	_arrange(true)
 	refresh()
 
 
@@ -129,7 +129,7 @@ func refresh() -> void:
 	_turn = party.turn
 	if _read(party):
 		writes += 1
-		_arrange()
+		_arrange(false)
 
 
 ## Tells each head its player and side; true when anything changed.
@@ -150,13 +150,14 @@ func _read(party: Party) -> bool:
 	for at in _heads.size():
 		if taken & (1 << at) == 0 and _sides[at] != -1:
 			_sides[at] = -1
-			_heads[at].visible = false
+			_heads[at].leave()
 			changed = true
 	return changed
 
 
-## Each board's heads in seat order, up to two beside each other, the rows in the middle of the surface.
-func _arrange() -> void:
+## Each board's heads in seat order, up to two beside each other, the rows in the middle of the surface; `at_once`
+## where the page itself changed and no player moved.
+func _arrange(at_once: bool) -> void:
 	if not _area.has_area():
 		return
 	var high := _area.size.y
@@ -176,7 +177,7 @@ func _arrange() -> void:
 			var x := room.get_center().x - beside * slot.x / 2.0 + (i % BESIDE) * slot.x
 			var y := room.get_center().y - block / 2.0 + row * slot.y
 			_heads[seats[i]].size_to(slot, px, high)
-			_heads[seats[i]].position = Vector2(x, y).round()
+			_heads[seats[i]].stand(Vector2(x, y).round(), side, high, at_once)
 
 
 func _seats_of(side: int) -> Array[int]:
@@ -197,6 +198,8 @@ func _on_stepped() -> void:
 	if _host == null:
 		return
 	_fresh.step(_host.passed_s)
+	for head in _heads:
+		head.advance(_host.passed_s)
 	refresh()
 
 

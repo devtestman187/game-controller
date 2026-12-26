@@ -1,5 +1,5 @@
 ## One player on the teams page: their head with the name under it and the lobby's tick when ready, gray while away.
-## Made once and then only told what changed; the page moves it.
+## Made once and then only told what changed; it goes where the page says, in a hop when that is the other board.
 extends Control
 
 const Style := preload("res://scripts/style.gd")
@@ -16,6 +16,13 @@ const CARD_PAD := 0.3
 ## The tick's disc and the tick on it, as shares of the head's side and of the disc.
 const DISC := 0.42
 const TICK := 0.7
+## How long a head takes to its new place, short enough not to make a child wait; how high a hop goes, as a share of
+## the safe height; and how much larger the head is at the top of it.
+const MOVE_S := 0.3
+const HOP_HIGH := 0.12
+const HOP_GROWTH := 0.15
+## Sums of picture times are not exact.
+const SLACK_S := 0.001
 
 ## The player on it now: an empty name and no hat before the first.
 var _called := ""
@@ -28,6 +35,13 @@ var _card := Panel.new()
 var _name := Label.new()
 var _disc := Panel.new()
 var _tick := Mark.new()
+## The board it stands on; -1 before it has a place.
+var _side := -1
+var _from := Vector2.ZERO
+var _to := Vector2.ZERO
+## Time since it set off; MOVE_S when it stands.
+var _moved_s := MOVE_S
+var _hop_px := 0.0
 
 
 func _init(seat: int) -> void:
@@ -69,6 +83,44 @@ func show_player(player: Player) -> bool:
 	return true
 
 
+## Its place on the board `side`. A head that has none yet, or `at_once`, is there; else it goes there, over to the
+## other board in a hop.
+func stand(spot: Vector2, side: int, high: float, at_once: bool) -> void:
+	if at_once or _side == -1:
+		_to = spot
+		_moved_s = MOVE_S
+		_land()
+	elif spot != _to or side != _side:
+		_from = position
+		_to = spot
+		_hop_px = high * HOP_HIGH if side != _side else 0.0
+		_moved_s = 0.0
+		# A hopping head passes over the ones standing.
+		z_index = 1 if _hop_px > 0.0 else 0
+	_side = side
+
+
+func advance(delta_s: float) -> void:
+	if _moved_s >= MOVE_S:
+		return
+	_moved_s += delta_s
+	if _moved_s >= MOVE_S - SLACK_S:
+		_moved_s = MOVE_S
+		_land()
+		return
+	var share := _moved_s / MOVE_S
+	var arc := sin(PI * share) if _hop_px > 0.0 else 0.0
+	position = _from.lerp(_to, smoothstep(0.0, 1.0, share)) + Vector2(0.0, -_hop_px * arc)
+	pivot_offset = size / 2.0
+	scale = Vector2.ONE * (1.0 + HOP_GROWTH * arc)
+
+
+## Whoever has left the party has no place any more.
+func leave() -> void:
+	visible = false
+	_side = -1
+
+
 ## `slot` is the room for this head, `name_px` the names' one size, `high` the safe height.
 func size_to(slot: Vector2, name_px: int, high: float) -> void:
 	size = slot
@@ -90,3 +142,9 @@ func size_to(slot: Vector2, name_px: int, high: float) -> void:
 	_disc.position = _face.position + Vector2(side - disc * 0.8, 0.0)
 	_tick.size = Vector2.ONE * disc * TICK
 	_tick.position = (_disc.size - _tick.size) / 2.0
+
+
+func _land() -> void:
+	position = _to
+	scale = Vector2.ONE
+	z_index = 0

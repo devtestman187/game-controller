@@ -164,6 +164,47 @@ func test_a_still_page_writes_nothing() -> void:
 	eq(page.writes, writes, "written again")
 
 
+## Seat 1 goes from Left to Right: seen in one picture, then 0.3 s to get there, half of it done after 0.15 s.
+func test_a_head_hops_to_the_other_board_in_three_tenths_of_a_second() -> void:
+	await _show([0, 1])
+	var head := _head(1)
+	if head == null:
+		return
+	var from := _middle(head)
+	var nodes := page.find_children("*", "", true, false).size()
+	_tell([1, 1])
+	_pictures(1)
+	eq(_middle(head), from, "the picture that sees it")
+	_pictures(3)
+	var half := _middle(head)
+	_pictures(3)
+	var to := _middle(head)
+	eq(_on_board("BoardRight"), [1, 2] as Array[int], "landed beside the other")
+	check(to.x > from.x, "to the right: %s from %s" % [to, from])
+	check(absf(half.x - (from.x + to.x) / 2.0) < 2.0, "halfway: %s between %s and %s" % [half, from, to])
+	check(half.y < minf(from.y, to.y) - TV.y * 0.05, "over the line, a hop: %s" % half)
+	_pictures(4)
+	eq(_middle(head), to, "there it stays")
+	eq(page.find_children("*", "", true, false).size(), nodes, "nothing built anew")
+	check(_head(1) == head, "the same head")
+
+
+func test_the_other_heads_make_room_without_a_hop() -> void:
+	await _show([0, 1])
+	var other := _head(2)
+	if other == null:
+		return
+	var from := _middle(other)
+	_tell([1, 1])
+	_pictures(4)
+	var half := _middle(other)
+	_pictures(3)
+	var to := _middle(other)
+	check(to.x != from.x, "moved over")
+	check(absf(half.x - (from.x + to.x) / 2.0) < 2.0, "halfway: %s between %s and %s" % [half, from, to])
+	check(absf(half.y - from.y) < 1.0, "on the ground: %s from %s" % [half, from])
+
+
 func test_start_takes_no_press_in_the_first_half_second() -> void:
 	await _show([0, 1])
 	eq(page.start.text, "Start", "words")
