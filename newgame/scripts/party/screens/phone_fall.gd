@@ -29,7 +29,7 @@ const HOPS := 2
 const SIGN_GOLD := Color(1.0, 0.82, 0.22)
 const SIGN_EDGE_COLOR := Color(0.14, 0.09, 0.02)
 const SIGN_TEXT := 0.16
-const SIGN_TEXT_TWO := 0.13
+const SIGN_TEXT_TWO := 0.11
 const SIGN_EDGE := 0.22
 const SIGN_GAP := 0.012
 
@@ -38,6 +38,8 @@ var time_s := 0.0
 var buttons := Rect2()
 var _stars := 1
 var _double := false
+## The newest floor's node, from the last pose.
+var _newest: Node3D
 
 
 func _init(stars := 1, double := false) -> void:
@@ -86,6 +88,7 @@ func sign_size(below := 0) -> float:
 ## place in the house's own space.
 func pose(house: House, toy: Node3D, floors: Array[HouseFloor], eye: Vector3) -> void:
 	var newest := house.get_node("Newest") as Node3D
+	_newest = newest
 	var under := house.get_node_or_null("Under") as MeshInstance3D
 	var pair := _double and under != null and under.mesh != null and floors.size() >= 2
 	var moving: Array[Node3D] = []
@@ -135,22 +138,48 @@ func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: 
 	plus.add_theme_font_size_override("font_size", high)
 	plus.add_theme_constant_override("outline_size", int(high * SIGN_EDGE))
 	plus.reset_size()
-	# The floor's middle, at the front of the house, and the roof's edges, the widest of it.
+	# The floor's middle, at the front of the house, and the sides of all that the newest floor shows, at rest.
 	var upto: Array[HouseFloor] = floors.slice(0, floors.size() - below)
 	var middle := Sizes.BASE_HIGH + Sizes.PART * (HouseFloor.parts_of(upto) - upto[-1].parts() * 0.5)
-	var half := (Sizes.width(1) + Sizes.ROOF_MORE) * 0.5
 	var front := (Sizes.DEEP + Sizes.ROOF_MORE) * 0.5
+	var sides := _sides(camera, middle - Sizes.PART * upto[-1].parts() * 0.5)
 	var gap := view.x * SIGN_GAP
-	var x := camera.unproject_position(Vector3(half, middle, front)).x + gap
+	var x := sides.y + gap
 	if x + plus.size.x > area.end.x:
-		x = camera.unproject_position(Vector3(-half, middle, front)).x - gap - plus.size.x
+		# Closer on this side: the buttons are just beyond.
+		x = sides.x - gap * 0.25 - plus.size.x
 	var y := camera.unproject_position(Vector3(0, middle, front)).y - plus.size.y * 0.5
+	if below > 0:
+		# Low floors are closer together than two signs are high: the lower one then stands under the upper.
+		var above := Sizes.BASE_HIGH + Sizes.PART * (HouseFloor.parts_of(floors) - floors[-1].parts() * 0.5)
+		y = maxf(y, camera.unproject_position(Vector3(0, above, front)).y + plus.size.y * 0.5)
 	var bottom := area.end.y
 	if buttons.has_area() and x < buttons.end.x and x + plus.size.x > buttons.position.x:
 		bottom = minf(bottom, buttons.position.y)
-	plus.position = Vector2(x, minf(y, bottom - plus.size.y))
+	# The upper of two keeps the lower one's room over the buttons.
+	var held := 2.0 if _double and below == 0 else 1.0
+	plus.position = Vector2(x, minf(y, bottom - plus.size.y * held))
 	plus.pivot_offset = plus.size * 0.5
 	plus.scale = Vector2.ONE * grown
+
+
+# The leftmost and rightmost place on the screen of the newest floor's meshes, its foot put at height `foot`.
+func _sides(camera: Camera3D, foot: float) -> Vector2:
+	var out := Vector2(INF, -INF)
+	var meshes := _newest.find_children("*", "MeshInstance3D", true, false)
+	if _newest is MeshInstance3D:
+		meshes.append(_newest)
+	var back := _newest.global_transform.affine_inverse()
+	for found: Node in meshes:
+		var mesh := found as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var bounds := mesh.get_aabb()
+		for i in 8:
+			var local := back * mesh.global_transform * bounds.get_endpoint(i)
+			var x := camera.unproject_position(local + Vector3(0, foot, 0)).x
+			out = Vector2(minf(out.x, x), maxf(out.y, x))
+	return out
 
 
 # How long one floor's turn is: a double entry's two floors share it.

@@ -24,8 +24,8 @@ const LOT_PHASES: Array[String] = ["lobby", "goal", "reward", "board", "end"]
 const GLIDE_PHASES: Array[String] = ["board", "end"]
 ## Where the house and its toy stand, clear of the name card at the left and of every button, as shares of the safe
 ## area. In the lobby the two buttons fill the bottom row, so it stands over them, right of the head and name and under
-## the title; else from the main button to the screen's right edge (a phone's notch side holds only roof and flag), and
-## at the end under "New party" in the top right corner. On the goal page it is centered, under the words and over the
+## the title; else from the main button to the screen's right edge (a phone's notch side holds only roof and flag), at
+## the end too: "New party" stands at the top left. On the goal page it is centered, under the words and over the
 ## leader's button.
 const LOBBY_LEFT := 0.4
 const LOBBY_TOP := 0.15
@@ -160,7 +160,7 @@ func _room(phase: String) -> Rect2:
 		var top := size.y * LOBBY_TOP
 		out = Rect2(size.x * LOBBY_LEFT, top, size.x * (1.0 - LOBBY_LEFT), main.position.y - gap - top)
 	else:
-		var top := Parts.corner_rect(area).end.y + gap if phase == "end" else size.y * ROOM_TOP
+		var top := size.y * ROOM_TOP
 		var right := get_viewport_rect().size.x - position.x if is_inside_tree() else area.end.x
 		out = Rect2(main.end.x + gap, top, right - main.end.x - gap, area.end.y - top)
 	# The lot fills the whole screen, which starts this far up and left of the page.

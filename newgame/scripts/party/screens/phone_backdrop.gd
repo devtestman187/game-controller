@@ -59,10 +59,18 @@ const PATH_TO := 30.0
 ## Adds "Backdrop" to `parent` in small steps; only the last one puts anything there.
 static func steps(parent: Node3D, kit: Kit) -> Array[Step]:
 	var made: Dictionary[String, Mesh] = {}
+	# The hills and the clouds take two pieces each, so that no piece holds up a picture for long.
+	var hills := Models.Mesher.new()
+	var clouds := Models.Mesher.new()
+	var half := CLOUDS.size() / 2
 	return [
-		Step.new("hills", func() -> void: made["hills"] = _hills(kit)),
+		Step.new("far hills", func() -> void: _far_hills(hills)),
+		Step.new("near hills", func() -> void: made["hills"] = _near_hills(hills, kit)),
 		Step.new("garden", func() -> void: made["garden"] = _garden(kit)),
-		Step.new("clouds", func() -> void: made["clouds"] = _clouds()),
+		Step.new("clouds", func() -> void: _add_clouds(clouds, 0, half)),
+		Step.new("more clouds", func() -> void:
+			_add_clouds(clouds, half, CLOUDS.size())
+			made["clouds"] = clouds.mesh(_unshaded())),
 		Step.new("sky", func() -> void: made["sky"] = _sky()),
 		Step.new("backdrop", func() -> void: _stand(parent, made), true),
 	]
@@ -83,12 +91,15 @@ static func _stand(parent: Node3D, made: Dictionary[String, Mesh]) -> void:
 	TownMesh.node(out, "Garden", made["garden"])
 
 
-static func _hills(kit: Kit) -> ArrayMesh:
-	var m := Models.Mesher.new()
+static func _far_hills(m: Models.Mesher) -> void:
 	for hill in DISTANT_HILLS:
 		m.ball(Vector3(hill.x, 0, hill.y), Vector3(hill.z, DISTANT_HIGH, 8), DISTANT, Vector2i(14, 5), PI * 0.55)
 	for hill in FAR_HILLS:
 		m.ball(Vector3(hill.x, 0, hill.y), Vector3(hill.z, FAR_HIGH, 6), Surround.FAR_HILL, Vector2i(14, 5), PI * 0.55)
+
+
+# The near hills and their trees, and the mesh of all the hills.
+static func _near_hills(m: Models.Mesher, kit: Kit) -> ArrayMesh:
 	for i in NEAR_HILLS.size():
 		var hill := NEAR_HILLS[i]
 		m.ball(Vector3(hill.x, 0, hill.y), Vector3(hill.z, NEAR_HIGH, 5), Surround.NEAR_HILLS[i % 2], Vector2i(14, 5),
@@ -117,14 +128,13 @@ static func _garden(kit: Kit) -> ArrayMesh:
 	return m.mesh(kit.material)
 
 
-static func _clouds() -> ArrayMesh:
-	var m := Models.Mesher.new()
-	for cloud in CLOUDS:
+static func _add_clouds(m: Models.Mesher, from: int, to: int) -> void:
+	for i in range(from, to):
+		var cloud := CLOUDS[i]
 		for puff in PUFFS:
 			var radius := puff.z * cloud.z
 			m.ball(Vector3(cloud.x + puff.x * cloud.z, cloud.y + puff.y * cloud.z, CLOUD_Z),
 				Vector3(radius, radius * 0.72, radius * 0.6), Color.WHITE, Vector2i(8, 5))
-	return m.mesh(_unshaded())
 
 
 # The wall of sky, pale low down and blue above.

@@ -99,7 +99,8 @@ func lay_out(area: Rect2) -> void:
 	# Only as wide as the button it stands in for, so that it lies over nothing of the house beside it.
 	Parts.place_line(_look, area, LOOK_TOP, int(high * LOOK_TEXT), Parts.MAIN_WIDE)
 	Parts.place(_main, Parts.main_rect(area), Parts.MAIN_TEXT, area)
-	Parts.place(_fresh, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	# Top left, over the name card: at the right it would take the height the house needs.
+	Parts.place(_fresh, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 
 
 func _lay_out_results(area: Rect2) -> void:
