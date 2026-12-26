@@ -105,10 +105,12 @@ func past_fresh(on: Node) -> void:
 		node.call("pass_time", NetFresh.END_FRESH_S)
 
 
-## Every hosted party and every party alone starts on the goal; this is the one step a helper takes from it to the card.
+## Every hosted party and every party alone starts on the goal; this is the step a helper takes from it to the card,
+## past the sides' page too, which a kind with teams has in between.
 func past_goal(party: PartyRules) -> void:
-	if party.phase == PartyRules.Phase.GOAL:
-		party.next_step()
+	for page: int in [PartyRules.Phase.GOAL, PartyRules.Phase.TEAMS]:
+		if party.phase == page:
+			party.next_step()
 
 
 ## Adds the node to a viewport of that size and waits for the layout.

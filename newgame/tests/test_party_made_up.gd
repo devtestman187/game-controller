@@ -96,6 +96,7 @@ func _move_on(to: Party.Phase) -> bool:
 	check(pictures_to(to), "past the moment")
 	if to == Party.Phase.BOARD:
 		check(screen(Asks.What.NEXT), "Next at the board")
+		past_goal(_party())
 	return _party().phase != Party.Phase.RESULTS
 
 

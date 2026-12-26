@@ -38,7 +38,9 @@ func test_the_saved_fields_are_the_plans() -> void:
 	first.look.color = 2
 	first.look.hat = "party"
 	party.player(2).name = "Moon"
+	party.party_seed = 4321
 	var want := {
+		"seed": 4321,
 		"length": 3,
 		# Lobby 0, card 1, game 2, results 3.
 		"turn": 3,

@@ -8,6 +8,8 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 
 const CARD_MS := 3000
+## The 0.5 s in which the sides' page takes no press.
+const TEAMS_FRESH_MS := 500
 ## The plan's 8 s of a reward.
 const REWARD_MS := 8000
 ## Rounds of presses from the here players alone that a party needs to reach its end; about 7 games at a few presses each, with room.
@@ -126,6 +128,11 @@ static func _press_on(way: Party) -> void:
 			for p in way.players:
 				Asks.take(way, p.number, Asks.What.READY, way.turn)
 			Asks.take(way, lead, Asks.What.START, way.turn)
+		Party.Phase.TEAMS:
+			# Past the page's first moment, which ends it with one player here; else the leader's Start.
+			way.step(TEAMS_FRESH_MS)
+			if way.phase == Party.Phase.TEAMS:
+				Asks.take(way, lead, Asks.What.START, way.turn)
 		Party.Phase.CARD:
 			way.step(CARD_MS)
 		Party.Phase.GAME:

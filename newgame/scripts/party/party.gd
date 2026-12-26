@@ -15,9 +15,10 @@ const Limits := preload("res://scripts/limits.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
+const Sides := preload("res://scripts/party/party_sides.gd")
 
 ## A phone is told the phase by its place here (Message.PARTY_PHASES), so a new one only ever goes last.
-enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL }
+enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL, TEAMS }
 
 ## The big screen as an actor: not a player, so it has no player number.
 const SCREEN := -1
@@ -58,6 +59,19 @@ var allowed: Array[int] = []
 var games_played := 0
 var highest_number := 0
 var players: Array[Player] = []
+## More's "One team": everybody builds on one board and nobody picks a side. The host sets it from the setup file.
+var one_team := false
+## The party's chance that outlives a restart: drawn at Start, and the deal of the sides follows from it.
+var party_seed := 0
+## Who stands where in the game with teams that is coming or on: in player order, 0 Left, 1 Right. Empty for a game
+## without teams.
+var sides: PackedInt32Array:
+	get:
+		return _sides.in_order
+## The same by player number, for what the phones are told.
+var pick_of: Dictionary[int, int]:
+	get:
+		return _sides.of_number
 ## How long the card has run; time paused or with nobody here does not count.
 var card_ms := 0
 ## This party's length of the reward; REWARD_MS unless set before the game ends.
@@ -76,9 +90,10 @@ var gains: Dictionary[int, int] = {}
 ## The latest game's result, for its places; null when the latest game gave none. Not saved: a restored party opens on
 ## the board, which shows points only.
 var last_result: Result
-## The first moment of the reward and of the goal, in which "Next" does nothing: its time runs only while the party is
-## not paused.
+## The first moment of the reward, of the goal and of the sides' page, in which a press does nothing: its time runs
+## only while the party is not paused.
 var _page_fresh := FreshRule.new()
+var _sides := Sides.new()
 var _rng: RandomNumberGenerator
 
 
@@ -142,6 +157,8 @@ func set_here(number: int, here: bool) -> void:
 		return
 	changed.here = here
 	changed.away_ms = 0
+	if not here:
+		_sides.away(number)
 
 
 func anyone_here() -> bool:
@@ -215,14 +232,28 @@ func step(delta_ms: int) -> void:
 		_step_reward(delta_ms)
 	elif phase == Phase.GOAL and not paused:
 		_step_goal(delta_ms)
+	elif phase == Phase.TEAMS and not paused:
+		_page_fresh.step(delta_ms / 1000.0)
+		if Sides.settled(players):
+			next_step()
 
 
-## Start and Play again: points from 0, a new list of games, then the goal or the first card.
+## Start and Play again: points from 0, a new list of games, then the goal or the first round.
 func start() -> void:
 	_clear_points()
-	kinds = Picker.list(offered, allowed, players.size(), length, _rng)
-	_enter(Phase.GOAL if goal_length_ms > 0 else Phase.CARD)
+	party_seed = _rng.randi()
+	var list_chance := RandomNumberGenerator.new()
+	list_chance.seed = party_seed
+	kinds = Picker.list(offered, allowed, players.size(), length, list_chance)
+	if goal_length_ms > 0:
+		_enter(Phase.GOAL)
+	else:
+		_to_round()
 	save_due.emit()
+
+
+func pick(number: int, side: int) -> void:
+	_sides.tap(number, side)
 
 
 ## Takes the game's result, once: only in a game that is not paused.
@@ -246,10 +277,12 @@ func skip() -> void:
 	save_due.emit()
 
 
-## From the goal to the first card; from the results to the reward, if the game gave floors; from there, or without
-## them, to the board or the end; and from the board to the next card.
+## From the goal to the first round and from the sides' page to its card; from the results to the reward, if the game
+## gave floors; from there, or without them, to the board or the end; and from the board to the next round.
 func next_step() -> void:
 	if phase == Phase.BOARD or phase == Phase.GOAL:
+		_to_round()
+	elif phase == Phase.TEAMS:
 		_enter(Phase.CARD)
 	elif phase == Phase.RESULTS and has_reward():
 		_enter(Phase.REWARD)
@@ -262,12 +295,9 @@ func has_reward() -> bool:
 	return reward_length_ms > 0 and not gains.is_empty()
 
 
-## One press of "Next": false where it does nothing, in the first moment of the reward or the goal.
-func take_next() -> bool:
-	if _is_shown_page(phase) and _page_fresh.press():
-		return false
-	next_step()
-	return true
+## One press on a page that takes none in its first moment: false there.
+func take_press() -> bool:
+	return not _page_fresh.press()
 
 
 func pause(by: int) -> void:
@@ -308,8 +338,20 @@ func _enter(next: Phase) -> void:
 	card_ms = 0
 	reward_ms = 0
 	goal_ms = 0
-	_page_fresh.see(self if _is_shown_page(next) else null, GOAL_FRESH_S if next == Phase.GOAL else FreshRule.END_FRESH_S)
+	# Seen as gone first, so that the sides' page right after the goal gets its own wait.
+	_page_fresh.see(null)
+	if _is_shown_page(next):
+		_page_fresh.see(self, GOAL_FRESH_S if next == Phase.GOAL else FreshRule.END_FRESH_S)
+	elif next == Phase.TEAMS:
+		_page_fresh.see(self)
 	turn += 1
+
+
+## A game's way in: the sides' page where there are two to pick from and somebody to wait for, else the card.
+func _to_round() -> void:
+	_sides.deal(players, kinds, games_played, party_seed, one_team)
+	var picking := _sides.has_choice() and not Sides.settled(players)
+	_enter(Phase.TEAMS if picking else Phase.CARD)
 
 
 ## A page that stays for its own time and takes no "Next" at first.
@@ -335,6 +377,7 @@ func _step_reward(delta_ms: int) -> void:
 
 func _clear_points() -> void:
 	games_played = 0
+	_sides.clear()
 	_forget_last_game()
 	for candidate in players:
 		candidate.points = 0

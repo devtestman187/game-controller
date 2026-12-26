@@ -186,10 +186,12 @@ func _tell(player: Player, phone: Phone) -> bool:
 func _tell_looks(player: Player, phone: Phone) -> void:
 	var last := phone.looks
 	if last != null and last.color == player.look.color and last.hat == player.look.hat \
-			and Looks.says(last.heads, _party.players):
+			and Looks.says(last.heads, _party.players) \
+			and Looks.says_picks(last.picks, _party.players, _party.pick_of):
 		return
 	made += 1
-	var message := Message.looks(player.look.color, player.look.hat, Looks.heads(_party.players))
+	var message := Message.looks(player.look.color, player.look.hat, Looks.heads(_party.players),
+			Looks.picks(_party.players, _party.pick_of))
 	phone.tried_ms = _now_ms
 	if _send.call(player.number, message):
 		phone.looks = message

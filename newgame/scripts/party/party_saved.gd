@@ -14,7 +14,7 @@ const Limits := preload("res://scripts/limits.gd")
 ## game this host cannot run (`offered`): the reader takes both, but this host would stand in such a game with nothing
 ## to play.
 static func read(path: String, rng: RandomNumberGenerator, offered: Array[int]) -> Party:
-	var saved := PartySave.from_data(SavedJson.read(path, PartySave.VERSION), rng)
+	var saved := PartySave.from_data(_data(path), rng)
 	if saved == null or saved.players.size() > Limits.PARTY_PLAYERS:
 		return null
 	if saved.kinds.any(func(kind: int) -> bool: return not offered.has(kind)):
@@ -24,6 +24,16 @@ static func read(path: String, rng: RandomNumberGenerator, offered: Array[int]) 
 		if player.name == "":
 			return null
 	return saved
+
+
+## What the file holds, of today's version or of the one before the seed; empty when it holds neither whole. Each
+## version is believed with its own fields only.
+static func _data(path: String) -> Dictionary:
+	var data := SavedJson.read(path, PartySave.VERSION)
+	if not data.is_empty():
+		return data if data.has(PartySave.SEED_KEY) else {}
+	data = SavedJson.read(path, PartySave.UNSEEDED_VERSION)
+	return {} if data.has(PartySave.SEED_KEY) else data
 
 
 static func seats_of(saved: Party) -> Array[SeatPlayer]:

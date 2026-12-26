@@ -104,7 +104,7 @@ func test_no_file_or_a_broken_one_is_no_party() -> void:
 func _save(name: String, played: int) -> void:
 	remove_save()
 	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
-		"length": 3, "turn": SAVED_TURN, "kinds": [Result.Game.RALLY], "played": played, "highest": 5,
+		"length": 3, "turn": SAVED_TURN, "kinds": [Result.Game.RALLY], "played": played, "highest": 5, "seed": 1,
 		"players": [{
 			"number": 2, "seat": 3, "name": name,
 			"parts": {"color": 0, "hat": "ears"},
