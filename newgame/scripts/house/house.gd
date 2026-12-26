@@ -31,6 +31,10 @@ var _body: MeshInstance3D
 var _under: MeshInstance3D
 var _newest: MeshInstance3D
 var _roof: MeshInstance3D
+## Set before steps(): the flag is a piece of its own, so that show_flag() can take it away.
+var flag_apart := false
+var _flag: MeshInstance3D
+var _flag_shown := true
 
 
 func _init() -> void:
@@ -41,6 +45,8 @@ func _init() -> void:
 	_under.visible = false
 	_newest = TownMesh.node(self, "Newest", null)
 	_roof = TownMesh.node(self, "Roof", null)
+	_flag = TownMesh.node(self, "Flag", null)
+	_flag.visible = false
 
 
 # While in the tree, a house's prizes may be the one of the street that hops, and it moves the paint's clock on.
@@ -92,7 +98,7 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 	for key: String in new_floors:
 		out.append(Step.new("fit", HousePrizes.fit_ahead.bind(new_floors[key], _look, houses, new_feet[key])))
 		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
-	if not _parts.has(_name(_look, houses, "roof")):
+	if not _parts.has(_name(_look, houses, "roof %s" % flag_apart)):
 		out.append(Step.new("roof", _top.bind(_look, houses)))
 	out.append(Step.new("commit", _commit.bind(_wanted, _look, houses, apart, _asked), true))
 	return out
@@ -143,11 +149,11 @@ static func _floor_name(each: HouseFloor, look: PlayerLook, houses: int, foot: f
 	return _name(look, houses, "%s@%.3f" % [each.key(), foot])
 
 
-static func _key(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bool) -> String:
+func _key(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bool) -> String:
 	var names := PackedStringArray()
 	for each in floors:
 		names.append(each.key())
-	return _name(look, houses, "%s|%s" % [",".join(names), apart and not floors.is_empty()])
+	return _name(look, houses, "%s|%s|%s" % [",".join(names), apart and not floors.is_empty(), flag_apart])
 
 
 func _base(look: PlayerLook, houses: int) -> ArrayMesh:
@@ -166,14 +172,37 @@ func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> Arr
 	return _parts[key]
 
 
-# The roof with the flag.
+# The roof, with the flag unless that is a piece of its own.
 func _top(look: PlayerLook, houses: int) -> ArrayMesh:
-	var key := _name(look, houses, "roof")
+	var key := _name(look, houses, "roof %s" % flag_apart)
 	if not _parts.has(key):
 		var made := HouseMesh.new()
-		made.add_roof(look, houses, 0.0)
+		made.add_roof(look, houses, 0.0, not flag_apart)
 		_parts[key] = made.mesh(HousePaint.material())
 	return _parts[key]
+
+
+# The flag over the highest floor, when it is a piece of its own.
+func _place_flag(floors: Array[HouseFloor], look: PlayerLook, houses: int) -> void:
+	if not flag_apart:
+		_show(_flag, null, 0.0)
+		return
+	var key := _name(look, houses, "flag")
+	if not _parts.has(key):
+		var made := HouseMesh.new()
+		made.add_flag(look, houses, 0.0)
+		_parts[key] = made.mesh(HousePaint.material())
+	var top := Sizes.BASE_HIGH
+	for each in floors:
+		top = HouseMesh.floor_top(each, top)
+	_show(_flag, _parts[key], top)
+	show_flag(_flag_shown)
+
+
+## Takes a flag that is apart off the roof, or puts it back.
+func show_flag(on: bool) -> void:
+	_flag_shown = on
+	_flag.visible = on and _flag.mesh != null
 
 
 # Puts the made pieces together and shows them, all in this one step.
@@ -200,6 +229,7 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 		_show(_newest, _floor(floors[-1], look, houses, foot), foot)
 		_show(_roof, _top(look, houses), HouseMesh.floor_top(floors[-1], foot))
 	_show(_body, made.mesh(HousePaint.material()), 0.0)
+	_place_flag(floors, look, houses)
 	_shown = floors
 	_shown_houses = houses
 	_shown_key = _key(floors, look, houses, apart)

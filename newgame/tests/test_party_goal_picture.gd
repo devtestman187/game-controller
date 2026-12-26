@@ -113,6 +113,17 @@ func test_the_crown_takes_the_first_taken_tower_when_seat_one_is_free() -> void:
 	check(holder != null and absf(crown.global_position.x - holder.global_position.x) < NEAR, "over seat 2's toy")
 
 
+## A free place takes no room on the goal: one player stands in the middle, with no pale foundation beside them.
+func test_only_taken_places_are_laid_out() -> void:
+	await _at_goal()
+	var view := page.town.view
+	var toy := view.toy_of(0)
+	check(toy != null and absf(toy.global_position.x) < NEAR, "the only player is in the middle: %s"
+		% ("no toy" if toy == null else str(toy.global_position.x)))
+	for seat: int in [1, 2, 3]:
+		eq(view.find_child("Free%d" % seat, true, false) == null, true, "no free place %d" % seat)
+
+
 func test_floors_toys_and_crown_stay_under_the_title_plate() -> void:
 	for screen: int in [3, 2, 0]:
 		for count: int in [1, 4, 8]:

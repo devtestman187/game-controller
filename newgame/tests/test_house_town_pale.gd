@@ -33,6 +33,34 @@ func test_the_pale_floors_start_at_the_roof() -> void:
 			check(absf(pale.mesh.get_aabb().end.y - 3 * HIGH) < NEAR, "three floors: %s" % pale.mesh.get_aabb().end.y)
 
 
+## A foundation with its roof is 1.19 + 0.656 = 1.846 high; the flag's pole (1.7) and knob (0.09) reach 3.636.
+func test_no_flag_pokes_into_a_standing_pale_floor() -> void:
+	var town := HouseTown.new()
+	await mount(town, SCREEN)
+	var bare := _lots(1, 3)
+	bare[0].entries.clear()
+	town.show_pale(1.5, 1)
+	town.show_town(bare, 0, 0)
+	_top_is(town, 1.846, "told before it is built")
+	for row: Array in [[0.0, 1.0, 3.636], [1.5, 1.0, 1.846], [3.0, 0.5, 1.846], [3.0, 0.0, 3.636]]:
+		town.show_pale(row[0], row[1])
+		_top_is(town, row[2], "%s grown, seen by %s" % [row[0], row[1]])
+	bare[0].pale = 0
+	town.show_pale(3, 1)
+	town.show_town(bare, 0, 0)
+	_top_is(town, 3.636, "no pale floors on the lot")
+
+
+# How high the house's seen meshes reach; the pale floors are the lot's, not the house's.
+func _top_is(town: HouseTown, want: float, label: String) -> void:
+	var top := 0.0
+	for node in town.house_of(0).get_children():
+		var part := node as MeshInstance3D
+		if part != null and part.visible and part.mesh != null:
+			top = maxf(top, part.position.y + part.mesh.get_aabb().end.y)
+	check(absf(top - want) < NEAR, "%s: the house reaches %s, want %s" % [label, top, want])
+
+
 func test_the_tallest_house_counts_them() -> void:
 	var town := await _town(2, 0)
 	var bare := town.camera.transform.origin.z

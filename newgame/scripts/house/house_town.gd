@@ -158,6 +158,15 @@ func show_pale(grown: float, alpha: float) -> void:
 		var pale := pale_of(i)
 		if pale != null:
 			pale.show_pale(grown, alpha)
+			_flag_by_pale(i)
+
+
+# The flag would poke into the first pale floor, so it is away while they stand.
+func _flag_by_pale(index: int) -> void:
+	var house := house_of(index)
+	var pale := pale_of(index)
+	if house != null:
+		house.show_flag(pale == null or not pale.visible)
 
 
 ## Every toy stands this far over its roof.
@@ -191,13 +200,13 @@ func row_eye() -> Transform3D:
 	return _eye()
 
 
-## The places the row is laid out for: every lot before the party has played, then only the taken ones.
+## The places the row is laid out for: every lot while a free one is shown (the lobby), else only the taken ones.
 func _houses() -> int:
-	return clampi(_lots.size() if _unplayed() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
+	return clampi(_lots.size() if _shows_free() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
 
 
-func _unplayed() -> bool:
-	return _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
+func _shows_free() -> bool:
+	return _lots.any(func(lot: ViewLot) -> bool: return lot.free and lot.unplayed)
 
 
 func _taken_before(index: int) -> int:
@@ -206,7 +215,7 @@ func _taken_before(index: int) -> int:
 
 # Where the lot's house stands; a free lot's is not read once the party has played.
 func _spot(index: int) -> Vector3:
-	var at := index if _unplayed() else mini(_taken_before(index), _houses() - 1)
+	var at := index if _shows_free() else mini(_taken_before(index), _houses() - 1)
 	return Layout.places(_houses())[at]
 
 
@@ -294,6 +303,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 		made.name = "House"
 		holder.add_child(made)
 		_built.add_child(holder)
+	(holder.get_node("House") as House).flag_apart = lot.pale > 0
 	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
 	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
@@ -333,6 +343,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 	elif pale != null:
 		pale.position = Vector3(0, roof.y, 0)
 		pale.show_pale(_pale_grown, _pale_alpha)
+	_flag_by_pale(index)
 	holder.visible = true
 	HouseFree.drop(_built, index)
 	holder.set_meta(STANDS, key)

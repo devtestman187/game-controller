@@ -125,11 +125,11 @@ func _exit_tree() -> void:
 
 
 # Every tower has room for its pale floors from the start, so that the camera holds them and does not move; nothing has
-# been played, so nothing is counted.
+# been played, so nothing is counted. A free place takes no room here: only the players stand in the row.
 static func _lots(party: Party) -> Array[ViewLot]:
 	var out := TownGate.lots_of(party)
 	for lot in out:
-		lot.unplayed = true
+		lot.unplayed = not lot.free
 		if not lot.free:
 			lot.pale = HouseGoal.FLOORS
 	return out
