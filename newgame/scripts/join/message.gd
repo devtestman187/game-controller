@@ -20,6 +20,17 @@ const BYE := "bye"
 const LOOK := "look"
 const LOOKS := "looks"
 const LOT := "lot"
+## A hand, for a phone that has one in a Shape Race: the host says it when it changed.
+const HAND := "hand"
+## A hand's side, and how heavy the piece it holds is.
+const SIDE_LEFT := 0
+const SIDE_RIGHT := 1
+const HEAVY_LIGHT := 0
+const HEAVY_MIDDLE := 1
+const HEAVY_HEAVY := 2
+## One character of "picks" stands for one color: what its player picked, "0" to "3", or this.
+const PICK_NONE := "-"
+const NO_PICKS := "--------"
 const NO_COLOR := -1
 ## One character of "heads" stands for one color: the holder's hat as its place in the pickable hats, or this.
 const HEAD_FREE := "-"
@@ -37,7 +48,8 @@ const DOUBLE_MARK := "x"
 const NO_PUZZLE := "-"
 
 ## What a phone can ask for. It is only a request: who asks comes from the connection.
-const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh"]
+const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
+	"pick_0", "pick_1", "pick_2", "pick_3"]
 const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal"]
 ## The next or present game's kind; empty when there is none.
 const KINDS: Array[String] = ["", "rally", "shape"]
@@ -121,6 +133,14 @@ var who_color := NO_COLOR
 ## A look and a looks use color and this hat (one of the pickable hats); a looks also says every color's holder.
 var hat := ""
 var heads := ""
+## A looks also says what each color's player picked (Message.NO_PICKS while nobody has).
+var picks := ""
+## A hand also uses phase (PHASES). Whether it holds a piece, its side, and the held piece's color (0xRRGGBB) and
+## weight, which mean something only while it holds one.
+var holding := false
+var side := SIDE_LEFT
+var rgb := 0
+var heavy := HEAVY_LIGHT
 ## A lot: how many rewards this player has, the newest few of them, and every floor of their house.
 var count := 0
 var won := ""
@@ -209,13 +229,24 @@ static func look(wished_color: int, wished_hat: String) -> Message:
 	return message
 
 
-static func looks(own_color: int, own_hat: String, all_heads: String) -> Message:
+static func looks(own_color: int, own_hat: String, all_heads: String, all_picks := NO_PICKS) -> Message:
 	var message := _of(LOOKS)
 	message.color = own_color
 	message.hat = own_hat
 	message.heads = all_heads
+	message.picks = all_picks
 	return message
 
+
+## The host fills in the fields, as it does for a race message.
+static func hand() -> Message:
+	return _of(HAND)
+
+
+## Whether another hand message would tell a phone the same. It builds nothing, since it is asked in every picture.
+func same_hand(other: Message) -> bool:
+	return phase == other.phase and holding == other.holding and side == other.side and rgb == other.rgb \
+			and heavy == other.heavy
 
 static func lot(how_many: int, newest: String, all_floors := "", star_group := 0) -> Message:
 	var message := _of(LOT)

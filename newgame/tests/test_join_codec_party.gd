@@ -34,7 +34,7 @@ const WRONG_TYPE: Dictionary = {
 }
 ## [kind, field, value] just outside each range, or not one of the fixed set.
 const BAD_VALUES: Array = [
-	["ask", "what", ""], ["ask", "what", "quit"], ["ask", "what", "next "], ["ask", "turn", -1],
+	["ask", "what", ""], ["ask", "what", "quit"], ["ask", "what", "next "], ["ask", "what", "pick_4"],["ask", "turn", -1],
 	["ask", "turn", 2147483648], ["ask", "turn", 1.5],
 	["party", "turn", -1], ["party", "turn", 2147483648], ["party", "phase", "paused"], ["party", "phase", "race"],
 	["party", "game", -1], ["party", "game", 8], ["party", "games", 0], ["party", "games", 8], ["party", "kind", "golf"],
@@ -56,7 +56,7 @@ const BAD_NAMES: Array[String] = ["", "Leo", "!!!!", "PA==", "AA==", "V1dXV1dXV1
 
 ## The packet of a good message of this kind, with some fields changed or added and one dropped.
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 4, "t": kind}
+	var data: Dictionary = {"v": 5, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -97,20 +97,21 @@ func _party(numbers: Array, texts: Array, flags: Array) -> Message:
 
 
 func test_hello() -> void:
-	var read := _round_trip(Message.hello(LEO), '{"v":4,"t":"hello","name":"TGVv"}')
+	var read := _round_trip(Message.hello(LEO), '{"v":5,"t":"hello","name":"TGVv"}')
 	eq([read.type, read.name], ["hello", LEO], "hello")
 
 
 func test_every_ask() -> void:
-	for what: String in ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh"]:
-		var read := _round_trip(Message.ask(what, 12), '{"v":4,"t":"ask","what":"%s","turn":12}' % what)
+	for what: String in ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
+			"pick_0", "pick_1", "pick_2", "pick_3"]:
+		var read := _round_trip(Message.ask(what, 12), '{"v":5,"t":"ask","what":"%s","turn":12}' % what)
 		eq([read.type, read.what, read.turn], ["ask", what, 12], what)
 
 
 func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end", "reward",
 			"goal"]:
-		var want := ('{"v":4,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
+		var want := ('{"v":5,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
 				+ '"who":"Wm/Dqw==","who_color":-1,"colors":2}') % phase
 		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
@@ -123,18 +124,18 @@ func test_party_in_every_phase() -> void:
 
 func test_bye() -> void:
 	for why: String in ["ended", "closing"]:
-		var read := _round_trip(Message.bye(why), '{"v":4,"t":"bye","reason":"%s"}' % why)
+		var read := _round_trip(Message.bye(why), '{"v":5,"t":"bye","reason":"%s"}' % why)
 		eq([read.type, read.reason], ["bye", why], why)
 
 
 func test_party_on_is_a_refusal_reason() -> void:
-	var read := _round_trip(Message.refused("party_on"), '{"v":4,"t":"refused","reason":"party_on"}')
+	var read := _round_trip(Message.refused("party_on"), '{"v":5,"t":"refused","reason":"party_on"}')
 	eq([read.type, read.reason], ["refused", "party_on"], "party_on")
 
 
 # bye's reasons are its own: a refusal can't say them, and a bye can't say a refusal's.
 func test_a_refusal_does_not_take_a_bye_reason() -> void:
-	eq(_refused_on('{"v":4,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
+	eq(_refused_on('{"v":5,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
 
 
 func test_each_missing_field_is_refused() -> void:
@@ -184,9 +185,9 @@ func test_an_unknown_field_is_refused() -> void:
 		eq(_refused_on(_bytes(kind, {"seat": 1})), "seat", kind)
 
 
-func test_a_version_3_party_message_is_refused_for_its_version() -> void:
+func test_a_version_4_party_message_is_refused_for_its_version() -> void:
 	for kind: String in GOOD:
-		eq(_refused_on(_bytes(kind, {"v": 3})), "v", kind)
+		eq(_refused_on(_bytes(kind, {"v": 4})), "v", kind)
 
 
 func _longest_messages() -> Array[Message]:
@@ -206,12 +207,23 @@ func _longest_messages() -> Array[Message]:
 		_longest_race(),
 		Message.look(7, "antenna"),
 		# The longest hat, and every color held.
-		Message.looks(7, "antenna", "55555555"),
+		Message.looks(7, "antenna", "55555555", "33333333"),
+		_longest_hand(),
 		# Four statues and seven floors with the longest puzzle id the codec takes, 12 letters; the last is double.
 		Message.lot(7, ",".join(["statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa",
 				"statue:aaaaaaaaaaaa"]), "aaaaaaaaaaaa3,".repeat(6) + "aaaaaaaaaaaa3x"),
 	]
 	return longest
+
+
+## The longest phase, "false" and every number at its most.
+func _longest_hand() -> Message:
+	var message := Message.hand()
+	message.phase = "count"
+	message.side = 1
+	message.rgb = 16777215
+	message.heavy = 2
+	return message
 
 
 ## 8 cars, 99 laps, 594 bolts, the last color, and the longest phase ("count").
@@ -244,6 +256,6 @@ func test_the_longest_message_of_every_kind_stays_under_256_bytes() -> void:
 		kinds.append(message.type)
 		print("SIZE %s %d" % [message.type, packet.size()])
 	for kind: String in ["hello", "ask", "party", "bye", "join", "welcome", "refused", "input", "state", "ping",
-			"race", "look", "looks", "lot"]:
+			"race", "look", "looks", "lot", "hand"]:
 		check(kinds.has(kind), "a longest %s is built" % kind)
-	eq(Codec.FIELDS.size(), 14, "kinds of message, each measured here")
+	eq(Codec.FIELDS.size(), 15, "kinds of message, each measured here")

@@ -26,6 +26,8 @@ const PUZZLE_MAX_CHARS := 12
 const PUZZLE_LETTERS := "abcdefghijklmnopqrstuvwxyz"
 ## A hat in "heads" is one of these: its place in the pickable hats.
 const HAT_DIGITS := "0123456789"
+## A pick in "picks" is one of these: what pick_0 to pick_3 ask for.
+const PICK_DIGITS := "0123"
 
 
 static func is_valid(field: String, value: Variant) -> bool:
@@ -73,6 +75,8 @@ static func _is_valid_town(field: String, value: Variant) -> bool:
 		"heads":
 			var allowed := HAT_DIGITS.left(CarParts.PICKABLE_HATS.size()) + Message.HEAD_FREE
 			return Values.is_made_of(value, Limits.PLAYER_COLORS, allowed)
+		"picks":
+			return Values.is_made_of(value, Limits.PLAYER_COLORS, PICK_DIGITS + Message.PICK_NONE)
 		"count":
 			return Values.is_whole(value, 0, LOT_MAX_COUNT)
 		"won":

@@ -9,8 +9,26 @@ const JoinParty := preload("res://scripts/join/join_party.gd")
 signal party_received(message: Message)
 signal looks_received(message: Message)
 signal lot_received(message: Message)
+## This phone's hand in a Shape Race.
+signal hand_received(message: Message)
 
 var _party := JoinParty.new()
+var _hand: Message
+
+
+## The host's last word on this phone's hand, or null. It says one only when something changed.
+func hand() -> Message:
+	return _hand
+
+
+func _keep_hand(message: Message) -> void:
+	_hand = message
+	hand_received.emit(message)
+
+
+## What one connection was told of the hand says nothing on the next.
+func _forget_hand() -> void:
+	_hand = null
 
 
 ## The host's last word on the party, or null.
