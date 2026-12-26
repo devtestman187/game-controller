@@ -124,6 +124,27 @@ func test_a_skipped_moment_gives_the_crown_back() -> void:
 			unmount()
 
 
+## A turned phone moves its insets while the crown is away for the close view: the moment's end must not put back the
+## crown as it hung for the old picture.
+func test_new_insets_during_the_moment_keep_the_new_hang() -> void:
+	for players: int in [3, 4]:
+		await _to_moment(players, players, 5, TV)
+		await _picture_of(5000)
+		page.safe = Rect2(150, 0, 1620, 1080)
+		page.resized.emit()
+		await settle()
+		await _picture()
+		await _stand()
+		await _picture_of(7999 - _party().reward_ms)
+		eq(_party().phase, Party.Phase.REWARD, "%d players: the moment" % players)
+		var shown := _crown().transform
+		# Hung anew, as the row's camera wants it now.
+		page.town.view.show_crown(true)
+		check(shown.is_equal_approx(_crown().transform), "%d players: the crown is at %s, the row wants %s"
+			% [players, shown, _crown().transform])
+		unmount()
+
+
 # Alone: the crown's foot at `want`, the line there, the name readable.
 func _check_alone(screen: Array, line: float, want: float, what: String) -> void:
 	var view := Vector2(screen[0])

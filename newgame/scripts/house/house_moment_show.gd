@@ -38,6 +38,8 @@ var _below_px := 0.0
 ## The sky's crown as it was hung over the row; null where there is none.
 var _crown: Node3D
 var _hung := Transform3D.IDENTITY
+## The town's aims when that was read.
+var _hung_aims := 0
 
 
 func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
@@ -54,6 +56,7 @@ func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
 	if crown != null and crown.visible:
 		_crown = crown
 		_hung = crown.transform
+		_hung_aims = town.aims
 	_houses = lots.size()
 	# Beside the veil, not in it: the "+N" stay seen while the writings are hidden.
 	var layer := town.veil.get_parent()
@@ -76,8 +79,7 @@ func pose(time_s: float) -> void:
 	# The veil's own alpha: a town that stood late is still fading its signs in.
 	_town.veil.modulate.a = times.writing_shown(time_s)
 	# It belongs to the picture of the whole row: it leaves with the writing and comes back with it.
-	if _crown != null:
-		CrownSky.shrink(_crown, _hung, times.writing_shown(time_s))
+	_shrink_crown(times.writing_shown(time_s))
 	for act in _acts:
 		act.pose(time_s, row.origin)
 		act.place_signs(_town.camera, time_s)
@@ -126,6 +128,16 @@ func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
 	return out
 
 
+# A town aimed anew has hung its crown anew, for the screen as it is now: from then on that is the hang to keep.
+func _shrink_crown(share: float) -> void:
+	if _crown == null:
+		return
+	if _town.aims != _hung_aims:
+		_hung_aims = _town.aims
+		_hung = _crown.transform
+	CrownSky.shrink(_crown, _hung, share)
+
+
 func _row_eye() -> Transform3D:
 	var view := _town.get_viewport().get_visible_rect().size
 	if _town.aims != _row_aims or view != _row_view:
@@ -152,8 +164,7 @@ func finish() -> void:
 		pose(Moment.TOTAL_S)
 	for act in _acts:
 		act.drop()
-	if _crown != null:
-		CrownSky.shrink(_crown, _hung, 1.0)
+	_shrink_crown(1.0)
 	# Also for a town out of the tree: it may come back.
 	_town.veil.modulate.a = 1.0
 	HousePaint.release(HOLD)
