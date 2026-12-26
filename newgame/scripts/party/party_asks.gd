@@ -18,10 +18,8 @@ static func take(party: Party, actor: int, what: What, turn: int) -> bool:
 		return false
 	# The requests the party may still let pass: the reward, the goal and the sides' page take no press in their first
 	# moment. Pause, "Skip game" and "End party" are no press on the sides' page.
-	if what == What.NEXT:
-		return party.take_next()
 	var on_teams := party.phase == Party.Phase.TEAMS and what in ON_TEAMS_PAGE
-	if on_teams and not party.take_pick_press():
+	if (what == What.NEXT or on_teams) and not party.take_press():
 		return false
 	_apply(party, actor, what)
 	return true
@@ -74,6 +72,8 @@ static func _apply(party: Party, actor: int, what: What) -> void:
 			party.start()
 		What.PICK_0, What.PICK_1:
 			party.pick(actor, what - What.PICK_0)
+		What.NEXT:
+			party.next_step()
 		What.PAUSE:
 			party.pause(actor)
 		What.GO_ON:

@@ -118,6 +118,9 @@ func test_the_kind_is_the_one_played_on_results_and_the_next_on_the_board() -> v
 	_expect(1, {"phase": "board", "kind": "shape", "game": 1}, "board")
 	_next()
 	_tick()
+	_expect(1, {"phase": "teams", "kind": "shape", "game": 2}, "the sides of the second game")
+	past_goal(party)
+	_tick()
 	_expect(1, {"phase": "card", "kind": "shape", "game": 2}, "second card")
 
 

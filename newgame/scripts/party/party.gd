@@ -68,6 +68,10 @@ var party_seed := 0
 var sides: PackedInt32Array:
 	get:
 		return _sides.in_order
+## The same by player number, for what the phones are told.
+var pick_of: Dictionary[int, int]:
+	get:
+		return _sides.of_number
 ## How long the card has run; time paused or with nobody here does not count.
 var card_ms := 0
 ## This party's length of the reward; REWARD_MS unless set before the game ends.
@@ -250,11 +254,6 @@ func pick(number: int, side: int) -> void:
 	_sides.tap(number, side)
 
 
-## One press on the page on which sides are picked: false in its first moment.
-func take_pick_press() -> bool:
-	return not _page_fresh.press()
-
-
 ## Takes the game's result, once: only in a game that is not paused.
 func game_done(result: Result) -> bool:
 	if phase != Phase.GAME or paused:
@@ -294,12 +293,9 @@ func has_reward() -> bool:
 	return reward_length_ms > 0 and not gains.is_empty()
 
 
-## One press of "Next": false where it does nothing, in the first moment of the reward or the goal.
-func take_next() -> bool:
-	if _is_shown_page(phase) and _page_fresh.press():
-		return false
-	next_step()
-	return true
+## One press on a page that takes none in its first moment: false there.
+func take_press() -> bool:
+	return not _page_fresh.press()
 
 
 func pause(by: int) -> void:
