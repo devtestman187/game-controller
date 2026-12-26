@@ -3,6 +3,7 @@
 extends "res://tests/shape_page_case.gd"
 
 const Evening := preload("res://scripts/shape/shape_evening.gd")
+const Bursts := preload("res://scripts/shape/shape_burst_places.gd")
 const Moments := preload("res://scripts/shape/worker_moments.gd")
 const Reveal := preload("res://scripts/shape/shape_reveal.gd")
 
@@ -150,6 +151,28 @@ func test_the_winners_cheer_in_their_tray() -> void:
 	check(absf(spots[0].x - spots[1].x) > 9.0, "beside each other: %s" % [spots])
 	for player: int in [1, 3]:
 		check(page.ahead.view.hands[player].toy.visible, "player %d stays" % player)
+
+
+## A burst over the other board, which stays bright, would look cut off.
+func test_the_fireworks_stay_off_the_other_board() -> void:
+	for winner: int in [0, 1]:
+		var of_match := await playing([0, 1])
+		if of_match == null:
+			return
+		finish([winner])
+		var view := page.ahead.view
+		var other := view.boards[1 - winner]
+		var field := of_match.boards[1 - winner].frames.field
+		var edge := other.global_position.x + (field.position.x if winner == 0 else field.end.x)
+		var fireworks := reveal().fireworks
+		var middles := fireworks.places_through(fireworks.global_transform)
+		for n in middles.size():
+			var reach := fireworks.places[n].w
+			check(reach > 4.0, "winner %d, burst %d is seen: reach %.1f" % [winner, n, reach])
+			var far := middles[n].x + (Bursts.SPREAD[n].y if winner == 0 else -Bursts.SPREAD[n].x) * reach
+			check(far <= edge if winner == 0 else far >= edge,
+				"winner %d, burst %d reaches %.1f, the board begins at %.1f" % [winner, n, far, edge])
+		unmount()
 
 
 ## At dusk every toy keeps its colors.
