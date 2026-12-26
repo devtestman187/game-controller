@@ -3,6 +3,26 @@
 extends "res://tests/party_phone_case.gd"
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const PhoneScore := preload("res://scripts/party/screens/phone_score.gd")
+
+
+## Made anew for each kind and asked with a party's real message, as the shell's own pages are; an error fails the test.
+func test_every_kind_of_page_is_made_laid_out_and_refreshed() -> void:
+	await _to_results()
+	var safe: Rect2 = SCREENS[0][1]
+	for kind: PhoneScore.Kind in PhoneScore.Kind.values():
+		var made := PhoneScore.new(kind)
+		made.client = _phone().player.client
+		# Hidden until it is its turn, as the shell's pages are; showing it refreshes it.
+		made.visible = false
+		await mount(made, SCREENS[0][0])
+		made.lay_out(safe)
+		made.visible = true
+		eq(made.refreshes, 1, "refreshed, kind %d" % kind)
+		# The leader's button, on every kind: "Next game", or "Play again" at the end.
+		var main := made.find_child("Again" if kind == PhoneScore.Kind.END else "Next", true, false) as Button
+		check(main != null and main.is_visible_in_tree(), "the leader's button, kind %d" % kind)
+		check(main.get_global_rect().is_equal_approx(Parts.main_rect(safe)), "laid out, kind %d" % kind)
 
 
 ## The running Rally ends with these places, first to last, by player number.

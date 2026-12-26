@@ -68,13 +68,14 @@ func _click(button: Button, waited := true) -> void:
 	await settle()
 
 
-## Two players at the results of a Rally that player 1 won, over the standing race, or of the game given.
-func _to_results(games_played := 0, result: Result = null, screen := TV) -> bool:
+## Two players, or as many as given, at the results of a Rally that player 1 won, over the standing race, or of the game
+## given.
+func _to_results(games_played := 0, result: Result = null, screen := TV, players := 2) -> bool:
 	NetSavedJson.remove(run_path("party_reward_town.json"))
 	await _mount(screen)
-	for i in 2:
+	for i in players:
 		_party().join(i + 1, i + 1)
-		_party().player(i + 1).name = ["WWWWWWWWWW", "Ava"][i]
+		_party().player(i + 1).name = ["WWWWWWWWWW", "Ava", "Bo", "Cy"][i]
 	page.lobby.refresh()
 	await settle()
 	await _click(page.lobby.find_child("Start", true, false) as Button)
@@ -85,7 +86,7 @@ func _to_results(games_played := 0, result: Result = null, screen := TV) -> bool
 	await _picture()
 	if result == null:
 		result = Result.new()
-		result.places = [1, 2] as Array[int]
+		result.places.assign(range(1, players + 1))
 	check(_party().game_done(result), "the game is taken")
 	await _picture()
 	check(page.results_page != null, "a results page")
@@ -98,8 +99,8 @@ func _prepare() -> void:
 	await settle()
 
 
-func _to_reward(prepared := true, games_played := 0, screen := TV) -> bool:
-	if not await _to_results(games_played, null, screen):
+func _to_reward(prepared := true, games_played := 0, screen := TV, players := 2) -> bool:
+	if not await _to_results(games_played, null, screen, players):
 		return false
 	settled = {}
 	if prepared:

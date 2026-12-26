@@ -46,7 +46,7 @@ var posed := false
 var aims := 0
 
 var _hung := Vector2.ZERO
-## Where the town itself last put the camera.
+## Where the town itself last put the camera; while posed the writings are still placed as seen from there.
 var _aimed := Transform3D.IDENTITY
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
@@ -109,10 +109,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var out: Array[Step] = []
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
-	var line_wrong := not is_equal_approx(GoalLine.height_in(_built), _crown_at())
-	# The camera and the crown that the moment has moved are not ones to put back: that would cut into the moment.
-	var at := _aimed if posed else camera.transform
-	if at != _eye() or not posed and _crown_wrong() or Vector2(crown_under, tallest()) != _hung or line_wrong:
+	if not posed and _aim_is_due():
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
@@ -264,6 +261,18 @@ func _crown_wrong() -> bool:
 	return (surround.get_node("Crown") as Node3D).visible != crown_asked
 
 
+## steps() aims nothing while posed, or the picture would jump; whoever ends the moment aims here what came due.
+func aim_if_due() -> void:
+	if _aim_is_due():
+		_aim()
+		_write(_said())
+
+
+func _aim_is_due() -> bool:
+	return camera.transform != _eye() or _aimed != _eye() or _crown_wrong() \
+		or Vector2(crown_under, tallest()) != _hung or not is_equal_approx(GoalLine.height_in(_built), _crown_at())
+
+
 func _aim() -> void:
 	aims += 1
 	camera.transform = _eye()
@@ -384,5 +393,8 @@ func _write(said: Array) -> void:
 	var spots: Array[Vector3] = []
 	for i in _lots.size():
 		spots.append(spot_of(i))
+	var stood := camera.transform
+	camera.transform = _aimed if posed else stood
 	_view().write(signs, camera, _lots, spots)
+	camera.transform = stood
 	_signed = said

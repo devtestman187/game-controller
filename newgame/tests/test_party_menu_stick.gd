@@ -55,7 +55,9 @@ func _new_page(which: String) -> Control:
 
 ## The page alone in the window itself, laid out and shown as its shell shows it.
 func _open(which: String) -> Control:
-	_size_before = tree.root.size
+	# A second page over the first keeps the window's own size.
+	if _size_before == Vector2i.ZERO:
+		_size_before = tree.root.size
 	tree.root.size = SCREEN
 	var page := _new_page(which)
 	tree.root.add_child(page)
@@ -169,6 +171,35 @@ func test_a_stick_dithering_left_or_right_moves_one_button() -> void:
 		_compare(await _seen(JOY_AXIS_LEFT_X, [0.55, 0.45, 0.55] as Array[float]),
 				[one, one, one] as Array[Control], which)
 		unmount()
+
+
+## A stick already pushed when its page comes up has been counted: moving on, or dithering about the push point, moves
+## nothing, and the next push after a rest moves one button.
+func test_a_stick_held_while_a_page_opens_moves_nothing_until_pushed_again() -> void:
+	for which in PAGES:
+		var way := -1.0 if which == "pause" else 1.0
+		await _seen(JOY_AXIS_LEFT_Y, [0.9 * way] as Array[float])
+		var page := await _open(which)
+		var walk: Array = await _down_from(page, which)
+		var next := _next_two(walk[0], walk[1], which)
+		var at: Control = walk[0]
+		var one: Control = next[0]
+		var values: Array[float] = [0.45 * way, 0.55 * way, 0.95 * way, 0.0, 1.0 * way, 1.0 * way]
+		_compare(await _seen(JOY_AXIS_LEFT_Y, values), [at, at, at, at, one, one] as Array[Control], which)
+		unmount()
+
+
+## Pause over Settings while the stick is held: released and pushed, the focus moves once.
+func test_a_stick_held_before_pause_covers_settings_moves_once_when_pushed_again() -> void:
+	await _open("settings")
+	await _seen(JOY_AXIS_LEFT_Y, [0.9] as Array[float])
+	var pause := await _open("pause")
+	var walk: Array = await _down_from(pause, "pause")
+	var next := _next_two(walk[0], walk[1], "pause")
+	var at: Control = walk[0]
+	var one: Control = next[0]
+	var values: Array[float] = [0.0, -1.0, -0.95, -0.45, -0.55]
+	_compare(await _seen(JOY_AXIS_LEFT_Y, values), [at, one, one, one, one] as Array[Control], "pause over settings")
 
 
 func test_each_arrow_press_moves_one_button() -> void:
