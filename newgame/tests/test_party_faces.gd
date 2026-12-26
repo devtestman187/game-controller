@@ -109,12 +109,6 @@ func _shown_away(index: int) -> Array:
 	return [words.visible, words.text, TownState.painted(toy, Color(SEAT_COLORS[index]))]
 
 
-func test_the_title_shows_the_four_race_heads() -> void:
-	await _open()
-	for i in 4:
-		check(_shows(page.title.find_child("Face%d" % i, true, false)) == _head(i + 1), "title head %d" % i)
-
-
 func test_the_board_s_and_the_end_s_toys_wear_each_seats_color_and_hat() -> void:
 	await _to_board(4)
 	await _stand()
@@ -152,10 +146,10 @@ func test_an_away_player_is_said_to_be_away_on_their_house() -> void:
 func test_a_head_is_painted_once_for_every_page_and_picture() -> void:
 	await _to_board(2)
 	await _stand()
-	var first: Texture2D = (page.title.find_child("Face1", true, false) as TextureRect).texture
 	_party().pause(2)
 	await _picture()
-	check(page.pause != null and page.pause.face.texture == first, "Pause has the title's picture")
+	var first := page.pause.face.texture
+	check(first == Face.paint(Color(SEAT_COLORS[1]), SEAT_HATS[1]), "Pause has the race's picture")
 	_party().set_here(2, false)
 	await _picture()
 	var gray := page.pause.face.texture
