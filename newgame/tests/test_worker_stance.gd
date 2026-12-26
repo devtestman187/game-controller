@@ -173,3 +173,34 @@ func test_it_says_when_the_room_is_too_small() -> void:
 	eq(stance.too_small(), true, "narrower than a toy")
 	stance.room = Rect2(0, 0, 40, 7)
 	eq(stance.too_small(), true, "7 and half a toy over it is less than a toy and its ring")
+
+
+func test_with_an_empty_hand_it_makes_room_for_another_toy_once() -> void:
+	var stance := _stance()
+	var none := PackedVector2Array()
+	for i in 60:
+		stance.step(Vector2(80, 50), none, FRAME_S)
+	var first := stance.side
+	stance.others = PackedVector2Array([stance.feet + Vector2(1, 1)])
+	var hops := 0
+	var before := stance.side
+	for i in 60:
+		stance.step(Vector2(80, 50), none, FRAME_S)
+		hops += int(stance.side != before)
+		before = stance.side
+	eq([stance.side, hops], [-first, 1], "one hop to the free side")
+	check(stance.feet.distance_to(stance.others[0]) >= Stance.CROWD, "clear of the other toy")
+	# With somebody on both sides it stays where it is.
+	stance.others.append(stance.feet)
+	for i in 60:
+		stance.step(Vector2(80, 50), none, FRAME_S)
+	eq(stance.side, -first, "no way out, no hop")
+
+
+func test_with_a_piece_it_keeps_its_side_when_another_toy_comes() -> void:
+	var stance := _stance()
+	_hold(stance, Vector2(80, 50), 60)
+	var first := stance.side
+	stance.others = PackedVector2Array([stance.feet])
+	_hold(stance, Vector2(80, 50), 60)
+	eq(stance.side, first, "both gloves stay on the piece")

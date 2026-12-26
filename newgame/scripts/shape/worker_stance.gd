@@ -27,6 +27,8 @@ const FREE_SCORE := 100.0
 const OUTER_SCORE := 50.0
 ## Nearer than this to another toy, the two would stand in each other.
 const CROWD := 2.0 * HALF_WIDE
+## Having made room for another toy, it stays at least this long, so that two never dance around each other.
+const REST_S := 0.8
 ## With its middle this near the board's, a piece has no outer side.
 const MIDDLE_WIDTH := 0.5
 ## From the pointer to the feet with an empty hand: the toy leaves 2.6 to see what is under the pointer.
@@ -49,6 +51,7 @@ var _placed := false
 var _holding := false
 var _hop := 1.0
 var _hop_from := Vector2.ZERO
+var _rest_s := 0.0
 
 
 ## held is the held piece's outline on the board, empty when the hand is.
@@ -58,6 +61,7 @@ func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
 	var foot_y := _foot_y(middle.y)
 	var picked_up := not held.is_empty() and not _holding
 	_holding = not held.is_empty()
+	_rest_s = maxf(0.0, _rest_s - delta_s)
 	if picked_up or not _placed:
 		var chosen := _best_side(held, middle, foot_y)
 		if _placed and chosen != side:
@@ -65,6 +69,10 @@ func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
 		side = chosen
 	elif not _fits(held, middle, foot_y, side) and _fits(held, middle, foot_y, -side):
 		side = -side
+		_start_hop()
+	elif not _holding and _rest_s == 0.0 and _makes_room(middle, foot_y):
+		side = -side
+		_rest_s = REST_S
 		_start_hop()
 	gloves = _gloves(held, middle, foot_y)
 	_follow(Vector2(_foot_x(held, middle, foot_y, side), foot_y), delta_s)
@@ -121,9 +129,7 @@ func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> flo
 	var outer := 0.0 if absf(middle.x - line) < MIDDLE_WIDTH else signf(middle.x - line)
 	for way: float in [1.0, -1.0]:
 		var spot := Vector2(_foot_x(held, middle, foot_y, way), foot_y)
-		var near := OTHERS_FAR
-		for other in others:
-			near = minf(near, spot.distance_to(other))
+		var near := _nearest(spot)
 		var space := room.end.x - middle.x if way > 0.0 else middle.x - room.position.x
 		var value := near + 10.0 * space / maxf(room.size.x, 1.0)
 		if _fits(held, middle, foot_y, way):
@@ -136,6 +142,22 @@ func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> flo
 			score = value
 			best = way
 	return best
+
+
+## With an empty hand: whether another toy stands where it stands and nobody on the other side.
+func _makes_room(middle: Vector2, foot_y: float) -> bool:
+	var none := PackedVector2Array()
+	return _nearest(Vector2(_foot_x(none, middle, foot_y, side), foot_y)) < CROWD \
+		and _fits(none, middle, foot_y, -side) \
+		and _nearest(Vector2(_foot_x(none, middle, foot_y, -side), foot_y)) >= CROWD
+
+
+## How far the nearest other toy is, OTHERS_FAR at most.
+func _nearest(spot: Vector2) -> float:
+	var near := OTHERS_FAR
+	for other in others:
+		near = minf(near, spot.distance_to(other))
+	return near
 
 
 func _fits(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> bool:
