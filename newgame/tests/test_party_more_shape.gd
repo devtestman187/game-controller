@@ -44,7 +44,7 @@ func test_turned_on_a_party_with_phones_has_the_shape_rows_and_only_the_approved
 	phone_rows = true
 	await _more(false)
 	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back", "Back to normal",
-			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off",
+			"Both", "Car speed", "Easy", "Games", "Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 	eq(_marked(), ["games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "start values")
@@ -86,6 +86,23 @@ func test_the_arrow_keys_reach_games_and_pick_one() -> void:
 	eq(_setup_file().game_choice(), "rally", "OK picks it")
 
 
+## A word as long as "Shape Race" must not push its button out over the card's side room.
+func test_every_choice_stays_inside_its_cards_side_room() -> void:
+	for screen: Array in SCREENS:
+		phone_rows = true
+		await _more(false, "", screen)
+		for name: String in ["Row_games", "Row_puzzles", "Row_help", "Row_laps"]:
+			var row := more.find_child(name, true, false) as Control
+			var card := row.get_global_rect()
+			# The row keeps 3 % of its width free at each side.
+			var inside := card.grow_individual(-card.size.x * 0.03, 0.0, -card.size.x * 0.03, 0.0).grow(0.5)
+			for node: Node in row.find_children("*", "Button", true, false):
+				var button := (node as Button).get_global_rect()
+				check(button.position.x >= inside.position.x and button.end.x <= inside.end.x,
+						"%s %s in %s at %s" % [node.name, button, inside, screen[0]])
+		unmount()
+
+
 func test_the_shape_rows_read_and_fit_at_every_screen() -> void:
 	for screen: Array in SCREENS:
 		for alone: bool in [false, true]:
@@ -95,7 +112,7 @@ func test_the_shape_rows_read_and_fit_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# 16 as without the shape rows, Games' 4 and the puzzle rows' 8.
-			eq(r.seen, 28, "texts seen " + at)
+			# 16 as without the shape rows, Games' 4, the puzzle rows' 8 and the switch.
+			eq(r.seen, 29, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
