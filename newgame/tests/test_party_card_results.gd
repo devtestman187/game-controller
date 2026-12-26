@@ -418,6 +418,12 @@ func _check_rows_clear(at: String) -> void:
 	var card := (page.results_page.find_child("ResultCard", true, false) as Control).get_global_rect()
 	var pause := page.rally.corner.get_global_rect()
 	check(not card.intersects(pause), "the card leaves Pause in sight: %s, card %s, Pause %s" % [at, card, pause])
+	var places := page.rally.find_children("RankPlace*", "Label", true, false)
+	check(not places.is_empty(), "the race's places are looked at: " + at)
+	for node: Node in places:
+		var place := node as Label
+		if place.is_visible_in_tree():
+			check(not card.intersects(place.get_global_rect()), "the card covers %s: %s" % [place.name, at])
 	for i in 4:
 		for part: String in ["Place", "Face", "Name", "Gain"]:
 			var node := page.results_page.find_child(part + str(i), true, false) as Control

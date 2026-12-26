@@ -27,7 +27,7 @@ const WINS := "%s wins!"
 const ROWS := Limits.RACE_CARS
 ## The card: its width as a share of the safe width, and as shares of the safe height the least room over it, its gap to
 ## the button, the title's height and text, and the room inside its frame.
-const CARD_WIDE := 0.74
+const CARD_WIDE := 0.62
 const CARD_TOP := 0.02
 const CARD_ABOVE_MAIN := 0.02
 const TITLE_HIGH := 0.11

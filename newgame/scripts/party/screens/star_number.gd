@@ -21,6 +21,8 @@ var anchor := Vector2.ZERO
 var hold := Vector2.ZERO
 
 var _px := 16
+## The text is made smaller where its words, star and all, would be wider than this.
+var _most_wide := INF
 var _pop: Tween
 
 
@@ -36,7 +38,7 @@ func _init(node_name: String) -> void:
 	add_child(label)
 
 
-## The largest text whose `widest` words still fit, star and all, in `wide` px.
+## The largest text whose words still fit, star and all, in `wide` px.
 static func px_within(wide: float, widest: String) -> int:
 	var letters := Style.number_font().get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, Parts.MEASURE_PX).x
 	return int(wide / (letters / Parts.MEASURE_PX + STAR_SIDE + GAP + PAD * 2.0))
@@ -54,8 +56,9 @@ func say(words: String) -> bool:
 	return true
 
 
-func set_text_size(px: int) -> void:
+func set_text_size(px: int, most_wide := INF) -> void:
 	_px = px
+	_most_wide = most_wide
 	_arrange()
 
 
@@ -70,13 +73,14 @@ func pop() -> void:
 
 
 func _arrange() -> void:
-	label.add_theme_font_size_override("font_size", _px)
+	var px := _px if _most_wide == INF else mini(_px, px_within(_most_wide, label.text))
+	label.add_theme_font_size_override("font_size", px)
 	var font := label.get_theme_font("font")
-	var high := ceilf(font.get_height(_px))
-	var letters := ceilf(font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _px).x)
-	var side := minf(roundf(_px * STAR_SIDE), high)
-	var pad := roundf(_px * PAD)
-	var gap := roundf(_px * GAP)
+	var high := ceilf(font.get_height(px))
+	var letters := ceilf(font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var side := minf(roundf(px * STAR_SIDE), high)
+	var pad := roundf(px * PAD)
+	var gap := roundf(px * GAP)
 	size = Vector2(pad * 2.0 + side + gap + letters, high)
 	position = (anchor - size * hold).round()
 	pivot_offset = size / 2.0

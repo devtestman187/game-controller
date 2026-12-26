@@ -11,15 +11,13 @@ const StarNumber := preload("res://scripts/party/screens/star_number.gd")
 ## Widths as shares of the row's width: the place ("4th") and the gain with its star; the face is a square of the row's
 ## height.
 const PLACE_WIDE := 0.11
-const GAIN_WIDE := 0.28
+const GAIN_WIDE := 0.21
 const GAP := 0.02
 ## Text as shares of the safe height: the place and name, and the gain, which the row's height may hold smaller.
 const TEXT := 0.065
 const GAIN_TEXT := 0.1
 ## The share of the row's height the gain's plate takes, so that two rows' plates stand apart.
 const PLATE_HIGH := 0.93
-## The widest gain the column has room for.
-const WIDEST_GAIN := "+999"
 
 var writes := 0
 
@@ -73,7 +71,7 @@ func lay_out(row: Vector2, area_high: float) -> void:
 	_set_line(_name, name_left, name_wide, name_px)
 	var line_share := Style.number_font().get_height(Parts.MEASURE_PX) / Parts.MEASURE_PX
 	var gain_px := mini(int(area_high * GAIN_TEXT), int(row.y * PLATE_HIGH / line_share))
-	_gain.set_text_size(mini(gain_px, StarNumber.px_within(row.x * GAIN_WIDE, WIDEST_GAIN)))
+	_gain.set_text_size(gain_px, row.x * GAIN_WIDE)
 	_gain.place_at(Vector2(row.x, row.y / 2.0), Vector2(1.0, 0.5))
 
 
