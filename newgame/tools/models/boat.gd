@@ -13,7 +13,7 @@ const Shapes := preload("res://tools/models/kit/shapes.gd")
 
 const MAST := Color("#5D4037")
 ## Paler than the pieces' silver and sand: a bellied sail catches less of the sun than a flat piece.
-const MAIN_CLOTH := Color("#CDE0F2")
+const MAIN_CLOTH := Color("#E3E3E4")
 const JIB_CLOTH := Color("#EBD6AA")
 const FOAM := Color("#F2FAFA")
 

@@ -14,7 +14,7 @@ const Towers := preload("res://tools/models/castle/towers.gd")
 
 const STONES: Array[Color] = Towers.STONES
 const DOOR_WOOD := Color("#4E342E")
-const SILVER := Color("#A9B9C8")
+const SILVER := Color("#C4C6C8")
 
 ## The parts in the shader's order, and their ids and middles. All but "extra" are pieces of the puzzle.
 enum {BODY, BAND_LEFT, BAND_RIGHT, TOOTH_LEFT, TOOTH_MIDDLE, TOOTH_RIGHT, ROOF, DOOR, WINDOW, STEP, EXTRA}

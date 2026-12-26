@@ -17,7 +17,7 @@ const NOSE := Color("#E74C3C")
 const LEFT := Color("#3498DB")
 const RIGHT := Color("#1F6FB2")
 const GLASS := Color("#79C7EA")
-const SILVER := Color("#D7E4EF")
+const SILVER := Color("#E5E6E8")
 const SMOKE := Color("#F3EFE8")
 
 ## The parts in the shader's order, and their ids and middles. All but "extra" are pieces of the puzzle.

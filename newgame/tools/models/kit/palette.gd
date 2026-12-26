@@ -19,4 +19,4 @@ const HONEY := Color("#D9A766")
 const WARM := Color("#FFD36B")
 const CREAM := Color("#FFF1D6")
 ## The thin rod that holds a sun in the air.
-const STALK := Color("#8FA9C0")
+const STALK := Color("#B0B2B4")
