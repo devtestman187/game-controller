@@ -15,8 +15,13 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
+## How often a piece's mesh was read back, so a test can tell which steps do it.
+var reads := 0
+
 ## Pieces made so far, each with its foot at 0, filed under look, houses and what it is.
 var _parts: Dictionary[String, ArrayMesh] = {}
+## Each piece's arrays, read back in the step that made it: reading is the slow part of putting a house together.
+var _arrays: Dictionary[String, Array] = {}
 ## What was asked for last, which may still be waiting for its steps.
 var _wanted: Array[HouseFloor] = []
 var _look := PlayerLook.new()
@@ -155,14 +160,14 @@ func _base(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_base(look, houses)
-		_parts[key] = made.mesh(HousePaint.material())
+		_keep(key, made.mesh(HousePaint.material()))
 	return _parts[key]
 
 
 func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> ArrayMesh:
 	var key := _floor_name(each, look, houses, foot)
 	if not _parts.has(key):
-		_parts[key] = HousePrizes.floor_with_prize(each, look, houses, HousePaint.material(), foot)
+		_keep(key, HousePrizes.floor_with_prize(each, look, houses, HousePaint.material(), foot))
 	return _parts[key]
 
 
@@ -172,8 +177,14 @@ func _top(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_roof(look, houses, 0.0)
-		_parts[key] = made.mesh(HousePaint.material())
+		_keep(key, made.mesh(HousePaint.material()))
 	return _parts[key]
+
+
+func _keep(key: String, piece: ArrayMesh) -> void:
+	_parts[key] = piece
+	reads += 1
+	_arrays[key] = piece.surface_get_arrays(0)
 
 
 # Puts the made pieces together and shows them, all in this one step.
@@ -183,15 +194,18 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	_shown_asked = asked
 	var alone := _apart_count(floors) if apart else 0
 	var made := HouseMesh.new()
-	_put(made, _base(look, houses), 0.0)
+	_base(look, houses)
+	_put(made, _name(look, houses, "base"), 0.0)
 	var foot := Sizes.BASE_HIGH
 	for i in floors.size() - alone:
-		_put(made, _floor(floors[i], look, houses, foot), foot)
+		_floor(floors[i], look, houses, foot)
+		_put(made, _floor_name(floors[i], look, houses, foot), foot)
 		foot = HouseMesh.floor_top(floors[i], foot)
 	_show(_under, null, 0.0)
 	_show(_newest, null, 0.0)
 	if alone == 0:
-		_put(made, _top(look, houses), foot)
+		_top(look, houses)
+		_put(made, _name(look, houses, "roof"), foot)
 		_show(_roof, null, 0.0)
 	else:
 		if alone == 2:
@@ -213,8 +227,8 @@ static func _apart_count(floors: Array[HouseFloor]) -> int:
 	return mini(floors.size(), 1)
 
 
-static func _put(made: HouseMesh, piece: ArrayMesh, foot: float) -> void:
-	made.add_corners(piece.surface_get_arrays(0), Transform3D(Basis.IDENTITY, Vector3(0, foot, 0)))
+func _put(made: HouseMesh, key: String, foot: float) -> void:
+	made.add_corners(_arrays[key], Transform3D(Basis.IDENTITY, Vector3(0, foot, 0)))
 
 
 static func _show(node: MeshInstance3D, mesh: ArrayMesh, foot: float) -> void:
@@ -229,3 +243,4 @@ func _forget_other_looks() -> void:
 	for key: String in _parts.keys():
 		if not key.begins_with(still):
 			_parts.erase(key)
+			_arrays.erase(key)
