@@ -198,8 +198,8 @@ func _taken_before(index: int) -> int:
 	return _lots.slice(0, index).filter(func(lot: ViewLot) -> bool: return not lot.free).size()
 
 
-# Where the lot's house stands; a free lot's is not read once the party has played.
-func _spot(index: int) -> Vector3:
+## Where the lot's house stands; a free lot's is not read once the party has played.
+func spot_of(index: int) -> Vector3:
 	var at := index if _unplayed() else mini(_taken_before(index), _houses() - 1)
 	return Layout.places(_houses())[at]
 
@@ -260,7 +260,7 @@ func _place_crown() -> void:
 	var house := house_of(_crown_lot) if _crown_lot < _lots.size() and not _lots[_crown_lot].free else null
 	var onto := Vector3.ZERO
 	if house != null:
-		onto = _spot(_crown_lot) + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
+		onto = spot_of(_crown_lot) + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
 	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, tallest(), onto)
 
 
@@ -287,7 +287,7 @@ func _free(holder: Node3D) -> void:
 func _key(lot: ViewLot, index: int) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
 	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses(),
-		_spot(index)]
+		spot_of(index)]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -329,7 +329,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 		toy = _toys.make(lot.look, lot.cheers, not lot.here)
 		holder.add_child(toy)
 		holder.set_meta(TOY_FOR, toy_for)
-	holder.position = _spot(index)
+	holder.position = spot_of(index)
 	var roof := (holder.get_node("House") as House).toy_spot()
 	toy.position = roof + Vector3(0, _lift, 0)
 	var pale := holder.get_node_or_null("Pale") as HousePale
@@ -358,8 +358,8 @@ func _write(said: Array) -> void:
 	var feet: Array[Vector2] = []
 	var tops: Array[Vector2] = []
 	for i in _lots.size():
-		feet.append(camera.unproject_position(_spot(i) + front))
-		tops.append(camera.unproject_position(_spot(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
+		feet.append(camera.unproject_position(spot_of(i) + front))
+		tops.append(camera.unproject_position(spot_of(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
 	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
 	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
 	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()

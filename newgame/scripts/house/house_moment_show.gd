@@ -122,13 +122,12 @@ func finish() -> void:
 
 
 func _close_eye(lots: Array[ViewLot]) -> Transform3D:
-	var places := Layout.places(clampi(lots.size(), 1, Layout.HOUSES_MOST))
 	var feet: Array[Vector3] = []
 	var low := INF
 	var high := 0.0
 	for i in times.close_ones():
 		var floors := Entry.floors(lots[i].entries)
-		feet.append(places[i])
+		feet.append(_town.spot_of(i))
 		low = minf(low, Layout.shown_from(floors, times.floors_of(i)))
 		high = maxf(high, Sizes.height(floors))
 	var view := _town.get_viewport().get_visible_rect().size
