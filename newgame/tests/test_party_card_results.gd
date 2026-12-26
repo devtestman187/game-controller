@@ -17,6 +17,7 @@ const SCREENS: Array = [
 	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],
 	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
+	[Vector2i(2560, 1600), Rect2(0, 0, 2560, 1600)],
 ]
 const FRAME_MS := 100
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
@@ -227,7 +228,7 @@ func test_the_results_name_the_winner_and_list_places_with_their_gain() -> void:
 	check(not page.lobby.is_visible_in_tree(), "lobby hidden")
 	eq(_words(page.results_page, "Title"), "Cal wins!", "winner")
 	eq(_rows("Name"), ["Cal", "Abe", "Dee", "Bo"] as Array[String], "order")
-	eq(_rows("Place"), ["1", "2", "3", "4"] as Array[String], "places")
+	eq(_rows("Place"), ["1st", "2nd", "3rd", "4th"] as Array[String], "places")
 	# The points table: 3, 2, 1, 1.
 	eq(_rows("Gain"), ["+3", "+2", "+1", "+1"] as Array[String], "gains")
 	# The heads every other page shows too (test_party_faces.gd): seats 3, 1, 4, 2.
@@ -259,9 +260,59 @@ func test_who_was_away_has_no_place_and_stands_last() -> void:
 		return
 	eq(_words(page.results_page, "Title"), "Abe wins!", "the first with a place")
 	eq(_rows("Name"), ["Abe", "Bo", "Cal", ""] as Array[String], "order")
-	eq(_rows("Place"), ["1", "2", "", ""] as Array[String], "places")
+	eq(_rows("Place"), ["1st", "2nd", "", ""] as Array[String], "places")
 	# An away player gets 1 point.
 	eq(_rows("Gain"), ["+3", "+2", "+1", ""] as Array[String], "gains")
+
+
+func test_the_last_games_results_say_go_on_and_the_button_leads_to_the_end() -> void:
+	await _to_game(1)
+	_party().length = 1
+	if not await _finish([1, 0, 0, 0]):
+		return
+	eq(page.results_page.next.text, "Go on", "the last game")
+	# The only game counts double: 3 * 2.
+	eq(_rows("Gain"), ["+6", "", "", ""] as Array[String], "doubled")
+	await _click(page.results_page.next.get_global_rect().get_center())
+	await _let_moment_pass()
+	eq(_party().phase, Party.Phase.END, "the end")
+
+
+func test_an_unfinished_puzzle_has_no_place_and_a_finished_one_says_1st() -> void:
+	for done: bool in [false, true]:
+		await _to_game(1)
+		var result := Result.new()
+		result.kind = Result.Game.SHAPE_RACE
+		result.places = [1]
+		result.finished = done
+		check(_party().game_done(result), "the game is done")
+		_pictures(1)
+		await settle()
+		eq(_rows("Place")[0], "1st" if done else "", "place, finished %s" % done)
+		unmount()
+
+
+func test_the_gain_stands_large_with_a_gold_star() -> void:
+	for screen: Array in SCREENS:
+		await _to_game(1, screen)
+		if not await _finish([0, 1, 0, 0]):
+			return
+		await settle()
+		var on := page.results_page
+		var star := on.find_child("Gain1Star", true, false) as Control
+		var gain := on.find_child("Gain1", true, false) as Label
+		check(star != null and star.is_visible_in_tree(), "a star beside the gain %s" % screen[0])
+		if star != null:
+			check(star.get_global_rect().end.x <= gain.get_global_rect().position.x + 1.0, "star left %s" % screen[0])
+			check(star.get_global_rect().position.x >= (on.find_child("Name1", true, false) as Control)
+				.get_global_rect().end.x, "star clear of the name %s" % screen[0])
+		var px := gain.get_theme_font_size("font_size")
+		for other: String in ["Name1", "Place1"]:
+			var size := (on.find_child(other, true, false) as Label).get_theme_font_size("font_size")
+			check(px > size, "the +N is the largest: %d against %s %d at %s" % [px, other, size, screen[0]])
+		var none := on.find_child("Gain0Star", true, false) as Control
+		check(none == null or not none.is_visible_in_tree(), "no star where nothing was won %s" % screen[0])
+		unmount()
 
 
 func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board() -> void:
@@ -326,12 +377,14 @@ func test_the_card_reads_at_four_screens() -> void:
 
 func test_the_results_read_at_four_screens() -> void:
 	for screen: Array in SCREENS:
-		for players: int in [1, 4]:
+		for players: int in [1, 2, 3, 4]:
 			await _to_game(players, screen)
 			for i in players:
 				_party().player(i + 1).name = "W".repeat(10)
 				_party().player(i + 1).points = 999
 			var places: Array[int] = [1, 2, 3, 4]
+			# Computer cars fill the race for one player only.
+			places.resize(players)
 			if players == 1:
 				places = [1, 0, 0, 0]
 			if await _finish(places):

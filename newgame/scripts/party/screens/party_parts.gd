@@ -33,6 +33,14 @@ const RADIUS_SHARE := 0.03
 const CHOSEN_FILL := Color("ffe08a")
 ## Marks a button as its page's main one.
 const MAIN_META := &"main"
+## The words of the button that leads on from a game: after the last one there is no next game.
+const NEXT_GAME := "Next game"
+const GO_ON := "Go on"
+
+
+## The words for the button after a game; `last` when it was the party's last.
+static func onward_words(last: bool) -> String:
+	return GO_ON if last else NEXT_GAME
 
 
 static func paper() -> ColorRect:

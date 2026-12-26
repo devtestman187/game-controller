@@ -245,7 +245,7 @@ func race_page(at: String) -> void:
 func results_page(at: String) -> void:
 	if not await to_phase(Party.Phase.RESULTS):
 		return
-	says(big, "Next game", at + " results, big screen")
+	says(big, "Go on" if party().games_played == party().length else "Next game", at + " results, big screen")
 	for player in party().players:
 		says(big, player.name, at + " results, big screen")
 		if party().gains.has(player.number):
