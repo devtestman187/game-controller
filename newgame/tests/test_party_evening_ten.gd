@@ -10,6 +10,13 @@ const GAMES := 10
 const BOARDS := 9
 ## Frames given at a board for the town to be built and freed things to be gone.
 const STILL_FRAMES := 120
+const Finished := preload("res://scripts/shape/shape_finished_models.gd")
+const HousePale := preload("res://scripts/house/house_pale.gd")
+
+## The puzzles some player has had a floor for, in either party.
+var _won: Dictionary[String, bool] = {}
+## The puzzle models held when the levels were first taken.
+var _held_first: Array[String] = []
 
 
 func test_each_counter_moves() -> void:
@@ -51,7 +58,7 @@ func test_ten_games_stay_level() -> void:
 			await press(big, "Again")
 			continue
 		await _still()
-		after_game[game] = _without_floors_to_come(_counts(), "game %d" % game)
+		after_game[game] = _without_held_models(_without_floors_to_come(_counts(), "game %d" % game), game)
 		print("after game %d: %s" % [game, after_game[game]])
 		_check_designed_growth("game %d" % game)
 		await press(big, "Next")
@@ -65,11 +72,36 @@ func test_ten_games_stay_level() -> void:
 				after_game[game][key], after_game[2][key]])
 
 
-## The board before the last game has the floors to come over each house, by design one node, mesh and material each:
-## they are checked here and left out of the level counts.
+## A house holds its statue's model for good once it has shown it, so that each puzzle's file is read once: the files
+## held are left out of the level count. A new one must be of a puzzle somebody has a floor for, or the one the floors
+## to come show.
+func _without_held_models(counts: Dictionary, game: int) -> Dictionary:
+	_won[HousePale.STATUE] = true
+	for player in party().players:
+		for entry in player.entries:
+			_won[entry.puzzle] = true
+	var held: Array[String] = []
+	for file in DirAccess.get_files_at(Finished.FOLDER):
+		var id := file.get_basename()
+		if file.ends_with(".res") and ResourceLoader.has_cached(Finished.path_of(id)):
+			held.append(id)
+	if game == 1:
+		_held_first = held
+	for id in held:
+		check(_held_first.has(id) or _won.has(id), "game %d: the model of %s is held, which nobody has won" % [game, id])
+	counts["resources"] -= held.size()
+	return counts
+
+
+## The board before the last game has the floors to come over each house, by design one node, mesh and material each,
+## and each house's flag is a piece put away under them, one mesh more: checked here and left out of the level counts.
 func _without_floors_to_come(counts: Dictionary, at: String) -> Dictionary:
 	if party().games_played != party().length - 1:
 		return counts
+	var flags := town(big).find_children("Flag", "MeshInstance3D", true, false).filter(
+		func(flag: MeshInstance3D) -> bool: return flag.mesh != null and not flag.visible)
+	eq(flags.size(), party().players.size(), at + ": each house's flag is put away")
+	counts["meshes"] -= flags.size()
 	var floors := town(big).find_children("Pale", "MeshInstance3D", true, false)
 	eq(floors.size(), party().players.size(), at + ": floors to come, one over each house")
 	for key: String in ["nodes", "meshes", "materials"]:
