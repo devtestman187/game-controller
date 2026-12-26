@@ -2,6 +2,8 @@
 ## "Leo" is TGVv, "Ann" is QW5u, "Bo" is Qm8=.
 extends "res://tests/party_phones_case.gd"
 
+const Entry := preload("res://scripts/party/party_entry.gd")
+
 const LEO := "TGVv"
 const ANN := "QW5u"
 const BO := "Qm8="
@@ -166,6 +168,21 @@ func test_the_end_names_nobody_when_champions_share() -> void:
 	_tick()
 	_expect(1, {"phase": "end", "game": 2, "place": 1, "who": ""}, "end")
 	_expect(3, {"place": 3, "who": ""}, "end")
+
+
+# Alone, the big screen's crown is for a tower that reaches it, and so is the phone's. A floor is 2 parts and one a
+# star; 3 games want 4 floors of 4 parts, 16: three 3-star floors are 15, floors of 3, 3, 1 and 1 stars are 16.
+func test_alone_the_end_gives_place_1_only_to_a_tower_that_reaches_the_crown() -> void:
+	for spec: Array in [[[3, 3, 3], 0], [[3, 3, 1, 1], 1]]:
+		_room(1)
+		phones.named(1, "Leo")
+		var leo := party.player(1)
+		for stars: int in spec[0]:
+			leo.entries.append(Entry.of("", stars))
+			leo.points += stars
+		party.end_party()
+		_tick()
+		_expect(1, {"phase": "end", "place": spec[1]}, "alone, floors of %s stars" % [spec[0]])
 
 
 func test_a_party_ended_in_its_first_game_played_none() -> void:

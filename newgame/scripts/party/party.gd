@@ -11,6 +11,9 @@ const Rewards := preload("res://scripts/party/party_rewards.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const FreshRule := preload("res://scripts/join/fresh_rule.gd")
 const Limits := preload("res://scripts/limits.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const HouseEnd := preload("res://scripts/house/house_end.gd")
 
 ## A phone is told the phase by its place here (Message.PARTY_PHASES), so a new one only ever goes last.
 enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL }
@@ -164,6 +167,17 @@ func kind() -> int:
 
 func champions() -> Array[int]:
 	return Points.champions(players)
+
+
+## Who the end's crown is for: the champions. Alone nobody is beaten, so there the tower wins by reaching the crown,
+## however early the party ended.
+func crowned() -> Array[int]:
+	if players.size() != 1:
+		return champions()
+	var parts := HouseFloor.parts_of(Entry.floors(players[0].entries))
+	var none: Array[int] = []
+	var one: Array[int] = [players[0].number]
+	return one if HouseEnd.reaches(parts, length) else none
 
 
 func set_length(games: int) -> bool:

@@ -19,7 +19,6 @@ const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
-const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseSizes := preload("res://scripts/house/house_sizes.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -174,16 +173,11 @@ func _show_title(party: Party) -> void:
 	if champions.size() == 1:
 		words = WINS % party.player(champions[0]).name
 	if _sat and party.players.size() == 1:
-		words = WINS % party.players[0].name if _reached(party) else GREAT
+		words = GREAT if party.crowned().is_empty() else WINS % party.players[0].name
 	if _title.text == words:
 		return
 	_lay_out_card(words)
 	writes += 1
-
-
-# Whether the one player's tower reaches the crown.
-static func _reached(party: Party) -> bool:
-	return HouseEnd.reaches(HouseFloor.parts_of(Entry.floors(party.players[0].entries)), party.length)
 
 
 static func _tower(party: Party) -> float:
@@ -200,8 +194,7 @@ func _build_town(party: Party) -> void:
 	var hangs_at := HouseEnd.crown_high(party.length) if alone else -1.0
 	for i in lots.size():
 		if alone and not lots[i].free:
-			# Alone nobody is beaten: the tower wins by reaching the crown, however early the party ended.
-			lots[i].champion = _reached(party)
+			lots[i].champion = not party.crowned().is_empty()
 		if lots[i].champion:
 			winners.append(i)
 	# Alone, the one tower is under the crown's way, so the camera holds room for the crown over it too.

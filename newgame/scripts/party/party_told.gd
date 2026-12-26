@@ -74,8 +74,8 @@ static func _place(party: Party, player: Player) -> int:
 		return 1 if party.rewarded.has(player.number) else 0
 	if party.phase != Party.Phase.BOARD and party.phase != Party.Phase.END:
 		return 0
-	# With no champion, place 1 would put the crown on every phone's toy.
-	if party.phase == Party.Phase.END and party.champions().is_empty():
+	# At the end place 1 puts the crown on the phone's toy, so with no crown on the big screen nobody has it.
+	if party.phase == Party.Phase.END and party.crowned().is_empty():
 		return 0
 	# Equal points share the better place.
 	var place := 1

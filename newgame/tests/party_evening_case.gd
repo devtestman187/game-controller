@@ -331,7 +331,7 @@ func end_page(at: String) -> void:
 		says(phone, player.name, at + " end, phone name")
 		says(phone, str(player.points), at + " end, phone points")
 		await check_town_phone(phone, at + " end, phone")
-		eq(_crowned(phone), champions.has(player.number), at + " end: the crown on the phone's toy")
+		eq(_crowned(phone), crowned.has(player.number), at + " end: the crown on the phone's toy")
 	check_common(at + " end")
 
 

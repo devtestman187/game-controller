@@ -132,6 +132,18 @@ func test_equal_points_share_the_crown() -> void:
 	check(await _crowned(), "a crown for 6 against 6")
 
 
+## The other player has left for good. One floor of 3 stars is 5 parts, far under the 24 that 5 games want, so the big
+## screen calls the tower great and gives no crown; the phone does the same.
+func test_the_one_phone_left_has_no_crown_for_a_low_tower() -> void:
+	await _to_game(SCREENS[0], 5, true)
+	hosting.party.players.remove_at(1)
+	await _finish([1] as Array[int])
+	hosting.party.end_party()
+	await _heard()
+	eq(hosting.party.phase, Party.Phase.END, "end")
+	check(not await _crowned(), "no crown for a tower under the crown's height")
+
+
 func test_the_board_has_no_crown() -> void:
 	await _to_board()
 	check(not await _crowned(), "none on the board")
