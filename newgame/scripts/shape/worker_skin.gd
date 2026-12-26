@@ -1,0 +1,39 @@
+## A Mesher that can move what it last got, turn it gray and give it an ink outline, all before the mesh is made, so
+## that nothing is ever read back from the graphics card.
+extends "res://scripts/models.gd".Mesher
+
+const TownMesh := preload("res://scripts/town/town_mesh.gd")
+
+## The outline's color.
+const EDGE_INK := Color("#3a2c33")
+
+
+## How many corners there are: what move() takes as the start of what follows.
+func corners() -> int:
+	return _points.size()
+
+
+## Moves everything added since `from` corners: a turn, a shift and one size for all three ways.
+func move(from: int, at: Transform3D) -> void:
+	var turn := at.basis.orthonormalized()
+	for i in range(from, _points.size()):
+		_points[i] = at * _points[i]
+		_normals[i] = turn * _normals[i]
+
+
+## Every color to its own shade of gray, lifted as the town's away toys are.
+func gray() -> void:
+	for i in _colors.size():
+		var light := _colors[i].get_luminance()
+		_colors[i] = Color(Color(light, light, light).lerp(Color.WHITE, TownMesh.GRAY_LIFT), _colors[i].a)
+
+
+## A second skin, `width` out from what is here and facing inward, so that only its rim shows.
+func outline(width: float) -> void:
+	for first in range(0, _points.size(), 3):
+		# A triangle's corners in the other order face the other way.
+		for offset: int in [0, 2, 1]:
+			var i := first + offset
+			_points.append(_points[i] + _normals[i] * width)
+			_normals.append(-_normals[i])
+			_colors.append(EDGE_INK)
