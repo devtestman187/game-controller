@@ -15,7 +15,7 @@ const EDGE := Meshes.EDGE / Meshes.HEAD_R
 const DEEPER := 0.2
 const PALER := 0.45
 ## The trunk is a shade darker than the face, so that it reads against it.
-const TRUNK_PALER := 0.28
+const TRUNK_PALER := 0.18
 ## Corners round the trunk, and round its tip.
 const TRUNK_SIDES := 8
 const TIP_DETAIL := Vector2i(8, 4)

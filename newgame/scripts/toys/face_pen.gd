@@ -145,6 +145,11 @@ func _on(x: float, y: float, out: float) -> Vector3:
 	if _front > 0.0:
 		return Vector3(x, y, _front + out)
 	var z := SKULL_HIGH * sqrt(maxf(0.0, 1.0 - x * x - pow(y / SKULL_HIGH, 2.0)))
+	# An animal's face lifts lines off the skull as it lifts ovals, so that a line and its round ends stay together,
+	# also high up where the skull turns away. Today's face keeps lifting lines straight forward, as it always has.
+	if head != null:
+		var point := Vector3(x, y, z)
+		return point + point.normalized() * out
 	return Vector3(x, y, z + out)
 
 
