@@ -80,7 +80,7 @@ The scripts and their safety rules are in [dev-tools.md](dev-tools.md#checking-o
 ### The Windows TV app, without disturbing a copy that's already running
 
 The owner often has release copies of the TV app open (from the Downloads folder). They own port 45780, and phones may be paired with them.
-- `tools/tv-dev.sh start` runs a development copy and prints its port and pairing code. If 45780 is taken it picks another port, read from the log line `[host] Listening on port 63356 (pairing code 6423)`.
+- `tools/tv-dev.sh start` runs a development copy and prints its port and pairing code. If 45780 is taken it picks another port, read from the log line `[host] Listening on port 63356 (pairing code [code])`.
 - Only that copy is ever stopped: its path ends in `tv_test_app\build\windows\x64\runner\Debug\ThumbPartyTV.exe`. Never stop processes by name alone.
 - The development copy shares this PC's saved pairings and network name, so when no release copy is running, the owner's phones can join it. Keep checks short and stop it afterwards.
 - Debug runs save their stats sessions to a `sessions-debug` folder, so test sessions don't mix with real ones.

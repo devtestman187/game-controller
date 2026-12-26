@@ -19,7 +19,7 @@ different passes are therefore not interchangeable even where they describe the 
 Tablet paints the pad/connect screen 4.0 s after `am start`: pill 291.5x43.4 dp at (26,14), label
 "Connecting... · tap to connect" 517x34 px, ink on `background` 9.12:1; 11 pad inputs, left disc
 187.1 dp against right disc 150.5 dp (vf-tab-01 R1; vf-2dev-round R7). TV paints the host shell with
-one 4-digit pairing code (digit ink 307x80 px in a 314x160 px box — vf-tv-01 R1; 349x141 px "1219" —
+one 4-digit pairing code (digit ink 307x80 px in a 314x160 px box — vf-tv-01 R1; 349x141 px "[code]" —
 vf-2dev-lifecycle R1) on a 960x540 dp surface.
 
 **Defects**

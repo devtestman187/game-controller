@@ -399,7 +399,7 @@ PASS  paired        (0s)
 PASS  input         (10s)
 PASS  metrics       (0s)
 PASS  disconnect    (1s)
-TV app in the arena on port 45780, pairing code 1973
+TV app in the arena on port 45780, pairing code [code]
 PASS  frames        (14s)
   Touch to frame: 41 ms median, 62 ms p95 (712 samples)
   Frame jitter: 3 ms median, 9 ms p95 (712 samples)

@@ -102,7 +102,7 @@ assumed, and the code was read off the TV twice, live:
 So the discovery row, the port (`45780`) and the live code are all confirmed; the only part of
 the step-2 ritual not re-performed is the four-digit entry itself, because breaking a working
 link mid-night would have cost the in-round capture. Typing the code is documented end to end
-in `vf-2dev-lifecycle.md` §7 with the same code, `1219`.
+in `vf-2dev-lifecycle.md` §7 with the same code, `[code]`.
 
 ---
 
@@ -123,7 +123,7 @@ from y 48 past the viewport bottom (paper found to y 1079); the screen scrolls i
 | 2 | Header band | 56,56–1863,152 | 1808 x 96 | 904 x 48 | `player(2)` `#FF8A1F` |
 | 3 | Band label "Arena" | 882,86–1035,123 | 154 x 38 | 77 x 19 | ink on `player(2)` = **7.08:1** |
 | 4 | `Bumper` mode pill — selected | 106,202–380,309 (fill 114,210–372,302) | 275 x 108 | 137.5 x 54 | `star` `#FFD23F` fill, ink edge 7 px; label ink on `star` = **11.56:1** |
-| 5 | `Code [code]` chip | 1548,200–1823,311 | 276 x 112 | 138 x 56 | `paper`, ink edge 7 px; "Code" `#615975` 1578–1648, "1219" ink 1698–1796 |
+| 5 | `Code [code]` chip | 1548,200–1823,311 | 276 x 112 | 138 x 56 | `paper`, ink edge 7 px; "Code" `#615975` 1578–1648, "[code]" ink 1698–1796 |
 | 6 | `Back` pill | 106,362–378,469 (fill 114,370–371,462) | 273 x 108 | 136.5 x 54 | `good` `#2FCB74`, ink edge 7 px |
 | 7 | Line "Press A when you're ready." | 777,397–1460,447 | 684 x 51 | 342 x 25.5 | ink on `paper` = **15.53:1** |
 | 8 | P1 badge "1" | 106,540–197,638 | 92 x 99 | 46 x 49.5 | `player(1)` `#2E9BF0`, ink edge 7 px |
