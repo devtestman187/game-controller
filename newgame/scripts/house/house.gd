@@ -254,7 +254,7 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	_shown = floors
 	_shown_houses = houses
 	_shown_key = _key(floors, look, houses, apart)
-	_forget_other_looks()
+	_keep_standing(floors, look, houses)
 
 
 # The newest floor, or both golden ones of the last game's double entry.
@@ -274,10 +274,17 @@ static func _show(node: MeshInstance3D, mesh: ArrayMesh, foot: float) -> void:
 	node.position = Vector3(0, foot, 0)
 
 
-# Pieces of a color set, hat or width that is no longer asked for are not kept.
-func _forget_other_looks() -> void:
-	var still := _name(_look, _houses, "")
+# Only what the house stands on is kept, else party after party would add up: the foundation, these floors at their
+# heights, and the roof and flag kinds, which are few. Another color set, hat or width goes with the rest.
+func _keep_standing(floors: Array[HouseFloor], look: PlayerLook, houses: int) -> void:
+	var kept: Array[String] = [_name(look, houses, "base")]
+	var foot := Sizes.BASE_HIGH
+	for each in floors:
+		kept.append(_floor_name(each, look, houses, foot))
+		foot = HouseMesh.floor_top(each, foot)
+	var roof := _name(look, houses, "roof ")
+	var flag := _name(look, houses, "flag ")
 	for key: String in _parts.keys():
-		if not key.begins_with(still):
+		if not (kept.has(key) or key.begins_with(roof) or key.begins_with(flag)):
 			_parts.erase(key)
 			_arrays.erase(key)
