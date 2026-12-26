@@ -42,7 +42,7 @@ func steps(count: int, golden: bool, look: PlayerLook, houses: int) -> Array[Ste
 	var out: Array[Step] = []
 	if key == _key:
 		return out
-	var own := PlayerLook.new(look.color, look.hat)
+	var own := look.copy()
 	for at in mini(count, PRIZES):
 		out.append(Step.new("pale prize", _prize.bind(at, own)))
 	var floors: Array[Array] = []

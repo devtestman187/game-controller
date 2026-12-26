@@ -84,7 +84,7 @@ static func looks(turn: int, own: PlayerLook) -> Array[PlayerLook]:
 	for i in TOWERS:
 		if i != me and out[i].color == own.color:
 			out[i] = PlayerLook.of_color(out[me].color)
-	out[me] = PlayerLook.new(own.color, own.hat)
+	out[me] = own.copy()
 	return out
 
 

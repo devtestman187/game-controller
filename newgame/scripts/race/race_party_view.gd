@@ -202,13 +202,15 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	ids.assign(session.sim.cars.keys())
 	var looks: Array[CarLook] = []
 	for look in Cars.looks_for(ids, session.players):
-		looks.append(look_of(look.id, look.color, look.hat))
+		looks.append(look_of(look))
 	return looks
 
 
-## The look of car `id` as this picture shows it.
-static func look_of(id: String, color: int, hat: String) -> CarLook:
-	return CarLook.new(id, color, CarParts.worn(hat))
+## The look of a car as this picture shows it: the hat that is drawn, as it is worn.
+static func look_of(look: CarLook) -> CarLook:
+	var out := CarLook.of(look.id, look)
+	out.hat = CarParts.worn(look.drawn_hat())
+	return out
 
 
 # Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. The points

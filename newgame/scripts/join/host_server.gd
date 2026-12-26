@@ -9,6 +9,7 @@ const HostRules := preload("res://scripts/join/host_rules.gd")
 const Link := preload("res://scripts/join/host_link.gd")
 const Answerer := preload("res://scripts/join/host_answerer.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
 const DEFAULT_PORT := 47810
@@ -29,7 +30,7 @@ signal player_input(seat: int, message: Message)
 ## A seated phone's hello, ask and look, by player number: requests only, for the page to judge. A name is never logged.
 signal player_named(player: int, name: String)
 signal player_asked(player: int, what: String, turn: int)
-signal player_looked(player: int, color: int, hat: String)
+signal player_looked(player: int, look: PlayerLook)
 ## A state was not sent: the phone is too far behind.
 signal state_skipped(seat: int)
 ## A packet from the seat's phone was thrown away for its size.
@@ -305,4 +306,4 @@ func _apply(events: Array[HostEvent]) -> void:
 			HostEvent.Kind.ASK:
 				player_asked.emit(event.number, event.message.what, event.message.turn)
 			HostEvent.Kind.LOOK:
-				player_looked.emit(event.number, event.message.color, event.message.hat)
+				player_looked.emit(event.number, event.message.own_look())

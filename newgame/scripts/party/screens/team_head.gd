@@ -28,6 +28,8 @@ const SLACK_S := 0.001
 var _called := ""
 var _color := -1
 var _hat := ""
+var _animal := ""
+var _face_name := ""
 var _away := false
 var _ready_shown := false
 var _face := TextureRect.new()
@@ -68,12 +70,15 @@ func _init(seat: int) -> void:
 ## True when anything on it changed; the page then lays it out again.
 func show_player(player: Player) -> bool:
 	var away := not player.here
-	var same := visible and player.name == _called and player.look.color == _color and player.look.hat == _hat
+	var same := visible and player.name == _called and player.look.color == _color and player.look.hat == _hat \
+			and player.look.animal == _animal and player.look.face == _face_name
 	if same and away == _away and player.ready == _ready_shown:
 		return false
 	_called = player.name
 	_color = player.look.color
 	_hat = player.look.hat
+	_animal = player.look.animal
+	_face_name = player.look.face
 	_away = away
 	_ready_shown = player.ready
 	_face.texture = Heads.for_look(player.look, away, TIMES)

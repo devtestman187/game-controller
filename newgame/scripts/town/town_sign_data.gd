@@ -10,8 +10,10 @@ var name := ""
 var color := 0
 ## The player's seat, 1 to 8.
 var seat := 1
-## The hat the player picked, on the gray head of an away player; empty for the seat's own.
+## What the player picked, on the gray head of an away player; empty for the seat's own.
 var hat := ""
+var animal := ""
+var face := ""
 var points := 0
 ## Rewards that have no room on the lot, for the "+2" sign.
 var more := 0
@@ -24,6 +26,9 @@ func head_look() -> PlayerLook:
 	var look := PlayerLook.of_seat(seat)
 	if hat != "":
 		look.hat = hat
+	if animal != "":
+		look.animal = animal
+		look.face = face
 	return look
 
 

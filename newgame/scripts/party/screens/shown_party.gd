@@ -1,5 +1,5 @@
 ## What of a party a page last showed: the turn, the games and each player's number, seat, name, points, gain,
-## look and whether they are here; and the color set in use, as another one paints all of it anew. Compared in place,
+## look (color, hat, animal, face) and whether they are here; and the color set in use, as another one paints all of it anew. Compared in place,
 ## so that a picture with nothing new builds nothing.
 extends RefCounted
 
@@ -14,6 +14,8 @@ const OF_PLAYER := 6
 var _numbers := PackedInt32Array()
 var _names := PackedStringArray()
 var _hats := PackedStringArray()
+var _animals := PackedStringArray()
+var _faces := PackedStringArray()
 
 
 ## True when anything differs from the last call, and on the first; what it saw is kept.
@@ -24,6 +26,8 @@ func changed(party: Party) -> bool:
 		_numbers.resize(OF_PARTY + count * OF_PLAYER)
 		_names.resize(count)
 		_hats.resize(count)
+		_animals.resize(count)
+		_faces.resize(count)
 	differs = _keep(0, party.turn) or differs
 	differs = _keep(1, party.games_played) or differs
 	differs = _keep(2, party.length) or differs
@@ -37,6 +41,10 @@ func changed(party: Party) -> bool:
 		differs = _keep(at + 3, party.gains.get(player.number, 0)) or differs
 		differs = _keep(at + 4, int(player.here)) or differs
 		differs = _keep(at + 5, player.look.color) or differs
+		if _animals[i] != player.look.animal or _faces[i] != player.look.face:
+			_animals[i] = player.look.animal
+			_faces[i] = player.look.face
+			differs = true
 		if _hats[i] != player.look.hat:
 			_hats[i] = player.look.hat
 			differs = true

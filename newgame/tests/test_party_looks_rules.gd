@@ -9,11 +9,12 @@ const Save := preload("res://scripts/party/party_save.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The spec's 30 s after which a lobby player who is away is removed.
 const AWAY_LIMIT_MS := 30000
 ## The six hats a player can pick, in the order their digit in "heads" counts.
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
+const HATS: Array[String] = ["none", "antenna", "bow", "cap", "tuft", "party"]
 const LOBBIES := 500
 const ACTIONS_PER_LOBBY := 40
 ## Each kind of random thing has to happen at least this often over all the lobbies.
@@ -35,9 +36,14 @@ func _party(count: int) -> Party:
 	return party
 
 
-## [color, hat] of each player, in the players' order.
+## [color, hat as drawn] of each player, in the players' order.
 func _looks(party: Party) -> Array:
-	return party.players.map(func(p: Player) -> Array: return [p.look.color, p.look.hat])
+	return party.players.map(func(p: Player) -> Array: return [p.look.color, p.look.drawn_hat()])
+
+
+## A wish for a color and a hat, the animal being the color's own.
+func _wish(party: Party, number: int, color: int, hat: String) -> bool:
+	return party.wish(number, PlayerLook.new(color, hat))
 
 
 func _leave(party: Party, number: int) -> void:
@@ -64,7 +70,7 @@ func test_a_removed_player_frees_the_color() -> void:
 
 func test_a_player_who_comes_back_keeps_their_look() -> void:
 	var party := _party(2)
-	party.wish(1, 5, "cap")
+	_wish(party, 1, 5, "cap")
 	party.set_here(1, false)
 	party.join(3, 1)
 	party.join(1, 3)
@@ -73,13 +79,13 @@ func test_a_player_who_comes_back_keeps_their_look() -> void:
 
 func test_a_wish_in_the_lobby_is_applied() -> void:
 	var party := _party(1)
-	eq(party.wish(1, 6, "tuft"), true, "taken")
+	eq(_wish(party, 1, 6, "tuft"), true, "taken")
 	eq(_looks(party), [[6, "tuft"]], "look")
 
 
 func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void:
 	var party := _party(2)
-	eq(party.wish(1, 1, "party"), false, "refused")
+	eq(_wish(party, 1, 1, "party"), false, "refused")
 	eq(_looks(party), [[0, "ears"], [1, "antenna"]], "the hat too")
 	eq(Looks.holder(party.players, 1), 2, "who has it")
 	eq(Looks.holder(party.players, 4), 0, "a free color")
@@ -87,7 +93,7 @@ func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void
 
 func test_a_wish_for_ones_own_color_changes_the_hat() -> void:
 	var party := _party(2)
-	eq(party.wish(2, 1, "party"), true, "taken")
+	eq(_wish(party, 2, 1, "party"), true, "taken")
 	eq(_looks(party), [[0, "ears"], [1, "party"]], "look")
 
 
@@ -96,7 +102,7 @@ func test_a_bad_wish_changes_nothing() -> void:
 	# Colors are 0 to 7; "cap_side" is a drawing of the cap, not a hat to pick.
 	for bad: Array in [[1, -1, "cap"], [1, 8, "cap"], [1, 3, ""], [1, 3, "crown"],[1, 3, "cap_side"],
 			[2, 3, "cap"], [0, 3, "cap"]]:
-		eq(party.wish(bad[0], bad[1], bad[2]), false, "refused: %s" % [bad])
+		eq(_wish(party, bad[0], bad[1], bad[2]), false, "refused: %s" % [bad])
 		eq(_looks(party), [[0, "ears"]], "unchanged: %s" % [bad])
 
 
@@ -105,28 +111,29 @@ func test_a_wish_during_a_party_is_ignored() -> void:
 			Party.Phase.END, Party.Phase.REWARD]:
 		var party := _party(1)
 		party.phase = phase
-		eq(party.wish(1, 4, "cap"), false, "refused in phase %d" % phase)
+		eq(_wish(party, 1, 4, "cap"), false, "refused in phase %d" % phase)
 		eq(_looks(party), [[0, "ears"]], "unchanged in phase %d" % phase)
 
 
 func test_of_two_wishes_for_one_color_the_first_wins() -> void:
 	var party := _party(2)
-	eq(party.wish(2, 7, "cap"), true, "first")
-	eq(party.wish(1, 7, "tuft"), false, "second")
+	eq(_wish(party, 2, 7, "cap"), true, "first")
+	eq(_wish(party, 1, 7, "tuft"), false, "second")
 	eq(_looks(party), [[0, "ears"], [7, "cap"]], "looks")
 
 
 func test_two_players_may_wear_the_same_hat() -> void:
 	var party := _party(2)
-	eq(party.wish(2, 1, "ears"), true, "taken")
+	# The old ears: a bear with no hat.
+	eq(party.wish(2, PlayerLook.new(1, "none", "bear")), true, "taken")
 	eq(_looks(party), [[0, "ears"], [1, "ears"]], "both")
 
 
 func test_heads_says_the_holders_hat_for_each_color() -> void:
 	var party := _party(2)
-	eq(Looks.heads(party.players), "01------", "as joined")
-	party.wish(1, 5, "cap")
-	party.wish(2, 7, "party")
+	eq(Looks.heads(party.players), "00------", "as joined, with no hat")
+	_wish(party, 1, 5, "cap")
+	_wish(party, 2, 7, "party")
 	# Color 5 holds the cap, the fourth hat; color 7 the party hat, the sixth.
 	eq(Looks.heads(party.players), "-----3-5", "after the wishes")
 	eq(Looks.heads(_party(0).players), "--------", "nobody")
@@ -134,7 +141,7 @@ func test_heads_says_the_holders_hat_for_each_color() -> void:
 
 func test_play_again_keeps_the_looks() -> void:
 	var party := _party(2)
-	party.wish(1, 5, "cap")
+	_wish(party, 1, 5, "cap")
 	party.start()
 	party.end_party()
 	party.start()
@@ -173,7 +180,7 @@ func test_the_later_seat_counts_and_not_the_later_in_the_list() -> void:
 	check(back != null, "the save is believed")
 	if back != null:
 		eq(back.player(2).look.color, 3, "seat 1 keeps it")
-		eq([back.player(1).look.color, back.player(1).look.hat], [0, "ears"], "seat 2 moves")
+		eq([back.player(1).look.color, back.player(1).look.drawn_hat()], [0, "ears"], "seat 2 moves")
 
 
 func test_play_here_gives_a_look_and_takes_a_wish() -> void:
@@ -181,7 +188,7 @@ func test_play_here_gives_a_look_and_takes_a_wish() -> void:
 	var alone := PartyAlone.new(server, _rng(1))
 	alone.open_alone("Mia")
 	eq(_looks(alone.party), [[0, "ears"]], "at the start")
-	eq(alone.party.wish(PartyAlone.SEAT, 4, "cap"), true, "taken")
+	eq(_wish(alone.party, PartyAlone.SEAT, 4, "cap"), true, "taken")
 	eq(_looks(alone.party), [[4, "cap"]], "after the wish")
 	alone.free()
 	server.free()
@@ -207,7 +214,7 @@ func _act(party: Party, rng: RandomNumberGenerator, done: Dictionary) -> void:
 			done["removals"] += before - party.players.size()
 		5:
 			var hat := HATS[rng.randi_range(0, HATS.size() - 1)]
-			if party.wish(known, rng.randi_range(-1, 8), hat):
+			if _wish(party, known, rng.randi_range(-1, 8), hat):
 				done["wishes"] += 1
 		6:
 			if party.phase == Party.Phase.LOBBY:

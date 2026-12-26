@@ -4,6 +4,7 @@ extends "res://tests/party_phone_case.gd"
 
 const Face := preload("res://scripts/race/race_party_face.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## Color 7 and color 6 of the eight, and color 0, which is seat 1's with its ears.
 const GREEN := "#2a8448"
@@ -13,7 +14,7 @@ const SEAT_BLUE := "#3494f3"
 
 ## The host's looks reach this phone over the real receive path, with no party message beside them.
 func _says(color: int, hat: String) -> void:
-	var packet := Codec.encode(Message.looks(color, hat, "--------")).to_utf8_buffer()
+	var packet := Codec.encode(Message.looks(PlayerLook.read(color, hat, null, null), "--------")).to_utf8_buffer()
 	# `_receive` is the one way in that carries a looks alone.
 	_phone().player.client._receive(packet)
 
@@ -95,7 +96,7 @@ func test_the_results_the_board_and_the_end_show_the_picked_head() -> void:
 func _check_over_the_lot(color: String, hat: String, what: String) -> void:
 	check(_seen("Head") == null, what + ": no flat head")
 	var look := _phone().pages.lot.shown_lot().look
-	eq([PlayerColors.of(look.color), look.hat], [Color(color), hat], what + ": the toy's look")
+	eq([PlayerColors.of(look.color), look.drawn_hat()], [Color(color), hat], what + ": the toy's look")
 	var card := _seen("MyCard") as Panel
 	check(card != null, what + ": a card")
 	if card != null:

@@ -53,7 +53,7 @@ static func silver(ink: Color) -> HouseStatue:
 static func car(look: PlayerLook) -> HouseStatue:
 	var key := "car %s %s" % [look.paint_key(), look.hat]
 	if not _built.has(key):
-		_built[key] = _car(look.ink(), CarParts.worn(look.hat))
+		_built[key] = _car(look.ink(), CarParts.worn(look.drawn_hat()))
 	return _built[key]
 
 

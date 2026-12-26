@@ -70,7 +70,9 @@ func test_a_new_color_at_every_picture_does_not_hold_the_title_back() -> void:
 	# Two colors nobody else wears, turn and turn about.
 	var recolor := func(i: int) -> void:
 		var one := _party().player(1)
-		check(Looks.wish(_party().players, one, 6 + i % 2, one.look.hat), "a wish is taken")
+		var picked := one.look.copy()
+		picked.color = 6 + i % 2
+		check(Looks.wish(_party().players, one, picked), "a wish is taken")
 	var seconds := await _seconds_to_the_title(recolor)
 	check(seconds >= EARLY_S and seconds <= LATE_S,
 		"the title %.2f s after the town is seen, usually %.1f" % [seconds, USUAL_S])

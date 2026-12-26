@@ -5,6 +5,7 @@ extends "res://tests/end_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 
 ## The size a name had on the end page before the town, at TV, SMALL, PHONE, TABLET: it stays the floor.
@@ -103,17 +104,19 @@ func test_every_writing_is_by_seat_with_the_name_and_the_points() -> void:
 func test_a_toy_wears_the_picked_color_and_hat_and_follows_a_new_pick() -> void:
 	if not await _to_end([5, 1]):
 		return
-	check(Looks.wish(_party().players, _party().player(1), GREEN, "antenna"), "a wish is taken at the end")
+	# Green is color 7, the dinosaur's; the face is the first one.
+	var picked := PlayerLook.new(GREEN, "antenna")
+	check(Looks.wish(_party().players, _party().player(1), picked), "a wish is taken at the end")
 	await _picture()
 	await _stand()
 	var made: Array = _built("Lot0").get_meta("toy_for")
-	eq(made.slice(0, 3), ["0:%d" % GREEN, "antenna", true], "green with the antenna, here")
-	_party().player(1).look.hat = "ears"
+	eq(made.slice(0, 3), ["0:%d:dino:smile" % GREEN, "antenna", true], "green with the antenna, here")
+	_party().player(1).look.hat = "none"
 	_party().player(1).here = false
 	await _picture()
 	await _stand()
 	made = _built("Lot0").get_meta("toy_for")
-	eq(made.slice(0, 3), ["0:%d" % GREEN, "ears", false], "the new hat, gray while away")
+	eq(made.slice(0, 3), ["0:%d:dino:smile" % GREEN, "none", false], "the new hat, gray while away")
 
 
 func test_an_away_player_is_said_to_be_away_on_their_house() -> void:

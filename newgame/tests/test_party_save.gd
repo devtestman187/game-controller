@@ -51,7 +51,8 @@ func test_the_saved_fields_are_the_plans() -> void:
 		"players": [
 			{
 				"number": 1, "seat": 1, "name": "Fox",
-				"parts": {"color": 2, "hat": "party"},
+				# Joined as color 0, so a bear; only color and hat are changed here.
+				"parts": {"color": 2, "hat": "party", "animal": "bear", "face": "smile"},
 				"points": 3, "secret_hash": "0123456789abcdef".repeat(4),
 				# Player 1 won the one Rally played.
 				"rewards": ["cup"],
@@ -60,8 +61,8 @@ func test_the_saved_fields_are_the_plans() -> void:
 			},
 			{
 				"number": 2, "seat": 2, "name": "Moon",
-				# The second to join gets the second color and its hat.
-				"parts": {"color": 1, "hat": "antenna"},
+				# The second to join gets the second color and its toy: the cat, no hat.
+				"parts": {"color": 1, "hat": "none", "animal": "cat", "face": "smile"},
 				"points": 2, "secret_hash": "", "rewards": [], "entries": ["-2"],
 			},
 		],

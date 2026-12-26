@@ -85,7 +85,8 @@ func _state(signs: Array[SignData], layout: Layout, eye: Camera3D, above_px: flo
 	var state: Array = [get_viewport_rect().size, above_px, below_px, sides, eye.global_transform, eye.fov,
 		layout.count, PlayerColors.active()]
 	for one in signs:
-		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat])
+		state.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat, one.animal,
+			one.face])
 	return state
 
 
@@ -238,7 +239,7 @@ func _arrange(signs: Array[SignData], cards: Array[Card], rects: Array[Rect2]) -
 		if cards[i] == null:
 			continue
 		var one := signs[i]
-		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, one.hat, _px,
+		if _is_new(cards[i], [one.name, one.points, one.color, one.ready, one.away, one.seat, one.hat, one.animal, one.face, _px,
 				PlayerColors.active()]):
 			cards[i].arrange(_px)
 		_show_at(cards[i], rects[i].position.round())

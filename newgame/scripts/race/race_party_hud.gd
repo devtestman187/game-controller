@@ -128,8 +128,8 @@ func _start_over(session: RaceSession) -> void:
 	_faces.clear()
 	var happy_faces: Dictionary[String, Texture2D] = {}
 	for look in PartyView.looks_of(session):
-		_faces[look.id] = Face.paint(look.ink(), look.hat)
-		happy_faces[look.id] = Face.paint(look.ink(), look.hat, true)
+		_faces[look.id] = Face.paint(look.ink(), look.drawn_hat())
+		happy_faces[look.id] = Face.paint(look.ink(), look.drawn_hat(), true)
 	ranking.start(session, _faces, happy_faces)
 
 

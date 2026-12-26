@@ -7,6 +7,7 @@ const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const PlayerPage := preload("res://scripts/join/player_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 
@@ -106,7 +107,7 @@ func tell(phase: String, floors: String, lead := true, place := 2) -> void:
 	said.kind = "rally"
 	said.can_start = true
 	client.said = said
-	client.seen = Message.looks(1, "cap", "")
+	client.seen = Message.looks(PlayerLook.new(1, "cap"), "")
 	client.won = Message.lot(0, "", floors) if floors != "" else null
 	page.show_told(said)
 	# The shell says the name to the lobby; here nothing else does.
