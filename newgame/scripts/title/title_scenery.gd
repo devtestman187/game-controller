@@ -1,6 +1,6 @@
 ## What stands around the title's towers, in one mesh: two rows of hills with trees, a row of small houses, the towers'
-## lawn with its trees and painted shades, a grass bank down to the rally road, and flowers and bushes. Behind it the sky
-## as a mesh and the clouds as one that drifts. Nothing casts a shadow.
+## lawn with its trees and painted shades, and flowers and bushes. The lawn ends where the cars' own mesh takes over
+## (bank, road and verge). Behind it the sky as a mesh and the clouds as one that drifts. Nothing casts a shadow.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -11,16 +11,12 @@ const Step := preload("res://scripts/town/town_step.gd")
 const Batch := preload("res://scripts/title/title_batch.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
 
-## The road lies this far under the towers' ground, so that the cars pass under the prizes.
-const ROAD_DROP := 2.5
-## The lower ground lies a little under the road.
-const LOW_Y := -ROAD_DROP - 0.05
-## Where the towers' lawn breaks off into the bank, which ends at the road's far edge.
-const BANK_TOP_Z := 3.6
-## Half the width of the ground, past every picture, and its far and near edges.
+## Half the width of the ground, past every picture, and its far edge.
 const HALF := 110.0
 const BACK_Z := -60.0
-const FRONT_Z := 95.0
+## The flower beds in front of the road: how far past the cars' mesh begins they stand, and over how much depth.
+const BEDS_IN := 2.6
+const BEDS_DEEP := 3.0
 const HILL_DETAIL := Vector2i(12, 3)
 const FAR_EACH_SIDE := 4
 const NEAR_EACH_SIDE := 5
@@ -82,19 +78,8 @@ static func _richer(color: Color) -> Color:
 static func _ground(kit: Kit, land: Batch) -> void:
 	var m := Models.Mesher.new()
 	var grass := _richer(Kit.GRASS)
-	var far_edge := TitleCars.ROAD.x - 0.1
-	m.quad([Vector3(-HALF, 0, BACK_Z), Vector3(HALF, 0, BACK_Z), Vector3(HALF, 0, BANK_TOP_Z),
-		Vector3(-HALF, 0, BANK_TOP_Z)], grass)
-	# The bank darker toward its foot, and a bright lip where the lawn breaks off, so that it reads as a slope.
-	var half_way := Vector2(LOW_Y * 0.55, lerpf(BANK_TOP_Z, far_edge, 0.55))
-	m.quad([Vector3(-HALF, 0, BANK_TOP_Z), Vector3(HALF, 0, BANK_TOP_Z), Vector3(HALF, half_way.x, half_way.y),
-		Vector3(-HALF, half_way.x, half_way.y)], grass.darkened(0.08))
-	m.quad([Vector3(-HALF, half_way.x, half_way.y), Vector3(HALF, half_way.x, half_way.y),
-		Vector3(HALF, LOW_Y, far_edge), Vector3(-HALF, LOW_Y, far_edge)], grass.darkened(0.2))
-	m.quad([Vector3(-HALF, 0.03, BANK_TOP_Z - 0.55), Vector3(HALF, 0.03, BANK_TOP_Z - 0.55),
-		Vector3(HALF, 0.03, BANK_TOP_Z + 0.05), Vector3(-HALF, 0.03, BANK_TOP_Z + 0.05)], grass.lightened(0.3))
-	m.quad([Vector3(-HALF, LOW_Y, far_edge), Vector3(HALF, LOW_Y, far_edge), Vector3(HALF, LOW_Y, FRONT_Z),
-		Vector3(-HALF, LOW_Y, FRONT_Z)], grass)
+	m.quad([Vector3(-HALF, 0, BACK_Z), Vector3(HALF, 0, BACK_Z), Vector3(HALF, 0, TitleCars.ROAD.x),
+		Vector3(-HALF, 0, TitleCars.ROAD.x)], grass)
 	land.add(m.mesh(kit.material))
 
 
@@ -163,27 +148,21 @@ static func _trees(kit: Kit, land: Batch, towers_x: PackedFloat32Array) -> void:
 	for each in TREES:
 		# The full tree only for the two big ones at the sides of the street.
 		var tree := near if each.z > 1.4 else far
-		land.add(tree,Transform3D(Basis.from_scale(Vector3.ONE * each.z), Vector3(each.x, 0, each.y)))
+		land.add(tree, Transform3D(Basis.from_scale(Vector3.ONE * each.z), Vector3(each.x, 0, each.y)))
 	var shade := Plants.shade(kit, 2.9, 3.0, _richer(Kit.GRASS))
 	for x in towers_x:
 		land.add(shade, Transform3D(Basis.IDENTITY, Vector3(x, 0.04, 0)))
 
 
-# Flower beds on the lawn's lip, on the bank and before the road; bushes among them.
+# Flower beds between the towers on the lawn and in front of the road, with bushes among these.
 static func _garden(kit: Kit, land: Batch) -> void:
 	var m := Models.Mesher.new()
 	var bush := Plants.bush(kit)
-	# Between the towers, on the lawn.
-	for i in 5:
-		_bed(m, Vector3(-16.0 + i * 8.0, 0.0, 2.5), i)
-	for i in 28:
-		var x := -34.0 + i * 2.6
-		var along := fposmod(i * 0.37, 1.0)
-		var z := lerpf(BANK_TOP_Z + 0.4, TitleCars.ROAD.x - 1.2, along)
-		_bed(m, Vector3(x + 0.7, lerpf(0.0, LOW_Y, (z - BANK_TOP_Z) / (TitleCars.ROAD.x - 0.1 - BANK_TOP_Z)) + 0.05, z), i + 1)
+	for i in 9:
+		_bed(m, Vector3(-32.0 + i * 8.0, 0.0, 2.5), i)
 	for i in 22:
 		var x := -32.0 + i * 3.05
-		var at := Vector3(x, LOW_Y, TitleCars.ROAD.y + 1.6 + fposmod(i * 1.7, 3.2))
+		var at := Vector3(x, TitleCars.ROAD_Y, TitleCars.ROAD.y + BEDS_IN + fposmod(i * 1.7, BEDS_DEEP))
 		if i % 5 == 3:
 			land.add(bush, Transform3D(Basis.from_scale(Vector3.ONE * 0.95), at))
 		else:

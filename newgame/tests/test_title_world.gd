@@ -98,18 +98,20 @@ func test_the_cars_never_cover_the_lowest_floors_prize() -> void:
 		if camera == null:
 			return
 		var cars := world.find_child("Cars", true, false) as TitleCars
-		var highest := INF
-		var lowest := -INF
+		var closest := INF
 		for time: float in [0.0, 10.0]:
 			world.advance(time)
-			for x in range(-32, 33, 2):
-				for z: float in [TitleCars.ROAD.x, TitleCars.ROAD.y]:
-					highest = minf(highest, camera.unproject_position(Vector3(x, cars.top_y(), z)).y)
-			for i in 4:
-				for x: float in [-1.8, 1.8]:
-					var foot := Vector3((i - 1.5) * 8.0 + x, Sizes.BASE_HIGH + Sizes.LEDGE, Sizes.DEEP * 0.5)
-					lowest = maxf(lowest, camera.unproject_position(foot).y)
-		check(highest > lowest + 2.0, "%s: a car's top at %.0f px, a prize's foot at %.0f px" % [size, highest, lowest])
+			for z: float in TitleCars.LANES:
+				# The highest drivers' tops along a lane are a straight line on the screen.
+				var from := camera.unproject_position(Vector3(-20, cars.top_y(), z))
+				var to := camera.unproject_position(Vector3(20, cars.top_y(), z))
+				for i in 4:
+					for x: float in [-1.8, 1.8]:
+						var foot := camera.unproject_position(Vector3((i - 1.5) * 8.0 + x,
+							Sizes.BASE_HIGH + Sizes.LEDGE, Sizes.DEEP * 0.5))
+						var top := lerpf(from.y, to.y, inverse_lerp(from.x, to.x, foot.x))
+						closest = minf(closest, top - foot.y)
+		check(closest > 2.0, "%s: a car's top %.0f px under a prize's foot" % [size, closest])
 		unmount()
 
 
@@ -121,15 +123,23 @@ func test_the_street_stands_between_the_name_and_the_buttons() -> void:
 		if camera == null:
 			return
 		var seen := Rect2()
+		var cars := Rect2()
 		# The clock at 0.1, then 3.1 (the cars) and 7.4 s (the cheer).
 		for delta: float in [0.1, 3.0, 4.3]:
 			world.advance(delta)
 			for node: Node in _solid(world):
 				var each := _on_screen(camera, node as MeshInstance3D)
-				seen = each if seen.size == Vector2.ZERO else seen.merge(each)
+				# Cars come in from one side and leave by the other: only their height counts.
+				if str(node.get_path()).contains("/Cars/"):
+					cars = each if cars.size == Vector2.ZERO else cars.merge(each)
+				else:
+					seen = each if seen.size == Vector2.ZERO else seen.merge(each)
+		check(cars.size != Vector2.ZERO, "%s: no cars seen" % size)
+		check(cars.end.y <= size.y * BUTTONS_TOP + 1.0, "%s: cars under the buttons at %.0f" % [size, cars.end.y])
 		check(seen.position.y >= size.y * NAME_FOOT - 1.0, "%s: over the name at %.0f" % [size, seen.position.y])
 		check(seen.end.y <= size.y * BUTTONS_TOP + 1.0, "%s: under the buttons at %.0f" % [size, seen.end.y])
 		check(seen.position.x >= 0.0 and seen.end.x <= size.x, "%s: past the sides: %s" % [size, seen])
+		seen = seen.merge(cars.intersection(Rect2(Vector2.ZERO, size)))
 		# For a 6-year-old the street is large: from the toys' heads to the road, most of the band.
 		var band := size.y * (BUTTONS_TOP - NAME_FOOT)
 		check(seen.size.y > band * 0.75 or seen.size.x > size.x * 0.85, "%s: small in its band: %s" % [size, seen])

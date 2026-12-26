@@ -14,7 +14,6 @@ const TitleToys := preload("res://scripts/title/title_toys.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
 const TitleShow := preload("res://scripts/title/title_show.gd")
 const TitleCamera := preload("res://scripts/title/title_camera.gd")
-const Scenery := preload("res://scripts/title/title_scenery.gd")
 
 ## The dragon has landed and the cheer is over. Once for each begin(true).
 signal show_over
@@ -33,9 +32,9 @@ const AIR_ENERGY := 0.5
 ## How high the toys reach over their roofs: standing, and hopping with their arms up.
 const TOY_HIGH := 3.5
 const CHEER_HIGH := 4.6
-## The towers' outer half width, and how far into the road, from its far edge, the nearest cars drive.
+## The towers' outer half width, and how far a car reaches toward us from its lane.
 const TOWER_HALF := 2.7
-const CARS_AT_Z := 0.72
+const CAR_NEAR_SIDE := 0.8
 ## The crown's size by the name's height, its gap after the name, and where it hangs with no name.
 const CROWN_PER_NAME := 0.95
 const CROWN_GAP := 0.62
@@ -196,9 +195,9 @@ func _frame() -> void:
 			high.append(Vector3(x + side, top, Sizes.DEEP * 0.5))
 			low.append(Vector3(x + side, 0, Sizes.DEEP * 0.5))
 	# The cars' wheels on the road, in the near lane.
-	var near := lerpf(TitleCars.ROAD.x, TitleCars.ROAD.y, CARS_AT_Z)
+	var near: float = TitleCars.LANES.max() + CAR_NEAR_SIDE
 	for x: float in [-TitleStreet.APART, 0.0, TitleStreet.APART]:
-		low.append(Vector3(x, -Scenery.ROAD_DROP, near))
+		low.append(Vector3(x, TitleCars.ROAD_Y, near))
 	var band := Rect2(_area.position.x, _lines.x, _area.size.x, _lines.y - _lines.x)
 	TitleCamera.frame(_camera, view.aspect(), Rect2(band.position / view, band.size / view), high, low)
 	_hang_crown(view)
