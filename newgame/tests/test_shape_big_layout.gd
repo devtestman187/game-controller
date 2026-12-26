@@ -86,6 +86,15 @@ func test_one_tall_board_has_its_shelf_beside_it() -> void:
 	check(not big.words[0].intersects(big.clock), "words and clock apart")
 
 
+## A toy stands about twice as high as a 60 px cell and would bury such a shelf, so with width to spare the cells give
+## way to 100 px of a TV's 1080 and no further, though smaller ones would leave the puzzle a little larger. The
+## snowman's five pieces have that width.
+func test_cells_with_width_to_spare_give_way_to_100_px_and_no_further() -> void:
+	var big := Big.of(Loader.new().load_puzzle("snowman"), TV, Rect2(Vector2.ZERO, TV), 2, false)
+	var cell := 0.0 if big.frames.shelf == null else big.frames.shelf.cell * big.px_per_unit
+	check(cell > 100.0 - NEAR, "cell %f" % cell)
+
+
 ## Eleven 6 x 6 squares in a row, 7 apart from x 4: the picture is 78 units wide and low, so the width holds it, with
 ## one row of cells or two. Then two rows: the shelf may be 960 * 78 / (78 + 13.2) = 821.05 px wide, so a cell of six
 ## is (821.05 - 24.20 - 5 * 8.07) / 6 = 126.09 px; eleven in one row would be 65.

@@ -20,6 +20,9 @@ const CLOCK_WIDTH_SHARE := 0.2
 ## The least a cell is on a TV (and a tablet as host): 60 px of 1080. A phone as host is held nearer, so its least is
 ## the phone's own (Shelf.LEAST_SHARE, 48 of 360).
 const TV_LEAST_SHARE := 60.0 / 1080.0
+## Where the width has room, a TV's cells give the puzzle no more than down to this: a toy stands about twice as high as
+## the least cell and would bury a shelf of them. A phone's least is already this large for its screen.
+const TV_EASY_SHARE := 100.0 / 1080.0
 ## A character stands beside the piece it carries: 11 % of the board wide and 16 % high with its hat, in field units.
 ## Its width lies at each screen edge, and above a field half its height, as it stands beside a piece that stays in the
 ## field; so it is never cut off.
@@ -60,6 +63,8 @@ var _picture: Rect2
 var _sides: int
 ## The least a cell is, in view px.
 var _least := 0.0
+## The size cells are not made smaller than for the puzzle's sake, where the width has room for it; in view px.
+var _easy := 0.0
 
 
 func _init(view: Vector2, safe: Rect2, picture: Rect2, sides: int) -> void:
@@ -75,7 +80,9 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, sides: int, phone: bo
 	var trusted := safe.size.x >= view.x / 2.0 and safe.size.y >= view.y / 2.0
 	var room := safe if trusted else Rect2(Vector2.ZERO, view)
 	var out := Same.new(view, room, Fit.picture_of(puzzle).grow(Fit.PICTURE_MARGIN), sides)
-	out._least = minf((Shelf.LEAST_SHARE if phone else TV_LEAST_SHARE) * view.y, Shelf.CELL_SHARE * out._unit())
+	var most := Shelf.CELL_SHARE * out._unit()
+	out._least = minf((Shelf.LEAST_SHARE if phone else TV_LEAST_SHARE) * view.y, most)
+	out._easy = out._least if phone else minf(TV_EASY_SHARE * view.y, most)
 	var best: Place = null
 	# One row or two; more only when two cannot hold the least cell.
 	for rows in range(1, puzzle.pieces.size() + 1):
@@ -122,7 +129,8 @@ func _height_scale(extra: float) -> float:
 
 
 ## The shelf in this many rows under the board, or null when its cells would be under the least. The puzzle is drawn as
-## large as cells of the least size leave it; then the cells grow into what is left.
+## large as cells of the easy size, or the narrower ones the width holds, leave it; then the cells grow into what is
+## left.
 func _below(puzzle: Puzzle, rows: int) -> Place:
 	var out := Place.new()
 	var low := 0.0
@@ -130,7 +138,7 @@ func _below(puzzle: Puzzle, rows: int) -> Place:
 	for step in HALVINGS + 1:
 		# The widest scale first, which most screens take.
 		var scale := high if step == 0 else (low + high) / 2.0
-		var small := _rows(puzzle.pieces.size(), rows, Vector2(_half() - _inset() * scale, _least), _unit())
+		var small := _rows(puzzle.pieces.size(), rows, Vector2(_half() - _inset() * scale, _easy), _unit())
 		if small.cell >= _least - SAME_SCALE and \
 				scale <= _height_scale(Shelf.BETWEEN_SHARE * _unit() + small.rect.size.y):
 			low = scale
