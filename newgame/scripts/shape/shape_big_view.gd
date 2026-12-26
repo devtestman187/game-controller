@@ -32,8 +32,9 @@ var _flat := HandLook.unlit(_kit)
 ## By player: the board they are on. By board: its players, in seat order.
 var _side_of := PackedInt32Array()
 var _on_side: Array[PackedInt32Array] = []
-## By board: its players' colors, in seat order.
+## By board: its players' colors, in seat order; and the field y no toy on it passes, the words' lower edge.
 var _inks: Array[PackedColorArray] = []
+var _ceilings := PackedFloat64Array()
 var _ended := false
 ## The pictures' time, which the shelves' pieces grow and shrink by.
 var _time_s := 0.0
@@ -129,6 +130,7 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		return
 	look.toy.board = board.frames.board_frame
 	look.toy.room = board.frames.board_frame.merge(board.frames.tray_frame)
+	look.toy.ceiling = _ceilings[side]
 	var others := PackedVector2Array()
 	for other in _on_side[side]:
 		if other != player and hands[other].visible and hands[other].toy.visible:
@@ -170,6 +172,7 @@ func _clear() -> void:
 	hands.clear()
 	marks.clear()
 	rings.clear()
+	_ceilings.clear()
 	_inks.clear()
 	_ended = false
 
@@ -199,3 +202,6 @@ func _place(game_match: Match, layout: Big, view_size: Vector2) -> void:
 		boards.append(node)
 		rings.append(Rings.new())
 		node.add_child(rings[side])
+		# The words over a board end here in its field units; a layout without words keeps the toys off none.
+		_ceilings.append(-INF if layout.words.is_empty()
+			else (layout.words[side].end.y - layout.origins[side].y) / scale_px)
