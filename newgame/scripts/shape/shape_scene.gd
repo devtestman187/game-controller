@@ -242,7 +242,9 @@ func show_state() -> void:
 	if game.board.held >= 0 and not celebration.owns_board():
 		view.lift(game.board.held, marks.toy.piece_scale, marks.toy.shadow_offset)
 	if not celebration.owns_board():
-		view.show_shelf(game.board, PackedColorArray([player_look.ink()]), time_s)
+		# No inks, no frame: nobody takes a piece after the round.
+		var inks := [player_look.ink()] if game.phase == Round.Phase.PLAYING else []
+		view.show_shelf(game.board, PackedColorArray(inks), time_s)
 	clock.show_time(game.time_left_s, game.warning(), time_s)
 	pad.show_state(game.board.held >= 0)
 

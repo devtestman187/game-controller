@@ -46,18 +46,17 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
-## The title's "Join a party": the name page first on a device with no name, which may be left without one.
+## The title's "Join a party": the name page first on a device that was never asked for its name.
 func open() -> void:
 	# Settings may have changed or cleared it.
 	_name = _file.saved()
-	if _name == "":
+	if not _file.asked():
 		_open_namer()
 	else:
 		_open_phone()
 
 
-## One step back: from the name page to where it came from (on the first join with nothing typed, on to the phone's
-## page), from the typed address to the search, else out to the title. False when nothing is open.
+## One step back: from the name page to where it came from, from the typed address to the search, else out to the title. False when nothing is open.
 func go_back() -> bool:
 	if namer != null:
 		namer.go_back()
@@ -146,14 +145,11 @@ func _on_named(name: String) -> void:
 
 
 func _on_name_back() -> void:
-	var typed := namer.typed()
 	_close_namer()
-	if phone != null:
-		_show_phone()
-	elif typed == "":
-		_open_phone()
-	else:
+	if phone == null:
 		left.emit()
+	else:
+		_show_phone()
 
 
 func _show_phone() -> void:

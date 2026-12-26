@@ -108,13 +108,25 @@ func test_a_refused_name_is_not_kept() -> void:
 		eq(_file().saved(), "Leo", "the old one stays after '%s'" % bad)
 
 
-func test_clearing_removes_the_kept_name() -> void:
+func test_clearing_keeps_an_empty_name_so_the_device_counts_as_asked() -> void:
 	for empty: String in ["", "   "]:
 		_file().keep("Leo")
 		eq(_file().keep(empty), OK, "cleared by '%s'" % empty)
-		eq(_file().saved(), "", "none saved")
-		check(not FileAccess.file_exists(PATH), "the file is gone")
-	eq(_file().keep(""), OK, "clearing nothing")
+		eq([_file().saved(), _file().asked()], ["", true], "none saved, asked")
+
+
+func test_only_a_whole_file_with_a_name_or_an_empty_one_means_asked() -> void:
+	SavedJson.remove(PATH)
+	eq(_file().asked(), false, "no file")
+	eq(_file().keep("Leo"), OK, "kept")
+	eq(_file().asked(), true, "a name")
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string("{\"name\": \"Le")
+	file.close()
+	eq(_file().asked(), false, "cut file")
+	for held: Variant in [12, "Leo!", ["Leo"]]:
+		SavedJson.write(PATH, 1, {"name": held})
+		eq(_file().asked(), false, "a file holding %s" % [held])
 
 
 func test_a_broken_file_means_no_saved_name() -> void:
@@ -205,11 +217,9 @@ func test_the_field_takes_no_more_than_ten_letters() -> void:
 	eq(_field().max_length, 10, "the longest name")
 
 
-func test_back_leaves_the_page_at_once_and_tells_whether_something_was_typed() -> void:
+func test_back_leaves_the_page_at_once() -> void:
 	await _open("")
-	eq(page.typed(), "", "nothing typed")
-	_type("  Ada ")
-	eq(page.typed(), "Ada", "typed, without the spaces around it")
+	_type("Ada")
 	_press("Back")
 	eq(backs, 1, "leaves")
 	eq(names, [] as Array[String], "nothing was done")

@@ -63,13 +63,12 @@ func _one(size: Array) -> Puzzle:
 
 
 ## Every puzzle on every view: the shelf stands at the right of the puzzle's board, never under it; board and shelf
-## are inside the safe area; a cell is at least 48 px on the 360 high phone's share of the height (at most 74 of 440).
+## are inside the safe area; a cell is at least 48/360 of the view's height, on a tablet and a 1080 high TV too.
 func test_every_puzzle_has_its_shelf_at_the_right_on_every_view() -> void:
 	eq(_library().size(), 18, "puzzles")
-	for row in VIEWS:
+	for row: Array in VIEWS + [[Vector2(1920, 1080), Vector4.ZERO, false]]:
 		var view: Vector2 = row[0]
-		var unit := minf(view.y, view.x * 390.0 / 844.0)
-		var least := minf(48.0 / 360.0 * view.y, 74.0 / 440.0 * unit)
+		var least := 48.0 / 360.0 * view.y
 		for puzzle in _library():
 			var fit := _fit(puzzle, row)
 			var at := "%s on %s" % [puzzle.id, view]

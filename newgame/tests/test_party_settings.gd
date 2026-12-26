@@ -269,6 +269,18 @@ func test_an_empty_name_in_settings_removes_the_kept_one() -> void:
 	await _press("Done")
 	eq(NameFile.new().saved(), "", "removed")
 	eq(_words("name_0"), "Your name", "the asking words again")
+	await _press("Back")
+	await _press("Join")
+	check(_page.joining.namer == null and _page.joining.phone != null, "cleared counts as asked")
+
+
+## A device that never had a name: Done in Settings answers the question all the same.
+func test_done_with_no_name_in_settings_counts_as_asked() -> void:
+	await _open(Page.Kind.PHONE)
+	await _press("Settings")
+	await _press("name_0")
+	await _press("Done")
+	eq(NameFile.new().asked(), true, "asked")
 
 
 func _type_name(text: String) -> void:

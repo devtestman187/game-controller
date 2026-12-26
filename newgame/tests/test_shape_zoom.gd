@@ -173,15 +173,16 @@ func test_a_new_safe_area_keeps_the_rounds_frames() -> void:
 	_on_screen(scene, safe, "notch")
 
 
-## A tablet too: u = 591.47, the room 1264.62 wide, the shelf's one cell 115.6 across and 10.75 off the board, so
-## (1264.62 - 115.6 - 10.75) / 42 = 27.10 px per unit, 800 px of view being 29.52 units.
+## A tablet too: u = 591.47, the room 1264.62 wide. Its one cell is the floor, 48 / 360 * 800 = 106.67 (74 of 440 of u
+## is only 99.47), so the shelf is 106.67 + 2 * 8.07 = 122.8 wide, 10.75 off the board: (1264.62 - 122.8 - 10.75) / 42
+## = 26.93 px per unit, 800 px of view being 29.71 units.
 func test_a_tablet_takes_the_shelf_at_the_right_too() -> void:
 	var scene: Scene = await _scene(TABLET, false)
 	_plank(scene)
 	_rect(_field_box(scene.view.board), Rect2(35, 38, 42, 22), "board plate")
 	check(_field_box(scene.view.tray).position.x > 77.0, "shelf %s" % _field_box(scene.view.tray))
 	eq(scene.game.board.pointer, Vector2(41, 49), "pointer")
-	check(absf(scene.view.camera.size - 29.52) < 0.02, "camera size %s" % scene.view.camera.size)
+	check(absf(scene.view.camera.size - 29.71) < 0.02, "camera size %s" % scene.view.camera.size)
 
 
 func test_the_end_card_at_the_shelf_is_readable() -> void:

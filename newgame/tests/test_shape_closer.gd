@@ -78,10 +78,20 @@ func test_the_view_glides_and_does_not_jump() -> void:
 	for i in 95:
 		player.wait(1)
 		sizes.append(scene.view.camera.size)
-	# Beside its shelf the picture may already be as large as at the closest, or larger: the view then draws back a
-	# little as it moves to the middle.
-	var whole := absf(sizes[0] - sizes[48])
-	check(whole > 1.0, "the view moves: %s" % whole)
+	# The closest view is the one where the board fills FILLS of the screen; a camera's size is the field units it
+	# shows from top to bottom. Beside its shelf the picture may be larger than that already: the view then draws back
+	# as it moves to the middle, by exactly this much and never past it.
+	var view := Vector2((scene.get_viewport() as SubViewport).size)
+	var board := scene.fit.board_frame.size
+	var close := view.y / (FILLS * minf(view.x / board.x, view.y / board.y))
+	var way := close - view.y / scene.fit.layout.px_per_unit
+	check(absf(way) > 1.0, "the view moves: %s" % way)
+	check(absf(sizes[48] - sizes[0] - way) < 0.01, "by 3 s the size changes by %s, got %s" % [way,
+		sizes[48] - sizes[0]])
+	for i in range(1, 49):
+		check((sizes[i] - sizes[i - 1]) * signf(way) > -0.0001, "step %d goes the wrong way: %s to %s" % [i,
+			sizes[i - 1], sizes[i]])
+	var whole := absf(way)
 	var most := 0.0
 	for i in range(1, sizes.size()):
 		most = maxf(most, absf(sizes[i] - sizes[i - 1]))

@@ -218,14 +218,14 @@ func test_a_hand_walks_over_the_shelf_and_carries_over_it() -> void:
 	check(absf(board.pointer.x - 121.4) < 0.01, "walked to %s" % board.pointer.x)
 
 
+## The second hand's frame moved on to the filled cell nearest to it, which its press takes.
 func test_two_hands_cannot_take_one_piece() -> void:
-	var board := _board()
-	board.seat_hands(2)
-	board.hands[0].pointer = CENTERS[0]
-	board.hands[1].pointer = CENTERS[0]
-	_press(board, 0)
-	_press(board, 1)
-	eq(board.hands[0].held, 1, "the first has it")
-	# Its frame moved on to the nearest filled cell, which the press takes.
-	var other := board.hands[1].held
-	check(other >= 0 and other != 1, "the second has another: %d" % other)
+	var nearest: Dictionary[Vector2, int] = {CENTERS[0] + Vector2(1, 0): 0, CENTERS[0] + Vector2(0, 1): 2}
+	for pointer in nearest:
+		var board := _board()
+		board.seat_hands(2)
+		board.hands[0].pointer = pointer
+		board.hands[1].pointer = pointer
+		_press(board, 0)
+		_press(board, 1)
+		eq([board.hands[0].held, board.hands[1].held], [1, nearest[pointer]], "held, both at %s" % pointer)
