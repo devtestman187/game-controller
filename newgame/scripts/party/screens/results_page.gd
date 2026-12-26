@@ -46,6 +46,9 @@ var covered := false:
 	set(value):
 		if covered != value:
 			covered = value
+			if covered:
+				for row in _rows:
+					row.settle()
 			refresh()
 
 var _writes := 0

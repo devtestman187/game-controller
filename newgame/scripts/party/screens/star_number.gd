@@ -72,6 +72,13 @@ func pop() -> void:
 	_pop.tween_property(self, "scale", Vector2.ONE, POP_S).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+## Ends a pop at once at the full size: under Pause nothing moves.
+func settle() -> void:
+	if _pop != null:
+		_pop.kill()
+	scale = Vector2.ONE
+
+
 func _arrange() -> void:
 	var px := _px if _most_wide == INF else mini(_px, px_within(_most_wide, label.text))
 	label.add_theme_font_size_override("font_size", px)

@@ -55,6 +55,10 @@ func show_row(place: String, face: Texture2D, called: String, gain: String) -> v
 		writes += 1
 
 
+func settle() -> void:
+	_gain.settle()
+
+
 ## Places the parts in a row of this size; area_high is the safe height the text is a share of.
 func lay_out(row: Vector2, area_high: float) -> void:
 	size = row
