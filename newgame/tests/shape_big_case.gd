@@ -5,6 +5,7 @@ extends "res://tests/case.gd"
 const BigView := preload("res://scripts/shape/shape_big_view.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
@@ -41,11 +42,24 @@ func looks(count: int) -> Array[PlayerLook]:
 	return out
 
 
+## The whole board and tray in each half, for a match on whole frames (no layout of its own).
+func _whole(sides: int, screen: Vector2) -> Big:
+	var field := Frames.new().field
+	var half := Vector2(screen.x / sides, screen.y)
+	var big := Big.new(screen, Rect2(Vector2.ZERO, screen), field, sides)
+	big.px_per_unit = minf(half.x / field.size.x, half.y / field.size.y)
+	for side in sides:
+		var corner := Vector2(side * half.x, 0) + (half - field.size * big.px_per_unit) / 2.0
+		big.origins.append(corner - field.position * big.px_per_unit)
+	return big
+
+
 ## A built view, not in the tree.
 func view_of(game: Match, layout: Big, screen := TV) -> BigView:
 	var view := BigView.new()
 	_views.append(view)
-	view.build(game, layout, screen, looks(game.boards[0].hands.size() + (
+	var placed := _whole(game.boards.size(), screen) if layout == null else layout
+	view.build(game, placed, screen, looks(game.boards[0].hands.size() + (
 		game.boards[1].hands.size() if game.boards.size() > 1 else 0)))
 	return view
 

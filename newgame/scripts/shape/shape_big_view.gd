@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 ## The steps that build the picture of this match, so that a page can spread them; the nodes are there at once, their
-## meshes with the steps. Without a layout each board is as playing alone, in its half of the screen.
+## meshes with the steps.
 func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[PlayerLook]) -> Array[Step]:
 	_clear()
 	_place(game_match, layout, view_size)
@@ -178,23 +178,12 @@ func _seat(game_match: Match, players: int) -> void:
 ## The boards' nodes and the camera: straight down, the screen's height in world units as the scale says.
 func _place(game_match: Match, layout: Big, view_size: Vector2) -> void:
 	var sides := game_match.boards.size()
-	var origins: Array[Vector2] = []
-	var scale_px := 0.0
-	if layout != null:
-		scale_px = layout.px_per_unit
-		origins = layout.origins
-	else:
-		var field := game_match.boards[0].frames.field
-		var half := Vector2(view_size.x / sides, view_size.y)
-		scale_px = minf(half.x / field.size.x, half.y / field.size.y)
-		for side in sides:
-			var corner := Vector2(side * half.x, 0) + (half - field.size * scale_px) / 2.0
-			origins.append(corner - field.position * scale_px)
+	var scale_px := layout.px_per_unit
 	camera.size = view_size.y / scale_px
 	camera.position = BoardNode.world_at(view_size / 2.0 / scale_px, View.CAMERA_HEIGHT)
 	for side in sides:
 		var node := BoardNode.new(_kit)
-		node.position = BoardNode.world_at(origins[side] / scale_px)
+		node.position = BoardNode.world_at(layout.origins[side] / scale_px)
 		add_child(node)
 		boards.append(node)
 		rings.append(Rings.new())

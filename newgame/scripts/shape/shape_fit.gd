@@ -38,7 +38,7 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_si
 	var out := Same.new()
 	out._phone = phone
 	out.layout = _controls(view, safe, phone, stick_size)
-	var unit := _unit(view)
+	var unit := unit_of(view)
 	var room := _room(view, safe)
 	var picture := picture_of(puzzle).grow(PICTURE_MARGIN)
 	var sized := Shelf.of(puzzle, picture.size, room.size, unit, view.y)
@@ -80,13 +80,14 @@ static func picture_of(puzzle: Puzzle) -> Rect2:
 	return out
 
 
-static func _unit(view: Vector2) -> float:
+## The control unit of a view (shape_layout.gd).
+static func unit_of(view: Vector2) -> float:
 	return minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
 
 
 ## The safe area, a margin clear of the view's own edges at the sides and of the safe edges above and below.
 static func _room(view: Vector2, safe: Rect2) -> Rect2:
-	var margin := MARGIN * _unit(view)
+	var margin := MARGIN * unit_of(view)
 	var left := maxf(safe.position.x, margin)
 	var right := minf(safe.end.x, view.x - margin)
 	return Rect2(left, safe.position.y + margin, right - left, safe.size.y - 2.0 * margin)
@@ -111,7 +112,7 @@ func _right_of_shelf(unit: float) -> float:
 static func _controls(view: Vector2, safe: Rect2, phone: bool, stick_size: float) -> Layout:
 	var out := Layout.new()
 	out.stick_size = stick_size
-	var unit := _unit(view)
+	var unit := unit_of(view)
 	var margin := MARGIN * unit
 	out.back = Layout.back_rect(safe, unit)
 	# Under Pause, at the height it has beside a whole board, so that its numbers stay as large.
@@ -134,7 +135,7 @@ static func _controls(view: Vector2, safe: Rect2, phone: bool, stick_size: float
 ## Puts board and shelf on the view at this scale. With room to spare the shelf stays left of Grab and the puzzle, as
 ## far as that lets it, right of the stick; a wider group takes the whole safe width.
 func _place(view: Vector2, safe: Rect2, scale: float) -> void:
-	var unit := _unit(view)
+	var unit := unit_of(view)
 	var room := _room(view, safe)
 	var span := _span()
 	var size := span.size * scale

@@ -97,7 +97,7 @@ func at_field(side: int, point: Vector2) -> Vector2:
 
 
 func _unit() -> float:
-	return Fit._unit(_view)
+	return Fit.unit_of(_view)
 
 
 func _half() -> float:

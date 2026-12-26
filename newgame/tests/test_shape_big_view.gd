@@ -46,20 +46,6 @@ func test_everybody_on_one_board_shows_one_board() -> void:
 	eq(view.hands.size(), 2, "hands")
 
 
-## Without a layout the whole board and tray of playing alone (160 x 80 units from (0, 10)) stand in each half.
-func test_without_a_layout_two_whole_boards_stand_side_by_side() -> void:
-	var view := view_of(new_match(null), null)
-	eq(view.boards.size(), 2, "boards")
-	if view.boards.size() != 2:
-		return
-	await mount(view, Vector2i(TV))
-	# Half is 960 px for 160 units: 6 px a unit. The field is 480 px high, so it starts at (1080 - 480) / 2 = 300.
-	for side in 2:
-		var got := view.camera.unproject_position(view.boards[side].global_transform * Vector3(0, 0, 10))
-		check(got.distance_to(Vector2(960 * side, 300)) < NEAR, "board %d: %s" % [side, got])
-	_views.erase(view)
-
-
 func test_looking_at_a_match_changes_nothing_in_it() -> void:
 	var layout := layout_for(TV, 2)
 	var game := new_match(layout)
