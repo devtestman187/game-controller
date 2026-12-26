@@ -48,6 +48,7 @@ func follow(host: HostPage, town: TownGate) -> void:
 	if reward != null and not in_reward:
 		_ahead.drop()
 		town.hand_over = reward.town_seen
+		reward.end_moment()
 	_follow_goal(host, town)
 	_follow_board(host, town)
 	_follow_end(host, town)

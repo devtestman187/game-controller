@@ -1,125 +1,13 @@
 ## The big screen's page after a game, through the real shell and a real race: the finished houses, built during the
 ## results where nothing is drawn, with who won at the top, ended by "Go on" or by time into the same picture.
-extends "res://tests/join_net_case.gd"
+extends "res://tests/reward_town_case.gd"
 
-const Page := preload("res://scripts/party/screens/party_page.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const Party := preload("res://scripts/party/party.gd")
-const Result := preload("res://scripts/party/party_result.gd")
-const TownState := preload("res://tests/town_state.gd")
-const Town := preload("res://scripts/house/house_town.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
 
-const TV := Vector2i(1920, 1080)
-const FRAME_MS := 100
-## The spec's 8 s of the reward, its 1.5 s without a press, and the get-ready card's 3 s.
-const REWARD_MS := 8000
-const DEAF_MS := 1500
-const CARD_MS := 3000
 ## The least a headline's text may be, in px of a 1080 high screen; players are as young as 6.
 const TEXT_LEAST_PX := 40
-
-var page: Page
-var _port := 0
-var _save := ""
-
-
-func unmount() -> void:
-	super()
-	if page != null:
-		HostPage.default_port = _port
-		HostPage.default_save_path = _save
-		page = null
-	server = null
-
-
-func _mount() -> void:
-	_port = HostPage.default_port
-	_save = HostPage.default_save_path
-	HostPage.default_port = 0
-	HostPage.default_save_path = run_path("party_reward_town.json")
-	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
-	page.kind = Page.Kind.BIG
-	page.safe = Rect2(Vector2.ZERO, TV)
-	page.has_touch = func() -> bool: return true
-	await mount(page, TV)
-	page.title.main.pressed.emit()
-	page.host.set_process(false)
-
-
-func _party() -> Party:
-	return page.host.party_host.party
-
-
-func _picture(ms := FRAME_MS) -> void:
-	page.host.picture(ms)
-	await settle()
-
-
-func _click(button: Button, waited := true) -> void:
-	if waited:
-		past_fresh(page)
-	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = button.get_global_rect().get_center()
-		e.global_position = e.position
-		e.pressed = down
-		page.get_viewport().push_input(e)
-	await settle()
-
-
-## Two players at the results of a Rally that player 1 won, over the standing race, or of the game given.
-func _to_results(games_played := 0, result: Result = null) -> bool:
-	NetSavedJson.remove(run_path("party_reward_town.json"))
-	await _mount()
-	for i in 2:
-		_party().join(i + 1, i + 1)
-		_party().player(i + 1).name = ["WWWWWWWWWW", "Ava"][i]
-	page.lobby.refresh()
-	await settle()
-	await _click(page.lobby.find_child("Start", true, false) as Button)
-	await _click(page.setup.find_child("Start", true, false) as Button)
-	_party().games_played = games_played
-	_party().step(CARD_MS)
-	await _picture()
-	if result == null:
-		result = Result.new()
-		result.places = [1, 2] as Array[int]
-	check(_party().game_done(result), "the game is taken")
-	await _picture()
-	check(page.results_page != null, "a results page")
-	return page.results_page != null
-
-
-## Runs every queued step of the town.
-func _prepare() -> void:
-	TownState.run(page.town.view)
-	await settle()
-
-
-func _to_reward(prepared := true, games_played := 0) -> bool:
-	if not await _to_results(games_played):
-		return false
-	if prepared:
-		await _prepare()
-	await _click(page.results_page.next)
-	eq(_party().phase, Party.Phase.REWARD, "the reward")
-	check(page.reward != null, "a reward page is there")
-	return page.reward != null
-
-
-func _view() -> Town:
-	var view: Node3D = page.town.view
-	return view as Town
-
-
-func _words(index := 0) -> Label:
-	return page.reward.find_child("Words%d" % index, true, false) as Label
-
-
-func _said(label: Label) -> String:
-	return label.text.replace("\n", " ") if label != null else ""
+## Past the camera's arrival at the winner, when the headline is up.
+const HEADLINE_MS := 5000
 
 
 func _lawn_alpha(on: Control) -> float:
@@ -177,6 +65,7 @@ func test_the_page_shows_the_houses_with_who_won_at_the_top_and_go_on_focused() 
 	eq(page.get_viewport().gui_get_focus_owner(), page.reward.go_on, "focus")
 	eq(_lawn_alpha(page.reward), 0.0, "the town is seen at once")
 	check(not (page.get_node("Paper") as ColorRect).visible, "no paper over it")
+	await _picture(HEADLINE_MS)
 	var words := _words()
 	check(words != null and words.is_visible_in_tree(), "the headline")
 	eq(_said(words), "WWWWWWWWWW won a trophy!", "who won")
@@ -189,7 +78,8 @@ func test_the_page_shows_the_houses_with_who_won_at_the_top_and_go_on_focused() 
 	check(words.get_theme_font_size("font_size") >= TEXT_LEAST_PX, "readable")
 
 
-func test_with_two_winners_the_headline_names_both() -> void:
+## A Shape Race both players finished together: two winners.
+func _together() -> Result:
 	var result := Result.new()
 	result.kind = Result.Game.SHAPE_RACE
 	result.puzzle = "house"
@@ -197,7 +87,11 @@ func test_with_two_winners_the_headline_names_both() -> void:
 	result.teams = Result.Teams.TOGETHER
 	result.sides = [PackedInt32Array([1, 2])]
 	result.finished = true
-	if not await _to_results(0, result):
+	return result
+
+
+func test_with_two_winners_the_headline_names_both() -> void:
+	if not await _to_results(0, _together()):
 		return
 	_party().player(1).name = "Mia"
 	await _picture()
@@ -214,6 +108,9 @@ func test_with_two_winners_the_headline_names_both() -> void:
 func test_pause_brings_the_prizes_to_rest_and_going_on_moves_them_again() -> void:
 	if not await _to_reward():
 		return
+	# The moment holds the prizes itself, so it is let run out in a reward that lasts longer.
+	_party().reward_length_ms = REWARD_MS * 2
+	await _picture(REWARD_MS)
 	eq(Paint.is_still(), false, "moving before the pause")
 	check(page.go_back(), "taken")
 	await _picture()
@@ -262,21 +159,19 @@ func test_go_on_leaves_the_board_in_the_same_picture() -> void:
 	if not await _to_reward():
 		return
 	await _picture(DEAF_MS + FRAME_MS)
-	var before := TownState.of(_view())
 	var room: Vector2 = page.town.room()
 	await _click(page.reward.go_on)
-	_check_same_picture(page.board, before, room)
+	_check_same_picture(page.board, settled, room)
 
 
 func test_time_leaves_the_board_in_the_same_picture() -> void:
 	if not await _to_reward():
 		return
-	var before := TownState.of(_view())
 	var room: Vector2 = page.town.room()
 	_party().reward_ms = REWARD_MS - 1
 	await _picture(0)
 	await _picture()
-	_check_same_picture(page.board, before, room)
+	_check_same_picture(page.board, settled, room)
 
 
 func _check_same_picture(next: Control, before: Dictionary, room: Vector2) -> void:
@@ -351,3 +246,129 @@ func test_a_length_of_zero_shows_no_reward() -> void:
 	await _click(page.results_page.next)
 	eq(_party().phase, Party.Phase.BOARD, "straight to the board")
 	check(page.reward == null, "no reward page")
+
+
+# How often the town has written its signs, once everything it has queued has run.
+func _writes() -> int:
+	await _prepare()
+	return _view().signs.writes
+
+
+func test_going_on_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	var before := await _writes()
+	check(before > 0, "the signs were written")
+	await _click(page.reward.go_on)
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_time_running_out_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	var before := await _writes()
+	check(before > 0, "the signs were written")
+	_party().reward_ms = REWARD_MS - 1
+	await _picture(0)
+	await _picture()
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_a_leaver_in_the_reward_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	var before := await _writes()
+	_party().set_here(2, false)
+	await _picture()
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_a_winner_who_leaves_mid_moment_keeps_their_house_and_headline() -> void:
+	if not await _to_reward():
+		return
+	await _picture(2000)
+	var before := await _writes()
+	var toy := _view().toy_of(0)
+	_party().set_here(1, false)
+	# The camera is at the winner from 4.6 s.
+	await _picture(3000)
+	eq(await _writes(), before, "no sign written again")
+	check(is_instance_valid(toy) and _view().toy_of(0) == toy, "the same toy")
+	check(_view().house_of(0).is_visible_in_tree(), "the house stands")
+	check(_words().is_visible_in_tree(), "the headline")
+	eq(_said(_words()), "WWWWWWWWWW won a trophy!", "who won")
+
+
+func test_a_player_who_comes_back_in_the_reward_finds_the_same_town() -> void:
+	if not await _to_reward():
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	var writes := await _writes()
+	var toy := _view().toy_of(1)
+	_party().set_here(2, false)
+	await _picture()
+	await _prepare()
+	_party().set_here(2, true)
+	await _picture()
+	eq(await _writes(), writes, "no sign written again")
+	check(is_instance_valid(toy) and _view().toy_of(1) == toy, "the same toy")
+
+
+func test_the_race_stays_on_the_screen_during_the_results() -> void:
+	if not await _to_results():
+		return
+	check(page.rally != null and page.rally.is_visible_in_tree(), "the race under the results")
+	await _prepare()
+	await _picture()
+	check(page.rally != null and page.rally.is_visible_in_tree(), "and still when the town is built")
+
+
+func test_the_town_is_drawn_only_when_nothing_is_left_to_build() -> void:
+	if not await _to_reward(false):
+		return
+	check(_view().ahead.left() > 0, "still building")
+	var early := 0
+	while _view().ahead.left() > 0:
+		if page.reward.town_seen:
+			early += 1
+		TownState.run(page.town.view, 1)
+	eq(early, 0, "pieces left while the town was shown")
+	check(page.reward.town_seen, "shown once built")
+
+
+# The reward's players' things, as (rewards, floors) by player number.
+func _given() -> Array:
+	return [1, 2].map(func(number: int) -> Array:
+		var player := _party().player(number)
+		return [player.rewards.size(), player.entries.size()])
+
+
+func test_a_restart_in_the_reward_gives_the_reward_once() -> void:
+	if not await _to_reward():
+		return
+	# Player 1 won the Rally: one cup. Both have the one floor of the one game.
+	eq(_given(), [[1, 1], [0, 1]], "before")
+	page.get_parent().remove_child(page)
+	page.free()
+	unmount()
+	await _mount()
+	# The kept party comes back with its own "Go on".
+	await _click(page.find_child("GoOn", true, false) as Button)
+	eq(_given(), [[1, 1], [0, 1]], "after the restart")
+
+
+func test_two_winners_get_one_each() -> void:
+	if not await _to_results(0, _together()):
+		return
+	await _prepare()
+	await _click(page.results_page.next)
+	if page.reward == null:
+		check(false, "no reward page")
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	await _click(page.reward.go_on)
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(_given(), [[1, 1], [1, 1]], "a statue and a floor each")
