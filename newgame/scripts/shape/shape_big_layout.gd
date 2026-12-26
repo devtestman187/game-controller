@@ -5,16 +5,20 @@ extends RefCounted
 
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
 
 ## Shares of the view's height: the edge left free; the row of the words, which hold "3/9" and three heads; their
 ## width; the clock's width.
-const MARGIN_SHARE := 0.01
-const WORDS_HEIGHT_SHARE := 0.09
+const MARGIN_SHARE := 0.005
+const WORDS_HEIGHT_SHARE := 0.065
 const WORDS_WIDTH_SHARE := 0.42
 const CLOCK_WIDTH_SHARE := 0.2
 ## A character stands beside the piece it carries: 11 % of the board wide and 16 % high with its hat, in field units.
-## It keeps this much room on both sides of a board's field and above it, so it is never cut off at the screen's edge.
+## Its width lies at each screen edge, and above a field half its height, as it stands beside a piece that stays in the
+## field; so it is never cut off.
 const CHARACTER := Vector2(0.11 * Constants.BOARD.size.x, 0.16 * Constants.BOARD.size.y)
+## Between tray pieces, and between them and the tray's sides; tighter than playing alone, where a thumb aims at one.
+const TRAY_GAP := 1.0
 
 ## The same for every board: board, tray and the room the hand and pieces stay in, in field units.
 var frames := Frames.new()
@@ -27,6 +31,8 @@ var boards: Array[Rect2] = []
 var trays: Array[Rect2] = []
 var words: Array[Rect2] = []
 var clock := Rect2()
+## Where the round's pieces lie in a tray, in field units, in the puzzle's order; the search fills it.
+var lies: Array[Lie] = []
 var _view: Vector2
 var _safe: Rect2
 ## The box around the target outlines with their margin, in field units.
@@ -47,11 +53,14 @@ func place(scale: float, below: bool) -> bool:
 	if scale <= 0.0:
 		return false
 	var margin := MARGIN_SHARE * _view.y
-	var top := margin + maxf(WORDS_HEIGHT_SHARE * _view.y, CHARACTER.y * scale)
+	var top := margin + maxf(WORDS_HEIGHT_SHARE * _view.y, CHARACTER.y / 2.0 * scale)
 	var half := _safe.size.x / _sides
-	var room := Vector2(half / scale - 2.0 * CHARACTER.x, (_safe.size.y - top - margin) / scale)
+	# A character at each screen edge; two boards share the room for one between them.
+	var characters := 2.0 if _sides == 1 else 1.5
+	var room := Vector2(half / scale - characters * CHARACTER.x, (_safe.size.y - top - margin) / scale)
 	var spare := room - _picture.size
-	if spare.x < 0.0 or spare.y < 0.0 or (spare.y if below else spare.x) <= 0.0:
+	# A tray no wider than its own gaps holds nothing.
+	if spare.x < 0.0 or spare.y < 0.0 or (spare.y if below else spare.x) <= 2.0 * TRAY_GAP:
 		return false
 	px_per_unit = scale
 	tray_below = below
@@ -78,13 +87,15 @@ func _set_frames(room: Vector2) -> void:
 	frames.start = Vector2(_picture.position.x + Frames.START_INSET, _picture.get_center().y)
 
 
-## Each field in the middle of its half, under the words.
+## Each field under the words. A field takes all its half's room, so it starts one character from the screen's edge,
+## or, right of another board, half a character from the middle.
 func _set_places(half: float, top: float) -> void:
 	origins.clear()
 	boards.clear()
 	trays.clear()
 	for side in _sides:
-		var left := _safe.position.x + side * half + (half - frames.field.size.x * px_per_unit) / 2.0
+		var inset := CHARACTER.x if side == 0 else CHARACTER.x / 2.0
+		var left := _safe.position.x + side * half + inset * px_per_unit
 		origins.append(Vector2(left, _safe.position.y + top) - frames.field.position * px_per_unit)
 		boards.append(Rect2(at_field(side, frames.board_frame.position), frames.board_frame.size * px_per_unit))
 		trays.append(Rect2(at_field(side, frames.tray_frame.position), frames.tray_frame.size * px_per_unit))
