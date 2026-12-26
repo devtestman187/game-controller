@@ -8,8 +8,21 @@ const Match := preload("res://scripts/shape/shape_match.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
+const Evening := preload("res://scripts/shape/shape_evening.gd")
+const BigView := preload("res://scripts/shape/shape_big_view.gd")
+const HandLook := preload("res://scripts/shape/shape_hand_look.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+
+## What the day's light leaves of a paint on a face that looks up, measured in the board's pictures: a paint drawn
+## without light is a little brighter than by day without it.
+const BY_DAY := Color(0.975, 0.955, 0.935)
 
 var _told := false
+var _unlit := HandLook.unlit(Kit.new())
+
+
+func _init() -> void:
+	_unlit.albedo_color = BY_DAY
 
 
 ## `ink` is a color of the winning side; `left_ms` the game's time before the results.
@@ -25,7 +38,22 @@ func show(game_match: Match, ahead: Ahead, ink: Color, left_ms: int) -> void:
 		return
 	if ahead.celebration.reveal == null:
 		_begin(game_match, ahead, ink)
-	ahead.celebration.reveal.pose((ShapeGame.ALIVE_MS - left_ms) / 1000.0)
+	var since_s := (ShapeGame.ALIVE_MS - left_ms) / 1000.0
+	ahead.celebration.reveal.pose(since_s)
+	_keep_by_day(ahead.view, game_match.winner, Evening.dark_at(since_s) > 0.0)
+
+
+# There is one sun and one sky, so the dusk falls on both boards. The other board is drawn without light while it
+# lasts, and so stays as bright as by day.
+func _keep_by_day(view: BigView, winner: int, dusk: bool) -> void:
+	for side in view.boards.size():
+		if side == winner:
+			continue
+		var node := view.boards[side]
+		var meshes: Array[MeshInstance3D] = [node.board, node.tray]
+		meshes.append_array(node.pieces)
+		for mesh in meshes:
+			mesh.material_override = _unlit if dusk else null
 
 
 func _begin(game_match: Match, ahead: Ahead, ink: Color) -> void:

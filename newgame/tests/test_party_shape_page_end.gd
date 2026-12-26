@@ -120,6 +120,31 @@ func test_the_celebration_ends_with_the_game() -> void:
 	check(reveal() != null, "the picture stays alive under the results")
 
 
+## There is one sun and one sky, so the loser's board is drawn without light while the dusk lasts: as bright as by day.
+func test_the_other_board_stays_as_bright_as_by_day() -> void:
+	if await playing([0, 1]) == null:
+		return
+	finish([0])
+	picture(3000)
+	eq([unlit_parts(0), unlit_parts(1)], [0, parts(1)], "at dusk")
+	pictures(30, 100)
+	eq([unlit_parts(0), unlit_parts(1)], [0, 0], "by day again, lit as before")
+
+
+func parts(side: int) -> int:
+	# The plate, the tray and the pieces.
+	return 2 + page.ahead.view.boards[side].pieces.size()
+
+
+func unlit_parts(side: int) -> int:
+	var node := page.ahead.view.boards[side]
+	var all: Array[MeshInstance3D] = [node.board, node.tray]
+	all.append_array(node.pieces)
+	return all.filter(func(one: MeshInstance3D) -> bool:
+		var own := one.material_override as BaseMaterial3D
+		return own != null and own.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED).size()
+
+
 func test_covered_the_ending_stands_still() -> void:
 	if await playing([0, 1]) == null:
 		return
