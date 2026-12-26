@@ -64,6 +64,15 @@ func test_each_hand_frames_its_cell_in_its_players_color() -> void:
 	eq([_painted(first, 1), _painted(second, 0)], [0, 0], "and neither on the other's")
 
 
+func test_no_frame_stays_after_the_match() -> void:
+	_set_up()
+	_point({0: 0, 2: 1})
+	_game.phase = Match.Phase.OVER
+	_view.end(1)
+	_view.show_match(_game, 0.0)
+	eq([_painted(looks(4)[0].ink(), 0), _painted(looks(4)[2].ink(), 1)], [0, 0], "frames")
+
+
 func test_two_frames_on_one_cell_are_both_seen() -> void:
 	_set_up()
 	_point({0: 2, 2: 2})

@@ -99,12 +99,13 @@ func _size_piece(node: MeshInstance3D, piece: int, shelved: bool, cell: Vector3,
 	node.scale *= Vector3.ONE * size
 
 
-## The darker cells with their pieces' outlines, and each hand's frame: built again only when they change.
+## The darker cells with their pieces' outlines, and the frame of each hand that has a color: built again only when they
+## change.
 func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	var shelf := board.frames.shelf
 	var takes: Array[int] = []
 	for hand in board.hands.size():
-		takes.append(-1 if board.hands[hand].away else board.cell_for(hand))
+		takes.append(-1 if hand >= inks.size() or board.hands[hand].away else board.cell_for(hand))
 	var from: Array = [takes, inks]
 	for piece in shelf.pieces:
 		var lie := board.lies[piece]

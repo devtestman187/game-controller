@@ -77,6 +77,9 @@ func test_the_cell_a_hand_would_take_is_framed_in_the_players_color() -> void:
 	scene.show_state()
 	check(_painted(scene, ink, shelf.cells[2].grow(shelf.cell * 0.1)) > 0, "frame round cell 2")
 	eq(_painted(scene, ink, shelf.cells[5]), 0, "and round no other")
+	scene.game.phase = scene.game.Phase.TIME_UP
+	scene.show_state()
+	eq(_painted(scene, ink, shelf.rect), 0, "no frame once the round is over")
 
 
 func test_a_pulled_piece_grows_in_a_fifth_of_a_second_and_leaves_its_cell_darker() -> void:
