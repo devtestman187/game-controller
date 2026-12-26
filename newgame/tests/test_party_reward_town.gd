@@ -240,3 +240,72 @@ func test_a_length_of_zero_shows_no_reward() -> void:
 	await _click(page.results_page.next)
 	eq(_party().phase, Party.Phase.BOARD, "straight to the board")
 	check(page.reward == null, "no reward page")
+
+
+# How often the town has written its signs, once everything it has queued has run.
+func _writes() -> int:
+	await _prepare()
+	return _view().signs.writes
+
+
+func test_going_on_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	var before := await _writes()
+	check(before > 0, "the signs were written")
+	await _click(page.reward.go_on)
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_time_running_out_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	var before := await _writes()
+	check(before > 0, "the signs were written")
+	_party().reward_ms = REWARD_MS - 1
+	await _picture(0)
+	await _picture()
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_a_leaver_in_the_reward_writes_no_sign_again() -> void:
+	if not await _to_reward():
+		return
+	var before := await _writes()
+	_party().set_here(2, false)
+	await _picture()
+	eq(await _writes(), before, "the same words stand")
+
+
+func test_a_winner_who_leaves_mid_moment_keeps_their_house_and_headline() -> void:
+	if not await _to_reward():
+		return
+	await _picture(2000)
+	var before := await _writes()
+	var toy := _view().toy_of(0)
+	_party().set_here(1, false)
+	# The camera is at the winner from 4.6 s.
+	await _picture(3000)
+	eq(await _writes(), before, "no sign written again")
+	check(is_instance_valid(toy) and _view().toy_of(0) == toy, "the same toy")
+	check(_view().house_of(0).is_visible_in_tree(), "the house stands")
+	check(_words().is_visible_in_tree(), "the headline")
+	eq(_said(_words()), "WWWWWWWWWW won a trophy!", "who won")
+
+
+func test_a_player_who_comes_back_in_the_reward_finds_the_same_town() -> void:
+	if not await _to_reward():
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	var writes := await _writes()
+	var toy := _view().toy_of(1)
+	_party().set_here(2, false)
+	await _picture()
+	await _prepare()
+	_party().set_here(2, true)
+	await _picture()
+	eq(await _writes(), writes, "no sign written again")
+	check(is_instance_valid(toy) and _view().toy_of(1) == toy, "the same toy")
