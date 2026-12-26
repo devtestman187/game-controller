@@ -9,8 +9,10 @@ const Party := preload("res://scripts/party/party.gd")
 const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
 const TownState := preload("res://tests/town_state.gd")
-const HousePale := preload("res://scripts/house/house_pale.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
+const HouseStatue := preload("res://scripts/house/house_statue.gd")
 
+const STEP_MOST_MS := 8.0
 const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
 const FRAME_MS := 100
@@ -119,6 +121,26 @@ func test_the_next_page_finds_nothing_of_them() -> void:
 	_toys_over_roofs(2, 0.0)
 	for i in 2:
 		check(_uniform(i, "glint") < -HIGH, "no shine left")
+
+
+## The town's limit for one step is 8 ms, with nothing made before.
+func test_no_step_of_the_golden_floors_takes_long() -> void:
+	if not await _to_board(8, TV, 4, false):
+		return
+	HouseCups._built.clear()
+	HouseStatue._data.clear()
+	var view := page.town.view
+	view.ahead.cancel()
+	var room := BoardPage.room_of(TV[1], TV[0].y)
+	var floors := 0
+	for step in view.steps(BoardPage.lots_of(_party()), room.x, room.y):
+		var from := Time.get_ticks_usec()
+		step.run.call()
+		var ms := (Time.get_ticks_usec() - from) / 1000.0
+		if step.kind.begins_with("pale"):
+			floors += int(step.kind == "pale floor")
+			check(ms < STEP_MOST_MS, "%s took %.1f ms" % [step.kind, ms])
+	eq(floors, 16, "two floors on each of eight")
 
 
 func test_the_floors_and_toys_stay_clear_of_the_card_and_the_buttons() -> void:

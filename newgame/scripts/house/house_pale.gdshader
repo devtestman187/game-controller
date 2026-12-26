@@ -11,8 +11,8 @@ uniform float grown = 0.0;
 uniform float glint = -100.0;
 // How far it reaches over and under its middle (house_last.gd SHINE_HALF), and how much of it is the shine's color.
 const float GLINT_HALF = 0.7;
-const float GLINT_MIX = 0.6;
-const vec3 GLINT_COLOR = vec3(1.0, 0.96, 0.78);
+const float GLINT_MIX = 0.75;
+const vec3 GLINT_COLOR = vec3(1.0, 0.98, 0.9);
 varying float height;
 
 vec3 to_linear(vec3 c) {

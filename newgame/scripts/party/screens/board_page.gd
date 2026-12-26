@@ -163,6 +163,9 @@ func refresh() -> void:
 
 # The floors to come move only while the town is seen and the party is not paused.
 func _on_stepped() -> void:
+	# The step that closed this page still reaches it.
+	if _host == null:
+		return
 	refresh()
 	var party: Party = _host.party_host.party
 	if covered or party.paused or not is_visible_in_tree() or not _is_last_next(party):
