@@ -161,15 +161,15 @@ func test_covered_nothing_moves_and_uncovered_it_shows_at_once() -> void:
 		return
 	play()
 	page.covered = true
-	var hand: Node3D = page.ahead.view.hands[0].ring
-	var at := hand.position
+	var toy := page.ahead.view.hands[0].toy
+	var at := toy.spot()
 	of_match.hand_of(0).pointer += Vector2(5, 0)
 	fill(0, 1)
 	picture(100)
-	eq(hand.position, at, "the hand stands")
+	eq(toy.spot(), at, "the toy stands")
 	eq(shown_text("Count0"), "0/%d" % of_match.boards[0].lies.size(), "the count stands")
 	page.covered = false
-	check(hand.position != at, "moved")
+	check(toy.spot() != at, "moved")
 	eq(shown_text("Count0"), "1/%d" % of_match.boards[0].lies.size(), "counted")
 
 
@@ -234,4 +234,5 @@ func test_a_hand_whose_phone_is_gone_is_shown_gray_and_stays() -> void:
 	picture(100)
 	var look := page.ahead.view.hands[1]
 	check(of_match.hand_of(1).away and look.visible, "away and seen")
-	eq(look.ring.mesh, look.get("_ring_away"), "gray ring")
+	var ring := look.toy.ring_color()
+	check(is_equal_approx(ring.r, ring.g) and is_equal_approx(ring.g, ring.b), "a gray ring")

@@ -15,6 +15,7 @@ const PAGES: Array[String] = [
 	"res://scripts/house/house_town.gd",
 	"res://scripts/party/party_host.gd",
 	"res://scripts/party/screens/rally_page.gd",
+	"res://scripts/party/screens/shape_page.gd",
 	"res://scripts/party/screens/phone_page.gd",
 	"res://scenes/join.tscn",
 	"res://scenes/party.tscn",

@@ -7,6 +7,7 @@ const CodeAhead := preload("res://scripts/code_ahead.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
 
+const ShapePage := preload("res://scripts/party/screens/shape_page.gd")
 const SHAPE_PAGE := "res://scripts/party/screens/shape_page.gd"
 
 
@@ -113,6 +114,41 @@ func test_the_shape_race_has_its_place_on_the_big_screen() -> void:
 	eq(place.get("covered"), true, "covered under Pause")
 
 
+func test_the_games_page_is_built_before_it_opens_and_shows_the_match() -> void:
+	await _to_teams(2)
+	check(page._game.shapes.ahead != null, "building while sides are picked")
+	all_ready()
+	pictures_to(Party.Phase.GAME)
+	var place := child("ShapePlace") as ShapePage
+	check(place != null, "the page that draws the game")
+	if place == null:
+		return
+	check(place.ahead.built(), "built as it opened")
+	eq(page._game.shapes.ahead, null, "handed over")
+	to_match()
+	go()
+	check(place.ready_for_match(), "the match is on the screen")
+	page.go_back()
+	go()
+	eq(place.covered, true, "covered")
+	tap(0, "go_on")
+	eq(place.covered, false, "and back")
+	match_to_results()
+	check(place.is_visible_in_tree(), "under the results")
+
+
+func test_what_was_built_ahead_goes_with_a_party_that_ends_before_the_game() -> void:
+	await _to_teams(2)
+	go(40)
+	var built := page._game.shapes.ahead
+	check(built != null and built.view != null, "something was built")
+	if built == null:
+		return
+	screen(Asks.What.END)
+	eq(page._game.shapes.ahead, null, "let go")
+	eq(built.view, null, "and freed")
+
+
 func test_ten_parties_leave_no_node_behind() -> void:
 	await open_party(2)
 	var nodes := 0
@@ -169,10 +205,9 @@ func test_no_page_of_a_party_is_read_when_it_first_opens() -> void:
 	var seen: Dictionary[String, bool] = {}
 	for path in CodeAhead.PAGES:
 		_walk(path, seen)
-	for named: String in ["teams_page", "team_board", "team_head", "phone_teams", "phone_shape", "shape_place"]:
+	for named: String in ["teams_page", "team_board", "team_head", "phone_teams", "phone_shape", "shape_page"]:
 		check(seen.has("res://scripts/party/screens/%s.gd" % named), "read ahead: " + named)
-	if ResourceLoader.exists(SHAPE_PAGE):
-		check(CodeAhead.PAGES.has(SHAPE_PAGE), "the game's page is on the list")
+	check(CodeAhead.PAGES.has(SHAPE_PAGE), "the game's page is on the list")
 
 
 # A preload is read with the script that names it; a script's dependencies do not list it.

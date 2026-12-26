@@ -1,6 +1,7 @@
 ## The Shape Race over the shell: opened as the party's game is it, kept under the results, and stopped while Pause is
 ## over it. Playing alone it is today's page, which plays the game itself; a party with phones has the game in its host,
-## and the page in its place only draws it (shape_place.gd).
+## and the page in its place only draws it (shape_page.gd). What that page draws is built while sides are picked and on
+## the card.
 extends RefCounted
 
 ## The Shape Race's "Pause".
@@ -17,21 +18,22 @@ const Graphics := preload("res://scripts/graphics.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
-const ShapePlace := preload("res://scripts/party/screens/shape_place.gd")
+const ShapePage := preload("res://scripts/party/screens/shape_page.gd")
 const SCENE := preload("res://scenes/shape.tscn")
-## The page that draws a hosted game, loaded by name where there is one.
-const HOSTED_PAGE := "res://scripts/party/screens/shape_page.gd"
 
 ## The lone player's page; null unless it is on the screen.
 var scene: ShapeScene
 ## The page of a hosted game; null unless it is on the screen.
-var place: ShapePlace
+var place: ShapePage
+## What the next hosted game's page will draw; null once a page has it and while no such game is near.
+var ahead: ShapePage.Ahead
 
 var _shell: Control
 
 
 func _init(shell: Control) -> void:
 	_shell = shell
+	shell.tree_exiting.connect(_drop_ahead)
 
 
 ## Whether either page is on the screen.
@@ -50,6 +52,7 @@ func corner() -> Button:
 func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var party: Party = host.party_host.party
 	var shown := party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE
+	_build_ahead(host, party)
 	# The result counts the game as played, so under the results the kind is already the next one's.
 	if up() and party.phase == Party.Phase.RESULTS:
 		shown = true
@@ -85,11 +88,33 @@ func close() -> void:
 	place = null
 
 
+# One step a picture, before the game. Pause over these pages holds it back with the rest.
+func _build_ahead(host: HostPage, party: Party) -> void:
+	var shape := host.party_host.shape
+	if party.phase == Party.Phase.GAME and shape != null:
+		# The page that opens now takes it over.
+		return
+	if shape == null or not (party.phase == Party.Phase.TEAMS or party.phase == Party.Phase.CARD):
+		_drop_ahead()
+		return
+	if party.paused:
+		return
+	if ahead == null:
+		ahead = ShapePage.Ahead.new()
+	ahead.follow(host)
+
+
+func _drop_ahead() -> void:
+	if ahead != null:
+		ahead.drop()
+	ahead = null
+
+
 func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
-	if ResourceLoader.exists(HOSTED_PAGE):
-		place = (load(HOSTED_PAGE) as GDScript).new()
-	else:
-		place = ShapePlace.new()
+	place = ShapePage.new()
+	if ahead != null:
+		place.ahead = ahead
+		ahead = null
 	place.name = "ShapePlace"
 	place.finger = finger
 	place.graphics = graphics

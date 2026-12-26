@@ -1,6 +1,5 @@
-## The place of a hosted Shape Race on the big screen, and all that such a page has to offer the shell. The page that
-## draws the game is screens/shape_page.gd: it extends this, and shape_gate.gd opens it once that file is there; its
-## path then goes on the list of code read ahead (code_ahead.gd). Until then this stands in, with nothing on it.
+## The place of a hosted Shape Race on the big screen: all that such a page has to offer the shell. The page that draws
+## the game is screens/shape_page.gd, which shape_gate.gd opens.
 ## The page reads the host's `party_host.shape` (party_shape_game.gd) and never steps or changes it. It stays under the
 ## results. The shell sets the first three before show_host.
 extends Control
@@ -18,7 +17,11 @@ var graphics: Graphics
 ## The safe area (safe_area.gd).
 var safe: Variant = null
 ## Set while Pause is over the page.
-var covered := false
+var covered := false:
+	set(value):
+		if covered != value:
+			covered = value
+			_cover()
 ## The page's own "Pause", which the results' card stays below; null where it has none.
 var corner: Button
 
@@ -30,4 +33,9 @@ func show_host(_host: HostPage) -> void:
 
 ## The safe area, in px.
 func lay_out(_area: Rect2) -> void:
+	pass
+
+
+# Pause came over the page or went.
+func _cover() -> void:
 	pass

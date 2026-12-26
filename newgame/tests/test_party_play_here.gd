@@ -71,6 +71,8 @@ func _ready_host() -> void:
 	page.host.set_process(false)
 	var rally: Array[int] = [Result.Game.RALLY]
 	_party().offered = rally
+	# "Start" reads the race's file, which would set the laps back.
+	page.host.party_host.race_file = null
 	page.host.party_host.options.laps = 1
 	page.host.party_host.options.car_speed = 5.0
 
@@ -209,6 +211,8 @@ func test_a_choice_changed_in_a_race_counts_from_the_next_one() -> void:
 	check(page.board != null, "board")
 	page.board.next.pressed.emit()
 	await settle()
+	# "Start" reads the race's file, which would set the laps back.
+	page.host.party_host.race_file = null
 	page.host.party_host.options.laps = 1
 	if await _to_phase(Party.Phase.GAME):
 		eq(page.rally.world.camera_view(), CameraAbove.View.FAR, "the next race")

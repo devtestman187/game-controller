@@ -1,16 +1,11 @@
 ## The party's Shape Race on the big screen: the boards of the match, the 3-2-1 in the middle, the clock, a card over
 ## each board and a finger's "Pause". It draws the match and never steps or changes it; while the game gets ready it
 ## shows the empty plates. It holds no rules.
-extends Control
-
-## The corner button, or Back.
-signal pause
+extends "res://scripts/party/screens/shape_place.gd"
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
-const Graphics := preload("res://scripts/graphics.gd")
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
 const SideCard := preload("res://scripts/party/screens/shape_page_side.gd")
 const End := preload("res://scripts/party/screens/shape_page_end.gd")
@@ -26,20 +21,8 @@ const Limits := preload("res://scripts/limits.gd")
 ## The corner button's room at each side of its word, in text sizes.
 const PAUSE_PAD := 0.45
 
-## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
-var graphics: Graphics
-var finger := false
 ## What builds the picture. A shell may hand over one that built ahead, before show_host.
 var ahead := Ahead.new()
-var corner := Parts.button("PauseShape", "Pause")
-## Set while Pause is over the page: nothing moves until it closes, and then it shows at once.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			corner.visible = finger and not covered
-			_count.visible = not covered and _count.label.text != ""
-			_draw_picture()
 
 var _host: HostPage
 var _area := Rect2()
@@ -57,6 +40,7 @@ var _end := End.new()
 func _init() -> void:
 	name = "ShapePage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner = Parts.button("PauseShape", "Pause")
 	# A finger's button only, so that a key's OK never pauses by chance.
 	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
@@ -91,6 +75,13 @@ func lay_out(area: Rect2) -> void:
 ## Whether the current match is on the screen.
 func ready_for_match() -> bool:
 	return _match != null and _match == _host.party_host.shape.game_match
+
+
+# Nothing moves under Pause; as it closes, the picture shows at once.
+func _cover() -> void:
+	corner.visible = finger and not covered
+	_count.visible = not covered and _count.label.text != ""
+	_draw_picture()
 
 
 func _exit_tree() -> void:

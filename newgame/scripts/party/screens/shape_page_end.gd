@@ -31,9 +31,7 @@ func show(game_match: Match, ahead: Ahead, ink: Color, left_ms: int) -> void:
 		return
 	if not _told:
 		_told = true
-		# The picture's own cheering and clapping, where it has them.
-		if ahead.view.has_method("end"):
-			ahead.view.call("end", game_match.winner)
+		ahead.view.end(game_match.winner)
 	if game_match.why != Match.Why.FULL_BOARD or game_match.winner == Match.NOBODY:
 		return
 	if ahead.celebration.reveal == null:
