@@ -6,6 +6,7 @@ extends "res://scripts/shape/shape_reveal_plain.gd"
 
 const ToyModel := preload("res://scripts/shape/models/toy_model.gd")
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
+const Reach := preload("res://scripts/shape/shape_model_reach.gd")
 
 ## When the first part swells out of its piece, how soon the next follows and how long each takes.
 const ROUND_AFTER_S := 0.36
@@ -66,6 +67,18 @@ func add_model(data: ModelData, trophy := Color(0, 0, 0, 0)) -> void:
 	if data.from_piece_colors:
 		_color_parts()
 	_place_bursts()
+
+
+## Keeps the model inside this part of the board's field in every pose of its turn: smaller if it must be, and moved no
+## further than it takes.
+func keep_in(room: Rect2) -> void:
+	if model == null:
+		return
+	var reach := Reach.of(model.data)
+	var open := _on_stage_rect(room)
+	size_up = minf(FULL, minf(open.size.x / reach.size.x, open.size.y / reach.size.y))
+	var held := Vector2(pivot.x, pivot.y)
+	aside = held.clamp(open.position - reach.position * size_up, open.end - reach.end * size_up) - held
 
 
 func frame(view: Vector2, layout: Layout) -> void:

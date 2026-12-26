@@ -67,6 +67,9 @@ var pieces: Array[MeshInstance3D] = []
 var fireworks := Fireworks.new()
 ## Where the stand holds the picture, on the stage.
 var pivot := Vector3.ZERO
+## The size of what stands there once it is up, and how far it then stands from the pivot, on the stage.
+var size_up := FULL
+var aside := Vector2.ZERO
 var _puzzle_id: String
 ## The pieces' ids, in the order of pieces.
 var _ids: Array[String] = []
@@ -262,9 +265,9 @@ func _pose_stand(t_s: float) -> void:
 	var up := soft(part(t_s, CHANGE_AT_S, RISE_S))
 	var turned := TURN_BACK_DEG * soft(part(t_s, CHANGE_AT_S, TURN_BACK_S)) \
 		+ TURN_ON_DEG * soft(part(t_s, CHANGE_AT_S + TURN_ON_AFTER_S, TURN_ON_S))
-	stand.position = pivot + Vector3(0, 0, OUT * up)
+	stand.position = pivot + Vector3(aside.x * up, aside.y * up, OUT * up)
 	stand.basis = (Basis(Vector3.RIGHT, deg_to_rad(LEAN_DEG * up)) * Basis(Vector3.UP, deg_to_rad(turned))).scaled_local(
-		Vector3.ONE * lerpf(1.0, FULL, up))
+		Vector3.ONE * lerpf(1.0, size_up, up))
 
 
 ## Piece i in the stand's units: at thick 0 exactly where it lay, at 1 grown and at its goal. The pop's height is not in it:

@@ -6,6 +6,7 @@ extends RefCounted
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 const Evening := preload("res://scripts/shape/shape_evening.gd")
@@ -16,6 +17,9 @@ const Kit := preload("res://scripts/speed_kit.gd")
 ## What the day's light leaves of a paint on a face that looks up, measured in the board's pictures: a paint drawn
 ## without light is a little brighter than by day without it.
 const BY_DAY := Color(0.975, 0.955, 0.935)
+## Kept free beside a finished model, and from the middle of a tray up for the toys that cheer there, in field units.
+const EDGE := 2.0
+const TOYS_HIGH := 11.0
 
 var _told := false
 var _unlit := HandLook.unlit(Kit.new())
@@ -76,3 +80,14 @@ func _begin(game_match: Match, ahead: Ahead, ink: Color) -> void:
 	# The reveal stands on the middle of a board at the world's (0, 0): it moves to this board, and its lights with it.
 	celebration.reveal.stage.position += board.position
 	celebration.frame(screen, lay)
+	celebration.reveal.keep_in(_room_for_model(game_match.boards[side].frames, open))
+
+
+## Under the words, in the winner's half (`open`), and off the toys: over them where the tray is below the board, else
+## beside the tray.
+static func _room_for_model(frames: Frames, open: Rect2) -> Rect2:
+	var tray := frames.tray_frame
+	var least := Vector2(open.position.x + EDGE, frames.field.position.y)
+	if tray.position.y >= frames.board_frame.end.y - 0.01:
+		return Rect2(least, Vector2(open.end.x - EDGE, tray.get_center().y - TOYS_HIGH) - least)
+	return Rect2(least, Vector2(tray.position.x - EDGE, frames.field.end.y) - least)
