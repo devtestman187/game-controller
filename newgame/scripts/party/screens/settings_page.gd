@@ -119,7 +119,7 @@ func lay_out(area: Rect2) -> void:
 	var top := corner.end.y + area.size.y * TOP_GAP
 	var bottom := area.end.y - area.size.y * FOOT
 	var share := SWITCH_HIGH_UNDER_CARDS if _phone else SWITCH_HIGH
-	var high := maxf(area.size.y * share, Parts.SpeedLog.MIN_TOUCH_PX)
+	var high := maxf(area.size.y * share, Parts.Limits.MIN_TOUCH_PX)
 	if _phone:
 		_lay_out_switches(area, bottom - high, high)
 		_lay_out_cards(area, top, bottom - high - area.size.y * CARD_GAP)

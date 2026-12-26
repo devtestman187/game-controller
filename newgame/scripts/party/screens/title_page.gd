@@ -114,7 +114,7 @@ func _place_faces(area: Rect2) -> void:
 
 
 func _place_row(area: Rect2) -> void:
-	var size := Vector2(area.size.x * ROW_WIDE, maxf(area.size.y * ROW_HIGH, Parts.SpeedLog.MIN_TOUCH_PX))
+	var size := Vector2(area.size.x * ROW_WIDE, maxf(area.size.y * ROW_HIGH, Parts.Limits.MIN_TOUCH_PX))
 	var step := size.x + area.size.x * ROW_GAP
 	var left := area.get_center().x - (step * _others.size() - area.size.x * ROW_GAP) / 2.0
 	for i in _others.size():

@@ -58,7 +58,7 @@ func _init(key: String, words: String, texts: PackedStringArray, with_steps: boo
 ## The lowest a card can be and still hold its name over a button with a finger's room.
 static func least_high(area: Rect2) -> float:
 	var name_high := Style.title_font().get_height(int(area.size.y * NAME_TEXT))
-	return ceilf(area.size.y * (PAD_OVER + PAD_UNDER) + name_high) + Parts.SpeedLog.MIN_TOUCH_PX
+	return ceilf(area.size.y * (PAD_OVER + PAD_UNDER) + name_high) + Parts.Limits.MIN_TOUCH_PX
 
 
 ## Shows that step. True when something on screen changed.

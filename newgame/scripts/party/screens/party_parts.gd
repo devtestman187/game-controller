@@ -3,7 +3,8 @@
 extends RefCounted
 
 const Style := preload("res://scripts/style.gd")
-const SpeedLog := preload("res://scripts/speed_log.gd")
+## The limits, never speed_log.gd's copy of one: that brings the race's rules with it, and the title reads this file.
+const Limits := preload("res://scripts/limits.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 
 ## The one main button of a page is bottom center on every page, so a child always finds it in the same place.
@@ -190,4 +191,4 @@ static func place_line(l: Label, area: Rect2, top: float, px: int, wide := 1.0) 
 
 ## A height no lower than a finger can hit.
 static func _finger(high: float) -> float:
-	return maxf(high, SpeedLog.MIN_TOUCH_PX)
+	return maxf(high, Limits.MIN_TOUCH_PX)
