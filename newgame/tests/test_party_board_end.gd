@@ -10,6 +10,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const TownState := preload("res://tests/town_state.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
@@ -149,6 +150,21 @@ func _written(part: String) -> Array[String]:
 		if writing != null and writing.visible:
 			out.append(writing.get_node(part).get("text"))
 	return out
+
+
+## A made-up third kind, past the real ones: the line takes its name from the table, so it is not called a Rally.
+func test_the_board_names_the_next_game_as_the_table_of_kinds_does() -> void:
+	var balloons := Kinds.Kind.new()
+	balloons.id = 2
+	balloons.title = "Balloons"
+	Kinds.table.append(balloons)
+	if await _to_board(1):
+		_party().kinds = [balloons.id] as Array[int]
+		# Another count of games played, so that the page sees a change.
+		_party().games_played = 2
+		await _picture()
+		eq(_words(page.board, "Next"), "Next: Balloons", "what comes next")
+	Kinds.table.erase(balloons)
 
 
 func test_the_board_shows_points_on_the_lots_the_next_game_and_next_game_button() -> void:

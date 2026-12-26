@@ -19,16 +19,15 @@ const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
-const Result := preload("res://scripts/party/party_result.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseLast := preload("res://scripts/house/house_last.gd")
 
-## What the line says before each game but the last.
-const NEXT := "Next: Rally"
-const NEXT_PUZZLE := "Next: Shape Race"
+## What the line says before each game but the last, with the game's name from the table of kinds.
+const NEXT := "Next: %s"
 ## The words stand on a card above the town. Shares of the safe height: its top, the room above and under its words
 ## and at their sides, and the text size.
 const CARD_TOP := 0.015
@@ -65,7 +64,7 @@ var _shown := ShownParty.new()
 var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _card := Panel.new()
-var _next_line := Parts.line("Next", NEXT)
+var _next_line := Parts.line("Next", "")
 
 
 ## The players, best place first and in seat order within a place; the places are those the phones are told.
@@ -191,7 +190,8 @@ func _on_visibility() -> void:
 
 
 func _show_words(party: Party) -> void:
-	var words := NEXT_PUZZLE if party.kind() == Result.Game.SHAPE_RACE else NEXT
+	var row := Kinds.row(party.kind())
+	var words := "" if row == null else NEXT % row.title
 	if _is_last_next(party):
 		# The card after this page names the game.
 		words = CardPage.LAST_GAME
