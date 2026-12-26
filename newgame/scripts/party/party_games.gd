@@ -53,13 +53,15 @@ func input(seat: int, message: Message) -> void:
 		game.input(seat, message)
 
 
-## Starts the game of the party's kind in GAME, stops it after the results, and holds it while the party is paused.
+## Starts the game of the party's kind in GAME, or passes over one that cannot be played; stops it after the results,
+## and holds it while the party is paused.
 func follow(party: Party) -> void:
 	var playing := party.phase == Party.Phase.GAME
 	if playing:
 		var game := _current(party)
-		if game != null and not game.under_way():
-			game.start(party.players, _rng.randi())
+		if game != null and not game.under_way() and not game.start(party.players, _rng.randi()):
+			party.skip()
+			playing = false
 	elif party.phase != Party.Phase.RESULTS:
 		for game: Game in _games.values():
 			if game.under_way():

@@ -14,6 +14,7 @@ func open(_server: HostServer) -> void:
 
 
 ## The players with their seats, and the chance of this game. False, and nothing started, when it cannot be played.
+## The party then passes it over, so a game that only needs more time says true and gets ready while under way.
 func start(_players: Array[Player], _game_seed: int) -> bool:
 	return false
 
