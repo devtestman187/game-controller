@@ -1,0 +1,156 @@
+## The board, tray and pieces of one board as a node in field units, without camera, light or environment: playing
+## alone (shape_view.gd) and the big screen's match (shape_big_view.gd) both draw a board with it.
+extends Node3D
+
+const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
+const Models := preload("res://scripts/shape/shape_models.gd")
+const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Board := preload("res://scripts/shape/shape_board.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const Same := preload("res://scripts/shape/shape_board_node.gd")
+
+## A later piece of the picture lies this much higher, so that it is seen over an earlier one.
+const LAYER_STEP := 0.15
+## The piece in hand: this much higher, so that its shadow moves away from it, and a little bigger.
+const HELD_LIFT := 6.0
+const HELD_SIZE := 1.08
+
+var board := MeshInstance3D.new()
+var tray := MeshInstance3D.new()
+var pieces: Array[MeshInstance3D] = []
+
+var _kit: Kit
+## The board with its target lines and without.
+var _lined: ArrayMesh
+var _plain: ArrayMesh
+## The lines alone, and their color on the way while they fade; the node over the plain board is there only then.
+var _lines: ArrayMesh
+var _ink: StandardMaterial3D
+var _fading: MeshInstance3D
+
+
+## Boards that share a kit share their material.
+func _init(kit: Kit = null) -> void:
+	_kit = Kit.new() if kit == null else kit
+	_ink = _kit.material.duplicate()
+	for plate: MeshInstance3D in [board, tray]:
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(plate)
+	tray.mesh = Models.tray_mesh(_kit.material)
+
+
+## Builds the puzzle's board and pieces; the pieces stand on their targets until they are placed elsewhere.
+func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
+	for step in steps(puzzle, frames):
+		step.run.call()
+
+
+## The same building, split: the board, the tray and each piece by itself. "twins" are further nodes of the same
+## puzzle and frames, which get the same meshes. The pieces' nodes are there at once, without their meshes.
+func steps(puzzle: Puzzle, frames: Frames = null, twins: Array[Same] = []) -> Array[Step]:
+	var parts := Frames.new() if frames == null else frames
+	var all: Array[Same] = [self]
+	all.append_array(twins)
+	for node in all:
+		node._empty_pieces(puzzle.pieces.size())
+	var out: Array[Step] = [
+		Step.new("board", func() -> void: _build_board(all, puzzle, parts)),
+		Step.new("tray", func() -> void: _build_tray(all, parts))]
+	for i in puzzle.pieces.size():
+		out.append(Step.new("piece%d" % i, func() -> void: _build_piece(all, puzzle, i)))
+	return out
+
+
+## Stands every piece where the board has it. Placed pieces keep the picture's order; the others lie over them, the
+## one put down last on top; the one in hand is lifted over all.
+func show_lies(board_state: Board) -> void:
+	var lies := board_state.lies
+	for i in lies.size():
+		var lie := lies[i]
+		var height := i * LAYER_STEP
+		var size := 1.0
+		if lie.state == Lie.State.HELD:
+			height = held_height(lies.size())
+			size = HELD_SIZE
+		elif lie.state != Lie.State.LOCKED:
+			# The rank, not the layer itself: layers grow with every drop.
+			var below := lies.filter(func(other: Lie) -> bool: return other.layer < lie.layer).size()
+			height = (lies.size() + below) * LAYER_STEP
+		place_piece(i, lie.pos, lie.angle_deg, height)
+		pieces[i].scale = Vector3(size, 1.0, size)
+
+
+## The base of the piece in hand, over every piece that lies.
+static func held_height(count: int) -> float:
+	return 2 * count * LAYER_STEP + HELD_LIFT
+
+
+## The board's target lines, shown or left out. Both boards are built with the puzzle, so this builds nothing.
+func show_lines(shown: bool) -> void:
+	board.mesh = _lined if shown else _plain
+	if _fading != null:
+		remove_child(_fading)
+		_fading.queue_free()
+		_fading = null
+
+
+## gone 0 is the board with its lines, 1 without. In between the lines lie over the plain board as one mesh more, their
+## color on the way to the board's. It is the board's own kind of material, so nothing new is compiled.
+func fade_lines(gone: float) -> void:
+	if gone <= 0.0 or gone >= 1.0:
+		show_lines(gone <= 0.0)
+		return
+	board.mesh = _plain
+	if _fading == null:
+		_fading = MeshInstance3D.new()
+		_fading.mesh = _lines
+		_fading.material_override = _ink
+		_fading.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_fading)
+	_ink.albedo_color = Kit.INK.lerp(Kit.CREAM, gone)
+
+
+## at is a field point and the angle is clockwise on screen, as the rules count it.
+func place_piece(index: int, at: Vector2, angle_deg: float, height: float = -1.0) -> void:
+	var turn := Basis(Vector3.UP, -deg_to_rad(angle_deg))
+	pieces[index].transform = Transform3D(turn, world_at(at, index * LAYER_STEP if height < 0 else height))
+
+
+static func world_at(field: Vector2, height: float = 0.0) -> Vector3:
+	return Vector3(field.x, height, field.y)
+
+
+func _empty_pieces(count: int) -> void:
+	for old in pieces:
+		old.queue_free()
+	pieces.clear()
+	for i in count:
+		pieces.append(_kit.instance(null, "Piece%d" % i, true, self))
+
+
+func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:
+	var lined := Models.board_mesh(puzzle, _kit.material, Kit.CREAM, frames.board_frame)
+	var plain := Models.plate_mesh(_kit.material, Kit.CREAM, frames.board_frame)
+	var lines := Models.lines_mesh(puzzle, _kit.material)
+	for node in all:
+		node._lined = lined
+		node._plain = plain
+		node._lines = lines
+		node.show_lines(true)
+
+
+func _build_tray(all: Array[Same], frames: Frames) -> void:
+	var mesh := Models.tray_mesh(_kit.material, frames.tray_frame)
+	for node in all:
+		node.tray.mesh = mesh
+
+
+func _build_piece(all: Array[Same], puzzle: Puzzle, index: int) -> void:
+	var piece := puzzle.pieces[index]
+	var mesh := Models.piece_mesh(piece, _kit.material)
+	for node in all:
+		node.pieces[index].mesh = mesh
+		node.place_piece(index, Constants.BOARD.position + piece.target, piece.target_angle_deg)
