@@ -1,5 +1,5 @@
 ## What the toys of the big screen do as the match goes: right, wrong and put down once each, then at the end the
-## winners cheer and the others clap. When the celebration takes a board over, its toys go.
+## winners cheer and the others clap. When the celebration takes a board over, its toys go on in the tray.
 extends "res://tests/shape_big_case.gd"
 
 const Moments := preload("res://scripts/shape/worker_moments.gd")
@@ -61,7 +61,7 @@ func test_the_winners_cheer_and_the_others_clap() -> void:
 	eq(_arms([0, 0, 0, 0], 0), [cheer, cheer, cheer, cheer], "one board finished")
 
 
-func test_the_toys_of_a_board_the_celebration_took_go() -> void:
+func test_the_toys_of_a_board_the_celebration_took_go_to_its_tray() -> void:
 	var set_up := _set_up()
 	var game: Match = set_up[0]
 	var view: BigView = set_up[1]
@@ -71,11 +71,12 @@ func test_the_toys_of_a_board_the_celebration_took_go() -> void:
 	# The celebration shows its own picture in the flat pieces' place.
 	for piece in view.boards[0].pieces:
 		piece.visible = false
-	_run(view, game, 0.1)
+	_run(view, game, 0.5)
+	var tray := game.boards[0].frames.tray_frame
 	for player in 4:
-		eq(seen(view.hands[player].toy, view), player % 2 == 1, "toy %d" % player)
-	check(not seen(view.rings[0], view), "nor their rings")
-	check(seen(view.rings[1], view), "the other board keeps them")
+		var toy := view.hands[player].toy
+		check(seen(toy, view), "toy %d" % player)
+		eq(tray.has_point(toy.spot()), player % 2 == 0, "toy %d in the tray at %s" % [player, toy.spot()])
 
 
 func test_a_new_picture_starts_without_an_end() -> void:

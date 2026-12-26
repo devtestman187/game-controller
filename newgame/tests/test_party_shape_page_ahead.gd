@@ -78,6 +78,25 @@ func test_no_step_takes_longer_than_8_ms() -> void:
 		ahead.drop()
 
 
+## A page that comes up early shows what is built so far: it must not give the finished picture away.
+func test_no_piece_shows_while_it_is_being_built() -> void:
+	await open_host([0, 1])
+	plan_picture()
+	ahead = Ahead.new()
+	for i in MOST_WAITS:
+		ahead.follow(host)
+		if ahead.built():
+			break
+		if ahead.view == null:
+			continue
+		for node in ahead.view.boards:
+			var seen := node.pieces.filter(func(piece: MeshInstance3D) -> bool: return piece.visible)
+			if not seen.is_empty():
+				check(false, "%d pieces show with %d steps left" % [seen.size(), ahead.left()])
+				return
+	check(ahead.built(), "built")
+
+
 func test_the_page_takes_it_over_and_stands_it_as_one_built_fresh() -> void:
 	await open_host([0, 1, 0, 1])
 	plan_picture()

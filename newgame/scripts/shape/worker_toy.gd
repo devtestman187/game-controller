@@ -121,6 +121,17 @@ func clap() -> void:
 	moments.clap()
 
 
+## From now on its feet stand here, in field units, until the next round.
+func stand_at(spot_there: Vector2) -> void:
+	_stance.sent_to = spot_there
+
+
+## Drawn with this material in place of its own; null for its own.
+func paint_over(material: Material) -> void:
+	for node: GeometryInstance3D in [body, face, bits]:
+		node.material_override = material
+
+
 ## Where its feet are, in field units: what the other toys take as `others`.
 func spot() -> Vector2:
 	return _stance.feet

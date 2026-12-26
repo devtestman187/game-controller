@@ -3,6 +3,7 @@
 extends "res://tests/shape_page_case.gd"
 
 const Evening := preload("res://scripts/shape/shape_evening.gd")
+const Moments := preload("res://scripts/shape/worker_moments.gd")
 const Reveal := preload("res://scripts/shape/shape_reveal.gd")
 
 
@@ -129,6 +130,45 @@ func test_the_other_board_stays_as_bright_as_by_day() -> void:
 	eq([unlit_parts(0), unlit_parts(1)], [0, parts(1)], "at dusk")
 	pictures(30, 100)
 	eq([unlit_parts(0), unlit_parts(1)], [0, 0], "by day again, lit as before")
+
+
+## The winners make room for their picture and cheer in their empty tray, beside each other; the others stay.
+func test_the_winners_cheer_in_their_tray() -> void:
+	if await playing([0, 1, 0, 1]) == null:
+		return
+	finish([0])
+	pictures(10, 100)
+	var tray := shape.game_match.boards[0].frames.tray_frame
+	var spots: Array[Vector2] = []
+	for player: int in [0, 2]:
+		var look := page.ahead.view.hands[player]
+		check(look.is_visible_in_tree() and look.toy.visible, "player %d is there" % player)
+		eq(look.toy.moments.arms, Moments.Arms.RAISED, "player %d cheers" % player)
+		for part in look.toy.covers():
+			check(tray.grow(0.1).encloses(part) or part.size == Vector2.ZERO, "in the tray: %s in %s" % [part, tray])
+		spots.append(look.toy.spot())
+	check(absf(spots[0].x - spots[1].x) > 9.0, "beside each other: %s" % [spots])
+	for player: int in [1, 3]:
+		check(page.ahead.view.hands[player].toy.visible, "player %d stays" % player)
+
+
+## At dusk every toy keeps its colors.
+func test_no_toy_goes_dark_with_the_evening() -> void:
+	if await playing([0, 1]) == null:
+		return
+	finish([0])
+	picture(3000)
+	eq(_unlit_toys(), [true, true], "at dusk")
+	pictures(30, 100)
+	eq(_unlit_toys(), [false, false], "by day again")
+
+
+func _unlit_toys() -> Array[bool]:
+	var out: Array[bool] = []
+	for look in page.ahead.view.hands:
+		var nodes: Array[GeometryInstance3D] = [look.toy.body, look.toy.face, look.toy.bits]
+		out.append(nodes.all(func(node: GeometryInstance3D) -> bool: return node.material_override != null))
+	return out
 
 
 func parts(side: int) -> int:

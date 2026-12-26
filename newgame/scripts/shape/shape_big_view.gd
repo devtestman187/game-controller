@@ -16,6 +16,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Rings := preload("res://scripts/shape/worker_rings.gd")
 const Toy := preload("res://scripts/shape/worker_toy.gd")
+const Stance := preload("res://scripts/shape/worker_stance.gd")
 
 var camera: Camera3D
 var boards: Array[BoardNode] = []
@@ -108,14 +109,14 @@ func show_match(game_match: Match, delta_s: float) -> void:
 		marks[side].show_board(game_match.boards[side], delta_s, playing, covered, sizes)
 
 
-## The player's toy and the piece it holds. The toys of a board go when the celebration shows its own picture in the
-## flat pieces' place: nothing stands in front of the model.
+## The player's toy and the piece it holds. When the celebration shows its own picture in the flat pieces' place, the
+## toys of that board go on in its empty tray: nothing stands in front of the model.
 func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 	var side := _side_of[player]
 	var board := game_match.boards[side]
 	var hand := game_match.hand_of(player)
 	var look := hands[player]
-	look.visible = (game_match.phase == Match.Phase.PLAYING or _ended) and boards[side].pieces[0].visible
+	look.visible = game_match.phase == Match.Phase.PLAYING or _ended
 	if not look.visible:
 		return
 	look.toy.board = board.frames.board_frame
@@ -125,6 +126,8 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		if other != player and hands[other].visible and hands[other].toy.visible:
 			others.append(hands[other].toy.spot())
 	look.toy.others = others
+	if not boards[side].pieces[0].visible:
+		look.toy.stand_at(_tray_spot(board.frames.tray_frame, _on_side[side].find(player), _on_side[side].size()))
 	var outline := PackedVector2Array()
 	if hand.held >= 0:
 		outline = Marks.corners_of(board, hand.held, View.HELD_SIZE)
@@ -133,6 +136,12 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		look.dot.visible = false
 	if hand.held >= 0:
 		boards[side].lift(hand.held, look.toy.piece_scale, look.toy.shadow_offset)
+
+
+## The feet of toy `index` of `count` side by side in the middle of a tray.
+static func _tray_spot(tray: Rect2, index: int, count: int) -> Vector2:
+	var x := tray.position.x + tray.size.x * (index + 1) / (count + 1)
+	return Vector2(x, tray.get_center().y + (Stance.TALL - Stance.BELOW) / 2.0)
 
 
 func _clear() -> void:

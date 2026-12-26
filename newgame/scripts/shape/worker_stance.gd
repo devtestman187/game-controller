@@ -43,6 +43,12 @@ var board := Rect2()
 ## Where the other toys stand.
 var others := PackedVector2Array()
 var feet := Vector2.ZERO
+## Where it is sent to stand, whatever its hand does; none while not finite. It gets there in one hop.
+var sent_to := Vector2.INF:
+	set(value):
+		if value != sent_to:
+			sent_to = value
+			_start_hop()
 var gloves := PackedVector2Array()
 ## 1 when it stands right of the piece or pointer, -1 left of it.
 var side := 1.0
@@ -56,6 +62,10 @@ var _rest_s := 0.0
 
 ## held is the held piece's outline on the board, empty when the hand is.
 func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
+	if sent_to.is_finite():
+		_follow(sent_to, delta_s)
+		gloves = _gloves(PackedVector2Array(), feet - Vector2(side * STAND_EMPTY, UNDER), feet.y)
+		return
 	var box := _box(held)
 	var middle := pointer if held.is_empty() else box.get_center()
 	var foot_y := _foot_y(middle.y)

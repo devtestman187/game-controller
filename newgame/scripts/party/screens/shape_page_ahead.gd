@@ -67,6 +67,8 @@ func step() -> void:
 	if not _steps.is_empty():
 		var next: Step = _steps.pop_front()
 		next.run.call()
+		if view != null and not _built:
+			_hide()
 
 
 ## The steps still to run, as far as they are known.
@@ -174,7 +176,6 @@ func _make_match(sides: PackedInt32Array) -> void:
 func _plan_view(layout: Big, looks: Array[PlayerLook]) -> void:
 	view = BigView.new()
 	_steps = view.plan(_match, nominal if _stood_in else layout, _size, looks)
-	_steps.append(Step.new("hide", _hide))
 	_steps.append(Step.new("celebration", _make_celebration))
 	_steps.append(Step.new("stage", func() -> void: stage = Stage.new()))
 	_steps.append(Step.new("built", func() -> void: _built = true))

@@ -41,8 +41,8 @@ func show(game_match: Match, ahead: Ahead, ink: Color, left_ms: int) -> void:
 	_keep_by_day(ahead.view, game_match.winner, Evening.dark_at(since_s) > 0.0)
 
 
-# There is one sun and one sky, so the dusk falls on both boards. The other board is drawn without light while it
-# lasts, and so stays as bright as by day.
+# There is one sun and one sky, so the dusk falls on both boards. The other board and every toy are drawn without
+# light while it lasts, and so stay as bright as by day.
 func _keep_by_day(view: BigView, winner: int, dusk: bool) -> void:
 	for side in view.boards.size():
 		if side == winner:
@@ -52,6 +52,8 @@ func _keep_by_day(view: BigView, winner: int, dusk: bool) -> void:
 		meshes.append_array(node.pieces)
 		for mesh in meshes:
 			mesh.material_override = _unlit if dusk else null
+	for look in view.hands:
+		look.toy.paint_over(_unlit if dusk else null)
 
 
 func _begin(game_match: Match, ahead: Ahead, ink: Color) -> void:
