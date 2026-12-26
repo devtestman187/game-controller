@@ -33,7 +33,7 @@ func test_one_board() -> void:
 
 ## A model that fits is as big as when playing alone, and none gets small.
 func test_no_model_gets_small() -> void:
-	for id: String in ["house", "rocket", "train", "boat"]:
+	for id: String in ["house", "rocket", "train", "boat", "sun", "windmill"]:
 		if not await _finish([0, 1], 0, id):
 			return
 		var size := page.ahead.celebration.reveal.size_up
@@ -85,12 +85,19 @@ func _room(winner: int, sides: int) -> Rect2:
 	return Rect2(winner * half, top, half, low - top)
 
 
-## Where the model is drawn, by the corners of its mesh.
+## Where the model is drawn, by the corners of its mesh, those of the spinning parts turned as the toy shader does.
 func _on_screen() -> Rect2:
 	var reveal := page.ahead.celebration.reveal
 	var toy := reveal.model.find_child("Toy", false, false) as Node3D
 	var camera := page.ahead.view.camera
-	var corners: PackedVector3Array = reveal.model.data.arrays[Mesh.ARRAY_VERTEX]
+	var data := reveal.model.data
+	var corners: PackedVector3Array = data.arrays[Mesh.ARRAY_VERTEX]
+	if data.spin_parts != 0:
+		var parts: PackedVector2Array = data.arrays[Mesh.ARRAY_TEX_UV]
+		var turn := Basis(data.axle.normalized(), reveal.model.sail_angle)
+		for i in corners.size():
+			if (data.spin_parts >> int(parts[i].x + 0.5)) & 1 == 1:
+				corners[i] = data.hub + turn * (corners[i] - data.hub)
 	var to_eye := camera.global_transform.affine_inverse() * toy.global_transform
 	var least := Vector2(INF, INF)
 	var most := -least
