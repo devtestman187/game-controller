@@ -25,6 +25,12 @@ const FACES := 4
 const FACE_HIGH := 0.18
 const FACE_GAP := 0.25
 const FACE_TOP := 0.28
+## The heads are painted at twice their usual size: shown a fifth of the screen high, on a TV.
+const FACE_SHARPNESS := 2
+## A soft shadow each face stands on: its width, height and middle as shares of the face's side, and how dark.
+const SHADOW_SIZE := Vector2(0.86, 0.16)
+const SHADOW_Y := 0.98
+const SHADOW_ALPHA := 0.22
 ## The bar: shares of the safe width and height, its edge's share of its own height, and where it stands.
 const BAR_WIDE := 0.56
 const BAR_HIGH := 0.11
@@ -44,6 +50,8 @@ var clock := func() -> int: return Time.get_ticks_msec()
 
 var _cover := ColorRect.new()
 var _faces := Control.new()
+var _heads: Array[TextureRect] = []
+var _shadows: Array[TextureRect] = []
 var _bar := Panel.new()
 var _fill := Panel.new()
 var _stage: Node3D
@@ -138,13 +146,11 @@ func _show_progress(waited: int) -> void:
 func _build() -> void:
 	_faces.name = "Faces"
 	add_child(_faces)
+	var shade := _shade()
 	for seat in FACES:
-		var face := TextureRect.new()
-		face.name = "Face%d" % seat
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		face.texture = Heads.of(seat + 1)
-		_faces.add_child(face)
+		_shadows.append(_picture("Shadow%d" % seat, shade))
+	for seat in FACES:
+		_heads.append(_picture("Face%d" % seat, Heads.of(seat + 1, false, FACE_SHARPNESS)))
 	_bar.name = "Bar"
 	_bar.visible = false
 	add_child(_bar)
@@ -158,15 +164,41 @@ func _layout() -> void:
 	var step := side * (1.0 + FACE_GAP)
 	var left := area.get_center().x - (step * FACES - side * FACE_GAP) / 2.0
 	for i in FACES:
-		var face := _faces.get_child(i) as TextureRect
+		var face := _heads[i]
 		face.size = Vector2(side, side)
 		face.position = Vector2(left + step * i, area.position.y + area.size.y * FACE_TOP)
+		var shadow := _shadows[i]
+		shadow.size = SHADOW_SIZE * side
+		shadow.position = face.position + Vector2(side / 2.0, side * SHADOW_Y) - shadow.size / 2.0
 	_bar.size = Vector2(area.size.x * BAR_WIDE, area.size.y * BAR_HIGH)
 	_bar.position = Vector2(area.get_center().x - _bar.size.x / 2.0, area.position.y + area.size.y * BAR_TOP)
 	var edge := int(_bar.size.y * EDGE_SHARE)
 	_bar.add_theme_stylebox_override("panel", _round(Style.CARD, edge, _bar.size.y))
 	_fill.position = Vector2.ONE * _bar.size.y * EDGE_SHARE
 	_fill.add_theme_stylebox_override("panel", _round(Style.ACCENT, 0, _bar.size.y))
+
+
+func _picture(node_name: String, texture: Texture2D) -> TextureRect:
+	var out := TextureRect.new()
+	out.name = node_name
+	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	out.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	out.texture = texture
+	_faces.add_child(out)
+	return out
+
+
+# Ink that fades out from its middle.
+static func _shade() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(Style.INK, SHADOW_ALPHA))
+	fade.set_color(1, Color(Style.INK, 0.0))
+	var out := GradientTexture2D.new()
+	out.gradient = fade
+	out.fill = GradientTexture2D.FILL_RADIAL
+	out.fill_from = Vector2(0.5, 0.5)
+	out.fill_to = Vector2(1.0, 0.5)
+	return out
 
 
 static func _round(fill: Color, edge: int, high: float) -> StyleBoxFlat:
