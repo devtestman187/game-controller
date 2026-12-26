@@ -3,6 +3,7 @@
 extends "res://tests/shape_big_case.gd"
 
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
+const HandMarks := preload("res://scripts/shape/shape_hand_marks.gd")
 
 ## The gray of a hand whose player is away.
 const AWAY_GRAY := Color("#9a9a9a")
@@ -148,3 +149,10 @@ func test_no_hand_is_shown_after_the_match() -> void:
 	view.show_match(game, 0.1)
 	for player in 4:
 		check(not seen(view.hands[player].ring, view) and not seen(view.hands[player].head, view), "gone")
+
+
+func test_the_outline_of_a_held_square_has_four_plain_corners() -> void:
+	var square := PackedVector2Array([Vector2(-5, -5), Vector2(5, -5), Vector2(5, 5), Vector2(-5, 5)])
+	var around := HandMarks.around(square)
+	eq(around.size(), 1, "one line")
+	eq(around[0].size(), 4, "no corner is cut off")

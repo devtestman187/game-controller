@@ -17,10 +17,10 @@ const Step := preload("res://scripts/town/town_step.gd")
 const Same := preload("res://scripts/shape/shape_hand_marks.gd")
 
 ## The outline of a held piece lies this far outside its rim, so that the fitting sign on the rim leaves it free.
-const HELD_OUT := 1.6
+const HELD_OUT := 1.4
 ## Its dark edge and the color on it.
-const HELD_EDGE := 2.4
-const HELD_BAND := 1.4
+const HELD_EDGE := 1.7
+const HELD_BAND := 0.9
 
 
 ## The meshes of one puzzle's signs; boards of one match share them.
@@ -97,6 +97,11 @@ func show_board(board: Board, delta_s: float, playing: bool) -> void:
 			lit[i].mesh = _meshes.hint[hand.hint_slot]
 			lit[i].transform = Marks.hint_transform(board, hand.hint_slot, _time_s)
 	checks.multimesh.visible_instance_count = fitting
+
+
+## The line HELD_OUT outside a rim, its corners kept: cut ones would show as teeth where the bands overlap.
+static func around(rim: PackedVector2Array) -> Array[PackedVector2Array]:
+	return Geometry2D.offset_polygon(rim, HELD_OUT, Geometry2D.JOIN_MITER)
 
 
 static func _top(board: Board) -> float:
@@ -176,8 +181,8 @@ func _build_signs(puzzle: Puzzle, index: int) -> void:
 	Shapes.outline(ready, rim, Vector2(Marks.EDGE_WIDTH, 0.0), Shapes.READY)
 	_meshes.ready[index] = ready.mesh(_flat)
 	var held := Models.Mesher.new()
-	for around in Geometry2D.offset_polygon(rim, HELD_OUT):
-		Shapes.outline(held, around, Vector2(HELD_EDGE, 0.0), Shapes.INK)
-		Shapes.outline(held, around, Vector2(HELD_BAND, Shapes.PART_STEP), Shapes.WHITE)
+	for line in around(rim):
+		Shapes.outline(held, line, Vector2(HELD_EDGE, 0.0), Shapes.INK)
+		Shapes.outline(held, line, Vector2(HELD_BAND, Shapes.PART_STEP), Shapes.WHITE)
 	_meshes.held[index] = held.mesh(_flat)
 	_meshes.hint[index] = Marks.hint_mesh(piece, _flat)
