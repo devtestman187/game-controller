@@ -114,7 +114,7 @@ func refresh() -> void:
 		return
 	_turn = party.turn
 	var view := get_viewport_rect().size
-	var lots := _lots(party, _alone)
+	var lots := _lots(party)
 	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
 	# After the asking, which takes the crown out of the lobby's free sky.
 	_play(party.goal_ms / 1000.0, _first_taken(lots))
@@ -133,16 +133,15 @@ func _exit_tree() -> void:
 
 
 # Every tower has room for its pale floors from the start, so that the camera holds them and does not move; nothing has
-# been played, so nothing is counted. A free place takes no room here: only the players stand in the row. `alone`: the
+# been played, so nothing is counted. A free place takes no room here: only the players stand in the row. Alone, the
 # crown hangs at the height to build up to.
-static func _lots(party: Party, alone: bool) -> Array[ViewLot]:
+static func _lots(party: Party) -> Array[ViewLot]:
 	var out := TownGate.lots_of(party)
 	for lot in out:
 		lot.unplayed = not lot.free
 		if not lot.free:
 			lot.pale = HouseGoal.FLOORS
-			if alone:
-				lot.crown_at = HouseGoal.crown_height(party.length)
+	TownGate.ask_crown(out, party)
 	return out
 
 

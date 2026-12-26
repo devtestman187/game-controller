@@ -10,6 +10,9 @@ const LEAST_SHARE := 0.09
 const NEAR_PX := 1.0
 const EIGHT_NAMES: Array[String] = ["WWWWWWWWWW", "Ava", "Sam", "Mia", "Leo", "Zoe", "Max", "Eli"]
 
+## The stars of the first games played, game by game; a game past the list has 3.
+var earlier_stars: Array[int] = []
+
 
 ## The lobby's Start and the setup's: the goal page. `games` games are to be played by `players`.
 func _to_goal(players: int, games: int, screen: Array) -> void:
@@ -36,14 +39,14 @@ func _to_goal(players: int, games: int, screen: Array) -> void:
 	await settle()
 
 
-## `played` games behind the players, each of 3 stars, without the last of them for whoever is about to earn it.
+## `played` games behind the players, of earlier_stars each, without the last of them for whoever is about to earn it.
 func _play(played: int) -> void:
 	_party().games_played = played
 	for player in _party().players:
 		player.entries.clear()
 		player.points = played * 3
 		for game in played:
-			player.entries.append(Entry.of("", 3))
+			player.entries.append(Entry.of("", earlier_stars[game] if game < earlier_stars.size() else 3))
 
 
 ## The board after `played` of `games`, its town standing.

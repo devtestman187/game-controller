@@ -25,7 +25,6 @@ const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseLast := preload("res://scripts/house/house_last.gd")
-const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
 ## What the line says before each game but the last.
 const NEXT := "Next: Rally"
@@ -83,10 +82,7 @@ static func by_place(party: Party) -> Array[Player]:
 ## Before the last game every house has its two floors to come, golden.
 static func lots_of(party: Party) -> Array[ViewLot]:
 	var out := TownGate.lots_of(party)
-	if party.players.size() == 1:
-		for lot in out:
-			if not lot.free:
-				lot.crown_at = HouseGoal.crown_height(party.length)
+	TownGate.ask_crown(out, party)
 	if _is_last_next(party):
 		for lot in out:
 			if not lot.free:

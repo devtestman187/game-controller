@@ -13,6 +13,7 @@ const HouseTown := preload("res://scripts/house/house_town.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const Drop := preload("res://scripts/town/town_drop.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
 ## A town stands. When a newer look waits, its building starts right after this, so `ahead.done` is not said for it.
 signal stood
@@ -79,6 +80,16 @@ func rest(on: bool) -> void:
 		HousePaint.hold(_hold_name)
 	else:
 		HousePaint.release(_hold_name)
+
+
+## Alone, the crown is the height to build up to: it hangs there, over its gold line. Every page before the end asks
+## this of its lots; more players have no such height.
+static func ask_crown(lots: Array[ViewLot], party: Party) -> void:
+	if party.players.size() != 1:
+		return
+	for lot in lots:
+		if not lot.free:
+			lot.crown_at = HouseGoal.crown_height(party.length)
 
 
 ## The party's lots in seat order, one for each seat up to the party's size or the highest seat taken; an empty seat is

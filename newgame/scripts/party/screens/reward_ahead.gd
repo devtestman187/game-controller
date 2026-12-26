@@ -45,7 +45,8 @@ func drop() -> void:
 func _ask(party: Party) -> void:
 	var screen := _town.get_viewport().get_visible_rect().size
 	var over := party.games_played >= party.length
-	var next := TownGate.lots_of(party) if over else BoardPage.lots_of(party)
+	# After the last game the board's lots have no floors to come; alone they still hold the crown up.
+	var next := BoardPage.lots_of(party)
 	var room := EndPage.room_of(_area, screen.y) if over else BoardPage.room_of(_area, screen.y)
 	var side := TownGate.sides_of(_area, screen.x)
 	if not lots.is_empty() and not _town.would_change(next, room.x, room.y, side, true):

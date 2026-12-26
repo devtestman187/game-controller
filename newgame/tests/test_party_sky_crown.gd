@@ -86,6 +86,14 @@ func test_the_moment_of_the_last_game_has_the_crown() -> void:
 	await _check_moment(TV, 3, 3, 3)
 
 
+func test_several_players_have_no_line_after_the_last_game() -> void:
+	await _to_moment(3, 3, 3, TV)
+	var built: Node3D = page.town.view.get_node("Built")
+	eq(HouseGoalLine.height_in(built), 0.0, "no gold line")
+	check(page.town.view.crown_under > 0.0, "the crown hangs under the words")
+	unmount()
+
+
 func test_the_crown_does_not_jump_from_the_moment_to_the_board() -> void:
 	await _to_moment(4, 4, 5, TV)
 	var before := _gold_box()
@@ -155,6 +163,36 @@ func test_alone_the_moment_row_holds_the_crown_and_line() -> void:
 		await _to_moment(1, 1, 3, screen)
 		_check_alone(screen, LINE_OF_3, LINE_OF_3, "alone moment %s" % [screen[0]])
 		unmount()
+
+
+## The moment after the last game keeps line and crown at the height to build up to. The tower: 1.846 and 0.656 a
+## part, a floor of 1 star 3 parts, of 2 stars 4, of 3 stars 5; the last game counts double, two floors of 3 stars. The
+## crown's foot is 4.5 (a toy and the gap) over the tower, or on the line where that is higher. Each row: games, the
+## earlier games' stars, the line, the foot.
+const LAST_MOMENTS: Array = [
+	# 3 + 3 and 10 parts are the line's 16: the tower reaches it.
+	[3, [1, 1], LINE_OF_3, 16.842],
+	# 5 + 5 and 10 parts: 14.966, past the line.
+	[3, [3, 3], LINE_OF_3, 19.466],
+	# Six of 3 parts and 10: 20.214, short of the line.
+	[7, [1, 1, 1, 1, 1, 1], LINE_OF_7, 24.714],
+	# 22 parts and 10 are the line's 32: the tower reaches it.
+	[7, [3, 2, 2, 1, 1, 1], LINE_OF_7, 27.338],
+]
+
+
+func test_alone_the_last_games_moment_keeps_the_crown_and_line() -> void:
+	for screen: Array in [TV, PHONE]:
+		for row: Array in LAST_MOMENTS:
+			earlier_stars.assign(row[1])
+			await _to_moment(1, row[0], row[0], screen)
+			var what := "alone last moment %s of %d, stars %s" % [screen[0], row[0], row[1]]
+			_check_alone(screen, row[2], row[3], what)
+			# A hair before the end: the camera is home and the moment not yet over.
+			await _picture_of(7999 - _party().reward_ms)
+			eq(_party().phase, Party.Phase.REWARD, what + ", home again")
+			_check_alone(screen, row[2], row[3], what + ", home again")
+			unmount()
 
 
 func test_one_phone_with_a_big_screen_is_told_to_build_up_to_the_crown() -> void:
