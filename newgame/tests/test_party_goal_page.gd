@@ -14,6 +14,8 @@ func _press(node_name: String) -> void:
 
 
 func test_start_shows_the_sentence_over_the_town() -> void:
+	# Alone the goal is the crown's height (test_party_sky_crown.gd).
+	players = 2
 	await _to_card(SCREENS[3], Page.Kind.BIG, Party.GOAL_MS)
 	eq(_party().phase, Party.Phase.GOAL, "phase")
 	check(_goal() != null and _goal().is_visible_in_tree(), "the goal page is up")

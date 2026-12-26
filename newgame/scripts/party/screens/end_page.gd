@@ -174,6 +174,9 @@ func _show_title(party: Party) -> void:
 		words = WINS % party.player(champions[0]).name
 	if _sat and party.players.size() == 1:
 		words = GREAT if party.crowned().is_empty() else WINS % party.players[0].name
+		# Ended before the first floor there is no tower to praise, as with several players and no stars.
+		if party.players[0].entries.is_empty():
+			words = ""
 	if _title.text == words:
 		return
 	_lay_out_card(words)

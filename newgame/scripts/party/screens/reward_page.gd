@@ -57,6 +57,7 @@ var _moment: HouseMomentShow
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lawn.crowned = true
 	_lawn.changed.connect(town_changed.emit)
 	add_child(_lawn)
 	add_child(_card)
@@ -118,6 +119,7 @@ func refresh() -> void:
 		_asked = _ahead.asks
 		# The town is about to be built anew: the moment starts again from what stands then.
 		end_moment()
+		_lawn.crown_under = _ahead.crown_under
 		_lawn.ask(_ahead.lots, _ahead.above_px, _ahead.below_px, _ahead.sides)
 		# Where the moment starts in this very picture it writes the card itself: once is enough.
 		if not _moment_can_start():

@@ -119,7 +119,7 @@ static func sides_of(area: Rect2, wide: float) -> Vector2:
 
 
 ## Has the town built to these lots; asking again for the same changes nothing. True while there is something to wait
-## for. `crown`: the big crown hangs in the sky, for the start of a party.
+## for. `crown`: the big crown hangs in the sky.
 func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vector2.ZERO, crown := false) -> bool:
 	_lots = lots
 	_above_px = above_px
@@ -133,8 +133,8 @@ func build(lots: Array[ViewLot], above_px: float, below_px: float, sides := Vect
 
 
 ## Whether build() with these would change the town from what was asked last.
-func would_change(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2) -> bool:
-	return not _asking or _wanted != _values(lots, above_px, below_px, sides, false)
+func would_change(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2, crown := false) -> bool:
+	return not _asking or _wanted != _values(lots, above_px, below_px, sides, crown)
 
 
 ## For the results, over a standing game: the town, shown nowhere, goes where it can be built without being drawn, or

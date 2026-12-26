@@ -30,14 +30,13 @@ func test_the_lobby_hangs_the_crown() -> void:
 	check(_crown_shown(), "crown in the lobby")
 
 
-func test_the_board_hangs_no_crown() -> void:
+func test_the_board_hangs_the_crown_too() -> void:
 	if not await _to_reward():
 		return
 	await _picture(DEAF_MS + FRAME_MS)
 	await _click(page.reward.go_on)
 	await _prepare()
-	check(_view().get_node_or_null("Built/Surroundings/Crown") != null, "the crown's node is there")
-	check(not _crown_shown(), "no crown between games")
+	check(_crown_shown(), "the crown stays in the sky between games")
 
 
 func test_during_results_the_houses_are_built_where_nothing_is_drawn() -> void:

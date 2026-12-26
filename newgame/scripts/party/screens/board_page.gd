@@ -1,5 +1,5 @@
-## The big screen's points between two games: the whole town, standing still, with everyone on their lot and the crown on
-## the leaders; over it what comes next, or before the last game that it is the last and brings two floors; under it
+## The big screen's points between two games: the whole town, standing still, with everyone on their lot and the big crown
+## in the sky (alone at the height to build up to, over its gold line); over it what comes next, or before the last game that it is the last and brings two floors; under it
 ## "Next game". It asks for nothing itself: the shell hears next_chosen and pause. A hidden board is not refreshed, and only
 ## what changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
 ## (town_backdrop.gd).
@@ -25,6 +25,7 @@ const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseLast := preload("res://scripts/house/house_last.gd")
+const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
 ## What the line says before each game but the last.
 const NEXT := "Next: Rally"
@@ -78,16 +79,25 @@ static func by_place(party: Party) -> Array[Player]:
 	return players
 
 
-## The town's lots for this page and for the moment before it.
+## The town's lots for this page and for the moment before it. Alone, the crown hangs at the height to build up to.
 ## Before the last game every house has its two floors to come, golden.
 static func lots_of(party: Party) -> Array[ViewLot]:
 	var out := TownGate.lots_of(party)
+	if party.players.size() == 1:
+		for lot in out:
+			if not lot.free:
+				lot.crown_at = HouseGoal.crown_height(party.length)
 	if _is_last_next(party):
 		for lot in out:
 			if not lot.free:
 				lot.pale = HouseLast.FLOORS
 				lot.pale_golden = true
 	return out
+
+
+## Where the big crown hangs under this page's words (`above`, px): 0 alone, where it hangs at its own height.
+static func crown_under(party: Party, above: float) -> float:
+	return 0.0 if party.players.size() == 1 else above
 
 
 ## What this page keeps free of the town above (x) and below (y) on a screen this high: its card and the corner button,
@@ -102,6 +112,7 @@ static func room_of(area: Rect2, screen_high: float) -> Vector2:
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lawn.crowned = true
 	_lawn.changed.connect(town_changed.emit)
 	add_child(_lawn)
 	_card.name = "NextCard"
@@ -203,6 +214,7 @@ static func _is_last_next(party: Party) -> bool:
 ## game" below.
 func _build_town(party: Party) -> void:
 	var room := room_of(_area, get_viewport_rect().size.y)
+	_lawn.crown_under = crown_under(party, room.x)
 	_lawn.ask(lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 

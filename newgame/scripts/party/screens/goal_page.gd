@@ -20,10 +20,8 @@ const Party := preload("res://scripts/party/party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
-const PartyAlone := preload("res://scripts/party/party_alone.gd")
-
 const WORDS := "Build the tallest trophy tower!"
-## "Play here" has no other tower to beat: the crown's height is the goal.
+## Alone there is no other tower to beat: the crown's height is the goal.
 const WORDS_ALONE := "Build up to the crown!"
 ## Shares of the safe area: the words' size, the room around them, how far under the top the plate hangs, and its
 ## most width, which leaves the corner button free on both sides.
@@ -54,7 +52,7 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _plate := Panel.new()
 var _title := Parts.line("Title", WORDS)
-## Whether this is "Play here".
+## Whether the party has one player, on this device or on a phone.
 var _alone := false
 
 
@@ -84,7 +82,7 @@ func _init() -> void:
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
 	_town = town
-	_alone = host.party_host is PartyAlone
+	_alone = host.party_host.party.players.size() == 1
 	_title.text = WORDS_ALONE if _alone else WORDS
 	# The page is laid out before it has its host: the plate is written again for these words.
 	_write_plate()

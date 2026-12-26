@@ -49,6 +49,7 @@ func _press(node_name: String) -> void:
 
 
 func test_the_goal_lots_have_pale_floors_and_no_count() -> void:
+	players = 2
 	await _at_goal()
 	var view := page.town.view
 	var pale := view.pale_of(0)
@@ -57,10 +58,11 @@ func test_the_goal_lots_have_pale_floors_and_no_count() -> void:
 		check(absf(pale.mesh.get_aabb().end.y - 3 * HIGH) < NEAR, "three: %s" % pale.mesh.get_aabb().end.y)
 	var count := view.writing_of(0).find_child("Count", true, false) as Label
 	eq(count.visible, false, "no count before the first game")
-	eq(view.find_child("GoalLine", true, false) == null, true, "the gold line is for Play here alone")
+	eq(view.find_child("GoalLine", true, false) == null, true, "the gold line is for one player alone")
 
 
 func test_the_picture_is_right_at_any_time_in_any_order() -> void:
+	players = 2
 	await _at_goal()
 	for row: Array in AT:
 		await _at_ms(row[0])
@@ -76,6 +78,7 @@ func test_pause_holds_the_picture() -> void:
 
 
 func test_a_late_town_starts_in_the_middle() -> void:
+	players = 2
 	await _to_card(SCREENS[3], Page.Kind.BIG, Party.GOAL_MS)
 	check(not page.town.is_standing(), "the town is still building")
 	await _at_ms(2900)
@@ -85,6 +88,7 @@ func test_a_late_town_starts_in_the_middle() -> void:
 
 
 func test_go_on_leaves_nothing_of_it() -> void:
+	players = 2
 	await _at_goal()
 	await _pictures(FRESH_PICTURES)
 	await _at_ms(3300)
@@ -102,7 +106,9 @@ func test_go_on_leaves_nothing_of_it() -> void:
 
 
 func test_the_crown_takes_the_first_taken_tower_when_seat_one_is_free() -> void:
+	players = 2
 	await _to_card(SCREENS[3], Page.Kind.BIG, Party.GOAL_MS)
+	_party().player(2).seat = 3
 	_party().player(1).seat = 2
 	await _pictures(1)
 	await _town_stands()

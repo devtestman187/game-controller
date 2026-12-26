@@ -14,6 +14,8 @@ var lots: Array[ViewLot] = []
 var above_px := 0.0
 var below_px := 0.0
 var sides := Vector2.ZERO
+## And where the big crown hangs under the words there (board_page.crown_under).
+var crown_under := 0.0
 ## Goes up each time the town is asked for other lots or another room.
 var asks := 0
 
@@ -46,11 +48,13 @@ func _ask(party: Party) -> void:
 	var next := TownGate.lots_of(party) if over else BoardPage.lots_of(party)
 	var room := EndPage.room_of(_area, screen.y) if over else BoardPage.room_of(_area, screen.y)
 	var side := TownGate.sides_of(_area, screen.x)
-	if not lots.is_empty() and not _town.would_change(next, room.x, room.y, side):
+	if not lots.is_empty() and not _town.would_change(next, room.x, room.y, side, true):
 		return
 	lots = next
 	above_px = room.x
 	below_px = room.y
 	sides = side
+	crown_under = BoardPage.crown_under(party, room.x)
 	asks += 1
-	_town.build(lots, above_px, below_px, sides)
+	_town.view.crown_under = crown_under
+	_town.build(lots, above_px, below_px, sides, true)

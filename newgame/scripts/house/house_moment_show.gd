@@ -11,6 +11,7 @@ const Plus := preload("res://scripts/house/house_moment_plus.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
+const CrownSky := preload("res://scripts/house/house_crown_sky.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
@@ -30,6 +31,9 @@ var _over := false
 var _houses := 0
 ## The screen's height the page keeps free for its button.
 var _below_px := 0.0
+## The sky's crown as it was hung over the row; null where there is none.
+var _crown: Node3D
+var _hung := Transform3D.IDENTITY
 
 
 func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
@@ -42,6 +46,10 @@ func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
 		stars.append(0 if newest == null else newest.stars)
 		doubles.append(newest != null and newest.double)
 	times = Moment.new(stars, doubles)
+	var crown := town.get_node_or_null("Built/Surroundings/Crown") as Node3D
+	if crown != null and crown.visible:
+		_crown = crown
+		_hung = crown.transform
 	_houses = lots.size()
 	# Beside the veil, not in it: the "+N" stay seen while the writings are hidden.
 	var layer := town.veil.get_parent()
@@ -63,6 +71,9 @@ func pose(time_s: float) -> void:
 	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
 	# The veil's own alpha: a town that stood late is still fading its signs in.
 	_town.veil.modulate.a = times.writing_shown(time_s)
+	# It belongs to the picture of the whole row: it leaves with the writing and comes back with it.
+	if _crown != null:
+		CrownSky.shrink(_crown, _hung, times.writing_shown(time_s))
 	for act in _acts:
 		act.pose(time_s, row.origin)
 		act.place_signs(_town.camera, time_s)
@@ -94,6 +105,8 @@ func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
 		into.append(_seen(part, camera))
 	for step in eyes.size():
 		camera.transform = eyes[step]
+		if step == 0 and _crown != null:
+			see.call(_crown.get_node("Crown") as MeshInstance3D)
 		for node in parts:
 			var part := node as MeshInstance3D
 			if part.mesh != null and part.is_visible_in_tree():
@@ -126,6 +139,8 @@ func finish() -> void:
 		pose(Moment.TOTAL_S)
 	for act in _acts:
 		act.drop()
+	if _crown != null:
+		CrownSky.shrink(_crown, _hung, 1.0)
 	# Also for a town out of the tree: it may come back.
 	_town.veil.modulate.a = 1.0
 	HousePaint.release(HOLD)

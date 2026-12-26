@@ -42,11 +42,12 @@ var crown_under := 0.0
 ## Set by the end page of a party for one: the camera holds at least this house height, where its crown hangs.
 var height_held := 0.0
 
-var _hung := 0.0
+var _hung := Vector2.ZERO
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
 var _built := Node3D.new()
-var _crown := false
+## Whether whoever asked last wants the big crown in the sky.
+var crown_asked := false
 ## What the last steps() was asked, for the camera and the writings.
 var _lots: Array[ViewLot] = []
 var _above_px := 0.0
@@ -104,7 +105,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
 	var line_wrong := not is_equal_approx(GoalLine.height_in(_built), _crown_at())
-	if camera.transform != _eye() or _crown_wrong() or crown_under != _hung or line_wrong:
+	if camera.transform != _eye() or _crown_wrong() or Vector2(crown_under, tallest()) != _hung or line_wrong:
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
@@ -128,7 +129,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 
 ## The big crown in the sky over the street, for the start of a party; the camera steps back to hold it.
 func show_crown(on: bool) -> void:
-	_crown = on
+	crown_asked = on
 	if _built.has_node("Surroundings"):
 		_aim()
 		_write(_said())
@@ -237,11 +238,11 @@ func _eye() -> Transform3D:
 	var bottom := _bottom_px()
 	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
 	var held := _held()
-	if _crown and crown_under == 0.0:
+	if crown_asked and crown_under == 0.0:
 		return Surround.start_camera(_houses(), _sky_height(), view, safe, held)
-	if held:
-		return Layout.over(_houses(), tallest(), view, safe)
-	return Layout.row(_houses(), tallest(), view, safe)
+	var fit := func(more: float) -> Transform3D:
+		return (Layout.over if held else Layout.row).call(_houses(), tallest(), view, safe.grow_side(SIDE_TOP, -more))
+	return CrownSky.roomy(fit, crown_under if crown_asked else 0.0, Layout.places(_houses()), tallest(), view)
 
 
 # What the page keeps free at the bottom beyond the layout's own button.
@@ -259,17 +260,17 @@ func _held() -> bool:
 func _crown_wrong() -> bool:
 	var surround := _built.get_node_or_null("Surroundings")
 	if surround == null:
-		return _crown
-	return (surround.get_node("Crown") as Node3D).visible != _crown
+		return crown_asked
+	return (surround.get_node("Crown") as Node3D).visible != crown_asked
 
 
 func _aim() -> void:
 	camera.transform = _eye()
 	var surround := _built.get_node("Surroundings") as Node3D
-	Surround.show_crown(surround, _crown, _sky_height())
+	Surround.show_crown(surround, crown_asked, _sky_height())
 	GoalLine.put(_built, _crown_at())
-	_hung = crown_under
-	if _crown and crown_under > 0.0:
+	_hung = Vector2(crown_under, tallest())
+	if crown_asked and crown_under > 0.0:
 		CrownSky.hang(surround.get_node("Crown") as Node3D, camera, crown_under, Layout.places(_houses()), tallest())
 	else:
 		_place_crown()
@@ -370,7 +371,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 
 
 func _said() -> Array:
-	var out: Array = [get_viewport().get_visible_rect().size, _above_px, _below_px, signs.sides, _crown,
+	var out: Array = [get_viewport().get_visible_rect().size, _above_px, _below_px, signs.sides, crown_asked,
 		PlayerColors.active(), _lots.size()]
 	for lot in _lots:
 		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size(), lot.unplayed])
@@ -386,6 +387,6 @@ func _write(said: Array) -> void:
 		tops.append(camera.unproject_position(spot_of(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
 	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
 	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
-	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()
+	var low := 0.0 if _held() or crown_asked and _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed) else get_viewport().get_visible_rect().size.y - _bottom_px()
 	signs.place(_lots, feet, tops, wide, low)
 	_signed = said

@@ -116,7 +116,11 @@ func leave() -> void:
 	var surround := _surround()
 	if surround == null:
 		return
-	(surround.get_node("Crown") as Node3D).visible = false
+	# The next page may have asked for the sky's crown before this one closed: whoever asks for it has the last word.
+	if _view.crown_asked:
+		_view.show_crown(true)
+	else:
+		(surround.get_node("Crown") as Node3D).visible = false
 	for n in range(1, _lots.size()):
 		var extra := surround.get_node_or_null("Crown%d" % n)
 		if extra != null:
