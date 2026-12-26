@@ -240,6 +240,16 @@ func _longest_race() -> Message:
 	return message
 
 
+## The phase in which sides are picked: the phone takes the message, and it keeps the party's size budget.
+func test_the_phase_teams_passes_the_codec_within_256_bytes() -> void:
+	var message := _party([TOP, 7, 7, 8, 999, 99], ["teams", "shape", LONGEST], [false, false, false, false])
+	var packet := Codec.encode(message).to_utf8_buffer()
+	check(packet.size() < 256, "%d bytes" % packet.size())
+	eq(_refused_on(packet), "", "taken")
+	var decoded := Codec.decode(packet).message
+	eq("" if decoded == null else decoded.phase, "teams", "the phase arrives")
+
+
 func test_the_longest_party_message_of_any_phase_is_at_most_245_bytes() -> void:
 	for phase: String in Message.PARTY_PHASES:
 		var message := _party([TOP, 7, 7, 8, 999, 99], [phase, "rally", LONGEST], [false, false, false, false])
