@@ -57,6 +57,11 @@ func say(lot: ViewLot) -> void:
 	_tick.visible = lot.ready and lot.here
 
 
+## The star count alone, as it is while the newest floors are still on their way.
+func count(points: int) -> void:
+	_count.text = str(points)
+
+
 ## The name's width with text of `px`.
 func name_wide(px: int) -> float:
 	return ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + ceilf(px * EDGE_SHARE)
