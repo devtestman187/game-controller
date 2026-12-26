@@ -83,13 +83,13 @@ func test_a_house_without_the_second_node_brings_the_upper_floor_alone() -> void
 	toy.free()
 
 
-# The lower floor's "+" comes 0.2 s into its turn from 1.6 s, the upper's 0.2 s into its turn from 2.1 s.
+# The lower floor's "+" comes when it has landed, 0.35 s into its turn from 1.6 s; the upper's 0.35 s after 2.1 s.
 func test_each_golden_floors_plus_comes_with_its_own_floor() -> void:
 	var fall := Fall.new(2, true, 1)
-	fall.advance(1.7)
-	eq(fall.sign_size(1), 0.0, "none at 1.7 s")
+	fall.advance(1.9)
+	eq(fall.sign_size(1), 0.0, "none at 1.9 s: the lower lands at 1.95 s")
 	fall.advance(0.2)
-	check(fall.sign_size(1) > 0.0, "the lower's by 1.9 s")
+	check(fall.sign_size(1) > 0.0, "the lower's by 2.1 s")
 	eq(fall.sign_size(), 0.0, "not yet the upper's")
 	fall.advance(0.6)
-	check(fall.sign_size() > 0.0, "the upper's by 2.5 s")
+	check(fall.sign_size() > 0.0, "the upper's by 2.7 s")

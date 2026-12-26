@@ -65,6 +65,8 @@ func test_the_lot_stands_behind_the_lobby_and_is_put_away_to_play() -> void:
 
 func test_the_winners_phone_says_you_won_a_trophy() -> void:
 	await _to_reward(1)
+	# The words wait for the floor to land (test_party_phone_moment.gd): put the fall away.
+	_lot().end_fall()
 	eq(_words("RewardWords"), "You won a trophy!", "words")
 	eq(_words("GoOn"), "Go on", "the leader's button")
 	check(_seen("WinnerHead") == null, "no head beside the winner's own lot")
@@ -74,6 +76,7 @@ func test_the_winners_phone_says_you_won_a_trophy() -> void:
 
 func test_a_shape_race_gives_a_statue() -> void:
 	await _to_reward(1, true, Result.Game.SHAPE_RACE)
+	_lot().end_fall()
 	eq(_words("RewardWords"), "You won a statue!", "words")
 
 

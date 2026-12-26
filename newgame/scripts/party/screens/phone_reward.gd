@@ -25,6 +25,8 @@ const GAP := 0.02
 var client: JoinClient
 var words := Parts.line("RewardWords", "")
 var head := TextureRect.new()
+## While the winner's new floor is still in the air their words wait.
+var waiting := false
 
 var _turn := 0
 var _go_on := Parts.main_button("GoOn", GO_ON_WORDS)
@@ -75,7 +77,7 @@ func show_told(message: Message, looks: Message) -> void:
 		said = (STATUE_WORDS if statue else TROPHY_WORDS) % Names.from_wire(message.who)
 		toy = Heads.for_look(Heads.held(looks, message.who_color))
 	words.text = said
-	words.visible = said != ""
+	words.visible = said != "" and not (waiting and message.place == 1)
 	head.texture = toy
 	head.visible = toy != null
 

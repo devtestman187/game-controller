@@ -14,6 +14,7 @@ const Message := preload("res://scripts/join/message.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
 const NameCard := preload("res://scripts/party/screens/phone_name_card.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
 
 const LOOK_WORDS := "Look at the big screen"
 const NEXT_WORDS := "Next game"
@@ -100,7 +101,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place_line(_look, area, LOOK_TOP, int(high * LOOK_TEXT), Parts.MAIN_WIDE)
 	Parts.place(_main, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	# Top left, over the name card: at the right it would take the height the house needs.
-	Parts.place(_fresh, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	Parts.place(_fresh, Parts.left_corner_rect(area), RaceHud.TEXT_HIGH, area)
 
 
 func _lay_out_results(area: Rect2) -> void:

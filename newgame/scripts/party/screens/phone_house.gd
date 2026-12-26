@@ -12,6 +12,7 @@ const Entry := preload("res://scripts/party/party_entry.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Ahead := preload("res://scripts/town/town_ahead.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -44,6 +45,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	camera.make_current()
+
+
+## The body of this player's toy at rest, smiling.
+func calm_body(look: PlayerLook) -> Mesh:
+	var toy := _toys.make(look)
+	var out := (toy.get_node("Body") as MeshInstance3D).mesh
+	toy.free()
+	return out
 
 
 ## The steps from what stands to this lot, to be run in order while in the tree; only the last one changes what is seen.

@@ -26,12 +26,17 @@ const DRAW_EVERY := 2
 ## Under this name the prizes are held still while the own new floor comes in.
 const FALL_HOLD := &"phone_fall"
 
+## The own new floor has landed, or its fall was put away: what waits for it may show.
+signal celebrate
+
 var view := View.new()
 ## The house's own world and picture, so that it meets no other light and can be left undrawn.
 var picture := SubViewport.new()
 ## The part of this page, in its own coordinates, that the house and its toy must keep to, clear of the card and the
 ## buttons; empty for all right of the card's share.
 var room := Rect2()
+## The screen's safe area, in this page's coordinates: the "+" stays whole inside it. Empty while no page says.
+var safe_area := Rect2()
 ## Where the page's buttons start, in its own coordinates: the "+" stays above them. 0 while no page says.
 var buttons_top := 0.0
 ## The columns those buttons take, left to right edge; a "+" clear of them may stand beside them. No width: all.
@@ -47,6 +52,8 @@ var _plus := Fall.new_sign()
 var _plus_under := Fall.new_sign()
 ## The new floor's coming, from the reward's message until the page moves on; null else.
 var _fall: Fall
+## Whether the floor of that fall has been seen to land.
+var _landed := false
 var _lot: ViewLot
 ## What the house was last asked for, and what stands, as plain values that can be compared.
 var _wanted: Array = []
@@ -107,6 +114,7 @@ func show_lot(lot: ViewLot, drop := false, group := 0, missed_s := 0.0) -> void:
 	if drop and not lot.entries.is_empty():
 		_fall = Fall.new(lot.entries[-1].stars, lot.entries[-1].double, group)
 		_fall.advance(missed_s)
+		_landed = false
 		if dropping():
 			_hold_fall()
 		set_process(true)
@@ -114,6 +122,12 @@ func show_lot(lot: ViewLot, drop := false, group := 0, missed_s := 0.0) -> void:
 	_wanted = [lot.look.paint_key(), lot.look.hat, lot.cheers, lot.champion,
 		lot.entries.map(func(entry: Entry) -> String: return entry.text())]
 	_start()
+	_look_for_landing()
+
+
+## Whether a new floor is still on its way: nothing celebrates it yet.
+func awaiting_landing() -> bool:
+	return _fall != null and not _landed
 
 
 ## The lot last asked for; null before the first.
@@ -162,6 +176,7 @@ func end_fall() -> void:
 	_fall.finish()
 	_pose()
 	_fall = null
+	celebrate.emit()
 	_plus.visible = false
 	_plus_under.visible = false
 	HousePaint.release(FALL_HOLD)
@@ -226,9 +241,17 @@ func _fall_on(delta_s: float) -> void:
 	if not is_standing():
 		return
 	_pose()
+	_look_for_landing()
 	_since += 1
 	if _since >= DRAW_EVERY or _fall.over():
 		_draw_once()
+
+
+# Once: the floor is down in a house that stands.
+func _look_for_landing() -> void:
+	if _fall != null and not _landed and _fall.landed() and is_standing():
+		_landed = true
+		celebrate.emit()
 
 
 func _hold_fall() -> void:
@@ -246,9 +269,16 @@ func _pose() -> void:
 	if picture.is_inside_tree():
 		var wide := room.end.x if room.has_area() else size.x
 		var area := Rect2(0, 0, wide, size.y)
+		if safe_area.has_area():
+			area = area.intersection(safe_area)
 		_fall.buttons = Rect2(buttons_wide.x, buttons_top, buttons_wide.y - buttons_wide.x, size.y - buttons_top)
 		_fall.place_sign(_plus, view.camera, view.floors, area)
 		_fall.place_sign(_plus_under, view.camera, view.floors, area, 1)
+
+
+func _fall_calm() -> void:
+	if _fall != null:
+		_fall.calm_body = view.calm_body(_lot.look)
 
 
 func _asked() -> Array:
@@ -264,6 +294,8 @@ func _start() -> void:
 	if is_standing():
 		return
 	var steps := view.steps(_lot)
+	if _fall != null and _lot.cheers:
+		steps.append(Step.new("calm toy", func() -> void: _fall_calm()))
 	var asked := _asked()
 	steps.append(Step.new("stands", func() -> void:
 		_standing = asked
@@ -290,6 +322,7 @@ func _stands() -> void:
 	_shown_picture.visible = true
 	if _fall != null:
 		_pose()
+		_look_for_landing()
 	_draw_once()
 	set_process(not view.floors.is_empty())
 

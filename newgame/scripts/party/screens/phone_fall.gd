@@ -6,6 +6,7 @@ extends RefCounted
 const House := preload("res://scripts/house/house.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
+const Toy := preload("res://scripts/town/town_toy.gd")
 
 ## The roof with the toy lifts off the old floors before any floor comes.
 const LIFT_S := 0.6
@@ -16,14 +17,19 @@ const TRAVEL_SHARE := 0.7
 ## It starts this share of the way to the eye, and this many of its own heights up.
 const TO_EYE_SHARE := 0.25
 const UP_SHARE := 0.6
-## The "+" comes this far into the turn, and takes this long to grow.
-const SIGN_SHARE := 0.4
+## The "+" comes when its floor has landed, and takes this long to grow.
 const SIGN_GROW_S := 0.25
 ## A floor of this many stars makes the toy hop twice after it lands, this high (in house units) for this long.
 const HOP_STARS := 3
 const HOP_S := 1.2
 const HOP_HIGH := 0.6
 const HOPS := 2
+## While the floor is coming the toy looks up, head and body tipped back this far.
+const LEAN_DEG := 12.0
+## How long the arms take to go up, and the lean to go, once the floor has landed.
+const CHEER_S := 0.2
+## Under this name a toy keeps the body it was built with while it wears the calm one.
+const BUILT_BODY := &"built_body"
 ## The "+": gold with a dark edge, this share of the picture's height high, the edge this share of that, and this share
 ## of the width away from the house.
 const SIGN_GOLD := Color(1.0, 0.82, 0.22)
@@ -36,6 +42,8 @@ const SIGN_GAP := 0.012
 var time_s := 0.0
 ## Where the page's buttons are: a "+" that reaches into their columns stays above them.
 var buttons := Rect2()
+## For a toy built cheering: the smiling body it wears until the floor has landed; null for one built at rest.
+var calm_body: Mesh
 var _stars := 1
 var _double := false
 var _group := 0
@@ -57,10 +65,15 @@ func start_s() -> float:
 
 ## How long until everything rests.
 func length_s() -> float:
-	var out := start_s() + GROUP_S
+	var out := maxf(start_s() + GROUP_S, _landed_s() + SIGN_GROW_S)
 	if _stars >= HOP_STARS:
 		out = maxf(out, _landed_s() + HOP_S)
 	return out
+
+
+## Whether the newest floor has arrived: what celebrates it waits for this.
+func landed() -> bool:
+	return time_s >= _landed_s()
 
 
 func advance(delta_s: float) -> void:
@@ -84,7 +97,7 @@ func text() -> String:
 func sign_size(below := 0) -> float:
 	if below > 0 and not _double:
 		return 0.0
-	return clampf((time_s - _from_s(below) - SIGN_SHARE * _turn_s()) / SIGN_GROW_S, 0.0, 1.0)
+	return clampf((time_s - _from_s(below) - TRAVEL_SHARE * _turn_s()) / SIGN_GROW_S, 0.0, 1.0)
 
 
 ## Puts the house, which stands with its newest floor apart, and its toy where they are now. `eye` is the camera's
@@ -114,6 +127,22 @@ func pose(house: House, toy: Node3D, floors: Array[HouseFloor], eye: Vector3) ->
 	var roof_low := lifted * (1.0 - smoothstep(0.0, 1.0, (time_s - start_s() + LIFT_S) / LIFT_S))
 	(house.get_node("Roof") as Node3D).position = Vector3(0, foot - roof_low, 0)
 	toy.position = house.toy_spot() + Vector3(0, _hop() - roof_low, 0)
+	_mood(toy)
+
+
+# Looking up and smiling while the floor comes; then upright, and a cheering toy throws its arms up.
+func _mood(toy: Node3D) -> void:
+	var up := clampf((time_s - _landed_s()) / CHEER_S, 0.0, 1.0)
+	toy.rotation.x = -deg_to_rad(LEAN_DEG) * (1.0 - up)
+	if calm_body == null:
+		return
+	var body := toy.get_node("Body") as MeshInstance3D
+	if not toy.has_meta(BUILT_BODY):
+		toy.set_meta(BUILT_BODY, body.mesh)
+	var built: Mesh = toy.get_meta(BUILT_BODY)
+	body.mesh = built if landed() else calm_body
+	for side in 2:
+		(toy.get_node("ArmRight" if side == 0 else "ArmLeft") as Node3D).transform = Toy.arm_at(side, up, true)
 
 
 ## The "+" before it has a floor to stand beside.
@@ -148,7 +177,7 @@ func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: 
 	var sides := _sides(camera, middle - Sizes.PART * upto[-1].parts() * 0.5)
 	var gap := view.x * SIGN_GAP
 	var x := sides.y + gap
-	if x + plus.size.x > area.end.x:
+	if x + plus.size.x + plus.get_theme_constant("outline_size") * 0.5 > area.end.x:
 		# Closer on this side: the buttons are just beyond.
 		x = sides.x - gap * 0.25 - plus.size.x
 	var y := camera.unproject_position(Vector3(0, middle, front)).y - plus.size.y * 0.5
@@ -161,7 +190,10 @@ func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: 
 		bottom = minf(bottom, buttons.position.y)
 	# The upper of two keeps the lower one's room over the buttons.
 	var held := 2.0 if _double and below == 0 else 1.0
-	plus.position = Vector2(x, minf(y, bottom - plus.size.y * held))
+	# Whole inside the area, its dark edge too.
+	var edge := float(plus.get_theme_constant("outline_size")) * 0.5
+	x = clampf(x, area.position.x + edge, area.end.x - plus.size.x - edge)
+	plus.position = Vector2(x, maxf(area.position.y, minf(y, bottom - plus.size.y * held)))
 	plus.pivot_offset = plus.size * 0.5
 	plus.scale = Vector2.ONE * grown
 

@@ -274,5 +274,6 @@ func test_go_on_ends_the_fall_with_the_house_standing() -> void:
 func test_the_second_of_two_winners_says_you_won_and_sees_the_fall() -> void:
 	# Both finish the shape, and this phone is player 2.
 	await _to_reward(1, false, Result.Game.SHAPE_RACE)
-	eq(_words("RewardWords"), "You won a statue!", "words")
 	check(_lot().dropping(), "the fall plays")
+	_lot().advance(8.0)
+	eq(_words("RewardWords"), "You won a statue!", "words")

@@ -83,6 +83,7 @@ func setup(player: PlayerPage) -> void:
 	reward.client = player.client
 	goal.client = player.client
 	player.client.lot_received.connect(_on_lot)
+	lot.celebrate.connect(_on_celebrate)
 	player.client.state_changed.connect(_on_state)
 
 
@@ -147,6 +148,13 @@ func _show_lot() -> void:
 	var drop := _drop_due and not mine.entries.is_empty()
 	lot.show_lot(mine, drop, client.lot().group if drop else 0, maxf(_since_lot_s, 0.0))
 	_drop_due = false
+	reward.waiting = lot.awaiting_landing()
+	reward.refresh()
+
+
+func _on_celebrate() -> void:
+	reward.waiting = false
+	reward.refresh()
 
 
 ## The lot's room in this phase, in the lot's own coordinates; nothing before the page is laid out.
@@ -236,6 +244,7 @@ func lay_out(area: Rect2) -> void:
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
 	lot.room = _room(_phase)
+	lot.safe_area = Rect2(position + area.position, area.size)
 	var main := Parts.main_rect(Rect2(Vector2.ZERO, area.size))
 	lot.buttons_top = main.position.y + position.y
 	lot.buttons_wide = Vector2(main.position.x, main.end.x) + Vector2(position.x, position.x)
