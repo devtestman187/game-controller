@@ -390,6 +390,10 @@ func _write(said: Array) -> void:
 		tops.append(camera.unproject_position(spot_of(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
 	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
 	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
-	var low := 0.0 if _held() or crown_asked and _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed) else get_viewport().get_visible_rect().size.y - _bottom_px()
+	var low := 0.0 if _writes_down_to_the_edge() else get_viewport().get_visible_rect().size.y - _bottom_px()
 	signs.place(_lots, feet, tops, wide, low)
 	_signed = said
+
+
+func _writes_down_to_the_edge() -> bool:
+	return _held() or crown_asked and _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
