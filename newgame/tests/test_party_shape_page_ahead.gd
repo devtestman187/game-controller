@@ -1,0 +1,174 @@
+## The big screen's Shape Race built before its page is up, while sides are picked and on the card: in small steps, one a
+## picture, started over when the game's plan changes, and freed whole.
+extends "res://tests/shape_page_case.gd"
+
+const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
+
+## The longest one step of the building may take on this PC.
+const MOST_STEP_MS := 8.0
+const ROUNDS := 10
+## More seeds than it takes to draw a named picture.
+const SEEDS := 200
+
+var ahead: Ahead
+
+
+func unmount() -> void:
+	if ahead != null:
+		ahead.drop()
+	ahead = null
+	super()
+
+
+## The game has picked a picture, as on the card; nothing is started. With `id`, that picture.
+func plan_picture(id := "") -> void:
+	for game_seed in range(5, SEEDS):
+		shape.drop_ahead()
+		shape.ahead(host.party_host.party.players, func() -> int: return game_seed)
+		if id == "" or shape.planned_puzzle() == id:
+			return
+	check(false, "no seed draws " + id)
+
+
+## Every step, with the model's load waited for; the longest, in ms, and its name's place in the queue.
+func build_all() -> float:
+	var longest := 0.0
+	for i in MOST_WAITS:
+		var began := Time.get_ticks_usec()
+		ahead.follow(host)
+		longest = maxf(longest, (Time.get_ticks_usec() - began) / 1000.0)
+		if ahead.left() == 0:
+			return longest
+		if ahead.built():
+			OS.delay_msec(2)
+	check(false, "all built")
+	return longest
+
+
+func meshes_of_pieces() -> int:
+	var out := 0
+	for node in ahead.view.boards:
+		out += node.pieces.filter(func(piece: MeshInstance3D) -> bool: return piece.mesh != null).size()
+	return out
+
+
+func test_it_is_all_there_before_the_match() -> void:
+	await open_host([0, 1, 0, 1])
+	plan_picture("windmill")
+	ahead = Ahead.new()
+	ahead.follow(host)
+	check(not ahead.built(), "one step a picture, not all at once")
+	build_all()
+	check(ahead.built(), "built")
+	eq(shape.game_match, null, "no match yet")
+	# The windmill's 11 pieces on each of the two boards.
+	eq(meshes_of_pieces(), 22, "pieces")
+	eq(ahead.view.hands.size(), 4, "hands")
+	var data: Resource = ahead.celebration.job.ready_data()
+	check(data != null and data.get("_mesh") != null, "the winner's model is made")
+
+
+func test_no_step_takes_longer_than_8_ms() -> void:
+	await open_host([0, 1, 0, 1])
+	for id: String in ["windmill", "lighthouse"]:
+		plan_picture(id)
+		ahead = Ahead.new()
+		var longest := build_all()
+		check(longest <= MOST_STEP_MS, "%s: longest step %.2f ms" % [id, longest])
+		ahead.drop()
+
+
+func test_the_page_takes_it_over_and_stands_it_as_one_built_fresh() -> void:
+	await open_host([0, 1, 0, 1])
+	plan_picture()
+	# Fresh: the page comes up over a match that is laid already, so nothing is built for a stand-in.
+	check(shape.start(host.party_host.party.players, 5), "started")
+	for i in MOST_WAITS:
+		if shape.game_match != null:
+			break
+		OS.delay_msec(5)
+		shape.step(0, 0.0)
+	await put_up()
+	built()
+	var fresh := _placed(page.ahead)
+	unmount()
+	await open_host([0, 1, 0, 1])
+	plan_picture()
+	ahead = Ahead.new()
+	build_all()
+	var made := ahead.view
+	await put_up(TV, false, ahead)
+	if start() == null:
+		return
+	picture()
+	check(page.ahead.view == made, "the one built ahead")
+	eq(_placed(page.ahead), fresh, "camera, boards and trays")
+	var shown := made.boards[0].pieces.filter(func(piece: MeshInstance3D) -> bool: return piece.visible)
+	eq(shown.size(), made.boards[0].pieces.size(), "the pieces show")
+
+
+func _placed(of_ahead: Ahead) -> Array:
+	var view := of_ahead.view
+	var out: Array = [snappedf(view.camera.size, 0.001), view.camera.position.snapped(Vector3.ONE * 0.001)]
+	for node in view.boards:
+		out.append(node.position.snapped(Vector3.ONE * 0.001))
+		var box := node.tray.mesh.get_aabb()
+		out.append([box.position.snapped(Vector3.ONE * 0.001), box.size.snapped(Vector3.ONE * 0.001)])
+	return out
+
+
+func test_a_new_plan_starts_over() -> void:
+	await open_host([0, 1])
+	plan_picture("windmill")
+	ahead = Ahead.new()
+	build_all()
+	var first := ahead.view
+	plan_picture("lighthouse")
+	ahead.follow(host)
+	check(not ahead.built(), "started over")
+	build_all()
+	check(ahead.view != first, "another picture")
+	await settle()
+	check(not is_instance_valid(first), "the old one is freed")
+
+
+func test_without_a_plan_nothing_is_kept() -> void:
+	await open_host([0, 1])
+	plan_picture()
+	ahead = Ahead.new()
+	build_all()
+	shape.drop_ahead()
+	ahead.follow(host)
+	eq([ahead.view, ahead.celebration, ahead.left()], [null, null, 0], "nothing")
+
+
+## Ten rounds, each leaving at another step of the building: with the page up and away, and by the builder alone.
+func test_leaving_at_any_step_leaves_no_node_behind() -> void:
+	await open_host([0, 1, 0, 1])
+	plan_picture("windmill")
+	ahead = Ahead.new()
+	build_all()
+	var steps := ahead.view.boards[0].pieces.size() * 2 + 20
+	ahead.drop()
+	await settle()
+	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	var nodes := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	for stop_at in steps:
+		ahead = Ahead.new()
+		for i in stop_at:
+			ahead.follow(host)
+		ahead.drop()
+	await settle()
+	eq(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), orphans, "no orphan")
+	eq(Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nodes, "no node")
+	for stop_at in ROUNDS:
+		await put_up()
+		pictures(stop_at * 5)
+		var shell := page.get_parent()
+		shell.remove_child(page)
+		page.free()
+		shell.queue_free()
+		_mounted.erase(shell)
+	await settle()
+	eq(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), orphans, "no orphan after the pages")
+	eq(Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nodes, "no node after the pages")

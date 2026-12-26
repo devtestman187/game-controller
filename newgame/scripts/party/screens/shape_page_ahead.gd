@@ -178,6 +178,17 @@ func _plan_view(layout: Big, looks: Array[PlayerLook]) -> void:
 	_steps.append(Step.new("celebration", _make_celebration))
 	_steps.append(Step.new("stage", func() -> void: stage = Stage.new()))
 	_steps.append(Step.new("built", func() -> void: _built = true))
+	# After "built": the page does not wait for the model, which the celebration only needs at the end.
+	_steps.append(Step.new("model", _make_model))
+
+
+# The winner's model as a mesh, once its worker has loaded it; until then this step comes round again.
+func _make_model() -> void:
+	var data := celebration.job.ready_data()
+	if data != null:
+		data.mesh()
+	elif celebration.job.working():
+		_steps.append(Step.new("model", _make_model))
 
 
 # Nothing is shown before a match is there but the plates.
