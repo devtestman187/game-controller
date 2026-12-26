@@ -14,12 +14,22 @@ const EDGE := Meshes.EDGE / Meshes.HEAD_R
 ## How much darker the parts are, and how much paler the face, as on today's toy.
 const DEEPER := 0.2
 const PALER := 0.45
+## The bear's snout is paler still, so that it shows on the face.
+const PALEST := 0.72
 ## The trunk is a shade darker than the face, so that it reads against it.
 const TRUNK_PALER := 0.18
 ## Corners round the trunk, and round its tip.
-const TRUNK_SIDES := 8
-const TIP_DETAIL := Vector2i(8, 4)
-## The two creases across the trunk: half their reach round it, their thickness, and how far they lie over the skin.
+const TRUNK_SIDES := 10
+const TIP_DETAIL := Vector2i(10, 4)
+## How much of the ink's width the trunk has at each ring from its root: it fades in, so that no line crosses the face
+## where the trunk grows out of it.
+const TRUNK_INK: Array[float] = [0.0, 0.8]
+## The corners of the ink round the trunk's tip, and how far the ink reaches in under the skin, so that no gap shows.
+const TIP_INK_STEPS := 8
+const INK_UNDER := 0.02
+## The rings that have a soft crease across them.
+const CREASE_RINGS: Array[int] = [1, 2, 3]
+## The creases across the trunk: half their reach round it, their thickness, and how far they lie over the skin.
 const CREASE_REACH_DEG := 50.0
 const CREASE_THICK := 0.018
 const CREASE_STEPS := 4
@@ -29,10 +39,12 @@ static func color_of(paint: Part.Paint, color: Color) -> Color:
 	match paint:
 		Part.Paint.DEEP:
 			return color.darkened(DEEPER)
-		Part.Paint.OWN:
-			return color
 		Part.Paint.SKIN:
 			return color.lightened(PALER)
+		Part.Paint.PALE:
+			return color.lightened(PALEST)
+		Part.Paint.INK:
+			return Kit.INK
 		_:
 			return Kit.WHITE
 
@@ -40,17 +52,26 @@ static func color_of(paint: Part.Paint, color: Color) -> Color:
 ## The parts of the head that get the ink outline, without it.
 static func add(m: Inked, head: Head, color: Color) -> void:
 	for part in head.parts:
-		m.ball(part.center, part.radii, color_of(part.paint, color), part.detail)
-	if not head.trunk.is_empty():
-		_trunk(m, head.trunk, color.lightened(TRUNK_PALER))
+		_egg(m, part, color_of(part.paint, color))
 
 
-## The flat things laid on them, which get no outline.
+## What gets no outline: the flat things laid on the parts, and the trunk, which draws its own.
 static func add_details(m: Inked, head: Head, color: Color) -> void:
 	for part in head.details:
-		m.ball(part.center, part.radii, color_of(part.paint, color), part.detail)
-	for ring in range(1, head.trunk.size() - 1):
+		_egg(m, part, color_of(part.paint, color))
+	if head.trunk.is_empty():
+		return
+	_trunk(m, head.trunk, color.lightened(TRUNK_PALER))
+	_trunk_ink(m, head.trunk)
+	for ring in CREASE_RINGS:
 		_crease(m, head.trunk, ring, color.darkened(DEEPER))
+
+
+## A ball with its poles front and back, so that its corners round are the outline seen from the front.
+static func _egg(m: Inked, part: Part, color: Color) -> void:
+	var from := m.corners()
+	m.ball(Vector3.ZERO, Vector3(part.radii.x, part.radii.z, part.radii.y), color, part.detail)
+	m.move(from, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), part.center))
 
 
 ## This hat where this head wears it, without its outline. A name that is not a hat adds nothing, nor do the ears,
@@ -59,7 +80,7 @@ static func add_hat(m: Inked, head: Head, color: Color, hat_name: String) -> voi
 	if hat_name == "ears" or not CarParts.PICKABLE_HATS.has(hat_name):
 		return
 	var from := m.corners()
-	SpeedCars.add_hat(m, color, head.hat_swaps.get(hat_name, CarParts.worn(hat_name)))
+	SpeedCars.add_hat(m, color, CarParts.worn(hat_name))
 	var moved: Transform3D = head.hat_moves.get(hat_name, Transform3D.IDENTITY)
 	m.move(from, moved * Transform3D(Basis.IDENTITY, -SpeedCars.HEAD_AT))
 
@@ -91,33 +112,74 @@ static func _middle(ring: Vector4) -> Vector3:
 	return Vector3(ring.x, ring.y, ring.z)
 
 
-## Which way the trunk runs at a ring, and which way its front looks there. It bends only up and down, so +X is
-## always across it.
+## Which way the trunk runs at a ring.
 static func _along(path: Array[Vector4], ring: int) -> Vector3:
 	var next := _middle(path[mini(ring + 1, path.size() - 1)])
 	return (next - _middle(path[maxi(ring - 1, 0)])).normalized()
 
 
+## The way out of the trunk at a ring, `angle` round it from its front, however it bends.
 static func _round(path: Array[Vector4], ring: int, angle: float) -> Vector3:
-	var front := _along(path, ring).cross(Vector3.RIGHT)
-	return front * cos(angle) + Vector3.RIGHT * sin(angle)
+	var along := _along(path, ring)
+	var front := (Vector3.BACK - along * along.z).normalized()
+	return front * cos(angle) + front.cross(along) * sin(angle)
 
 
 static func _trunk(m: Inked, path: Array[Vector4], color: Color) -> void:
 	for ring in path.size() - 1:
+		var low := _middle(path[ring])
+		var high := _middle(path[ring + 1])
 		for side in TRUNK_SIDES:
 			var a := TAU * side / TRUNK_SIDES
 			var b := TAU * (side + 1) / TRUNK_SIDES
 			var n: PackedVector3Array = [_round(path, ring, a), _round(path, ring, b), _round(path, ring + 1, b),
 				_round(path, ring + 1, a)]
-			var low := _middle(path[ring])
-			var high := _middle(path[ring + 1])
 			var p: PackedVector3Array = [low + n[0] * path[ring].w, low + n[1] * path[ring].w,
 				high + n[2] * path[ring + 1].w, high + n[3] * path[ring + 1].w]
 			m.tri([p[0], p[1], p[2]], color, [n[0], n[1], n[2]])
 			m.tri([p[0], p[2], p[3]], color, [n[0], n[2], n[3]])
 	var tip := path[path.size() - 1]
 	m.ball(_middle(tip), Vector3.ONE * tip.w, color, TIP_DETAIL)
+
+
+## The trunk's line: flat ribbons at its widest, along both sides and round the tip. A second skin, as the other
+## parts have, would sink into the face and leave gaps.
+static func _trunk_ink(m: Inked, path: Array[Vector4]) -> void:
+	for ring in path.size() - 1:
+		for side: float in [-1.0, 1.0]:
+			_strip(m, path[ring], path[ring + 1], [_across(path, ring) * side, _across(path, ring + 1) * side],
+				Vector2(_ink_at(ring), _ink_at(ring + 1)))
+	var last := path.size() - 1
+	var on := _along(path, last)
+	var across := _across(path, last)
+	for step in TIP_INK_STEPS:
+		var a := PI * step / TIP_INK_STEPS
+		var b := PI * (step + 1) / TIP_INK_STEPS
+		_strip(m, path[last], path[last], [across * cos(a) + on * sin(a), across * cos(b) + on * sin(b)],
+			Vector2(EDGE, EDGE))
+
+
+## The way across the trunk at a ring, square to the look from the front.
+static func _across(path: Array[Vector4], ring: int) -> Vector3:
+	return _round(path, ring, PI / 2.0)
+
+
+## A flat piece of line outside the skin of two of the trunk's rings, the ways out `ways`, `wide` at each end; seen
+## from both its sides.
+static func _strip(m: Inked, low: Vector4, high: Vector4, ways: PackedVector3Array, wide: Vector2) -> void:
+	var from := _middle(low)
+	var to := _middle(high)
+	var p: PackedVector3Array = [from + ways[0] * (low.w - INK_UNDER), to + ways[1] * (high.w - INK_UNDER),
+		to + ways[1] * (high.w + wide.y), from + ways[0] * (low.w + wide.x)]
+	var flat := (ways[0] + ways[1]).cross(to - from + ways[1] - ways[0]).normalized()
+	for facing: float in [-1.0, 1.0]:
+		var n := flat * facing
+		m.tri([p[0], p[1], p[2]], Inked.EDGE_INK, [n, n, n])
+		m.tri([p[0], p[2], p[3]], Inked.EDGE_INK, [n, n, n])
+
+
+static func _ink_at(ring: int) -> float:
+	return EDGE * (TRUNK_INK[ring] if ring < TRUNK_INK.size() else 1.0)
 
 
 static func _crease(m: Inked, path: Array[Vector4], ring: int, color: Color) -> void:

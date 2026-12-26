@@ -1,14 +1,14 @@
-## One egg of an animal's head (an ear, an eye bump), in the units of a head of radius 1 round the origin, the face
+## One egg of an animal's head (an ear, an eye bump, a snout), in the units of a head of radius 1 round the origin, the face
 ## toward +Z.
 extends RefCounted
 
-## What it is painted: the player's color, darker or as it is, the pale skin of the face, or white.
-enum Paint { DEEP, OWN, SKIN, WHITE }
+## What it is painted: the player's color darker, the pale skin of the face, paler still, white or ink.
+enum Paint { DEEP, SKIN, PALE, WHITE, INK }
 
 var center: Vector3
 var radii: Vector3
 var paint: Paint
-## Segments and rings.
+## Corners round as seen from the front, and rings from front to back.
 var detail: Vector2i
 
 

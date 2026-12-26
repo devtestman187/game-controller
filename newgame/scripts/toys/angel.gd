@@ -11,18 +11,22 @@ const HALO_REACH := 0.55
 const HALO_THICK := 0.075
 const HALO_GAP := 0.24
 const HALO_TIP_DEG := 12.0
-const HALO_ROUND := 16
-const HALO_ACROSS := 6
+const HALO_ROUND := 24
+const HALO_ACROSS := 4
 ## One wing's three eggs in the body's units, the right one: middle and size.
 const WING_AT: Array[Vector3] = [Vector3(2.9, 3.9, -1.0), Vector3(3.8, 4.55, -1.15), Vector3(2.75, 3.0, -1.05)]
 const WING_SIZE: Array[Vector3] = [Vector3(1.15, 0.9, 0.45), Vector3(0.9, 0.72, 0.4), Vector3(0.85, 0.68, 0.4)]
-const WING_DETAIL := Vector2i(8, 4)
+## Corners round as seen from behind, and rings from front to back.
+const WING_DETAIL := Vector2i(16, 2)
 
 
 static func wings(m: Inked) -> void:
 	for side: float in [-1.0, 1.0]:
 		for i in WING_AT.size():
-			m.ball(WING_AT[i] * Vector3(side, 1, 1), WING_SIZE[i], Kit.WHITE, WING_DETAIL)
+			var from := m.corners()
+			var size := WING_SIZE[i]
+			m.ball(Vector3.ZERO, Vector3(size.x, size.z, size.y), Kit.WHITE, WING_DETAIL)
+			m.move(from, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), WING_AT[i] * Vector3(side, 1, 1)))
 
 
 ## The halo of a head whose own halo height is `usual`, with a hat reaching up to `hat_top`.

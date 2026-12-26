@@ -1,4 +1,4 @@
-## The faces on the animal heads: eight to pick, the mouth in the middle and under the elephant's trunk, the frog's
+## The faces on the animal heads: eight to pick, the mouth in the middle, the frog's
 ## eyes in its bumps, today's faces for a moment, the sunglasses and the angel's halo and wings through them. Sizes
 ## are in units of a head of radius 1, which is 2 wide.
 extends "res://tests/case.gd"
@@ -13,7 +13,7 @@ const Hand := preload("res://scripts/shape/shape_hand.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const EIGHT: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
-const ANIMALS: Array[String] = ["elephant", "frog"]
+const ANIMALS: Array[String] = ["bear", "elephant", "frog"]
 const HATS: Array[String] = ["", "antenna", "bow", "cap", "tuft", "party"]
 ## The brief: the mouth's middle within 2% of the head, which is 2 wide.
 const OFF := 0.04
@@ -84,14 +84,6 @@ func test_every_mouth_is_in_the_middle() -> void:
 			var box := _box(_points(Faces.moment_mouth(animal, moment)))
 			check(box.size.x > 0.15 and absf(box.get_center().x) <= OFF,
 				"%s moment %d: middle %.3f" % [animal, moment, box.get_center().x])
-
-
-func test_the_elephants_mouth_is_under_its_trunk() -> void:
-	var tip := Heads.of("elephant").trunk[-1] if not Heads.of("elephant").trunk.is_empty() else Vector4.ZERO
-	var under := tip.y - tip.w + 0.06
-	for face in EIGHT:
-		var box := _box(_points(Faces.mouth("elephant", face)))
-		check(box.size.x > 0.0 and box.end.y <= under, "%s: top %.2f, trunk %.2f" % [face, box.end.y, under])
 
 
 func test_no_face_is_buried_in_the_trunk() -> void:

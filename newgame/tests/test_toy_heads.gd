@@ -8,7 +8,7 @@ const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
-const BUILT: Array[String] = ["elephant", "frog"]
+const BUILT: Array[String] = ["bear", "elephant", "frog"]
 const HATS: Array[String] = ["antenna", "bow", "cap", "tuft", "party"]
 ## The brief's limits.
 const HEAD_TRIANGLES := 900
@@ -42,10 +42,11 @@ static func _most(points: PackedVector3Array, axis: int) -> float:
 	return out
 
 
-## Whether a point is inside an ear, a bump or the trunk (a little under the skin does not count).
+## Whether a point is inside an ear, a bump or the trunk (a little under the skin does not count). The frog's hats sit
+## behind its bumps and may meet their backs, which the bumps hide.
 static func _inside(head: Head, point: Vector3) -> bool:
 	for part in head.parts:
-		if part.reach(point) < 0.96:
+		if part.reach(point) < 0.96 and (head.animal != "frog" or point.z > part.center.z):
 			return true
 	for ring in head.trunk:
 		if point.distance_to(Vector3(ring.x, ring.y, ring.z)) < ring.w:
@@ -69,9 +70,11 @@ func test_the_elephant_has_wide_ears_and_a_trunk_in_the_middle() -> void:
 	var count := 0
 	var lowest := INF
 	for p in points:
-		if p.z > 1.05:
+		# Above the bend: the round tip turns to one side.
+		if p.z > 1.05 and p.y > -0.2:
 			sum += p.x
 			count += 1
+		if p.z > 1.05:
 			lowest = minf(lowest, p.y)
 	check(count > 0 and absf(sum / maxi(1, count)) < 0.04, "the trunk's x: %.3f of %d" % [sum / maxi(1, count), count])
 	# Short: it ends above the mouth's middle.

@@ -17,8 +17,9 @@ var eye_front := 0.0
 var mouth_high := -0.39
 var mouth_size := 1.0
 var cheek := Vector2(0.6, -0.2)
-## A hat that is moved or tilted for this head, and one that is worn another way here.
+## A snout the mouth lies on, or null.
+var muzzle: Part
+## A hat that is moved or tilted for this head.
 var hat_moves: Dictionary[String, Transform3D] = {}
-var hat_swaps: Dictionary[String, String] = {}
 ## The halo's height with no hat under it.
 var halo_high := 1.35

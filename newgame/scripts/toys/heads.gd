@@ -17,57 +17,75 @@ static func of(animal: String) -> Head:
 			return _bear()
 
 
-## Today's ears.
+## Today's ears, set a little out and back so that the hats pass in front of them, pale inside; a pale snout with an
+## ink nose.
 static func _bear() -> Head:
 	var out := Head.new()
 	out.animal = "bear"
 	for side: float in [-1.0, 1.0]:
-		out.parts.append(Part.new(Vector3(side * 0.65, 0.85, 0), Vector3(0.34, 0.45, 0.2), Part.Paint.DEEP,
-			Vector2i(8, 5)))
-	out.halo_high = 1.55
+		out.parts.append(Part.new(Vector3(side * 0.78, 0.76, -0.28), Vector3(0.34, 0.41, 0.18), Part.Paint.DEEP,
+			Vector2i(20, 4)))
+		out.details.append(Part.new(Vector3(side * 0.82, 0.8, -0.1), Vector3(0.19, 0.24, 0.05), Part.Paint.SKIN,
+			Vector2i(16, 2)))
+	out.muzzle = Part.new(Vector3(0, -0.37, 0.8), Vector3(0.46, 0.34, 0.2), Part.Paint.PALE, Vector2i(20, 4))
+	out.details.append(out.muzzle)
+	out.details.append(Part.new(Vector3(0, -0.17, 0.96), Vector3(0.14, 0.1, 0.08), Part.Paint.INK, Vector2i(12, 4)))
+	out.eye = Vector2(0.36, 0.16)
+	out.mouth_high = -0.45
+	out.mouth_size = 0.75
+	out.cheek = Vector2(0.66, -0.17)
+	# The hats sit toward the forehead, in front of the ears; the cap is smaller and higher to pass between them.
+	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, -0.04, 0.38)),
+		"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.72), Vector3(0, 0.36, 0.35)),
+		"tuft": Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0.12)),
+		"party": Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 0.28))}
+	out.halo_high = 1.45
 	return out
 
 
-## Wide flat ears behind the head and a short trunk straight down the middle, the mouth under it.
+## Wide flat ears behind the head, and a thick trunk from between the eyes with its round tip bent to one side; the
+## mouth under it.
 static func _elephant() -> Head:
 	var out := Head.new()
 	out.animal = "elephant"
 	for side: float in [-1.0, 1.0]:
 		out.parts.append(Part.new(Vector3(side * 0.98, 0.05, -0.15), Vector3(0.48, 0.62, 0.13), Part.Paint.DEEP,
-			Vector2i(12, 6)))
+			Vector2i(20, 4)))
 		out.details.append(Part.new(Vector3(side * 1.04, 0.04, -0.02), Vector3(0.28, 0.42, 0.028), Part.Paint.SKIN,
-			Vector2i(12, 4)))
-	out.trunk = [Vector4(0, 0.06, 0.82, 0.17), Vector4(0, -0.03, 1.05, 0.165), Vector4(0, -0.14, 1.17, 0.15),
-		Vector4(0, -0.23, 1.22, 0.13)]
-	out.eye = Vector2(0.45, 0.35)
-	out.mouth_high = -0.55
+			Vector2i(16, 2)))
+	# The thin root dives into the face; from there the middle stays on or over the skin, so the ink stays thin.
+	out.trunk = [Vector4(0, 0.28, 0.86, 0.09), Vector4(0, 0.16, 0.98, 0.2), Vector4(0, -0.01, 1.02, 0.245),
+		Vector4(0, -0.19, 1.0, 0.22), Vector4(0.07, -0.31, 0.97, 0.19), Vector4(0.23, -0.36, 0.95, 0.165)]
+	out.eye = Vector2(0.52, 0.37)
+	out.mouth_high = -0.63
 	out.mouth_size = 0.7
-	out.cheek = Vector2(0.66, -0.08)
+	out.cheek = Vector2(0.67, -0.1)
 	# The cap's peak would cut the right ear: a smaller cap, higher up.
-	out.hat_moves = {"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.78), Vector3(0, 0.3, 0))}
+	out.hat_moves = {"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.78), Vector3(0, 0.35, 0))}
 	return out
 
 
-## Two bumps on top with the eyes in white lenses, and a wide mouth.
+## Two bumps on top with the eyes in white lenses, and a wide mouth. The hats keep their size and sit on the crown
+## behind the bumps.
 static func _frog() -> Head:
 	var out := Head.new()
 	out.animal = "frog"
 	for side: float in [-1.0, 1.0]:
-		out.parts.append(Part.new(Vector3(side * 0.58, 0.8, 0.28), Vector3.ONE * 0.34, Part.Paint.OWN,
-			Vector2i(10, 6)))
-		out.details.append(Part.new(Vector3(side * 0.58, 0.8, 0.5), Vector3(0.245, 0.245, 0.14), Part.Paint.WHITE,
-			Vector2i(12, 4)))
+		out.parts.append(Part.new(Vector3(side * 0.58, 0.8, 0.4), Vector3.ONE * 0.34, Part.Paint.SKIN,
+			Vector2i(20, 4)))
+		# A thin ink ring round the white, which the pale bump alone would not set off.
+		out.details.append(Part.new(Vector3(side * 0.58, 0.8, 0.61), Vector3(0.265, 0.265, 0.11), Part.Paint.INK,
+			Vector2i(20, 2)))
+		out.details.append(Part.new(Vector3(side * 0.58, 0.8, 0.63), Vector3(0.24, 0.24, 0.13), Part.Paint.WHITE,
+			Vector2i(20, 4)))
 	out.eye = Vector2(0.58, 0.8)
-	out.eye_front = 0.65
+	out.eye_front = 0.77
 	out.mouth_high = -0.34
 	out.mouth_size = 1.15
 	out.cheek = Vector2(0.62, -0.17)
-	# The bumps take the top of the head. The bow and the cap sit small between them, the cap with its peak to the
-	# front where there is room for it; the other hats are moved up or back.
-	out.hat_swaps = {"cap": "cap"}
-	out.hat_moves = {"bow": Transform3D(Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, 0.535, 0)),
-		"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.3), Vector3(0, 0.785, 0)),
+	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, -0.87, 0.9)),
+		"cap": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-25.0)), Vector3(0, 0.3, -0.22)),
 		"tuft": Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0)),
-		"party": Transform3D(Basis.from_scale(Vector3(0.55, 0.9, 0.55)), Vector3(0, 0.16, -0.3))}
+		"party": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(0, 0.08, -0.24))}
 	out.halo_high = 1.45
 	return out

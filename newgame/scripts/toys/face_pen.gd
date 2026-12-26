@@ -144,13 +144,23 @@ func _place(at: Vector2) -> Vector2:
 func _on(x: float, y: float, out: float) -> Vector3:
 	if _front > 0.0:
 		return Vector3(x, y, _front + out)
-	var z := SKULL_HIGH * sqrt(maxf(0.0, 1.0 - x * x - pow(y / SKULL_HIGH, 2.0)))
+	var z := maxf(SKULL_HIGH * sqrt(maxf(0.0, 1.0 - x * x - pow(y / SKULL_HIGH, 2.0))), _snout(x, y))
 	# An animal's face lifts lines off the skull as it lifts ovals, so that a line and its round ends stay together,
 	# also high up where the skull turns away. Today's face keeps lifting lines straight forward, as it always has.
 	if head != null:
 		var point := Vector3(x, y, z)
 		return point + point.normalized() * out
 	return Vector3(x, y, z + out)
+
+
+## How far forward the snout reaches at (x, y); 0 beside it or without one.
+func _snout(x: float, y: float) -> float:
+	if head == null or head.muzzle == null:
+		return 0.0
+	var at := head.muzzle.center
+	var size := head.muzzle.radii
+	var left := 1.0 - pow((x - at.x) / size.x, 2.0) - pow((y - at.y) / size.y, 2.0)
+	return at.z + size.z * sqrt(left) if left > 0.0 else 0.0
 
 
 func _normal(point: Vector3) -> Vector3:
