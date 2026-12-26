@@ -280,3 +280,31 @@ func test_the_grounds_far_edge_is_always_behind_a_hill() -> void:
 	check(looked > 1000, "looked %d times" % looked)
 	eq(faults.size(), 0, "edge seen, first: %s" % [faults.slice(0, 3)])
 	unmount()
+
+
+# Where `point` is on a 1920x1080 picture seen from `eye`.
+func _px(eye: Transform3D, point: Vector3) -> Vector2:
+	var focal := 540.0 / tan(deg_to_rad(Layout.FOV_DEG) * 0.5)
+	var seen := eye.affine_inverse() * point
+	return Vector2(960.0 + seen.x / -seen.z * focal, 540.0 - seen.y / -seen.z * focal)
+
+
+func test_a_crowned_row_stands_in_the_middle_while_its_prizes_are_large_and_off_the_button() -> void:
+	var view := Vector2(1920, 1080)
+	# The goal page's foundations: 1.846 of foundation and roof, three pale floors of 1.968 each.
+	var tallest := 1.846 + 3.0 * 1.968
+	var eye := HouseSky.start_camera(4, tallest, view, Rect2(Vector2.ZERO, view))
+	check(absf(eye.origin.x) < 0.001, "four houses stand in the middle, camera at %.2f" % eye.origin.x)
+	# A 1-star opening is 1.353 high; the foundation under the lowest one is 1.19.
+	var opening := _px(eye, Vector3(0, 1.19, 0)).y - _px(eye, Vector3(0, 1.19 + 1.353, 0)).y
+	check(opening >= 60.0, "a 1-star prize is %.1f px" % opening)
+	# The button: 440 x 129.6, 12 from the right edge and 10 from the bottom.
+	var button := Rect2(1468.0, 940.4, 440.0, 129.6)
+	for foot in Layout.places(4):
+		# Half a foundation: (4.55 wide + 0.62) / 2.
+		for x: float in [-2.585, 2.585]:
+			var at := _px(eye, foot + Vector3(x, 0, 1.5))
+			check(not button.has_point(at), "a foundation's corner at %s is on the button" % at)
+	# Eight houses between wide cuts cannot be 60 px in the middle: they keep moving left.
+	var full := HouseSky.start_camera(8, tallest, view, Rect2(200.0, 0.0, 1520.0, 1080.0))
+	check(_px(full, Vector3.ZERO).x < 930.0, "eight houses move left, their middle at %.0f" % _px(full, Vector3.ZERO).x)

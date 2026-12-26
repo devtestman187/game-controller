@@ -146,12 +146,12 @@ static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Ve
 	light.position = Vector3.ZERO
 
 
-## Layout.row with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
+## Layout.crowned with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
 ## page's own button.
 static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2, held := false) -> Transform3D:
 	if held:
 		return Layout.over(houses, tallest + CROWN_OVER, view, safe)
-	return Layout.row(houses, tallest + CROWN_OVER, view, safe)
+	return Layout.crowned(houses, tallest + CROWN_OVER, view, safe)
 
 
 static func _unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:

@@ -122,6 +122,19 @@ static func _prize_px(eye: Transform3D, tallest: float, view: Vector2) -> float:
 	return least * SCREEN_HIGH_PX / view.y
 
 
+## row() for a picture with the crown over it, which makes it high: a row that row() would move left stands in the
+## middle over the button's line instead, if its prizes are still large there. Nothing can touch the button then.
+static func crowned(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
+	var out := row(houses, tallest, view, safe)
+	var middle := out.affine_inverse() * Vector3.ZERO
+	var focal := view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+	# Within a px of the middle: it did not move.
+	if absf(view.x * 0.5 + middle.x / -middle.z * focal - safe.get_center().x) < 1.0:
+		return out
+	var raised := over(houses, tallest, view, safe)
+	return raised if _prize_px(raised, tallest, view) >= PRIZE_LARGE_PX else out
+
+
 ## row() for a page whose own button is wider or taller than the layout's: the houses stand on the line over it.
 static func over(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
 	return _fit(_row_corners(houses, tallest), _between(view, safe), view, ANCHOR_FOOT)
