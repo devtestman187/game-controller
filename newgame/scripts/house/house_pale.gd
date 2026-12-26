@@ -10,6 +10,8 @@ const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const Goal := preload("res://scripts/house/house_goal.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const HousePale := preload("res://scripts/house/house_pale.gd")
 const SHADER := preload("res://scripts/house/house_pale.gdshader")
 
 const HIGH := Goal.HIGH
@@ -56,6 +58,24 @@ func show_pale(grown: float, alpha: float) -> void:
 	_grown = grown
 	_alpha = alpha
 	_apply()
+
+
+## The steps that build the lot's pale floors in its holder go to `out`; the last one is returned, for the step that
+## shows the lot. Null when it has none.
+static func stand_in(holder: Node3D, lot: ViewLot, houses: int, out: Array[Step]) -> Step:
+	if lot.pale <= 0:
+		return null
+	var pale := holder.get_node_or_null("Pale") as HousePale
+	if pale == null:
+		pale = HousePale.new()
+		pale.name = "Pale"
+		holder.add_child(pale)
+	var built := pale.steps(lot.pale, lot.pale_golden, lot.look, houses)
+	if built.is_empty():
+		return null
+	var last: Step = built.pop_back()
+	out.append_array(built)
+	return last
 
 
 static func _prize(at: int, look: PlayerLook) -> HouseStatue:

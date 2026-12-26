@@ -1,0 +1,135 @@
+## Poses a standing town at a time of the moment after a game (house_moment.gd): the roofs with their toys, the new
+## floors that come in from the front, the "+N" signs, the camera, the winners' cheer and the writing's fading. Each
+## pose is worked out from the town as it stood when this was made, so any time may follow any other; finish() leaves
+## it so. Make it once the town stands with the lots as they are after the game, and always end it with finish().
+extends RefCounted
+
+const HouseTown := preload("res://scripts/house/house_town.gd")
+const Moment := preload("res://scripts/house/house_moment.gd")
+const Act := preload("res://scripts/house/house_moment_act.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
+const HousePaint := preload("res://scripts/house/house_paint.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+
+## The name the prizes are held still under.
+const HOLD := &"moment"
+
+var times: Moment
+
+var _town: HouseTown
+var _acts: Array[Act] = []
+## The close view over the winners; not read when the camera stays on the row.
+var _close := Transform3D.IDENTITY
+var _over := false
+var _houses := 0
+## The screen's height the page keeps free for its button.
+var _below_px := 0.0
+
+
+func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
+	_town = town
+	_below_px = below_px
+	var stars: Array[int] = []
+	var doubles: Array[bool] = []
+	for lot in lots:
+		var newest: Entry = null if lot.free or lot.entries.is_empty() else lot.entries[-1]
+		stars.append(0 if newest == null else newest.stars)
+		doubles.append(newest != null and newest.double)
+	times = Moment.new(stars, doubles)
+	_houses = lots.size()
+	var layer := town.signs.get_parent()
+	for i in lots.size():
+		if times.floors_of(i) > 0 and town.house_of(i) != null:
+			_acts.append(Act.new(town, i, lots[i], times, layer))
+	if not times.close_ones().is_empty():
+		_close = _close_eye(lots)
+
+
+## The town at `time_s`. Nothing after finish().
+func pose(time_s: float) -> void:
+	if _over:
+		return
+	HousePaint.hold(HOLD)
+	var row := _town.row_eye()
+	var near := times.nearness(time_s)
+	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
+	# Not from how the writing is seen now: a town that stood late is still fading in.
+	_town.signs.modulate.a = times.writing_shown(time_s)
+	for act in _acts:
+		act.pose(time_s, row.origin)
+		act.place_signs(_town.camera, time_s)
+
+
+func is_over() -> bool:
+	return _over
+
+
+## Where the parts of the houses and toys are seen, over the whole row and close to the winners, as they stand after
+## the game: for what is written over the picture. Ask before the first pose().
+func covered_px() -> Array[Rect2]:
+	var eyes: Array[Transform3D] = [_town.row_eye()]
+	if not times.close_ones().is_empty():
+		eyes.append(_close)
+		eyes[1].basis = eyes[0].basis
+	var camera := _town.camera
+	var stood := camera.transform
+	var parts: Array[Node] = []
+	for i in _houses:
+		for whole: Node3D in [_town.house_of(i), _town.toy_of(i)]:
+			if whole != null:
+				parts.append_array(whole.find_children("*", "MeshInstance3D", true, false))
+	var out: Array[Rect2] = []
+	for eye in eyes:
+		camera.transform = eye
+		for node in parts:
+			var part := node as MeshInstance3D
+			if part.mesh != null and part.is_visible_in_tree():
+				out.append(_seen(part, camera))
+		# While close the cheering toys hop; over the whole row they only raise their arms.
+		var hops: Array[float] = [0.0]
+		if eye != eyes[0]:
+			hops.append(Act.HOP_HIGH)
+		for act in _acts:
+			out.append_array(act.cheer_px(hops, _seen.bind(camera)))
+	camera.transform = stood
+	return out
+
+
+static func _seen(part: MeshInstance3D, camera: Camera3D) -> Rect2:
+	var box := part.mesh.get_aabb()
+	var out := Rect2(camera.unproject_position(part.global_transform * box.get_endpoint(0)), Vector2.ZERO)
+	for corner in range(1, 8):
+		out = out.expand(camera.unproject_position(part.global_transform * box.get_endpoint(corner)))
+	return out
+
+
+## Ends it at once, at any time: the town stands as after the game.
+func finish() -> void:
+	if _over:
+		return
+	# A town on its way out of the tree has no screen to work the camera from, and is not seen again from here.
+	if _town.is_inside_tree():
+		pose(Moment.TOTAL_S)
+	for act in _acts:
+		act.drop()
+	HousePaint.release(HOLD)
+	_over = true
+
+
+func _close_eye(lots: Array[ViewLot]) -> Transform3D:
+	var places := Layout.places(clampi(lots.size(), 1, Layout.HOUSES_MOST))
+	var feet: Array[Vector3] = []
+	var low := INF
+	var high := 0.0
+	for i in times.close_ones():
+		var floors := Entry.floors(lots[i].entries)
+		feet.append(places[i])
+		low = minf(low, Layout.shown_from(floors, times.floors_of(i)))
+		high = maxf(high, Sizes.height(floors))
+	var view := _town.get_viewport().get_visible_rect().size
+	# The layout keeps its own button free; a page whose button is larger gets that much more, as house_town does.
+	var held := maxf(0.0, _below_px - (Layout.BUTTON_PX.y + Layout.BUTTON_EDGE_PX.y) * view.y / Layout.SCREEN_HIGH_PX)
+	# The hop over the roof is kept in the frame too.
+	return Layout.close(feet, low, high + Act.HOP_HIGH, view, Rect2(Vector2.ZERO, Vector2(view.x, view.y - held)))

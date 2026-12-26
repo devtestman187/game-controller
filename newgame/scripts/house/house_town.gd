@@ -13,6 +13,7 @@ const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
 const Signs := preload("res://scripts/house/house_signs.gd")
+const CrownSky := preload("res://scripts/house/house_crown_sky.gd")
 const Writing := preload("res://scripts/house/house_writing.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
@@ -37,7 +38,11 @@ const TOY_FOR := "toy_for"
 var camera := Camera3D.new()
 var signs := Signs.new()
 var ahead := Ahead.new()
+## Set by a page that leaves the crown no room over the houses: the pieces of free sky it may hang in instead
+## (house_crown_sky.gd). Empty: it hangs over the houses and the camera steps back for it.
+var crown_sky: Array[Rect2] = []
 
+var _hung: Array[Rect2] = []
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
 var _built := Node3D.new()
@@ -95,14 +100,14 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var out: Array[Step] = []
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
-	if camera.transform != _eye() or _crown_wrong():
+	if camera.transform != _eye() or _crown_wrong() or crown_sky != _hung:
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
 		if i >= _lots.size() or _lots[i].free:
 			if holder != null:
 				out.append(Step.new("gone", _free.bind(holder), true))
-		elif holder == null or holder.get_meta(STANDS, []) != _key(_lots[i]):
+		elif holder == null or holder.get_meta(STANDS, []) != _key(_lots[i], i):
 			out.append_array(_lot_steps(i, _lots[i]))
 	var said := _said()
 	if said != _signed or not out.is_empty():
@@ -175,8 +180,28 @@ func tallest() -> float:
 	return out
 
 
+## Where the camera stands for the whole row as the town is now; the moment after a game starts and ends there.
+func row_eye() -> Transform3D:
+	return _eye()
+
+
+## The places the row is laid out for: every lot before the party has played, then only the taken ones.
 func _houses() -> int:
-	return clampi(_lots.size(), 1, Layout.HOUSES_MOST)
+	return clampi(_lots.size() if _unplayed() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
+
+
+func _unplayed() -> bool:
+	return _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
+
+
+func _taken_before(index: int) -> int:
+	return _lots.slice(0, index).filter(func(lot: ViewLot) -> bool: return not lot.free).size()
+
+
+# Where the lot's house stands; a free lot's is not read once the party has played.
+func _spot(index: int) -> Vector3:
+	var at := index if _unplayed() else mini(_taken_before(index), _houses() - 1)
+	return Layout.places(_houses())[at]
 
 
 # The layout keeps its own title plate and button free; a page that asks for more gets that much more.
@@ -186,7 +211,7 @@ func _eye() -> Transform3D:
 	var bottom := _bottom_px()
 	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
 	var held := _held()
-	if _crown:
+	if _crown and crown_sky.is_empty():
 		return Surround.start_camera(_houses(), tallest(), view, safe, held)
 	if held:
 		return Layout.over(_houses(), tallest(), view, safe)
@@ -214,21 +239,39 @@ func _crown_wrong() -> bool:
 
 func _aim() -> void:
 	camera.transform = _eye()
-	Surround.show_crown(_built.get_node("Surroundings") as Node3D, _crown, tallest())
-	_place_crown()
+	var surround := _built.get_node("Surroundings") as Node3D
+	Surround.show_crown(surround, _crown, tallest())
+	_hung = crown_sky.duplicate()
+	if _crown and not crown_sky.is_empty():
+		var view := get_viewport().get_visible_rect().size
+		var room := CrownSky.spot(crown_sky, _toy_block(), view)
+		CrownSky.place(surround.get_node("Crown") as Node3D, camera.transform, view, room)
+	else:
+		_place_crown()
 
 
 # Where the crown is now: in the sky, or on its way onto its lot's toy; without a house there it stays in the sky.
 func _place_crown() -> void:
 	var surround := _built.get_node_or_null("Surroundings") as Node3D
-	if surround == null:
+	# A lobby hangs it in its free sky, where _aim() put it.
+	if surround == null or not crown_sky.is_empty():
 		return
 	# A lot past the row's end may still hold the house of a longer row, until its own step takes it away.
-	var house := house_of(_crown_lot) if _crown_lot < _houses() else null
+	var house := house_of(_crown_lot) if _crown_lot < _lots.size() and not _lots[_crown_lot].free else null
 	var onto := Vector3.ZERO
 	if house != null:
-		onto = Layout.places(_houses())[_crown_lot] + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
+		onto = _spot(_crown_lot) + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
 	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, tallest(), onto)
+
+
+# What the toys on all the places take of the picture, from the highest hat to their feet.
+func _toy_block() -> Rect2:
+	var spots := Layout.places(_houses())
+	var reach := Vector3(Layout.TOY_HALF, 0, 0)
+	var head := Vector3(0, tallest() + Layout.TOY_HIGH, 0)
+	var top_left := camera.unproject_position(spots[0] - reach + head)
+	var feet := camera.unproject_position(spots[spots.size() - 1] + reach + Vector3(0, tallest(), 0))
+	return Rect2(top_left, feet - top_left)
 
 
 func _holder(index: int) -> Node3D:
@@ -241,9 +284,10 @@ func _free(holder: Node3D) -> void:
 	_place_crown()
 
 
-func _key(lot: ViewLot) -> Array:
+func _key(lot: ViewLot, index: int) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
-	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses()]
+	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses(),
+		_spot(index)]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -261,10 +305,10 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)
-	var pale_commit := _pale_steps(holder, lot, out)
+	var pale_commit := HousePale.stand_in(holder, lot, _houses(), out)
 	if signs.writing_of(index) == null:
 		out.append(Step.new("sign", signs.make.bind(index, lot)))
-	var key := _key(lot)
+	var key := _key(lot, index)
 	out.append(Step.new("lot", func() -> void:
 		if commit != null:
 			commit.run.call()
@@ -272,24 +316,6 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 			pale_commit.run.call()
 		_finish(holder, index, lot, key), true))
 	return out
-
-
-# Adds what builds the lot's pale floors to `out` and gives back the step that shows them, which the lot's last step
-# runs; null when there is none to run.
-func _pale_steps(holder: Node3D, lot: ViewLot, out: Array[Step]) -> Step:
-	var pale := holder.get_node_or_null("Pale") as HousePale
-	if lot.pale <= 0:
-		return null
-	if pale == null:
-		pale = HousePale.new()
-		pale.name = "Pale"
-		holder.add_child(pale)
-	var built := pale.steps(lot.pale, lot.pale_golden, lot.look, _houses())
-	if built.is_empty():
-		return null
-	var last: Step = built.pop_back()
-	out.append_array(built)
-	return last
 
 
 # The last step of a lot: the toy takes its place on the house as it now is, and all of it is shown.
@@ -303,7 +329,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 		toy = _toys.make(lot.look, lot.cheers, not lot.here)
 		holder.add_child(toy)
 		holder.set_meta(TOY_FOR, toy_for)
-	holder.position = Layout.places(_houses())[index]
+	holder.position = _spot(index)
 	var roof := (holder.get_node("House") as House).toy_spot()
 	toy.position = roof + Vector3(0, _lift, 0)
 	var pale := holder.get_node_or_null("Pale") as HousePale
@@ -323,18 +349,17 @@ func _said() -> Array:
 	var out: Array = [get_viewport().get_visible_rect().size, _above_px, _below_px, signs.sides, _crown,
 		PlayerColors.active(), _lots.size()]
 	for lot in _lots:
-		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size()])
+		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size(), lot.unplayed])
 	return out
 
 
 func _write(said: Array) -> void:
-	var places := Layout.places(_houses())
 	var front := Vector3(0, 0, Sizes.DEEP * 0.5)
 	var feet: Array[Vector2] = []
 	var tops: Array[Vector2] = []
 	for i in _lots.size():
-		feet.append(camera.unproject_position(places[i] + front))
-		tops.append(camera.unproject_position(places[i] + front + Vector3(0, Sizes.BASE_HIGH, 0)))
+		feet.append(camera.unproject_position(_spot(i) + front))
+		tops.append(camera.unproject_position(_spot(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
 	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
 	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
 	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()

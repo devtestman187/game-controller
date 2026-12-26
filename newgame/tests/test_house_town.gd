@@ -189,6 +189,38 @@ func test_the_crown_shows_over_the_street() -> void:
 	check(town.camera.transform.origin.z > eye.origin.z, "the camera steps back for the crown")
 
 
+func test_after_a_game_the_row_is_as_wide_as_its_players_and_in_the_middle() -> void:
+	# Taken seats of 4, the party has played, then where their houses stand: 6.5 apart around the middle.
+	var cases: Array = [[[1], true, [0.0]], [[1, 2], true, [-3.25, 3.25]], [[1, 3], true, [-3.25, 3.25]],
+		# The lobby keeps four places: seats 1 and 3 of them.
+		[[1, 3], false, [-9.75, 3.25]]]
+	for one: Array in cases:
+		var taken: Array = one[0]
+		var played: bool = one[1]
+		var want: Array = one[2]
+		var lots: Array[ViewLot] = []
+		for seat in range(1, 5):
+			# Late in a party: houses this tall fit the middle. Short ones are larger than the middle holds beside the
+			# button and move left, as house_layout.row() says.
+			var lot := _lot(seat, "Mia", ["-3", "-3", "-3", "-3", "-3", "-3", "-3"])
+			lot.free = seat not in taken
+			lot.unplayed = not played
+			lots.append(lot)
+		var town := await _town(lots)
+		var got: Array[float] = []
+		var seen := 0.0
+		for seat: int in taken:
+			var house := town.house_of(seat - 1)
+			got.append((house.get_parent() as Node3D).position.x)
+			seen += town.camera.unproject_position(house.global_position).x / taken.size()
+		for i in got.size():
+			var at: float = want[i]
+			check(absf(got[i] - at) < NEAR, "seats %s, played %s: at %s, want %s" % [taken, played, got, want])
+		if played:
+			check(absf(seen - SCREEN.x * 0.5) < 1.0, "seats %s: the row's middle at %.0f, want 960" % [taken, seen])
+		unmount()
+
+
 func _lot(seat: int, name: String, won: Array, points := 0) -> ViewLot:
 	var out := ViewLot.new()
 	out.seat = seat

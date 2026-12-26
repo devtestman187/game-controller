@@ -52,8 +52,9 @@ func say(lot: ViewLot) -> void:
 	_name.text = lot.name
 	_count.text = str(lot.points)
 	_away.visible = not lot.here
-	_count.visible = lot.here
-	_star.visible = lot.here
+	# Before the first game there is nothing to count.
+	_count.visible = lot.here and not lot.unplayed
+	_star.visible = _count.visible
 	_tick.visible = lot.ready and lot.here
 
 
@@ -65,7 +66,7 @@ func name_wide(px: int) -> float:
 ## The size of all of it in one row.
 func row_size(px: int) -> Vector2:
 	_dress(px)
-	return Vector2(_name.size.x + px * GAP_SHARE * 2.0 + _wide_of(_second(), px), maxf(_name.size.y, _count.size.y))
+	return Vector2(_name.size.x + _after_name(px), _line_high())
 
 
 ## The name's plate when it stands apart, with text of `px`.
@@ -96,7 +97,7 @@ func split(name_px: int, mark_px: int, name_at: Vector2, mark_top: Vector2) -> v
 	_plate.size = named.size
 	_dress_label(_name, name_px)
 	_name.position = _plate.position + ((named.size - _name.size) * 0.5).round()
-	_count_plate.visible = true
+	_count_plate.visible = not _second().is_empty()
 	_count_plate.position = mark.position - position
 	_count_plate.size = mark.size
 	var x := _count_plate.position.x + roundf(mark_px * GAP_SHARE)
@@ -111,15 +112,18 @@ func arrange(px: int, two_rows: bool) -> void:
 	var second_wide := _wide_of(second, px)
 	# The number's line is higher than the name's: a row is as high as the higher one, so that no box reaches into
 	# the next row.
-	var line := maxf(_name.size.y, _count.size.y)
+	var line := _line_high()
 	var down := roundf((line - _name.size.y) * 0.5)
 	if two_rows:
 		size = Vector2(maxf(_name.size.x, second_wide), line * 2.0)
 		_name.position = Vector2(roundf((size.x - _name.size.x) * 0.5), down)
 	else:
-		size = Vector2(_name.size.x + px * GAP_SHARE * 2.0 + second_wide, line)
+		size = Vector2(_name.size.x + _after_name(px), line)
 		_name.position = Vector2(0, down)
 	var x := roundf((size.x - second_wide) * 0.5) if two_rows else size.x - second_wide
+	if second.is_empty() and two_rows:
+		size.y = line
+		_name.position = Vector2(0, down)
 	_put_second(Vector2(x, line if two_rows else 0.0), line, px)
 	# Around all that shows: the number's line may be higher than the name's.
 	var around := _name.get_rect()
@@ -144,10 +148,22 @@ func _put_second(at: Vector2, line: float, px: int) -> void:
 func _second() -> Array[Control]:
 	if _away.visible:
 		return [_away]
-	var out: Array[Control] = [_star, _count]
+	var out: Array[Control] = []
+	if _count.visible:
+		out = [_star, _count]
 	if _tick.visible:
 		out.append(_tick)
 	return out
+
+
+func _line_high() -> float:
+	return maxf(_name.size.y, _count.size.y) if _count.visible or _away.visible else _name.size.y
+
+
+# What the row takes after the name: nothing when nothing stands there.
+func _after_name(px: int) -> float:
+	var second := _second()
+	return 0.0 if second.is_empty() else px * GAP_SHARE * 2.0 + _wide_of(second, px)
 
 
 func _wide_of(parts: Array[Control], px: int) -> float:

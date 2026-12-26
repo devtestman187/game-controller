@@ -60,7 +60,8 @@ var reward_ms := 0
 var goal_length_ms := 0
 ## How long the goal has shown. It runs with nobody here too: the goal waits for no phone.
 var goal_ms := 0
-## The numbers of the players the latest game gave a reward. Not saved: a restored party never opens on the reward.
+## The numbers of the players the latest game gave a trophy or statue. Not saved, as `gains` is not: a restored party
+## never opens on the reward.
 var rewarded: Array[int] = []
 ## What the latest game gave, by player number.
 var gains: Dictionary[int, int] = {}
@@ -226,15 +227,20 @@ func skip() -> void:
 	save_due.emit()
 
 
-## From the goal to the first card; from the results to the reward, if the game gave one; from there, or without one, to
-## the board or the end; and from the board to the next card.
+## From the goal to the first card; from the results to the reward, if the game gave floors; from there, or without
+## them, to the board or the end; and from the board to the next card.
 func next_step() -> void:
 	if phase == Phase.BOARD or phase == Phase.GOAL:
 		_enter(Phase.CARD)
-	elif phase == Phase.RESULTS and reward_length_ms > 0 and not rewarded.is_empty():
+	elif phase == Phase.RESULTS and has_reward():
 		_enter(Phase.REWARD)
 	else:
 		_enter(Phase.END if games_played >= length else Phase.BOARD)
+
+
+## Whether the latest game has a moment to show: every counted game gives everybody a floor, also one nobody won.
+func has_reward() -> bool:
+	return reward_length_ms > 0 and not gains.is_empty()
 
 
 ## One press of "Next": false where it does nothing, in the first moment of the reward or the goal.
