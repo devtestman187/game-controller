@@ -60,6 +60,11 @@ func show_pale(grown: float, alpha: float) -> void:
 	_apply()
 
 
+## A shine across these floors, its middle `at` over their foot; house_last.NO_SHINE for none.
+func shine(at: float) -> void:
+	_material.set_shader_parameter("glint", at)
+
+
 ## The steps that build the lot's pale floors in its holder go to `out`; the last one is returned, for the step that
 ## shows the lot. Null when it has none.
 static func stand_in(holder: Node3D, lot: ViewLot, houses: int, out: Array[Step]) -> Step:

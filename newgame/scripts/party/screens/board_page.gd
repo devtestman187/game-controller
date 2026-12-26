@@ -23,6 +23,8 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const HouseLast := preload("res://scripts/house/house_last.gd")
 
 ## What the line says before each game but the last.
 const NEXT := "Next: Rally"
@@ -55,6 +57,9 @@ var covered := false:
 			refresh()
 
 var _host: HostPage
+var _town: TownGate
+## How long the town has been seen on this page before the last game, for the floors to come.
+var _seen_s := 0.0
 var _turn := 0
 var _shown := ShownParty.new()
 var _area := Rect2()
@@ -71,6 +76,18 @@ static func by_place(party: Party) -> Array[Player]:
 		var second: int = Told.value("place", party, b)
 		return a.seat < b.seat if first == second else first < second)
 	return players
+
+
+## The town's lots for this page and for the moment before it.
+## Before the last game every house has its two floors to come, golden.
+static func lots_of(party: Party) -> Array[ViewLot]:
+	var out := TownGate.lots_of(party)
+	if _is_last_next(party):
+		for lot in out:
+			if not lot.free:
+				lot.pale = HouseLast.FLOORS
+				lot.pale_golden = true
+	return out
 
 
 ## What this page keeps free of the town above (x) and below (y) on a screen this high: its card and the corner button,
@@ -107,9 +124,10 @@ func _init() -> void:
 ## Once, in the tree and laid out. "Next game" has the focus.
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_town = town
 	_lawn.attach(town)
 	corner.visible = finger
-	host.stepped.connect(refresh)
+	host.stepped.connect(_on_stepped)
 	_on_visibility()
 	next.grab_focus()
 
@@ -143,6 +161,20 @@ func refresh() -> void:
 	_build_town(party)
 
 
+# The floors to come move only while the town is seen and the party is not paused.
+func _on_stepped() -> void:
+	refresh()
+	var party: Party = _host.party_host.party
+	if covered or party.paused or not is_visible_in_tree() or not _is_last_next(party):
+		return
+	if _town == null or not _lawn.revealed or not _town.can_be_seen():
+		return
+	_seen_s += _host.passed_s
+	_town.view.show_pale(HouseLast.grown(_seen_s), 1.0)
+	_town.view.lift_toys(HouseLast.lift(_seen_s))
+	_town.view.shine_pale(HouseLast.shine(_seen_s))
+
+
 func _on_visibility() -> void:
 	_lawn.show_over(_host != null and is_visible_in_tree())
 	refresh()
@@ -168,7 +200,7 @@ static func _is_last_next(party: Party) -> bool:
 ## game" below.
 func _build_town(party: Party) -> void:
 	var room := room_of(_area, get_viewport_rect().size.y)
-	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	_lawn.ask(lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
 ## The card holds its line and no more, centered on the screen.
@@ -191,5 +223,11 @@ func _lay_out_card() -> void:
 
 func _exit_tree() -> void:
 	if _host != null:
-		_host.stepped.disconnect(refresh)
+		_host.stepped.disconnect(_on_stepped)
 		_host = null
+	# The town is every page's: the next one finds nothing of the floors to come.
+	if _town != null:
+		_town.view.show_pale(0.0, 1.0)
+		_town.view.lift_toys(0.0)
+		_town.view.shine_pale(HouseLast.NO_SHINE)
+		_town = null

@@ -160,6 +160,14 @@ func show_pale(grown: float, alpha: float) -> void:
 			pale.show_pale(grown, alpha)
 
 
+## A shine over every lot's pale floors, its middle `at` over their foot; house_last.NO_SHINE for none.
+func shine_pale(at: float) -> void:
+	for i in Layout.HOUSES_MOST:
+		var pale := pale_of(i)
+		if pale != null:
+			pale.shine(at)
+
+
 ## Every toy stands this far over its roof.
 func lift_toys(height: float) -> void:
 	_lift = height
