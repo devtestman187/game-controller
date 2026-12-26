@@ -175,6 +175,23 @@ static func _on_ground(at: Vector2) -> Vector3:
 	return Vector3(at.x, 0, at.y)
 
 
+## One disc drawn as the cars' discs are (instances with a color and custom data, which makes a shader of their own),
+## for the loading screen (race_effects.gd). The caller owns the node.
+static func warm_up_node() -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.use_custom_data = true
+	many.mesh = _disc_mesh()
+	many.instance_count = 1
+	many.set_instance_transform(0, Transform3D.IDENTITY)
+	var out := MultiMeshInstance3D.new()
+	out.name = "WarmUp"
+	out.multimesh = many
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
 static func _material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = DISC_SHADER

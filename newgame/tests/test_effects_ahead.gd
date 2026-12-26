@@ -26,15 +26,30 @@ func test_whatever_the_town_draws_is_on_the_list() -> void:
 		check(listed.has(kind), "drawn by %s but not on the list: %s" % [drawn[kind], kind])
 
 
-func test_every_shader_of_the_house_is_on_the_list() -> void:
+# Every shader the game has: one that nothing lists is made at its first draw, in the middle of a game.
+func test_every_shader_of_the_game_is_on_the_list() -> void:
 	var listed := await _listed()
-	var shaders: Array[String] = ["res://scripts/shape/shape_fireworks.gdshader"]
-	for file in DirAccess.get_files_at("res://scripts/house"):
-		if file.ends_with(".gdshader"):
-			shaders.append("res://scripts/house/" + file)
-	check(shaders.size() >= 4, "shaders found: %s" % [shaders])
+	var shaders := _shader_files("res://scripts")
+	# The town's paint, pale floors and dusk, the fireworks, the carved toys and the cars' discs.
+	check(shaders.size() >= 6, "shaders found: %s" % [shaders])
 	for path in shaders:
 		check(listed.keys().any(func(kind: String) -> bool: return kind.begins_with(path)), "not listed: " + path)
+
+
+# The cars' discs are drawn as instances, which have a shader of their own.
+func test_the_cars_discs_are_drawn_as_instances() -> void:
+	var listed := await _listed()
+	check(listed.has("res://scripts/race/race_disc.gdshader instanced"), "discs listed as %s" % [listed.keys()])
+
+
+func _shader_files(folder: String) -> Array[String]:
+	var out: Array[String] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gdshader"):
+			out.append(folder.path_join(file))
+	for sub in DirAccess.get_directories_at(folder):
+		out.append_array(_shader_files(folder.path_join(sub)))
+	return out
 
 
 func test_no_entry_takes_a_picture_s_time_and_each_draws_something() -> void:

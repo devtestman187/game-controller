@@ -10,6 +10,12 @@ config/features=PackedStringArray("4.8")
 config/quit_on_go_back=false
 ; A print reaches the log file at once, so the SPEED lines survive the phone app being closed.
 run/flush_stdout_on_print=true
+; The engine's own start picture: the loading screen without its bar (tools/make_splash.gd), as high as the screen.
+boot_splash/bg_color=Color(1, 0.9647059, 0.89411765, 1)
+boot_splash/image="res://assets/splash/start.png"
+boot_splash/show_image=true
+boot_splash/stretch_mode=3
+boot_splash/use_filter=true
 
 [debug]
 

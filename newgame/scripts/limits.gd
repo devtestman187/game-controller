@@ -10,5 +10,7 @@ const RACE_CARS := 4
 const PLAYER_COLORS := 8
 ## Players of a party today: the plan's "four for now", one more is a later step.
 const PARTY_PLAYERS := 4
+## The least height a finger can hit, in px.
+const MIN_TOUCH_PX := 48.0
 ## The rules' step: one picture at 60 pictures a second, in seconds. The rules run at this step whatever the screen's rate.
 const STEP_S := 1.0 / 60.0

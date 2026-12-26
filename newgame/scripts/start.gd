@@ -9,18 +9,16 @@ const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
-const ResultsView := preload("res://scripts/results_view.gd")
-const SpeedLog := preload("res://scripts/speed_log.gd")
-const PartyPage := preload("res://scripts/party/screens/party_page.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const LoadingScreen := preload("res://scripts/loading_screen.gd")
-const Effects := preload("res://scripts/effects_ahead.gd")
+const CodeAhead := preload("res://scripts/code_ahead.gd")
+const Limits := preload("res://scripts/limits.gd")
+## Loaded by name, as every page is: nothing of the game is preloaded here, so that the app's first picture comes soon.
+const RESULTS_VIEW := "res://scripts/results_view.gd"
 ## The party's scene. It has no row: the app opens it by itself, or --scene=party.
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The trophy street's speed trial: no row either, only --scene=houses.
 const HOUSES := {"name": "houses", "path": "res://scenes/house_trial.tscn"}
-## The least height a finger can hit.
-const MIN_TOUCH_PX := SpeedLog.MIN_TOUCH_PX
 ## Rows of buttons, as shares of the safe height: from under the title to above the hint.
 const ROWS_TOP := 0.26
 const ROWS_SPACE := 0.6
@@ -99,13 +97,15 @@ func _ready() -> void:
 		_open_title.call_deferred()
 
 
-## The loading screen, with nothing to press under it: what the game draws is drawn once, and only then the app goes on.
+## The loading screen, with nothing to press under it: the pages are read and what the game draws is drawn once, and
+## only then the app goes on.
 func _load_first() -> void:
 	_show_page(false)
 	get_viewport().gui_release_focus()
 	graphics.apply(get_viewport())
 	var loading := LoadingScreen.new()
-	loading.entries = Effects.entries()
+	loading.reader = CodeAhead.new(CodeAhead.PAGES)
+	loading.draws_the_game = true
 	loading.safe = safe
 	loading.done.connect(func() -> void:
 		loading.queue_free()
@@ -177,7 +177,8 @@ func close() -> void:
 
 
 func _open_results() -> void:
-	current = ResultsView.new(results.list(), SafeArea.of(get_viewport(), safe))
+	var view := load(RESULTS_VIEW) as GDScript
+	current = view.new(results.list(), SafeArea.of(get_viewport(), safe))
 	current.connect("back_requested", close)
 	_show_page(false)
 	add_child(current)
@@ -192,10 +193,14 @@ func go_back() -> void:
 		else:
 			_leave()
 	elif not (current.has_method("go_back") and current.call("go_back")):
-		if current is PartyPage:
+		if _is_party():
 			_leave()
 		else:
 			close()
+
+
+func _is_party() -> bool:
+	return current != null and current.scene_file_path == PARTY.path
 
 
 ## Inside the phone app the engine must never quit, so there this does nothing.
@@ -207,8 +212,7 @@ func _leave() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		# A party's page that has just come up takes no Back either.
-		var party := current as PartyPage
-		if party == null or not party.swallows_back():
+		if not (_is_party() and current.call("swallows_back")):
 			go_back()
 
 
@@ -340,7 +344,7 @@ func _layout_rows(area: Rect2) -> void:
 	var high := area.size.y
 	var wide := area.size.x * COLUMN_WIDE
 	var text_size := int(minf(high * TEXT_HIGH, wide / WIDE_PER_TEXT))
-	var tall := maxf(high * minf(ROW_HIGH, pitch - ROW_GAP), MIN_TOUCH_PX)
+	var tall := maxf(high * minf(ROW_HIGH, pitch - ROW_GAP), Limits.MIN_TOUCH_PX)
 	for r in rows.size():
 		# A row with one button has it in the middle.
 		var count: int = rows[r].size()

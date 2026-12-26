@@ -7,7 +7,7 @@ const RulesLoad := preload("res://scripts/rules_load.gd")
 const SKIP_MS := 5000.0
 const WINDOW_MS := 10000.0
 ## The least height a finger can hit.
-const MIN_TOUCH_PX := 48.0
+const MIN_TOUCH_PX := preload("res://scripts/limits.gd").MIN_TOUCH_PX
 ## A row's box is at most this many times its text size (Nunito's line height, rounded up to whole px), so rows this far
 ## apart don't run into each other.
 const LINE_PER_SIZE := 1.45
