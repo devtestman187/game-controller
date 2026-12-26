@@ -99,10 +99,11 @@ func _stack(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], sizes
 	var s := screen.y / SCREEN_HIGH_PX
 	var slot := screen.x
 	var high := screen.y
-	for i in feet.size():
-		if i > 0:
-			slot = minf(slot, feet[i].x - feet[i - 1].x)
-		high = minf(high, feet[i].y - tops[i].y)
+	# Between taken lots: a free one has no house of its own once the party has played.
+	for at in taken.size():
+		if at > 0:
+			slot = minf(slot, (feet[taken[at]].x - feet[taken[at - 1]].x) / (taken[at] - taken[at - 1]))
+		high = minf(high, feet[taken[at]].y - tops[taken[at]].y)
 	var px := clampi(roundi(high * FOUNDATION_SHARE), sizes.x, sizes.y)
 	var room := slot - APART_PX * s
 	# Long names first make all text smaller, down to the least; then they stand at two heights.

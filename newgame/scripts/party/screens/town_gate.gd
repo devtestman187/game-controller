@@ -92,6 +92,7 @@ static func lots_of(party: Party) -> Array[ViewLot]:
 		var lot := ViewLot.new()
 		lot.seat = i + 1
 		lot.free = true
+		lot.unplayed = party.phase == Party.Phase.LOBBY
 		out.append(lot)
 	var best := party.champions()
 	# The result, not `rewarded`, which is for the results and the reward alone.
@@ -285,5 +286,6 @@ static func _values(lots: Array[ViewLot], above_px: float, below_px: float, side
 			out.append([lot.seat])
 			continue
 		var won := lot.entries.map(func(entry: ViewLot.Entry) -> String: return entry.text())
-		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.cheers])
+		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.cheers,
+			lot.unplayed])
 	return out

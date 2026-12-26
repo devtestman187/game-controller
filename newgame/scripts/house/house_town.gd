@@ -95,7 +95,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 		if i >= _lots.size() or _lots[i].free:
 			if holder != null:
 				out.append(Step.new("gone", _free.bind(holder), true))
-		elif holder == null or holder.get_meta(STANDS, []) != _key(_lots[i]):
+		elif holder == null or holder.get_meta(STANDS, []) != _key(_lots[i], i):
 			out.append_array(_lot_steps(i, _lots[i]))
 	var said := _said()
 	if said != _signed or not out.is_empty():
@@ -136,8 +136,23 @@ func tallest() -> float:
 	return out
 
 
+## The places the row is laid out for: every lot before the party has played, then only the taken ones.
 func _houses() -> int:
-	return clampi(_lots.size(), 1, Layout.HOUSES_MOST)
+	return clampi(_lots.size() if _unplayed() else _taken_before(_lots.size()), 1, Layout.HOUSES_MOST)
+
+
+func _unplayed() -> bool:
+	return _lots.any(func(lot: ViewLot) -> bool: return lot.unplayed)
+
+
+func _taken_before(index: int) -> int:
+	return _lots.slice(0, index).filter(func(lot: ViewLot) -> bool: return not lot.free).size()
+
+
+# Where the lot's house stands; a free lot's is not read once the party has played.
+func _spot(index: int) -> Vector3:
+	var at := index if _unplayed() else mini(_taken_before(index), _houses() - 1)
+	return Layout.places(_houses())[at]
 
 
 # The layout keeps its own title plate and button free; a page that asks for more gets that much more.
@@ -187,9 +202,9 @@ func _free(holder: Node3D) -> void:
 	holder.free()
 
 
-func _key(lot: ViewLot) -> Array:
+func _key(lot: ViewLot, index: int) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
-	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, _houses()]
+	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, _houses(), _spot(index)]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -209,7 +224,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 	out.append_array(grown)
 	if signs.writing_of(index) == null:
 		out.append(Step.new("sign", signs.make.bind(index, lot)))
-	var key := _key(lot)
+	var key := _key(lot, index)
 	out.append(Step.new("lot", func() -> void:
 		if commit != null:
 			commit.run.call()
@@ -228,7 +243,7 @@ func _finish(holder: Node3D, index: int, lot: ViewLot, key: Array) -> void:
 		toy = _toys.make(lot.look, lot.cheers, not lot.here)
 		holder.add_child(toy)
 		holder.set_meta(TOY_FOR, toy_for)
-	holder.position = Layout.places(_houses())[index]
+	holder.position = _spot(index)
 	toy.position = (holder.get_node("House") as House).toy_spot()
 	holder.visible = true
 	holder.set_meta(STANDS, key)
@@ -239,18 +254,17 @@ func _said() -> Array:
 	var out: Array = [get_viewport().get_visible_rect().size, _above_px, _below_px, signs.sides, _crown,
 		PlayerColors.active(), _lots.size()]
 	for lot in _lots:
-		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size()])
+		out.append([] if lot.free else [lot.name, lot.points, lot.ready, lot.here, lot.entries.size(), lot.unplayed])
 	return out
 
 
 func _write(said: Array) -> void:
-	var places := Layout.places(_houses())
 	var front := Vector3(0, 0, Sizes.DEEP * 0.5)
 	var feet: Array[Vector2] = []
 	var tops: Array[Vector2] = []
 	for i in _lots.size():
-		feet.append(camera.unproject_position(places[i] + front))
-		tops.append(camera.unproject_position(places[i] + front + Vector3(0, Sizes.BASE_HIGH, 0)))
+		feet.append(camera.unproject_position(_spot(i) + front))
+		tops.append(camera.unproject_position(_spot(i) + front + Vector3(0, Sizes.BASE_HIGH, 0)))
 	var half := Vector3((Sizes.width(_houses()) + Sizes.BASE_MORE) * 0.5, 0, 0)
 	var wide := camera.unproject_position(front + half).x - camera.unproject_position(front - half).x
 	var low := 0.0 if _crown or _held() else get_viewport().get_visible_rect().size.y - _bottom_px()
