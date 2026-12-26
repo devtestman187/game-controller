@@ -8,6 +8,7 @@ const PlayerPage := preload("res://scripts/join/player_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Names := preload("res://scripts/party/party_names.gd")
+const LinkStats := preload("res://scripts/join/link_stats.gd")
 
 ## The shapes the job names, each with its safe area: a phone with a notch, a small phone and a tablet.
 const SCREENS: Array = [
@@ -27,6 +28,11 @@ class Told extends JoinClient:
 	var said: Message
 	var seen: Message
 	var won: Message
+	var held: Message
+	## What the pages asked for, in order.
+	var asked: Array[String] = []
+	## The inputs sent, as [x, y, buttons].
+	var inputs: Array[Array] = []
 
 	func party() -> Message:
 		return said
@@ -43,8 +49,19 @@ class Told extends JoinClient:
 	func wire_name() -> String:
 		return Names.to_wire(LONG_NAME)
 
-	func ask(_what: String, _turn: int) -> bool:
+	func ask(what: String, _turn: int) -> bool:
+		asked.append(what)
 		return true
+
+	func state() -> State:
+		return State.PLAYING
+
+	func hand() -> Message:
+		return held
+
+	func send_input(x: float, y: float, buttons: int) -> int:
+		inputs.append([x, y, buttons])
+		return inputs.size()
 
 
 ## The pages, one for a test: add `page` to a viewport of the screen's size, then lay it out with `enter`.
@@ -57,7 +74,14 @@ var _player := PlayerPage.new()
 func _init() -> void:
 	_player.client.free()
 	_player.client = client
+	# A seated phone has its link's numbers.
+	_player.stats = LinkStats.new(client.seat())
 	page.setup(_player)
+
+
+## Lets the player page's pictures of `delta_ms` pass, as the shell's loop does.
+func picture(delta_ms: int) -> void:
+	_player.picture(delta_ms)
 
 
 func free_parts() -> void:

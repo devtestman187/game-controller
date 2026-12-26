@@ -67,7 +67,6 @@ var _length := 0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A phone's card stays so: a party with phones has no other game yet.
 	_kind.text = "Rally"
 	_ready_line.text = "Get ready!"
 	_cars.name = "Cars"
@@ -130,7 +129,7 @@ func refresh() -> void:
 	if covered:
 		return
 	show_game(party.games_played + 1, party.length)
-	_show_kind(party.kind() == Result.Game.SHAPE_RACE)
+	show_kind(party.kind() == Result.Game.SHAPE_RACE)
 
 
 func _show_nobody(nobody: bool) -> void:
@@ -142,7 +141,8 @@ func _show_nobody(nobody: bool) -> void:
 	writes += 1
 
 
-func _show_kind(puzzle: bool) -> void:
+## The game that comes: the Shape Race, or the Rally. The phone's card is told this by the party's message.
+func show_kind(puzzle: bool) -> void:
 	if _pieces.visible == puzzle:
 		return
 	_kind.text = "Shape Race" if puzzle else "Rally"

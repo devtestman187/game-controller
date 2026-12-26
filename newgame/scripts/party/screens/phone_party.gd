@@ -17,6 +17,8 @@ const PhoneReward := preload("res://scripts/party/screens/phone_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PhoneGoal := preload("res://scripts/party/screens/phone_goal.gd")
+const PhoneTeams := preload("res://scripts/party/screens/phone_teams.gd")
+const PhoneShape := preload("res://scripts/party/screens/phone_shape.gd")
 
 ## The phases whose page stands on this player's lot.
 const LOT_PHASES: Array[String] = ["lobby", "goal", "reward", "board", "end"]
@@ -41,6 +43,8 @@ var ended := PhoneScore.new(PhoneScore.Kind.END)
 var pause := PausePage.new()
 var reward := PhoneReward.new()
 var goal := PhoneGoal.new()
+var teams := PhoneTeams.new()
+var shape := PhoneShape.new()
 ## This player's own lot, behind the lobby, the reward, the board and the end.
 var lot := PhoneLot.new()
 
@@ -59,7 +63,7 @@ var _drop_missed := false
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for page: Control in [lot, lobby, goal, card, game, results, reward, board, ended, pause]:
+	for page: Control in [lot, lobby, goal, teams, card, shape, game, results, reward, board, ended, pause]:
 		page.visible = false
 		add_child(page)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
@@ -77,10 +81,12 @@ func setup(player: PlayerPage) -> void:
 	_player = player
 	lobby.client = player.client
 	game.client = player.client
+	shape.setup(player)
 	for page: PhoneScore in [results, board, ended]:
 		page.client = player.client
 	reward.client = player.client
 	goal.client = player.client
+	teams.client = player.client
 	player.client.lot_received.connect(_on_lot)
 	lot.celebrate.connect(_on_celebrate)
 	player.client.state_changed.connect(_on_state)
@@ -99,8 +105,10 @@ func show_told(message: Message) -> void:
 	var open := "" if message.paused else _phase
 	lobby.visible = open == "lobby"
 	goal.visible = open == "goal"
+	teams.visible = open == "teams"
 	card.visible = open == "card"
 	game.visible = open == "game"
+	shape.visible = game.visible and message.kind == "shape"
 	results.visible = open == "results"
 	reward.visible = open == "reward"
 	board.visible = open == "board"
@@ -109,6 +117,7 @@ func show_told(message: Message) -> void:
 	_show_lot()
 	if card.visible:
 		card.show_game(message.game, message.games)
+		card.show_kind(message.kind == "shape")
 	if message.paused:
 		var mine := game.is_pauser(message)
 		var head := Heads.for_look(Heads.own(_player.client.looks(), _player.client.seat())) if mine else null
@@ -204,6 +213,8 @@ func _on_state(state: JoinClient.State) -> void:
 func refresh() -> void:
 	lobby.refresh()
 	goal.refresh()
+	teams.refresh()
+	shape.refresh()
 	game.refresh()
 	results.refresh()
 	reward.refresh()
@@ -216,7 +227,7 @@ func front() -> Control:
 	if pause.visible:
 		# "End this party?" is a page of its own, told apart by its "No".
 		return pause.no if pause.questioning else pause
-	for page: Control in [lobby, goal, card, results, reward, board, ended]:
+	for page: Control in [lobby, goal, teams, card, results, reward, board, ended]:
 		if page.visible:
 			return page
 	return null
@@ -233,10 +244,14 @@ func back() -> void:
 
 ## In this control's own coordinates.
 func lay_out(area: Rect2) -> void:
-	for page: Control in [lobby, goal, card, game, results, reward, board, ended, pause]:
+	for page: Control in [lobby, goal, teams, card, game, results, reward, board, ended, pause]:
 		page.size = area.size
 	# Before the lot's room, which on the goal page starts under its words.
 	goal.lay_out(area)
+	teams.lay_out(area)
+	# The hand's controls fill the whole screen too, so that a touch is where they are.
+	shape.position = -position
+	shape.lay_out(get_viewport_rect().size if is_inside_tree() else area.size, Rect2(position + area.position, area.size))
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
 	lot.room = _room(_phase)
@@ -255,9 +270,9 @@ func lay_out(area: Rect2) -> void:
 	pause.lay_out(area)
 
 
-## Whether the game page is up, over the race controls.
+## Whether the game page is up, over the race controls; a Shape Race has its own.
 func racing() -> bool:
-	return is_visible_in_tree() and game.visible
+	return is_visible_in_tree() and game.visible and not shape.visible
 
 
 ## A finger on "Pause" doesn't steer. Once the page is gone no finger stays held, and the host is told at once.
