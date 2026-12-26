@@ -6,6 +6,7 @@ const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const HatShapes := preload("res://scripts/hat_shapes.gd")
 
 ## For scripts/shape/ only; everything else reads car_hats_and_places.gd.
 const HATS := CarParts.DEFAULT_HAT_BY_COLOR
@@ -167,22 +168,15 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 			m.cylinder(top + Vector3(0, 0.3, 0), Vector3(0.07, 0.07, 0.6), Kit.INK, 6)
 			m.ball(top + Vector3(0, 0.68, 0), Vector3.ONE * 0.22, Kit.WHITE, Vector2i(8, 5))
 		"bow":
-			_bow(m, top + Vector3(0, 0.12, 0), deep, Basis.IDENTITY, 1.0)
+			HatShapes.bow(m, top + Vector3(0, 0.12, 0), deep, Basis.IDENTITY, 1.0)
 		CarParts.BOW_SIDE:
-			_bow(m, head + BOW_SIDE_AT, deep, Basis(Vector3.BACK, deg_to_rad(BOW_SIDE_LEAN_DEG)), BOW_SIDE_SIZE)
+			HatShapes.bow(m, head + BOW_SIDE_AT, deep, Basis(Vector3.BACK, deg_to_rad(BOW_SIDE_LEAN_DEG)),
+				BOW_SIDE_SIZE)
 		"cap", CarParts.CAP_SIDE:
-			m.ball(head + Vector3(0, 0.45, 0), Vector3(1.03, 0.68, 0.98), deep, Vector2i(12, 4), PI / 2.0)
-			# The peak: forward over the eyes, or out past one ear.
-			var side := hat == CarParts.CAP_SIDE
-			m.box(head + (Vector3(1.0, 0.55, 0) if side else Vector3(0, 0.5, 0.95)),
-				Vector3(0.55, 0.12, 0.8) if side else Vector3(0.9, 0.12, 0.6), deep)
+			# The peak: forward over the eyes, or turned toward one side.
+			HatShapes.cap(m, head, deep, hat == CarParts.CAP_SIDE)
 		"tuft":
-			# Long locks that fan far apart from one spot, and all round, so that the race's camera sees them from any
-			# side. Short upright points read as a crown.
-			m.cylinder(top + Vector3(0, 0.3, 0), Vector3(0.2, 0.0, 0.8), Kit.WOOD, 7)
-			for i in 3:
-				var lean := Basis(Vector3.UP, TAU * i / 3.0) * Basis(Vector3.BACK, -1.0)
-				m.cylinder(top + lean * Vector3(0, 0.38, 0), Vector3(0.2, 0.0, 0.8), Kit.WOOD, 7, lean)
+			HatShapes.tuft(m, top)
 		"party":
 			_party_hat(m, top, deep)
 
@@ -198,14 +192,6 @@ static func _party_hat(m: Models.Mesher, top: Vector3, deep: Color) -> void:
 		m.cylinder(foot + Vector3(0, step * (i + 0.5), 0), Vector3(low, high, step),
 			deep if i % 2 == 0 else Kit.WHITE, 12)
 	m.ball(foot + Vector3(0, PARTY_HIGH, 0), Vector3.ONE * PARTY_POMPOM, Kit.WHITE, Vector2i(8, 5))
-
-
-# Two white cones, point to point, and the knot between them.
-static func _bow(m: Models.Mesher, at: Vector3, deep: Color, lean: Basis, size: float) -> void:
-	for x: float in [-1.0, 1.0]:
-		m.cylinder(at + lean * Vector3(x * 0.32 * size, 0, 0), Vector3(0.04, 0.3, 0.55) * size, Kit.WHITE, 8,
-			lean * Basis(Vector3.BACK, -x * PI / 2.0))
-	m.ball(at, Vector3.ONE * 0.16 * size, deep, Vector2i(8, 4))
 
 
 func wheel_mesh() -> ArrayMesh:

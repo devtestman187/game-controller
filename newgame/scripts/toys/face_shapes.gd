@@ -131,9 +131,10 @@ static func _shining(pen: Pen, at: Vector2, side: float) -> void:
 ## A smile with the tongue hanging from it, longer on a head that asks for it.
 static func _tongue(pen: Pen) -> void:
 	var long := pen.head.tongue_long if pen.head != null else 1.0
+	var wide := pen.head.tongue_wide if pen.head != null else 1.0
 	var middle := Vector2(0, -0.4 - 0.1 * long)
-	pen.oval(middle, Vector2(0.15, 0.17 * long), Kit.INK, 0.07)
-	pen.oval(middle, Vector2(0.11, 0.13 * long), Faces.PINK, 0.09)
+	pen.oval(middle, Vector2(0.15 * wide, 0.17 * long), Kit.INK, 0.07)
+	pen.oval(middle, Vector2(0.11 * wide, 0.13 * long), Faces.PINK, 0.09)
 	pen.stroke([middle + Vector2(0, 0.05) * long, middle - Vector2(0, 0.05) * long], 0.015, Faces.DEEP_PINK, 0.11)
 	pen.stroke([Vector2(-0.3, -0.3), Vector2(-0.15, -0.38), Vector2(0, -0.4), Vector2(0.15, -0.38),
 		Vector2(0.3, -0.3)], 0.055, Kit.INK, 0.12)

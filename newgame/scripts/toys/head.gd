@@ -18,6 +18,10 @@ var mouth_high := -0.39
 var mouth_size := 1.0
 ## How much further the tongue hangs out than on the plain head.
 var tongue_long := 1.0
+## And how much wider the tongue is.
+var tongue_wide := 1.0
+## How far behind their usual place the angel's wings sit, in the body's units, so that a mane does not cut them.
+var wings_back := 0.0
 var cheek := Vector2(0.6, -0.2)
 ## A snout the mouth lies on, or null.
 var muzzle: Part

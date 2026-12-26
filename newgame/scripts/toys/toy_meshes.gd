@@ -38,7 +38,7 @@ static func steps(look: PlayerLook, animal: String, face_name: String, away: boo
 		Step.new("toy hat", _hat.bind(look, head))]
 	if angel:
 		out.append(Step.new("toy halo", _halo.bind(look, head)))
-		out.append(Step.new("toy wings", _wings))
+		out.append(Step.new("toy wings", _wings.bind(head)))
 	out.append(Step.new("toy body", body.bind(look, animal, face_name, away)))
 	return out
 
@@ -54,7 +54,7 @@ static func body(look: PlayerLook, animal: String, face_name: String, away: bool
 		m.take(_hat(look, head))
 		if angel:
 			m.take(_halo(look, head))
-			m.take(_wings())
+			m.take(_wings(head))
 		if away:
 			m.gray()
 		_built[key] = m.mesh(Meshes.material())
@@ -120,10 +120,11 @@ static func _halo(look: PlayerLook, head: Head) -> Inked:
 	return _keep(key, m)
 
 
-static func _wings() -> Inked:
-	if _pieces.has("wings"):
-		return _pieces["wings"]
+static func _wings(head: Head) -> Inked:
+	var key := "wings %.1f" % head.wings_back
+	if _pieces.has(key):
+		return _pieces[key]
 	var m := Inked.new()
-	Angel.wings(m)
+	Angel.wings(m, head.wings_back)
 	m.outline(Meshes.EDGE)
-	return _keep("wings", m)
+	return _keep(key, m)

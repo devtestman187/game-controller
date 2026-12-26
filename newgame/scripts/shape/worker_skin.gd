@@ -44,6 +44,19 @@ func take(other: RefCounted) -> void:
 	_colors.append_array(piece._colors)
 
 
+## Everything added since `from` corners faces the other way, so that only its far side is seen.
+func turn_inward(from: int) -> void:
+	for first in range(from, _points.size(), 3):
+		var second := _points[first + 1]
+		_points[first + 1] = _points[first + 2]
+		_points[first + 2] = second
+		var normal := _normals[first + 1]
+		_normals[first + 1] = _normals[first + 2]
+		_normals[first + 2] = normal
+		for i in 3:
+			_normals[first + i] = -_normals[first + i]
+
+
 ## A second skin, `width` out from what is here and facing inward, so that only its rim shows.
 func outline(width: float) -> void:
 	for first in range(0, _points.size(), 3):

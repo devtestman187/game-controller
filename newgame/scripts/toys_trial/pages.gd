@@ -8,13 +8,20 @@ const Today := preload("res://scripts/shape/worker_faces.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SIZE := Vector2i(1920, 1080)
-const NAMES: Array[String] = ["faces", "faces2", "hats", "hats2", "moments", "views", "game"]
+const NAMES: Array[String] = ["faces", "faces2", "hats", "hats2", "moments", "views", "behind", "game"]
 ## The animals of the faces and hats pages, four to a page; the moments are shown on the two hardest heads.
 const FIRST: Array[String] = ["bear", "cat", "bunny", "dog"]
 const SECOND: Array[String] = ["frog", "elephant", "lion", "dino"]
 const BUILT: Array[String] = ["elephant", "frog"]
-## The animals seen from three sides.
-const NEW: Array[String] = ["cat", "bunny", "dog", "lion", "dino"]
+## The pages of whole toys, three rows each: how far each row is turned from facing the camera and how far it is
+## tipped toward it, in degrees, its face and what it is called.
+const FRONT_ROWS: Array[Vector2] = [Vector2(0, 8), Vector2(-45, 8), Vector2(-90, 8)]
+const FRONT_WORDS: Array[String] = ["front", "turned", "side"]
+const FRONT_FACES: Array[String] = ["smile", "angel", "smile"]
+## From behind, from behind and above as Rally's camera looks, and half behind with the wings.
+const BACK_ROWS: Array[Vector2] = [Vector2(180, 8), Vector2(180, 36), Vector2(140, 28)]
+const BACK_WORDS: Array[String] = ["behind", "above", "wings"]
+const BACK_FACES: Array[String] = ["smile", "smile", "angel"]
 ## Each animal's color number.
 const COLOR: Dictionary[String, int] = {"bear": 0, "cat": 1, "bunny": 4, "dog": 5, "frog": 2, "elephant": 3,
 	"lion": 6, "dino": 7}
@@ -47,7 +54,9 @@ static func make(page: String) -> SubViewport:
 		"moments":
 			return _moments()
 		"views":
-			return _views()
+			return _views(FRONT_ROWS, FRONT_WORDS, FRONT_FACES)
+		"behind":
+			return _views(BACK_ROWS, BACK_WORDS, BACK_FACES)
 		_:
 			return GamePage.make()
 
@@ -113,22 +122,20 @@ static func _moments() -> SubViewport:
 	return view
 
 
-## Front, three quarters and side of each of the new animals' whole toys, an animal a column.
-static func _views() -> SubViewport:
+## Every animal's whole toy a column, seen three ways (rows: turn and tip, words, faces).
+static func _views(rows: Array[Vector2], words: Array[String], faces: Array[String]) -> SubViewport:
 	var view := Stand.view(SIZE)
-	var unit_px := 360.0 / 16.0
+	var unit_px := 360.0 / 17.0
 	Stand.level_camera(view, SIZE.y / unit_px)
-	var turns: Array[float] = [0.0, -45.0, -90.0]
-	var words: Array[String] = ["front", "three quarters", "side"]
-	var wide := float(SIZE.x) / NEW.size()
-	for column in NEW.size():
-		var animal := NEW[column]
-		for i in turns.size():
-			var face := "angel" if i == 1 else "smile"
-			var toy := Stand.toy(look_of(animal), animal, face, Faces.mesh(animal, face))
-			var at := Vector2((column + 0.5) * wide, (i + 1) * 360.0 - 40.0) - Vector2(SIZE) / 2.0
-			toy.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(HEAD_DOWN_DEG))
-				* Basis(Vector3.UP, deg_to_rad(turns[i])), Vector3(at.x / unit_px, -at.y / unit_px, 0))
+	var animals: Array[String] = FIRST + SECOND
+	var wide := float(SIZE.x) / animals.size()
+	for column in animals.size():
+		var animal := animals[column]
+		for i in rows.size():
+			var toy := Stand.toy(look_of(animal), animal, faces[i], Faces.mesh(animal, faces[i]))
+			var at := Vector2((column + 0.5) * wide, (i + 1) * 360.0 - 60.0) - Vector2(SIZE) / 2.0
+			toy.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(rows[i].y))
+				* Basis(Vector3.UP, deg_to_rad(rows[i].x)), Vector3(at.x / unit_px, -at.y / unit_px, 0))
 			view.add_child(toy)
 			Stand.label(view, "%s, %s" % [animal, words[i]], Vector2((column + 0.5) * wide, (i + 1) * 360.0 - 18.0))
 	return view

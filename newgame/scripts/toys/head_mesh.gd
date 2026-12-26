@@ -8,6 +8,7 @@ const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Loft := preload("res://scripts/loft.gd")
 
 ## The ink outline's width on a head of radius 1: the toy's, taken back through the head's size.
 const EDGE := Meshes.EDGE / Meshes.HEAD_R
@@ -22,9 +23,11 @@ const TRUNK_PALER := 0.18
 const PINK := Color("#f3a3b1")
 ## How much a flat shape's corners lean forward or back against outward: the roundness of its faces.
 const ROUNDING := 0.7
-## Corners round the trunk, and round its tip.
+## Corners round the trunk, round the ink skin over it, and round its tip and the tip's ink.
 const TRUNK_SIDES := 10
-const TIP_DETAIL := Vector2i(10, 4)
+const HULL_SIDES := 8
+const TIP_DETAIL := Vector2i(8, 4)
+const HULL_TIP_DETAIL := Vector2i(8, 3)
 ## How much of the ink's width the trunk has at each ring from its root: it fades in, so that no line crosses the face
 ## where the trunk grows out of it.
 const TRUNK_INK: Array[float] = [0.0, 0.8]
@@ -69,6 +72,7 @@ static func add_details(m: Inked, head: Head, color: Color) -> void:
 		return
 	_trunk(m, head.trunk, color.lightened(TRUNK_PALER))
 	_trunk_ink(m, head.trunk)
+	_trunk_skin(m, head.trunk)
 	for ring in CREASE_RINGS:
 		_crease(m, head.trunk, ring, color.darkened(DEEPER))
 
@@ -81,7 +85,9 @@ static func _egg(m: Inked, part: Part, color: Color) -> void:
 
 
 static func _part(m: Inked, part: Part, color: Color) -> void:
-	if part.rim.is_empty():
+	if not part.rings.is_empty():
+		Loft.skin(m, part.rings, color)
+	elif part.rim.is_empty():
 		_egg(m, part, color)
 	else:
 		_flat(m, part, color)
@@ -207,8 +213,30 @@ static func _trunk(m: Inked, path: Array[Vector4], color: Color) -> void:
 	m.ball(_middle(tip), Vector3.ONE * tip.w, color, TIP_DETAIL)
 
 
-## The trunk's line: flat ribbons at its widest, along both sides and round the tip. A second skin, as the other
-## parts have, would sink into the face and leave gaps.
+## The trunk's line from the side: a second skin facing inward, as the other parts have. From the front it sinks into
+## the face, where the ribbons of _trunk_ink are the line. The thin root has none.
+static func _trunk_skin(m: Inked, path: Array[Vector4]) -> void:
+	for ring in range(1, path.size() - 1):
+		var low := _middle(path[ring])
+		var high := _middle(path[ring + 1])
+		for side in HULL_SIDES:
+			var a := TAU * side / HULL_SIDES
+			var b := TAU * (side + 1) / HULL_SIDES
+			var n: PackedVector3Array = [_round(path, ring, a), _round(path, ring, b), _round(path, ring + 1, b),
+				_round(path, ring + 1, a)]
+			var wide := Vector2(path[ring].w + _ink_at(ring), path[ring + 1].w + _ink_at(ring + 1))
+			var p: PackedVector3Array = [low + n[0] * wide.x, low + n[1] * wide.x, high + n[2] * wide.y,
+				high + n[3] * wide.y]
+			m.tri([p[0], p[1], p[2]], Inked.EDGE_INK, [-n[0], -n[1], -n[2]])
+			m.tri([p[0], p[2], p[3]], Inked.EDGE_INK, [-n[0], -n[2], -n[3]])
+	var tip := path[path.size() - 1]
+	var from := m.corners()
+	m.ball(Vector3.ZERO, Vector3.ONE * (tip.w + EDGE), Inked.EDGE_INK, HULL_TIP_DETAIL)
+	m.turn_inward(from)
+	m.move(from, Transform3D(Basis.IDENTITY, _middle(tip)))
+
+
+## The trunk's line from the front: flat ribbons at its widest, along both sides and round the tip.
 static func _trunk_ink(m: Inked, path: Array[Vector4]) -> void:
 	for ring in path.size() - 1:
 		for side: float in [-1.0, 1.0]:

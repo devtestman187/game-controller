@@ -20,13 +20,15 @@ const WING_SIZE: Array[Vector3] = [Vector3(1.15, 0.9, 0.45), Vector3(0.9, 0.72, 
 const WING_DETAIL := Vector2i(16, 2)
 
 
-static func wings(m: Inked) -> void:
+## The two wings, `back` further behind than their usual place.
+static func wings(m: Inked, back := 0.0) -> void:
 	for side: float in [-1.0, 1.0]:
 		for i in WING_AT.size():
 			var from := m.corners()
 			var size := WING_SIZE[i]
 			m.ball(Vector3.ZERO, Vector3(size.x, size.z, size.y), Kit.WHITE, WING_DETAIL)
-			m.move(from, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), WING_AT[i] * Vector3(side, 1, 1)))
+			var at := WING_AT[i] * Vector3(side, 1, 1) + Vector3(0, 0, -back)
+			m.move(from, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at))
 
 
 ## The halo of a head whose own halo height is `usual`, with a hat reaching up to `hat_top`.

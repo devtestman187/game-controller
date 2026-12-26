@@ -50,15 +50,6 @@ static func scallops(count: int, ring: float, tuft: float, pieces: int) -> Packe
 	return out
 
 
-## A spike of the dino's crest: its foot's middle and lean as the drawing has them, `size` times as large.
-static func spike(foot: Vector2, lean: float, size: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p: Vector2 in [Vector2(-13, 9), Vector2(-9, -6), Vector2(0, -17), Vector2(9, -6), Vector2(13, 9)]:
-		var turned := foot + p.rotated(lean) * size
-		out.append(at(turned.x, turned.y))
-	return out
-
-
 ## A line `wide` across from `from` to `to`, in the units of the head, with corners along it so that it can bend.
 static func line(from: Vector2, to: Vector2, wide: float) -> PackedVector2Array:
 	var side := (to - from).orthogonal().normalized() * wide * 0.5

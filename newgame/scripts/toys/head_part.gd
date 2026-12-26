@@ -18,6 +18,9 @@ var turn := 0.0
 var rim := PackedVector2Array()
 ## A flat shape that lies on the skull where the skull is further forward than it.
 var drape := false
+## A rounded part given by the rings of its surface (loft.gd) in place of an egg or a flat shape; its outline as seen
+## from the front is in rim, and center.z and radii.z are the middle and half of its depth.
+var rings: Array[PackedVector3Array] = []
 
 
 func _init(at: Vector3, size: Vector3, painted: Paint, fine := Vector2i(10, 5)) -> void:

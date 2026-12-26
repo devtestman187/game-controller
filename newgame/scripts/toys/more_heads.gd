@@ -5,6 +5,7 @@ extends RefCounted
 const Head := preload("res://scripts/toys/head.gd")
 const Part := preload("res://scripts/toys/head_part.gd")
 const Rims := preload("res://scripts/toys/head_rims.gd")
+const Shapes := preload("res://scripts/toys/head_shapes.gd")
 
 
 ## A flat part with these corners, `thick` from its middle to each face, its middle `front` forward.
@@ -48,15 +49,22 @@ static func _pink_nosed(out: Head) -> void:
 	out.cheek = Vector2(0.6, -0.16)
 
 
-## Pointed ears, pink inside, and two whiskers a side.
+## A tongue about half as large again as the plain one, so that it is seen at a glance.
+static func _big_tongue(out: Head) -> void:
+	out.tongue_wide = 1.28
+	out.tongue_long = 1.35
+
+
+## Pointed ears, soft cones pink inside, and two whiskers a side.
 static func cat() -> Head:
 	var out := Head.new()
 	out.animal = "cat"
-	var ear: PackedVector2Array = [Vector2(21, 64), Vector2(25, 9), Vector2(59, 35)]
+	var ear: PackedVector2Array = [Vector2(21, 64), Vector2(59, 35), Vector2(25, 9)]
 	var inner: PackedVector2Array = [Vector2(29, 50), Vector2(31, 23), Vector2(49, 37)]
 	for side: float in [-1.0, 1.0]:
-		out.parts.append(_flat(Rims.soft(Rims.side_of(ear, side)), -0.31, 0.16, Part.Paint.DEEP))
-		out.details.append(_flat(Rims.soft(Rims.side_of(inner, side)), -0.13, 0.03, Part.Paint.PINK))
+		var drawn := Rims.side_of(ear, side)
+		out.parts.append(Shapes.ear(drawn[0], drawn[1], drawn[2], -0.31))
+		out.details.append(_flat(Rims.soft(Rims.side_of(inner, side)), -0.21, 0.03, Part.Paint.PINK))
 		for whisker: Vector2 in [Vector2(90, 87), Vector2(95, 98)]:
 			var line := Rims.line(Vector2(side * 24, 76 - whisker.x) * Rims.POINT,
 				Vector2(side * 43, 76 - whisker.y) * Rims.POINT, 0.04)
@@ -64,6 +72,7 @@ static func cat() -> Head:
 			on_skin.drape = true
 			out.details.append(on_skin)
 	_pink_nosed(out)
+	_big_tongue(out)
 	_hats_forward(out, 0.12)
 	out.halo_high = 1.6
 	return out
@@ -79,6 +88,7 @@ static func bunny() -> Head:
 		out.details.append(Part.new(Vector3(side * 0.43, 1.27, -0.2), Vector3(0.12, 0.46, 0.04), Part.Paint.PINK,
 			Vector2i(16, 2)))
 	_pink_nosed(out)
+	_big_tongue(out)
 	_hats_forward(out, 0.1)
 	# The tuft's side locks would reach into the ears.
 	out.hat_moves["tuft"] = Transform3D(Basis.from_scale(Vector3.ONE * 0.82), Vector3(0, 0.17, 0.45))
@@ -91,11 +101,9 @@ static func dog() -> Head:
 	var out := Head.new()
 	out.animal = "dog"
 	for side: float in [-1.0, 1.0]:
-		var hanging := Part.new(Vector3(side * 0.93, 0.08, 0.42), Vector3(0.31, 0.68, 0.24), Part.Paint.DEEP,
-			Vector2i(20, 4))
-		hanging.turn = side * deg_to_rad(20.0)
-		out.parts.append(hanging)
+		out.parts.append(Shapes.hanging(Vector2(side * 0.93, 0.08), Vector3(0.31, 0.68, 0.2), side * deg_to_rad(20.0)))
 	snout(out)
+	_big_tongue(out)
 	out.eye = Vector2(0.33, 0.13)
 	out.mouth_high = -0.45
 	out.mouth_size = 0.75
@@ -105,12 +113,15 @@ static func dog() -> Head:
 	return out
 
 
-## A mane of fourteen round tufts all round the head.
+## A mane of fourteen round tufts all round the head and over its back. The wings sit behind it.
 static func lion() -> Head:
 	var out := Head.new()
 	out.animal = "lion"
-	out.parts.append(_flat(Rims.scallops(14, 1.0, 0.3, 5), -0.46, 0.2, Part.Paint.DEEP))
+	out.parts.append(Shapes.mane())
+	out.details.append_array(Shapes.back_tufts())
+	out.wings_back = 3.0
 	snout(out)
+	_big_tongue(out)
 	out.eye = Vector2(0.33, 0.15)
 	out.mouth_high = -0.45
 	out.mouth_size = 0.75
@@ -120,7 +131,7 @@ static func lion() -> Head:
 	return out
 
 
-## A crest of five spikes, a pale snout with two nostrils.
+## A crest of five round spikes, three more down the back of the head, a pale snout with two nostrils.
 static func dino() -> Head:
 	var out := Head.new()
 	out.animal = "dino"
@@ -128,9 +139,12 @@ static func dino() -> Head:
 	var crest: Array[Vector4] = [Vector4(64, 30, 0, 1.25), Vector4(38, 37, -0.5, 1.05), Vector4(90, 37, 0.5, 1.05),
 		Vector4(19, 58, -1.05, 0.95), Vector4(109, 58, 1.05, 0.95)]
 	for spike in crest:
-		var rim := Rims.spike(Vector2(spike.x, spike.y), spike.z, spike.w)
-		out.parts.append(_flat(Rims.soft(rim), -0.34, 0.16, Part.Paint.DEEP))
+		out.parts.append(Shapes.spike(Vector2(spike.x, spike.y), spike.z, spike.w, -0.45))
+	# Down the back: how far round from the top, and the size.
+	for behind: Vector2 in [Vector2(48, 1.4), Vector2(84, 1.25), Vector2(118, 1.05)]:
+		out.parts.append(Shapes.back_spike(deg_to_rad(behind.x), behind.y))
 	_muzzle(out, Vector3(0.52, 0.37, 0.2))
+	_big_tongue(out)
 	for side: float in [-1.0, 1.0]:
 		out.details.append(Part.new(Vector3(side * 0.2, -0.22, 0.96), Vector3(0.06, 0.08, 0.05), Part.Paint.INK,
 			Vector2i(10, 3)))
@@ -139,5 +153,7 @@ static func dino() -> Head:
 	out.mouth_size = 0.72
 	out.cheek = Vector2(0.68, -0.15)
 	_hats_forward(out, 0.12)
+	# The tuft's back lock would reach into the crest.
+	out.hat_moves["tuft"] = Transform3D(Basis.IDENTITY, Vector3(0, 0.0, 0.48))
 	out.halo_high = 1.75
 	return out

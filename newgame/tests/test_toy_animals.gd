@@ -114,8 +114,9 @@ func test_the_lions_mane_goes_all_round_in_the_darker_color() -> void:
 	check(_in_paint("lion", Part.Paint.PALE).size() > 20 and _in_paint("lion", Part.Paint.INK).size() > 10, "snout")
 
 
-func test_the_dino_has_five_spikes_a_pale_snout_and_two_nostrils() -> void:
-	eq(Heads.of("dino").parts.size(), 5, "spikes")
+## Five in the crest and, by the owner's wish for a row down its back, three behind.
+func test_the_dino_has_eight_spikes_a_pale_snout_and_two_nostrils() -> void:
+	eq(Heads.of("dino").parts.size(), 8, "spikes")
 	# The middle spike: 17 * 1.25 points over 30, which is 1.46 up.
 	var crest := _span(_in_paint("dino", Part.Paint.DEEP))
 	check(crest.y > 1.35 and crest.y < 1.55, "crest to %.2f" % crest.y)
