@@ -35,6 +35,8 @@ var _time_s := 0.0
 ## By piece: 1 in its cell, 0 full size, between on the way; and where it was last drawn outside its cell.
 var _in_cell := PackedFloat64Array()
 var _outside := PackedVector3Array()
+## By piece: the units per board unit of its picture in its cell.
+var _scales := PackedFloat64Array()
 ## What the marks were last built from.
 var _from: Array = []
 
@@ -52,8 +54,8 @@ static func base_mesh(shelf: Shelf, of_material: Material) -> ArrayMesh:
 	return m.mesh(of_material)
 
 
-## Draws the board's shelf, after its pieces were stood where they lie. "ink" is the player's color.
-func show_board(board: Board, pieces: Array[MeshInstance3D], ink: Color, time_s: float) -> void:
+## Draws the board's shelf, after its pieces were stood where they lie. "inks" are the players' colors, by hand.
+func show_board(board: Board, pieces: Array[MeshInstance3D], inks: PackedColorArray, time_s: float) -> void:
 	var shelf := board.frames.shelf
 	visible = shelf != null
 	if shelf == null:
@@ -62,12 +64,11 @@ func show_board(board: Board, pieces: Array[MeshInstance3D], ink: Color, time_s:
 		_start(board, time_s)
 	var step := maxf(time_s - _time_s, 0.0) / GROW_S
 	_time_s = time_s
-	var scales := Shelf.picture_scales(board.puzzle, shelf.cell)
 	for cell in shelf.cells.size():
 		var piece := shelf.pieces[cell]
 		_size_piece(pieces[piece], piece, board.lies[piece].state == Lie.State.ON_SHELF,
-			Vector3(shelf.cells[cell].get_center().x, scales[piece], shelf.cells[cell].get_center().y), step)
-	_show_marks(board, scales, ink)
+			Vector3(shelf.cells[cell].get_center().x, _scales[piece], shelf.cells[cell].get_center().y), step)
+	_show_marks(board, inks)
 
 
 ## A new round's pieces are where they are at once.
@@ -75,6 +76,7 @@ func _start(board: Board, time_s: float) -> void:
 	_board = board
 	_time_s = time_s
 	_from = []
+	_scales = Shelf.picture_scales(board.puzzle, board.frames.shelf.cell)
 	_in_cell.resize(board.lies.size())
 	_outside.resize(board.lies.size())
 	for i in board.lies.size():
@@ -97,11 +99,13 @@ func _size_piece(node: MeshInstance3D, piece: int, shelved: bool, cell: Vector3,
 	node.scale *= Vector3.ONE * size
 
 
-## The darker cells with their pieces' outlines, and the frame: built again only when they change.
-func _show_marks(board: Board, scales: PackedFloat64Array, ink: Color) -> void:
+## The darker cells with their pieces' outlines, and each hand's frame: built again only when they change.
+func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	var shelf := board.frames.shelf
-	var take := -1 if board.hands[0].away else board.cell_for(0)
-	var from: Array = [take, ink]
+	var takes: Array[int] = []
+	for hand in board.hands.size():
+		takes.append(-1 if board.hands[hand].away else board.cell_for(hand))
+	var from: Array = [takes, inks]
 	for piece in shelf.pieces:
 		var lie := board.lies[piece]
 		from.append(null if lie.state == Lie.State.ON_SHELF else lie.angle_deg)
@@ -115,15 +119,23 @@ func _show_marks(board: Board, scales: PackedFloat64Array, ink: Color) -> void:
 		if board.lies[piece].state == Lie.State.ON_SHELF:
 			continue
 		_block(m, box, Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
-		var turn := Transform2D(deg_to_rad(board.lies[piece].angle_deg), Vector2.ONE * scales[piece], 0.0,
+		var turn := Transform2D(deg_to_rad(board.lies[piece].angle_deg), Vector2.ONE * _scales[piece], 0.0,
 			box.get_center())
 		Shapes.outline(m, turn * PieceModels.rim_of(board.puzzle.pieces[piece].outline),
 			Vector2(shelf.cell * LINE_SHARE, LINE_TOP), EMPTY_LINE)
-	if take >= 0:
-		var box := shelf.cells[take]
-		Shapes.outline(m, PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
-			Vector2(box.position.x, box.end.y)]), Vector2(shelf.cell * FRAME_SHARE, LINE_TOP), ink)
+	_frame(m, shelf, takes, inks)
 	mesh = m.mesh(material) if m.triangles() > 0 else null
+
+
+## Frames on one cell stand one inside the other; more than two share the width of two.
+static func _frame(m: Models.Mesher, shelf: Shelf, takes: Array[int], inks: PackedColorArray) -> void:
+	for hand in takes.size():
+		if takes[hand] < 0:
+			continue
+		var width := shelf.cell * FRAME_SHARE * minf(1.0, 2.0 / takes.count(takes[hand]))
+		var box := shelf.cells[takes[hand]].grow(-width * takes.slice(0, hand).count(takes[hand]))
+		Shapes.outline(m, PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
+			Vector2(box.position.x, box.end.y)]), Vector2(width, LINE_TOP), inks[hand])
 
 
 static func _block(m: Models.Mesher, box: Rect2, heights: Vector2, edge: Vector2, color: Color) -> void:

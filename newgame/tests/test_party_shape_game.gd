@@ -5,7 +5,7 @@ extends "res://tests/party_shape_case.gd"
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 
 
-func test_the_boards_get_the_tray_of_the_search_and_no_clock_runs_in_the_count() -> void:
+func test_the_boards_get_the_shelf_of_the_layout_and_no_clock_runs_in_the_count() -> void:
 	make(4, [0, 1, 0, 1])
 	var of_match := start_and_wait()
 	if of_match == null:
@@ -14,13 +14,14 @@ func test_the_boards_get_the_tray_of_the_search_and_no_clock_runs_in_the_count()
 	check(game.layout != null, "a layout")
 	if game.layout == null:
 		return
-	eq(of_match.boards[0].frames.tray_frame, game.layout.frames.tray_frame, "its tray")
+	var shelf := of_match.boards[0].frames.shelf
+	check(shelf != null and shelf == of_match.boards[1].frames.shelf, "both on the layout's shelf")
 	for i in of_match.boards[0].lies.size():
 		var left := of_match.boards[0].lies[i]
 		var right := of_match.boards[1].lies[i]
-		var want := game.layout.lies[i]
-		eq([left.pos, left.angle_deg, right.pos, right.angle_deg],
-			[want.pos, want.angle_deg, want.pos, want.angle_deg], "piece %d" % i)
+		# The same seed: each piece in the same cell of both shelves, turned alike.
+		eq([left.state, right.state], [Lie.State.ON_SHELF, Lie.State.ON_SHELF], "piece %d on the shelf" % i)
+		eq([left.pos, left.angle_deg], [right.pos, right.angle_deg], "piece %d" % i)
 	# 2.9 s of the 3 s count: the clock still stands at the chosen 120 s.
 	pictures(29)
 	eq(of_match.time_left_s, 120.0, "in the count")
@@ -168,16 +169,16 @@ func test_a_game_with_no_picture_to_play_is_never_started() -> void:
 	eq(game.under_way(), false, "nothing started")
 
 
-func test_stopping_while_the_search_runs_ends_it() -> void:
+func test_stopping_before_the_match_is_built_leaves_nothing() -> void:
 	make(4, [0, 1, 0, 1])
 	check(game.start(players, 3), "started")
 	check(game.under_way() and game.game_match == null, "getting ready")
 	game.stop()
-	eq([game.under_way(), game.searching()], [false, false], "nothing left")
+	eq([game.under_way(), game.planned_puzzle()], [false, ""], "nothing left")
 	game.ahead(players, func() -> int: return 3)
-	check(game.searching(), "asked for early")
+	check(game.planned_puzzle() != "", "asked for early")
 	game.drop_ahead()
-	eq(game.searching(), false, "taken back")
+	eq(game.planned_puzzle(), "", "taken back")
 
 
 func test_a_start_after_asking_early_takes_the_same_picture() -> void:

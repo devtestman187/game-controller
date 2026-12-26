@@ -226,4 +226,6 @@ func test_two_hands_cannot_take_one_piece() -> void:
 	_press(board, 0)
 	_press(board, 1)
 	eq(board.hands[0].held, 1, "the first has it")
-	eq(board.hands[1].held, -1, "the second has nothing")
+	# Its frame moved on to the nearest filled cell, which the press takes.
+	var other := board.hands[1].held
+	check(other >= 0 and other != 1, "the second has another: %d" % other)

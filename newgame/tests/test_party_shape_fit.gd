@@ -78,7 +78,7 @@ func _room(winner: int, sides: int) -> Rect2:
 	var view := page.ahead.view
 	var low := TV.y * 1.0
 	for player in view.hands.size():
-		if view.hands[player].get_parent() == view.boards[winner] and shape.layout.tray_below:
+		if view.hands[player].get_parent() == view.boards[winner] and shape.layout.shelf_below:
 			for part in view.hands[player].toy.covers():
 				if part.size != Vector2.ZERO:
 					low = minf(low, shape.layout.at_field(winner, part.position).y)

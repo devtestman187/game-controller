@@ -47,7 +47,7 @@ func open_host(sides: Array, size := TV, together := false) -> void:
 		party.join(i + 1, i + 1)
 		party.player(i + 1).name = "P%d" % (i + 1)
 	shape = host.party_host.shape
-	shape.on_screen(Vector2(size), Rect2(Vector2.ZERO, Vector2(size)))
+	shape.on_screen(Vector2(size), Rect2(Vector2.ZERO, Vector2(size)), false)
 	# The party deals its sides only on its way to a round; the game is told these.
 	shape.stand(PackedInt32Array(sides), together)
 	for i in sides.size():

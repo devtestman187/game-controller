@@ -1,5 +1,5 @@
 ## The part of the field one round is drawn and played in, in field units. These are the values of the whole board and
-## tray (the big screen's boards); shape_fit.gd narrows them to one puzzle with its shelf. Fixed for a round.
+## tray; shape_fit.gd and shape_big_layout.gd narrow them to one puzzle with its shelf. Fixed for a round.
 extends RefCounted
 
 const Constants := preload("res://scripts/shape/shape_constants.gd")

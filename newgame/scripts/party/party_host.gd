@@ -247,7 +247,7 @@ func _take(next: Party) -> void:
 	# Every start on this screen shows the goal first; a saved party goes on past its start.
 	party.goal_length_ms = Party.GOAL_MS
 	var px: Vector2i = screen_px.call()
-	_games.on_screen(Vector2(px), safe_px.call())
+	_games.on_screen(Vector2(px), safe_px.call(), is_phone.call())
 	read_choices()
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
