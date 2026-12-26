@@ -19,15 +19,36 @@ const BADGE_STROKE := 1.3
 ## One part of a badge lies this much over the one under it.
 const PART_STEP := 0.05
 const DISC_CORNERS := 20
+## A corner's tip lies at most this many half widths from the corner.
+const MOST_TIP := 3.0
 ## The band also reaches half its width past both ends of a dash, so the gap seen is that much smaller.
 const DASH := 1.8
 const GAP := 4.2
 
 
-## A band along every side of a closed outline.
+## A band along every side of a closed outline; look is (width, height). The sides meet in one edge at each corner, so
+## that no end of one stands out of the next.
 static func outline(m: Models.Mesher, corners: PackedVector2Array, look: Vector2, color: Color) -> void:
+	var outs := PackedVector2Array()
 	for i in corners.size():
-		stroke(m, corners[i], corners[(i + 1) % corners.size()], look, color)
+		outs.append(_corner_out(corners[i - 1], corners[i], corners[(i + 1) % corners.size()]) * look.x / 2.0)
+	for i in corners.size():
+		var next := (i + 1) % corners.size()
+		var quad := PackedVector3Array()
+		for p: Vector2 in [corners[i] + outs[i], corners[next] + outs[next], corners[next] - outs[next],
+				corners[i] - outs[i]]:
+			quad.append(Vector3(p.x, look.y, p.y))
+		m.quad(quad, color)
+
+
+# From a corner to where the edges of two bands of half width 1 meet; a needle's tip is cut off at MOST_TIP.
+static func _corner_out(before: Vector2, at: Vector2, after: Vector2) -> Vector2:
+	var first := (at - before).normalized().orthogonal()
+	var both := first + (after - at).normalized().orthogonal()
+	if both.is_zero_approx():
+		return first
+	var out := both.normalized()
+	return out * minf(1.0 / maxf(out.dot(first), 0.001), MOST_TIP)
 
 
 ## The band broken into dashes that are counted on around the corners, so that short sides are dashed too.
