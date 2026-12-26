@@ -9,12 +9,13 @@ const Same := preload("res://scripts/shape/shape_shelf.gd")
 
 ## The control unit is a view's height on the 440 point phone these sizes were drawn on (shape_layout.gd).
 const DRAWN_UNIT := 440.0
-## The most a cell is, the wood around the cells and between them, and between shelf and puzzle, as shares of the unit.
+## The most a cell is (more only where the floor below is higher: a tablet), the wood around the cells and between them, and between shelf and puzzle, as shares of the unit.
 const CELL_SHARE := 74.0 / DRAWN_UNIT
 const PAD_SHARE := 6.0 / DRAWN_UNIT
 const GAP_SHARE := 4.0 / DRAWN_UNIT
 const BETWEEN_SHARE := 8.0 / DRAWN_UNIT
-## The least a cell is, as a share of the view's height: 48 points on a 640 x 360 phone, over 54 on 956 x 440.
+## The least a cell is, as a share of the view's height: 48 points on a 640 x 360 phone, 58.7 on 956 x 440, 111.2 on a
+## 1194 x 834 tablet.
 const LEAST_SHARE := 48.0 / 360.0
 ## Each side of a picture's cell that stays free.
 const MARGIN_SHARE := 0.08
@@ -50,12 +51,13 @@ static func order(puzzle: Puzzle) -> Array[int]:
 ## whichever leaves the puzzle larger, one on a tie; more only when two cannot hold the least cell.
 static func of(puzzle: Puzzle, picture: Vector2, room: Vector2, unit: float, view_height: float) -> Same:
 	var count := puzzle.pieces.size()
-	var least := minf(LEAST_SHARE * view_height, CELL_SHARE * unit)
+	var least := LEAST_SHARE * view_height
+	var most := maxf(CELL_SHARE * unit, least)
 	var best: Same = null
 	for across in range(1, count + 1):
 		if across > 2 and best != null:
 			break
-		var one := _with_columns(count, across, room.y, unit)
+		var one := _with_columns(count, across, room.y, unit, most)
 		if one.cell < least and across < count:
 			continue
 		one.puzzle_scale = minf((room.x - one.rect.size.x - BETWEEN_SHARE * unit) / picture.x, room.y / picture.y)
@@ -65,13 +67,13 @@ static func of(puzzle: Puzzle, picture: Vector2, room: Vector2, unit: float, vie
 	return best
 
 
-static func _with_columns(count: int, across: int, height: float, unit: float) -> Same:
+static func _with_columns(count: int, across: int, height: float, unit: float, most: float) -> Same:
 	var rows := ceili(count / float(across))
 	var pad := PAD_SHARE * unit
 	var gap := GAP_SHARE * unit
 	var out := Same.new()
 	out.columns = across
-	out.cell = minf(CELL_SHARE * unit, (height - 2.0 * pad - (rows - 1) * gap) / rows)
+	out.cell = minf(most, (height - 2.0 * pad - (rows - 1) * gap) / rows)
 	var step := out.cell + gap
 	out.rect.size = Vector2(across * step, rows * step) - Vector2.ONE * gap + Vector2.ONE * 2.0 * pad
 	for i in count:

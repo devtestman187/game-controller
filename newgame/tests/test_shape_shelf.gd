@@ -109,3 +109,18 @@ func test_a_cell_holds_its_own_points() -> void:
 	var shelf := Shelf.of(_squares(7), Vector2(100, 20), Vector2(832, 413), 440.0, 440.0)
 	eq(shelf.cell_at(Vector2(85, 85)), 3, "inside the fourth")
 	eq(shelf.cell_at(Vector2(81, 40)), -1, "in the gap")
+
+
+## 1194 x 834: unit 551.75, whose 74 of 440 is 92.8, under the floor of 48 of 360 of the height, 111.2. Six cells in one
+## column have (820 - 15.05 - 25.08) / 6 = 130 of room each, so a cell is the floor.
+func test_a_cell_is_the_floor_where_the_control_units_most_is_under_it() -> void:
+	var shelf := Shelf.of(_squares(6), Vector2(100, 60), Vector2(1180, 820), 551.75, 834.0)
+	eq(shelf.columns, 1, "columns")
+	_near(shelf.cell, 111.2, "cell")
+
+
+## Seven of the floor in a column need 7 * 111.2 + 6 * 5.02 + 15.05 = 823.6, over 820: 14 pieces take three columns.
+func test_columns_are_added_until_the_floor_holds() -> void:
+	var shelf := Shelf.of(_squares(14), Vector2(100, 60), Vector2(1180, 820), 551.75, 834.0)
+	eq(shelf.columns, 3, "columns")
+	_near(shelf.cell, 111.2, "cell")
