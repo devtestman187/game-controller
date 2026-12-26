@@ -127,6 +127,8 @@ static func _stand(parent: Node3D, kit: Kit, made: Dictionary[String, ArrayMesh]
 static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
 	var holder := surround.get_node("Crown") as Node3D
 	holder.position = Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP - Crown.FOOT * CROWN_SCALE, 0)
+	# A lobby may have hung it smaller elsewhere (house_crown_sky.gd).
+	holder.scale = Vector3.ONE
 	holder.visible = shown
 
 
