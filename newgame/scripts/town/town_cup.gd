@@ -10,6 +10,12 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const Inked := preload("res://scripts/shape/worker_skin.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
+const Heads := preload("res://scripts/toys/heads.gd")
+const DollHead := preload("res://scripts/toys/doll_head.gd")
+const SmallHead := preload("res://scripts/toys/small_head.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 
 const GOLD := Color("#F5B81F")
 const LIGHT_GOLD := Color("#FFD95A")
@@ -22,6 +28,8 @@ const CAR_ON_CUP := 7.6
 const CAR_ALONE := 6.0
 const CAR_TURN_DEG := 128.0
 const CAR_NOSE_UP_DEG := 9.0
+## The angel's wings sit as high as on Rally's driver, clear of the cabin.
+const WING_LIFT := DriverMesh.WING_LIFT
 
 static var _cars_built: Dictionary[String, ArrayMesh] = {}
 ## Meshes that are only parts of others, each made in its own step.
@@ -72,7 +80,7 @@ func _full_cup(look: PlayerLook) -> ArrayMesh:
 	return m.mesh(_kit.material)
 
 
-## The same cup with about 800 triangles: a box of a car in the player's color with their toy's head and hat.
+## The same cup with about 800 triangles: a box of a car in the player's color with their toy's head in few triangles.
 func light(look: PlayerLook) -> ArrayMesh:
 	return _part(look, false)
 
@@ -95,12 +103,8 @@ func _light_cup(look: PlayerLook) -> ArrayMesh:
 			m.ball(Vector3(side * 8.0, 44.0, z), Vector3(3.8, 3.8, 3.0), Kit.INK, Vector2i(5, 2))
 	m.box(Vector3(0, 46.0, 0), Vector3(14.0, 6.0, 21.0), color)
 	var head := Models.Mesher.new()
-	SpeedCars.add_skull(head, color)
-	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
-		head.ball(SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.9), Vector3(0.18, 0.22, 0.1), Kit.INK, Vector2i(5, 3))
-	SpeedCars.add_hat(head, color, CarParts.worn(look.drawn_hat()))
-	var size := 8.0
-	var sit := Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(0, 55.0 - SpeedCars.HEAD_AT.y * size, -2.0))
+	SmallHead.add(head, look)
+	var sit := Transform3D(Basis.from_scale(Vector3.ONE * 8.0), Vector3(0, 55.0, -2.0))
 	return TownMesh.joined([m.mesh(_kit.material), head.mesh(_kit.material)], [Transform3D.IDENTITY, sit],
 		_kit.material)
 
@@ -195,8 +199,18 @@ func _body(look: PlayerLook) -> ArrayMesh:
 func _driver(look: PlayerLook) -> ArrayMesh:
 	var key := "driver %s %s" % [look.paint_key(), look.hat]
 	if not _parts.has(key):
-		_parts[key] = _cars.driver_mesh(look.ink(), CarParts.worn(look.drawn_hat()))
+		_parts[key] = _at_the_wheel(look)
 	return _parts[key]
+
+
+# As Rally's driver sits, without arms.
+func _at_the_wheel(look: PlayerLook) -> ArrayMesh:
+	var m := Inked.new()
+	SpeedCars.add_torso(m, look.ink())
+	if look.face == "angel":
+		m.take(DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, WING_LIFT))
+	DollHead.add(m, look, Moment.Face.CALM, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT))
+	return m.mesh(_kit.material)
 
 
 func _build_car(look: PlayerLook) -> ArrayMesh:
