@@ -14,6 +14,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -138,7 +139,7 @@ func _faces_in(row: Node) -> Array[Texture2D]:
 func test_the_lobby_prepares_the_picked_look_before_the_card() -> void:
 	await _open(Page.Kind.BIG, BIG)
 	_party().join(1, 1)
-	check(_party().wish(1, COLOR, HAT), "the wish is taken")
+	check(_party().wish(1, PlayerLook.new(COLOR, HAT)), "the wish is taken")
 	await _engine_pictures(LOBBY_PICTURES)
 	var drivers := DriverMesh.kept()
 	var meshes := DriverMesh.new(Kit.new(), [] as Array[CarLook])
@@ -154,7 +155,7 @@ func test_the_lobby_prepares_the_picked_look_before_the_card() -> void:
 func test_the_race_and_its_results_show_the_picked_look() -> void:
 	await _open(Page.Kind.BIG, BIG)
 	_party().join(1, 1)
-	_party().wish(1, COLOR, HAT)
+	_party().wish(1, PlayerLook.new(COLOR, HAT))
 	await _engine_pictures(LOBBY_PICTURES)
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
@@ -188,7 +189,7 @@ func test_the_race_and_its_results_show_the_picked_look() -> void:
 
 func test_play_here_shows_the_pick_on_the_car_and_the_map() -> void:
 	await _open(Page.Kind.PHONE, PHONE)
-	check(_party().wish(1, COLOR, HAT), "the wish is taken")
+	check(_party().wish(1, PlayerLook.new(COLOR, HAT)), "the wish is taken")
 	await _to_race()
 	var car := page.rally.world.cars["s1"]
 	check(_has_color(car, PlayerColors.of(COLOR)), "the car has the picked color")
@@ -216,9 +217,10 @@ func _lobby_of(picks: Array) -> Party:
 	# Twice, since one player's pick can still be held by another's starting color.
 	for turn in 2:
 		for i in picks.size():
-			party.wish(i + 1, picks[i][0], picks[i][1])
+			party.wish(i + 1, PlayerLook.read(picks[i][0], picks[i][1], null, null))
 	for i in picks.size():
-		eq(party.player(i + 1).look.data(), {"color": picks[i][0], "hat": picks[i][1]}, "the pick is taken")
+		var held := party.player(i + 1).look
+		eq([held.color, held.drawn_hat()], picks[i], "the pick is taken")
 	return party
 
 
@@ -229,14 +231,14 @@ func _send(_seat: int, message: Message) -> bool:
 
 func test_no_two_cars_have_one_color() -> void:
 	# Each mix: the players' picks, then every car's color and hat as they should be, sorted by color. A lone player
-	# has three computer cars, in the first colors the player has not, each with that color's hat (the cap, color 3,
-	# is worn to the side when seen from above).
+	# has three computer cars, in the first colors the player has not, each that color's animal with no hat. The cap is
+	# worn to the side when seen from above; an old pick of "ears" is a bear with no hat.
 	var mixes := [
-		[[[0, "bow"]], ["0 bow", "1 antenna", "2 bow", "3 cap_side"]],
-		[[[2, "tuft"]], ["0 ears", "1 antenna", "2 tuft", "3 cap_side"]],
-		[[[7, "ears"]], ["0 ears", "1 antenna", "2 bow", "7 ears"]],
+		[[[0, "bow"]], ["0 bow", "1 none", "2 none", "3 none"]],
+		[[[2, "tuft"]], ["0 none", "1 none", "2 tuft", "3 none"]],
+		[[[7, "ears"]], ["0 none", "1 none", "2 none", "7 none"]],
 		[[[3, "cap"], [0, "cap"]], ["0 cap_side", "3 cap_side"]],
-		[[[4, "ears"], [5, "ears"], [6, "ears"], [7, "ears"]], ["4 ears", "5 ears", "6 ears", "7 ears"]],
+		[[[4, "ears"], [5, "ears"], [6, "ears"], [7, "ears"]], ["4 none", "5 none", "6 none", "7 none"]],
 		[[[7, "bow"], [2, "cap"], [5, "antenna"]], ["2 cap_side", "5 antenna", "7 bow"]],
 	]
 	for mix: Array in mixes:
@@ -268,7 +270,7 @@ func test_a_new_party_s_race_shows_the_new_looks() -> void:
 	party.start()
 	party.end_party()
 	party.fresh()
-	check(party.wish(1, 4, "tuft"), "a new wish in the new lobby")
+	check(party.wish(1, PlayerLook.new(4, "tuft")), "a new wish in the new lobby")
 	party.start()
 	_heard.clear()
 	race.stop()

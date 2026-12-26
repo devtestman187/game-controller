@@ -36,8 +36,10 @@ var _signs: Array[Sign] = []
 ## Who is on each sign now; seat 0 for a sign that is not shown.
 var _seats := PackedInt32Array()
 var _names := PackedStringArray()
-## The hat on each sign; the head is gray, so the color does not show.
+## The hat, animal and face on each sign; the head is gray, so the color does not show.
 var _hats := PackedStringArray()
+var _animals := PackedStringArray()
+var _faces := PackedStringArray()
 ## The sign of who left last.
 var _newest := 0
 var _region := Rect2()
@@ -54,6 +56,8 @@ func _init() -> void:
 	_seats.resize(MOST)
 	_names.resize(MOST)
 	_hats.resize(MOST)
+	_animals.resize(MOST)
+	_faces.resize(MOST)
 	for i in MOST:
 		var one := Sign.new()
 		one.name = "Away%d" % i
@@ -116,11 +120,16 @@ func _lay(region: Rect2, safe_high: float, large: bool, middle: bool, grid: Vect
 ## True when this sign had somebody else on it.
 func _put(index: int, seat: int, called: String, look: PlayerLook) -> bool:
 	var hat := "" if look == null else look.hat
-	if _seats[index] == seat and _names[index] == called and _hats[index] == hat:
+	var animal := "" if look == null else look.animal
+	var face := "" if look == null else look.face
+	if _seats[index] == seat and _names[index] == called and _hats[index] == hat and _animals[index] == animal \
+			and _faces[index] == face:
 		return false
 	_seats[index] = seat
 	_names[index] = called
 	_hats[index] = hat
+	_animals[index] = animal
+	_faces[index] = face
 	_signs[index].set_player(called, look)
 	writes += 1
 	return true

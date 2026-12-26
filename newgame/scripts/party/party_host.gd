@@ -20,6 +20,7 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 const Saved := preload("res://scripts/party/party_saved.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const Limits := preload("res://scripts/limits.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
@@ -352,8 +353,8 @@ func _on_named(player: int, wire_name: String) -> void:
 
 
 # A look changes neither the phase nor who may join, so there is nothing to follow.
-func _on_looked(player: int, color: int, hat: String) -> void:
-	_phones.looked(player, color, hat)
+func _on_looked(player: int, look: PlayerLook) -> void:
+	_phones.looked(player, look.color, look.hat, look.animal, look.face)
 
 
 # Followed at once: the next packet of the same picture may be a join, which a start has to turn away.

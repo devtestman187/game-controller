@@ -3,9 +3,12 @@ extends "res://tests/join_client_case.gd"
 
 const JoinParty := preload("res://scripts/join/join_party.gd")
 
-const PARTY_3 := '{"v":5,"t":"look","color":3,"hat":"party"}'
+const PlayerLook := preload("res://scripts/player_look.gd")
+
+const PARTY_3 := '{"v":6,"t":"look","color":3,"hat":"party","animal":"dog","face":"smile"}'
+const NO_HAT_3 := '{"v":6,"t":"look","color":3,"hat":"none","animal":"dog","face":"smile"}'
 ## "Max" is 4D 61 78 in UTF-8; its base64, worked out by hand.
-const MAX_HELLO := '{"v":5,"t":"hello","name":"TWF4"}'
+const MAX_HELLO := '{"v":6,"t":"hello","name":"TWF4"}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -78,11 +81,11 @@ func test_only_a_whole_good_file_is_a_wish() -> void:
 		"not json": [],
 		'{"color":3,"hat":"party","version":2}': [],
 		'{"color":3,"hat":"party"}': [],
-		# The crown is the leader's sign, not a hat to wish.
-		'{"color":3,"hat":"crown","version":1}': [],
-		'{"color":3,"hat":"tophat","version":1}': [],
-		'{"color":3,"hat":5,"version":1}': [],
-		'{"color":3,"version":1}': [],
+		# A hat nobody can wish (the crown is the leader's sign) or none at all is no hat, and the color is kept.
+		'{"color":3,"hat":"crown","version":1}': [NO_HAT_3],
+		'{"color":3,"hat":"tophat","version":1}': [NO_HAT_3],
+		'{"color":3,"hat":5,"version":1}': [NO_HAT_3],
+		'{"color":3,"version":1}': [NO_HAT_3],
 		'{"color":8,"hat":"party","version":1}': [],
 		'{"color":-1,"hat":"party","version":1}': [],
 		'{"color":2.5,"hat":"party","version":1}': [],
@@ -104,14 +107,15 @@ func test_only_a_whole_good_file_is_a_wish() -> void:
 func test_a_wish_the_host_could_not_read_changes_nothing() -> void:
 	var player := facing_fake()
 	_welcomed(player)
-	eq(player.wish_look(0, "ears"), OK, "the lowest color")
-	eq(player.wish_look(7, "ears"), OK, "the highest color")
-	eq(player.wish_look(-1, "ears"), ERR_INVALID_PARAMETER, "below 0")
-	eq(player.wish_look(8, "ears"), ERR_INVALID_PARAMETER, "past the last color")
+	eq(player.wish_look(0, "none"), OK, "the lowest color")
+	eq(player.wish_look(7, "none"), OK, "the highest color")
+	eq(player.wish_look(-1, "none"), ERR_INVALID_PARAMETER, "below 0")
+	eq(player.wish_look(8, "none"), ERR_INVALID_PARAMETER, "past the last color")
 	eq(player.wish_look(3, "tophat"), ERR_INVALID_PARAMETER, "unknown hat")
 	eq(_said().size(), 2, "only the good ones said")
 	_welcomed_again(player)
-	eq(_said(), ['{"v":5,"t":"look","color":7,"hat":"ears"}'] as Array[String], "the last good one kept")
+	eq(_said(), ['{"v":6,"t":"look","color":7,"hat":"none","animal":"dino","face":"smile"}'] as Array[String],
+		"the last good one kept")
 
 
 func test_a_wish_that_cannot_be_saved_is_reported_and_still_said() -> void:
@@ -131,8 +135,8 @@ func test_the_hosts_last_looks_are_kept_and_signalled() -> void:
 	var colors: Array[int] = []
 	player.looks_received.connect(func(message: Message) -> void: colors.append(message.color))
 	check(player.looks() == null, "none yet")
-	fake.say(Message.looks(1, "bow", "-2------"))
-	fake.say(Message.looks(3, "party", "-2-5----"))
+	fake.say(Message.looks(PlayerLook.new(1, "bow"), "-2------"))
+	fake.say(Message.looks(PlayerLook.new(3, "party"), "-2-5----"))
 	check(until(func() -> bool: return colors.size() >= 2), "both arrive")
 	eq(colors, [1, 3] as Array[int], "signals")
 	var last := player.looks()
@@ -144,7 +148,7 @@ func test_the_hosts_last_looks_are_kept_and_signalled() -> void:
 
 func test_looks_before_the_welcome_are_not_kept() -> void:
 	var player := facing_fake()
-	fake.say(Message.looks(1, "bow", "-2------"))
+	fake.say(Message.looks(PlayerLook.new(1, "bow"), "-2------"))
 	for i in 40:
 		tick(5)
 	check(player.looks() == null, "not kept")
@@ -154,7 +158,7 @@ func test_looks_before_the_welcome_are_not_kept() -> void:
 func test_a_new_welcome_starts_without_looks() -> void:
 	var player := facing_fake()
 	_welcomed(player)
-	fake.say(Message.looks(1, "bow", "-2------"))
+	fake.say(Message.looks(PlayerLook.new(1, "bow"), "-2------"))
 	check(until(func() -> bool: return player.looks() != null), "arrives")
 	_welcomed_again(player)
 	check(player.looks() == null, "none until the host says it")
@@ -163,7 +167,7 @@ func test_a_new_welcome_starts_without_looks() -> void:
 func test_a_join_to_another_host_shows_no_old_looks() -> void:
 	var player := facing_fake()
 	_welcomed(player)
-	fake.say(Message.looks(1, "bow", "-2------"))
+	fake.say(Message.looks(PlayerLook.new(1, "bow"), "-2------"))
 	check(until(func() -> bool: return player.looks() != null), "arrives")
 	eq(player.start(LOOPBACK, 1), OK, "another host")
 	check(player.looks() == null, "gone at once")

@@ -32,6 +32,9 @@ static func _data(path: String) -> Dictionary:
 	var data := SavedJson.read(path, PartySave.VERSION)
 	if not data.is_empty():
 		return data if data.has(PartySave.SEED_KEY) else {}
+	data = SavedJson.read(path, PartySave.NO_ANIMAL_VERSION)
+	if not data.is_empty():
+		return data if data.has(PartySave.SEED_KEY) else {}
 	data = SavedJson.read(path, PartySave.UNSEEDED_VERSION)
 	return {} if data.has(PartySave.SEED_KEY) else data
 

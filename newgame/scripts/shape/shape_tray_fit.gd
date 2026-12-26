@@ -1,6 +1,6 @@
 ## The puzzle checker's tray rule (rules/checker.gd): the biggest scale at which a narrow phone would show the puzzle's
 ## picture and, right beside it, a tray holding every deal. The game's one-board screens have a shelf instead
-## (shape_fit.gd); the tray keeps the library's pieces to sizes the two-board screens can deal.
+## (shape_fit.gd); the rule stays so that a new puzzle has pieces of the sizes the first 18 have.
 extends "res://scripts/shape/shape_frames.gd"
 
 const Layout := preload("res://scripts/shape/shape_layout.gd")

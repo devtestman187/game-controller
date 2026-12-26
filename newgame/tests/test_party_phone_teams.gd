@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Stage := preload("res://tests/party_phone_stage.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Readability := preload("res://tests/readability.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 
@@ -56,7 +57,7 @@ func _tell(picks: String, lead := false, ready := false, paused := false) -> voi
 	said.can_start = true
 	said.paused = paused
 	stage.client.said = said
-	stage.client.seen = Message.looks(0, "cap", "--------", picks)
+	stage.client.seen = Message.looks(PlayerLook.new(0, "cap"), "--------", picks)
 	stage.page.show_told(said)
 
 

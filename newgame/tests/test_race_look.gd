@@ -18,8 +18,9 @@ const LEAN := 0.7
 const BEVEL := 0.55
 ## Loop A's ramps as the rules have them: lip progress in tiles, and the half (1 is right of the heading).
 const LIPS: Array[Vector2] = [Vector2(32.8, -1.0), Vector2(2.9, 1.0)]
-## Before this look: 20964 triangles in 27 drawn parts. The slice may add 600 and 4.
-const MOST_TRIANGLES := 21564
+## Before this look: 20964 triangles in 27 drawn parts. The slice may add 600 and 4. The four animal drivers, with their
+## ears, snouts and faces, add about 1000 more (test_toy_in_games holds each to 4500).
+const MOST_TRIANGLES := 22500
 const MOST_PARTS := 31
 
 

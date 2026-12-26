@@ -146,8 +146,8 @@ func _close_picking() -> void:
 		lobby.focus_start()
 
 
-func _on_picked(color: int, hat: String) -> void:
-	var error := _alone().pick_look(color, hat)
+func _on_picked(color: int, hat: String, animal: String, face: String) -> void:
+	var error := _alone().pick_look(color, hat, animal, face)
 	# In the party all the same; only the next start of the app would not know it.
 	if error != OK:
 		push_warning("The look was not kept: error %d" % error)

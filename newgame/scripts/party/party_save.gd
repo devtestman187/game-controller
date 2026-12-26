@@ -7,16 +7,17 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Look := preload("res://scripts/party/party_look.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const Limits := preload("res://scripts/limits.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const PartyChecks := preload("res://scripts/join/party_checks.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 
-## The version of these fields, for saved_json.gd. 3 added the entries, 4 the party's seed. A save of the version before
-## is still read and gets a new seed; an older one is not offered.
-const VERSION := 4
+## The version of these fields, for saved_json.gd. 3 added the entries, 4 the party's seed, 5 a look's animal and face.
+## The two before are still read (3 gets a new seed); an older one is not offered.
+const VERSION := 5
+const NO_ANIMAL_VERSION := 4
 const UNSEEDED_VERSION := 3
 const SEED_KEY := "seed"
 ## The largest number the generator draws, and exact as the float JSON reads it as.
@@ -199,18 +200,18 @@ static func _are_rewards(value: Variant, played: int) -> bool:
 	return true
 
 
+## The color has to be there and right; a missing or unknown hat, animal or face falls back (PlayerLook.read), so
+## that an older save is read and nothing else of it is lost.
 static func _look(value: Variant) -> Look:
 	if not value is Dictionary:
 		return null
 	var data: Dictionary = value
-	if not _has_exactly(data, Look.SAVED):
+	if not data.has("color") or not data.keys().all(func(key: String) -> bool: return Look.SAVED.has(key)):
 		return null
-	if not _is_whole(data["color"], 0, Limits.PLAYER_COLORS - 1) or not data["hat"] is String:
+	if not _is_whole(data["color"], 0, Limits.PLAYER_COLORS - 1):
 		return null
-	var hat: String = data["hat"]
-	if not CarParts.PICKABLE_HATS.has(hat):
-		return null
-	return Look.new(int(data["color"]), hat)
+	var read := PlayerLook.read(int(data["color"]), data.get("hat"), data.get("animal"), data.get("face"))
+	return Look.new(read.color, read.hat, read.animal, read.face)
 
 
 static func _has_exactly(data: Dictionary, fields: Array) -> bool:

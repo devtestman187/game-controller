@@ -7,6 +7,8 @@ const Moments := preload("res://scripts/shape/worker_moments.gd")
 const Faces := preload("res://scripts/shape/worker_faces.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
+const AnimalFaces := preload("res://scripts/toys/faces.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const ROOM := Rect2(16, 13, 140, 72)
@@ -244,8 +246,9 @@ func test_away_it_is_gray_and_still() -> void:
 	var run := _run()
 	run.hand.away = true
 	run.go(0.1)
-	eq(run.toy.body.mesh, Meshes.body(PlayerLook.of_seat(1), true), "gray body")
-	eq(run.toy.face.mesh, Faces.away_mesh(), "gray face")
+	var look := PlayerLook.of_seat(1)
+	eq(run.toy.body.mesh, ToyMeshes.body(look, look.animal, look.face, true), "gray body")
+	eq(run.toy.face.mesh, AnimalFaces.away(look.animal), "gray face")
 	var body := run.toy.body.transform
 	var places := run.toy.bits.places.duplicate()
 	run.go(1.3, 10.0)
@@ -253,7 +256,7 @@ func test_away_it_is_gray_and_still() -> void:
 	eq(run.toy.bits.places, places, "nor do its hands")
 	run.hand.away = false
 	run.go(0.1)
-	eq(run.toy.body.mesh, Meshes.body(PlayerLook.of_seat(1), false), "in color again")
+	eq(run.toy.body.mesh, ToyMeshes.body(look, look.animal, look.face, false), "in color again")
 	_done(run)
 
 

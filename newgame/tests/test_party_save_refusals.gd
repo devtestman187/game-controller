@@ -180,12 +180,15 @@ func test_the_secret_hash_is_empty_or_64_lowercase_hex() -> void:
 	_refuse(["players", 0, "secret_hash"], [short, short + "aa", short + "A", short + "g", short + " ", 0, null])
 
 
-## There are 8 colors, 0 to 7, and six hats to pick from; the cap worn to the side is a camera's, not a player's.
-func test_a_look_is_one_of_the_colors_and_one_of_the_hats() -> void:
+## There are 8 colors, 0 to 7, which a save must have right. A hat, animal or face that is missing or that nobody can
+## have (the cap worn to the side is a camera's, not a player's) falls back and refuses nothing.
+func test_a_look_needs_one_of_the_colors_and_takes_any_hat() -> void:
 	_accept(["players", 0, "parts", "color"], [0, 7.0])
 	_refuse(["players", 0, "parts", "color"], [-1, 8, 0.5, "0", null])
-	_accept(["players", 0, "parts", "hat"], ["ears", "antenna", "bow", "cap", "tuft", "party"])
-	_refuse(["players", 0, "parts", "hat"], ["", "Ears", "cap_side", "crown", 0, null, ["ears"]])
+	_accept(["players", 0, "parts", "hat"], ["ears", "none", "antenna", "bow", "cap", "tuft", "party"])
+	_accept(["players", 0, "parts", "hat"], ["", "Ears", "cap_side", "crown", 0, null, ["ears"]])
+	_accept(["players", 0, "parts", "animal"], ["lion", "", "horse", 3, null])
+	_accept(["players", 0, "parts", "face"], ["angel", "", "frown", 3, null])
 	_refuse(["players", 0, "parts"], [[], null, {}])
 
 

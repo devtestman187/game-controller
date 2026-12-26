@@ -12,13 +12,13 @@ func test_a_seat_has_its_own_color_and_that_colors_hat() -> void:
 	for seat in range(1, 9):
 		var look := PlayerLook.of_seat(seat)
 		# Seats count from 1, colors from 0.
-		eq([look.color, look.hat], [seat - 1, HATS[seat - 1]], "seat %d" % seat)
+		eq([look.color, look.drawn_hat()], [seat - 1, HATS[seat - 1]], "seat %d" % seat)
 
 
 func test_a_car_color_has_its_hat() -> void:
 	for color in 8:
 		var look := PlayerLook.of_color(color)
-		eq([look.color, look.hat], [color, HATS[color]], "color %d" % color)
+		eq([look.color, look.drawn_hat()], [color, HATS[color]], "color %d" % color)
 
 
 func test_a_number_past_the_colors_wraps_to_a_look_that_exists() -> void:

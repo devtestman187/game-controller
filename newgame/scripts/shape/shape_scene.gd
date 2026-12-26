@@ -332,7 +332,7 @@ func _show_screen() -> void:
 
 static func _kept_look() -> PlayerLook:
 	var kept := JoinParty.saved_look()
-	return PlayerLook.new() if kept == null else PlayerLook.new(kept.color, kept.hat)
+	return PlayerLook.new() if kept == null else kept.own_look()
 
 
 ## The controls lie over the picture and its shelf, so their faces let both through. Back is a card button.

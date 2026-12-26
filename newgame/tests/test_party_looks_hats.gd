@@ -65,7 +65,8 @@ func test_six_flat_heads_are_six_pictures_and_none_is_bare() -> void:
 func test_every_pickable_hat_is_drawn_on_the_head_and_on_the_driver() -> void:
 	var bare := _flat("")
 	var bare_points := _points(_driver("")).size()
-	for hat in CarParts.PICKABLE_HATS:
+	# The names as drawn: a toy with no hat is drawn with one of these until the animals are.
+	for hat in HATS:
 		# As picked, and as the race and the pages wear it.
 		for worn: String in [hat, CarParts.worn(hat)]:
 			check(_apart_px(_flat(worn), bare) >= SEEN_PX, "no flat drawing of " + worn)

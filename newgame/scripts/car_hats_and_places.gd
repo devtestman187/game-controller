@@ -2,12 +2,12 @@
 extends RefCounted
 
 ## The hats a player can pick, all different. A hat is changed here and nowhere else.
-const PICKABLE_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
+const NO_HAT := "none"
+const PICKABLE_HATS: Array[String] = [NO_HAT, "antenna", "bow", "cap", "tuft", "party"]
 ## The sign for being in the lead: its own name, so that a change to the pickable hats never changes it.
 const LEADER_SIGN := "crown"
-## The hat each color starts with, by car number; the last two colors wear the cap and the bow again.
-const DEFAULT_HAT_BY_COLOR: Array[String] = [PICKABLE_HATS[0], PICKABLE_HATS[1], PICKABLE_HATS[2],
-	PICKABLE_HATS[3], PICKABLE_HATS[4], PICKABLE_HATS[5], PICKABLE_HATS[3], PICKABLE_HATS[2]]
+## What a toy with no hat wears until the animals are drawn, in PlayerLook.ANIMALS' order.
+const STAND_IN_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
 ## The cap with its peak to the side, for a camera that looks down on the face.
 const CAP_SIDE := "cap_side"
 ## The bow over one ear, for a head with the leader's crown on it.

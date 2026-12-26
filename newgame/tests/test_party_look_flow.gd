@@ -6,6 +6,7 @@ const Face := preload("res://scripts/race/race_party_face.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## Colors and hats no seat starts with, so that a pick is always a change.
 const PICK_COLOR := 6
@@ -136,7 +137,7 @@ func test_a_pick_shows_at_once_and_goes_to_the_host() -> void:
 
 func test_the_page_follows_the_looks_that_arrive() -> void:
 	await _on_the_page()
-	check(hosting.party.wish(1, PICK_COLOR, CarParts.PICKABLE_HATS[3]), "the host changes the look")
+	check(hosting.party.wish(1, PlayerLook.new(PICK_COLOR, CarParts.PICKABLE_HATS[3])), "the host changes the look")
 	await _heard()
 	check(_toy_is(PICK_COLOR, CarParts.PICKABLE_HATS[3]), "the page follows")
 

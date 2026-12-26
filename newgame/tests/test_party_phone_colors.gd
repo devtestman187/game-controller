@@ -51,7 +51,7 @@ func _shows(set_number: int, when: String) -> void:
 func _head_is_of(set_number: int, when: String) -> void:
 	var client := _phone().player.client
 	var look := Heads.own(client.looks(), client.seat())
-	var want := Face.paint(PlayerColors.of_set(set_number, look.color), CarParts.worn(look.hat))
+	var want := Face.paint(PlayerColors.of_set(set_number, look.color), CarParts.worn(look.drawn_hat()))
 	var shown := false
 	for node: Node in _phone().lobby.find_children("*", "TextureRect", true, false):
 		shown = shown or (node as TextureRect).texture == want

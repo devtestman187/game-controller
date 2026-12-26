@@ -82,7 +82,7 @@ func _prize_ids() -> PackedInt32Array:
 ## None if it shows just this already. `apart` keeps the newest floor and the roof as nodes of their own.
 func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := false) -> Array[Step]:
 	_wanted = floors.duplicate()
-	_look = PlayerLook.new(look.color, look.hat)
+	_look = look.copy()
 	_houses = houses
 	_asked += 1
 	var out: Array[Step] = []
