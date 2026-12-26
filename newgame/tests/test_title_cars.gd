@@ -304,3 +304,17 @@ func test_what_the_cars_load_holds_nothing_of_the_race() -> void:
 			check(not path.contains(barred), "loads %s" % _chain(found, path))
 	check(bytes < 45 * 1024, "%d KB loaded" % (bytes / 1024))
 	print("TITLE-CARS graph scripts=%d kb=%.1f" % [found.size(), bytes / 1024.0])
+
+
+## The mobile renderer reads a mesh back from the graphics card, which took most of the road's step.
+func test_a_piece_added_many_times_is_read_back_once() -> void:
+	var piece := TitleCars.Models.Mesher.new()
+	piece.quad([Vector3.ZERO, Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)], Color.WHITE)
+	var copy := piece.mesh(null)
+	var all := TitleCars.Models.Mesher.new()
+	all.add_mesh(copy, Transform3D.IDENTITY)
+	# With nothing left in the mesh, a second read would find no surface.
+	copy.clear_surfaces()
+	all.add_mesh(copy, Transform3D.IDENTITY)
+	# A quad is two triangles, added twice.
+	eq(all.triangles(), 4, "triangles")

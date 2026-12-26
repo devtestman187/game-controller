@@ -1,10 +1,10 @@
 ## The game's name on the title as colorful wooden puzzle pieces. They fly in and join; after that the whole name is one
-## still picture, made once and kept for the run.
+## still picture. Pieces and name are cut from one sheet (title_sheet.gd), made once and kept for the run.
 extends Control
 
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Pieces := preload("res://scripts/title/title_pieces.gd")
-const Wood := preload("res://scripts/title/title_wood.gd")
+const Sheet := preload("res://scripts/title/title_sheet.gd")
 
 ## From here on nothing of it moves.
 const JOINED_S := 2.0
@@ -15,41 +15,52 @@ const KNOCK_S := 0.2
 ## A piece in the air is this much larger, and its shade this much farther off (share of the letter size).
 const FLIES_LARGER := 0.55
 const FLIES_HIGH := 0.26
-## Pictures the one-off viewport needs before its picture can be read.
-const BAKE_FRAMES := 2
+## A flying piece larger than this is shown from its large tile.
+const LIFTED_OVER := 1.2
 
-## Reads the finished name back from the viewport it was drawn in; null where nothing is drawn.
+## Reads the sheet back from the viewport it was drawn in; null where nothing is drawn.
 static var grab: Callable = func(view: SubViewport) -> Image:
 	return null if DisplayServer.get_name() == "headless" else view.get_texture().get_image()
-## The still pictures made this run, by size in device px and color set.
-static var _kept: Dictionary[Vector3i, Texture2D] = {}
+## The sheets made or being made this run, by the name's size in device px and color set.
+static var _kept: Dictionary[Vector3i, Sheet] = {}
 
-## The pieces and their layers, in the units the pieces are cut in.
+## The pieces' quads, in the units the pieces are cut in: Sheet.TILES to a piece.
 var _board := Node2D.new()
-var _wood: Array[Array] = []
+var _quads: Array[Sprite2D] = []
 var _still := TextureRect.new()
+var _blend := CanvasItemMaterial.new()
 var _time_s := INF
 ## Where the board's origin lies in this control, and how large a cut unit is.
 var _origin := Vector2.ZERO
 var _unit := 1.0
-## Which pieces had landed when the layers were last put in order.
+## The sheet shown, which after a resize is the old one until the new one is there; and the one wanted.
+var _sheet: Sheet
+var _sheet_key := Vector3i.ZERO
+var _wanted := Vector3i.ZERO
+## Each piece's face, and where its shade lies.
+var _places: Array[Transform2D] = []
+var _shades: Array[Vector2] = []
+## Which pieces had landed when the quads were last put in order.
 var _ordered := -1
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_board)
-	for piece in Pieces.all():
-		var layers: Array[Wood] = []
-		for layer: int in Wood.LAYERS:
-			var one := Wood.new(piece, layer)
-			_board.add_child(one)
-			layers.append(one)
-		_wood.append(layers)
-	var blend := CanvasItemMaterial.new()
-	blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	_still.material = blend
+	_blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	for i in Pieces.all().size() * Sheet.TILES:
+		var quad := Sprite2D.new()
+		quad.centered = false
+		quad.region_enabled = true
+		quad.material = _blend
+		quad.visible = false
+		_board.add_child(quad)
+		_quads.append(quad)
+	_places.resize(Pieces.all().size())
+	_shades.resize(Pieces.all().size())
+	_still.material = _blend
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_still.visible = false
 	add_child(_still)
@@ -65,10 +76,9 @@ func lay_out(rect: Rect2) -> void:
 	_board.position = _origin
 	_board.scale = Vector2.ONE * _unit
 	_still.size = rect.size
-	_still.texture = null
-	pose(_time_s)
 	if is_inside_tree():
 		_bake()
+	pose(_time_s)
 
 
 func _ready() -> void:
@@ -79,32 +89,33 @@ func _ready() -> void:
 ## How it stands `time_s` after the title came up; INF for the finished name.
 func pose(time_s: float) -> void:
 	_time_s = time_s
-	var one := time_s >= JOINED_S and _still.texture != null
-	_still.visible = one
-	_board.visible = not one
-	if one:
-		return
 	var landed := 0
-	for i in _wood.size():
+	for i in _places.size():
 		_pose_piece(i)
 		if time_s >= _leaves(i) + FLIGHT_S + KNOCK_S:
 			landed = i + 1
-	_order(landed)
+	var one := time_s >= JOINED_S and _still.texture != null
+	_still.visible = one
+	_board.visible = not one
+	if not one:
+		_order(landed)
+
+
+## Whether the finished name and all the pieces are in their picture, at the size laid out last.
+func is_ready() -> bool:
+	return _sheet != null and _sheet_key == _wanted
 
 
 func shown_pieces() -> int:
 	var out := 0
-	for i in _wood.size():
-		out += 1 if _layer(i, Wood.FACE).visible else 0
+	for i in _places.size():
+		out += 1 if _time_s >= _leaves(i) else 0
 	return out
 
 
 ## Where each piece's face is, in the units the pieces are cut in.
 func piece_transforms() -> Array[Transform2D]:
-	var out: Array[Transform2D] = []
-	for i in _wood.size():
-		out.append(_layer(i, Wood.FACE).transform)
-	return out
+	return _places.duplicate()
 
 
 func piece_colors() -> Array[Color]:
@@ -124,14 +135,9 @@ func is_one_picture() -> bool:
 	return _still.visible
 
 
-func _layer(i: int, layer: int) -> Wood:
-	var out: Wood = _wood[i][layer]
-	return out
-
-
 ## When piece `i` sets off: one after the other.
 func _leaves(i: int) -> float:
-	var apart := (JOINED_S - FIRST_S - FLIGHT_S - KNOCK_S) / maxf(_wood.size() - 1, 1.0)
+	var apart := (JOINED_S - FIRST_S - FLIGHT_S - KNOCK_S) / maxf(_places.size() - 1, 1.0)
 	return FIRST_S + apart * i
 
 
@@ -167,13 +173,25 @@ func _pose_piece(i: int) -> void:
 	var since := _time_s - _leaves(i) - FLIGHT_S
 	if since > 0.0 and since < KNOCK_S:
 		big += sin(since / KNOCK_S * PI) * 0.09
-	for layer: int in Wood.LAYERS:
-		var one := _layer(i, layer)
-		one.visible = _time_s >= _leaves(i)
-		var drop := (Pieces.SHADE_DROP + Vector2(0, FLIES_HIGH * (1.0 - go))) * Pieces.PX
-		one.position = at + (drop if layer == Wood.SHADE else Vector2.ZERO)
-		one.rotation = turn
-		one.scale = Vector2.ONE * big
+	_places[i] = Transform2D(turn, Vector2.ONE * big, 0.0, at)
+	_shades[i] = at + (Pieces.SHADE_DROP + Vector2(0, FLIES_HIGH * (1.0 - go))) * Pieces.PX
+	_show_piece(i, u < 1.0 and big > LIFTED_OVER)
+
+
+## A lifted piece is its two large tiles; else its four layers, which can lie among its neighbors'.
+func _show_piece(i: int, lifted: bool) -> void:
+	var there := _time_s >= _leaves(i)
+	for kind: int in Sheet.TILES:
+		var quad := _quads[Sheet.tile(i, kind)]
+		quad.visible = there and lifted == Sheet.is_lifted(kind)
+		if not quad.visible or _sheet == null:
+			continue
+		var larger := Sheet.LIFTED_SIZE if Sheet.is_lifted(kind) else 1.0
+		var shade := kind == Sheet.SHADE or kind == Sheet.LIFTED_SHADE
+		quad.position = _shades[i] if shade else _places[i].origin
+		# The tile is drawn already leaning as the piece lies, so only the rest of the turn is added.
+		quad.rotation = _places[i].get_rotation() - Pieces.all()[i].tilt
+		quad.scale = _places[i].get_scale() / (_sheet.unit_px * larger)
 
 
 ## The landed pieces lie layer by layer; each one still in the air is whole, above them. They land in their order.
@@ -182,54 +200,45 @@ func _order(landed: int) -> void:
 		return
 	_ordered = landed
 	var next := 0
-	for layer: int in Wood.LAYERS:
+	for kind: int in Sheet.TILES:
 		for i in landed:
-			_board.move_child(_layer(i, layer), next)
+			_board.move_child(_quads[Sheet.tile(i, kind)], next)
 			next += 1
-	for i in range(landed, _wood.size()):
-		for layer: int in Wood.LAYERS:
-			_board.move_child(_layer(i, layer), next)
+	for i in range(landed, _places.size()):
+		for kind: int in Sheet.TILES:
+			_board.move_child(_quads[Sheet.tile(i, kind)], next)
 			next += 1
 
 
-## Draws the finished name once into a picture of its size on the screen, unless this run has one already. Until it is
-## there the pieces stand at home, which looks the same.
+## Has the sheet for the size on the screen made, unless this run has it already.
 func _bake() -> void:
 	var dense := get_viewport().get_screen_transform().get_scale().x
 	var px := Vector2i((size * dense).ceil())
 	var key := Vector3i(px.x, px.y, PlayerColors.active())
+	_wanted = key
 	if not _kept.has(key):
-		var view := _drawing(px, dense)
-		add_child(view)
-		for i in BAKE_FRAMES:
-			await get_tree().process_frame
-			if not is_instance_valid(view) or not is_inside_tree():
-				return
-		var image: Image = grab.call(view)
-		view.queue_free()
-		if image != null and not _kept.has(key):
-			_kept[key] = ImageTexture.create_from_image(image)
-	if _kept.has(key):
-		_still.texture = _kept[key]
-		pose(_time_s)
+		_kept[key] = Sheet.new(px, _origin * dense, _unit * dense)
+		_kept[key].make(get_tree().root, grab)
+	var sheet := _kept[key]
+	while not sheet.done:
+		await get_tree().process_frame
+		if not is_inside_tree() or _wanted != key:
+			return
+	if sheet.texture == null:
+		_kept.erase(key)
+		return
+	_use(sheet, key)
 
 
-## A viewport with the whole name standing in it, drawn one time.
-func _drawing(px: Vector2i, dense: float) -> SubViewport:
-	var view := SubViewport.new()
-	view.size = px
-	view.transparent_bg = true
-	view.disable_3d = true
-	view.msaa_2d = Viewport.MSAA_4X
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var board := Node2D.new()
-	board.position = _origin * dense
-	board.scale = Vector2.ONE * _unit * dense
-	view.add_child(board)
-	for layer: int in Wood.LAYERS:
-		for piece in Pieces.all():
-			var one := Wood.new(piece, layer)
-			var drop := Pieces.SHADE_DROP * Pieces.PX if layer == Wood.SHADE else Vector2.ZERO
-			one.transform = Transform2D(piece.tilt, piece.home + drop)
-			board.add_child(one)
-	return view
+func _use(sheet: Sheet, key: Vector3i) -> void:
+	_sheet = sheet
+	_sheet_key = key
+	for i in _quads.size():
+		_quads[i].texture = sheet.texture
+		_quads[i].region_rect = Rect2(sheet.regions[i])
+		_quads[i].offset = sheet.offsets[i]
+	var whole := AtlasTexture.new()
+	whole.atlas = sheet.texture
+	whole.region = Rect2(Vector2.ZERO, sheet.name_px)
+	_still.texture = whole
+	pose(_time_s)

@@ -8,6 +8,8 @@ class Mesher:
 	var _points := PackedVector3Array()
 	var _normals := PackedVector3Array()
 	var _colors := PackedColorArray()
+	## The arrays of the meshes added so far: the mobile renderer fetches them from the graphics card, which takes long.
+	var _read: Dictionary[ArrayMesh, Array] = {}
 
 	func triangles() -> int:
 		return _points.size() / 3
@@ -25,7 +27,9 @@ class Mesher:
 
 	## Adds a finished mesh of a Mesher's, moved by `at`: turns, shifts and one size for all three ways, no mirroring.
 	func add_mesh(from: ArrayMesh, at: Transform3D) -> void:
-		var arrays := from.surface_get_arrays(0)
+		if not _read.has(from):
+			_read[from] = from.surface_get_arrays(0)
+		var arrays: Array = _read[from]
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]

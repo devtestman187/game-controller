@@ -71,7 +71,10 @@ func test_the_still_picture_is_made_once_and_shared() -> void:
 	for i in 4:
 		await tree.process_frame
 	var second := _named(Rect2(0, 0, 640, 150))
-	for i in 4:
+	# The picture is made a part a picture of the screen.
+	for i in 40:
+		if first.is_ready() and second.is_ready():
+			break
 		await tree.process_frame
 	TitleName.grab = real
 	eq(made[0], 1, "pictures made for two names of one size")
@@ -80,3 +83,97 @@ func test_the_still_picture_is_made_once_and_shared() -> void:
 	first.pose(TitleName.JOINED_S)
 	second.pose(INF)
 	check(first.is_one_picture() and second.is_one_picture(), "one picture once joined")
+
+
+## Stands in for the picture read back, as the headless runner draws nothing, and waits until the name has it.
+func _pictured(rect: Rect2) -> TitleName:
+	var real := TitleName.grab
+	TitleName.grab = func(view: SubViewport) -> Image:
+		return Image.create_empty(view.size.x, view.size.y, false, Image.FORMAT_RGBA8)
+	var out := _named(rect)
+	for i in 40:
+		if out.is_ready():
+			break
+		await tree.process_frame
+	TitleName.grab = real
+	return out
+
+
+## Every node under `of` that puts something on the screen; a bare Node2D only holds others.
+func _drawn(of: Node) -> Array[CanvasItem]:
+	var out: Array[CanvasItem] = []
+	for child in of.get_children():
+		var item := child as CanvasItem
+		if item == null or not item.visible:
+			continue
+		if item.get_class() != "Node2D" or item.get_script() != null:
+			out.append(item)
+		out.append_array(_drawn(item))
+	return out
+
+
+func test_the_flying_pieces_are_quads_of_one_picture_with_one_material() -> void:
+	var sign := await _pictured(Rect2(0, 0, 700, 170))
+	sign.pose(1.0)
+	var others := 0
+	var textures := {}
+	var materials := {}
+	for item in _drawn(sign):
+		var quad := item as Sprite2D
+		if quad == null:
+			others += 1
+			continue
+		textures[quad.texture] = true
+		materials[quad.material] = true
+	eq(others, 0, "nodes drawing shapes of their own while it flies")
+	eq(textures.size(), 1, "pictures the quads are cut from")
+	eq(materials.size(), 1, "materials of the quads")
+
+
+func test_the_name_is_not_ready_without_its_picture() -> void:
+	var sign := _named(Rect2(0, 0, 710, 170))
+	for i in 12:
+		await tree.process_frame
+	check(not sign.is_ready(), "ready though no picture could be read")
+
+
+func test_no_piece_in_the_air_is_stretched_far_past_its_picture() -> void:
+	var sign := await _pictured(Rect2(0, 0, 700, 170))
+	var quads := 0
+	var most := 0.0
+	for k in range(2, 20):
+		sign.pose(k * 0.1)
+		for item in _drawn(sign):
+			if item is Sprite2D:
+				quads += 1
+				most = maxf(most, (item as Sprite2D).global_transform.get_scale().x)
+	check(quads > 0, "no quads")
+	check(most <= 1.25, "a picture is stretched %.2f times" % most)
+
+
+func test_a_landed_piece_lies_on_the_finished_pictures_pixels() -> void:
+	var sign := await _pictured(Rect2(0, 0, 700, 170))
+	sign.pose(1.5)
+	var exact := 0
+	for item in _drawn(sign):
+		var quad := item as Sprite2D
+		if quad == null:
+			continue
+		var t := quad.global_transform
+		var corner := t * quad.offset - sign.global_position
+		if t.x.distance_to(Vector2.RIGHT) < 0.001 and t.y.distance_to(Vector2.DOWN) < 0.001 \
+				and corner.distance_to(corner.round()) < 0.01:
+			exact += 1
+	# The 8th piece leaves before 0.6 s, so it has landed and settled by 1.4 s: 8 pieces of 4 layers.
+	check(exact >= 32, "quads lying texel on pixel at 1.5 s: %d" % exact)
+
+
+func test_a_resize_keeps_the_pieces_until_the_new_picture_is_there() -> void:
+	var sign := await _pictured(Rect2(0, 0, 700, 170))
+	sign.lay_out(Rect2(0, 0, 900, 220))
+	sign.pose(1.0)
+	check(not sign.is_ready(), "ready with a picture of the old size")
+	var quads := 0
+	for item in _drawn(sign):
+		quads += int(item is Sprite2D and (item as Sprite2D).texture != null)
+	check(quads > 0, "nothing to see after the resize")
