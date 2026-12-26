@@ -17,7 +17,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Toy := preload("res://scripts/shape/worker_toy.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 
-## One player: the first color and hat.
+## The one player's side.
 const PLAYER := 0
 const EDGE_WIDTH := 1.4
 ## The lit target lies over the toy, which may stand on it: nothing hides it.
@@ -53,11 +53,14 @@ var _board: Board
 var _time_s := 0.0
 ## Whether the round's end was told: the toy cheers or claps.
 var _ended := false
+var _player_look: PlayerLook
 
 
-func _init() -> void:
+## The toy is built at once in this look, ahead of the first picture; without one, the first color and hat.
+func _init(player_look: PlayerLook = null) -> void:
+	_player_look = PlayerLook.of_color(PLAYER) if player_look == null else player_look
 	add_child(_look)
-	_look.configure(PlayerLook.of_color(PLAYER))
+	_look.configure(_player_look)
 	for node: MeshInstance3D in [signs, hint]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -97,7 +100,7 @@ func show_round(game: Round, time_s: float) -> void:
 		_board = board
 		_time_s = time_s
 		_ended = false
-		_look.configure(PlayerLook.of_color(PLAYER))
+		_look.configure(_player_look)
 	var delta_s := clampf(time_s - _time_s, 0.0, MAX_STEP_S)
 	_time_s = time_s
 	_look.visible = playing or _ended

@@ -34,7 +34,8 @@ const Count := preload("res://scripts/shape/shape_count.gd")
 const End := preload("res://scripts/shape/shape_end.gd")
 const Finale := preload("res://scripts/shape/shape_finale.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
@@ -59,6 +60,9 @@ var safe: Variant = null
 var phone: Variant = null
 ## Replaces the TV test (device.gd) in tests.
 var tv: Variant = null
+## The player's toy, set before entering the tree where a party has one; else the look kept on this device, or a new
+## player's.
+var player_look: PlayerLook
 ## A party's Shape Race when set before entering the tree: this puzzle straight to its count, in this many seconds,
 ## with no choice, Again or Back, and party_over once its end card has stood.
 var party_puzzle := ""
@@ -81,7 +85,8 @@ var game: Round
 var fit: Fit
 ## Built on entering, once the shadows choice is known.
 var view: View
-var marks := Marks.new()
+## Built on entering, in the player's look.
+var marks: Marks
 var clock := Clock.new()
 var pad := Pad.new()
 var flow := Flow.new()
@@ -111,6 +116,9 @@ func _ready() -> void:
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	graphics.apply(get_viewport())
 	view = View.new(graphics.shadows())
+	if player_look == null:
+		player_look = _kept_look()
+	marks = Marks.new(player_look)
 	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale, celebration, back]:
 		add_child(node)
 	# No focus: the remote's and the keys' OK grabs, and cannot leave by accident.
@@ -263,7 +271,7 @@ func _end() -> void:
 		return
 	flow.celebrate()
 	_show_screen()
-	var done := Done.of(game, Marks.PLAYER, PlayerColors.of(Marks.PLAYER))
+	var done := Done.of(game, Marks.PLAYER, player_look.ink())
 	celebration.begin(done, game.board.puzzle, view)
 	finale.begin(done)
 
@@ -306,6 +314,11 @@ func _show_screen() -> void:
 	celebration.show_screen(screen)
 	if game != null:
 		show_state()
+
+
+static func _kept_look() -> PlayerLook:
+	var kept := JoinParty.saved_look()
+	return PlayerLook.new() if kept == null else PlayerLook.new(kept.color, kept.hat)
 
 
 ## A TV remote or pad's OK can arrive as joypad button A, which the engine's own list may lack (as start.gd).

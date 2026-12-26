@@ -12,6 +12,7 @@ signal added
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const AloneHost := preload("res://scripts/party/screens/alone_host.gd")
+const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const Graphics := preload("res://scripts/graphics.gd")
@@ -130,6 +131,8 @@ func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant
 func _open_scene(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var alone: AloneHost = host
 	scene = SCENE.instantiate()
+	var alone_party: PartyAlone = alone.party_host
+	scene.player_look = alone_party.me().look
 	scene.party_puzzle = alone.next_puzzle()
 	scene.party_time_s = SetupFile.new().puzzle_time_s()
 	# The file Settings writes: the puzzle reads the stick from where it was chosen.
