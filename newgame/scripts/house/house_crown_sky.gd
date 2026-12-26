@@ -7,11 +7,12 @@ extends RefCounted
 const Crown := preload("res://scripts/town/town_crown.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
+const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
 ## The golden crown is at least this high, as a share of the screen's height; a little more is aimed for, as the
 ## projected gold is not quite as high as the sum below.
 const LEAST_SHARE := 0.09
-const LEAST_SPARE := 1.12
+const LEAST_SPARE := 1.1
 ## The camera steps back by this share of the least crown at a time, at most this often.
 const ROOM_STEP := 0.1
 const ROOM_STEPS := 20
@@ -67,7 +68,9 @@ static func _room(eye: Transform3D, view: Vector2, under: float, roofs: Array[Ve
 	var right := roofs[roofs.size() / 2] + Vector3(-Layout.TOY_STANDING_HALF, 0, 0)
 	var top := under + air
 	var from := _seen(eye, view, left)
-	var gap := Rect2(from.x + air, top, _seen(eye, view, right).x - from.x - 2.0 * air, from.y - top - air)
+	# A roof's flag flies into the gap, so the crown hangs over the flags' tops there.
+	var flags := _seen(eye, view, left + Vector3(0, HouseRoof.POLE + HouseRoof.KNOB, 0)).y
+	var gap := Rect2(from.x + air, top, _seen(eye, view, right).x - from.x - 2.0 * air, flags - top - air)
 	# Over the heads it may reach past the gap: with an even number of places as far as it likes, as the gap is the
 	# picture's middle; with an odd one no further than a place wide, or it would hang over the middle toy.
 	var wide := view.x
