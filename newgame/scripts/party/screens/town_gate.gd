@@ -207,6 +207,9 @@ func set_shown(on: bool) -> void:
 	if on:
 		set_backstage(false)
 		add_child(view)
+		# A moment that ended while the town was away could not aim it.
+		if _standing and not view.posed:
+			view.aim_if_due()
 		_start()
 	else:
 		drop.finish()

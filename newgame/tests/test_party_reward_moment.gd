@@ -3,6 +3,7 @@
 ## close to player 1 from 3.6 s and home again at 8.0 s.
 extends "res://tests/reward_town_case.gd"
 
+const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
 
 const WINNER := 0
@@ -141,6 +142,21 @@ func test_the_reward_page_leaving_the_tree_gives_the_camera_back() -> void:
 	parent.remove_child(reward)
 	eq(_view().posed, false, "given back")
 	parent.add_child(reward)
+
+
+## A moment that ends while the town is out of the tree cannot aim it: the town is aimed as it comes back.
+func test_a_town_put_away_before_its_moment_ends_comes_back_aimed() -> void:
+	if (await _reward()).is_empty():
+		return
+	await _picture(5000)
+	var view := _view()
+	var gate := view.get_parent() as TownGate
+	gate.set_shown(false)
+	page.reward.end_moment()
+	eq(view.posed, false, "given back")
+	gate.set_shown(true)
+	check(view.camera.transform.is_equal_approx(view._eye()), "the camera is back at the whole row")
+	check(not view._aim_is_due(), "nothing is left to aim")
 
 
 func test_a_player_who_leaves_mid_moment_changes_nothing() -> void:
