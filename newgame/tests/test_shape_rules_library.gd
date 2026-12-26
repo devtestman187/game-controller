@@ -14,16 +14,25 @@ const OPEN_SIZE: Array[String] = []
 
 ## Each puzzle is measured at its own zoom. Worked for one 40 x 20 piece that is never turned, as in
 ## test_shape_fit.gd: the picture and the tray take 86 units of 464.038 px, 5.3958 px per unit.
-func test_the_new_game_checks_the_narrowest_phone() -> void:
+## Then the two boards on a TV and a tablet, each as a share of playing alone there: 10.2233 and 7.8907 px a unit
+## (worked in test_shape_big_layout.gd).
+func test_the_new_game_checks_the_narrowest_phone_and_two_boards() -> void:
 	var plank := Loader.new().parse(JSON.stringify({"format": 1, "id": "x", "name": "X", "level": "easy",
 		"pieces": [{"id": "plank", "shape": {"rect": [40, 20]}, "color": "blue", "at": [40, 36]}]}), "x")
 	var layouts := Checker.new_game_layouts(plank)
-	eq(layouts.size(), 1, "layouts")
-	if layouts.size() != 1:
+	eq(layouts.size(), 3, "layouts")
+	if layouts.size() != 3:
 		return
 	eq(layouts[0].screen, Vector2i(640, 356), "screen")
 	check(absf(layouts[0].px_per_unit - 5.3958) < 0.01, "px per unit %f" % layouts[0].px_per_unit)
-	eq(layouts[0].split_scale, Layout.NO_SPLIT, "no split screen yet")
+	eq(layouts[0].split_scale, Layout.NO_SPLIT, "one board on a phone")
+	for row: Array in [[layouts[1], Vector2i(1920, 1080), 10.2233], [layouts[2], Vector2i(1280, 800), 7.8907]]:
+		var layout: Layout = row[0]
+		var alone: float = row[2]
+		eq(layout.screen, row[1], "screen")
+		check(layout.holds_every_deal, "%s holds the pieces" % layout.name)
+		check(layout.split_scale >= 0.85, "%s: %f of playing alone" % [layout.name, layout.split_scale])
+		check(absf(layout.px_per_unit - layout.split_scale * alone) < 0.01, "%s: px %f" % [layout.name, layout.px_per_unit])
 
 
 func test_the_library_fails_only_the_open_sizes() -> void:
