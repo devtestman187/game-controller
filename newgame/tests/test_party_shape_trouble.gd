@@ -144,9 +144,15 @@ func test_pause_on_every_page_of_the_shape_race() -> void:
 	to_match()
 	fill(0, game_match().boards[0].lies.size())
 	go(5)
-	var ending := page.host.party_host.shape.ending_left_ms
 	_pause_and_go_on(["shape"], ["game", "hand"], true)
-	check(page.host.party_host.shape.ending_left_ms >= ending - 1000, "Pause held the ending")
+	page.go_back()
+	go()
+	var ending := page.host.party_host.shape.ending_left_ms
+	go(30)
+	eq(page.host.party_host.shape.ending_left_ms, ending, "Pause holds the ending")
+	check(ending > 0, "the ending was not over yet")
+	page.pause.keep.pressed.emit()
+	go()
 	pictures_to(Party.Phase.RESULTS)
 	go()
 	_pause_and_go_on(["shape", "results"], ["results"], false)
