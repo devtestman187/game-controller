@@ -17,6 +17,8 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
+const HouseEnd := preload("res://scripts/house/house_end.gd")
+const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 
@@ -50,6 +52,12 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _card := Panel.new()
 var _title := Parts.line("Title", "")
+var _town: TownGate
+## The crown's way and what follows it, a child of the town's view while this page shows it.
+var _show: HouseEndShow
+var _time_s := 0.0
+## Whether the crown sits, which is when the title says who won.
+var _sat := false
 
 
 ## What this page keeps free of the town above (x) and below (y) on a screen this high: its title and the corner button,
@@ -80,6 +88,7 @@ func _init() -> void:
 ## Once, in the tree and laid out. "Play again" has the focus, greyed or not; only an arrow reaches "New party".
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_town = town
 	_lawn.attach(town)
 	_link_focus()
 	host.stepped.connect(refresh)
@@ -98,6 +107,23 @@ func lay_out(area: Rect2) -> void:
 	# The town is asked again, for the new room.
 	_shown = ShownParty.new()
 	refresh()
+
+
+## The end's own clock, from when the town is seen.
+func advance(delta: float) -> void:
+	if _host == null or _host.party_host.party.phase != Party.Phase.END:
+		return
+	_time_s += delta
+	if _show != null:
+		_show.play(_time_s)
+	if HouseEnd.sits(_time_s) != _sat:
+		_sat = not _sat
+		_show_title(_host.party_host.party)
+
+
+func _process(delta: float) -> void:
+	if is_visible_in_tree() and (_lawn.revealed or not shows_town):
+		advance(delta)
 
 
 func refresh() -> void:
@@ -129,11 +155,15 @@ func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host = null
+	if _show != null:
+		_show.leave()
+		_show.queue_free()
+		_show = null
 
 
-## No title for a party that everybody has left.
+## No title before the crown sits, and none for a party that everybody has left.
 func _show_title(party: Party) -> void:
-	var champions := party.champions()
+	var champions := party.champions() if _sat else ([] as Array[int])
 	var words := TIE if champions.size() > 1 else ""
 	if champions.size() == 1:
 		words = WINS % party.player(champions[0]).name
@@ -147,7 +177,20 @@ func _show_title(party: Party) -> void:
 ## "Play again".
 func _build_town(party: Party) -> void:
 	var room := room_of(_area, get_viewport_rect().size.y)
-	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	var lots := TownGate.lots_of(party)
+	var winners: Array[int] = []
+	for i in lots.size():
+		if lots[i].champion:
+			winners.append(i)
+	_lawn.ask(lots, room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	if _town == null:
+		return
+	if _show == null:
+		_show = HouseEndShow.new()
+		_town.view.add_child(_show)
+	_show.setup(_town.view, lots, winners)
+	# A town that stands takes the crown's place at once.
+	_show.play(_time_s)
 
 
 ## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner

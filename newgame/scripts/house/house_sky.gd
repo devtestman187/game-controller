@@ -135,7 +135,11 @@ static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
 ## The crown on its way from its sky (share 0) to where its foot rests on a toy's head (`onto`, share 1), smaller as
 ## it comes down.
 static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Vector3) -> void:
-	var holder := surround.get_node("Crown") as Node3D
+	drop(surround.get_node("Crown") as Node3D, share, tallest, onto)
+
+
+## lower_crown for this one crown: where there are several, each has its own way.
+static func drop(holder: Node3D, share: float, tallest: float, onto: Vector3) -> void:
 	var size := lerpf(1.0, CROWN_LOW_SIZE, share)
 	var foot := Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP, 0).lerp(onto, share)
 	holder.scale = Vector3.ONE * size
