@@ -28,6 +28,13 @@ var _bits: Array[Vector3] = []
 var _speeds := PackedFloat32Array()
 
 
+## In the tree from the start: a street left before its last step frees it too.
+func _init() -> void:
+	_flyer.name = "Flyer"
+	_flyer.visible = false
+	add_child(_flyer)
+
+
 ## Set before steps(): which prize flies and in whose color.
 func configure(puzzle: String, ink: Color) -> void:
 	_puzzle = puzzle
@@ -96,9 +103,6 @@ func _pose_confetti(acts: TitleActs, head: Vector3) -> void:
 
 
 func _build_flyer() -> void:
-	_flyer.name = "Flyer"
-	_flyer.visible = false
-	add_child(_flyer)
 	var statue := HouseStatue.of(_puzzle, _ink)
 	if statue == null:
 		return
