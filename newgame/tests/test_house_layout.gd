@@ -107,7 +107,10 @@ func _row_seen(view: Vector2, houses: int, roof: float, what: String) -> Rect2:
 
 
 # A row stands beside the button, its feet 100 px of 1080 over the lower edge (room for the writing), left of the
-# button by 2 % of the width. It is in the middle, or ends on that line, and reaches the plate's line or fills the width.
+# button by 2 % of the width. It is in the middle, or ends on that line. It is as large as can be: it reaches the
+# plate's line; or, moved left, it fills the width down to 0.85 % of it, which leaves the toys themselves 1.5 %
+# (0.38 % and 1 % for 8 houses whose prizes would else be under 46 px); or it stays in the middle, up to the line,
+# while its 1-star prize is 60 px of 1080.
 func _check_row(view: Vector2, houses: int, roof: float) -> void:
 	var what := "%s, %d houses, roof %.1f" % [view, houses, roof]
 	var all := _row_seen(view, houses, roof, what)
@@ -117,8 +120,10 @@ func _check_row(view: Vector2, houses: int, roof: float) -> void:
 	var centered := absf(all.get_center().x - view.x * 0.5) < 2.0
 	var pushed := absf(all.end.x - _limit(view)) < 2.0
 	check(centered or pushed, "%s: neither in the middle nor on the line, %s" % [what, all])
-	check(all.position.y - 96.0 * s < 2.0 or (pushed and all.position.x < 2.0),
-		"%s: not as large as can be, %s" % [what, all])
+	var filled := pushed and all.position.x < 0.0085 * view.x + 2.0 \
+		and all.position.x > (0.0038 if houses == 8 else 0.0085) * view.x - 2.0
+	var roomy := centered and pushed and _least_opening(view, houses, roof) >= 60.0 * s
+	check(all.position.y - 96.0 * s < 2.0 or filled or roomy, "%s: not as large as can be, %s" % [what, all])
 
 
 func test_every_house_is_whole_beside_the_button() -> void:
@@ -127,6 +132,20 @@ func test_every_house_is_whole_beside_the_button() -> void:
 			for floors: int in [1, 4, 6, 8]:
 				for stars: int in [1, 3]:
 					_check_row(view, houses, _roof(floors, stars))
+
+
+## Three houses of 12 parts in the 940 px from 490 to the line: 18.6 units wide, so about 50 px a unit and a 1.353
+## opening of 65 px. They stay in the middle, though the whole room would show them larger. Four such houses are 25.1
+## units wide: about 49 px of prize, under 60, so they move left.
+func test_a_row_stays_in_the_middle_while_its_1_star_prize_is_60_px() -> void:
+	var view := Vector2(1920, 1080)
+	var roof := _roof(4, 1)
+	var three := _row_seen(view, 3, roof, "three low houses")
+	check(absf(three.get_center().x - 960.0) < 2.0, "three in the middle: %s" % three)
+	var prize := _least_opening(view, 3, roof)
+	check(prize >= 60.0, "three: a prize of %.1f px" % prize)
+	var four := _row_seen(view, 4, roof, "four low houses")
+	check(four.get_center().x < 958.0, "four moved left: %s" % four)
 
 
 ## Six houses of 28 parts are wider than twice the 470 px from the middle to the line at 1430, but narrower than

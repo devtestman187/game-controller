@@ -6,6 +6,7 @@ const HouseTown := preload("res://scripts/house/house_town.gd")
 const House := preload("res://scripts/house/house.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
+const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const Moment := preload("res://scripts/house/house_moment.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
@@ -21,10 +22,13 @@ const HOP_HIGH := 0.6
 const HOPS := 3
 ## The shares of the cheer in which the arms go up, and come down again at its end.
 const ARMS_SHARE := 0.15
-## The "+N": gold with an ink edge, this many px on a picture SCREEN_HIGH_PX high (players are as young as 6).
-const PLUS_PX := 64
-## The edge's share of the text's size.
-const PLUS_EDGE_SHARE := 0.28
+## The "+N": gold with an ink edge, this many px on a picture SCREEN_HIGH_PX high (players are as young as 6), and the
+## edge's share of the text's size. Between wide houses there is room for large ones; between narrow ones (more than
+## Sizes.WIDE_MOST houses) a larger one reaches into the next house.
+const PLUS_WIDE_PX := 64
+const PLUS_WIDE_EDGE_SHARE := 0.28
+const PLUS_NARROW_PX := 54
+const PLUS_NARROW_EDGE_SHARE := 0.16
 const SCREEN_HIGH_PX := 1080.0
 const GOLD := Color("#ffc41f")
 ## The shares of the arms' way at which a cheering toy covers the most: down, level and up.
@@ -46,12 +50,18 @@ var _arms: Array[Node3D] = []
 var _arms_at: Array[Transform3D] = []
 var _built_up := false
 var _plus: Array[Label] = []
+var _town: HouseTown
+## The stars of each new floor, and the player's count with all of them.
+var _stars: Array[int] = []
+var _points := 0
 
 
 ## `lot` is the house's as after the game; `signs` takes the "+N" labels.
 func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node) -> void:
 	_index = index
 	_times = times
+	_town = town
+	_points = lot.points
 	_house = town.house_of(index)
 	_toy = town.toy_of(index)
 	var floors := Entry.floors(lot.entries)
@@ -64,6 +74,7 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 		_rest.append(node.position)
 		_highs.append(Sizes.PART * each.parts())
 		_rise += _highs[k]
+		_stars.append(each.stars)
 		_plus.append(_sign(town, "Plus%d_%d" % [index, k], each.stars, signs))
 	_roof = _house.get_node("Roof") as Node3D
 	_roof_at = _roof.position
@@ -83,6 +94,7 @@ func pose(time_s: float, eye: Vector3) -> void:
 	_roof.position = _roof_at - Vector3(0, down, 0)
 	for k in _floors.size():
 		_pose_floor(k, time_s, eye)
+	_count(time_s)
 	if is_instance_valid(_toy):
 		var hop := absf(sin(_times.cheer(time_s) * PI * HOPS)) * HOP_HIGH * _times.nearness(time_s)
 		_toy.position = _toy_at + Vector3(0, hop - down, 0)
@@ -126,6 +138,18 @@ func _pose_floor(k: int, time_s: float, eye: Vector3) -> void:
 	node.position = _rest[k] + off * (1.0 - come)
 
 
+# A floor's stars are counted once it has landed. Written on every pose: the town may write its signs anew meanwhile.
+func _count(time_s: float) -> void:
+	var writing := _town.writing_of(_index)
+	if writing == null:
+		return
+	var points := _points
+	for k in _floors.size():
+		if _times.arrived(_index, k, time_s) < 1.0:
+			points -= _stars[k]
+	writing.count(points)
+
+
 # Down from the start, so that nobody sees who won before the floors have come; up for the cheer, and at the end as
 # they were built.
 func _pose_arms(time_s: float) -> void:
@@ -143,27 +167,39 @@ func _pose_arms(time_s: float) -> void:
 # Placed by place_signs(); its text is written once.
 func _sign(town: HouseTown, name: String, stars: int, signs: Node) -> Label:
 	var s := town.get_viewport().get_visible_rect().size.y / SCREEN_HIGH_PX
-	var out := Style.label("+%d" % stars, Style.number_font(), ceili(PLUS_PX * s))
+	var wide := _house.writing_size().x >= HouseMesh.writing_size(Sizes.WIDE_MOST).x
+	var px := (PLUS_WIDE_PX if wide else PLUS_NARROW_PX) * s
+	var edge := PLUS_WIDE_EDGE_SHARE if wide else PLUS_NARROW_EDGE_SHARE
+	var out := Style.label("+%d" % stars, Style.number_font(), ceili(px))
 	out.name = name
 	out.add_theme_color_override("font_color", GOLD)
 	out.add_theme_color_override("font_outline_color", Style.INK)
-	out.add_theme_constant_override("outline_size", ceili(PLUS_PX * s * PLUS_EDGE_SHARE))
+	out.add_theme_constant_override("outline_size", ceili(px * edge))
 	out.visible = false
 	signs.add_child(out)
 	out.size = out.get_minimum_size()
 	return out
 
 
-## Puts each "+N" on the right end of its floor's front as `camera` sees it now.
+## Puts each "+N" just right of its floor's front as `camera` sees it now, on none of its stars and prizes.
 func place_signs(camera: Camera3D, time_s: float) -> void:
 	if not is_instance_valid(_house) or not _house.is_inside_tree():
 		for label in _plus:
 			label.visible = false
 		return
-	var front := Vector3(_house.writing_size().x * 0.5, 0, Sizes.DEEP * 0.5)
 	for k in _plus.size():
 		var shown := _times.plus_shown(_index, k, time_s)
-		var at := _house.global_position + _rest[k] + front + Vector3(0, _highs[k] * 0.5, 0)
+		# From the floor's right pillar into the gap beside it: with 8 houses the gap alone is too narrow.
+		var foot := _house.global_position + _rest[k] \
+			+ Vector3(_floors[k].mesh.get_aabb().end.x - HouseMesh.PILLAR, 0, Sizes.DEEP * 0.5)
+		var low := camera.unproject_position(foot)
+		var high := camera.unproject_position(foot + Vector3(0, _highs[k], 0))
 		_plus[k].visible = shown > 0.0
 		_plus[k].modulate.a = shown
-		_plus[k].position = (camera.unproject_position(at) - _plus[k].size * 0.5).round()
+		# Right of the other new floor too: of two, one's sign may reach down or up to the other.
+		var right := maxf(low.x, high.x)
+		for other in _floors.size():
+			var bottom := foot + _rest[other] - _rest[k]
+			right = maxf(right, camera.unproject_position(bottom).x)
+			right = maxf(right, camera.unproject_position(bottom + Vector3(0, _highs[other], 0)).x)
+		_plus[k].position = Vector2(ceilf(right), roundf((low.y + high.y - _plus[k].size.y) * 0.5))

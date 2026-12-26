@@ -13,8 +13,7 @@ const LIFT_S := 0.6
 const GROUP_S := 1.0
 ## The share of a floor's time in which it travels; the rest it is seen standing.
 const TRAVEL_SHARE := 0.7
-## Its "+N" comes in from this share of the floor's time, over PLUS_IN_SHARE of it.
-const PLUS_AT_SHARE := 0.4
+## Its "+N" comes in once it has landed, over this share of the floor's time.
 const PLUS_IN_SHARE := 0.3
 ## The camera's way there, and back so that it is home at TOTAL_S. All three groups end at 3.6 s, so it is close by
 ## 4.6 s at the latest and the cheer is over before it leaves.
@@ -79,7 +78,7 @@ func plus_shown(house: int, floor: int, time_s: float) -> float:
 	if floor >= floors_of(house):
 		return 0.0
 	var long := _long_s(house)
-	var here := eased(time_s, _from_s(house, floor) + long * PLUS_AT_SHARE, long * PLUS_IN_SHARE)
+	var here := eased(time_s, _from_s(house, floor) + long * TRAVEL_SHARE, long * PLUS_IN_SHARE)
 	var out := here * (1.0 - eased(time_s, BACK_AT_S, BACK_S * 0.5))
 	# Close up, the other houses' signs would hang at the picture's edge.
 	return out if house in close_ones() else out * (1.0 - nearness(time_s))

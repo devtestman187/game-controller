@@ -21,6 +21,9 @@ const PHONE_UNDER_PX := 600.0
 const PHONE_LEAST_PX := 17
 ## The text's size as a share of the foundation's front as seen, for the writings stacked over it.
 const FOUNDATION_SHARE := 0.75
+## Before the first game only the name and the tick stand there: they fill the foundation, up to this size.
+const UNPLAYED_SHARE := 1.0
+const TEXT_UNPLAYED_PX := 60
 ## Room kept between two neighbors and to the picture's edges.
 const APART_PX := 8.0
 
@@ -59,7 +62,9 @@ func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2], wid
 	for i in taken:
 		writing_of(i).visible = true
 	if low - feet[taken[0]].y < Names.line(least):
-		_stack(taken, feet, tops, Vector2i(least, most))
+		var unplayed := lots[taken[0]].unplayed
+		var biggest := maxi(most, ceili(TEXT_UNPLAYED_PX * s)) if unplayed else most
+		_stack(taken, feet, tops, Vector2i(least, biggest), UNPLAYED_SHARE if unplayed else FOUNDATION_SHARE)
 	elif not _beside(taken, feet, tops, Vector2(wide, most)):
 		var names := Names.new()
 		names.gap = APART_PX * s
@@ -94,16 +99,17 @@ func _beside(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], room
 
 # Over each foundation and never under it: where neighbors are too close for long names, the count goes under the name
 # and every other writing stands higher. `sizes` is the least and the most text size.
-func _stack(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], sizes: Vector2i) -> void:
+func _stack(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], sizes: Vector2i, share: float) -> void:
 	var screen := get_viewport_rect().size
 	var s := screen.y / SCREEN_HIGH_PX
 	var slot := screen.x
 	var high := screen.y
-	for i in feet.size():
-		if i > 0:
-			slot = minf(slot, feet[i].x - feet[i - 1].x)
-		high = minf(high, feet[i].y - tops[i].y)
-	var px := clampi(roundi(high * FOUNDATION_SHARE), sizes.x, sizes.y)
+	# Between taken lots: a free one has no house of its own once the party has played.
+	for at in taken.size():
+		if at > 0:
+			slot = minf(slot, (feet[taken[at]].x - feet[taken[at - 1]].x) / (taken[at] - taken[at - 1]))
+		high = minf(high, feet[taken[at]].y - tops[taken[at]].y)
+	var px := clampi(roundi(high * share), sizes.x, sizes.y)
 	var room := slot - APART_PX * s
 	# Long names first make all text smaller, down to the least; then they stand at two heights.
 	while px > sizes.x and _widest_name(taken, px) > room:

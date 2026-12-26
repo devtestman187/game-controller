@@ -207,7 +207,20 @@ func _build_town(party: Party) -> void:
 	var lots := TownGate.lots_of(party)
 	lot_lists += 1
 	_town.welcome(lots, _lawn.revealed)
+	_lawn.crown_sky = _free_sky()
 	_lawn.ask(lots, above, below, TownGate.sides_of(_area, get_viewport_rect().size.x))
+
+
+## Where the big crown may hang, best first: between the join card and the toys, else left or right of the card,
+## under the corner button there. The town cuts each off above the toys.
+func _free_sky() -> Array[Rect2]:
+	var card := _card.get_global_rect()
+	var high := get_viewport_rect().size.y
+	var left := _settings.get_global_rect().end.y
+	var right := _back.get_global_rect().end.y
+	return [Rect2(card.position.x, card.end.y, card.size.x, high - card.end.y),
+		Rect2(_area.position.x, left, card.position.x - _area.position.x, high - left),
+		Rect2(card.end.x, right, _area.end.x - card.end.x, high - right)]
 
 
 ## Without a number there is no line, and the card is the smaller one.
