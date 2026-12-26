@@ -201,7 +201,7 @@ func _process(delta: float) -> void:
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
 		pass_time(delta)
-	if card == null and rally == null and shape == null and (title.visible or host != null):
+	if not _game.up() and (title.visible or host != null):
 		if host != null and host.party_host != null and host.party_host.party != null:
 			ahead.follow(host.party_host.party.players)
 		if reward == null and _street.show_over() and (town == null or not town.is_building()):
@@ -269,7 +269,7 @@ func _connect_gates() -> void:
 		gate.settings_chosen.connect(func() -> void: settings.open_over(lobby, lobby.focus_settings))
 	_game.added.connect(_layout)
 	_game.pause.connect(_pause.press)
-	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
+	_game.asked.connect(_ask)
 	_points.added.connect(_layout)
 	_points.town_changed.connect(_show_paper)
 	_points.pause.connect(_pause.press)
@@ -312,10 +312,10 @@ func _front() -> Control:
 		return pause.no if pause.questioning else pause
 	if results_page != null:
 		return results_page
-	if rally != null or shape != null:
+	if _game.playing():
 		return null
-	for page: Control in [card, more, setup, ending, reward, goal, board,_hosting.question, lobby, settings.namer, settings.page,
-			joining.namer, _hosting.namer, title]:
+	for page: Control in [_game.teams, card, more, setup, ending, reward, goal, board, _hosting.question, lobby,
+			settings.namer, settings.page, joining.namer, _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null
@@ -341,18 +341,15 @@ func _follow() -> void:
 	_game.follow_results(host)
 	_points.follow(host, town)
 	_game.follow_card(host)
-	var playing := rally != null or shape != null
-	var covered := playing or settings.page != null or setup != null or card != null
+	var covered := _game.up() or settings.page != null or setup != null
 	covered = covered or goal != null or reward != null or board != null or ending != null
 	_hosting.stand_behind(covered, rally)
 	# From get ready on, what the town still had to build is given up, not only put off.
 	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
 		town.cancel()
 	_show_paper()
-	var behind: Button = null
-	if results_page != null:
-		behind = results_page.next
-	elif goal != null:
+	var behind := _game.behind()
+	if goal != null:
 		behind = goal.go_on
 	elif reward != null:
 		behind = reward.go_on
@@ -373,7 +370,7 @@ func _show_paper() -> void:
 	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
 		or (goal != null and goal.shows_town) \
 		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
-	_paper.visible = rally == null and shape == null and not town_shown and not _street.uncovers()
+	_paper.visible = not _game.playing() and not town_shown and not _street.uncovers()
 
 
 ## A page's button, asked with the turn that page showed.

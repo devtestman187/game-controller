@@ -1,6 +1,6 @@
 ## The big screen's teams page: two boards with the heads of who stands where, and Start. The page is mounted alone
-## over a host that only steps when a test says so. The sides are told to the party by its own "sides" (the stand-in
-## below holds them while party.gd has none). Times and places are sums by hand: a hop takes 0.3 s.
+## over a host that only steps when a test says so. Each test puts the sides it needs straight into the party. Times
+## and places are sums by hand: a hop takes 0.3 s.
 extends "res://tests/party_case.gd"
 
 const TeamsPage := preload("res://scripts/party/screens/teams_page.gd")
@@ -10,20 +10,6 @@ const Readability := preload("res://tests/readability.gd")
 
 const TV: Vector2i = Vector2i(1920, 1080)
 const TABLET: Vector2i = Vector2i(1280, 800)
-
-
-## A party that keeps "sides" where party.gd does not yet. Once it does, these two are never asked.
-class SidedParty extends Party:
-	var _told := PackedInt32Array()
-
-	func _get(property: StringName) -> Variant:
-		return _told if property == &"sides" else null
-
-	func _set(property: StringName, value: Variant) -> bool:
-		if property != &"sides":
-			return false
-		_told = value
-		return true
 
 
 var page: TeamsPage
@@ -44,7 +30,7 @@ func _show(sides: Array, size := TV, names: Array[String] = []) -> void:
 	check(host.start(), "hosting")
 	host.open_party()
 	host.set_process(false)
-	host.party_host.party = SidedParty.new([RALLY, SHAPE] as Array[int], host.rng)
+	host.party_host.party = Party.new([RALLY, SHAPE] as Array[int], host.rng)
 	for i in sides.size():
 		_now().join(i + 1, i + 1)
 		_now().player(i + 1).name = "P%d" % (i + 1) if names.is_empty() else names[i]
@@ -65,7 +51,8 @@ func _now() -> Party:
 
 
 func _tell(sides: Array) -> void:
-	_now().set(&"sides", PackedInt32Array(sides))
+	# Not by taps: the page is shown sides the rules never deal, such as four against none.
+	_now()._sides.in_order = PackedInt32Array(sides)
 
 
 ## `count` pictures of 50 ms.
