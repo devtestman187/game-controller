@@ -23,7 +23,7 @@ static func put(parent: Node3D, height: float) -> void:
 			line.free()
 		return
 	if line == null:
-		line = _make()
+		line = make()
 		parent.add_child(line)
 	line.position = Vector3(0, height, 0)
 
@@ -34,7 +34,8 @@ static func height_in(parent: Node3D) -> float:
 	return 0.0 if line == null else line.position.y
 
 
-static func _make() -> Node3D:
+## The line and its glow, not yet placed.
+static func make() -> Node3D:
 	var out := Node3D.new()
 	out.name = NAME
 	out.add_child(_bar(THICK, GOLD, 0.0))

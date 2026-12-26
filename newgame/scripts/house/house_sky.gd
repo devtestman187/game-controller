@@ -103,8 +103,8 @@ static func steps(parent: Node3D, kit: Kit) -> Array[Step]:
 	out.append(Step.new("land", func() -> void: made["land"] = _joined(land, places, kit.material)))
 	var puffs := CLOUDS.size() * PUFFS.size()
 	for from in range(0, puffs, PUFFS_A_STEP):
-		out.append(Step.new("clouds", _cloud_part.bind(_unshaded(kit, false), from, clouds)))
-	out.append(Step.new("sky", func() -> void: made["sky"] = _sky(_unshaded(kit, false), clouds)))
+		out.append(Step.new("clouds", _cloud_part.bind(unshaded(kit, false), from, clouds)))
+	out.append(Step.new("sky", func() -> void: made["sky"] = _sky(unshaded(kit, false), clouds)))
 	out.append(Step.new("surround", _stand.bind(parent, kit, made), true))
 	return out
 
@@ -123,7 +123,7 @@ static func _stand(parent: Node3D, kit: Kit, made: Dictionary[String, ArrayMesh]
 	crown.position = Vector3.ZERO
 	crown.scale = Vector3.ONE * CROWN_SCALE
 	crown.visible = true
-	TownMesh.node(holder, "Light", _light(_unshaded(kit, true)))
+	TownMesh.node(holder, "Light", _light(unshaded(kit, true)))
 
 
 ## Shows or hides the big crown over the middle house; `tallest` is HouseSizes.height of the tallest house.
@@ -162,7 +162,7 @@ static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2
 	return Layout.crowned(houses, tallest + CROWN_OVER, view, safe)
 
 
-static func _unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:
+static func unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:
 	var out := kit.material.duplicate() as StandardMaterial3D
 	out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if see_through:

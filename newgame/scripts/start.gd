@@ -13,6 +13,8 @@ const ResultsView := preload("res://scripts/results_view.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const PartyPage := preload("res://scripts/party/screens/party_page.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
+const LoadingScreen := preload("res://scripts/loading_screen.gd")
+const Effects := preload("res://scripts/effects_ahead.gd")
 ## The party's scene. It has no row: the app opens it by itself, or --scene=party.
 const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The trophy street's speed trial: no row either, only --scene=houses.
@@ -50,6 +52,8 @@ var safe: Variant = null
 var quit_app := func() -> void: get_tree().quit()
 var flags: Flags
 var current: Node = null
+## Set before adding to the tree to run the loading screen or not; null: only as the app's main scene.
+var preloads: Variant = null
 var buttons: Array[Button] = []
 ## Set before adding to the tree to replace the saved graphics choices (tests).
 var graphics: Graphics
@@ -88,18 +92,42 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	buttons[0].grab_focus()
+	if preloads == true or (preloads == null and get_tree().current_scene == self):
+		_load_first()
+	else:
+		_begin()
+		_open_title.call_deferred()
+
+
+## The loading screen, with nothing to press under it: what the game draws is drawn once, and only then the app goes on.
+func _load_first() -> void:
+	_show_page(false)
+	get_viewport().gui_release_focus()
+	graphics.apply(get_viewport())
+	var loading := LoadingScreen.new()
+	loading.entries = Effects.entries()
+	loading.safe = safe
+	loading.done.connect(func() -> void:
+		graphics.restore()
+		loading.queue_free()
+		_show_page(true)
+		buttons[0].grab_focus()
+		_begin()
+		_open_title())
+	add_child(loading)
+
+
+## Opens the scene the flags name.
+func _begin() -> void:
 	if flags.scene != "" and not open(flags.scene):
 		flags.errors.append("unknown scene ignored: " + flags.scene)
 	for e: String in flags.errors:
 		print("FLAGS ", e)
-	if flags.scene == "":
-		# Deferred: the tree names its main scene around the time the page enters it.
-		_open_title.call_deferred()
 
 
 ## Only as the app's main scene: a page that a test or a measuring script mounts stays the trial page.
 func _open_title() -> void:
-	if get_tree().current_scene == self:
+	if flags.scene == "" and get_tree().current_scene == self:
 		_title_behind = true
 		open("party")
 

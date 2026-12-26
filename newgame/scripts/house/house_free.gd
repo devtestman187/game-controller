@@ -12,6 +12,16 @@ static func node_name(index: int) -> String:
 	return "Free%d" % index
 
 
+## Its paint, see-through.
+static func paint() -> StandardMaterial3D:
+	var out := StandardMaterial3D.new()
+	out.albedo_color = PALE
+	out.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	out.roughness = 1.0
+	out.metallic_specular = 0.0
+	return out
+
+
 ## Stands it at `spot` under `parent`, as wide as the foundation of a street of `houses`.
 static func put(parent: Node3D, index: int, houses: int, spot: Vector3) -> void:
 	var out := parent.get_node_or_null(node_name(index)) as MeshInstance3D
@@ -19,12 +29,7 @@ static func put(parent: Node3D, index: int, houses: int, spot: Vector3) -> void:
 		out = MeshInstance3D.new()
 		out.name = node_name(index)
 		out.mesh = BoxMesh.new()
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = PALE
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		paint.roughness = 1.0
-		paint.metallic_specular = 0.0
-		out.material_override = paint
+		out.material_override = paint()
 		parent.add_child(out)
 	(out.mesh as BoxMesh).size = Vector3(Sizes.width(houses) + Sizes.BASE_MORE, Sizes.BASE_HIGH, Sizes.DEEP)
 	out.position = spot + Vector3(0, Sizes.BASE_HIGH * 0.5, 0)
