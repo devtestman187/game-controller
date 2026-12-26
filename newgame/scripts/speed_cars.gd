@@ -5,10 +5,11 @@ const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 ## For scripts/shape/ only; everything else reads car_hats_and_places.gd.
-const HATS := CarParts.DEFAULT_HAT_BY_COLOR
+const HATS := PlayerLook.STAND_IN_HATS
 ## Makes the farthest head at least 29 px on an 844x390 phone.
 const DRIVER_SCALE := 1.32
 ## The driver's mesh units: the head's middle over the neck, and the face's measures from that middle.
@@ -58,7 +59,7 @@ func build(parent: Node) -> void:
 	keys = _kit.multi(key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
 	for i in Track.CARS:
 		var car := _kit.instance(body_mesh(PlayerColors.of(i)), "Car%d" % i, true, parent)
-		var driver := _kit.instance(driver_mesh(PlayerColors.of(i), CarParts.DEFAULT_HAT_BY_COLOR[i]), "Driver",
+		var driver := _kit.instance(driver_mesh(PlayerColors.of(i), PlayerLook.STAND_IN_HATS[i]), "Driver",
 			true, car)
 		driver.position = CarParts.DRIVER_AT
 		cars.append(car)

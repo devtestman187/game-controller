@@ -82,7 +82,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 		_index[look.id] = _index.size()
 		var color := look.ink()
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
-		var driver := kit.instance(meshes.driver_mesh(color, look.hat), "Driver", false, body)
+		var driver := kit.instance(meshes.driver_mesh(color, look.drawn_hat()), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), CarParts.DRIVER_AT)
 		bodies[look.id] = body
@@ -119,10 +119,10 @@ static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id 
 	var out: Array[CarLook] = []
 	for id in ids:
 		if own.has(id):
-			out.append(CarLook.new(id, own[id].color, own[id].hat, id == marked_id))
+			out.append(CarLook.of(id, own[id].look(), id == marked_id))
 		else:
 			var color: int = free.pop_front()
-			out.append(CarLook.new(id, color, PlayerLook.of_color(color).hat, id == marked_id))
+			out.append(CarLook.of(id, PlayerLook.of_color(color), id == marked_id))
 	return out
 
 

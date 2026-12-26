@@ -15,6 +15,7 @@ const Looks := preload("res://scripts/party/party_looks.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Checks := preload("res://scripts/join/party_checks.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## At most 10 messages a second to a phone.
 const GAP_MS := 100
@@ -104,7 +105,7 @@ func looked(number: int, color: int, hat: String) -> void:
 	var phone: Phone = _phones.get(number)
 	if phone == null:
 		return
-	_party.wish(number, color, hat, not phone.told_looks)
+	_party.wish(number, PlayerLook.new(color, hat), not phone.told_looks)
 	phone.looks = null
 
 

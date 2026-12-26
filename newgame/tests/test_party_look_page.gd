@@ -37,7 +37,8 @@ func _open(size := SIZES[0]) -> void:
 	paper.size = size
 	root.add_child(paper)
 	page = Page.new()
-	page.picked.connect(func(color: int, hat: String) -> void: picks.append([color, hat]))
+	page.picked.connect(func(color: int, hat: String, _animal: String, _face: String) -> void:
+		picks.append([color, hat]))
 	page.done.connect(func() -> void: dones += 1)
 	page.change_name.connect(func() -> void: renames += 1)
 	root.add_child(page)
@@ -214,7 +215,8 @@ func test_taken_colors_are_faded_and_show_their_holders_head() -> void:
 		return
 	eq(_with_heads(), [0, 3] as Array[int], "colors with a head")
 	check(_shows(_part("Color0").get_node("Head"), 0, "cap"), "blue with a cap")
-	check(_shows(_part("Color3").get_node("Head"), 3, "ears"), "teal with ears")
+	# No hat, and the looks name no animal: teal's own, the dog, which shows the cap for now.
+	check(_shows(_part("Color3").get_node("Head"), 3, "cap"), "teal with no hat")
 	for i in COLORS.size():
 		var cell := _part("Color%d" % i) as Button
 		var faded: bool = (cell.get_node("Swatch") as Control).modulate.a < 0.5

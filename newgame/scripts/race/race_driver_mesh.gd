@@ -65,7 +65,7 @@ static func kept() -> int:
 
 ## The mesh of this look in one of the SLOTS, built the first time; it wears this kit's one material.
 func mesh_in(look: CarLook, slot: int) -> ArrayMesh:
-	var key := "%d %d %s %d" % [PlayerColors.active(), look.color, look.hat, slot]
+	var key := "%s %s %d" % [look.paint_key(), look.hat, slot]
 	if not _built.has(key):
 		_built[key] = _build(look, slot)
 	var out := _built[key]
@@ -84,7 +84,7 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 
 func _build(look: CarLook, slot: int) -> ArrayMesh:
 	if slot == DriverState.Kind.PLAIN:
-		return _cars.driver_mesh(PlayerColors.of(look.color), look.hat)
+		return _cars.driver_mesh(PlayerColors.of(look.color), look.drawn_hat())
 	if slot == LEFT_SLOT:
 		return _posed(look, DriverState.Kind.TURN, -1)
 	return _posed(look, slot as DriverState.Kind, 1)
@@ -100,7 +100,7 @@ func _posed(look: CarLook, pose: DriverState.Kind, side: int) -> ArrayMesh:
 	var head := Models.Mesher.new()
 	SpeedCars.add_skull(head, color)
 	_add_face(head, pose)
-	SpeedCars.add_hat(head, color, look.hat)
+	SpeedCars.add_hat(head, color, look.drawn_hat())
 	# The driver's right is -X, which a turn about +Y by a negative angle brings the face to.
 	var yaw := deg_to_rad(-TURN_YAW_DEG * side) if pose == DriverState.Kind.TURN else 0.0
 	return _joined(body.mesh(_material), head.mesh(_material), Basis(Vector3.UP, yaw))

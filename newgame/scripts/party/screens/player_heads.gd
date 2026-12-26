@@ -13,7 +13,7 @@ const AWAY_COLOR := Color("#a6a6a6")
 
 ## The head of the look a player picked.
 static func for_look(look: PlayerLook, away := false, times := 1) -> Texture2D:
-	return Face.paint(AWAY_COLOR if away else look.ink(), CarParts.worn(look.hat), false, times)
+	return Face.paint(AWAY_COLOR if away else look.ink(), CarParts.worn(look.drawn_hat()), false, times)
 
 
 ## A phone's own look: what the host's last looks say, or the seat's until one has come.

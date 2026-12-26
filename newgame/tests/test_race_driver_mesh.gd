@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
@@ -33,7 +34,7 @@ var _kit := Kit.new()
 func _looks() -> Array[CarLook]:
 	var out: Array[CarLook] = []
 	for i in 4:
-		out.append(CarLook.new("abcd"[i], i, CarParts.CAP_SIDE if i == 3 else CarParts.DEFAULT_HAT_BY_COLOR[i]))
+		out.append(CarLook.new("abcd"[i], i, CarParts.CAP_SIDE if i == 3 else PlayerLook.STAND_IN_HATS[i]))
 	return out
 
 

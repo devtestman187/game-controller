@@ -16,6 +16,7 @@ const Entry := preload("res://scripts/party/party_entry.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Sides := preload("res://scripts/party/party_sides.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## A phone is told the phase by its place here (Message.PARTY_PHASES), so a new one only ever goes last.
 enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL, TEAMS }
@@ -129,13 +130,13 @@ func join(seat: int, number: int) -> Player:
 	return joiner
 
 
-## A player picks a color and a hat. False, and nothing changed, outside the lobby, for a number nobody has, or for
+## A player picks a color and a toy. False, and nothing changed, outside the lobby, for a number nobody has, or for
 ## what Looks.wish refuses, which also says what a `remembered` look keeps.
-func wish(number: int, color: int, hat: String, remembered := false) -> bool:
+func wish(number: int, picked: PlayerLook, remembered := false) -> bool:
 	var wisher := player(number)
 	if phase != Phase.LOBBY or wisher == null:
 		return false
-	return Looks.wish(players, wisher, color, hat, remembered)
+	return Looks.wish(players, wisher, picked, remembered)
 
 
 func player(number: int) -> Player:

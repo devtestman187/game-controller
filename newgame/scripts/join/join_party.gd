@@ -80,7 +80,7 @@ static func saved_look() -> Message:
 
 ## Keeps the wish, sends it through `send` when one is given, and saves it. ERR_INVALID_PARAMETER for a wish the host
 ## could not read, which changes nothing; else the saving's result.
-func wish(color: int, hat: String, send: Callable) -> Error:
+func wish(color: int, hat: String, send: Callable, _animal := "", _face := "") -> Error:
 	var message := _look(color, hat)
 	if message == null:
 		return ERR_INVALID_PARAMETER

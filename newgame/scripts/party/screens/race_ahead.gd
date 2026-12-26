@@ -13,6 +13,7 @@ const Face := preload("res://scripts/race/race_party_face.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
@@ -31,6 +32,8 @@ var _before_card: bool
 var _for_one: bool
 ## The players' looks last taken up, as party_looks.gd tells them.
 var _heads := ""
+var _animals := ""
+var _faces := ""
 ## The color set of the looks last taken up.
 var _set := 0
 ## The drivers and faces already queued, by color set, color and hat.
@@ -45,7 +48,8 @@ func _init(before_card := false, for_one := false, players: Array[Player] = []) 
 
 ## Queues what these players' looks still need. Asked in every picture: nothing is built while the looks are the same.
 func follow(players: Array[Player]) -> void:
-	if _set != PlayerColors.active() or not Looks.says(_heads, players):
+	if _set != PlayerColors.active() or not Looks.says(_heads, players) \
+			or not Looks.says_toys(_animals, _faces, players):
 		_queue(players)
 
 
@@ -65,16 +69,18 @@ func step() -> void:
 
 func _queue(players: Array[Player]) -> void:
 	_heads = Looks.heads(players)
+	_animals = Looks.animals(players)
+	_faces = Looks.faces(players)
 	_set = PlayerColors.active()
 	var looks := _looks_of(players)
 	for i in looks.size():
 		var look := looks[i]
-		var key := "%d %d %s" % [_set, look.color, look.hat]
+		var key := "%d %d %s %s %s" % [_set, look.color, look.hat, look.animal, look.face]
 		# The card paints every head; before it, only the players' own, which come first.
 		if not _for_one and (not _before_card or i < players.size()) and not _queued.has("face " + key):
 			_queued["face " + key] = true
 			for happy: bool in [false, true]:
-				_jobs.append(Face.paint.bind(look.ink(), look.hat, happy))
+				_jobs.append(Face.paint.bind(look.ink(), look.drawn_hat(), happy))
 		if not _queued.has(key):
 			_queued[key] = true
 			_queue_driver(look)
@@ -95,7 +101,8 @@ func _looks_of(players: Array[Player]) -> Array[CarLook]:
 	var racing: Array[RacePlayer] = []
 	for i in players.size():
 		ids.append("p%d" % i)
-		racing.append(RacePlayer.new(ids[i], players[i].look.color, players[i].look.hat))
+		var own: PlayerLook = players[i].look
+		racing.append(RacePlayer.new(ids[i], own.color, own.hat, own.animal, own.face))
 	for i in range(players.size(), Limits.RACE_CARS):
 		ids.append("cpu%d" % i)
 	var looks := Cars.looks_for(ids, racing)
@@ -103,7 +110,7 @@ func _looks_of(players: Array[Player]) -> Array[CarLook]:
 		return looks
 	var shown: Array[CarLook] = []
 	for look in looks:
-		shown.append(PartyView.look_of(look.id, look.color, look.hat))
+		shown.append(PartyView.look_of(look))
 	return shown
 
 

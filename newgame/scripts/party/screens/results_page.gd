@@ -101,7 +101,7 @@ func show_host(host: HostPage) -> void:
 	# A Shape Race has no race session, and so no cars.
 	if host.party_host.race.session != null:
 		for look in PartyView.looks_of(host.party_host.race.session):
-			_faces[look.id] = Face.paint(look.ink(), look.hat)
+			_faces[look.id] = Face.paint(look.ink(), look.drawn_hat())
 	host.stepped.connect(refresh)
 	refresh()
 	next.grab_focus()

@@ -112,7 +112,7 @@ static func lots_of(party: Party) -> Array[ViewLot]:
 		var lot := out[player.seat - 1]
 		lot.free = false
 		lot.name = player.name
-		lot.look = PlayerLook.new(player.look.color, player.look.hat)
+		lot.look = player.look.copy()
 		lot.points = player.points
 		lot.rewards = player.rewards.duplicate()
 		lot.entries = player.entries.duplicate()
