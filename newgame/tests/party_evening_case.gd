@@ -8,6 +8,7 @@ extends "res://tests/party_whole_case.gd"
 const Reward := preload("res://scripts/party/party_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
+const Sizes := preload("res://scripts/house/house_sizes.gd")
 ## What the town still has to build; the big screen's houses and a phone's lot both have one.
 const Ahead := preload("res://scripts/town/town_ahead.gd")
 
@@ -15,8 +16,6 @@ const Ahead := preload("res://scripts/town/town_ahead.gd")
 const MOMENT_SEEN_PICTURES := 50
 ## A town is built a piece a frame; this is far more frames than any town has pieces.
 const TOWN_FRAMES := 900
-## The newest reward and three older ones stand on a lot; the rest are the "+N" sign.
-const REWARDS_SHOWN := 4
 
 
 ## Names the page on which a script or engine error came (run.gd fails the test for it anyway).
@@ -180,20 +179,6 @@ func cards(page: Page) -> Dictionary[int, Dictionary]:
 	return out
 
 
-## Rewards on a lot as a player counts them: those standing on it and the "+N" sign.
-func rewards_on(page: Page, lot: int) -> int:
-	var view := town(page)
-	var holder := view.get_node("Built/Lot%d" % lot)
-	var count := 0
-	for child in holder.get_children():
-		if String(child.name).begins_with("Reward") and (child as Node3D).visible:
-			count += 1
-	var more := view.get_node_or_null("Over/Signs/More%d" % lot) as Control
-	if more != null and more.visible:
-		count += int((more.get_node("Text") as Label).text)
-	return count
-
-
 ## Whether a toy in this page's town wears the crown: the champion's out on the street, or on the lot.
 func _crowned(page: Page) -> bool:
 	var view := town(page)
@@ -250,10 +235,6 @@ func player_of(phone: Page) -> Party.Player:
 	return null
 
 
-static func _kinds(rewards: Array) -> Array:
-	return rewards.map(func(reward: Reward) -> Array: return [reward.kind, reward.puzzle])
-
-
 ## One house of the big screen's town against the party's player: the writing, the toy's look, the floors.
 func check_lot(page: Page, lot: int, player: Party.Player, at: String) -> void:
 	var card: Dictionary = cards(page).get(lot, {})
@@ -298,20 +279,24 @@ func wait_for_lot(phone: Page) -> bool:
 	return false
 
 
-## A phone's one lot, without a name card: the board and the end say the name and points in their own words, the lobby
-## the name. Only the newest four rewards are told, and the count.
+## A phone's one house, with nothing written on it: the board and the end say the name and points in their own words,
+## the lobby the name. A floor for every game the player has an entry for, and the toy on its roof.
 func check_town_phone(phone: Page, at: String) -> void:
 	if not await wait_for_lot(phone):
 		return
 	var player := player_of(phone)
 	if player == null:
 		return
-	eq(rewards_on(phone, 0), maxi(player.rewards.size(), 1), at + ": own rewards")
-	var stands: Array = town(phone).get_node("Built/Lot0").get_meta("stands")
-	eq(stands.slice(0, 2), [player.look.paint_key(), player.look.hat], at + ": own look")
-	var newest := _kinds(player.rewards).slice(-REWARDS_SHOWN)
-	var told: Array = stands[4]
-	eq(told.slice(-newest.size()) if not newest.is_empty() else told, newest, at + ": which")
+	var view := town(phone)
+	var mine := (view.get_parent().get_parent() as PhoneLot).shown_lot()
+	eq([mine.look.paint_key(), mine.look.hat], [player.look.paint_key(), player.look.hat], at + ": own look")
+	var written := func(entry: Entry) -> String: return entry.text()
+	eq(mine.entries.map(written), player.entries.map(written), at + ": own floors")
+	var toy := view.get_node_or_null("Built/Lot0/Toy") as Node3D
+	check(toy != null and view.has_node("Built/Lot0/House"), at + ": a house with the toy")
+	if toy != null:
+		var high := Sizes.height(Entry.floors(player.entries))
+		check(absf(toy.position.y - high) < 0.01, "%s: the toy is at %s, the roof at %s" % [at, toy.position.y, high])
 
 
 # --- One function a page.

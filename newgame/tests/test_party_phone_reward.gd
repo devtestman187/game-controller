@@ -53,14 +53,14 @@ func test_the_lot_stands_behind_the_lobby_and_is_put_away_to_play() -> void:
 	check(not _lot_shown(), "game")
 	await _finish([1, 2] as Array[int])
 	check(not _lot_shown(), "results")
-	eq(_lot().shown_lot().rewards.size(), 0, "the new reward is not on the lot yet")
+	eq(_lot().shown_lot().entries.size(), 0, "the new floor is not on the house yet")
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
 	await _heard()
 	await _watch_moment()
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 	check(_lot_shown(), "board")
-	eq(_lot().shown_lot().rewards.size(), 1, "the won reward")
+	eq(_lot().shown_lot().entries.size(), 1, "the game's floor")
 
 
 func test_the_winners_phone_says_you_won_a_trophy() -> void:
@@ -69,7 +69,7 @@ func test_the_winners_phone_says_you_won_a_trophy() -> void:
 	eq(_words("GoOn"), "Go on", "the leader's button")
 	check(_seen("WinnerHead") == null, "no head beside the winner's own lot")
 	check(_lot_shown(), "the lot")
-	eq(_lot().shown_lot().rewards.size(), 1, "the new reward")
+	eq(_lot().shown_lot().entries.size(), 1, "the new floor")
 
 
 func test_a_shape_race_gives_a_statue() -> void:

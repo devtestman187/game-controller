@@ -1,6 +1,6 @@
-## Each thing once on the phone (players as young as 6): the lot's own small card is never shown, the board and the end
-## say the name and the points once on one large card and show no flat head, and the freed room goes to the lot: the
-## toy is large, the newest reward is whole in view and nothing lies over either. Against a real party host.
+## Each thing once on the phone (players as young as 6): the phone's house has no writing on it, the board and the end
+## say the name and the points once on one large card and show no flat head, and the house keeps to the room left of the
+## buttons: the toy is large, the newest floor is whole in view and nothing lies over either. Against a real party host.
 extends "res://tests/party_phone_case.gd"
 
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
@@ -12,8 +12,10 @@ const POINTS_SHARE := 0.09
 const TOY_SHARE := 0.28
 ## The two small phones the toy's height is asked for: 956x440 and 844x390.
 const PHONES: Array = [0, 1]
-## Far more pictures than one lot's steps.
+## Far more pictures than one house's steps.
 const PICTURES := 400
+## A party as long as it gets: eight floors of the most stars, the newest three of them on the screen.
+const EIGHT := "dragon3,castle3,train3,rocket3,boat3,-3,windmill3,-3"
 
 
 func _stand() -> void:
@@ -22,7 +24,7 @@ func _stand() -> void:
 		if lot.is_standing():
 			return
 		await tree.process_frame
-	check(false, "the lot never stood")
+	check(false, "the house never stood")
 
 
 ## The running Rally ends with this phone's player first.
@@ -43,6 +45,8 @@ func _after_game(screen: Array, games: int, leads := true) -> void:
 	await _watch_moment()
 	await _heard()
 	await _stand()
+	# The camera at the top of the house, as after its glide.
+	_phone().pages.lot.finish_drop()
 
 
 ## A node's vertices as the lot's camera sees them; the lot's picture fills the screen, so these are screen px.
@@ -55,7 +59,7 @@ func _on_screen(part: Node3D) -> Rect2:
 	var first := true
 	for node: Node in meshes:
 		var mesh := node as MeshInstance3D
-		if not mesh.is_visible_in_tree():
+		if not mesh.is_visible_in_tree() or mesh.mesh == null:
 			continue
 		for surface in mesh.mesh.get_surface_count():
 			for at: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
@@ -69,9 +73,8 @@ func _part(path: String) -> Node3D:
 	return _phone().pages.lot.view.get_node_or_null("Built/" + path) as Node3D
 
 
-func _card_seen() -> bool:
-	var card := _phone().pages.lot.view.signs.get_node_or_null("Card0") as Control
-	return card != null and card.visible and card.modulate.a > 0.0
+func _nothing_written(what: String) -> void:
+	eq(_phone().pages.lot.view.find_children("*", "Label", true, false).size(), 0, what + ": writing on the house")
 
 
 ## The boxes of the page's things over the lot: every seen button, card and line.
@@ -81,7 +84,7 @@ func _controls() -> Array[Rect2]:
 		var control := node as Control
 		if not (control is Button or control is Label or control is Panel or control is TextureRect):
 			continue
-		# The lot's own picture and its signs are under the page; the "+2" sign is looked at apart.
+		# The lot's own picture is under the page.
 		if _phone().pages.lot.is_ancestor_of(control) or control == _phone().pages.lot:
 			continue
 		if control.is_visible_in_tree():
@@ -95,19 +98,20 @@ func _check_toy(toy: Rect2, screen: Vector2i, what: String) -> void:
 	check(share >= TOY_SHARE, "%s: the toy is %.3f of the height, under %.2f" % [what, share, TOY_SHARE])
 
 
-## The face is the upper half of the toy's body and head, without the arms. Neither it nor the newest reward has
+## The face is the upper half of the toy's body and head, without the arms. Neither it nor the newest floor has
 ## anything over it, and both are on the screen.
-func _check_clear(toy_path: String, reward: Node3D, screen: Vector2i, what: String) -> void:
-	var body := _on_screen(_part(toy_path + "/Body"))
+func _check_clear(newest: Node3D, screen: Vector2i, what: String) -> void:
+	var body := _on_screen(_part("Lot0/Toy/Body"))
+	check(body.has_area(), what + ": a toy")
 	var face := Rect2(body.position, Vector2(body.size.x, body.size.y * 0.5))
-	var won := _on_screen(reward) if reward != null else Rect2()
+	var won := _on_screen(newest) if newest != null else Rect2()
 	for box in _controls():
 		check(not box.intersects(face), "%s: %s over the toy's face %s" % [what, box, face])
-		if reward != null:
-			check(not box.intersects(won), "%s: %s over the newest reward %s" % [what, box, won])
+		if newest != null:
+			check(not box.intersects(won), "%s: %s over the newest floor %s" % [what, box, won])
 	check(Rect2(Vector2.ZERO, screen).encloses(face), "%s: the face is off the screen %s" % [what, face])
-	if reward != null:
-		check(Rect2(Vector2.ZERO, screen).encloses(won), "%s: the reward is off the screen %s" % [what, won])
+	if newest != null:
+		check(won.has_area() and Rect2(Vector2.ZERO, screen).encloses(won), "%s: the newest floor %s" % [what, won])
 
 
 ## One card: name at least 0.06 of the safe height, star and points at least 0.09, points and star under the name.
@@ -143,17 +147,17 @@ func _long_name() -> void:
 	my_name = "WWWWWWWWWW"
 
 
-func test_the_lobby_shows_no_small_card_and_a_large_toy() -> void:
+func test_the_lobby_shows_no_writing_on_the_lot_and_a_large_toy() -> void:
 	for at: int in [0, 1, 2]:
 		var screen: Array = SCREENS[at]
 		await _in_lobby(screen)
 		await _stand()
-		check(not _card_seen(), "no lot card %s" % screen[0])
+		_nothing_written("lobby %s" % screen[0])
 		check(_seen("Points") == null, "no points in the lobby")
 		check(_seen("MyHead") != null and _seen("MyName") != null, "the head and name buttons stay")
 		if at in PHONES:
 			_check_toy(_on_screen(_part("Lot0/Toy")), screen[0], "lobby %s" % screen[0])
-		_check_clear("Lot0/Toy", null, screen[0], "lobby %s" % screen[0])
+		_check_clear(null, screen[0], "lobby %s" % screen[0])
 		unmount()
 
 
@@ -164,14 +168,14 @@ func test_the_board_says_each_thing_once_on_one_large_card() -> void:
 			var what := "board %s %s" % [screen[0], leads]
 			_long_name()
 			await _after_game(screen, 5, leads)
-			check(not _card_seen(), what + ": no lot card")
+			_nothing_written(what)
 			check(_seen("Head") == null, what + ": no flat head")
 			# First of two in a Rally wins 3 points.
 			_check_card(screen[1], "3", what)
 			if at in PHONES:
 				_check_toy(_on_screen(_part("Lot0/Toy")), screen[0], what)
-			check(_part("Lot0/Reward0") != null, what + ": the won cup")
-			_check_clear("Lot0/Toy", _part("Lot0/Reward0"), screen[0], what)
+			check(_part("Lot0/House/Newest") != null, what + ": the won floor")
+			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
 			_check_readable(screen, what)
 			unmount()
 
@@ -185,17 +189,17 @@ func test_the_champion_and_the_rest_see_the_end_with_one_card() -> void:
 			var what := "champion's end %s %s" % [screen[0], leads]
 			_long_name()
 			await _after_game(screen, 1, leads)
-			check(not _card_seen(), what + ": no lot card")
 			check(_seen("Head") == null and _seen("Crown") == null, what + ": no flat head or crown")
 			# The only game counts double: 3 * 2 = 6.
 			_check_card(screen[1], "6", what)
-			check(_part("Champ0") != null, what + ": the champion on the street")
-			_check_clear("Champ0/Toy", null, screen[0], what)
+			var crown := _part("Lot0/Toy/Crown")
+			check(crown != null and crown.visible, what + ": the toy wears the crown")
+			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
 			_check_readable(screen, what)
 			unmount()
 
 
-func test_an_end_without_the_crown_shows_a_large_toy() -> void:
+func test_an_end_without_the_crown_keeps_the_toy_clear() -> void:
 	for at: int in PHONES:
 		var screen: Array = SCREENS[at]
 		var what := "other's end %s" % screen[0]
@@ -208,30 +212,29 @@ func test_an_end_without_the_crown_shows_a_large_toy() -> void:
 		await _watch_moment()
 		await _heard()
 		await _stand()
-		check(not _card_seen(), what + ": no lot card")
+		_phone().pages.lot.finish_drop()
 		check(_seen("Head") == null, what + ": no flat head")
 		_check_card(screen[1], "4", what)
-		_check_toy(_on_screen(_part("Lot0/Toy")), screen[0], what)
-		_check_clear("Lot0/Toy", null, screen[0], what)
+		check(_part("Lot0/Toy/Crown") == null, what + ": no crown")
+		_check_clear(_part("Lot0/House/Newest"), screen[0], what)
 		unmount()
 
 
-## Nine won and the newest four told: the "+5" sign is not behind a button.
-func test_the_more_sign_stays_clear_of_the_pages_buttons() -> void:
+## Eight floors, the most there are: the toy and the newest floor still keep clear of every button and the card.
+func test_a_tall_house_keeps_the_newest_floor_and_the_toy_clear_of_the_pages_buttons() -> void:
 	for at: int in PHONES:
-		var screen: Array = SCREENS[at]
-		await _after_game(screen, 5)
-		var told := Message.lot(9, "cup,car,statue:house,cup")
-		_phone().pages.lot.show_lot(PhoneLot.lot_of(_phone().player.client.looks(), 1, "TWlh", 3, told))
-		await _stand()
-		var chip := _phone().pages.lot.view.signs.get_node_or_null("More0") as Control
-		check(chip != null and chip.visible, "%s: the sign" % screen[0])
-		if chip != null:
-			var sign_box := chip.get_global_rect()
-			print("sign %s %s" % [screen[0], sign_box])
-			var whole: Vector2i = screen[0]
-			check(Rect2(Vector2.ZERO, whole).encloses(sign_box), "%s: the sign off screen" % whole)
-			check(not sign_box.intersects(_on_screen(_part("Lot0/Reward0"))), "%s: the sign on the reward" % screen[0])
-			for box in _controls():
-				check(not box.intersects(sign_box), "%s: %s over the sign %s" % [screen[0], box, sign_box])
-		unmount()
+		for games: int in [5, 1]:
+			var screen: Array = SCREENS[at]
+			var what := "tall %s of %d" % [screen[0], games]
+			_long_name()
+			await _after_game(screen, games)
+			var lot := _phone().pages.lot
+			var told := Message.lot(0, "", EIGHT)
+			var tall := PhoneLot.lot_of(_phone().player.client.looks(), 1, "TWlh", 3, told)
+			tall.champion = games == 1
+			lot.show_lot(tall)
+			await _stand()
+			lot.finish_drop()
+			print("toy share %.3f %s" % [_on_screen(_part("Lot0/Toy")).size.y / Vector2i(screen[0]).y, what])
+			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
+			unmount()

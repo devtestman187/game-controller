@@ -10,10 +10,6 @@ const GAMES := 10
 const BOARDS := 9
 ## Frames given at a board for the town to be built and freed things to be gone.
 const STILL_FRAMES := 120
-## A wooden stand, and for each of the 2 looks a bare stand, a big cup, a light cup and a small car (Rally's rewards).
-const REWARD_MESHES_MOST := 1 + 2 * 4
-## The chip and its words (town_sign_chip).
-const NODES_A_MORE_SIGN := 2
 
 
 func test_each_counter_moves() -> void:
@@ -92,15 +88,14 @@ func _still() -> void:
 ## What is left out of the level counts, held to what the design allows.
 func _check_designed_growth(at: String) -> void:
 	var now := _walked()
-	# Each phone's one lot; the big screen's houses have no reward objects and are in the level counts.
-	eq(now.rewards.size(), phones.size(), at + ": lots with something standing")
+	# No page stands reward objects any more: the houses, the big screen's and each phone's, are in the level counts.
+	eq(now.rewards.size(), 0, at + ": lots with something standing")
+	for phone in phones:
+		check(phone.joining.phone.pages.lot.view.has_node("Built/Lot0/House"), at + ": a house on a phone")
 	for player in party().players:
 		check(town(big) != null and town(big).has_node("Built/Lot%d/House" % (player.seat - 1)),
 			"%s: a house for seat %d" % [at, player.seat])
-	for standing: int in now.rewards.values():
-		check(standing <= REWARDS_SHOWN, "%s: %d rewards on a lot" % [at, standing])
-	check(now.reward_meshes.size() <= REWARD_MESHES_MOST, "%s: %d reward meshes" % [at, now.reward_meshes.size()])
-	eq(now.more_nodes, now.more_signs * NODES_A_MORE_SIGN, at + ": nodes of the +N signs")
+	eq([now.reward_meshes.size(), now.more_signs], [0, 0], at + ": no reward meshes and no +N signs")
 
 
 func _walked() -> SceneCount:

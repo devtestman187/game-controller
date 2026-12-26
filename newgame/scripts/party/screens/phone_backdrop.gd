@@ -9,13 +9,14 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 
-## The sky is a wall far behind, wider and taller than any picture: half width, z and the heights of its colors.
-const SKY_HALF := 160.0
-const SKY_Z := -60.0
+## The sky is a wall far behind, wider and taller than any picture: half width, z and the heights of its colors. It
+## is far, so that the lawn still reaches the horizon when the camera is high up a tall house.
+const SKY_HALF := 220.0
+const SKY_Z := -200.0
 const SKY_ROWS: Array[Vector2] = [Vector2(-60, 0), Vector2(6, 0), Vector2(28, 1), Vector2(120, 1)]
 const LAWN := Color("#8ccc70")
-const LAWN_HALF := 130.0
-const LAWN_BACK := -59.0
+const LAWN_HALF := 220.0
+const LAWN_BACK := -199.0
 const LAWN_FRONT := 80.0
 ## The clouds' height over the camera and their depth: they go up with the camera, so that they stay in the picture.
 const CLOUD_Z := -42.0
@@ -31,6 +32,11 @@ const FAR_HILLS: Array[Vector3] = [Vector3(-52, -48, 20), Vector3(-14, -50, 24),
 	Vector3(62, -50, 20)]
 const NEAR_HILLS: Array[Vector3] = [Vector3(-40, -30, 15), Vector3(-15, -34, 13), Vector3(13, -31, 16),
 	Vector3(38, -33, 13)]
+## A ridge at the horizon, so that the lawn's far edge is no bare line when the camera is high.
+const DISTANT_HILLS: Array[Vector3] = [Vector3(-120, -180, 50), Vector3(-45, -185, 55), Vector3(35, -180, 48),
+	Vector3(105, -185, 55)]
+const DISTANT_HIGH := 18.0
+const DISTANT := Color("#b5dfc0")
 const FAR_HIGH := 14.0
 const NEAR_HIGH := 7.0
 ## Round trees on the near hills and bushes on the lawn, as x, z, size.
@@ -79,6 +85,8 @@ static func _stand(parent: Node3D, made: Dictionary[String, Mesh]) -> void:
 
 static func _hills(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
+	for hill in DISTANT_HILLS:
+		m.ball(Vector3(hill.x, 0, hill.y), Vector3(hill.z, DISTANT_HIGH, 8), DISTANT, Vector2i(14, 5), PI * 0.55)
 	for hill in FAR_HILLS:
 		m.ball(Vector3(hill.x, 0, hill.y), Vector3(hill.z, FAR_HIGH, 6), Surround.FAR_HILL, Vector2i(14, 5), PI * 0.55)
 	for i in NEAR_HILLS.size():
