@@ -125,6 +125,8 @@ var heads := ""
 var count := 0
 var won := ""
 var floors := ""
+## Which group of stars the phone's own floor falls in on the big screen, 0 the first; 0 without a moment.
+var group := 0
 
 
 static func _of(of_type: String) -> Message:
@@ -215,11 +217,12 @@ static func looks(own_color: int, own_hat: String, all_heads: String) -> Message
 	return message
 
 
-static func lot(how_many: int, newest: String, all_floors := "") -> Message:
+static func lot(how_many: int, newest: String, all_floors := "", star_group := 0) -> Message:
 	var message := _of(LOT)
 	message.count = how_many
 	message.won = newest
 	message.floors = all_floors
+	message.group = star_group
 	return message
 
 

@@ -53,7 +53,7 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.BYE: ["reason"],
 	Message.LOOK: ["color", "hat"],
 	Message.LOOKS: ["color", "hat", "heads"],
-	Message.LOT: ["count", "won", "floors"],
+	Message.LOT: ["count", "won", "floors", "group"],
 }
 
 

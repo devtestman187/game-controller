@@ -8,6 +8,7 @@ const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
+const Moment := preload("res://scripts/house/house_moment.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
@@ -150,10 +151,20 @@ func _tell_lot(player: Player, phone: Phone) -> bool:
 		return false
 	made += 1
 	phone.tried_ms = _now_ms
-	if _send.call(player.number, Message.lot(count, won, all_floors)):
+	if _send.call(player.number, Message.lot(count, won, all_floors, _group_of(player))):
 		phone.lot_text = text
 		phone.lot_seen = now
 	return true
+
+
+# Which group the player's newest floor falls in on the big screen; 0 where no moment plays.
+func _group_of(player: Player) -> int:
+	if _party.phase != Party.Phase.REWARD or _party.last_result == null or player.entries.is_empty():
+		return 0
+	var stars: Array[int] = []
+	for other in _party.players:
+		stars.append(0 if other.entries.is_empty() else other.entries[-1].stars)
+	return Moment.group_of(stars, player.entries[-1].stars)
 
 
 # Nothing is queued: a message the link did not take is made anew from the party as it then stands.

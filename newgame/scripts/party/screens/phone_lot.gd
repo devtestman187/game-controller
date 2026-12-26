@@ -100,12 +100,15 @@ static func lot_of(looks: Message, seat: int, wire_name: String, points: int, wo
 	return lot
 
 
-## The house follows the lot. With `drop` its newest floor comes in, its time running from now, built or not.
-func show_lot(lot: ViewLot, drop := false) -> void:
+## The house follows the lot. With `drop` its newest floor comes in at the time of its `group`, built or not; `missed_s`
+## of that time has passed already.
+func show_lot(lot: ViewLot, drop := false, group := 0, missed_s := 0.0) -> void:
 	_lot = lot
 	if drop and not lot.entries.is_empty():
-		_fall = Fall.new(lot.entries[-1].stars, lot.entries[-1].double)
-		_hold_fall()
+		_fall = Fall.new(lot.entries[-1].stars, lot.entries[-1].double, group)
+		_fall.advance(missed_s)
+		if dropping():
+			_hold_fall()
 		set_process(true)
 	# The paint key holds the color set too: the same lot is another picture in another set.
 	_wanted = [lot.look.paint_key(), lot.look.hat, lot.cheers, lot.champion,

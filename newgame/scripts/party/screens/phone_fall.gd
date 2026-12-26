@@ -1,5 +1,5 @@
 ## The own new floor coming into the house on a phone, with the big screen's times: the roof lifts, then the floor of N
-## stars comes in from above and from toward the camera, those of fewer stars first. Only poses what stands: it holds
+## stars comes in from above and from toward the camera, at its group's time: fewer stars first. Only poses what stands: it holds
 ## its own time, and the house, the toy and the floors are given to it each time.
 extends RefCounted
 
@@ -38,18 +38,21 @@ var time_s := 0.0
 var buttons := Rect2()
 var _stars := 1
 var _double := false
+var _group := 0
 ## The newest floor's node, from the last pose.
 var _newest: Node3D
 
 
-func _init(stars := 1, double := false) -> void:
+## `group` is the floor's turn among the big screen's groups of stars (house_moment.gd), from 0.
+func _init(stars := 1, double := false, group := 0) -> void:
 	_stars = stars
 	_double = double
+	_group = group
 
 
-## When the first floor of this many stars starts.
+## When this house's first new floor starts.
 func start_s() -> float:
-	return LIFT_S + (_stars - 1) * GROUP_S
+	return LIFT_S + _group * GROUP_S
 
 
 ## How long until everything rests.

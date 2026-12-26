@@ -79,6 +79,8 @@ static func _is_valid_town(field: String, value: Variant) -> bool:
 			return _are_rewards(value)
 		"floors":
 			return _are_floors(value)
+		"group":
+			return Values.is_whole(value, 0, HouseFloor.STARS_MOST - HouseFloor.STARS_LEAST)
 	return false
 
 

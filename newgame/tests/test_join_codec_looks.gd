@@ -13,12 +13,12 @@ const HEADS := "0-5----1"
 const GOOD: Dictionary = {
 	"look": {"color": 2, "hat": "cap"},
 	"looks": {"color": 2, "hat": "cap", "heads": HEADS},
-	"lot": {"count": 3, "won": "cup,statue:house,car", "floors": "lighthouse3,-1,boat2"},
+	"lot": {"count": 3, "won": "cup,statue:house,car", "floors": "lighthouse3,-1,boat2", "group": 2},
 }
 const WRONG_TYPE: Dictionary = {
 	"look": {"color": "2", "hat": 1},
 	"looks": {"color": true, "hat": null, "heads": 8},
-	"lot": {"count": "3", "won": ["cup"], "floors": ["-1"]},
+	"lot": {"count": "3", "won": ["cup"], "floors": ["-1"], "group": "1"},
 }
 ## [kind, field, value] just outside a limit, or not one of the fixed set. 8 colors are 0 to 7; a party has at
 ## most 7 games, so 7 rewards; a puzzle id is 1 to 12 small letters.
@@ -36,6 +36,7 @@ const BAD_VALUES: Array = [
 	["lot", "floors", "-1,-1,-1,-1,-1,-1,-1,-1"], ["lot", "floors", "-4"], ["lot", "floors", "-0"],
 	["lot", "floors", "lighthouse"], ["lot", "floors", "3"], ["lot", "floors", "-1,"], ["lot", "floors", "-1, -2"],
 	["lot", "floors", "-1x,-2"], ["lot", "floors", "-1,-2x,-3"], ["lot", "floors", "-1xx"],
+	["lot", "group", -1], ["lot", "group", 3], ["lot", "group", 1.5],
 	["lot", "floors", "House3"], ["lot", "floors", "aaaaaaaaaaaaa3"], ["lot", "floors", "-3;-2"],
 ]
 ## [kind, changes] on the edges. The number of entries is the count, and never above the newest 4.
@@ -87,7 +88,7 @@ func test_looks() -> void:
 func test_lot() -> void:
 	var floors := "lighthouse3,-1,castle2,-3,boat1,-2,rocket3x"
 	var read := _round_trip(Message.lot(6, "statue:lighthouse,cup,car,cup", floors),
-			'{"v":4,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s"}' % floors)
+			'{"v":4,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
 	eq([read.type, read.count, read.won, read.floors], ["lot", 6, "statue:lighthouse,cup,car,cup", floors], "lot")
 
 
@@ -99,19 +100,19 @@ func _longest_lot(id: String) -> int:
 	var entries: Array[String] = []
 	entries.resize(7)
 	entries.fill(id + "3")
-	var message := Message.lot(7, ",".join(won), ",".join(entries) + "x")
+	var message := Message.lot(7, ",".join(won), ",".join(entries) + "x", 2)
 	var packet := Codec.encode(message).to_utf8_buffer()
 	eq(_refused_on(packet), "", "accepted: " + id)
 	return packet.size()
 
 
-## Around the values are 48 bytes. 12 letters: won is 4 x 19 + 3 commas = 79, floors 7 x 13 + 6 commas + "x" = 98.
+## Around the values are 58 bytes (10 of them `,"group":2`). 12 letters: won is 4 x 19 + 3 commas = 79, floors 7 x 13 + 6 commas + "x" = 98.
 ## "lighthouse": won is 4 x 17 + 3 = 71, floors 7 x 11 + 6 + 1 = 84.
 func test_the_longest_lot_is_under_256_bytes() -> void:
 	var longest := _longest_lot("aaaaaaaaaaaa")
-	eq(longest, 225, "48 + 79 + 98")
+	eq(longest, 235, "58 + 79 + 98")
 	check(longest <= Codec.MAX_BYTES, "fits")
-	eq(_longest_lot("lighthouse"), 203, "48 + 71 + 84")
+	eq(_longest_lot("lighthouse"), 213, "58 + 71 + 84")
 
 
 func test_each_missing_field_is_refused() -> void:

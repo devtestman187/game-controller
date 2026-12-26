@@ -1,6 +1,6 @@
 ## A double entry's two golden floors falling into a phone's house, posed on a house built here. A house of an old floor
 ## and two golden floors of 2 stars: feet at 1.19, 1.19 + 3 * 0.656 = 3.158 and 3.158 + 4 * 0.656 = 5.782, the roof at
-## 8.406. The group of 2 stars starts at 1.6 s, each of the two floors takes 0.5 s of its 1 s. The lower golden floor
+## 8.406. The fall is of group 1, so it starts at 1.6 s, each of the two floors takes 0.5 s of its 1 s. The lower golden floor
 ## is the node "Under" once the house has one.
 extends "res://tests/case.gd"
 
@@ -45,7 +45,7 @@ func test_both_floors_come_one_after_the_other_under_a_roof_lifted_by_both() -> 
 	var newest := house.get_node("Newest") as Node3D
 	var roof := house.get_node("Roof") as Node3D
 	var toy := Node3D.new()
-	var fall := Fall.new(2, true)
+	var fall := Fall.new(2, true, 1)
 	fall.pose(house, toy, _floors(), EYE)
 	_at(roof, 3.158, "the roof on the old floor")
 	check(not under.visible and not newest.visible, "neither floor yet")
@@ -75,7 +75,7 @@ func test_a_house_without_the_second_node_brings_the_upper_floor_alone() -> void
 		old.free()
 	var newest := house.get_node("Newest") as Node3D
 	var toy := Node3D.new()
-	var fall := Fall.new(2, true)
+	var fall := Fall.new(2, true, 1)
 	fall.pose(house, toy, _floors(), EYE)
 	# The lower golden floor stands in the body: the roof sits on it.
 	_at(house.get_node("Roof") as Node3D, 5.782, "the roof on the lower floor")
@@ -85,7 +85,7 @@ func test_a_house_without_the_second_node_brings_the_upper_floor_alone() -> void
 
 # The lower floor's "+" comes 0.2 s into its turn from 1.6 s, the upper's 0.2 s into its turn from 2.1 s.
 func test_each_golden_floors_plus_comes_with_its_own_floor() -> void:
-	var fall := Fall.new(2, true)
+	var fall := Fall.new(2, true, 1)
 	fall.advance(1.7)
 	eq(fall.sign_size(1), 0.0, "none at 1.7 s")
 	fall.advance(0.2)

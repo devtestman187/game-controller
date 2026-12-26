@@ -41,6 +41,15 @@ func _init(stars: Array[int], doubles: Array[bool]) -> void:
 			_winners.append(i)
 
 
+## Which group a floor of `stars_of_one` falls in among houses of `all_stars`: the number of lower star counts that
+## somebody has, as a group nobody has takes no time. The host tells each phone this too.
+static func group_of(all_stars: Array[int], stars_of_one: int) -> int:
+	var out := 0
+	for each in range(HouseFloor.STARS_LEAST, stars_of_one):
+		out += int(each in all_stars)
+	return out
+
+
 ## 0 to 1 and gentle at both ends, from `from_s` on for `long_s`.
 static func eased(time_s: float, from_s: float, long_s: float) -> float:
 	return smoothstep(0.0, 1.0, (time_s - from_s) / long_s)
@@ -104,22 +113,14 @@ func writing_shown(time_s: float) -> float:
 	return 1.0 - smoothstep(0.0, WRITING_GONE_AT, nearness(time_s))
 
 
-# The groups with fewer stars that somebody has.
-func _groups_below(stars: int) -> int:
-	var out := 0
-	for each in range(HouseFloor.STARS_LEAST, stars):
-		out += int(each in _stars)
-	return out
-
-
 func _long_s(house: int) -> float:
 	return GROUP_S / floors_of(house)
 
 
 func _from_s(house: int, floor: int) -> float:
-	return LIFT_S + _groups_below(_stars[house]) * GROUP_S + floor * _long_s(house)
+	return LIFT_S + group_of(_stars, _stars[house]) * GROUP_S + floor * _long_s(house)
 
 
 # When the last group is over.
 func _glide_at_s() -> float:
-	return LIFT_S + _groups_below(HouseFloor.STARS_MOST + 1) * GROUP_S
+	return LIFT_S + group_of(_stars, HouseFloor.STARS_MOST + 1) * GROUP_S
