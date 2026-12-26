@@ -108,12 +108,13 @@ func _load_first() -> void:
 	loading.entries = Effects.entries()
 	loading.safe = safe
 	loading.done.connect(func() -> void:
-		graphics.restore()
 		loading.queue_free()
 		_show_page(true)
 		buttons[0].grab_focus()
-		_begin()
-		_open_title())
+		# The party claims the screen while the loading screen's picture is still on it, so its buffers are made once.
+		_open_title()
+		graphics.restore()
+		_begin())
 	add_child(loading)
 
 
