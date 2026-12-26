@@ -40,10 +40,14 @@ var ahead := Ahead.new()
 var crown_under := 0.0
 ## Set by the end page of a party for one: the camera holds at least this house height, where its crown hangs.
 var height_held := 0.0
+## Set while the moment after a game has the camera (house_moment_show.gd).
+var posed := false
 ## Goes up each time the camera is aimed anew, as every building of the town does where it matters.
 var aims := 0
 
 var _hung := Vector2.ZERO
+## Where the town itself last put the camera.
+var _aimed := Transform3D.IDENTITY
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
 var _built := Node3D.new()
@@ -106,7 +110,9 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
 	var line_wrong := not is_equal_approx(GoalLine.height_in(_built), _crown_at())
-	if camera.transform != _eye() or _crown_wrong() or Vector2(crown_under, tallest()) != _hung or line_wrong:
+	# The camera and the crown that the moment has moved are not ones to put back: that would cut into the moment.
+	var at := _aimed if posed else camera.transform
+	if at != _eye() or not posed and _crown_wrong() or Vector2(crown_under, tallest()) != _hung or line_wrong:
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
@@ -261,6 +267,7 @@ func _crown_wrong() -> bool:
 func _aim() -> void:
 	aims += 1
 	camera.transform = _eye()
+	_aimed = camera.transform
 	var surround := _built.get_node("Surroundings") as Node3D
 	Surround.show_crown(surround, crown_asked, _sky_height())
 	GoalLine.put(_built, _crown_at())

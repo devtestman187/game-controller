@@ -73,6 +73,7 @@ func pose(time_s: float) -> void:
 	if _over:
 		return
 	HousePaint.hold(HOLD)
+	_town.posed = true
 	var row := _row_eye()
 	var near := times.nearness(time_s)
 	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
@@ -168,6 +169,7 @@ func finish() -> void:
 	# Also for a town out of the tree: it may come back.
 	_town.veil.modulate.a = 1.0
 	HousePaint.release(HOLD)
+	_town.posed = false
 	_over = true
 
 
