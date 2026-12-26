@@ -19,6 +19,8 @@ const SCREENS: Array = [
 ]
 const FRAME_MS := 100
 const FADE_LIMIT_S := 1.0
+## The crown sits at 1.8 s.
+const CROWNED_S := 2.0
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
 
 var page: Page
@@ -245,6 +247,8 @@ func test_the_press_that_left_the_results_presses_nothing_in_the_moment() -> voi
 func test_the_end_names_the_one_champion_and_writes_only_what_changed() -> void:
 	if not await _to_end([2, 7, 3]):
 		return
+	eq(_words(page.ending, "Title"), "", "no words before the crown sits")
+	page.ending.advance(CROWNED_S)
 	eq(_words(page.ending, "Title"), "Bo wins the party!", "champion")
 	eq(page.ending.again.text, "Play again", "main")
 	eq(page.ending.new_party.text, "New party", "second")

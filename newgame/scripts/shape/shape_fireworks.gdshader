@@ -41,8 +41,9 @@ const float TAIL = 3.0;
 const float LEAST = 1.0 / 255.0;
 // tan(22.5 degrees): half an octagon's side over its distance from the middle.
 const float OCTAGON = 0.41421356;
-// What lies behind the sparks at dusk, between the sky (#1d2657) and the board (#29387f), as the screen shows it.
-const vec3 BEHIND = vec3(0.137, 0.184, 0.420);
+// What lies behind the sparks at dusk, as the screen shows it. Shape Race's is between the sky (#1d2657) and the board
+// (#29387f); the party's end has a lighter evening and says so.
+uniform vec3 behind = vec3(0.137, 0.184, 0.420);
 
 varying flat float trail; // 1 on the tail's strip
 varying vec2 at;         // across, and how far behind the spark, in units
@@ -319,8 +320,8 @@ void fragment() {
 	// Compatibility adds these colors to the picture as the screen shows it. The mobile renderer adds linear light: it
 	// gets what that sum over the dusk comes to, less what is already there.
 	if (!OUTPUT_IS_SRGB) {
-		vec3 there = BEHIND * (1.0 - covered);
-		rgb = max(to_linear(min(rgb + there, vec3(1.0))) - to_linear(BEHIND) * (1.0 - covered), vec3(0.0));
+		vec3 there = behind * (1.0 - covered);
+		rgb = max(to_linear(min(rgb + there, vec3(1.0))) - to_linear(behind) * (1.0 - covered), vec3(0.0));
 	}
 	ALBEDO = rgb;
 	ALPHA = covered;

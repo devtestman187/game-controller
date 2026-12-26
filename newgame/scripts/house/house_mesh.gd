@@ -200,16 +200,16 @@ func _pad_spins(corners: int) -> void:
 	_spins.append_array(missing)
 
 
-func add_roof(look: PlayerLook, houses: int, foot: float, flag := true) -> void:
+func add_roof(look: PlayerLook, houses: int, foot: float, flag := true, gold_flag := false) -> void:
 	HouseRoof.add(self, Sizes.width(houses), look.ink(), foot)
 	if flag:
-		add_flag(look, houses, foot)
+		add_flag(look, houses, foot, gold_flag)
 
 
 ## The flag alone, where it stands on a roof whose foot is `foot`.
-func add_flag(look: PlayerLook, houses: int, foot: float) -> void:
+func add_flag(look: PlayerLook, houses: int, foot: float, gold_flag := false) -> void:
 	var wide := Sizes.width(houses)
-	HouseRoof.add_flag(self, wide, look.ink(), foot)
+	HouseRoof.add_flag(self, wide, look.ink(), foot, gold_flag)
 	# The flag's cloth comes last, and each of its corners waves by how far it is from the pole.
 	var code := HouseMotion.code(HouseMotion.Kind.FLAG, HouseMotion.prize_id(look.color, Sizes.BASE_HIGH))
 	_marks.resize(_points.size())

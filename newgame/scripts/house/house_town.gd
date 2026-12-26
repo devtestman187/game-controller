@@ -40,6 +40,8 @@ var ahead := Ahead.new()
 ## Set by a page that leaves the crown no room over the houses, to the foot of what hangs there (px): it hangs under
 ## that instead (house_crown_sky.gd). 0: it hangs over the houses and the camera steps back for it.
 var crown_under := 0.0
+## Set by the end page of a party for one: the camera holds at least this house height, where its crown hangs.
+var height_held := 0.0
 
 var _hung := 0.0
 var _kit := Kit.new()
@@ -198,7 +200,7 @@ func lower_crown(share: float, lot: int) -> void:
 
 ## HouseSizes.height of the tallest house asked for with its pale floors; a bare foundation and roof when there is none.
 func tallest() -> float:
-	var out := Sizes.height([] as Array[HouseFloor])
+	var out := maxf(Sizes.height([] as Array[HouseFloor]), height_held)
 	for lot in _lots:
 		if not lot.free:
 			out = maxf(out, Sizes.height(Entry.floors(lot.entries)) + lot.pale * HousePale.HIGH)
@@ -314,7 +316,7 @@ func _free(holder: Node3D) -> void:
 func _key(lot: ViewLot, index: int) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
 	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses(),
-		spot_of(index)]
+		spot_of(index), lot.champion]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -330,6 +332,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 	(holder.get_node("House") as House).flag_apart = lot.pale > 0
 	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
 	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
+	(holder.get_node("House") as House).gold_flag = lot.champion
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)

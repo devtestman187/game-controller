@@ -17,11 +17,19 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
+const HouseEnd := preload("res://scripts/house/house_end.gd")
+const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const HouseSizes := preload("res://scripts/house/house_sizes.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 
 const WINS := "%s wins the party!"
 const TIE := "It's a tie!"
+const GREAT := "Great tower!"
+## Over the one tower, or the height its crown hangs at, the camera holds this much for the crown itself (town units).
+const CROWN_ROOM := 5.0
 ## The title stands on a card at the top, centered clear of the corner button, and ends above the champions' crowns.
 ## Shares of the safe height: the card's top, the room above and under the words and at their sides, and the text.
 ## The card's width is at most a share of the safe width.
@@ -50,6 +58,12 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _card := Panel.new()
 var _title := Parts.line("Title", "")
+var _town: TownGate
+## The crown's way and what follows it, a child of the town's view while this page shows it.
+var _show: HouseEndShow
+var _time_s := 0.0
+## Whether the crown sits, which is when the title says who won.
+var _sat := false
 
 
 ## What this page keeps free of the town above (x) and below (y) on a screen this high: its title and the corner button,
@@ -80,6 +94,7 @@ func _init() -> void:
 ## Once, in the tree and laid out. "Play again" has the focus, greyed or not; only an arrow reaches "New party".
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
+	_town = town
 	_lawn.attach(town)
 	_link_focus()
 	host.stepped.connect(refresh)
@@ -98,6 +113,23 @@ func lay_out(area: Rect2) -> void:
 	# The town is asked again, for the new room.
 	_shown = ShownParty.new()
 	refresh()
+
+
+## The end's own clock, from when the town is seen.
+func advance(delta: float) -> void:
+	if _host == null or _host.party_host.party.phase != Party.Phase.END:
+		return
+	_time_s += delta
+	if _show != null:
+		_show.play(_time_s)
+	if HouseEnd.sits(_time_s) != _sat:
+		_sat = not _sat
+		_show_title(_host.party_host.party)
+
+
+func _process(delta: float) -> void:
+	if is_visible_in_tree() and (_lawn.revealed or not shows_town):
+		advance(delta)
 
 
 func refresh() -> void:
@@ -129,25 +161,67 @@ func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host = null
+	if _show != null:
+		_show.leave()
+		_show.queue_free()
+		_show = null
 
 
-## No title for a party that everybody has left.
+## No title before the crown sits, and none for a party that everybody has left.
 func _show_title(party: Party) -> void:
-	var champions := party.champions()
+	var champions := party.champions() if _sat else ([] as Array[int])
 	var words := TIE if champions.size() > 1 else ""
 	if champions.size() == 1:
 		words = WINS % party.player(champions[0]).name
+	if _sat and party.players.size() == 1:
+		words = WINS % party.players[0].name if _reached(party) else GREAT
 	if _title.text == words:
 		return
 	_lay_out_card(words)
 	writes += 1
 
 
+# Whether the one player's tower reaches the crown.
+static func _reached(party: Party) -> bool:
+	return HouseEnd.reaches(HouseFloor.parts_of(Entry.floors(party.players[0].entries)), party.length)
+
+
+static func _tower(party: Party) -> float:
+	return HouseSizes.height(Entry.floors(party.players[0].entries))
+
+
 ## The champions, their name cards and the newest rewards are kept under the card and the corner button and over
 ## "Play again".
 func _build_town(party: Party) -> void:
 	var room := room_of(_area, get_viewport_rect().size.y)
-	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	var lots := TownGate.lots_of(party)
+	var winners: Array[int] = []
+	var alone := party.players.size() == 1
+	var hangs_at := HouseEnd.crown_high(party.length) if alone else -1.0
+	for i in lots.size():
+		if alone and not lots[i].free:
+			# Alone nobody is beaten: the tower wins by reaching the crown, however early the party ended.
+			lots[i].champion = _reached(party)
+		if lots[i].champion:
+			winners.append(i)
+	# Alone, the one tower is under the crown's way, so the camera holds room for the crown over it too.
+	_lawn.height_held = maxf(hangs_at, _tower(party)) + CROWN_ROOM if alone else 0.0
+	_lawn.ask(lots, room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
+	if _town == null:
+		return
+	if _show == null:
+		_show = HouseEndShow.new()
+		_town.view.add_child(_show)
+	_show.setup(_town.view, lots, winners, hangs_at, _kept(room.x))
+	# A town that stands takes the crown's place at once.
+	_show.play(_time_s)
+
+
+## What this page has on the screen: the widest the title card can be, down to `foot`, and the two buttons.
+func _kept(foot: float) -> Array[Rect2]:
+	var wide := _area.size.x * TITLE_WIDE
+	var card := Rect2(_area.get_center().x - wide / 2.0, _area.position.y, wide, foot - _area.position.y)
+	return [card, Parts.corner_rect(_area), Parts.flat_rect(_area)]
 
 
 ## The card holds the title and no more, centered. The words are as large as they fit on one line between the corner

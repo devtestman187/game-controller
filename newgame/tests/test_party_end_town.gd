@@ -1,109 +1,28 @@
 ## The big screen's end of a party is the town, through the real shell: everyone's trophy house with their toy on it and
 ## their name and points on its foundation, the title on its own card and the two buttons, and none of the page's card
 ## or buttons over a house, a toy or a writing.
-extends "res://tests/join_net_case.gd"
+extends "res://tests/end_case.gd"
 
 const Readability := preload("res://tests/readability.gd")
-const Page := preload("res://scripts/party/screens/party_page.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const Party := preload("res://scripts/party/party.gd")
-const Entry := preload("res://scripts/party/party_entry.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const TownState := preload("res://tests/town_state.gd")
 
-const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
-const SMALL: Array = [Vector2i(844, 390), Rect2(0, 0, 844, 390)]
-const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
-const TABLET: Array = [Vector2i(1280, 800), Rect2(0, 0, 1280, 800)]
 ## The size a name had on the end page before the town, at TV, SMALL, PHONE, TABLET: it stays the floor.
 const NAME_FLOOR_PX: Array[int] = [40, 17, 17, 27]
-const FRAME_MS := 100
 ## Longer than the lawn's fade.
 const FADE_LIMIT_S := 1.0
-const NAMES: Array[String] = ["WWWWWWWWWW", "Ava", "Sam", "Mia"]
 ## Color 7 of the eight, picked with a hat that is not its own (the bow).
 const GREEN := 7
 const GREEN_INK := "#2a8448"
 ## A long party's games, so that a house is as tall as it gets.
 const MANY_GAMES := 8
-
-var page: Page
-var _port := 0
-var _save := ""
-
-
-func unmount() -> void:
-	super()
-	if page != null:
-		HostPage.default_port = _port
-		HostPage.default_save_path = _save
-		page = null
-	server = null
-
-
-## A party that is over, `points` by seat. The town is not run: it builds as the pictures pass.
-func _to_end(points: Array[int], screen: Array = TV) -> bool:
-	_port = HostPage.default_port
-	_save = HostPage.default_save_path
-	HostPage.default_port = 0
-	HostPage.default_save_path = run_path("party_end_town.json")
-	NetSavedJson.remove(HostPage.default_save_path)
-	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
-	page.kind = Page.Kind.BIG
-	page.safe = screen[1]
-	page.has_touch = func() -> bool: return true
-	await mount(page, screen[0])
-	page.title.main.pressed.emit()
-	page.host.set_process(false)
-	for i in points.size():
-		_party().join(i + 1, i + 1)
-		_party().player(i + 1).name = NAMES[i]
-	page.lobby.refresh()
-	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
-	await settle()
-	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
-	await settle()
-	_party().skip()
-	await _picture()
-	for i in points.size():
-		_party().player(i + 1).points = points[i]
-	_party().end_party()
-	await _picture()
-	check(page.ending != null, "an end page is there")
-	return page.ending != null
-
-
-func _party() -> Party:
-	return page.host.party_host.party
-
-
-func _picture() -> void:
-	page.host.picture(FRAME_MS)
-	await settle()
-
-
-func _stand() -> void:
-	TownState.run(page.town.view)
-	await settle()
-
-
-func _built(path: String) -> Node3D:
-	return page.town.view.get_node_or_null("Built/" + path) as Node3D
+## Past the crown's way down, after which the title is there.
+const LANDED_S := 2.0
 
 
 func _sign(path: String) -> Control:
 	var found := page.town.view.signs.get_node_or_null(path) as Control
 	return found if found != null and found.visible else null
-
-
-func _named(called: String) -> Control:
-	return page.ending.find_child(called, true, false) as Control
-
-
-func _words(called: String) -> String:
-	var label := _named(called) as Label
-	return "" if label == null or not label.is_visible_in_tree() else label.text
 
 
 func _house_and_toy(seat_index: int) -> bool:
@@ -131,19 +50,11 @@ func _on_screen(part: Node3D) -> Rect2:
 	return out
 
 
-## Every seat has `games` games of 3 stars, so its house has that many floors.
-func _give_houses(seats: int, games: int) -> void:
-	for i in seats:
-		var player := _party().player(i + 1)
-		player.entries.clear()
-		for game in games:
-			player.entries.append(Entry.of("", 3))
-
-
 func test_the_winner_is_named_over_everyones_house() -> void:
 	if not await _to_end([2, 7, 3]):
 		return
 	await _stand()
+	page.ending.advance(LANDED_S)
 	# Seat 2, with the most points.
 	eq(_words("Title"), "Ava wins the party!", "title")
 	check(_named("Row") == null, "no row of players")
@@ -168,6 +79,7 @@ func test_a_tie_is_said_so() -> void:
 	if not await _to_end([6, 6, 1, 6]):
 		return
 	await _stand()
+	page.ending.advance(LANDED_S)
 	eq(_words("Title"), "It's a tie!", "title")
 	for i in 4:
 		check(_house_and_toy(i), "seat %d has a house with the toy" % (i + 1))
@@ -235,7 +147,7 @@ func test_while_the_town_builds_the_title_and_buttons_stand_on_plain_lawn() -> v
 	check(lawn.is_visible_in_tree() and lawn.modulate.a == 1.0, "plain lawn over the half built town")
 	eq(lawn.color, Kit.GRASS, "the lawn's color")
 	eq(page.town.view.signs.modulate.a, 0.0, "no sign before the town")
-	eq(_words("Title"), "WWWWWWWWWW wins the party!", "the title is there")
+	eq(_words("Title"), "", "no words before the crown sits")
 	check(page.ending.again.is_visible_in_tree() and page.ending.new_party.is_visible_in_tree(), "both buttons")
 	await _stand()
 	await tree.create_timer(FADE_LIMIT_S).timeout
@@ -268,6 +180,7 @@ func _check_clear(points: Array[int], screen: Array) -> void:
 	await _picture()
 	await _stand()
 	await tree.create_timer(FADE_LIMIT_S).timeout
+	page.ending.advance(LANDED_S)
 	var at := "%s with %s" % [screen[0], points]
 	var card := _named("TitleCard")
 	if card == null:

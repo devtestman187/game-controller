@@ -69,6 +69,15 @@ func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	return out
 
 
+## Changes a made toy's meshes to this look and pose, keeping its nodes.
+func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
+	(toy.get_node("Body") as MeshInstance3D).mesh = _body_mesh(look, arms_up, away)
+	for side in 2:
+		var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as MeshInstance3D
+		arm.mesh = _arm_mesh(look, side, arms_up, away)
+		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, _way(side, arms_up).normalized())), _from(side, arms_up))
+
+
 static func _under_crown(look: PlayerLook) -> PlayerLook:
 	return PlayerLook.new(look.color, CarParts.under_crown(look.hat))
 
