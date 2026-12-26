@@ -8,6 +8,17 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Message := preload("res://scripts/join/message.gd")
 
+## With sides or one team, "place" says on the results how the game went for this player, by these, all above the 1
+## that is the only place of a Shape Race alone. A phone tells them from a Rally's places by the kind.
+const THEY_WON := 2
+const DRAWN := 3
+const YOU_WON := 4
+const DID_IT := 5
+## The line each phone has for them.
+const OUTCOME_WORDS: Dictionary[int, String] = {
+	THEY_WON: "They won", DRAWN: "Draw!", YOU_WON: "You won!", DID_IT: "You did it!",
+}
+
 
 ## The value of one field of a party message (Codec.FIELDS) for this player.
 static func value(field: String, party: Party, player: Player) -> Variant:
@@ -68,7 +79,10 @@ static func _kind(party: Party) -> String:
 
 static func _place(party: Party, player: Player) -> int:
 	if party.phase == Party.Phase.RESULTS:
-		return _place_in_game(party.last_result, player.number)
+		var result := party.last_result
+		if result != null and result.teams != Result.Teams.NONE:
+			return _outcome(result, player.number)
+		return _place_in_game(result, player.number)
 	# Place 1 means "the reward is yours".
 	if party.phase == Party.Phase.REWARD:
 		return 1 if party.rewarded.has(player.number) else 0
@@ -83,6 +97,22 @@ static func _place(party: Party, player: Player) -> int:
 		if other.points > player.points:
 			place += 1
 	return place
+
+
+## How a game with sides or one team went for a player; 0, no line, for who was away or on no side, and for one team
+## that did not finish.
+static func _outcome(result: Result, number: int) -> int:
+	var side := -1
+	for i in result.sides.size():
+		if result.sides[i].has(number):
+			side = i
+	if side < 0 or result.away.has(number):
+		return 0
+	if result.teams == Result.Teams.TOGETHER:
+		return DID_IT if result.finished else 0
+	if result.winner == Result.DRAW:
+		return DRAWN
+	return YOU_WON if side == result.winner else THEY_WON
 
 
 ## Which entries of the result's places hold a place, first to last: who was away has none, and whoever came after them

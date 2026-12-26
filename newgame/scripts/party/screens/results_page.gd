@@ -1,6 +1,7 @@
 ## A game's results over the standing race picture: who won (no line when a computer car did), the drivers in the
-## order of their places with what each gained, and "Next game" ("Go on" after the last one). Who has which place is
-## party_told's rule, so the big screen and the phones agree. It asks for nothing itself: the shell hears next_chosen.
+## order of their places with what each gained, and "Next game" ("Go on" after the last one). Teams have their halves
+## (results_sides.gd) in place of the order. Who has which place is party_told's rule, so the big screen and the phones
+## agree. It asks for nothing itself: the shell hears next_chosen.
 extends Control
 
 ## With the turn that was on screen.
@@ -21,6 +22,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Limits := preload("res://scripts/limits.gd")
 const Words := preload("res://scripts/race/race_words.gd")
+const Sides := preload("res://scripts/party/screens/results_sides.gd")
 
 const WINS := "%s wins!"
 ## A rally has four cars at most.
@@ -28,6 +30,8 @@ const ROWS := Limits.RACE_CARS
 ## The card: its width as a share of the safe width, and as shares of the safe height the least room over it, its gap to
 ## the button, the title's height and text, and the room inside its frame.
 const CARD_WIDE := 0.62
+## And with two halves, which share it.
+const SIDES_WIDE := 0.9
 const CARD_TOP := 0.02
 const CARD_ABOVE_MAIN := 0.02
 const TITLE_HIGH := 0.11
@@ -37,7 +41,7 @@ const PAD := 0.015
 ## Changes made to what is on screen.
 var writes: int:
 	get:
-		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes)
+		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes + _sides.writes)
 ## Times the rows were worked out: only when what they show changed.
 var builds := 0
 var next := Parts.main_button("Next", Parts.onward_words(false))
@@ -49,6 +53,7 @@ var covered := false:
 			if covered:
 				for row in _rows:
 					row.settle()
+				_sides.settle()
 			refresh()
 
 var _writes := 0
@@ -58,6 +63,7 @@ var _shown := ShownParty.new()
 var _card := Panel.new()
 var _title: Label
 var _rows: Array[Row] = []
+var _sides := Sides.new()
 ## Each car's face, by car id, painted once.
 var _faces: Dictionary[String, Texture2D] = {}
 var _area := Rect2()
@@ -77,8 +83,9 @@ func _init() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card.add_child(_title)
 	for i in ROWS:
-		_rows.append(Row.new(i))
+		_rows.append(Row.new(str(i)))
 		_card.add_child(_rows[i])
+	_card.add_child(_sides)
 	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
 	add_child(next)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -121,6 +128,20 @@ func lay_out(area: Rect2, under: float) -> void:
 	_lay_rows()
 
 
+# Two halves share a wider card; one team's half stands alone, on a card as wide as it.
+func _lay_sides() -> void:
+	var high := _area.size.y
+	var pad := high * PAD
+	var room := next.position.y - high * CARD_ABOVE_MAIN - _top
+	var below := pad if _title.text == "" else pad + high * TITLE_HIGH
+	var half := (_area.size.x * SIDES_WIDE - pad * 3.0) / 2.0
+	var used := _sides.lay_out(half, room - below - pad, high)
+	_card.size = Vector2(used.x + pad * 2.0, below + used.y + pad)
+	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _top + (room - _card.size.y) / 2.0)
+	_sides.position = Vector2(pad, below)
+	_title.size.x = used.x
+
+
 func refresh() -> void:
 	if _host == null or covered or not is_visible_in_tree():
 		return
@@ -136,6 +157,11 @@ func refresh() -> void:
 		return
 	builds += 1
 	_show_onward(party.games_played >= party.length)
+	if result.teams != Result.Teams.NONE:
+		_show_title(Sides.title_of(result))
+		_sides.show_result(result, party)
+		_lay_rows()
+		return
 	if result.kind == Result.Game.SHAPE_RACE:
 		_show_puzzle(result, party)
 		return
@@ -199,6 +225,9 @@ func _fill(count: int) -> void:
 ## A row is one of four under a headline in all the room, however many there are, so that text and faces keep their
 ## size. The card is as high as its rows, and the headline where there is one, in the middle of that room.
 func _lay_rows() -> void:
+	if _sides.visible:
+		_lay_sides()
+		return
 	var high := _area.size.y
 	var pad := high * PAD
 	var room := next.position.y - high * CARD_ABOVE_MAIN - _top
