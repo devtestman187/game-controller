@@ -32,10 +32,7 @@ func test_the_windmill_and_its_trophy_stay_in_the_picture() -> void:
 	for trophy: Color in [Color(0, 0, 0, 0), Color("#e84393")]:
 		var reveal := await _reveal(puzzle, _done(puzzle), true, trophy)
 		check(reveal.model != null, "a model")
-		# As the game does on a screen alone: the model keeps to what both the round's view and the closest one show,
-		# here of the narrowest screen.
-		reveal.keep_in(_screen(puzzle, VIEWS[0]).intersection(_seen(puzzle, VIEWS[0], Reveal.LENGTH_S / 2.0)))
-		_check_inside("windmill %s" % trophy.a, puzzle, _boxes(reveal))
+		_check_model_inside("windmill %s" % trophy.a, puzzle, reveal)
 		unmount()
 
 

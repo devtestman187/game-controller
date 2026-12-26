@@ -133,7 +133,7 @@ func test_the_model_and_its_trophy_stay_in_the_picture() -> void:
 		var reveal := await _shown_reveal(trophy)
 		if reveal == null:
 			return
-		_check_inside("%s %s" % [_id(), trophy.a], _puzzle(_id()), _boxes(reveal))
+		_check_model_inside("%s %s" % [_id(), trophy.a], _puzzle(_id()), reveal)
 		unmount()
 
 

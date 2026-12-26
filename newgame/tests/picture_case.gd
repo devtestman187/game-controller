@@ -10,6 +10,10 @@ const VIEWS: Array[Vector3i] = [Vector3i(956, 440, 1), Vector3i(1280, 800, 0), V
 const STEP_S := 0.1
 ## A second past the ending's 6 s.
 const STEPS := 70
+## A part smaller than this against its full size has not grown yet: under half a px on a TV.
+const SPECK := 0.01
+## Half a px of a phone, in field units: what nobody sees at the edge.
+const HALF_PX := 0.05
 ## Under the camera at 100 units, with room to spare.
 const MOST_HEIGHT := 80.0
 
@@ -66,7 +70,7 @@ func _pieces_box(reveal: Reveal) -> AABB:
 
 
 ## The same for the model, placing its corners as the toy shader does: the part's rows, then the turn of those that
-## spin.
+## spin. Parts that are still a speck are left out.
 func _model_box(model: ToyModel) -> AABB:
 	var toy := model.get_node("Toy") as MeshInstance3D
 	var arrays := (toy.mesh as ArrayMesh).surface_get_arrays(0)
@@ -95,6 +99,8 @@ func _model_box(model: ToyModel) -> AABB:
 		if flags[i].x > 0.5 and winner.w < 0.5:
 			continue
 		var part := int(parts[i].x + 0.5)
+		if places[part].basis.x.length() < SPECK:
+			continue
 		var p := places[part] * corners[i]
 		if (spins >> part) & 1 == 1:
 			p = hub + turn * (p - hub)
@@ -113,22 +119,31 @@ func _boxes(reveal: Reveal) -> Array[Array]:
 		var shown := _pieces_box(reveal)
 		if shown.size != Vector3.ZERO:
 			out.append([t, "pieces", shown])
-		if reveal.model != null and reveal.model.visible:
-			out.append([t, "model", _model_box(reveal.model)])
+		var toy := _model_box(reveal.model) if reveal.model != null and reveal.model.visible else AABB()
+		if toy.size != Vector3.ZERO:
+			out.append([t, "model", toy])
 	return out
 
 
-## Reports the first moment a box leaves the picture, once for each view. The end card comes only after the ending.
-func _check_inside(what: String, puzzle: Puzzle, boxes: Array[Array]) -> void:
-	check(boxes.size() > STEPS / 2, what + " has moments to look at")
+## A finished model on each screen, kept as the game keeps it on a screen alone (shape_scene.gd): in what both the
+## round's view and the closest one show.
+func _check_model_inside(what: String, puzzle: Puzzle, reveal: Reveal) -> void:
 	for row in VIEWS:
+		reveal.keep_in(_screen(puzzle, row).intersection(_seen(puzzle, row, Reveal.LENGTH_S / 2.0)))
+		_check_inside(what, puzzle, _boxes(reveal), [row])
+
+
+## Reports the first moment a box leaves the picture, once for each view. The end card comes only after the ending.
+func _check_inside(what: String, puzzle: Puzzle, boxes: Array[Array], views: Array[Vector3i] = VIEWS) -> void:
+	check(boxes.size() > STEPS / 2, what + " has moments to look at")
+	for row in views:
 		var bad := ""
 		for moment in boxes:
 			var at_s: float = moment[0]
 			var open := _open_field(puzzle, row) if at_s >= Reveal.LENGTH_S - 0.01 else _seen(puzzle, row, at_s)
 			var box: AABB = moment[2]
 			var flat := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-			if not open.grow(0.01).encloses(flat) or box.end.y > MOST_HEIGHT or box.position.y < -0.01:
+			if not open.grow(HALF_PX).encloses(flat) or box.end.y > MOST_HEIGHT or box.position.y < -0.01:
 				bad = "%s at %.1f: %s, height %.1f to %.1f, picture %s" % [moment[1], at_s, flat, box.position.y,
 					box.end.y, open]
 				break
