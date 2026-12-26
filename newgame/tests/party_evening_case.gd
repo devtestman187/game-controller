@@ -240,7 +240,9 @@ func check_lot(page: Page, lot: int, player: Party.Player, at: String) -> void:
 	var card: Dictionary = cards(page).get(lot, {})
 	eq(card.get("name"), player.name, at + ": name on the house")
 	eq(card.get("away"), not player.here, at + ": away on the house")
-	eq(card.get("points"), str(player.points) if player.here else "", at + ": points on the house")
+	# No count before the first game: the lobby's houses are unplayed.
+	var counted := player.here and party().phase != Party.Phase.LOBBY
+	eq(card.get("points"), str(player.points) if counted else "", at + ": points on the house")
 	check_house(page, lot, player, at)
 	var stands: Array = town(page).get_node("Built/Lot%d" % lot).get_meta("stands")
 	eq(stands.slice(0, 2), [player.look.paint_key(), player.look.hat], at + ": the toy's look")
@@ -361,6 +363,12 @@ func moment_page(at: String) -> void:
 	eq(party().phase, Party.Phase.REWARD, at + ": the moment")
 	if party().phase != Party.Phase.REWARD:
 		return
+	# The winners' words wait for their own floor, which has only just set out.
+	for phone in phones:
+		if party().rewarded.has(player_of(phone).number):
+			var lot: PhoneLot = phone.joining.phone.pages.lot
+			check(lot.awaiting_landing(), at + " moment: the winner's floor is on its way")
+			check(not texts(phone).has("You won a trophy!"), at + " moment: no words before it lands")
 	await wait_for_town(big, party().players.size())
 	pictures(MOMENT_SEEN_PICTURES)
 	await heard()
@@ -379,11 +387,12 @@ func check_moment(at: String) -> void:
 		says(big, "%s won a trophy!" % winner.name, at + " moment, big screen")
 	for phone in phones:
 		var player := player_of(phone)
+		# Steps the own fall by the page's time until it has landed; the words come with the landing.
+		await check_town_phone(phone, at + " moment, phone")
 		if winners.has(player):
 			says(phone, "You won a trophy!", at + " moment, winner's phone")
 		elif winners.size() == 1:
 			says(phone, "%s won a trophy!" % winners[0].name, at + " moment, other phone")
-		await check_town_phone(phone, at + " moment, phone")
 	check_common(at + " moment")
 
 

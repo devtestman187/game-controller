@@ -6,8 +6,10 @@ extends "res://tests/party_evening_trouble_case.gd"
 const HELD_PICTURES := 100
 ## Early in the moment, while it still moves.
 const EARLY_PICTURES := 8
-## The moment's own time at which the other tests look at it: past its fall, the words still up.
-const SEEN_MS := MOMENT_SEEN_PICTURES * FRAME_MS
+## The moment's 8 s, after which its writing is back and its prizes move again.
+const MOMENT_OVER_MS := 8000
+## Longer than the reward's own 8 s, so that the page still stands once the moment is over.
+const LONG_REWARD_MS := 60000
 const Names := preload("res://scripts/party/party_names.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
 const Motion := preload("res://scripts/house/house_motion.gd")
@@ -80,6 +82,7 @@ func _check_held(pauser: String, at_pause: int, held: Array) -> void:
 
 func test_a_pause_in_the_moment_holds_the_town() -> void:
 	await open_big()
+	party().reward_length_ms = LONG_REWARD_MS
 	for wanted: String in ["Leo", "Mia"]:
 		await add_phone(wanted)
 	await setup_page("pause")
@@ -98,7 +101,7 @@ func test_a_pause_in_the_moment_holds_the_town() -> void:
 	var early := _picture_of_town()
 	pictures(EARLY_PICTURES)
 	await heard()
-	_check_prizes_move(early, "the prizes move before the pause")
+	_check_moment_runs(early, "before the pause")
 	# A phone's system Back, which start.gd hands to the page.
 	other.go_back()
 	await heard()
@@ -114,17 +117,31 @@ func test_a_pause_in_the_moment_holds_the_town() -> void:
 	await _goes_on(at_pause, held)
 
 
-## The clock and the town run on, and the party goes to the board and the next game.
+## While the moment plays it holds the prizes at rest itself, so what runs is the town: its parts are elsewhere.
+func _check_moment_runs(before: Array, what: String) -> void:
+	var now := _picture_of_town()
+	check(now.slice(2) != before.slice(2), "%s: the town moves" % what)
+	check(Paint.is_still(), "%s: the moment holds the prizes" % what)
+
+
+## The clock and the town run on, the moment ends and lets the prizes move, and the party goes to the board and the next
+## game.
 func _goes_on(at_pause: int, held: Array) -> void:
 	pictures(EARLY_PICTURES)
+	await heard()
 	check(party().reward_ms > at_pause, "the moment's clock runs on")
-	check(not Paint.is_still(), "the hold has ended")
-	_check_prizes_move(held, "the prizes move on")
-	# The new points stand on the card only late in the moment.
-	while party().phase == Party.Phase.REWARD and party().reward_ms < SEEN_MS:
+	_check_moment_runs(held, "after the pause")
+	# The names are away while the camera is close: they are read once the moment is over.
+	while party().phase == Party.Phase.REWARD and party().reward_ms < MOMENT_OVER_MS:
 		tick(FRAME_MS)
 	await heard()
+	# Lands the phones' floors too, whose holds are shared with the big screen's in one program.
 	await check_moment("after the pause")
+	check(not Paint.is_still(), "every hold has ended")
+	var over := _picture_of_town()
+	pictures(EARLY_PICTURES)
+	await heard()
+	_check_prizes_move(over, "the prizes move on")
 	await press(big, "GoOn")
 	await board_page("after the pause")
 	await card_page("pause game 2", 2)
