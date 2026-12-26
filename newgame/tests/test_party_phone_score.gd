@@ -59,13 +59,38 @@ func _shown() -> Array[String]:
 func test_results_show_the_leader_place_gain_points_and_next_game() -> void:
 	await _to_results(SCREENS[0], true, 5, 4)
 	# First of two in a Rally wins 3; 4 + 3 = 7.
-	eq(_shown(), ["Place=1", "Gain=+3", "Points=7", "Next=Next game"] as Array[String], "results")
+	eq(_shown(), ["Place=1st", "Gain=+3", "Points=7", "Next=Next game"] as Array[String], "results")
 	check(_seen("Head") != null, "the player's head")
 
 
 func test_results_tell_the_others_to_look_at_the_big_screen() -> void:
 	await _to_results(SCREENS[0], false)
-	eq(_shown(), ["Place=1", "Gain=+3", "Points=3", "LookUp=Look at the big screen"] as Array[String], "results")
+	eq(_shown(), ["Place=1st", "Gain=+3", "Points=3", "LookUp=Look at the big screen"] as Array[String], "results")
+
+
+func test_the_last_games_results_say_go_on_and_show_the_doubled_gain() -> void:
+	await _to_results(SCREENS[0], true, 1)
+	# The only game is the last: 3 * 2 = 6.
+	eq(_shown(), ["Place=1st", "Gain=+6", "Points=6", "Next=Go on"] as Array[String], "last results")
+	await _press("Next")
+	eq(hosting.party.phase, Party.Phase.REWARD, "Go on leads on")
+
+
+func test_a_gold_star_stands_beside_the_phones_gain_and_points() -> void:
+	for screen: Array in SCREENS:
+		await _to_results(screen, true, 5, 4)
+		await _frames()
+		for node_name: String in ["Gain", "Points"]:
+			var star := _seen(node_name + "Star")
+			check(star != null, "%s has a star %s" % [node_name, screen[0]])
+			if star != null:
+				check(star.get_global_rect().end.x <= _seen(node_name).get_global_rect().position.x + 1.0,
+					"%s star left of the number %s" % [node_name, screen[0]])
+		var gain := (_seen("Gain") as Label).get_theme_font_size("font_size")
+		for other: String in ["Place", "Points"]:
+			var px := (_seen(other) as Label).get_theme_font_size("font_size")
+			check(gain > px, "the +3 is the largest: %d against %s %d at %s" % [gain, other, px, screen[0]])
+		unmount()
 
 
 func test_the_board_shows_the_points_and_the_leaders_next_game() -> void:

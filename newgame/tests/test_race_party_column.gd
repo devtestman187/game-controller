@@ -180,7 +180,7 @@ func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect
 		faults.append("the rows end at %.0f" % rows[3].get_global_rect().end.y)
 	for i in order.size():
 		var row := rows[i]
-		if row.car != order[i] or row.place_label.text != str(i + 1):
+		if row.car != order[i] or row.place_label.text != ["1st", "2nd", "3rd", "4th"][i]:
 			faults.append("row %d is %s with number %s" % [i, row.car, row.place_label.text])
 		if i > 0 and row.position.y <= rows[i - 1].position.y:
 			faults.append("row %d is not under the last" % i)

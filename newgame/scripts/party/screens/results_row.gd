@@ -1,24 +1,30 @@
-## One row of the results: the place, the driver's face, the name and the gain. A computer car has a face and nothing
-## else but its place. Only what differs from what it shows is written.
+## One row of the results: the place, the driver's face, the name and the gain beside its gold star, the largest thing
+## in the row after the head. A computer car has a face and nothing else but its place. Only what differs from what it
+## shows is written.
 extends Control
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
+const StarNumber := preload("res://scripts/party/screens/star_number.gd")
 
-## Widths as shares of the row's width: the place and the gain ("+999"); the face is a square of the row's height.
-const PLACE_WIDE := 0.09
-const GAIN_WIDE := 0.19
+## Widths as shares of the row's width: the place ("4th") and the gain with its star; the face is a square of the row's
+## height.
+const PLACE_WIDE := 0.11
+const GAIN_WIDE := 0.21
 const GAP := 0.02
-## Text as shares of the safe height.
+## Text as shares of the safe height: the place and name, and the gain, which the row's height may hold smaller.
 const TEXT := 0.065
+const GAIN_TEXT := 0.1
+## The share of the row's height the gain's plate takes, so that two rows' plates stand apart.
+const PLATE_HIGH := 0.93
 
 var writes := 0
 
 var _place: Label
 var _face := TextureRect.new()
 var _name: Label
-var _gain: Label
+var _gain: StarNumber
 
 
 func _init(at: int) -> void:
@@ -31,8 +37,8 @@ func _init(at: int) -> void:
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_face)
 	_name = _text("Name%d" % at)
-	_gain = _text("Gain%d" % at)
-	_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gain = StarNumber.new("Gain%d" % at)
+	add_child(_gain)
 
 
 ## place and gain are "" for none; called is "" for a computer car.
@@ -45,7 +51,8 @@ func show_row(place: String, face: Texture2D, called: String, gain: String) -> v
 		writes += 1
 	_write(_place, place)
 	_write(_name, called)
-	_write(_gain, gain)
+	if _gain.say(gain):
+		writes += 1
 
 
 ## Places the parts in a row of this size; area_high is the safe height the text is a share of.
@@ -62,7 +69,10 @@ func lay_out(row: Vector2, area_high: float) -> void:
 	_face.position = Vector2(row.x * PLACE_WIDE + gap, (row.y - side) / 2.0)
 	_face.size = Vector2(side, side)
 	_set_line(_name, name_left, name_wide, name_px)
-	_set_line(_gain, row.x * (1.0 - GAIN_WIDE), row.x * GAIN_WIDE, px)
+	var line_share := Style.number_font().get_height(Parts.MEASURE_PX) / Parts.MEASURE_PX
+	var gain_px := mini(int(area_high * GAIN_TEXT), int(row.y * PLATE_HIGH / line_share))
+	_gain.set_text_size(gain_px, row.x * GAIN_WIDE)
+	_gain.place_at(Vector2(row.x, row.y / 2.0), Vector2(1.0, 0.5))
 
 
 func _set_line(line: Label, left: float, wide: float, px: int) -> void:

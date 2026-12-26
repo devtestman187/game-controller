@@ -1,5 +1,5 @@
 ## A game's results over the standing race picture: who won (no line when a computer car did), the drivers in the
-## order of their places with what each gained, and "Next game". Who has which place is party_told's rule, so the big
+## order of their places with what each gained, and "Next game" ("Go on" after the last one). Who has which place is party_told's rule, so the big
 ## screen and the phones agree. It asks for nothing itself: the shell hears next_chosen.
 extends Control
 
@@ -20,13 +20,14 @@ const PartyNames := preload("res://scripts/party/party_names.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Limits := preload("res://scripts/limits.gd")
+const Words := preload("res://scripts/race/race_words.gd")
 
 const WINS := "%s wins!"
 ## A rally has four cars at most.
 const ROWS := Limits.RACE_CARS
 ## The card: its width as a share of the safe width, and as shares of the safe height the least room over it, its gap to
 ## the button, the title's height and text, and the room inside its frame.
-const CARD_WIDE := 0.64
+const CARD_WIDE := 0.62
 const CARD_TOP := 0.02
 const CARD_ABOVE_MAIN := 0.02
 const TITLE_HIGH := 0.11
@@ -39,7 +40,7 @@ var writes: int:
 		return _rows.reduce(func(sum: int, row: Row) -> int: return sum + row.writes, _writes)
 ## Times the rows were worked out: only when what they show changed.
 var builds := 0
-var next := Parts.main_button("Next", "Next game")
+var next := Parts.main_button("Next", Parts.onward_words(false))
 ## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
 var covered := false:
 	set(value):
@@ -131,6 +132,7 @@ func refresh() -> void:
 	if not _shown.changed(party):
 		return
 	builds += 1
+	_show_onward(party.games_played >= party.length)
 	if result.kind == Result.Game.SHAPE_RACE:
 		_show_puzzle(result, party)
 		return
@@ -140,7 +142,7 @@ func refresh() -> void:
 	var cars := _cars_of(result.places)
 	var row := 0
 	for index in placed:
-		_show_row(row, str(row + 1), result.places[index], cars[index], party)
+		_show_row(row, Words.ordinal(row + 1), result.places[index], cars[index], party)
 		row += 1
 	# Who was away has no place and stands after those who have one.
 	for index in result.places.size():
@@ -157,7 +159,7 @@ func _show_puzzle(result: Result, party: Party) -> void:
 	_show_title(WINS % player.name if result.finished else "")
 	# No car: the head alone, filed under the empty car id.
 	_faces[""] = Heads.for_look(player.look)
-	_show_row(0, "1" if result.finished else "", number, "", party)
+	_show_row(0, Words.ordinal(1) if result.finished else "", number, "", party)
 	_fill(1)
 
 
@@ -204,6 +206,13 @@ func _lay_rows() -> void:
 	for i in ROWS:
 		_rows[i].position = Vector2(pad * 2.0, below + row.y * i)
 		_rows[i].lay_out(row, high)
+
+
+func _show_onward(last: bool) -> void:
+	var words := Parts.onward_words(last)
+	if next.text != words:
+		next.text = words
+		_writes += 1
 
 
 func _show_title(words: String) -> void:

@@ -130,6 +130,12 @@ func test_an_uncovered_card_is_not_redrawn_or_rebuilt() -> void:
 
 func test_uncovered_results_are_not_redrawn_or_rebuilt() -> void:
 	await _to_results()
+	# The gains pop in once (star_number.gd): step that to its end, and nothing is drawn again after it.
+	for tween: Tween in tree.get_processed_tweens():
+		tween.custom_step(1.0)
+	await tree.process_frame
+	var plate := page.results_page.find_child("Gain0Plate", true, false) as Control
+	eq(plate.scale, Vector2.ONE, "popped to its full size")
 	var builds := page.results_page.builds
 	eq(await _redraws(page.results_page), 0, "redraws")
 	eq(page.results_page.builds, builds, "builds")
