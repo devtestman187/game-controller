@@ -17,8 +17,9 @@ const PLUS_WIDE_EDGE_SHARE := 0.28
 const PLUS_NARROW_PX := 54
 const PLUS_NARROW_EDGE_SHARE := 0.16
 const SCREEN_HIGH_PX := 1080.0
-## Close up the text is a tenth of the picture high; its edge keeps the same share, so nothing jumps as it grows.
-const PLUS_CLOSE_PX := 108
+## Close up the text is a tenth of the picture high; its edge keeps the same share, so nothing jumps as it grows. The
+## smaller sizes are for where that has no room: two winners far apart keep the camera nearly at the whole row.
+const PLUS_CLOSE_PX: Array[int] = [108, 92, 76, 64, 54]
 const GOLD := Color("#ffc41f")
 ## Where along its floor's height (0 the top) a close sign's middle may stand, the best first. No nearer the ends, so
 ## that the two signs of a double entry stay apart.
@@ -32,12 +33,12 @@ var _floors: Array[MeshInstance3D] = []
 var _rest: Array[Vector3] = []
 var _highs: Array[float] = []
 var _labels: Array[Label] = []
-## Each sign's side and height close up.
+## Each sign's side, height and text size close up.
 var _left: Array[bool] = []
 var _levels: Array[float] = []
+var _close_px: Array[float] = []
 var _px := 0.0
 var _edge := 0.0
-var _close_px := 0.0
 
 
 func _init(index: int, house: House, times: Moment) -> void:
@@ -52,7 +53,6 @@ func add(node: MeshInstance3D, high: float, stars: int, layer: Node) -> void:
 	var wide := _house.writing_size().x >= HouseMesh.writing_size(Sizes.WIDE_MOST).x
 	_px = (PLUS_WIDE_PX if wide else PLUS_NARROW_PX) * s
 	_edge = PLUS_WIDE_EDGE_SHARE if wide else PLUS_NARROW_EDGE_SHARE
-	_close_px = PLUS_CLOSE_PX * s
 	var out := Style.label("+%d" % stars, Style.number_font(), ceili(_px))
 	out.name = "Plus%d_%d" % [_index, _floors.size()]
 	out.add_theme_color_override("font_color", GOLD)
@@ -66,6 +66,7 @@ func add(node: MeshInstance3D, high: float, stars: int, layer: Node) -> void:
 	_labels.append(out)
 	_left.append(false)
 	_levels.append(LEVELS[0])
+	_close_px.append(PLUS_CLOSE_PX[0] * s)
 
 
 ## The front of a house between its pillars, from the foundation's top to `top`, as `camera` sees it: where its stars
@@ -78,24 +79,37 @@ static func front_px(camera: Camera3D, foot: Vector3, half: float, top: float) -
 	return out
 
 
-## Picks each sign's side and height close up, `camera` standing there: the first that covers nothing of `taken`, else
-## the one that covers the least. `left_first` for the left one of two winners, whose other side faces the other.
+## Picks each sign's size, side and height close up, `camera` standing there: the largest size with a place that
+## covers nothing of `taken`. `left_first` for the left one of two winners, whose other side faces the other.
 func choose(camera: Camera3D, taken: Array[Rect2], left_first: bool) -> void:
-	var view := camera.get_viewport().get_visible_rect()
+	var s := camera.get_viewport().get_visible_rect().size.y / SCREEN_HIGH_PX
 	for k in _labels.size():
-		_size(_labels[k], ceili(_close_px), _edge)
-		var least := INF
-		for left: bool in [left_first, not left_first]:
-			for level in LEVELS:
-				var rect := Rect2(_at(camera, k, left, level, 1.0), _labels[k].size)
-				var covered := 0.0 if view.encloses(rect) else rect.get_area()
-				for each in taken:
-					covered += rect.intersection(each).get_area()
-				if covered < least:
-					least = covered
-					_left[k] = left
-					_levels[k] = level
+		for px in PLUS_CLOSE_PX:
+			_close_px[k] = maxf(px * s, _px)
+			_size(_labels[k], ceili(_close_px[k]), _edge)
+			if _find_spot(camera, k, taken, left_first):
+				break
 		_size(_labels[k], ceili(_px), _edge)
+
+
+# Takes for sign `k`, at the size it has, the first side and height that cover nothing, else those that cover the
+# least; whether it covers nothing there.
+func _find_spot(camera: Camera3D, k: int, taken: Array[Rect2], left_first: bool) -> bool:
+	var view := camera.get_viewport().get_visible_rect()
+	var least := INF
+	for left: bool in [left_first, not left_first]:
+		for level in LEVELS:
+			var rect := Rect2(_at(camera, k, left, level, 1.0), _labels[k].size)
+			var covered := 0.0 if view.encloses(rect) else rect.get_area()
+			for each in taken:
+				covered += rect.intersection(each).get_area()
+			if covered < least:
+				least = covered
+				_left[k] = left
+				_levels[k] = level
+			if covered <= 0.0:
+				return true
+	return false
 
 
 ## Puts each sign beside its floor's front as `camera` sees it now.
@@ -112,11 +126,11 @@ func place(camera: Camera3D, time_s: float) -> void:
 		label.modulate.a = shown
 		# Grown by its scale on the way, and written at its close size once there, which is sharper.
 		if near >= 1.0:
-			_size(label, ceili(_close_px), _edge)
+			_size(label, ceili(_close_px[k]), _edge)
 			label.scale = Vector2.ONE
 		else:
 			_size(label, ceili(_px), _edge)
-			label.scale = Vector2.ONE * lerpf(1.0, _close_px / _px, near)
+			label.scale = Vector2.ONE * lerpf(1.0, _close_px[k] / _px, near)
 		label.position = _at(camera, k, left, lerpf(LEVELS[0], _levels[k], near), near)
 
 

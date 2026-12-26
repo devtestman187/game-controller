@@ -89,7 +89,10 @@ static func _box(town: HouseTown, part: MeshInstance3D) -> Rect2:
 func _check_close_sign(town: HouseTown, sign: Label, lots: Array[ViewLot], screen: Vector2i, what: String) -> void:
 	var rect := sign.get_global_rect()
 	var text_px := sign.get_theme_font_size("font_size") * sign.get_global_transform().get_scale().y
-	check(text_px >= screen.y * 0.095 and text_px <= screen.y * 0.11, "%s: text of %s px" % [what, text_px])
+	# A tenth of the picture; with two winners far apart, where that has no room, still 5 percent of it.
+	var apart: bool = lots.size() == 8 and lots.filter(func(lot: ViewLot) -> bool: return lot.cheers).size() == 2
+	var least := 0.05 if apart else 0.095
+	check(text_px >= floorf(screen.y * least) and text_px <= screen.y * 0.11, "%s: text of %s px" % [what, text_px])
 	check(Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect), "%s: in the picture" % what)
 	var house := int(str(sign.name).trim_prefix("Plus").split("_")[0])
 	var room := (4.55 if lots.size() <= 4 else 3.08) * 0.5 - PILLAR
@@ -112,13 +115,18 @@ func test_close_up_each_plus_is_a_tenth_high_and_over_no_star_prize_or_toy() -> 
 	var two: Array = ["-3x", "-3", "-1", "-2"]
 	var eight: Array = ["-1", "-2", "-1", "-3", "-1x", "-2", "-1", "-2"]
 	var end: Array = ["-3", "-1"]
+	# Two winners far apart among eight: the camera can hardly come closer, and the gaps between the houses are narrow.
+	var far_in: Array = ["-1", "-3", "-1", "-2", "-1", "-2", "-3", "-1"]
+	var far_out: Array = ["-3", "-1", "-1", "-2", "-1", "-2", "-1", "-3"]
 	for screen: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(956, 440)]:
-		for newest: Array in [middle, two, eight, end]:
+		for newest: Array in [middle, two, eight, end, far_in, far_out]:
 			var lots := _lots(newest, 9)
-			# The first of the two-house row's neighbors has no older floors: their toys stand beside the winner's floor.
+			# Where one winner stands in the middle, the neighbors have 6 parts under their roofs (5.8 high) and the winner's
+			# new floor starts after 8 (6.4 high): their toys stand level with it, where a "+N" halfway up would go.
+			var winner := newest.find("-3")
 			for i in lots.size():
-				if newest == middle and i != 1:
-					lots[i].entries = [lots[i].entries[-1]]
+				if (newest == middle or newest == eight) and absi(i - winner) == 1:
+					lots[i].entries = [Entry.of_text("-1"), lots[i].entries[-1]]
 			var town := await _town(lots, screen)
 			var show := Show.new(town, lots)
 			show.pose(5.5)
