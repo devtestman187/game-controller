@@ -46,19 +46,31 @@ func _on_the_edge(stance: Stance, outline: PackedVector2Array, what: String) -> 
 		check(stance.gloves[0].distance_to(stance.gloves[1]) > 1.0, what + ": the gloves are apart")
 
 
-func test_it_stands_at_the_edge_away_from_the_nearer_end() -> void:
-	# A piece near the left end: the toy to its right, its gloves on the side at x 61.
+## The board is x 16 to 96, its middle 56; the tray is right of it. A toy keeps to the outer side of its piece, so that
+## it does not stand on the picture that is being built.
+func test_it_stands_toward_the_outside_of_the_board_while_it_fits() -> void:
+	# Left of the middle: a piece at 40 ends at 35, and 35 - 4.9 - 4.4 is still inside the room's 16.
 	var left := _stance()
-	_hold(left, Vector2(56, 50))
-	_on_the_edge(left, _square(Vector2(56, 50)), "near the left end")
+	left.board = Rect2(16, 13, 80, 72)
+	_hold(left, Vector2(40, 50))
+	_on_the_edge(left, _square(Vector2(40, 50)), "left of the middle")
 	for glove in left.gloves:
-		check(absf(glove.x - 61.0) < NEAR, "right side of the piece: %s" % glove)
-	check(left.feet.x >= 61.0 + 4.0 and left.feet.x < 61.0 + 7.0, "beside it: %s" % left.feet)
+		check(absf(glove.x - 35.0) < NEAR, "left side of the piece: %s" % glove)
+	check(left.feet.x <= 35.0 - 4.0 and left.feet.x > 35.0 - 7.0, "beside it: %s" % left.feet)
 	check(left.feet.y > 45.0 and left.feet.y < 60.0, "level with it: %s" % left.feet)
+	# Right of the middle: a piece at 70 has its toy beyond 75.
 	var right := _stance()
-	_hold(right, Vector2(146, 50))
-	_on_the_edge(right, _square(Vector2(146, 50)), "near the right end")
-	check(right.feet.x <= 141.0 - 4.0, "left of the piece: %s" % right.feet)
+	right.board = left.board
+	_hold(right, Vector2(70, 50))
+	check(right.feet.x >= 75.0 + 4.0, "right of the piece: %s" % right.feet)
+
+
+func test_at_the_outer_end_of_the_room_it_takes_the_inner_side() -> void:
+	# A piece at 24 starts at 19: no 8.8 of toy between it and the room's edge at 16.
+	var stance := _stance()
+	stance.board = Rect2(16, 13, 80, 72)
+	_hold(stance, Vector2(24, 50))
+	check(stance.feet.x >= 29.0 + 4.0, "right of the piece: %s" % stance.feet)
 
 
 func test_it_stands_away_from_the_other_toys() -> void:
@@ -73,8 +85,9 @@ func test_it_stands_away_from_the_other_toys() -> void:
 
 func test_the_side_is_kept_while_it_fits_and_changes_with_a_hop_when_not() -> void:
 	var stance := _stance()
-	_hold(stance, Vector2(56, 50))
-	# At 130 the right end is the nearer one, but a toy still fits there: 135 + 4.4 + 4.4 < 156.
+	# Right of the room's middle 86, so the toy takes the right side.
+	_hold(stance, Vector2(96, 50))
+	# At 130 the right end is near, but a toy still fits there: 135 + 4.4 + 4.4 < 156.
 	_hold(stance, Vector2(130, 50), 30)
 	check(stance.feet.x > 135.0, "still on the right: %s" % stance.feet)
 	eq(stance.hopping(), false, "no hop yet")
@@ -111,6 +124,8 @@ func test_gloves_stay_on_a_turning_piece() -> void:
 
 func test_it_lags_at_most_a_tenth_of_a_second_and_never_lets_go() -> void:
 	var stance := _stance()
+	# A board whose middle is at 30: picked up right of it, so the toy is on the right, and carried on to the right.
+	stance.board = Rect2(0, 13, 60, 72)
 	_hold(stance, Vector2(40, 50))
 	var at := Vector2(40, 50)
 	for frame in 90:
@@ -126,7 +141,18 @@ func test_with_an_empty_hand_its_gloves_reach_the_pointer() -> void:
 	stance.step(Vector2(60, 50), PackedVector2Array(), FRAME_S)
 	for glove in stance.gloves:
 		check(glove.distance_to(Vector2(60, 50)) < 2.0, "glove at the pointer: %s" % glove)
-	check(absf(stance.feet.x - 60.0) >= 4.0, "beside the pointer: %s" % stance.feet)
+	# Half a toy and 2 more, so that the piece or gap under the pointer is seen.
+	check(absf(stance.feet.x - 60.0) >= HALF + 2.0, "beside the pointer: %s" % stance.feet)
+
+
+func test_with_an_empty_hand_at_the_edge_of_the_room_it_still_is_beside_the_pointer() -> void:
+	for x: float in [17.0, 155.0]:
+		var stance := _stance()
+		_hold(stance, Vector2(86, 50))
+		stance.step(Vector2(x, 50), PackedVector2Array(), FRAME_S)
+		for i in 20:
+			stance.step(Vector2(x, 50), PackedVector2Array(), FRAME_S)
+		check(absf(stance.feet.x - x) >= HALF + 2.0, "pointer at %s: toy at %s" % [x, stance.feet])
 
 
 func test_it_stays_in_the_room_and_half_its_height_over_the_top() -> void:

@@ -64,7 +64,7 @@ func test_the_built_model_is_the_one_shown() -> void:
 func _drawn_under_the_board(scene: Scene, board: Rect2, what: String) -> void:
 	var warm := scene.celebration.warm
 	eq(warm.map(func(node: Node3D) -> String: return node.name),
-		["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp"], what + ": all")
+		["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp", "RingWarmUp"], what + ": all")
 	for node in warm:
 		check(node.is_visible_in_tree() and node.get_world_3d() == scene.view.camera.get_world_3d(), what + ": drawn")
 		var at := node.global_position
@@ -141,8 +141,11 @@ func _same_kind(scene: Scene, warm_name: String, mark: MeshInstance3D) -> void:
 	eq(warm.cast_shadow, mark.cast_shadow, warm_name + ": the shadow")
 
 
-## The ring is unlit and the head is lit, both without a shadow; no other mesh of the choice page is either.
+## The signs are unlit, the toy is lit and the ring at its feet see-through, all without a shadow; no other mesh of
+## the choice page is any of them.
 func test_the_marks_warm_ups_are_of_the_marks_kinds() -> void:
 	var scene := await _opened()
-	_same_kind(scene, "MarksWarmUp", scene.marks.ring)
-	_same_kind(scene, "HeadWarmUp", scene.marks.head)
+	# The dot is drawn with the signs' material, and its mesh is there before any round.
+	_same_kind(scene, "MarksWarmUp", scene.marks.dot)
+	_same_kind(scene, "HeadWarmUp", scene.marks.toy.body)
+	_same_kind(scene, "RingWarmUp", scene.marks.toy.ring)

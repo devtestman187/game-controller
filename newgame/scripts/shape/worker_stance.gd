@@ -20,11 +20,24 @@ const HOP_S := 0.2
 const HOP_HIGH := 4.0
 ## A toy this far off or farther does not matter for the choice of a side.
 const OTHERS_FAR := 20.0
-## A side with room beats any other reason.
+## A side with room beats any other reason, then one no other toy stands on, then the outer side of the board. The
+## rest (the other toys' distance and the room's) is under 50 together.
 const FITS_SCORE := 1000.0
+const FREE_SCORE := 100.0
+const OUTER_SCORE := 50.0
+## Nearer than this to another toy, the two would stand in each other.
+const CROWD := 2.0 * HALF_WIDE
+## With its middle this near the board's, a piece has no outer side.
+const MIDDLE_WIDTH := 0.5
+## From the pointer to the feet with an empty hand: the toy leaves 2.6 to see what is under the pointer.
+const STAND_EMPTY := HALF_WIDE + 2.6
+## Its gloves then reach this far short of the pointer's middle.
+const REACH_SHORT := 1.5
 
 ## Where it may stand: the board with its tray. Half a toy's height over the top is free too.
 var room := Rect2(0, 0, 160, 90)
+## The board whose picture is being built; the toy keeps to the outer side of its piece. Without one, the room.
+var board := Rect2()
 ## Where the other toys stand.
 var others := PackedVector2Array()
 var feet := Vector2.ZERO
@@ -94,10 +107,18 @@ func _foot_y(middle_y: float) -> float:
 	return clampf(middle_y + UNDER, top, maxf(top, room.end.y - BELOW))
 
 
-## The side with room, then the one farther from the other toys and from the nearer end of the room.
+## What the toy covers on the screen, hops and all: its box in field units.
+func covers() -> Rect2:
+	var up := hop_height()
+	return Rect2(feet.x - HALF_WIDE, feet.y - TALL - up, 2.0 * HALF_WIDE, TALL + BELOW + up)
+
+
+## The side with room, then the free one, then the outer one of the board.
 func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> float:
 	var best := 1.0
 	var score := -INF
+	var line := (board if board.has_area() else room).get_center().x
+	var outer := 0.0 if absf(middle.x - line) < MIDDLE_WIDTH else signf(middle.x - line)
 	for way: float in [1.0, -1.0]:
 		var spot := Vector2(_foot_x(held, middle, foot_y, way), foot_y)
 		var near := OTHERS_FAR
@@ -107,6 +128,10 @@ func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> flo
 		var value := near + 10.0 * space / maxf(room.size.x, 1.0)
 		if _fits(held, middle, foot_y, way):
 			value += FITS_SCORE
+		if near >= CROWD:
+			value += FREE_SCORE
+		if way == outer:
+			value += OUTER_SCORE
 		if value > score:
 			score = value
 			best = way
@@ -128,7 +153,7 @@ func _rows(held: PackedVector2Array, foot_y: float) -> Vector2:
 
 func _foot_x(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> float:
 	if held.is_empty():
-		return middle.x + way * STAND
+		return middle.x + way * STAND_EMPTY
 	var rows := _rows(held, foot_y)
 	var edge := maxf(way * _edge_x(held, rows.x, way), way * _edge_x(held, rows.y, way))
 	# Never over the piece's middle, however narrow the piece is where the gloves are.
@@ -137,7 +162,7 @@ func _foot_x(held: PackedVector2Array, middle: Vector2, foot_y: float, way: floa
 
 func _gloves(held: PackedVector2Array, middle: Vector2, foot_y: float) -> PackedVector2Array:
 	if held.is_empty():
-		var x := middle.x + side * 0.6
+		var x := middle.x + side * REACH_SHORT
 		return PackedVector2Array([Vector2(x, middle.y - 1.2), Vector2(x, middle.y + 1.2)])
 	var rows := _rows(held, foot_y)
 	return PackedVector2Array([Vector2(_edge_x(held, rows.x, side), rows.x),

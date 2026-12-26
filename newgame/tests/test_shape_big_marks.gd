@@ -99,17 +99,21 @@ func test_wrong_pieces_are_marked_on_their_own_board() -> void:
 
 
 func test_four_players_have_rings_of_four_colors() -> void:
-	var view: BigView = _two_boards()[1]
+	var set_up := _two_boards()
+	var view: BigView = set_up[1]
 	eq(view.hands.size(), 4, "hands")
 	if view.hands.size() != 4:
 		return
+	var game: Match = set_up[0]
+	view.show_match(game, 0.1)
 	for player in 4:
 		for other in 4:
-			eq(has_color(view.hands[player].ring.mesh, PlayerColors.of(other)), player == other,
-				"ring %d has color %d" % [player, other])
+			@warning_ignore("integer_division")
+			var ring := view.rings[player % 2].colors[player / 2]
+			eq(ring.is_equal_approx(PlayerColors.of(other)), player == other, "ring %d has color %d" % [player, other])
 
 
-func test_the_ring_is_at_the_pointer_and_gray_while_away() -> void:
+func test_the_toy_and_its_ring_are_gray_while_away() -> void:
 	var set_up := _two_boards()
 	var game: Match = set_up[0]
 	var view: BigView = set_up[1]
@@ -117,23 +121,19 @@ func test_the_ring_is_at_the_pointer_and_gray_while_away() -> void:
 		check(false, "hands")
 		return
 	give(game, 3, 2)
-	game.hand_of(3).pointer += Vector2(2, 1)
-	game.hand_of(3).grip = Vector2(2, 1)
 	view.show_match(game, 0.1)
-	var ring := view.hands[3].ring
-	check(flat_xz(ring.position).distance_to(game.hand_of(3).pointer) < NEAR, "ring at the pointer")
 	var piece := view.boards[1].pieces[2]
 	check(flat_xz(piece.position).distance_to(game.boards[1].lies[2].pos) < NEAR, "the piece keeps its place")
-	check(ring.position.y > piece.position.y, "over the piece")
-	check(has_color(view.hands[0].ring.mesh, PlayerColors.of(0)), "here")
+	view.show_match(game, 0.1)
+	check(has_color(view.hands[0].toy.body.mesh, PlayerColors.of(0)), "here")
 	game.leave(0)
 	view.show_match(game, 0.1)
-	check(has_color(view.hands[0].ring.mesh, AWAY_GRAY), "gray ring")
-	check(not has_color(view.hands[0].ring.mesh, PlayerColors.of(0)), "no color")
-	check(has_color(view.hands[0].head.mesh, AWAY_GRAY.darkened(0.15)), "gray body")
+	check(not has_color(view.hands[0].toy.body.mesh, PlayerColors.of(0)), "no color")
+	var gray := view.rings[0].colors[0]
+	check(absf(gray.r - gray.g) < 0.01 and absf(gray.g - gray.b) < 0.01, "gray ring: %s" % gray)
 	game.come_back(0)
 	view.show_match(game, 0.1)
-	check(has_color(view.hands[0].ring.mesh, PlayerColors.of(0)), "back")
+	check(view.rings[0].colors[0].is_equal_approx(PlayerColors.of(0)), "back")
 
 
 func test_no_hand_is_shown_after_the_match() -> void:
@@ -144,11 +144,11 @@ func test_no_hand_is_shown_after_the_match() -> void:
 		check(false, "hands")
 		return
 	view.show_match(game, 0.1)
-	check(seen(view.hands[0].ring, view), "shown while playing")
+	check(seen(view.hands[0].toy, view), "shown while playing")
 	game.phase = Match.Phase.OVER
 	view.show_match(game, 0.1)
 	for player in 4:
-		check(not seen(view.hands[player].ring, view) and not seen(view.hands[player].head, view), "gone")
+		check(not seen(view.hands[player].toy, view) and not seen(view.hands[player].dot, view), "gone")
 
 
 func test_the_outline_of_a_held_square_has_four_plain_corners() -> void:

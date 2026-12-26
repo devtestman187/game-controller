@@ -17,10 +17,17 @@ const LAYER_STEP := 0.15
 ## The piece in hand: this much higher, so that its shadow moves away from it, and a little bigger.
 const HELD_LIFT := 6.0
 const HELD_SIZE := 1.08
+## The flat shadow of a piece in hand: how dark, how flat its piece's mesh is pressed, and how far it lies over the
+## pieces.
+const SHADE_INK := Color(0, 0, 0, 0.22)
+const SHADE_FLAT := 0.02
+const SHADE_OVER := 0.05
 
 var board := MeshInstance3D.new()
 var tray := MeshInstance3D.new()
 var pieces: Array[MeshInstance3D] = []
+## By piece: the flat shadow of a piece in hand, aside of it.
+var shades: Array[MeshInstance3D] = []
 
 var _kit: Kit
 ## The board with its target lines and without.
@@ -29,6 +36,7 @@ var _plain: ArrayMesh
 ## The lines alone, and their color on the way while they fade; the node over the plain board is there only then.
 var _lines: ArrayMesh
 var _ink: StandardMaterial3D
+var _shade: StandardMaterial3D
 var _fading: MeshInstance3D
 
 
@@ -36,6 +44,10 @@ var _fading: MeshInstance3D
 func _init(kit: Kit = null) -> void:
 	_kit = Kit.new() if kit == null else kit
 	_ink = _kit.material.duplicate()
+	_shade = _kit.material.duplicate()
+	_shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shade.albedo_color = SHADE_INK
 	for plate: MeshInstance3D in [board, tray]:
 		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(plate)
@@ -81,6 +93,23 @@ func show_lies(board_state: Board) -> void:
 			height = (lies.size() + below) * LAYER_STEP
 		place_piece(i, lie.pos, lie.angle_deg, height)
 		pieces[i].scale = Vector3(size, 1.0, size)
+		pieces[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		shades[i].visible = false
+
+
+## The piece in hand as its toy lifts it, after show_lies(): this much bigger, and its shadow, in place of the sun's,
+## this far aside and over every piece that lies. No offset, no shadow yet.
+func lift(index: int, size: float, offset: Vector2) -> void:
+	var piece := pieces[index]
+	piece.scale = Vector3(size, 1.0, size)
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade := shades[index]
+	shade.visible = offset != Vector2.ZERO
+	shade.mesh = piece.mesh
+	var high := 2 * pieces.size() * LAYER_STEP + Models.PIECE_HEIGHT + SHADE_OVER
+	# The shade is its piece's child, so that it goes where the piece goes from view.
+	shade.transform = piece.transform.affine_inverse() * Transform3D(piece.basis * Basis.from_scale(
+		Vector3(1.0, SHADE_FLAT, 1.0)), world_at(Vector2(piece.position.x, piece.position.z) + offset, high))
 
 
 ## The base of the piece in hand, over every piece that lies.
@@ -127,8 +156,12 @@ func _empty_pieces(count: int) -> void:
 	for old in pieces:
 		old.queue_free()
 	pieces.clear()
+	shades.clear()
 	for i in count:
 		pieces.append(_kit.instance(null, "Piece%d" % i, true, self))
+		shades.append(_kit.instance(null, "Shade", false, pieces[i]))
+		shades[i].material_override = _shade
+		shades[i].visible = false
 
 
 func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:

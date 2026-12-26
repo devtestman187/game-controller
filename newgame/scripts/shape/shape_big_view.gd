@@ -1,5 +1,5 @@
 ## The big screen's picture of a match: one camera, light and sky, and one or two board nodes at the places and scale
-## of the big layout, with each player's hand and each board's signs on them. It reads the match and never changes it.
+## of the big layout, with each player's toy and each board's signs on them. It reads the match and never changes it.
 ## One unit of the world is one field unit, and a screen point is its world point times the layout's scale.
 extends Node3D
 
@@ -10,11 +10,12 @@ const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const HandLook := preload("res://scripts/shape/shape_hand_look.gd")
 const HandMarks := preload("res://scripts/shape/shape_hand_marks.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
-const PieceModels := preload("res://scripts/shape/shape_models.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Light := preload("res://scripts/speed_view.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const Rings := preload("res://scripts/shape/worker_rings.gd")
+const Toy := preload("res://scripts/shape/worker_toy.gd")
 
 var camera: Camera3D
 var boards: Array[BoardNode] = []
@@ -22,10 +23,15 @@ var boards: Array[BoardNode] = []
 var hands: Array[HandLook] = []
 ## By board.
 var marks: Array[HandMarks] = []
+var rings: Array[Rings] = []
 
 var _light := Light.new()
 var _kit := Kit.new()
 var _flat := HandLook.unlit(_kit)
+## By player: the board they are on. By board: its players, in seat order.
+var _side_of := PackedInt32Array()
+var _on_side: Array[PackedInt32Array] = []
+var _ended := false
 
 
 func _init(shadows: bool = true) -> void:
@@ -41,11 +47,11 @@ func _ready() -> void:
 func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[PlayerLook]) -> Array[Step]:
 	_clear()
 	_place(game_match, layout, view_size)
+	_seat(game_match, looks.size())
 	for side in boards.size():
 		var colors: Array[Color] = []
-		for player in looks.size():
-			if game_match.board_of(player) == game_match.boards[side]:
-				colors.append(looks[player].ink())
+		for player in _on_side[side]:
+			colors.append(looks[player].ink())
 		var signs := HandMarks.new(colors, _flat)
 		boards[side].add_child(signs)
 		marks.append(signs)
@@ -56,10 +62,11 @@ func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[Playe
 	out.append_array(marks[0].steps(first.puzzle, other_marks))
 	for player in looks.size():
 		var look := HandLook.new(_kit, _flat)
-		look.height = BoardNode.held_height(first.lies.size()) + PieceModels.PIECE_HEIGHT + Marks.POINTER_OVER
-		boards[game_match.boards.find(game_match.board_of(player))].add_child(look)
+		boards[_side_of[player]].add_child(look)
 		hands.append(look)
 		out.append_array(look.steps(looks[player]))
+	for side in boards.size():
+		out.append(Step.new("toy rings", rings[side].fill.bind(_on_side[side].size())))
 	return out
 
 
@@ -68,18 +75,64 @@ func build(game_match: Match, layout: Big, view_size: Vector2, looks: Array[Play
 		step.run.call()
 
 
+## Once the match is over: the toys of the winning side cheer and the others clap; after a draw all clap.
+func end(winner_side: int) -> void:
+	_ended = true
+	for player in hands.size():
+		if _side_of[player] == winner_side:
+			hands[player].toy.cheer()
+		else:
+			hands[player].toy.clap()
+
+
 ## Once each picture, after the steps have run.
 func show_match(game_match: Match, delta_s: float) -> void:
 	var playing := game_match.phase == Match.Phase.PLAYING
 	for side in boards.size():
 		boards[side].show_lies(game_match.boards[side])
-		marks[side].show_board(game_match.boards[side], delta_s, playing)
 	for player in hands.size():
-		var hand := game_match.hand_of(player)
-		var look := hands[player]
-		look.visible = playing
-		var held := hand.held
-		look.pose(hand, null if held < 0 else game_match.board_of(player).puzzle.pieces[held].outline, delta_s)
+		_show_hand(game_match, player, delta_s)
+	for side in boards.size():
+		var covered: Array[Rect2] = []
+		var sizes := PackedFloat64Array()
+		var toys: Array[Toy] = []
+		var shown: Array[bool] = []
+		for player in _on_side[side]:
+			var look := hands[player]
+			toys.append(look.toy)
+			shown.append(look.visible)
+			sizes.append(look.toy.piece_scale)
+			if look.visible:
+				covered.append_array(look.toy.covers())
+		rings[side].follow(toys, shown)
+		marks[side].show_board(game_match.boards[side], delta_s, playing, covered, sizes)
+
+
+## The player's toy and the piece it holds. The toys of a board go when the celebration shows its own picture in the
+## flat pieces' place: nothing stands in front of the model.
+func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
+	var side := _side_of[player]
+	var board := game_match.boards[side]
+	var hand := game_match.hand_of(player)
+	var look := hands[player]
+	look.visible = (game_match.phase == Match.Phase.PLAYING or _ended) and boards[side].pieces[0].visible
+	if not look.visible:
+		return
+	look.toy.board = board.frames.board_frame
+	look.toy.room = board.frames.board_frame.merge(board.frames.tray_frame)
+	var others := PackedVector2Array()
+	for other in _on_side[side]:
+		if other != player and hands[other].visible and hands[other].toy.visible:
+			others.append(hands[other].toy.spot())
+	look.toy.others = others
+	var outline := PackedVector2Array()
+	if hand.held >= 0:
+		outline = Marks.corners_of(board, hand.held, View.HELD_SIZE)
+	look.pose(hand, outline, delta_s)
+	if _ended:
+		look.dot.visible = false
+	if hand.held >= 0:
+		boards[side].lift(hand.held, look.toy.piece_scale, look.toy.shadow_offset)
 
 
 func _clear() -> void:
@@ -89,6 +142,20 @@ func _clear() -> void:
 	boards.clear()
 	hands.clear()
 	marks.clear()
+	rings.clear()
+	_ended = false
+
+
+func _seat(game_match: Match, players: int) -> void:
+	_side_of.resize(players)
+	_on_side.clear()
+	for side in boards.size():
+		var of_side := PackedInt32Array()
+		for player in players:
+			if game_match.board_of(player) == game_match.boards[side]:
+				of_side.append(player)
+				_side_of[player] = side
+		_on_side.append(of_side)
 
 
 ## The boards' nodes and the camera: straight down, the screen's height in world units as the scale says.
@@ -113,3 +180,5 @@ func _place(game_match: Match, layout: Big, view_size: Vector2) -> void:
 		node.position = BoardNode.world_at(origins[side] / scale_px)
 		add_child(node)
 		boards.append(node)
+		rings.append(Rings.new())
+		node.add_child(rings[side])

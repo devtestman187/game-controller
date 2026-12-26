@@ -70,7 +70,8 @@ func _no_flat_piece(scene: Scene, what: String) -> void:
 func _nothing_left(scene: Scene, day: Array) -> void:
 	check(scene.celebration.reveal == null, "no reveal")
 	eq(scene.find_children("*", "MultiMeshInstance3D", true, false).filter(
-		func(node: Node3D) -> bool: return not scene.celebration.warm.has(node)).size(), 0, "no fireworks left")
+		func(node: Node3D) -> bool: return not scene.celebration.warm.has(node) and not scene.marks.is_ancestor_of(node)
+		).size(), 0, "no fireworks left")
 	eq(_light(scene), day, "the day's light to the last number")
 	check(not scene.celebration.job.working(), "the task is joined")
 

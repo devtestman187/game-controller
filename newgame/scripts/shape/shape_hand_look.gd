@@ -1,51 +1,38 @@
-## What stands for a player on a board: their head in a ring of their color, gray while they are away. Who draws
-## the board only calls configure() (or steps()) and pose(), so that a character can take this file's place.
+## What stands for a player on a board: their toy (worker_toy.gd), and a small dot in their color at the pointer of
+## an empty hand. Who draws the board calls configure() (or steps()) and pose().
 extends Node3D
 
 const PlayerLook := preload("res://scripts/player_look.gd")
-const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
+const Toy := preload("res://scripts/shape/worker_toy.gd")
+const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const Cars := preload("res://scripts/speed_cars.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 
-## The ring and head of a player who is away.
-const AWAY_GRAY := Color("#9a9a9a")
-const RING_INNER := 3.0
-const RING_OUTER := 4.4
-const RING_EDGE := 0.5
-const RING_CORNERS := 32
-## The head is this many times its size in the car, so that it fits inside the ring.
-const HEAD_SCALE := 2.4
-## The head's middle in the driver mesh.
-const HEAD_AT := Vector3(0, 1.25, 0)
+## Over every toy's head, so that no toy hides where another player points.
+const DOT_HIGH := 30.0
+## The dot's ink edge and its color, in field units: small, but seen on a TV.
+const DOT_EDGE_RADIUS := 1.8
+const DOT_RADIUS := 1.3
+const DOT_CORNERS := 20
 
-var ring := MeshInstance3D.new()
-var head := MeshInstance3D.new()
-## The world height the ring floats at.
-var height := 0.0
+## There once the steps have run.
+var toy: Toy
+var dot := MeshInstance3D.new()
 
-var _kit: Kit
-## Unlit: the ring keeps its color.
+## Unlit: the dot keeps its color.
 var _flat: StandardMaterial3D
-var _ring_here: ArrayMesh
-var _ring_away: ArrayMesh
-var _head_here: ArrayMesh
-var _head_away: ArrayMesh
 
 
 ## Looks that share a kit and an unlit material share their materials.
 func _init(kit: Kit = null, flat: StandardMaterial3D = null) -> void:
-	_kit = Kit.new() if kit == null else kit
-	_flat = unlit(_kit) if flat == null else flat
-	for node: MeshInstance3D in [ring, head]:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-	# Tipped back, so that the camera above sees the face, with the hat at the top of the screen.
-	head.basis = Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * HEAD_SCALE)
+	_flat = unlit(Kit.new() if kit == null else kit) if flat == null else flat
+	dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dot.visible = false
+	add_child(dot)
 
 
 ## The kit's material without light and shade.
@@ -60,48 +47,30 @@ func configure(look: PlayerLook) -> void:
 		step.run.call()
 
 
-## configure(), split: the rings and each head by itself.
+## configure(), split: the toy's meshes, the dot, then the toy. Starts a new round.
 func steps(look: PlayerLook) -> Array[Step]:
-	return [
-		Step.new("rings", func() -> void: _build_rings(look.ink())),
-		Step.new("head", func() -> void: _build_head(look)),
-		Step.new("away head", func() -> void: _head_away = _driver(AWAY_GRAY, look.hat))]
+	var out := Meshes.steps(look)
+	out.append(Step.new("toy dot", func() -> void: _build_dot(look.ink())))
+	out.append(Step.new("toy", func() -> void: _dress(look)))
+	return out
 
 
-## Stands the ring and head over the hand's pointer. The piece in hand, its weight, turning and what happened are for
-## a character; a ring shows none of them.
-func pose(hand: Hand, _held: Outline, _delta_s: float) -> void:
-	ring.mesh = _ring_away if hand.away else _ring_here
-	head.mesh = _head_away if hand.away else _head_here
-	ring.position = BoardNode.world_at(hand.pointer, height)
-	head.position = BoardNode.world_at(hand.pointer, height + 1.0) - head.basis * HEAD_AT
+## held is the held piece's outline on the board, empty when the hand is.
+func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
+	toy.pose(hand, held, delta_s)
+	dot.visible = held.is_empty() and not hand.away
+	dot.position = BoardNode.world_at(hand.pointer, DOT_HIGH)
 
 
-func _build_rings(color: Color) -> void:
-	_ring_here = _ring_mesh(color)
-	_ring_away = _ring_mesh(AWAY_GRAY)
-	ring.mesh = _ring_here
+func _dress(look: PlayerLook) -> void:
+	if toy == null:
+		toy = Toy.new()
+		add_child(toy)
+	toy.configure(look)
 
 
-func _build_head(look: PlayerLook) -> void:
-	_head_here = _driver(look.ink(), look.hat)
-	head.mesh = _head_here
-
-
-func _driver(color: Color, hat: String) -> ArrayMesh:
-	return Cars.new(_kit).driver_mesh(color, hat)
-
-
-func _ring_mesh(color: Color) -> ArrayMesh:
+func _build_dot(color: Color) -> void:
 	var m := Models.Mesher.new()
-	var bands: Array[Vector3] = [Vector3(RING_OUTER + RING_EDGE, RING_INNER - RING_EDGE, 0.0),
-		Vector3(RING_OUTER, RING_INNER, 0.1)]
-	for n in bands.size():
-		var band := bands[n]
-		var paint := Shapes.INK if n == 0 else color
-		for i in RING_CORNERS:
-			var a := Vector3(cos(TAU * i / RING_CORNERS), 0, sin(TAU * i / RING_CORNERS))
-			var b := Vector3(cos(TAU * (i + 1) / RING_CORNERS), 0, sin(TAU * (i + 1) / RING_CORNERS))
-			var up := Vector3(0, band.z, 0)
-			m.quad([a * band.x + up, b * band.x + up, b * band.y + up, a * band.y + up], paint)
-	return m.mesh(_flat)
+	m.disc(Vector3.ZERO, Vector2.ONE * DOT_EDGE_RADIUS, Shapes.INK, DOT_CORNERS)
+	m.disc(Vector3(0, Shapes.PART_STEP, 0), Vector2.ONE * DOT_RADIUS, color, DOT_CORNERS)
+	dot.mesh = m.mesh(_flat)

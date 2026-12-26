@@ -93,7 +93,8 @@ func test_the_piece_dropped_last_lies_on_top_but_the_picture_keeps_its_order() -
 func test_the_held_piece_is_lifted_and_bigger() -> void:
 	var scene: Scene = await _scene()
 	_lay(scene, 0, Lie.State.HELD, Vector2(100, 50))
-	scene.show_state()
+	# The toy lifts it: full size after a moment.
+	_pass(scene, 0.5)
 	var held := scene.view.pieces[0]
 	var other := scene.view.pieces[1]
 	check(held.position.y >= other.position.y + 4.0, "lifted: %s over %s" % [held.position.y, other.position.y])
@@ -101,29 +102,37 @@ func test_the_held_piece_is_lifted_and_bigger() -> void:
 	check(absf(other.basis.get_scale().x - 1.0) < 0.001, "other size %s" % other.basis.get_scale().x)
 
 
-func test_the_pointer_is_the_head_in_a_ring_of_the_player_color() -> void:
+## Lets the screen's time pass, so that the toy gets where it is going.
+func _pass(scene: Scene, seconds: float) -> void:
+	for i in roundi(seconds / 0.05):
+		scene.time_s += 0.05
+		scene.show_state()
+
+
+func _toy_shown(scene: Scene) -> bool:
+	return scene.marks.toy.is_visible_in_tree()
+
+
+func test_the_player_is_a_toy_beside_a_dot_at_the_pointer() -> void:
 	var scene: Scene = await _scene()
 	scene.game.board.pointer = Vector2(90, 60)
-	scene.show_state()
-	var ring := _box(scene.marks.ring, PlayerColors.of(0))
-	check(ring.get_center().distance_to(Vector2(90, 60)) < NEAR, "ring around %s" % ring.get_center())
-	check(ring.size.x >= 8.0, "ring wide enough to see: %s" % ring.size.x)
-	check(scene.marks.head.visible and scene.marks.head.mesh != null, "head shown")
-	if scene.marks.head.mesh == null:
-		return
-	# The head's middle is 1.25 up in the driver mesh.
-	var middle := scene.marks.head.transform * Vector3(0, 1.25, 0)
-	check(Vector2(middle.x, middle.z).distance_to(Vector2(90, 60)) < NEAR, "head at %s" % middle)
-	check(middle.y > scene.view.pieces[0].position.y + 2.0, "head over the pieces")
+	_pass(scene, 1.0)
+	check(_toy_shown(scene), "toy shown")
+	check(scene.marks.dot.is_visible_in_tree(), "dot shown")
+	check(_at(scene.marks.dot).distance_to(Vector2(90, 60)) < NEAR, "dot at %s" % scene.marks.dot.position)
+	var spot := scene.marks.toy.spot()
+	check(absf(spot.x - 90.0) >= 6.4 and spot.distance_to(Vector2(90, 60)) < 12.0, "toy beside it: %s" % spot)
+	check(_box(scene.marks.dot, PlayerColors.of(0)).size.x >= 2.0, "in the player's color")
+	check(scene.marks.toy.body.position.y > scene.view.pieces[0].position.y + 2.0, "toy over the pieces")
 
 
-func test_the_pointer_goes_when_the_round_is_over() -> void:
+func test_the_toy_goes_when_the_round_is_over_and_no_end_was_told() -> void:
 	var scene: Scene = await _scene()
 	scene.show_state()
-	check(scene.marks.ring.visible and scene.marks.head.visible, "shown while playing")
+	check(_toy_shown(scene), "shown while playing")
 	scene.game.phase = Round.Phase.TIME_UP
 	scene.show_state()
-	check(not scene.marks.ring.visible and not scene.marks.head.visible, "gone after time up")
+	check(not _toy_shown(scene) and not scene.marks.dot.is_visible_in_tree(), "gone after time up")
 
 
 func test_a_wrong_piece_has_a_red_edge_and_a_badge_at_its_corner() -> void:
@@ -134,7 +143,7 @@ func test_a_wrong_piece_has_a_red_edge_and_a_badge_at_its_corner() -> void:
 	eq(_box(scene.marks.signs, RED), Rect2(), "a loose piece has no mark")
 	_lay(scene, 0, Lie.State.WRONG, Vector2(60, 50))
 	scene.game.board.pointer = Vector2(90, 70)
-	scene.show_state()
+	_pass(scene, 1.0)
 	var red := _box(scene.marks.signs, RED)
 	check(red.encloses(Rect2(55, 45, 10, 10)), "red edge around the piece: %s" % red)
 	# The badge is a white disc on the top right corner.
@@ -143,20 +152,16 @@ func test_a_wrong_piece_has_a_red_edge_and_a_badge_at_its_corner() -> void:
 	check(badge.size.x >= 7.0, "badge big enough: %s" % badge.size.x)
 
 
-## The ring is 4.9 units round and the badge 4.2, so they are clear of each other 9.1 apart.
-func test_the_badge_moves_out_so_that_the_head_never_covers_it() -> void:
+## The toy took the board's left at the start, so with the pointer at x 112 it stands 7 left of that, over the piece's
+## top right corner (105, 45): the badge takes the top left one.
+func test_the_badge_goes_to_another_corner_when_the_toy_is_on_it() -> void:
 	var scene: Scene = await _scene()
-	_lay(scene, 0, Lie.State.WRONG, Vector2(60, 50))
-	# The corner (65, 45) is 7.07 from the pointer: out to 9.1 on the same line, 6.435 each way.
-	scene.game.board.pointer = Vector2(60, 50)
-	scene.show_state()
+	_lay(scene, 0, Lie.State.WRONG, Vector2(100, 50))
+	scene.game.board.pointer = Vector2(112, 50)
+	_pass(scene, 1.0)
+	check(absf(scene.marks.toy.spot().x - 105.0) < 0.2, "the toy is there: %s" % scene.marks.toy.spot())
 	var badge := _box(scene.marks.signs, WHITE)
-	check(badge.get_center().distance_to(Vector2(66.435, 43.565)) < 0.2, "badge at %s" % badge.get_center())
-	# The head right on the corner: the badge goes up and to the right.
-	scene.game.board.pointer = Vector2(65, 45)
-	scene.show_state()
-	badge = _box(scene.marks.signs, WHITE)
-	check(badge.get_center().distance_to(Vector2(71.435, 38.565)) < 0.2, "badge at %s" % badge.get_center())
+	check(badge.get_center().distance_to(Vector2(95, 45)) < 0.2, "badge at %s" % badge.get_center())
 
 
 func test_the_ready_mark_shows_only_when_a_drop_would_snap() -> void:

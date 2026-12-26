@@ -77,20 +77,24 @@ func steps(puzzle: Puzzle, twins: Array[Same] = []) -> Array[Step]:
 
 
 ## Moves and shows the signs as the board stands. While not playing no hand has a sign; the wrong pieces stay marked.
-func show_board(board: Board, delta_s: float, playing: bool) -> void:
+## "covered" is where the toys stand, which no badge may lie under; "sizes" how large each hand's piece is drawn.
+func show_board(board: Board, delta_s: float, playing: bool, covered: Array[Rect2] = [],
+		sizes := PackedFloat64Array()) -> void:
 	_time_s += delta_s
-	var pointers := PackedVector2Array()
-	for hand in board.hands:
-		pointers.append(hand.pointer)
-	_show_wrong(board, pointers)
+	_show_wrong(board, covered)
 	var fitting := 0
 	for i in mini(board.hands.size(), outlines.size()):
 		var hand := board.hands[i]
 		var held := hand.held if playing else -1
 		var slot := board.drop_slot(i) if held >= 0 else -1
+		var size := sizes[i] / BoardNode.HELD_SIZE if i < sizes.size() else 1.0
 		_show_held(board, i, held, slot >= 0)
+		if held >= 0:
+			# The meshes are built at the board's own held size: the piece's may be smaller.
+			outlines[i].basis = outlines[i].basis.scaled(Vector3(size, 1.0, size))
+			ready_signs[i].basis = outlines[i].basis
 		if slot >= 0:
-			_set_badge(checks, fitting, Marks.badge_at(board, held, pointers), _top(board) + Shapes.PART_STEP)
+			_set_badge(checks, fitting, Marks.badge_at(board, held, covered), _top(board) + Shapes.PART_STEP)
 			fitting += 1
 		lit[i].visible = playing and hand.hint_slot >= 0
 		if lit[i].visible:
@@ -127,7 +131,7 @@ func _show_held(board: Board, hand: int, piece: int, fits: bool) -> void:
 	ready_signs[hand].transform = Transform3D(turn, BoardNode.world_at(lie.pos, _top(board)))
 
 
-func _show_wrong(board: Board, pointers: PackedVector2Array) -> void:
+func _show_wrong(board: Board, covered: Array[Rect2]) -> void:
 	var lying := 2 * board.lies.size() * BoardNode.LAYER_STEP + PieceModels.PIECE_HEIGHT + 0.2
 	var from: Array = []
 	var count := 0
@@ -136,7 +140,7 @@ func _show_wrong(board: Board, pointers: PackedVector2Array) -> void:
 		if lie.state != Lie.State.WRONG:
 			continue
 		from.append_array([i, lie.pos, lie.angle_deg])
-		_set_badge(crosses, count, Marks.badge_at(board, i, pointers), lying + Shapes.PART_STEP)
+		_set_badge(crosses, count, Marks.badge_at(board, i, covered), lying + Shapes.PART_STEP)
 		count += 1
 	crosses.multimesh.visible_instance_count = count
 	if from == _wrong_from:
