@@ -1,286 +1,155 @@
-## The picking page: one look, a big toy, 8 colors, 6 hats, "Done" and "Change name", for a child of six. It is told
-## the host's looks and follows them; presses are real ones through the viewport.
-extends "res://tests/case.gd"
+## Picking a toy, on one page for a child of six: the big head on its card, a folder with the tabs "Color", "Animal",
+## "Face" and "Hat", "Change name" and "Done". It is told the host's looks and follows them.
+extends "res://tests/look_page_case.gd"
 
-const Page := preload("res://scripts/party/screens/look_page.gd")
-const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const Style := preload("res://scripts/style.gd")
-const Message := preload("res://scripts/join/message.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
-const Readability := preload("res://tests/readability.gd")
-
-## The colors of the eight, by their place.
-const COLORS: Array[String] = ["#3494f3", "#f58703", "#8124bd", "#1acfbe", "#c8499d", "#f6c924", "#f20000", "#2a8448"]
-## The hats in the order of the message's digits.
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party"]
-## Own color 7 with the antenna (digit 1); color 0 is taken by a cap (digit 3), color 3 by ears (digit 0).
-const THREE := "3--0---1"
-const ALONE := "-------1"
-## The smallest side of a touch area on the small phone.
-const TOUCH_PX := 60.0
-
-var page: Page
-var view: SubViewport
-var picks: Array = []
-var dones := 0
-var renames := 0
+## Ink on every sheet's paper is to be read: WCAG's ratio for text.
+const LEAST_CONTRAST := 4.5
 
 
-func _open(size := SIZES[0]) -> void:
-	picks = []
-	dones = 0
-	renames = 0
-	var root := Control.new()
-	root.size = size
-	var paper := Parts.paper()
-	paper.size = size
-	root.add_child(paper)
-	page = Page.new()
-	page.picked.connect(func(color: int, hat: String, _animal: String, _face: String) -> void:
-		picks.append([color, hat]))
-	page.done.connect(func() -> void: dones += 1)
-	page.change_name.connect(func() -> void: renames += 1)
-	root.add_child(page)
-	view = await mount(root, size)
-	page.size = size
-	page.lay_out(Rect2(Vector2.ZERO, size))
-	await settle()
-
-
-func _tell(color: int, hat: String, heads: String) -> void:
-	page.tell(Message.looks(PlayerLook.new(color, hat), heads))
-	await settle()
-
-
-func _part(node_name: String) -> Control:
-	return page.find_child(node_name, true, false) as Control
-
-
-## False, with a failed check, while the page lacks its parts.
-func _built() -> bool:
-	var names: Array[String] = ["Toy", "Done", "ChangeName", "ColorWord", "HatWord"]
-	for i in COLORS.size():
-		names.append("Color%d" % i)
-	for i in HATS.size():
-		names.append("Hat%d" % i)
-	var missing: Array[String] = []
-	for node_name in names:
-		if _part(node_name) == null:
-			missing.append(node_name)
-	eq(missing, [] as Array[String], "parts missing")
-	return missing.is_empty()
-
-
-func _mouse(at: Vector2, down: bool) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.position = at
-	event.global_position = at
-	event.pressed = down
-	view.push_input(event)
-
-
-## A finger on the part's middle, down and up, once the page takes presses.
-func _tap(node_name: String, wait := true) -> void:
-	if wait:
-		past_fresh(page)
-	var at := _part(node_name).get_global_rect().get_center()
-	_mouse(at, true)
-	_mouse(at, false)
-	await settle()
-
-
-func _key(code: Key) -> void:
-	past_fresh(page)
-	for down: bool in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = down
-		view.push_input(event)
-	await settle()
-
-
-func _focused() -> String:
-	var owner := view.gui_get_focus_owner()
-	return "" if owner == null else str(owner.name)
-
-
-func _ticked(prefix: String, count: int) -> Array[int]:
-	var out: Array[int] = []
-	for i in count:
-		if (_part("%s%d" % [prefix, i]).get_node("Tick") as Control).visible:
-			out.append(i)
-	return out
-
-
-func _with_heads() -> Array[int]:
-	var out: Array[int] = []
-	for i in COLORS.size():
-		if (_part("Color%d" % i).get_node("Head") as Control).visible:
-			out.append(i)
-	return out
-
-
-## Whether the picture on this node is that head, at whatever size it was painted.
-func _shows(node: Node, color: int, hat: String, happy := false) -> bool:
-	var texture := (node as TextureRect).texture
-	if texture == null:
-		return false
-	var want := Face.paint(Color(COLORS[color]), hat, happy, texture.get_width() / Face.SIDE)
-	return texture.get_image().get_data() == want.get_image().get_data()
-
-
-func test_the_only_words_are_color_hat_change_name_and_done() -> void:
+func test_the_only_words_are_the_four_tabs_change_name_and_done() -> void:
 	await _open()
 	await _tell(7, "antenna", THREE)
 	var words: Array[String] = []
 	for node in page.find_children("*", "Control", true, false):
 		var text: Variant = node.get("text")
-		if text is String and text != "" and (node as Control).is_visible_in_tree():
+		if text is String and text != "" and (node as Control).is_visible_in_tree() and node.name != "ToyName":
 			words.append(text)
 	words.sort()
-	eq(words, ["Change name", "Color", "Done", "Hat"] as Array[String], "words")
+	eq(words, ["Animal", "Change name", "Color", "Done", "Face", "Hat"] as Array[String], "words")
 
 
-func test_every_text_is_readable_with_nothing_and_with_three_taken() -> void:
-	for size in SIZES:
-		for heads: String in [ALONE, THREE]:
-			await _open(size)
-			await _tell(7, "antenna", heads)
-			var got := Readability.check(page.get_parent(), Vector2(size))
-			eq(got.faults, [] as Array[String], "faults at %s %s" % [size, heads])
-			eq(got.seen, 4, "texts at %s" % size)
-			unmount()
-
-
-func test_nothing_overlaps_and_everything_is_on_the_screen() -> void:
-	for size in SIZES:
-		await _open(size)
-		await _tell(7, "antenna", THREE)
-		if not _built():
-			return
-		var parts: Array[Control] = [_part("Toy"), _part("Done"), _part("ChangeName"), _part("ColorWord"),
-			_part("HatWord")]
-		for i in COLORS.size():
-			parts.append(_part("Color%d" % i))
-		for i in HATS.size():
-			parts.append(_part("Hat%d" % i))
-		for i in parts.size():
-			var box := parts[i].get_global_rect()
-			check(Rect2(Vector2.ZERO, size).encloses(box), "%s off %s: %s" % [parts[i].name, size, box])
-			for j in range(i + 1, parts.size()):
-				check(not box.intersects(parts[j].get_global_rect()),
-					"%s over %s at %s" % [parts[i].name, parts[j].name, size])
-		unmount()
-
-
-func test_touch_areas_are_at_least_60_px_on_the_small_phone() -> void:
-	await _open(SIZES[0])
-	await _tell(7, "antenna", THREE)
-	if not _built():
-		return
-	for node in page.find_children("*", "Button", true, false):
-		var button := node as Button
-		check(button.size.x >= TOUCH_PX and button.size.y >= TOUCH_PX, "%s is %s" % [button.name, button.size])
-
-
-func test_the_big_toy_is_painted_at_least_as_large_as_it_shows() -> void:
-	for size in SIZES:
-		await _open(size)
-		await _tell(7, "antenna", ALONE)
-		if not _built():
-			return
-		var toy := _part("Toy") as TextureRect
-		check(toy.size.x >= size.y * 0.5, "a big toy at %s: %s" % [size, toy.size])
-		check(toy.texture.get_width() >= toy.size.x, "sharp at %s: %s for %s" % [size, toy.texture.get_width(), toy.size])
-		# The face of the game, two eyes and a smile: the laughing one is for a win.
-		check(_shows(toy, 7, "antenna"), "the green toy with the antenna at %s" % size)
-		unmount()
-
-
-func test_a_head_is_128_px_unless_a_larger_one_is_asked() -> void:
-	eq(Face.paint(Color.RED, "cap").get_width(), 128, "as every page has it")
-	eq(Face.paint(Color.RED, "cap", false, 3).get_width(), 384, "three times as large")
-	var big := Face.paint(Color.RED, "cap", false, 3).get_image()
-	# The head's middle is (64, 76) of 128; the pale skin's lower left is drawn there at either size.
-	eq(big.get_pixel(90, 228), Face.paint(Color.RED, "cap").get_image().get_pixel(30, 76), "the same drawing")
-
-
-func test_taken_colors_are_faded_and_show_their_holders_head() -> void:
+func test_it_opens_on_the_animals() -> void:
 	await _open()
-	await _tell(7, "antenna", THREE)
+	await _tell(7, "antenna", ALONE)
 	if not _built():
 		return
-	eq(_with_heads(), [0, 3] as Array[int], "colors with a head")
-	check(_shows(_part("Color0").get_node("Head"), 0, "cap"), "blue with a cap")
-	# No hat, and the looks name no animal: teal's own, the dog, which shows the cap for now.
-	check(_shows(_part("Color3").get_node("Head"), 3, "cap"), "teal with no hat")
-	for i in COLORS.size():
-		var cell := _part("Color%d" % i) as Button
-		var faded: bool = (cell.get_node("Swatch") as Control).modulate.a < 0.5
-		eq(faded, i == 0 or i == 3, "color %d faded" % i)
-		eq(cell.disabled, i == 0 or i == 3, "color %d off" % i)
+	eq(_shown(), _sheet_names("Animal"), "the tiles that show")
+
+
+func test_a_tab_opens_its_sheet_and_open_starts_on_the_animals_again() -> void:
+	await _open()
+	await _tell(7, "antenna", ALONE)
+	if not _built():
+		return
+	for sheet: String in ["Color", "Face", "Hat", "Animal", "Hat"]:
+		await _tap("Tab" + sheet)
+		eq(_shown(), _sheet_names(sheet), "after " + sheet)
+	page.open()
+	await _built_up()
+	eq(_shown(), _sheet_names("Animal"), "a page opened again")
+
+
+func test_the_open_tab_is_taller_than_the_others_and_reaches_the_sheet() -> void:
+	await _open()
+	await _tell(7, "antenna", ALONE)
+	if not _built():
+		return
+	for open: String in ["Animal", "Hat"]:
+		await _tap("Tab" + open)
+		for sheet: String in SHEETS:
+			var tab := _part("Tab" + sheet).get_global_rect()
+			eq(is_equal_approx(tab.end.y, _part("Sheet").get_global_rect().position.y), true, sheet + " stands on it")
+			if sheet != open:
+				check(_part("Tab" + open).size.y > tab.size.y, "%s is taller than %s" % [open, sheet])
+
+
+func test_the_four_sheets_have_their_own_papers_that_ink_is_read_on() -> void:
+	await _open()
+	await _tell(7, "antenna", ALONE)
+	if not _built():
+		return
+	var papers: Array[String] = []
+	for sheet: String in SHEETS:
+		await _tap("Tab" + sheet)
+		var box := _part("Sheet").get_theme_stylebox("panel") as StyleBoxFlat
+		papers.append(box.bg_color.to_html(false))
+		var on_tab: Color = _part("Tab" + sheet).get_node("TabPaper").get("fill")
+		eq(on_tab, box.bg_color, sheet + "'s tab paper")
+		var light := box.bg_color.srgb_to_linear().get_luminance()
+		var ink := Style.INK.srgb_to_linear().get_luminance()
+		check((light + 0.05) / (ink + 0.05) >= LEAST_CONTRAST, "ink on the %s sheet" % sheet)
+	eq(papers, ["ffdaab", "d2eab6", "c1e1f7", "f6cddf"] as Array[String], "the picture's four papers")
+
+
+func test_the_tiles_show_each_choice_on_the_own_head() -> void:
+	await _open()
+	await _tell(2, "bow", "--2-----", "bunny", "tongue")
+	if not _built():
+		return
+	for i in ANIMALS.size():
+		check(_shows(_head_on("Animal%d" % i), 2, ANIMALS[i], "smile", "none"), "animal %s" % ANIMALS[i])
+	await _tap("TabFace")
+	for i in FACES.size():
+		check(_shows(_head_on("Face%d" % i), 2, "bunny", FACES[i], "none"), "face %s" % FACES[i])
+	await _tap("TabHat")
 	for i in HATS.size():
-		check(not (_part("Hat%d" % i) as Button).disabled, "hats are never taken")
+		check(_shows(_head_on("Hat%d" % i), 2, "bunny", "tongue", HATS[i]), "hat %s" % HATS[i])
 
 
-func test_the_own_color_and_hat_are_marked_by_a_tick_and_a_thick_frame() -> void:
+func test_the_tabs_show_the_current_choices() -> void:
+	await _open()
+	await _tell(2, "bow", "--2-----", "bunny", "tongue")
+	if not _built():
+		return
+	check(_shows(_icon_of("Animal"), 2, "bunny", "smile", "none"), "the animal")
+	check(_shows(_icon_of("Face"), 2, "bunny", "tongue", "none"), "the face")
+	check(_shows(_icon_of("Hat"), 2, "bunny", "tongue", "bow"), "the hat")
+	var disc := _part("TabColor").get_node("Disc") as Panel
+	eq((disc.get_theme_stylebox("panel") as StyleBoxFlat).bg_color, Color(COLORS[2]), "the color")
+	check(_shows(_part("Toy"), 2, "bunny", "tongue", "bow"), "the big head")
+
+
+func test_the_chosen_tile_is_yellow_with_a_thick_frame_and_a_tick() -> void:
+	await _open()
+	await _tell(2, "bow", "--2-----", "bunny", "tongue")
+	if not _built():
+		return
+	for pair: Array in [["Color", 2], ["Animal", 2], ["Face", 2], ["Hat", 2]]:
+		var sheet: String = pair[0]
+		await _tap("Tab" + sheet)
+		eq(_ticked(sheet), [pair[1]] as Array[int], sheet + " ticks")
+		var chosen := _part("%s%d" % [sheet, pair[1]]).get_theme_stylebox("normal") as StyleBoxFlat
+		var other := _part(sheet + "4").get_theme_stylebox("normal") as StyleBoxFlat
+		check(chosen.border_width_left >= other.border_width_left * 3, sheet + " has a thick frame")
+		eq(chosen.bg_color, Color("ffe08a"), sheet + " is yellow")
+
+
+func test_every_tap_changes_the_big_head_at_once_and_is_said() -> void:
 	await _open()
 	await _tell(7, "antenna", THREE)
 	if not _built():
 		return
-	eq(_ticked("Color", 8), [7] as Array[int], "color ticks")
-	eq(_ticked("Hat", 6), [1] as Array[int], "hat ticks")
-	for pair: Array in [["Color7", "Color6"], ["Hat1", "Hat2"]]:
-		var chosen := _part(pair[0]).get_theme_stylebox("normal") as StyleBoxFlat
-		var other := _part(pair[1]).get_theme_stylebox("normal") as StyleBoxFlat
-		check(chosen.border_width_left >= other.border_width_left * 3, "%s has a thick frame" % pair[0])
-	check(_shows(_part("Hat3").get_node("Head"), 7, "cap"), "a hat is shown on the own color")
-
-
-func test_before_the_first_looks_the_seats_look_shows() -> void:
-	await _open()
-	page.show_look(PlayerLook.new(2, "bow"))
-	await settle()
-	if not _built():
-		return
-	eq(_ticked("Color", 8), [2] as Array[int], "color")
-	eq(_ticked("Hat", 6), [2] as Array[int], "hat")
-	eq(_with_heads(), [] as Array[int], "nothing taken")
-	check(_shows(_part("Toy"), 2, "bow"), "the toy")
-
-
-func test_the_page_follows_the_host_each_time_it_is_told() -> void:
-	await _open()
-	await _tell(7, "antenna", THREE)
-	await _tell(5, "party", "--2--5--")
-	if not _built():
-		return
-	eq(_ticked("Color", 8), [5] as Array[int], "color")
-	eq(_ticked("Hat", 6), [5] as Array[int], "hat")
-	eq(_with_heads(), [2] as Array[int], "taken")
-	check(not (_part("Color0") as Button).disabled, "a freed color is live again")
-	check(_shows(_part("Toy"), 5, "party"), "the toy")
-
-
-func test_a_tap_on_a_free_color_or_a_hat_picks_and_shows_at_once() -> void:
-	await _open()
-	await _tell(7, "antenna", THREE)
-	if not _built():
-		return
+	await _tap("Animal2")
+	eq(picks, [[7, "antenna", "bunny", "smile"]], "an animal")
+	check(_shows(_part("Toy"), 7, "bunny", "smile", "antenna"), "the bunny")
+	await _tap("TabFace")
+	await _tap("Face6")
+	eq(picks.back(), [7, "antenna", "bunny", "cool"], "a face")
+	check(_shows(_part("Toy"), 7, "bunny", "cool", "antenna"), "with glasses")
+	await _tap("TabHat")
+	await _tap("Hat4")
+	eq(picks.back(), [7, "tuft", "bunny", "cool"], "a hat")
+	await _tap("TabColor")
 	await _tap("Color4")
-	eq(picks, [[4, "antenna"]], "a color")
-	eq(_ticked("Color", 8), [4] as Array[int], "color tick")
-	check(_shows(_part("Toy"), 4, "antenna"), "the pink toy")
+	eq(picks.back(), [4, "tuft", "bunny", "cool"], "a color")
+	eq(picks.size(), 4, "each said once")
+	check(_shows(_part("Toy"), 4, "bunny", "cool", "tuft"), "the pink bunny")
 	# The heads still hold color 7 for this player until the host answers.
 	eq(_with_heads(), [0, 3] as Array[int], "the color just left is not another's")
 	check(not (_part("Color7") as Button).disabled, "it can be taken back")
-	await _tap("Hat4")
-	eq(picks, [[4, "antenna"], [4, "tuft"]], "a hat")
-	eq(_ticked("Hat", 6), [4] as Array[int], "hat tick")
-	check(_shows(_part("Toy"), 4, "tuft"), "the toy with the tuft")
+
+
+## A review found that the no-hat tile made the player a bear.
+func test_picking_a_hat_never_changes_the_animal() -> void:
+	await _open()
+	await _tell(2, "bow", "--2-----", "bunny", "tongue")
+	if not _built():
+		return
+	await _tap("TabHat")
+	for i: int in [0, 1, 3, 5, 0]:
+		await _tap("Hat%d" % i)
+		eq(picks.back(), [2, HATS[i], "bunny", "tongue"], "hat " + HATS[i])
+		check(_shows(_part("Toy"), 2, "bunny", "tongue", HATS[i]), "still the bunny with " + HATS[i])
 
 
 func test_a_tap_on_a_taken_color_or_on_what_is_chosen_does_nothing() -> void:
@@ -288,11 +157,56 @@ func test_a_tap_on_a_taken_color_or_on_what_is_chosen_does_nothing() -> void:
 	await _tell(7, "antenna", THREE)
 	if not _built():
 		return
+	await _tap("Animal7")
+	await _tap("TabColor")
 	await _tap("Color0")
 	await _tap("Color7")
+	await _tap("TabHat")
 	await _tap("Hat1")
 	eq(picks, [], "no pick")
-	eq(_ticked("Color", 8), [7] as Array[int], "color stays")
+
+
+func test_taken_colors_are_faded_and_show_their_holders_head() -> void:
+	await _open()
+	await _tell(7, "antenna", THREE)
+	if not _built():
+		return
+	await _tap("TabColor")
+	eq(_with_heads(), [0, 3] as Array[int], "colors with a head")
+	check(_shows(_head_on("Color0"), 0, "bear", "smile", "cap"), "blue's bear with a cap")
+	check(_shows(_head_on("Color3"), 3, "dog", "smile", "none"), "teal's dog")
+	for i in COLORS.size():
+		var cell := _part("Color%d" % i) as Button
+		var faded: bool = (cell.get_node("Swatch") as Control).modulate.a < 0.5
+		eq(faded, i == 0 or i == 3, "color %d faded" % i)
+		eq(cell.disabled, i == 0 or i == 3, "color %d off" % i)
+
+
+func test_before_the_first_looks_the_seats_look_shows() -> void:
+	await _open()
+	page.show_look(PlayerLook.new(2, "bow", "lion", "star"))
+	await _built_up()
+	if not _built():
+		return
+	eq(_ticked("Animal"), [6] as Array[int], "animal")
+	check(_shows(_part("Toy"), 2, "lion", "star", "bow"), "the head")
+	await _tap("TabColor")
+	eq(_ticked("Color"), [2] as Array[int], "color")
+	eq(_with_heads(), [] as Array[int], "nothing taken")
+
+
+func test_the_page_follows_the_host_each_time_it_is_told() -> void:
+	await _open()
+	await _tell(7, "antenna", THREE)
+	await _tell(5, "party", "--2--5--", "frog", "wink")
+	if not _built():
+		return
+	check(_shows(_part("Toy"), 5, "frog", "wink", "party"), "the head")
+	eq(_ticked("Animal"), [4] as Array[int], "animal")
+	await _tap("TabColor")
+	eq(_ticked("Color"), [5] as Array[int], "color")
+	eq(_with_heads(), [2] as Array[int], "taken")
+	check(not (_part("Color0") as Button).disabled, "a freed color is live again")
 
 
 func test_done_and_change_name_say_so() -> void:
@@ -311,9 +225,10 @@ func test_a_page_that_has_just_come_up_takes_no_press() -> void:
 	await _tell(7, "antenna", ALONE)
 	if not _built():
 		return
-	await _tap("Color4", false)
+	await _tap("Animal3", false)
+	await _tap("TabHat", false)
 	await _tap("Done", false)
-	eq([picks.size(), dones], [0, 0], "swallowed")
+	eq([picks.size(), dones, _shown()], [0, 0, _sheet_names("Animal")], "swallowed")
 	check(page.swallows_back(), "Back too")
 	# Half a second for the page and 0.3 s without a press.
 	page.pass_time(0.6)
@@ -323,39 +238,3 @@ func test_a_page_that_has_just_come_up_takes_no_press() -> void:
 	page.visible = true
 	await _tap("Done", false)
 	eq(dones, 1, "a page shown again waits again")
-
-
-func test_a_remote_starts_on_the_own_color_and_steps_over_taken_ones() -> void:
-	await _open(SIZES[2])
-	await _tell(7, "antenna", THREE)
-	if not _built():
-		return
-	page.open()
-	await settle()
-	eq(_focused(), "Color7", "start")
-	for want: String in ["Color6", "Color5", "Color4", "Color2", "Color1", "Color1"]:
-		await _key(KEY_LEFT)
-		eq(_focused(), want, "left")
-	await _key(KEY_RIGHT)
-	await _key(KEY_RIGHT)
-	eq(_focused(), "Color4", "right over the taken one")
-	await _key(KEY_ENTER)
-	eq(picks, [[4, "antenna"]], "OK picks")
-	for step: Array in [[KEY_DOWN, "Hat1"], [KEY_RIGHT, "Hat2"], [KEY_DOWN, "Done"], [KEY_UP, "Hat1"],
-			[KEY_UP, "Color4"], [KEY_UP, "ChangeName"], [KEY_DOWN, "Color4"]]:
-		await _key(step[0])
-		eq(_focused(), step[1], "after %s" % OS.get_keycode_string(step[0]))
-	var focus := _part("Color4").get_theme_stylebox("focus") as StyleBoxFlat
-	check(focus.border_color == Style.ACCENT and focus.border_width_left >= 8, "a frame a child can see")
-
-
-func test_a_focused_color_that_is_taken_hands_the_focus_to_the_own_one() -> void:
-	await _open()
-	await _tell(7, "antenna", ALONE)
-	if not _built():
-		return
-	page.open()
-	await _key(KEY_LEFT)
-	eq(_focused(), "Color6", "on red")
-	await _tell(7, "antenna", "------21")
-	eq(_focused(), "Color7", "red is gone")

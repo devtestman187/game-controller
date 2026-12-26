@@ -2,7 +2,7 @@
 ## real one through the viewport.
 extends "res://tests/party_phone_case.gd"
 
-const Face := preload("res://scripts/race/race_party_face.gd")
+const FlatHead := preload("res://tests/flat_head.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
@@ -25,17 +25,23 @@ func _tap(node_name: String) -> void:
 
 
 func _on_look() -> bool:
-	return _seen("ChangeName") != null and _seen("Color0") != null
+	return _seen("ChangeName") != null and _seen("TabColor") != null
 
 
-## Whether the big toy is painted in this color wearing this hat.
+## Whether the big head is painted in this color wearing this hat, on the animal the player has by the seat's color.
 func _toy_is(color: int, hat: String) -> bool:
 	var toy := _seen("Toy") as TextureRect
 	if toy == null or toy.texture == null:
 		return false
-	var times := toy.texture.get_width() / Face.SIDE
-	var want := Face.paint(PlayerColors.of(color), CarParts.worn(hat), false, times)
+	var times := toy.texture.get_width() / FlatHead.HeadPicture.SIDE
+	var own := hosting.party.players[0].look.animal
+	var want := FlatHead.HeadPicture.paint(PlayerColors.of(color), FlatHead.Look.new(own, "smile", hat), false, times)
 	return toy.texture.get_image().get_data() == want.get_image().get_data()
+
+
+func _pick_color(color: int) -> void:
+	await _tap("TabColor")
+	await _tap("Color%d" % color)
 
 
 ## The phone under test is seated in the lobby and has not pressed "Done".
@@ -125,7 +131,8 @@ func _check_ready_on(what: String) -> void:
 
 func test_a_pick_shows_at_once_and_goes_to_the_host() -> void:
 	await _on_the_page()
-	await _tap("Color%d" % PICK_COLOR)
+	await _pick_color(PICK_COLOR)
+	await _tap("TabHat")
 	await _tap("Hat2")
 	var hat := CarParts.PICKABLE_HATS[2]
 	check(_toy_is(PICK_COLOR, hat), "the toy shows the pick before the host answers")
@@ -161,7 +168,7 @@ func test_change_name_comes_back_to_the_picking_page() -> void:
 func test_start_closes_the_page_and_a_return_to_the_lobby_does_not_force_it() -> void:
 	await _on_the_page()
 	check(_on_look(), "open before the start")
-	await _tap("Color%d" % PICK_COLOR)
+	await _pick_color(PICK_COLOR)
 	await _heard()
 	hosting.ask(Asks.What.START, hosting.party.turn)
 	past_goal(hosting.party)

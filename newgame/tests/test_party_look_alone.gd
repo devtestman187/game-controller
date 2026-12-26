@@ -123,7 +123,13 @@ func _party() -> Party:
 
 
 func _on_picking() -> bool:
-	return _seen("ChangeName") != null and _seen("Color0") != null
+	return _seen("ChangeName") != null and _seen("TabColor") != null
+
+
+## The picking page's own color tile: its tab first, then the tile.
+func _pick_color(color: int) -> void:
+	await _tap("TabColor")
+	await _tap("Color%d" % color)
 
 
 func _on_setup() -> bool:
@@ -151,7 +157,8 @@ func test_play_here_shows_the_picking_page_and_done_goes_on_to_the_lobby() -> vo
 func test_a_pick_goes_into_the_party_and_is_kept() -> void:
 	if not await _play():
 		return
-	await _tap("Color%d" % PICK_COLOR)
+	await _pick_color(PICK_COLOR)
+	await _tap("TabHat")
 	await _tap("Hat%d" % PICK_HAT)
 	var hat := CarParts.PICKABLE_HATS[PICK_HAT]
 	eq(_party().players[0].look.color, PICK_COLOR, "the party's color")
@@ -168,8 +175,8 @@ func test_the_kept_look_is_the_next_time_s() -> void:
 		return
 	eq(_party().players[0].look.color, PICK_COLOR, "the party's color")
 	eq(_party().players[0].look.hat, hat, "the party's hat")
-	var cell := _seen("Color%d" % PICK_COLOR)
-	check(cell != null and _focus_name() == "Color%d" % PICK_COLOR, "the page starts on it")
+	# Color 6 is the lion's: the page starts on the own animal.
+	eq(_focus_name(), "Animal%d" % PICK_COLOR, "the page starts on it")
 
 
 func test_change_name_comes_back_with_the_new_name() -> void:
@@ -241,7 +248,7 @@ func test_ones_own_toy_on_setup_opens_the_page_again() -> void:
 	check(box != null and box.border_width_left > 0, "framed, so that it looks tappable")
 	await _tap("MyHead")
 	check(_on_picking() and not _on_setup(), "the picking page again")
-	await _tap("Color%d" % PICK_COLOR)
+	await _pick_color(PICK_COLOR)
 	await _tap("Done")
 	check(not _on_picking() and _on_setup(), "back on setup")
 	eq(_party().players[0].look.color, PICK_COLOR, "the pick holds")
@@ -304,7 +311,7 @@ func _check_only_the_picking_pages_buttons(what: String) -> void:
 func test_a_new_party_goes_to_the_lobby_with_the_own_toy() -> void:
 	if not await _play():
 		return
-	await _tap("Color%d" % PICK_COLOR)
+	await _pick_color(PICK_COLOR)
 	await _to_setup()
 	await _tap("Start")
 	page.host.party_host.ask(Asks.What.END, _party().turn)
@@ -319,11 +326,11 @@ func test_a_new_party_goes_to_the_lobby_with_the_own_toy() -> void:
 func test_a_remote_picks_and_goes_on_and_comes_again() -> void:
 	if not await _play():
 		return
-	eq(_focus_name(), "Color0", "the focus starts on the own color")
+	eq(_focus_name(), "Animal0", "the focus starts on the own animal")
 	await _key(KEY_RIGHT)
-	eq(_focus_name(), "Color1", "right")
+	eq(_focus_name(), "Animal1", "right")
 	await _key(KEY_ENTER)
-	eq(_party().players[0].look.color, 1, "OK picks")
+	eq(_party().players[0].look.animal, "cat", "OK picks")
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	eq(_focus_name(), "Done", "down to Done")
@@ -354,7 +361,7 @@ func test_a_pad_picks_and_goes_on_and_comes_again() -> void:
 		return
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _pad(JOY_BUTTON_A)
-	eq(_party().players[0].look.color, 1, "A picks")
+	eq(_party().players[0].look.animal, "cat", "A picks")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_A)
@@ -367,4 +374,7 @@ func test_a_pad_picks_and_goes_on_and_comes_again() -> void:
 	await _pad(JOY_BUTTON_A)
 	check(_on_picking(), "the picking page again")
 	await _pad(JOY_BUTTON_DPAD_UP)
-	eq(_focus_name(), "ChangeName", "up to Change name")
+	eq(_focus_name(), "TabAnimal", "up to the tab")
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	eq(_focus_name(), "ChangeName", "left of the first tab is Change name")

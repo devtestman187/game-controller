@@ -151,6 +151,10 @@ func _toy() -> PackedByteArray:
 func test_a_pick_that_arrives_after_the_lobby_is_answered_with_the_true_look() -> void:
 	await _in_lobby(SCREENS[0], 5, true, false)
 	var before := _toy()
+	var tab := _seen("TabColor").get_global_rect().get_center()
+	_mouse(tab, true)
+	_mouse(tab, false)
+	await _frames()
 	check(hosting.ask(Asks.What.START, hosting.party.turn), "started")
 	var at := _seen("Color7").get_global_rect().get_center()
 	_mouse(at, true)
