@@ -46,10 +46,12 @@ func _road() -> void:
 	var y := ROAD_Y
 	m.quad([Vector3(-90, y, ROAD.x), Vector3(90, y, ROAD.x), Vector3(90, y, ROAD.y), Vector3(-90, y, ROAD.y)],
 		Kit.ROAD)
-	for i in 100:
+	for i in 60:
 		var color := Color("#e8574a") if i % 2 == 0 else Kit.WHITE
+		var x := -60.0 + i * 2.0
 		for edge: float in [ROAD.x, ROAD.y]:
-			m.box(Vector3(-75.0 + i * 1.5, y + 0.06, edge), Vector3(1.5, 0.12, 0.42), color)
+			m.quad([Vector3(x, y + 0.04, edge - 0.25), Vector3(x + 2.0, y + 0.04, edge - 0.25),
+				Vector3(x + 2.0, y + 0.04, edge + 0.25), Vector3(x, y + 0.04, edge + 0.25)], color)
 	_kit.instance(m.mesh(_kit.material), "Road", false, self)
 
 
