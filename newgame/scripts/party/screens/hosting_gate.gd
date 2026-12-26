@@ -25,6 +25,7 @@ const GoOnPage := preload("res://scripts/party/screens/go_on_page.gd")
 const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 ## The picking page and the name page over it, in "Play here" only; null unless open. The picking page keeps its own
 ## quick-tap guard, so the shell lets its time pass and asks it about Back.
@@ -223,6 +224,8 @@ func _open_more() -> void:
 	setup.visible = false
 	more = More.new()
 	more.alone = _plays_alone()
+	# With phones the rows about Shape Race are there where the host can run it; its list of kinds says so.
+	more.phone_rows = host.party_host.party.offered.has(Result.Game.SHAPE_RACE)
 	more.race_file = race_file
 	more.setup_file = SetupFile.new()
 	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

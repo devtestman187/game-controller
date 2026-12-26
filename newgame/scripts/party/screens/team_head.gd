@@ -32,7 +32,7 @@ var _away := false
 var _ready_shown := false
 var _face := TextureRect.new()
 var _card := Panel.new()
-var _name := Label.new()
+var _name: Label
 var _disc := Panel.new()
 var _tick := Mark.new()
 ## The board it stands on; -1 before it has a place.

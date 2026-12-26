@@ -19,6 +19,7 @@ const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Face := preload("res://scripts/race/race_party_face.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Limits := preload("res://scripts/limits.gd")
 const Words := preload("res://scripts/race/race_words.gd")
@@ -162,7 +163,7 @@ func refresh() -> void:
 		_sides.show_result(result, party)
 		_lay_rows()
 		return
-	if result.kind == Result.Game.SHAPE_RACE:
+	if not Kinds.has_places(result.kind):
 		_show_puzzle(result, party)
 		return
 	var placed := Told.finisher_indexes(result)

@@ -8,6 +8,7 @@ const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 const YOU_TROPHY_WORDS := "You won a trophy!"
 const YOU_STATUE_WORDS := "You won a statue!"
@@ -68,7 +69,9 @@ func refresh() -> void:
 func show_told(message: Message, looks: Message) -> void:
 	_turn = message.turn
 	_go_on.visible = message.lead
-	var statue := message.kind == "shape"
+	# The words start with the empty one, and then follow Result.Game. A game without places gives statues.
+	var row := Kinds.row(Message.KINDS.find(message.kind) - 1)
+	var statue := row != null and not row.places
 	var said := ""
 	var toy: Texture2D = null
 	if message.place == 1:

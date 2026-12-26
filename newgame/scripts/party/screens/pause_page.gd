@@ -118,7 +118,7 @@ func show_told(told: Message, may_go_on: bool, head: Texture2D) -> void:
 	_who = PartyNames.from_wire(told.who)
 	_head = head
 	_may_keep = may_go_on
-	_may_skip = told.lead and told.phase in ["card", "game"]
+	_may_skip = told.lead and told.phase in ["teams", "card", "game"]
 	_may_end = told.lead
 	_asking = _asking and _may_end
 	_show()
@@ -172,7 +172,7 @@ func refresh() -> void:
 	var who: Player = party.player(party.paused_by)
 	_who = "" if who == null else who.name
 	_head = null if who == null else Heads.for_look(who.look, not who.here)
-	_may_skip = party.phase == Party.Phase.CARD or party.phase == Party.Phase.GAME
+	_may_skip = party.phase in [Party.Phase.TEAMS, Party.Phase.CARD, Party.Phase.GAME]
 	_show()
 
 

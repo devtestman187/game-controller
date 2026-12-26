@@ -1,9 +1,12 @@
-## The Shape Race over the shell when playing alone: opened as the party's game is it, kept under the results, and
-## stopped while Pause is over it.
+## The Shape Race over the shell: opened as the party's game is it, kept under the results, and stopped while Pause is
+## over it. Playing alone it is today's page, which plays the game itself; a party with phones has the game in its host,
+## and the page in its place only draws it (shape_place.gd).
 extends RefCounted
 
 ## The Shape Race's "Pause".
 signal pause
+## A page was added and needs its place.
+signal added
 
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
@@ -14,10 +17,15 @@ const Graphics := preload("res://scripts/graphics.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
+const ShapePlace := preload("res://scripts/party/screens/shape_place.gd")
 const SCENE := preload("res://scenes/shape.tscn")
+## The page that draws a hosted game, loaded by name where there is one.
+const HOSTED_PAGE := "res://scripts/party/screens/shape_page.gd"
 
-## Null unless it is on the screen.
+## The lone player's page; null unless it is on the screen.
 var scene: ShapeScene
+## The page of a hosted game; null unless it is on the screen.
+var place: ShapePlace
 
 var _shell: Control
 
@@ -26,18 +34,75 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
+## Whether either page is on the screen.
+func up() -> bool:
+	return scene != null or place != null
+
+
+## The "Pause" the results' card stays below; null where the page has none.
+func corner() -> Button:
+	if scene != null:
+		return scene.back
+	return null if place == null else place.corner
+
+
 ## `safe` replaces the safe area in tests and pictures.
 func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var party: Party = host.party_host.party
 	var shown := party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE
 	# The result counts the game as played, so under the results the kind is already the next one's.
-	if scene != null and party.phase == Party.Phase.RESULTS:
+	if up() and party.phase == Party.Phase.RESULTS:
 		shown = true
-	if shown == (scene != null):
+	if shown == up():
 		return
 	if not shown:
 		close()
+	elif host.party_host.shape != null:
+		_open_place(host, graphics, finger, safe)
+	else:
+		_open_scene(host, graphics, finger, safe)
+
+
+func cover(covered: bool) -> void:
+	if scene != null:
+		scene.paused = covered
+	if place != null:
+		place.covered = covered
+
+
+func lay_out(area: Rect2) -> void:
+	if place != null:
+		place.lay_out(area)
+
+
+func close() -> void:
+	var page: Node = scene if scene != null else place
+	if page == null:
 		return
+	_shell.remove_child(page)
+	page.queue_free()
+	scene = null
+	place = null
+
+
+func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
+	if ResourceLoader.exists(HOSTED_PAGE):
+		place = (load(HOSTED_PAGE) as GDScript).new()
+	else:
+		place = ShapePlace.new()
+	place.name = "ShapePlace"
+	place.finger = finger
+	place.graphics = graphics
+	place.safe = safe
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	place.pause.connect(pause.emit)
+	_shell.add_child(place)
+	added.emit()
+	place.show_host(host)
+
+
+func _open_scene(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var alone: AloneHost = host
 	scene = SCENE.instantiate()
 	scene.party_puzzle = alone.next_puzzle()
@@ -53,16 +118,3 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 	# Entering the tree dealt the round; the reward names what is on the board, which a broken file can change.
 	if scene.game != null:
 		alone.last_puzzle = scene.game.board.puzzle.id
-
-
-func cover(covered: bool) -> void:
-	if scene != null:
-		scene.paused = covered
-
-
-func close() -> void:
-	if scene == null:
-		return
-	_shell.remove_child(scene)
-	scene.queue_free()
-	scene = null

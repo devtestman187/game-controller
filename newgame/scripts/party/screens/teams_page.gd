@@ -134,8 +134,7 @@ func refresh() -> void:
 
 ## Tells each head its player and side; true when anything changed.
 func _read(party: Party) -> bool:
-	var told: Variant = party.get(&"sides")
-	var sides: PackedInt32Array = told if told is PackedInt32Array else PackedInt32Array()
+	var sides := party.sides
 	var changed := false
 	var taken := 0
 	for i in party.players.size():

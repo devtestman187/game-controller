@@ -12,6 +12,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 const Player := preload("res://scripts/party/party_player.gd")
@@ -129,7 +130,7 @@ func refresh() -> void:
 	if covered:
 		return
 	show_game(party.games_played + 1, party.length)
-	show_kind(party.kind() == Result.Game.SHAPE_RACE)
+	show_kind(party.kind())
 
 
 func _show_nobody(nobody: bool) -> void:
@@ -141,11 +142,15 @@ func _show_nobody(nobody: bool) -> void:
 	writes += 1
 
 
-## The game that comes: the Shape Race, or the Rally. The phone's card is told this by the party's message.
-func show_kind(puzzle: bool) -> void:
-	if _pieces.visible == puzzle:
+## The game that comes, by its Result.Game number; its name and picture are the table's. A number no kind has changes
+## nothing. The phone's card is told this by the party's message.
+func show_kind(id: int) -> void:
+	var row := Kinds.row(id)
+	if row == null or _kind.text == row.title:
 		return
-	_kind.text = "Shape Race" if puzzle else "Rally"
+	# A game without places is a puzzle.
+	var puzzle := not row.places
+	_kind.text = row.title
 	_pieces.visible = puzzle
 	_cars.visible = not puzzle
 	# The arrows say how to steer, which a puzzle does not ask for.
@@ -169,7 +174,7 @@ func show_game(number: int, length: int) -> void:
 ## One piece a picture of what the race will need. Nothing while the party waits, and a puzzle needs none of it.
 func _make_ahead() -> void:
 	# The step that closes the page still reaches it.
-	if _host != null and not covered and _host.party_host.party.kind() != Result.Game.SHAPE_RACE:
+	if _host != null and not covered and _host.party_host.party.kind() == Result.Game.RALLY:
 		ahead.follow(_host.party_host.party.players)
 		ahead.step()
 
