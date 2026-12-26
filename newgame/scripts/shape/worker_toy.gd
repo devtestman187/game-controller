@@ -15,10 +15,11 @@ const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
 ## The toy leans back this far, so that the camera straight above sees its face.
 const LEAN_BACK_DEG := 62.0
-## Over the board: the feet over every piece, lying or held, the ring under them, the gloves over the held piece.
+## Over the board: the feet over every piece, lying or held, the ring under them, the gloves over the held piece but
+## under the face.
 const BASE_HIGH := 15.0
-const GROUND_HIGH := 12.0
-const GLOVE_HIGH := 18.0
+const GROUND_HIGH := 12.5
+const GLOVE_HIGH := 16.5
 ## In the body's own units: the shoulders and the feet.
 const SHOULDER := Vector3(1.85, 3.8, 0.2)
 const FOOT := Vector3(1.2, 0.65, 0.7)
@@ -54,6 +55,8 @@ var ring := MeshInstance3D.new()
 var _stance := Stance.new()
 var _look := PlayerLook.new()
 var _away := false
+## Whether it has been posed since configure().
+var _posed := false
 var _stance_basis := Basis(Vector3.RIGHT, -deg_to_rad(LEAN_BACK_DEG))
 
 
@@ -88,17 +91,19 @@ func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
 	if hand.away:
 		if not _away:
 			_dress(true)
-			if held.is_empty() and body.position == Vector3.ZERO:
+			# Gone before its first picture: it still needs a place.
+			if not _posed:
 				_stance.step(hand.pointer, held, delta_s)
+				_posed = true
 			moments.rest()
 			_draw()
 		return
 	if _away:
 		_dress(false)
 	var before := _stance.feet
-	var first := body.position == Vector3.ZERO
 	_stance.step(hand.pointer, held, delta_s)
-	moments.step(hand, held, 0.0 if first else before.distance_to(_stance.feet), delta_s)
+	moments.step(hand, held, before.distance_to(_stance.feet) if _posed else 0.0, delta_s)
+	_posed = true
 	_draw()
 
 
@@ -123,7 +128,7 @@ func _fresh_stance() -> Stance:
 	var out := Stance.new()
 	out.room = _stance.room
 	out.others = _stance.others
-	body.position = Vector3.ZERO
+	_posed = false
 	return out
 
 
@@ -185,6 +190,8 @@ func _draw_arms(feet: Vector2, up: float) -> void:
 				at = Vector2(feet.x + x * 4.3, feet.y - up - 8.6)
 			Moments.Arms.CLAP:
 				at = Vector2(feet.x + x * moments.clap_gap, feet.y - 2.4)
+			Moments.Arms.CHEEKS:
+				at = Vector2(feet.x + x * 3.7, feet.y - up - 3.4)
 			_:
 				var near := x != _stance.side
 				at = _stance.gloves[0 if near else 1]

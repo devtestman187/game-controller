@@ -176,11 +176,12 @@ static func _mouth(m: Models.Mesher, face: int) -> void:
 			_stroke(m, [Vector2(-0.15, -0.37), Vector2(0.15, -0.35)], 0.055)
 		Face.STRAINING:
 			# Gritted teeth: a wide white box with a dark rim and bars.
-			_oval(m, Vector2(0, -0.41), Vector2(0.41, 0.22), Kit.INK, 0.06)
-			_oval(m, Vector2(0, -0.41), Vector2(0.34, 0.15), Kit.WHITE, 0.08)
-			_stroke(m, [Vector2(-0.3, -0.41), Vector2(0.3, -0.41)], 0.025, Kit.INK, 0.1)
-			for x: float in [-0.15, 0.0, 0.15]:
-				_stroke(m, [Vector2(x, -0.53), Vector2(x, -0.29)], 0.023, Kit.INK, 0.1)
+			_oval(m, Vector2(0, -0.44), Vector2(0.48, 0.28), Kit.INK, 0.06)
+			_oval(m, Vector2(0, -0.44), Vector2(0.4, 0.2), Kit.WHITE, 0.08)
+			# The mouth is flat and the head round: the bars lie farther out, or its edges would hide them.
+			_stroke(m, [Vector2(-0.37, -0.44), Vector2(0.37, -0.44)], 0.033, Kit.INK, 0.16)
+			for x: float in [-0.17, 0.0, 0.17]:
+				_stroke(m, [Vector2(x, -0.6), Vector2(x, -0.28)], 0.03, Kit.INK, 0.16)
 		Face.TURNING:
 			# Tongue out of the corner of the mouth.
 			_oval(m, Vector2(0.14, -0.47), Vector2(0.16, 0.19), DEEP_PINK, 0.06)

@@ -116,8 +116,8 @@ func test_it_lags_at_most_a_tenth_of_a_second_and_never_lets_go() -> void:
 	for frame in 90:
 		at.x += 48.0 * FRAME_S
 		_hold(stance, at)
-		# It stands 4.4 beyond the piece's side at x + 5.
-		check(absf(stance.feet.x - (at.x + 9.4)) <= LAG, "frame %d: %s for %s" % [frame, stance.feet, at])
+		# It stands 4.9 beyond the piece's side at x + 5.
+		check(absf(stance.feet.x - (at.x + 9.9)) <= LAG, "frame %d: %s for %s" % [frame, stance.feet, at])
 		check(absf(stance.gloves[0].x - (at.x + 5.0)) < NEAR, "frame %d: glove %s" % [frame, stance.gloves[0]])
 
 

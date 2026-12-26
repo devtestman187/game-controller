@@ -6,12 +6,12 @@ extends RefCounted
 const HALF_WIDE := 4.4
 const TALL := 11.5
 const BELOW := 2.8
-## From the piece's edge (or the pointer) to the feet: far enough that the head does not cover the gloves' edge.
-const STAND := 4.4
+## From the piece's edge (or the pointer) to the feet: far enough that the arms show and the gloves stay off the face.
+const STAND := 4.9
 ## The feet are this far below the piece's middle, so that the gloves are at the belly and under the chin.
-const UNDER := 3.6
+const UNDER := 3.0
 ## The gloves are this far above and below the middle between them; closer on a small piece.
-const GLOVES_APART := 1.4
+const GLOVES_APART := 1.3
 const SMALL_SHARE := 0.3
 ## The feet follow with this time constant: a steady move is followed this long behind, half of what is allowed.
 const FOLLOW_S := 0.05

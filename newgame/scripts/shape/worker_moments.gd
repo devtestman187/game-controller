@@ -6,8 +6,8 @@ const Hand := preload("res://scripts/shape/shape_hand.gd")
 const Faces := preload("res://scripts/shape/worker_faces.gd")
 const Face := Faces.Face
 
-## What the arms do: hold the piece or reach for the pointer, go up in a cheer, or clap.
-enum Arms { HOLD, RAISED, CLAP }
+## What the arms do: hold the piece or reach for the pointer, go up in joy, clap, or fly to the cheeks in surprise.
+enum Arms { HOLD, RAISED, CLAP, CHEEKS }
 
 ## The tug that fails when a heavy piece is picked up.
 const TUG_S := 0.3
@@ -24,7 +24,7 @@ const WALK_FROM := 3.0
 ## By weight, light first: the body, how far it leans into the piece (radians), the way of one step, the piece's size
 ## while held and how far its shadow moves aside. A heavy piece is lifted least.
 const SQUASH: Array[Vector2] = [Vector2.ONE, Vector2(1.06, 0.94), Vector2(1.13, 0.87)]
-const LEAN: Array[float] = [0.0, 0.11, 0.2]
+const LEAN: Array[float] = [0.0, 0.1, 0.13]
 const STRIDE: Array[float] = [2.6, 2.6, 1.6]
 const HELD_SIZE := 1.08
 const SHADOW: Array[Vector2] = [Vector2(2.2, 2.8), Vector2(1.9, 2.4), Vector2(1.3, 1.7)]
@@ -189,11 +189,13 @@ func _free(delta_s: float) -> void:
 	if _glad_s > 0.0:
 		var u := 1.0 - _glad_s / GLAD_S
 		face = Face.DELIGHTED
+		arms = Arms.RAISED
 		hop = sin(u * PI) * GLAD_HOP
 		spark = u
 		_glad_s -= delta_s
 	elif _oops_s > 0.0:
 		face = Face.OOPS
+		arms = Arms.CHEEKS
 		squash = Vector2(1.04, 0.96)
 		_oops_s -= delta_s
 	else:

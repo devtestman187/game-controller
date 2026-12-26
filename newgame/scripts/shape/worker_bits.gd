@@ -76,9 +76,9 @@ func _drops(time: float, top: Vector3) -> void:
 	for i in 3:
 		var u := fposmod(time * 1.6 + i * 0.37, 1.0)
 		var x: float = [-1.0, 1.0, 1.0][i]
-		var at := top + Vector3(x * (3.4 + u * 2.2), 1.0, 0.6 - i * 0.7 - sin(u * PI) * 1.4 + u * 2.6)
-		var size := 1.0 - 0.45 * u
-		_add(Transform3D(Basis(Vector3.UP, x * 0.6) * Basis.from_scale(Vector3(0.55, 0.55, 0.85) * size), at), DROP)
+		var at := top + Vector3(x * (4.2 + u * 2.4), 1.0, 0.8 - i * 0.8 - sin(u * PI) * 1.5 + u * 2.8)
+		var size := 1.0 - 0.4 * u
+		_add(Transform3D(Basis(Vector3.UP, x * 0.6) * Basis.from_scale(Vector3(0.75, 0.75, 1.2) * size), at), DROP)
 
 
 func _puff(gone: float, middle: Vector3) -> void:
@@ -95,8 +95,8 @@ func _stars(gone: float, top: Vector3) -> void:
 		var way := Vector3(cos(a), 0, sin(a))
 		var size := maxf(0.05, sin(gone * PI))
 		var turn := Basis(Quaternion(Vector3.RIGHT, way))
-		_add(Transform3D(turn * Basis.from_scale(Vector3(1.3, 0.45, 0.45) * size),
-			top + way * (3.0 + 3.0 * gone) + Vector3(0, 0, 1.0)), STAR)
+		_add(Transform3D(turn * Basis.from_scale(Vector3(1.25, 0.3, 0.3) * size),
+			top + way * (3.4 + 3.0 * gone) + Vector3(0, 0, 1.0)), STAR)
 
 
 func _add(at: Transform3D, color: Color) -> void:
