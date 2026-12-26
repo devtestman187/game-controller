@@ -18,7 +18,11 @@ const RaceHud := preload("res://scripts/race/race_hud.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const StarNumber := preload("res://scripts/party/screens/star_number.gd")
 const Words := preload("res://scripts/race/race_words.gd")
+const Told := preload("res://scripts/party/party_told.gd")
 
+## The line of a game between sides or of one team, over the head and the numbers, as shares of the safe height.
+const OUTCOME_TOP := 0.02
+const OUTCOME_TEXT := 0.11
 ## Shares of the safe height: the top and text of the words before the last game, the same as the goal page's.
 const LAST_TOP := 0.04
 const LAST_TEXT := 0.1
@@ -58,6 +62,8 @@ var _head := TextureRect.new()
 ## The name and points over the lot; null on the results.
 var _card: NameCard
 var _place := Parts.line("Place", "")
+## In the place's stead where the game had sides or one team; on the results only.
+var _outcome := Parts.line("Outcome", "")
 ## Made for the results only, which alone adds them to the tree.
 var _gain: StarNumber
 var _points: StarNumber
@@ -90,10 +96,11 @@ func _add_numbers() -> void:
 	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place.visible = false
+	_outcome.visible = false
 	if _kind == Kind.RESULTS:
 		_gain = StarNumber.new("Gain")
 		_points = StarNumber.new("Points")
-		for node: Control in [_head, _place, _gain, _points, _look, _main, _fresh]:
+		for node: Control in [_head, _place, _outcome, _gain, _points, _look, _main, _fresh]:
 			add_child(node)
 		return
 	_card = NameCard.new()
@@ -142,6 +149,7 @@ func _lay_out_results(area: Rect2) -> void:
 	_head.position = Vector2(middle - gap - side, area.position.y + high * HEAD_TOP)
 	_head.size = Vector2(side, side)
 	var column := Rect2(middle + gap, area.position.y, area.size.x * NUMBERS_WIDE, high)
+	Parts.place_line(_outcome, area, OUTCOME_TOP, int(high * OUTCOME_TEXT))
 	Parts.place_line(_place, column, PLACE_TOP, int(high * PLACE_TEXT))
 	_place_number(_gain, column, GAIN_TOP, mini(int(high * GAIN_TEXT), StarNumber.px_within(column.size.x, WIDEST_GAIN)))
 	_place_number(_points, column, POINTS_TOP,
@@ -177,7 +185,9 @@ func refresh() -> void:
 
 ## A player who was away has no place and may have gained nothing: neither is said then.
 func _show_numbers(told: Message) -> void:
-	_write(_place, Words.ordinal(told.place) if told.place > 0 else "")
+	var said: String = Told.OUTCOME_WORDS.get(told.place, "") if told.kind == "shape" else ""
+	_write(_outcome, said)
+	_write(_place, Words.ordinal(told.place) if told.place > 0 and said == "" else "")
 	if _gain.say("+%d" % told.gain if told.gain > 0 else ""):
 		writes += 1
 	if _points.say(str(told.points)):

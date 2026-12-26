@@ -233,6 +233,8 @@ func test_the_results_with_sides_read_at_every_screen_with_the_longest_names() -
 
 func _check_reads(screen: Array, at: String) -> void:
 	var on := page.results_page
+	# The stars pop in as they come, and are measured at rest: Pause over the page brings them there.
+	on.covered = true
 	var got := Readability.check(on, Vector2(screen[0]))
 	eq(got.faults, [] as Array[String], "readable: " + at)
 	check(got.seen >= 8, "its words were looked at: %d, %s" % [got.seen, at])
