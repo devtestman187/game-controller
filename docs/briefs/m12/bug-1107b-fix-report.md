@@ -22,7 +22,7 @@ Done at G4, the gate the brief names. No file outside `allow:` was edited (see "
   padding as the address. The chip's `build` stays under 60 lines.
 - `packages/party_host/test/network_addresses_test.dart` — new, 5 tests for the rule (values below).
 - `controller_app/test/host_chip_test.dart` — new, 2 widget tests: the chip menu with no address shows `hostNoWifi` and
-  no `hostAddress`; with `en2` listed before `en0` it shows `<iPhone address>` (en0's). The tests put their own
+  no `hostAddress`; with `en2` listed before `en0` it shows `[iPhone address]` (en0's). The tests put their own
   `HostViewState` behind `hostStateProvider` (`_FixedHostState`), so the addresses don't depend on this PC; the second
   one orders its two addresses through `party.orderedAddresses`, as the host does.
 - `docs/briefs/m12/bug-1107b-fix-report.md` — this report.
@@ -35,15 +35,15 @@ No existing test was changed: no test in the repo asserted the address order, th
 `network_addresses_test.dart` (input → output; ranks computed by the rule):
 
 1. an iPhone lists only its Wi-Fi address, not the cellular one:
-   `[10.12.7.4 pdp_ip0 (cellular → dropped), <iPhone address> en0 (0)]` → `[<iPhone address> en0]`. Before the fix both were
-   rank 1 and the OS order was kept, so the list was `[10.12.7.4 pdp_ip0, <iPhone address> en0]` — the bug.
+   `[10.12.7.4 pdp_ip0 (cellular → dropped), [iPhone address] en0 (0)]` → `[[iPhone address] en0]`. Before the fix both were
+   rank 1 and the OS order was kept, so the list was `[10.12.7.4 pdp_ip0, [iPhone address] en0]` — the bug.
 2. a Windows PC keeps Wi-Fi, then Ethernet, then the virtual adapter:
    `[192.168.1.90 vEthernet (WSL) (2), 10.0.0.9 Ethernet (1), 192.168.1.50 Wi-Fi (0)]` →
    `[Wi-Fi, Ethernet, vEthernet (WSL)]`. Passes before and after, by design.
 3. an Android phone lists only its Wi-Fi address, not the cellular one:
    `[10.1.2.3 rmnet_data0 (cellular → dropped), 192.168.1.50 wlan0 (0)]` → `[wlan0]`.
 4. the iPhone en0 comes before another en interface the OS listed first:
-   `[192.168.0.2 en2 (1), <iPhone address> en0 (0)]` → `[<iPhone address> en0, 192.168.0.2 en2]`. Before the fix both were
+   `[192.168.0.2 en2 (1), [iPhone address] en0 (0)]` → `[[iPhone address] en0, 192.168.0.2 en2]`. Before the fix both were
    rank 1, so `en2` stayed first — the second half of the bug.
 5. two interfaces of one rank keep the order the OS gave them:
    `[192.168.1.70 en3 (1), 192.168.1.50 wlan0 (0), 192.168.1.60 en1 (1)]` → `[wlan0, en3, en1]`: en3 and en1 keep their
@@ -53,8 +53,8 @@ No existing test was changed: no test in the repo asserted the address order, th
 
 - cellular only: `addresses: []` → the menu has `hostNoWifi` with "Turn on Wi-Fi so other phones can join" and no
   `hostAddress`.
-- `orderedAddresses([192.168.0.2 en2, <iPhone address> en0])` → `[<iPhone address> en0, 192.168.0.2 en2]`; the chip shows
-  `<iPhone address>` and no `hostNoWifi`.
+- `orderedAddresses([192.168.0.2 en2, [iPhone address] en0])` → `[[iPhone address] en0, 192.168.0.2 en2]`; the chip shows
+  `[iPhone address]` and no `hostNoWifi`.
 
 Failing before the fix: both new test files use `orderedAddresses` / `hostNoWifi`, which didn't exist, so they don't
 compile against the old code; with the rule alone reverted, cases 1, 3 and 4 fail as shown above. I did not run the old
@@ -64,7 +64,7 @@ code to show the red run.
 
 Exact text (one line per change of the shown list, prefix kept):
 
-- `Addresses: <iPhone address> (en0), 192.168.0.2 (en2); dropped 10.1.2.3 (pdp_ip0)`
+- `Addresses: [iPhone address] (en0), 192.168.0.2 (en2); dropped 10.1.2.3 (pdp_ip0)`
 - with nothing dropped: `Addresses: 192.168.1.50 (wlan0)`
 - with nothing shown: `Addresses: none` (the old code logged a bare `Addresses: `)
 - with everything dropped: `Addresses: none; dropped 10.1.2.3 (pdp_ip0)`

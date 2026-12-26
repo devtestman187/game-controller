@@ -2,9 +2,9 @@
 
 Worker: `vf-matrix-phones`. Scope: ONE screen (the controller's pad / connect screen, the app's
 first screen after launch) of `com.thumbparty.app` on the Pixel Tablet
-(`adb-<tablet serial>._adb-tls-connect._tcp`) at 6 target phone logical sizes in landscape,
+(`adb-[tablet serial]._adb-tls-connect._tcp`) at 6 target phone logical sizes in landscape,
 via the `wm size` / `wm density` override. No code, test, protocol, map or dependency was touched.
-The TV (`<TV address>:5555`) was not contacted. Look was left on Auto and rendered Sunny.
+The TV (`[TV address]:5555`) was not contacted. Look was left on Auto and rendered Sunny.
 
 ## Capture facts (measured around each screenshot)
 

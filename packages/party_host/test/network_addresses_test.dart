@@ -8,10 +8,7 @@ void main() {
 
   test('an iPhone lists only its Wi-Fi address, not the cellular one', () {
     // getifaddrs handed `pdp_ip0` over first on the owner's iPhone (bug 1107b).
-    final ordered = orderedAddresses(const [
-      LocalAddress('10.12.7.4', 'pdp_ip0'),
-      LocalAddress('192.168.1.20', 'en0'),
-    ]);
+    final ordered = orderedAddresses(const [LocalAddress('10.12.7.4', 'pdp_ip0'), LocalAddress('192.168.1.20', 'en0')]);
     expect(ordered, const [LocalAddress('192.168.1.20', 'en0')]);
   });
 

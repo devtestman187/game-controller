@@ -98,7 +98,7 @@ It prints each state change and the ping (with the last 30 s summary) every 5 se
 
 For a long-session test (M6), `--stream` sends a gyro-like tilt 60 times a second, as gyro mode does, and `--seconds` stops it. At the end it prints a summary: how long it ran, the input states sent, the drops and the ping over the session. The TV logs the input delay every 30 s; save the log afterwards (see the TV app README).
 ```powershell
-dart run connection:sim_controller --host <TV address> --code 1234 --stream --seconds 1800   # 30 minutes
+dart run connection:sim_controller --host [TV address] --code 1234 --stream --seconds 1800   # 30 minutes
 ```
 
 ## Network ports
@@ -107,7 +107,7 @@ dart run connection:sim_controller --host <TV address> --code 1234 --stream --se
 | Controller connection (WebSocket at `/ws`) | TCP **45780** (if it's taken, the app picks a free port and shows it on screen) |
 | Discovery (mDNS, service `_gamectl._tcp`) | UDP 5353 (handled by the OS) |
 
-Opening `http://<TV address>:45780` in the phone's browser shows a one-line page when the connection can get through (a quick firewall check).
+Opening `http://[TV address]:45780` in the phone's browser shows a one-line page when the connection can get through (a quick firewall check).
 
 ## iOS
 Built by Codemagic on tags and manual starts. See [ios-setup.md](ios-setup.md). Fallback: GitHub → Actions → **iOS fallback (unsigned)** → Run workflow.

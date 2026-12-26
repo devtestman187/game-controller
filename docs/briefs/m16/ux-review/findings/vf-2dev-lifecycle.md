@@ -1,8 +1,8 @@
 # vf-2dev-lifecycle — connection lifecycle, TV host + tablet controller
 
 Worker: `vf-2dev-lifecycle`. Scope: the connection lifecycle between the TV host
-(`com.thumbparty.tv`, serial `<TV address>:5555`) and the tablet controller
-(`com.thumbparty.app`, serial `adb-<tablet serial>._adb-tls-connect._tcp`), states 1–5
+(`com.thumbparty.tv`, serial `[TV address]:5555`) and the tablet controller
+(`com.thumbparty.app`, serial `adb-[tablet serial]._adb-tls-connect._tcp`), states 1–5
 of the brief. Theme: Sunny (afternoon). No code, test, protocol, map or dependency was
 touched. No `wm size` / `wm density` change was issued on either device. No device or app
 setting was changed; Wi-Fi was not touched. The tablet's keyguard/lockscreen setting was not
@@ -25,7 +25,7 @@ live latency and the pad stays in its joined state.
 
 | Item | TV host | Tablet controller |
 |---|---|---|
-| Serial | `<TV address>:5555` | `adb-<tablet serial>._adb-tls-connect._tcp` |
+| Serial | `[TV address]:5555` | `adb-[tablet serial]._adb-tls-connect._tcp` |
 | `wm size` | `Physical size: 3840x2160` / `Override size: 1920x1080` | `Physical size: 1600x2560` (no override) |
 | `wm density` | `Physical density: 320` | `Physical density: 320` / `Override density: 354` |
 | `dumpsys window displays` | `init=3840x2160 320dpi base=1920x1080 320dpi cur=1920x1080 app=1920x1080` | `real 2560 x 1600, rotation 3 (ROTATION_270), density 354` |
@@ -79,14 +79,14 @@ force-stop, a second relaunch) to confirm the drop and re-entry results reproduc
 | # | State (brief) | Reached | What was on screen |
 |---|---|---|---|
 | 1 | TV join screen with code | **yes (TV)** | Path: shell "Pairing code 1219" → `Play` → `Shape Race`/`Arena`/`Party night` picker → `Party night` → `3 rounds` → `Pick round 1` → `Shape Race` → easy puzzle `Fish` → **"Shape Race · Fish"** join screen. The join screen carries **no code**; `1219` is only on the host shell (Record 1). |
-| 2 | Tablet connects | **yes (both)** | Tablet: `Connect to a TV`, discovery row "Thumb Party TV (Android TV) / TV · <TV address>:45780", then code entry → connected pad (`Android TV · 15 ms`). TV: "Not joined: P1 Phone 1719" while connected, then the player on **Left** and "1 player. Press A or Start to begin." after A. |
+| 2 | Tablet connects | **yes (both)** | Tablet: `Connect to a TV`, discovery row "Thumb Party TV (Android TV) / TV · [TV address]:45780", then code entry → connected pad (`Android TV · 15 ms`). TV: "Not joined: P1 Phone 1719" while connected, then the player on **Left** and "1 player. Press A or Start to begin." after A. |
 | 3 | Drop (`am force-stop com.thumbparty.app`) | **yes (both)** | TV at +0.9 s: fully empty join screen — slot cleared, "Nobody has joined yet.", no away card, no notice. Stable at +15 s. |
 | 4 | Re-entry (relaunch controller) | **yes (both)** | Tablet: launches straight into the connected pad (`Android TV · 5 ms`), no code, no re-entry screen — **auto-reconnect**. TV: "Not joined: P1 Phone 1719"; the side is not restored; A must be pressed again to rejoin. |
 | 5 | Host away (TV HOME) | **yes (both)** | Tablet at +5/+15/+45 s: unchanged joined pad (`Android TV · 9…10 ms`, A `Start`, B `Leave`) — **no host-away or waiting card**. TV: launcher; restored with `am start` and unchanged ("1 player…"). |
 
 **Connect mechanism observed.** Two steps, both on the tablet:
 1. **Auto-discovery.** The tablet's `Connect to a TV` screen lists "Games on this Wi-Fi" with one
-   entry: "Thumb Party TV (Android TV)" / "TV · <TV address>:45780" (a search-again control
+   entry: "Thumb Party TV (Android TV)" / "TV · [TV address]:45780" (a search-again control
    sits at its top-right). The host shell's `Listening on port 45780` matches the port shown.
 2. **Manual 4-digit code.** Tapping the discovered row opens "Enter the code shown on Android
    TV" with a 4-digit field; the code typed was `1219`, the value the TV shell displayed. The
@@ -95,7 +95,7 @@ force-stop, a second relaunch) to confirm the drop and re-entry results reproduc
 
 The tablet's "tap to connect" pill did **not** connect to the TV by itself: its first attempt
 went to a remembered host `DESKTOP-NSUCJ8S` and failed after 4.000000 s with "HTTP connection
-timed out … host: fe80::8bb3:2e04:8dd9:a030%25wlan0, port: 45780" (Record 5, error card). The
+timed out … host: [link-local address], port: 45780" (Record 5, error card). The
 TV was reached only through the discovered list row.
 
 ---
@@ -414,9 +414,9 @@ drawn-shape scans)
 | 4 | Diagnostics button | 2436,9–2542,115 | 106 x 106 | 47.9 x 47.9 | touch |
 | 5 | "Games on this Wi-Fi" | 35,167–1279,222 | 1244 x 55 | 562.3 x 24.9 | touch |
 | 6 | Search again button | 1279,142–1386,248 | 107 x 106 | 48.4 x 47.9 | touch |
-| 7 | Discovered host row | 53,266–1368,425 | 1315 x 159 | 594.4 x 71.9 | touch; reads "Thumb Party TV (Android TV)" / "TV · <TV address>:45780" with a `>` chevron |
+| 7 | Discovered host row | 53,266–1368,425 | 1315 x 159 | 594.4 x 71.9 | touch; reads "Thumb Party TV (Android TV)" / "TV · [TV address]:45780" with a `>` chevron |
 | 8 | Error card text 1 | 1459,568–2525,754 | 1066 x 186 | 481.8 x 84.1 | "Couldn't reach Thumb Party TV (DESKTOP-NSUCJ8S). Check that the TV app is open and that the phone is on the same Wi-Fi." |
-| 9 | Error card text 2 | 1459,762–2525,873 | 1066 x 111 | 481.8 x 50.2 | "HTTP connection timed out after 0:00:04.000000, host: fe80::8bb3:2e04:8dd9:a030%25wlan0, port: 45780" |
+| 9 | Error card text 2 | 1459,762–2525,873 | 1066 x 111 | 481.8 x 50.2 | "HTTP connection timed out after 0:00:04.000000, host: [link-local address], port: 45780" |
 | 10 | `Try again` | 1712,891–2008,997 | 296 x 106 | 133.8 x 47.9 | touch |
 | 11 | `Cancel` | 2026,891–2271,997 | 245 x 106 | 110.7 x 47.9 | touch |
 | 12 | `Try without a TV` | 1526,1032–2026,1139 | 500 x 107 | 226.0 x 48.4 | touch |
