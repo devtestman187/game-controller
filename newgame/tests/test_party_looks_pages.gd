@@ -89,17 +89,7 @@ func _head(color: String, hat: String) -> PackedByteArray:
 	return _bytes(Face.paint(Color(color), hat))
 
 
-# What the first player's champion on the street was built with: [color, hat].
-func _champion() -> Array:
-	TownState.run(page.town.view)
-	var champion := page.town.view.get_node_or_null("Built/Champ0")
-	if champion == null:
-		return []
-	var made: Array = champion.get_meta("made_from")
-	return made.slice(0, 2)
-
-
-# What the first lot's holder says it was built with (town_lots.gd): [color set and number, hat, ...].
+# What the first lot's holder says it was built with (house_town.gd): [color set and number, hat, ...].
 func _stands() -> Array:
 	TownState.run(page.town.view)
 	var lot := page.town.view.get_node_or_null("Built/Lot0")
@@ -109,23 +99,25 @@ func _stands() -> Array:
 	return stands.slice(0, 2)
 
 
-# The edge of the first lot's name card.
+# The plate behind the first house's writing: the player's color, darkened by 0.6.
 func _town_edge() -> Color:
-	var card := page.town.view.signs.get_node_or_null("Card0") as Panel
-	return Color.BLACK if card == null else (card.get_theme_stylebox("panel") as StyleBoxFlat).border_color
+	var writing := page.town.view.writing_of(0)
+	if writing == null:
+		return Color.BLACK
+	return ((writing.get_node("Plate") as Panel).get_theme_stylebox("panel") as StyleBoxFlat).bg_color
 
 
 func test_the_lobby_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
 	await _to_lobby()
 	eq(_stands(), ["0:7", "antenna"], "the green toy with the antenna")
-	eq(_town_edge(), Color(GREEN), "a green card edge")
+	eq(_town_edge(), Color(GREEN).darkened(0.6), "a green plate")
 	_pick(7, "ears")
 	await _picture()
 	eq(_stands(), ["0:7", "ears"], "a new hat shows")
 	_pick(6, "ears")
 	await _picture()
 	eq(_stands(), ["0:6", "ears"], "a new color shows")
-	eq(_town_edge(), Color(RED), "a red card edge")
+	eq(_town_edge(), Color(RED).darkened(0.6), "a red plate")
 
 
 func test_the_board_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick() -> void:
@@ -137,19 +129,18 @@ func test_the_board_s_toy_and_card_are_the_picked_ones_and_follow_each_new_pick(
 	_pick(6, "ears")
 	await _picture()
 	eq(_stands(), ["0:6", "ears"], "a new color shows")
-	eq(_town_edge(), Color(RED), "a red card edge")
+	eq(_town_edge(), Color(RED).darkened(0.6), "a red plate")
 
 
-func test_the_end_s_champion_is_the_picked_toy_and_follows_a_new_pick() -> void:
+func test_the_end_s_toy_and_plate_are_the_picked_ones_and_follow_a_new_pick() -> void:
 	await _to_board()
-	_party().player(1).points = 5
 	_party().end_party()
 	await _picture()
-	eq(_champion(), ["0:7", "antenna"], "the green toy with the antenna")
-	eq(_town_edge(), Color(GREEN), "a green card edge")
+	eq(_stands(), ["0:7", "antenna"], "the green toy with the antenna")
+	eq(_town_edge(), Color(GREEN).darkened(0.6), "a green plate")
 	_pick(7, "ears")
 	await _picture()
-	eq(_champion(), ["0:7", "ears"], "a new hat shows")
+	eq(_stands(), ["0:7", "ears"], "a new hat shows")
 
 
 func test_pause_shows_the_pausers_picked_head_and_it_gray_while_away() -> void:
@@ -213,11 +204,8 @@ func test_a_puzzles_results_show_the_picked_head() -> void:
 func test_a_picked_cap_is_the_races_head_and_is_not_painted_twice() -> void:
 	Face.forget()
 	await _to_board("cap")
-	_party().player(1).points = 5
+	_party().pause(1)
 	_party().set_here(1, false)
-	_party().end_party()
 	await _picture()
-	TownState.run(page.town.view)
 	var race := Face.paint(Color(AWAY), "cap_side")
-	var shown := (page.town.view.signs.get_node("Card0/AwayFace") as TextureRect).texture
-	check(shown == race, "the very picture the race paints, gray while away")
+	check(page.pause != null and page.pause.face.texture == race, "the very picture the race paints, gray while away")

@@ -7,7 +7,7 @@
 # The copy is a temp git repo with the check scripts (check.sh, check-par.sh, check-cache.sh, affected.sh and
 # newgame-tests.sh) under tools/ and a newgame/ folder. GODOT is a stub that logs "import" or "tests-join",
 # "tests-join2", "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-partyfiles", "tests-race",
-# "tests-race2", "tests-rest" and so on (the twenty-six runner groups, told apart by their exact filter; any other filter
+# "tests-race2", "tests-house", "tests-town", "tests-rest" and so on (the thirty-four runner groups, told apart by their exact filter; any other filter
 # logs "tests-other") to STUB_LOG and answers as
 # STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=<group>
 # limits the bad answer to one group; the others pass.
@@ -53,7 +53,7 @@ echo ".dart_tool/" > "$repo/.gitignore"
 git init -q "$repo"
 git -C "$repo" add . > /dev/null 2>&1
 
-# The stub names bash directly: by way of env it would cost one process more for each of the thirty groups.
+# The stub names bash directly: by way of env it would cost one process more for each of the thirty-four groups.
 cat > "$tmp/godot" << 'EOF'
 #!/bin/bash
 case " $* " in
@@ -95,9 +95,13 @@ case "$filter" in
   "--only=test_party_link_,test_party_phone_g,test_party_phone_o,test_party_rally") group=partyfiles4 ;;
   "--only=test_party_alone,test_party_layout,test_party_pause,test_party_whole") group=partyfiles5 ;;
   "--only=test_party_setup,test_party_settings_reach,test_party_title,test_party_version") group=partyfiles9 ;;
-  "--skip=test_join_,test_party_,test_rally_,test_shape_,test_race_,test_runner,test_speed_,test_loop_,test_smooth_") group=rest ;;
+  "--only=test_house_ --skip=test_house_m,test_house_town") group=house ;;
+  "--only=test_house_m,test_house_town") group=house2 ;;
+  "--only=test_town_") group=town ;;
+  "--skip=test_join_,test_party_,test_rally_,test_shape_,test_race_,test_house_,test_town_,test_runner,test_speed_,test_loop_,test_smooth_,test_model_") group=rest ;;
   "--only=test_runner,test_speed_") group=rest2 ;;
   "--only=test_loop_,test_smooth_") group=rest3 ;;
+  "--only=test_model_") group=rest4 ;;
 esac
 echo "tests-$group" >> "${STUB_LOG:?}"
 mode="${STUB_MODE:-pass}"
@@ -124,29 +128,30 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
-# ran_all: the import first, then each of the 30 groups exactly once (runs that go at once may log in any order).
-GROUP_NAMES="join join2 join3 party party2 party3 partyfiles partyfiles10 partyfiles11 partyfiles12 partyfiles13 partyfiles2 partyfiles3 partyfiles4 partyfiles5 partyfiles6 partyfiles7 partyfiles8 partyfiles9 race race2 race3 race4 rally rally2 rest rest2 rest3 shape shape2"
+# ran_all: the import first, then each of the 34 groups exactly once (runs that go at once may log in any order).
+GROUP_NAMES="house house2 join join2 join3 party party2 party3 partyfiles partyfiles10 partyfiles11 partyfiles12 partyfiles13 partyfiles2 partyfiles3 partyfiles4 partyfiles5 partyfiles6 partyfiles7 partyfiles8 partyfiles9 race race2 race3 race4 rally rally2 rest rest2 rest3 rest4 shape shape2 town"
 ran_all() {
   [ "$(head -n 1 "$STUB_LOG")" = import ] &&
     [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "$(printf 'tests-%s ' $GROUP_NAMES)" ]
 }
 # group_cases <group>...: for each runner group, a failing, a silent and a zero-test answer fails the check without
-# stopping the other groups. The 30 groups are shared out between newgame-groups-test.sh and newgame-groups2-,
-# 3-, 4- and 5-test.sh.
+# stopping the other groups. The 34 groups are shared out between newgame-groups-test.sh and newgame-groups2-,
+# 3-, 4-, 5- and 6-test.sh. The stub passes 3 tests a group, so 34 groups make 102; one failing group (1 of 3)
+# leaves 33 * 3 + 2 = 101, and one silent or zero group leaves 33 * 3 = 99.
 group_cases() {
   local group r
   export GODOT="$tmp/godot"
   for group in "$@"; do
     STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(89 passed,' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(101 passed,' "$out" && ran_all; then r=0; else r=1; fi
     report "a failed $group group fails the check and is counted, and every group still runs" "$r"
 
     STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(87 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(99 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group with no RESULT line fails the check" "$r"
 
     STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(87 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(99 passed, ' "$out" && ran_all; then r=0; else r=1; fi
     report "a $group group that says RESULT: PASS 0 fails the check" "$r"
   done
 }

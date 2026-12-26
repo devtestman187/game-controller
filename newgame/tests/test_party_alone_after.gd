@@ -1,6 +1,6 @@
 ## "Play here" after a game: the moment, the board and the end are in the town, a puzzle gives its statue and a race the
-## cup or, behind a computer car, the small car. On a small phone no name card stands over a reward, and the town is out
-## of the tree again for get ready, the game and its countdown.
+## cup or, behind a computer car, the small car. On a small phone no writing stands over the newest reward, and the town
+## is out of the tree again for get ready, the game and its countdown.
 extends "res://tests/case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
@@ -229,17 +229,18 @@ func _on_screen(part: Node3D) -> Rect2:
 	return out
 
 
-## The newest reward of the player's lot against the lot's name card. The older ones beside it are the town's own
-## placing, which every screen shares; they are not measured here.
+## The newest floor of the player's house, with its prize, against the writing on the foundation. The older floors are
+## the town's own placing, which every screen shares; they are not measured here.
 func _check_newest_clear(where: String) -> void:
-	var newest := page.town.view.get_node_or_null("Built/Lot0/Reward0") as Node3D
-	var card := page.town.view.signs.get_node_or_null("Card0") as Panel
-	check(newest != null and card != null and card.is_visible_in_tree(), "a reward and a name card " + where)
-	if newest == null or card == null:
+	var house := page.town.view.house_of(0)
+	var newest: Node3D = null if house == null else house.get_node_or_null("Newest") as Node3D
+	var writing := page.town.view.writing_of(0)
+	check(newest != null and writing != null and writing.is_visible_in_tree(), "a floor and a writing " + where)
+	if newest == null or writing == null:
 		return
 	var rect := _on_screen(newest)
-	check(rect.has_area() and not rect.intersects(card.get_global_rect()),
-		"newest reward %s under the card %s %s" % [rect, card.get_global_rect(), where])
+	var said := (writing.get_node("Plate") as Panel).get_global_rect()
+	check(rect.has_area() and not rect.intersects(said), "newest floor %s under the writing %s %s" % [rect, said, where])
 
 
 ## Four rewards: the three of before and the statue of this game.
@@ -248,7 +249,7 @@ func _give_three() -> void:
 		Reward.new(Message.REWARD_STATUE, "house")]
 
 
-func test_on_a_small_phone_no_name_card_stands_over_the_newest_reward() -> void:
+func test_on_a_small_phone_no_writing_stands_over_the_newest_reward() -> void:
 	for games: int in [3, 1]:
 		if not await _to_card(Result.Game.SHAPE_RACE, games) or not await _to_game():
 			return

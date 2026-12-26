@@ -159,7 +159,7 @@ func test_the_board_shows_points_on_the_lots_the_next_game_and_next_game_button(
 	eq(_written("Count"), ["2", "5", "5", "0"] as Array[String], "points")
 	var next := page.board.next
 	eq(next.text, "Next game", "button")
-	var want := Parts.main_rect(SCREENS[1][1])
+	var want := Parts.flat_rect(SCREENS[1][1])
 	check(next.get_global_rect().is_equal_approx(want), "place: got %s, want %s" % [next.get_global_rect(), want])
 	eq(_focus(), next, "focus")
 	await _key(KEY_UP)
@@ -260,7 +260,7 @@ func test_focus_is_on_play_again_and_reaches_new_party_only_by_an_arrow() -> voi
 	if not await _to_end([1, 0]):
 		return
 	var again := page.ending.again
-	var want := Parts.main_rect(SCREENS[1][1])
+	var want := Parts.flat_rect(SCREENS[1][1])
 	check(again.get_global_rect().is_equal_approx(want), "place: got %s, want %s" % [again.get_global_rect(), want])
 	eq(_focus(), again, "focus")
 	await _picture()
@@ -301,7 +301,7 @@ func test_new_party_leads_to_the_lobby_and_asks_with_the_turn_shown() -> void:
 func test_a_press_begun_before_the_end_presses_nothing_there() -> void:
 	await _to_card(1)
 	await _key(KEY_ENTER, [true])
-	await _click(Parts.main_rect(SCREENS[1][1]).get_center(), [true])
+	await _click(Parts.flat_rect(SCREENS[1][1]).get_center(), [true])
 	_party().end_party()
 	await _picture()
 	check(page.ending != null, "an end page is there")

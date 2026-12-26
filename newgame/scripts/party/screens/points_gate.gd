@@ -1,8 +1,8 @@
-## The points pages over the shell: the moment after a game, the board between two games and the end of the party,
+## The points pages over the shell: the goal before the first game, the moment after a game, the board between two games and the end of the party,
 ## opened and closed as the party's phase says. The moment is got ready already under the results.
 extends RefCounted
 
-## The board's or the moment's "Pause".
+## The "Pause" of the goal, the board or the moment.
 signal pause
 ## A page's button, with the turn that page showed.
 signal asked(turn: int, what: Asks.What)
@@ -18,12 +18,14 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const BoardPage := preload("res://scripts/party/screens/board_page.gd")
 const EndPage := preload("res://scripts/party/screens/end_page.gd")
 const RewardPage := preload("res://scripts/party/screens/reward_page.gd")
+const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
 
 ## Each null unless it is on the screen.
 var board: BoardPage
 var ending: EndPage
 var reward: RewardPage
+var goal: GoalPage
 ## Set before follow: whether a finger can press this screen.
 var finger := false
 
@@ -46,6 +48,8 @@ func follow(host: HostPage, town: TownGate) -> void:
 	if reward != null and not in_reward:
 		_ahead.drop()
 		town.hand_over = reward.town_seen
+		reward.end_moment()
+	_follow_goal(host, town)
 	_follow_board(host, town)
 	_follow_end(host, town)
 	if town != null:
@@ -80,6 +84,26 @@ func _open_reward(host: HostPage, town: TownGate) -> void:
 	_shell.add_child(reward)
 	added.emit()
 	reward.show_host(host, town, _ahead)
+
+
+func _follow_goal(host: HostPage, town: TownGate) -> void:
+	var shown := host.party_host.party.phase == Party.Phase.GOAL
+	if shown == (goal != null):
+		return
+	if not shown:
+		_shell.remove_child(goal)
+		goal.queue_free()
+		goal = null
+		return
+	goal = GoalPage.new()
+	goal.finger = finger
+	goal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	goal.go_chosen.connect(_ask.bind(Asks.What.NEXT))
+	goal.pause.connect(pause.emit)
+	goal.town_changed.connect(town_changed.emit)
+	_shell.add_child(goal)
+	added.emit()
+	goal.show_host(host, town)
 
 
 func _follow_board(host: HostPage, town: TownGate) -> void:
@@ -128,24 +152,28 @@ func close_end() -> void:
 	ending = null
 
 
-## Back on the board or the moment asks for Pause, as its button does. False where there is neither.
+## Back on the goal, the board or the moment asks for Pause, as its button does. False where there is none of them.
 func ask_pause() -> bool:
 	if reward != null:
 		reward.pause.emit()
 	elif board != null:
 		board.pause.emit()
+	elif goal != null:
+		goal.pause.emit()
 	else:
 		return false
 	return true
 
 
-## While Pause is over them, the board and the reward are not refreshed, and their houses' prizes rest. The end has no
+## While Pause is over them, the goal, the board and the reward are not refreshed, and their houses' prizes rest. The end has no
 ## Pause.
 func cover(covered: bool) -> void:
 	if _town != null:
 		_town.rest(covered)
 	if board != null:
 		board.covered = covered
+	if goal != null:
+		goal.covered = covered
 	if reward != null:
 		reward.covered = covered
 
@@ -156,6 +184,8 @@ func lay_out(area: Rect2) -> void:
 		reward.lay_out(area)
 	if board != null:
 		board.lay_out(area)
+	if goal != null:
+		goal.lay_out(area)
 	if ending != null:
 		ending.lay_out(area)
 

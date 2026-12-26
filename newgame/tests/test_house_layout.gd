@@ -57,12 +57,17 @@ func _house(camera: Camera3D, x: float, houses: int, roof: float) -> Array[Rect2
 	return [_seen(camera, x, _body(houses), 0.0, roof), _seen(camera, x, _top(houses), roof, roof + TOY)]
 
 
-# The title plate, the button and, at the end, "New party": as in h1, at 1080 lines, scaled by the height.
+# The title plate and the flat button, at 1080 lines, scaled by the height: the plate 900 x 96 as in h1, the button
+# 440 x 129.6 (12 % high), 12 from the right edge and 10 from the foot.
 func _taken(view: Vector2) -> Array[Rect2]:
 	var s := view.y / 1080.0
 	return [Rect2(view.x * 0.5 - 450.0 * s, 0, 900.0 * s, 96.0 * s),
-		Rect2(view.x - 392.0 * s, view.y - 100.0 * s, 380.0 * s, 90.0 * s),
-		Rect2(view.x - 788.0 * s, view.y - 100.0 * s, 380.0 * s, 90.0 * s)]
+		Rect2(view.x - 452.0 * s, view.y - 139.6 * s, 440.0 * s, 129.6 * s)]
+
+
+# Where a row ends at the latest: 2 % of the width left of the button's left edge.
+func _limit(view: Vector2) -> float:
+	return view.x - 452.0 * view.y / 1080.0 - 0.02 * view.x
 
 
 func test_the_houses_stand_side_by_side_around_the_middle() -> void:
@@ -77,66 +82,61 @@ func test_the_houses_stand_side_by_side_around_the_middle() -> void:
 	eq(Layout.places(9).size(), 8, "too many houses")
 
 
-func test_the_taken_places_are_the_plate_and_the_buttons() -> void:
+func test_the_taken_places_are_the_plate_and_the_button() -> void:
 	for view in BIG:
 		var want := _taken(view)
-		for ended: bool in [false, true]:
-			var got := Layout.reserved(view, Rect2(Vector2.ZERO, view), ended)
-			eq(got.size(), 3 if ended else 2, "rects at %s, ended %s" % [view, ended])
-			for i in got.size():
-				check(got[i].is_equal_approx(want[i]), "rect %d at %s: %s, want %s" % [i, view, got[i], want[i]])
+		var got := Layout.reserved(view, Rect2(Vector2.ZERO, view))
+		eq(got.size(), 2, "rects at %s" % view)
+		for i in got.size():
+			check(got[i].is_equal_approx(want[i]), "rect %d at %s: %s, want %s" % [i, view, got[i], want[i]])
 
 
-# Every house as tall as the tallest one: in the picture, under no plate or button that is shown, and as large as
-# can be: it stands on the line over the button and reaches the plate's line or the side, or, where the buttons
-# leave it room between them, on the line 4 px over the lower edge and reaches the plate's line or a button.
-func _check_row(view: Vector2, houses: int, roof: float, ended: bool) -> void:
-	var what := "%s, %d houses, roof %.1f, ended %s" % [view, houses, roof, ended]
-	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view), ended), view)
-	var shown := _taken(view).slice(0, 3 if ended else 2)
+# The rect of a row of houses as seen, each as tall as the tallest one.
+func _row_seen(view: Vector2, houses: int, roof: float, what: String) -> Rect2:
+	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view)), view)
 	var all := Rect2()
-	var feet := Layout.places(houses)
 	for i in houses:
 		var x := (i - (houses - 1) / 2.0) * (6.5 if houses <= 4 else 4.75)
 		for part in _house(camera, x, houses, roof):
 			all = part if all.size == Vector2.ZERO else all.merge(part)
 			check(Rect2(Vector2.ZERO, view).grow(0.5).encloses(part), "%s: in the picture %s" % [what, part])
-			for taken: Rect2 in shown:
+			for taken: Rect2 in _taken(view):
 				check(not taken.grow(-0.5).intersects(part), "%s: %s under %s" % [what, part, taken])
-	check(feet.size() == houses, what + ": places")
-	var s := view.y / 1080.0
-	var on_button_line := absf(all.end.y - (view.y - 100.0 * s)) < 2.0
-	var on_low_line := absf(all.end.y - (view.y - 4.0 * s)) < 2.0
-	check(on_button_line or on_low_line, "%s: stands at %.1f" % [what, all.end.y])
-	# The leftmost button, and as far the other way from the middle.
-	var button_x: float = _taken(view)[2 if ended else 1].position.x
-	var by_button := on_low_line and (absf(all.end.x - button_x) < 2.0 or absf(all.position.x - (view.x - button_x)) < 2.0)
-	check(all.position.y - 96.0 * s < 2.0 or all.position.x - 0.015 * view.x < 2.0 or by_button,
-		"%s: not as large as can be, %s" % [what, all])
 	unmount()
+	return all
 
 
-func test_every_house_is_whole_and_clear_of_plate_and_buttons() -> void:
+# A row stands beside the button, its feet 100 px of 1080 over the lower edge (room for the writing), left of the
+# button by 2 % of the width. It is in the middle, or ends on that line, and reaches the plate's line or fills the width.
+func _check_row(view: Vector2, houses: int, roof: float) -> void:
+	var what := "%s, %d houses, roof %.1f" % [view, houses, roof]
+	var all := _row_seen(view, houses, roof, what)
+	var s := view.y / 1080.0
+	check(absf(all.end.y - (view.y - 100.0 * s)) < 2.0, "%s: stands at %.1f" % [what, all.end.y])
+	check(all.end.x <= _limit(view) + 0.5, "%s: ends at %.1f, past %.1f" % [what, all.end.x, _limit(view)])
+	var centered := absf(all.get_center().x - view.x * 0.5) < 2.0
+	var pushed := absf(all.end.x - _limit(view)) < 2.0
+	check(centered or pushed, "%s: neither in the middle nor on the line, %s" % [what, all])
+	check(all.position.y - 96.0 * s < 2.0 or (pushed and all.position.x < 2.0),
+		"%s: not as large as can be, %s" % [what, all])
+
+
+func test_every_house_is_whole_beside_the_button() -> void:
 	for view in BIG:
 		for houses in range(1, 9):
 			for floors: int in [1, 4, 6, 8]:
 				for stars: int in [1, 3]:
-					for ended: bool in [false, true]:
-						_check_row(view, houses, _roof(floors, stars), ended)
+					_check_row(view, houses, _roof(floors, stars))
 
 
-## 8 floors are 7 games with the double last one. With the houses down between the plate's line and the lower edge,
-## 980 lines are free instead of 884: the 41.8 px of all 2 stars become 46, the 35.1 px of all 3 stars 38.5 or more.
-## Up to 6 houses are narrow enough to stand left of "Next game"; with "New party" beside it, one house is.
-func test_towers_that_clear_the_buttons_come_down_and_grow() -> void:
+## Six houses of 28 parts are wider than twice the 470 px from the middle to the line at 1430, but narrower than
+## the whole room: they move left and stay as tall as the room, from the plate's line.
+func test_a_row_too_wide_for_the_middle_moves_left_before_it_shrinks() -> void:
 	var view := Vector2(1920, 1080)
-	for houses in range(1, 7):
-		var two := _least_opening(view, houses, _roof(8, 2))
-		check(two >= 46.0, "%d houses, all 2 stars: %.1f px" % [houses, two])
-		var worst := _least_opening(view, houses, _roof(8, 3))
-		check(worst >= 38.5, "%d houses, all 3 stars: %.1f px" % [houses, worst])
-	var at_end := _least_opening(view, 1, _roof(8, 2), true)
-	check(at_end >= 46.0, "one house at the end: %.1f px" % at_end)
+	var all := _row_seen(view, 6, BASE + PART * 28 + ROOF, "six tall houses")
+	check(absf(all.position.y - 96.0) < 2.0, "as tall as the room: %s" % all)
+	check(absf(all.end.x - _limit(view)) < 2.0, "ends on the line: %s" % all)
+	check(all.get_center().x < 958.0, "left of the middle: %s" % all)
 
 
 # The opening of a 1-star floor at the middle of a house's depth, in picture px.
@@ -145,8 +145,8 @@ func _opening_px(camera: Camera3D, x: float, low: float) -> float:
 
 
 # The smallest 1-star opening of a house in the row, over the heights where it can stand.
-func _least_opening(view: Vector2, houses: int, roof: float, ended := false) -> float:
-	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view), ended), view)
+func _least_opening(view: Vector2, houses: int, roof: float) -> float:
+	var camera := _camera(Layout.row(houses, roof, view, Rect2(Vector2.ZERO, view)), view)
 	var least := INF
 	for low: float in [BASE, roof - ROOF - OPENING]:
 		least = minf(least, _opening_px(camera, 0.0, low))

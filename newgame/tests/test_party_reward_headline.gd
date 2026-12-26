@@ -1,0 +1,136 @@
+## Where the headline of the moment after a game stands: in the free sky, over no house and no toy, every winner's
+## sentence whole. By house_moment's sums the camera steps to one or two winners from 3.6 s, is there at 4.6 s and home
+## at 8.0 s; with three winners it stays and they cheer from 3.6 s.
+extends "res://tests/reward_town_case.gd"
+
+const Entry := preload("res://scripts/party/party_entry.gd")
+
+## The least text, in px of a 1080 high screen.
+const TEXT_LEAST_PX := 40.0
+const WIDE_NAME := "WWWWWWWWW"
+
+
+## Four players with two games behind them, so that the houses are as high as in a real party; the first `winners`
+## of a Shape Race between sides win. The party steps on to the reward at once, past the results page.
+func _four(winners: int, names: Array[String], screen: Vector2i) -> bool:
+	NetSavedJson.remove(run_path("party_reward_town.json"))
+	await _mount(screen)
+	for i in names.size():
+		_party().join(i + 1, i + 1)
+		_party().player(i + 1).name = names[i]
+	page.lobby.refresh()
+	await settle()
+	await _click(page.lobby.find_child("Start", true, false) as Button)
+	await _click(page.setup.find_child("Start", true, false) as Button)
+	for i in names.size():
+		for game in 2:
+			_party().player(i + 1).entries.append(Entry.of("", 1 + (i + game) % 3, false))
+	_party().games_played = 2
+	_party().step(CARD_MS)
+	await _picture()
+	var result := Result.new()
+	result.kind = Result.Game.SHAPE_RACE
+	result.puzzle = "lighthouse"
+	result.teams = Result.Teams.SIDES
+	var first: PackedInt32Array = []
+	var second: PackedInt32Array = []
+	for i in names.size():
+		if i < winners:
+			first.append(i + 1)
+		else:
+			second.append(i + 1)
+	result.sides = [first, second] as Array[PackedInt32Array]
+	result.winner = 0
+	check(_party().game_done(result), "the game is taken")
+	_party().next_step()
+	eq(_party().phase, Party.Phase.REWARD, "the reward")
+	await _picture(0)
+	await _prepare()
+	return page.reward != null
+
+
+func _lines() -> Array[Label]:
+	var out: Array[Label] = []
+	for node in page.reward.find_children("Words*", "Label", true, false):
+		out.append(node as Label)
+	return out
+
+
+# What is seen of a house or a toy that the card lies on.
+func _under(card: Rect2, houses: int) -> Array[String]:
+	var camera := _view().camera
+	var out: Array[String] = []
+	for i in houses:
+		for whole: Node3D in [_view().house_of(i), _view().toy_of(i)]:
+			for node in whole.find_children("*", "MeshInstance3D", true, false):
+				var part := node as MeshInstance3D
+				if not part.is_visible_in_tree():
+					continue
+				var box := part.mesh.get_aabb()
+				var seen := Rect2(camera.unproject_position(part.global_transform * box.get_endpoint(0)), Vector2.ZERO)
+				for corner in range(1, 8):
+					seen = seen.expand(camera.unproject_position(part.global_transform * box.get_endpoint(corner)))
+				if card.intersects(seen):
+					out.append("%s of %d" % [part.name, i])
+	return out
+
+
+# Every sentence, large enough, on the screen and clear of the houses, from the cheer to the end of the moment.
+func _check_headline(winners: int, names: Array[String], screen: Vector2i) -> void:
+	if not await _four(winners, names, screen):
+		check(false, "no reward page")
+		return
+	var seen := 0
+	var reached := 0
+	for at_ms: int in [4700, 5800, 6900, 7500, 7900]:
+		await _picture(at_ms - reached)
+		reached = at_ms
+		var lines := _lines()
+		var card := lines[0].get_parent() as Control
+		if not card.is_visible_in_tree():
+			continue
+		seen += 1
+		var what := "%d winners %s at %d" % [winners, screen, at_ms]
+		var rect := card.get_global_rect()
+		eq(_under(rect, names.size()), [] as Array[String], what + ": covered")
+		check(Rect2(Vector2.ZERO, screen).encloses(rect), what + ": on the screen %s" % rect)
+		check(not rect.intersects(page.reward.corner.get_global_rect()), what + ": beside Pause %s" % rect)
+		eq(lines.size(), winners, what + ": a sentence each")
+		for i in lines.size():
+			eq(_said(lines[i]), "%s won a statue!" % names[i], what + ": the words")
+			check(lines[i].get_line_count() <= 2, what + ": lines %d" % lines[i].get_line_count())
+			var size := lines[i].get_theme_font_size("font_size")
+			check(size >= floorf(TEXT_LEAST_PX * screen.y / 1080.0), what + ": text of %d px" % size)
+			# Inside the card, which is clear of the toys, and on no other sentence.
+			var words := lines[i].get_global_rect()
+			check(rect.encloses(words), what + ": outside the card %s" % words)
+			for other in range(i + 1, lines.size()):
+				check(not words.intersects(lines[other].get_global_rect()), what + ": sentences on each other")
+	check(seen >= 2, "%d winners: the headline was up %d times" % [winners, seen])
+	unmount()
+
+
+func test_one_winner() -> void:
+	await _check_headline(1, ["Leo", "Mia", "Sam", "Ava"] as Array[String], TV)
+
+
+func test_two_winners_with_ten_wide_letters() -> void:
+	await _check_headline(2, [WIDE_NAME + "A", WIDE_NAME + "B", "Sam", "Ava"] as Array[String], Vector2i(1280, 800))
+
+
+func test_three_winners() -> void:
+	for screen: Vector2i in [TV, Vector2i(1280, 800)]:
+		await _check_headline(3, ["Leo", "Mia", "Sam", "Ava"] as Array[String], screen)
+
+
+func test_close_up_the_new_floor_is_seen_over_go_on() -> void:
+	if not await _four(1, ["Leo", "Mia", "Sam", "Ava"] as Array[String], TV):
+		return
+	await _picture(5800)
+	var floor := _view().house_of(0).get_node("Newest") as MeshInstance3D
+	var box := floor.mesh.get_aabb()
+	var low := 0.0
+	for corner in 8:
+		low = maxf(low, _view().camera.unproject_position(floor.global_transform * box.get_endpoint(corner)).y)
+	var button := page.reward.go_on.get_global_rect().position.y
+	check(low <= button, "the floor ends at %s, the button starts at %s" % [low, button])

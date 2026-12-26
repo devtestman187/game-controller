@@ -1,20 +1,25 @@
-## The writings of all houses, one size for all, each over its own foundation as the camera sees it and never under
-## it, so that none reaches the button or leaves the picture. Where neighbors are too close for long names, the count
-## goes under the name and every other writing stands higher.
+## The writings of all houses, one size for all, none over a prize, a floor's stars, another writing or the flat button.
+## Where name and count fit on the foundation beside each other they stand there; else the foundation carries the star
+## and count and each name stands below, under its own house (house_names.gd). A page whose houses stand right on its
+## own button (the lobby) has no room under them, and there the writings stack up over the foundations.
 extends Control
 
 const Writing := preload("res://scripts/house/house_writing.gd")
+const Names := preload("res://scripts/house/house_names.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
-## Text sizes in px of a picture SCREEN_HIGH_PX high; players are as young as 6.
-const TEXT_LEAST_PX := 24
+## Text sizes in px of a picture SCREEN_HIGH_PX high; players are as young as 6. TEXT_MOST_PX is what a name gets
+## when it has room, TEXT_LEAST_PX the least it shrinks to and still stands centered under its house: 2.5% of the
+## height, the least text on a TV or tablet.
+const TEXT_LEAST_PX := 27
 const TEXT_MOST_PX := 40
 const SCREEN_HIGH_PX := 1080.0
 ## A picture under this high is a phone's: the text is never under this many px there, the size a name had on a phone
 ## before the houses.
 const PHONE_UNDER_PX := 600.0
 const PHONE_LEAST_PX := 17
-## The text's size as a share of the foundation's front as seen.
+## The text's size as a share of the foundation's front as seen, for the writings stacked over it.
 const FOUNDATION_SHARE := 0.75
 ## Room kept between two neighbors and to the picture's edges.
 const APART_PX := 8.0
@@ -40,40 +45,95 @@ func make(index: int, lot: ViewLot) -> void:
 	made.say(lot)
 
 
-## `feet` and `tops` are the foundation's foot and top as seen, one for each of `lots`; a free lot's are not read.
-func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2]) -> void:
+## `feet` and `tops` are the foundation's foot and top as seen, one for each of `lots`, and `wide` its width; a free
+## lot's are not read. `low` is the lowest a writing may reach, 0 where the houses stand on the page's own button.
+func place(lots: Array[ViewLot], feet: Array[Vector2], tops: Array[Vector2], wide: float, low: float) -> void:
+	var taken := _say(lots)
+	writes += 1
+	if taken.is_empty():
+		return
+	var screen := get_viewport_rect().size
+	var s := screen.y / SCREEN_HIGH_PX
+	var least := PHONE_LEAST_PX if screen.y < PHONE_UNDER_PX else ceili(TEXT_LEAST_PX * s)
+	var most := maxi(least, ceili(TEXT_MOST_PX * s))
+	for i in taken:
+		writing_of(i).visible = true
+	if low - feet[taken[0]].y < Names.line(least):
+		_stack(taken, feet, tops, Vector2i(least, most))
+	elif not _beside(taken, feet, tops, Vector2(wide, most)):
+		var names := Names.new()
+		names.gap = APART_PX * s
+		names.span = _span(screen, s)
+		names.sizes = Vector2i(least, most)
+		names.low = low
+		names.place(_writings(taken), _picked(feet, taken), _picked(tops, taken))
+
+
+# Where the names may stand, left and right: inside the picture, what the page keeps free and left of the button.
+func _span(screen: Vector2, s: float) -> Vector2:
+	var safe := Rect2(sides.x, 0, screen.x - sides.x - sides.y, screen.y)
+	var right := minf(safe.end.x, Layout.reserved(screen, safe)[1].position.x)
+	return Vector2(sides.x + APART_PX * s, right - APART_PX * s)
+
+
+# Name and count in one row on each foundation, `room.x` wide, in text of `room.y` px; false, and nothing moved, when
+# any one does not fit there.
+func _beside(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], room: Vector2) -> bool:
+	var px := int(room.y)
+	for i in taken:
+		var need := writing_of(i).row_size(px)
+		if need.x > room.x or need.y > feet[i].y - tops[i].y:
+			return false
+	for i in taken:
+		var one := writing_of(i)
+		one.arrange(px, false)
+		var middle := (feet[i].y + tops[i].y) * 0.5
+		one.position = Vector2(roundf(feet[i].x - one.size.x * 0.5), roundf(middle - one.size.y * 0.5))
+	return true
+
+
+# Over each foundation and never under it: where neighbors are too close for long names, the count goes under the name
+# and every other writing stands higher. `sizes` is the least and the most text size.
+func _stack(taken: Array[int], feet: Array[Vector2], tops: Array[Vector2], sizes: Vector2i) -> void:
 	var screen := get_viewport_rect().size
 	var s := screen.y / SCREEN_HIGH_PX
 	var slot := screen.x
 	var high := screen.y
-	for i in lots.size():
+	for i in feet.size():
 		if i > 0:
 			slot = minf(slot, feet[i].x - feet[i - 1].x)
 		high = minf(high, feet[i].y - tops[i].y)
-	var taken := _say(lots)
-	var least := PHONE_LEAST_PX if screen.y < PHONE_UNDER_PX else ceili(TEXT_LEAST_PX * s)
-	var px := clampi(roundi(high * FOUNDATION_SHARE), least, maxi(least, ceili(TEXT_MOST_PX * s)))
+	var px := clampi(roundi(high * FOUNDATION_SHARE), sizes.x, sizes.y)
 	var room := slot - APART_PX * s
 	# Long names first make all text smaller, down to the least; then they stand at two heights.
-	while px > least and _widest_name(taken, px) > room:
+	while px > sizes.x and _widest_name(taken, px) > room:
 		px -= 1
 	var staggered := _widest_name(taken, px) > room
-	# Where the writings stand, left and right: inside the picture and what the page keeps free.
 	var span := Vector2(sides.x + APART_PX * s, screen.x - sides.y - APART_PX * s)
-	var two_rows := staggered or taken.any(func(i: int) -> bool: return writing_of(i).row_wide(px) > room)
+	var two_rows := staggered or taken.any(func(i: int) -> bool: return writing_of(i).row_size(px).x > room)
 	# Each may fit its own slot and still not all of them side by side between the page's sides.
 	two_rows = two_rows or _all_wide(taken, px, APART_PX * s) > span.y - span.x
-	var heights: Array[Array] = [[], []]
+	var rows: Array[Array] = [[], []]
 	for i in taken:
 		var one := writing_of(i)
-		one.visible = true
 		one.arrange(px, two_rows)
 		var up := one.size.y if staggered and i % 2 == 1 else 0.0
 		one.position.y = floorf(minf(feet[i].y, screen.y) - up - one.size.y)
-		heights[1 if up > 0.0 else 0].append(i)
-	for row in heights:
+		rows[1 if up > 0.0 else 0].append(i)
+	for row in rows:
 		_spread(row, feet, span, APART_PX * s)
-	writes += 1
+
+
+# The writings of one height, left to right.
+func _spread(row: Array, feet: Array[Vector2], span: Vector2, gap: float) -> void:
+	var centers: Array[float] = []
+	var widths: Array[float] = []
+	for i: int in row:
+		centers.append(feet[i].x)
+		widths.append(writing_of(i).size.x)
+	var lefts := Names.spread(centers, widths, span, gap)
+	for at in row.size():
+		writing_of(row[at]).position.x = lefts[at]
 
 
 # A writing for every taken lot and none for a free one; the taken lots' places.
@@ -95,25 +155,25 @@ func _say(lots: Array[ViewLot]) -> Array[int]:
 	return taken
 
 
-func _all_wide(taken: Array[int], px: int, gap: float) -> float:
-	var out := gap * (taken.size() - 1)
+func _writings(taken: Array[int]) -> Array[Writing]:
+	var out: Array[Writing] = []
 	for i in taken:
-		out += writing_of(i).row_wide(px)
+		out.append(writing_of(i))
 	return out
 
 
-# The writings of one height, left to right: each at its house, but clear of its neighbor and inside `span`.
-func _spread(row: Array, feet: Array[Vector2], span: Vector2, gap: float) -> void:
-	var from := span.x
-	for i: int in row:
-		var one := writing_of(i)
-		one.position.x = roundf(maxf(feet[i].x - one.size.x * 0.5, from))
-		from = one.position.x + one.size.x + gap
-	var to := span.y
-	for at in range(row.size() - 1, -1, -1):
-		var one := writing_of(row[at])
-		one.position.x = floorf(minf(one.position.x, to - one.size.x))
-		to = one.position.x - gap
+static func _picked(points: Array[Vector2], taken: Array[int]) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in taken:
+		out.append(points[i])
+	return out
+
+
+func _all_wide(taken: Array[int], px: int, gap: float) -> float:
+	var out := gap * (taken.size() - 1)
+	for i in taken:
+		out += writing_of(i).row_size(px).x
+	return out
 
 
 func _widest_name(taken: Array[int], px: int) -> float:

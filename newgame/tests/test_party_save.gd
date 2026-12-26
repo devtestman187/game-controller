@@ -4,10 +4,6 @@ extends "res://tests/party_case.gd"
 const Save := preload("res://scripts/party/party_save.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 
-## Under the project, as in test_saved_json.gd; git ignores build/.
-const OLD_FOLDER := "res://build/probe/party_save_old_test"
-const OLD_PATH := OLD_FOLDER + "/party.json"
-
 ## The brief: a restored party's turn is the saved one plus this.
 const TURN_JUMP := 1000
 const HOUR_MS := 3600000
@@ -150,10 +146,13 @@ func test_a_save_right_after_the_start_has_no_entries() -> void:
 
 
 func test_a_save_of_version_2_is_not_offered() -> void:
-	DirAccess.make_dir_recursive_absolute(OLD_FOLDER)
-	eq(SavedJson.write(OLD_PATH, 2, Save.to_data(_after_one_game())), OK, "an old save written")
-	eq(SavedJson.read(OLD_PATH, Save.VERSION), {}, "not read at today's version")
-	eq(SavedJson.remove(OLD_PATH), OK, "removed")
+	# In this run's own folder, as test_case_paths.gd asks of every party test.
+	var folder := run_path("party_save_old_test")
+	var path := folder.path_join("party.json")
+	DirAccess.make_dir_recursive_absolute(folder)
+	eq(SavedJson.write(path, 2, Save.to_data(_after_one_game())), OK, "an old save written")
+	eq(SavedJson.read(path, Save.VERSION), {}, "not read at today's version")
+	eq(SavedJson.remove(path), OK, "removed")
 
 
 func test_kinds_keep_their_order() -> void:

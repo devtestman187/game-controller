@@ -4,12 +4,15 @@ extends RefCounted
 
 const Style := preload("res://scripts/style.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const Layout := preload("res://scripts/house/house_layout.gd")
 
 ## The one main button of a page is bottom center on every page, so a child always finds it in the same place.
 const MAIN_WIDE := 0.42
 const MAIN_HIGH := 0.2
 const MAIN_BOTTOM := 0.05
 const MAIN_TEXT := 0.08
+## The flat button's words: "Next game", the longest of its three, keeps 6 % of the button free at each side.
+const FLAT_TEXT := 0.064
 ## The small button in the top right corner; its gaps to the edges keep it off the page's title.
 const CORNER_WIDE := 0.2
 const CORNER_HIGH := 0.11
@@ -141,6 +144,12 @@ static func main_rect(area: Rect2) -> Rect2:
 	var size := Vector2(area.size.x * MAIN_WIDE, _finger(area.size.y * MAIN_HIGH))
 	var top := area.end.y - area.size.y * MAIN_BOTTOM - size.y
 	return Rect2(Vector2(area.get_center().x - size.x / 2.0, top), size)
+
+
+## The flat button of the pages over the town, in the bottom right corner so that the towers grow into the room
+## beside it. The houses' layout keeps the same place free.
+static func flat_rect(area: Rect2) -> Rect2:
+	return Layout.reserved(area.size, area)[1]
 
 
 static func corner_rect(area: Rect2) -> Rect2:

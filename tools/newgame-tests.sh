@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd 30 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# tests/run.gd 34 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
 # the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
 # the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
 # the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
 # else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
-# Runs per family: join 3, the party's files 13, rally 2, shape 2, race 4, the TV's party files 3, the rest 3.
+# Runs per family: join 3, the party's files 13, rally 2, shape 2, race 4, the TV's party files 3, house 2, town 1,
+# the rest 4 (its later runs are named by REST_2, REST_3 and REST_4).
 # tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
 #
@@ -162,7 +163,7 @@ slowest_files() {
 # How many runs go at once: the shortest whole run with the same results, measured with the PC busy otherwise.
 AT_ONCE=4
 
-GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_)
+GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_ test_house_ test_town_)
 RACE=test_race_
 PARTY=test_race_party_
 PARTY_2=test_race_party_c,test_race_party_h
@@ -192,6 +193,11 @@ SHAPE=test_shape_
 SHAPE_2=test_shape_f,test_shape_l,test_shape_s
 REST_2=test_runner,test_speed_
 REST_3=test_loop_,test_smooth_
+REST_4=test_model_
+# test_house_m (mesh, motion) and test_house_town (town, town_level) are about half of the house tests' time.
+HOUSE=test_house_
+HOUSE_2=test_house_m,test_house_town
+TOWN=test_town_
 rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
 
 # Roughly the longest groups come first, by measured times, so that no long one is left to run by itself at the end.
@@ -199,6 +205,10 @@ add_group "third $FILES tests" "--only=$FILES_3"
 add_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_2,$PARTY_3"
 add_group "second $RALLY tests" "--only=$RALLY_2"
 add_group "second tests without $rest" "--only=$REST_2"
+add_group "first $TOWN tests" "--only=$TOWN"
+add_group "fourth tests without $rest" "--only=$REST_4"
+add_group "first $HOUSE tests" "--only=$HOUSE" "--skip=$HOUSE_2"
+add_group "second $HOUSE tests" "--only=$HOUSE_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
 add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13"
 add_group "eighth $FILES tests" "--only=$FILES_8"
@@ -223,7 +233,7 @@ add_group "second $RACE tests" "--only=$RACE_2"
 add_group "second $JOIN tests" "--only=$JOIN_2"
 add_group "third $RACE tests" "--only=$RACE_3"
 add_group "third $PARTY tests" "--only=$PARTY_3"
-add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3"
+add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3,$REST_4"
 add_group "third tests without $rest" "--only=$REST_3"
 run_groups
 slowest_files
