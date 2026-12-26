@@ -26,25 +26,41 @@ func _init(of: Piece, which: int) -> void:
 
 func _draw() -> void:
 	var px := Pieces.PX
-	# The dark edge and its round joins as one shape.
-	var wide := Geometry2D.offset_polygon(piece.shape, px * Pieces.EDGE * 0.5, Geometry2D.JOIN_ROUND)
-	if layer == SHADE and not wide.is_empty():
-		draw_colored_polygon(wide[0], SHADE_PAINT)
-	elif layer == INK and not wide.is_empty():
+	_work_out()
+	if layer == SHADE:
+		_fill(piece.wide, piece.wide_triangles, SHADE_PAINT)
+	elif layer == INK:
 		for drop: float in [Pieces.DEPTH, Pieces.DEPTH * 0.5, 0.0]:
 			draw_set_transform(Vector2(0, drop * px).rotated(-piece.tilt))
-			draw_colored_polygon(wide[0], Style.INK)
+			_fill(piece.wide, piece.wide_triangles, Style.INK)
 	elif layer == SIDE:
 		var deep := roundi(px * Pieces.DEPTH)
 		for d in range(deep, 0, -2):
 			draw_set_transform(Vector2(0, d).rotated(-piece.tilt))
-			draw_colored_polygon(piece.shape, WOOD_DARK if d > deep * 0.6 else WOOD_SIDE)
+			_fill(piece.shape, piece.triangles, WOOD_DARK if d > deep * 0.6 else WOOD_SIDE)
 	elif layer == FACE:
 		_face()
 
 
+## The dark edge and its round joins as one shape, and both shapes cut into triangles: once for all the piece's tiles.
+func _work_out() -> void:
+	if not piece.triangles.is_empty():
+		return
+	piece.triangles = Geometry2D.triangulate_polygon(piece.shape)
+	var grown := Geometry2D.offset_polygon(piece.shape, Pieces.PX * Pieces.EDGE * 0.5, Geometry2D.JOIN_ROUND)
+	if not grown.is_empty():
+		piece.wide = grown[0]
+		piece.wide_triangles = Geometry2D.triangulate_polygon(piece.wide)
+
+
+## draw_colored_polygon() without cutting the polygon into triangles again.
+func _fill(points: PackedVector2Array, triangles: PackedInt32Array, color: Color) -> void:
+	if not triangles.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, points, PackedColorArray([color]))
+
+
 func _face() -> void:
-	draw_colored_polygon(piece.shape, PlayerColors.of(piece.color_number))
+	_fill(piece.shape, piece.triangles, PlayerColors.of(piece.color_number))
 	if not piece.rim.is_empty():
 		draw_polyline(piece.rim, Color(WOOD_RIM, 0.6), Pieces.PX * 0.013, true)
 	var ring := piece.shape.duplicate()

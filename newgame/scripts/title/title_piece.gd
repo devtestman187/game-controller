@@ -8,3 +8,8 @@ var rim := PackedVector2Array()
 var color_number := 0
 var home := Vector2.ZERO
 var tilt := 0.0
+## Worked out once by whoever first draws the piece (title_wood.gd), as each of its many tiles needs them: the triangles
+## of the shape, and the shape grown by its dark edge with its triangles.
+var triangles := PackedInt32Array()
+var wide := PackedVector2Array()
+var wide_triangles := PackedInt32Array()
