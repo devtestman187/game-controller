@@ -1,4 +1,4 @@
-## The builder of the finished robot, a carved wind-up toy robot on a little plinth: big lamp eyes, a wide smile, a
+## The builder of the finished robot, a carved wind-up toy robot on a little plinth: camera lenses for eyes, a wide smile, a
 ## dial and three lamps on its chest, a flag in its claw and a key in its back. tools/build_model.gd saves what build()
 ## gives as data/shape/models/robot.res, which is what the game loads; this file is not in the app.
 ## The puzzle's picture is drawn around x = 41, so that the arm with the flag does not reach far off the stand; the
@@ -10,6 +10,7 @@ const Mesher := preload("res://tools/models/kit/block_mesher.gd")
 const Palette := preload("res://tools/models/kit/palette.gd")
 const Stand := preload("res://tools/models/kit/stand.gd")
 const Props := preload("res://tools/models/kit/props.gd")
+const Lens := preload("res://tools/models/robot_lens.gd")
 
 ## The puzzle's own colors that the palette lacks.
 const ARM := Color("#D64545")
@@ -50,9 +51,8 @@ const MIDDLE_X := 41.0
 const FOOT_Y := 70.0
 ## Where the plinth's lower edge stands: in the grass, not floating on it.
 const FOOT_UP := 0.5
-## The eyes' middles in the picture and the radius of their silver rings, in model units.
-const EYES: Array[Vector2] = [Vector2(33.6, 22.2), Vector2(46.4, 22.2)]
-const EYE_RADIUS := 6.2
+## The eyes' middles in the picture.
+const EYES: Array[Vector2] = [Vector2(33.6, 21.6), Vector2(46.4, 21.6)]
 
 
 static func build() -> ModelData:
@@ -93,7 +93,7 @@ static func _mesh_arrays() -> Array:
 	_face(m)
 	for side: int in 2:
 		m.part = EYE_LEFT + side
-		_eye(m, EYES[side])
+		Lens.lay(m, _p(EYES[side].x, EYES[side].y), side)
 	m.part = ARM_LEFT
 	_arm_left(m)
 	m.part = ARM_RIGHT
@@ -221,20 +221,7 @@ static func _face(m: Mesher) -> void:
 	m.prism([_p(37.8, 32.0), _p(38.8, 31.2), _p(41.2, 31.2), _p(42.2, 32.0), _p(40, 32.3)],
 		Vector3(8.4, 9.0, 0.15), TONGUE)
 	for x: float in [30.4, 49.6]:
-		m.prism(Mesher.ring_points(_p(x, 29.6), 1.9, 10), Vector3(7.8, 8.6, 0.4), CHEEK)
-
-
-## A yellow piece: a big lamp in a silver ring, with a large pupil and two lights, looking a little to the middle.
-static func _eye(m: Mesher, at: Vector2) -> void:
-	var c := _p(at.x, at.y)
-	var look := Vector2(signf(40.0 - at.x) * 0.55, -0.1)
-	m.prism(Mesher.ring_points(c, EYE_RADIUS, 16), Vector3(7.0, 9.4, 0.7), SILVER)
-	m.glow = 0.5
-	m.prism(Mesher.ring_points(c, EYE_RADIUS - 1.0, 16), Vector3(8.6, 10.8, 1.0), Palette.YELLOW)
-	m.glow = 0.0
-	m.prism(Mesher.ring_points(c + look, 3.5, 14), Vector3(10.0, 11.8, 0.8), DARK)
-	m.prism(Mesher.ring_points(c + look + Vector2(1.2, 1.4), 1.3, 8), Vector3(11.0, 12.4, 0.4), Color.WHITE)
-	m.prism(Mesher.ring_points(c + look + Vector2(-1.3, -1.5), 0.6, 6), Vector3(11.0, 12.2, 0.2), Color.WHITE)
+		m.prism(Mesher.ring_points(_p(x, 30.0), 1.9, 10), Vector3(7.8, 8.6, 0.4), CHEEK)
 
 
 ## The red piece hanging at the left, with a shoulder and a claw.
