@@ -46,7 +46,7 @@ void main() {
     // is the one a player types in, so the chip shows it (bug 1107b, Q 4).
     final addresses = party.orderedAddresses(const [
       party.LocalAddress('192.168.0.2', 'en2'),
-      party.LocalAddress('192.168.50.193', 'en0'),
+      party.LocalAddress('192.168.1.20', 'en0'),
     ]);
     await pumpHostApp(tester, extra: [_hostState(_stateWith(addresses))]);
     final host = await enterHostMode(tester);
@@ -54,7 +54,7 @@ void main() {
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
     final code = find.byKey(const Key('partyMenuCode'));
-    expect(find.descendant(of: code, matching: find.text('192.168.50.193')), findsOneWidget);
+    expect(find.descendant(of: code, matching: find.text('192.168.1.20')), findsOneWidget);
     expect(find.descendant(of: code, matching: find.text('Turn on Wi-Fi so other phones can join')), findsNothing);
 
     await tester.runAsync(host.dispose);

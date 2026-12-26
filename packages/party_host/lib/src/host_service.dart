@@ -358,7 +358,7 @@ class LiveHostService implements HostService {
   }
 }
 
-/// "Addresses: 192.168.50.193 (en0), 192.168.0.2 (en2); dropped 10.1.2.3
+/// "Addresses: 192.168.1.20 (en0), 192.168.0.2 (en2); dropped 10.1.2.3
 /// (pdp_ip0)": every interface the OS gave, with its address, and what became
 /// of it, so the next report's log names the interface the phone actually
 /// has (bug 1107b). The `Addresses:` prefix stays: it is how the log marks

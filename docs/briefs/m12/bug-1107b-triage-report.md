@@ -7,9 +7,9 @@ Read-only triage; no fix, no file changed but this report. Read: `network_addres
 `coding-guidelines.md`. No check run: the brief's only `check:` is this report, and no test on this PC can produce an
 iPhone's interface list.
 
-The screenshot (`bug2-shot.png`, read as an image): iOS Wi-Fi details for "Beybesbabes" (the iPhone's own name at the
-top), "Use Connectivity Assist" **on**, Wi-Fi 6 (802.11ax), IPv4 192.168.50.193 / 255.255.255.0, router 192.168.50.1,
-IPv6 fe80::4f0:5cb9:8870:93ac. The status bar shows cellular bars **and** Wi-Fi, so the phone's cellular interface is
+The screenshot (`bug2-shot.png`, read as an image): iOS Wi-Fi details for "<home Wi-Fi>" (the iPhone's own name at the
+top), "Use Connectivity Assist" **on**, Wi-Fi 6 (802.11ax), IPv4 <iPhone address> / 255.255.255.0, router <router address>,
+IPv6 <iPhone IPv6>. The status bar shows cellular bars **and** Wi-Fi, so the phone's cellular interface is
 up while Wi-Fi carries the home LAN.
 
 ## Q 1 — where the 10.x comes from, and why it is first
@@ -31,7 +31,7 @@ Correction: Android is **not** misordered — `wlan0` is rank 0 and beats `rmnet
 address is listed (and shown alone with Wi-Fi off).
 **Confidence** sure for the ranks and the tie; likely that `pdp_ip0` came first (getifaddrs order; Dart's `List.sort`
 is unstable, but for two or three entries it keeps equal keys). "unsure": that iPhone's getifaddrs order, and whether
-`pdp_ip1` had an IPv4 too. Proves it: the Wi-Fi IPv4 is 192.168.50.193, so the 10.x cannot be `en0`. Fix: Q 4.
+`pdp_ip1` had an IPv4 too. Proves it: the Wi-Fi IPv4 is <iPhone address>, so the 10.x cannot be `en0`. Fix: Q 4.
 
 ## Q 2 — what reads the list, and which join paths break
 
@@ -46,7 +46,7 @@ is unstable, but for two or three entries it keeps equal keys). "unsure": that i
 
 The advertiser picks no interface: `BonsoirBroadcast` gets only the service (`advertiser.dart:81-83`), so Bonjour
 publishes on every active interface and mDNSResponder answers per interface — a phone on the home Wi-Fi resolves
-`en0`'s 192.168.50.193. The server binds `anyIPv6`/`anyIPv4` (`web_socket_listener.dart:48-56`), and the host's own
+`en0`'s <iPhone address>. The server binds `anyIPv6`/`anyIPv4` (`web_socket_listener.dart:48-56`), and the host's own
 player is in-process (`phone_host.dart:103`), so hosting itself is not broken.
 **Answer** the bug breaks exactly one join path: **typing the address** (and with it "type the address and the code",
 which is the chip's whole purpose, `host_chip.dart:9-12`). **The code** and **tapping the listed game** still work —
@@ -79,8 +79,8 @@ Windows laptop on a 10.0.0.0/8 home LAN, and the brief needs Windows' order kept
 as they are, except that `state.addresses` can be empty on a cellular-only host (the chip then draws no address,
 `:57`; the TV panel already says "No network connection", `pairing_panel.dart:94`).
 **Test** first in a new `packages/party_host/test/network_addresses_test.dart` (none exists; no test touches the list):
-`orderedAddresses([LocalAddress('10.12.7.4','pdp_ip0'), LocalAddress('192.168.50.193','en0')])`: both rank 1 today,
-so input order is kept and `first.address == '10.12.7.4'`; after the fix `['192.168.50.193']`. Pin Windows too,
+`orderedAddresses([LocalAddress('10.12.7.4','pdp_ip0'), LocalAddress('<iPhone address>','en0')])`: both rank 1 today,
+so input order is kept and `first.address == '10.12.7.4'`; after the fix `['<iPhone address>']`. Pin Windows too,
 `[vEthernet (WSL) 192.168.1.90, Ethernet 10.0.0.9, Wi-Fi 192.168.1.50]` → `['Wi-Fi', 'Ethernet', 'vEthernet (WSL)']`
 (0/1/2, passes before and after), and Android `[rmnet_data0 10.1.2.3, wlan0 192.168.1.50]` → `['wlan0']`.
 **Risk** a phone hosting on mobile data loses its only address and the chip shows none, with no explanation: either add
