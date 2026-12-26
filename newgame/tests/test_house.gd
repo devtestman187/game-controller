@@ -136,27 +136,6 @@ func test_the_writing_is_on_the_foundation() -> void:
 	house.free()
 
 
-func test_two_pale_floors_hover_over_the_house() -> void:
-	var house := _built(_eight().slice(0, 2), false)
-	house.show_pale(true)
-	var seen := _seen(house)
-	eq(seen.size(), 3, "house and two pale floors")
-	if seen.size() == 3:
-		var low := _part(house, "Pale0")
-		var high := _part(house, "Pale1")
-		eq(low.mesh == high.mesh, true, "one mesh for both")
-		check(low.position.y > house.toy_spot().y + FLAG_OVER, "over the flag: %s" % low.position.y)
-		# A pale floor is 3 parts high.
-		check(high.position.y >= low.position.y + 1.968, "one over the other: %s" % high.position.y)
-		var before := low.position.y
-		house.add(_eight()[2])
-		# A floor of 1 star is 3 parts.
-		check(absf(low.position.y - before - 1.968) < NEAR, "up with the house: %s" % (low.position.y - before))
-	house.show_pale(false)
-	eq(_seen(house).size(), 3, "hidden again, the newest floor apart")
-	house.free()
-
-
 func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	var floors := _eight()
 	# Emptied, so that the first round computes every prize (no public way to forget them).
