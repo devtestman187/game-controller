@@ -7,7 +7,8 @@ const DrawLog := preload("res://scripts/shape/shape_draw_log.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 
-const NAMES: Array[String] = ["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp"]
+const NAMES: Array[String] = ["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp",
+	"RingWarmUp"]
 
 
 ## The lines the game prints.
@@ -36,10 +37,10 @@ func _in_tree(scene: Scene) -> int:
 	return scene.find_children("*WarmUp*", "Node3D", true, false).size()
 
 
-## Called right as the choice page is opened: after i frames are drawn, i - 2 nodes are there, from none to all five.
+## Called right as the choice page is opened: after i frames are drawn, i - 2 nodes are there, from none to all six.
 func _one_more_each_frame(scene: Scene, what: String) -> void:
 	eq(_in_tree(scene), 0, what + ": as it opens")
-	var want: Array[int] = [0, 0, 1, 2, 3, 4, 5, 5]
+	var want: Array[int] = [0, 0, 1, 2, 3, 4, 5, 6, 6]
 	for i in want.size():
 		await _frames(1)
 		eq(_in_tree(scene), want[i], "%s: after frame %d" % [what, i + 1])
@@ -71,7 +72,7 @@ func test_a_visit_from_the_settings_does_the_same() -> void:
 	await _one_more_each_frame(scene, "back from settings")
 
 
-func test_a_pick_on_the_first_frame_starts_at_once_with_all_five() -> void:
+func test_a_pick_on_the_first_frame_starts_at_once_with_all_six() -> void:
 	var scene := await _opened()
 	scene.choose()
 	await _frames(1)
@@ -79,9 +80,9 @@ func test_a_pick_on_the_first_frame_starts_at_once_with_all_five() -> void:
 	scene.pick("windmill")
 	eq(scene.flow.screen, Flow.Screen.COUNT, "the count at once")
 	eq(scene.celebration.warm.map(func(node: Node3D) -> String: return node.name), NAMES, "all in the count")
-	eq(_in_tree(scene), 5, "all in the tree")
+	eq(_in_tree(scene), 6, "all in the tree")
 	await _frames(3)
-	eq(_in_tree(scene), 5, "and no more")
+	eq(_in_tree(scene), 6, "and no more")
 
 
 func test_a_pick_between_two_nodes_adds_the_rest_once() -> void:
@@ -91,7 +92,7 @@ func test_a_pick_between_two_nodes_adds_the_rest_once() -> void:
 	eq(_in_tree(scene), 2, "two so far")
 	scene.pick("windmill")
 	eq(scene.celebration.warm.map(func(node: Node3D) -> String: return node.name), NAMES, "each once")
-	eq(_in_tree(scene), 5, "five in the tree")
+	eq(_in_tree(scene), 6, "six in the tree")
 
 
 ## The choice page lays them under the middle of the whole board; the round shows only its own part of it.
@@ -114,8 +115,8 @@ func test_leaving_between_two_nodes_frees_the_waiting_ones_too() -> void:
 	await _frames(3)
 	eq(_in_tree(scene), 0, "none in the tree")
 	eq(scene.celebration.warm.size(), 0, "none listed")
-	# Four were waiting outside the tree.
-	eq(before - Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), 4.0, "the waiting ones are gone")
+	# Five were waiting outside the tree.
+	eq(before - Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), 5.0, "the waiting ones are gone")
 
 
 ## The words of each line that begins with SHAPE-DRAW, without the time.
@@ -145,7 +146,7 @@ func test_each_line_comes_once_an_app_start() -> void:
 	next.pick("windmill")
 	await _frames(3)
 	OS.remove_logger(printed)
-	var want: Array[String] = ["FireworksWarmUp", "GlowWarmUp", "HeadWarmUp", "MarksWarmUp", "WarmUp", "choice",
+	var want: Array[String] = ["FireworksWarmUp", "GlowWarmUp", "HeadWarmUp", "MarksWarmUp", "RingWarmUp", "WarmUp", "choice",
 		"count"]
 	eq(_said(printed), want, "the lines")
 
