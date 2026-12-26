@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Shelf := preload("res://scripts/shape/shape_shelf.gd")
 ## The pointer's start, from the board frame's left on a zoomed phone (today's app: _dotInset).
 const START_INSET := 6.0
 
@@ -13,3 +14,5 @@ var tray_frame := Constants.TRAY
 ## Where the pointer and every piece stay.
 var field := Rect2(0, Constants.FIELD_TOP, Constants.FIELD_SIZE.x, Constants.FIELD_SIZE.y - Constants.FIELD_TOP)
 var start := Vector2(Constants.START_X, Constants.BOARD.get_center().y)
+## The shelf the pieces start on, its cells in field units; null where they are dealt in the tray.
+var shelf: Shelf = null

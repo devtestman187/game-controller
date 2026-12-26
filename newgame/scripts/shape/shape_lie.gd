@@ -2,7 +2,8 @@
 extends RefCounted
 
 ## WRONG: dropped on the board in a wrong spot; it stays there and can be taken again. LOCKED: in its target.
-enum State { TRAY, HELD, LOOSE, WRONG, LOCKED }
+## ON_SHELF: in its cell of the shelf (shape_shelf.gd), and pos is that cell's middle.
+enum State { TRAY, HELD, LOOSE, WRONG, LOCKED, ON_SHELF }
 
 var state: State = State.TRAY
 var pos: Vector2 = Vector2.ZERO
