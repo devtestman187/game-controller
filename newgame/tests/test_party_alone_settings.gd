@@ -170,7 +170,13 @@ func test_a_name_and_a_color_set_changed_in_settings_show_on_the_lobby() -> void
 		return
 	await _tap("Settings")
 	await _tap("name_0")
-	await _tap("Moon")
+	var field := _seen("NameField") as LineEdit
+	check(field != null, "the name field")
+	if field == null:
+		return
+	# Alone the player is number 1.
+	eq(field.placeholder_text, "Player 1", "the name without one")
+	field.text = "Moon"
 	await _tap("Done")
 	await _tap("color_help_1")
 	await _tap("Back")

@@ -10,6 +10,8 @@ const SettingsPage := preload("res://scripts/party/screens/settings_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
+const PartyAlone := preload("res://scripts/party/party_alone.gd")
+const AloneLobby := preload("res://scripts/party/screens/alone_lobby.gd")
 
 ## Tests replace it, so none touches the player's stick.
 static var default_tuning_path := "user://shape_tuning.json"
@@ -97,8 +99,6 @@ func _drop_namer() -> void:
 
 
 func _open_namer() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
 	namer = NamePage.new()
 	namer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	namer.done.connect(_keep)
@@ -106,7 +106,8 @@ func _open_namer() -> void:
 	page.visible = false
 	_shell.add_child(namer)
 	_lay_out()
-	namer.open(NameFile.new().saved_or_pick(rng))
+	# Over the lobby of "Play here" the player is number 1; else no number is known.
+	namer.open(NameFile.new().saved(), PartyAlone.SEAT if _behind is AloneLobby else 0)
 
 
 func _keep(name: String) -> void:

@@ -50,8 +50,9 @@ func came(seat: int, number: int) -> void:
 	var player := _party.player(number)
 	if player == null:
 		return
+	# By the seat, which the phone is told too, so that it shows the same name.
 	if player.name == "":
-		player.name = _free_name()
+		player.name = Names.unique(Names.nameless(seat), _other_names(player))
 	var phone: Phone = _phones.get(number)
 	if phone == null:
 		phone = Phone.new()
@@ -233,11 +234,3 @@ func _other_names(player: Player) -> Array[String]:
 			names.append(other.name)
 	return names
 
-
-# There are more names to pick from than a party has players, so one is always free.
-func _free_name() -> String:
-	var taken: Array[String] = []
-	for player in _party.players:
-		taken.append(player.name.to_lower())
-	var free := Names.PICKS.filter(func(pick: String) -> bool: return not taken.has(pick.to_lower()))
-	return free[_party.chance(free.size())]

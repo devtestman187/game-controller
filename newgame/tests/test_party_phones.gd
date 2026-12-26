@@ -50,37 +50,34 @@ func test_a_seat_nobody_is_on_can_go() -> void:
 	eq(party.players.size() == 1 and party.players[0].here, true, "the player stays")
 
 
-func test_a_phone_has_a_free_name_until_it_says_one() -> void:
-	# 100 parties of 8: were taken names not left out, 8 picks of 16 would nearly always hold a double.
-	var wrong: Array[String] = []
-	for chance_seed in range(1, 101):
-		_room(8, chance_seed)
-		var seen: Array[String] = []
-		for player in party.players:
-			if not Names.PICKS.has(player.name) or seen.has(player.name):
-				wrong.append("seed %d: '%s'" % [chance_seed, player.name])
-			seen.append(player.name)
-		eq(seen.size(), 8, "players")
-	eq(wrong.slice(0, 3), [] as Array[String], "names not free picks")
-
-
-func test_a_free_name_leaves_out_typed_names() -> void:
-	var wrong := 0
-	for chance_seed in range(1, 101):
-		_room(1, chance_seed)
-		phones.named(1, "ace")
-		phones.came(2, 2)
-		wrong += 1 if _name(2).to_lower() == "ace" or _name(2) == "" else 0
-	eq(wrong, 0, "parties where the second phone got the typed name or none")
-
-
-func test_the_free_name_comes_from_the_partys_chance() -> void:
+## The number is the seat's: a phone is told its seat and can say the same name itself.
+func test_a_phone_without_a_name_is_player_and_its_number() -> void:
+	_room(8)
 	var names: Array[String] = []
-	for chance_seed: int in [1, 1, 2, 3, 4, 5]:
-		_room(1, chance_seed)
-		names.append(_name(1))
-	eq(names[0] != "" and names[0] == names[1], true, "the same chance, the same name")
-	eq(names.slice(1).any(func(name: String) -> bool: return name != names[1]), true, "other chance, other names")
+	for player in party.players:
+		names.append(player.name)
+	eq(names, ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6", "Player 7",
+		"Player 8"] as Array[String], "names")
+
+
+func test_a_nameless_phone_beside_a_typed_player_2_gets_another_name() -> void:
+	_room(1)
+	phones.named(1, "player 2")
+	phones.came(2, 2)
+	eq(_name(2), "Player 2 2", "10 characters, the most there are")
+
+
+func test_a_typed_player_2_beside_a_nameless_one_gets_another_name() -> void:
+	_room(2)
+	phones.named(1, "Player 2")
+	eq([_name(1), _name(2)], ["Player 2 2", "Player 2"], "names")
+
+
+func test_a_nameless_phone_keeps_its_number_after_leaving_and_coming_back() -> void:
+	_room(3)
+	phones.gone(2)
+	phones.came(2, 2)
+	eq(_name(2), "Player 2", "name")
 
 
 func test_a_phone_that_comes_back_keeps_its_name() -> void:

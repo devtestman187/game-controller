@@ -138,11 +138,6 @@ func wish(number: int, color: int, hat: String, remembered := false) -> bool:
 	return Looks.wish(players, wisher, color, hat, remembered)
 
 
-## One of 0 to count - 1 by the party's chance, for what is drawn beside the party's own rules.
-func chance(count: int) -> int:
-	return _rng.randi_range(0, count - 1)
-
-
 func player(number: int) -> Player:
 	for candidate in players:
 		if candidate.number == number:

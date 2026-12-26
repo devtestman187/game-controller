@@ -4,6 +4,7 @@
 extends "res://scripts/party/party_host.gd"
 
 const JoinParty := preload("res://scripts/join/join_party.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const PartyShape := preload("res://scripts/party/party_shape.gd")
@@ -29,8 +30,9 @@ func me() -> Player:
 	return party.player(SEAT)
 
 
+## "" for a player with no name, who is then "Player 1".
 func rename(player_name: String) -> void:
-	me().name = player_name
+	me().name = player_name if player_name != "" else Names.nameless(SEAT)
 
 
 ## Puts the picked toy into the party and keeps it as this device's; nothing is sent. The keeping's result, or

@@ -13,12 +13,11 @@ func _refuses(text: String, why: String) -> void:
 	eq(Names.clean(text), "", "refused: " + why)
 
 
-func test_the_16_names_to_pick_are_the_owners() -> void:
-	var want: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino", "Fox", "Jelly", "Lucky", "Moon",
-		"Pepper", "Pickle", "Rocket", "Star", "Tiger", "Zippy"]
-	eq(Names.PICKS, want, "names to pick")
-	for name in want:
-		_takes(name)
+## Without a name a player is "Player N"; with no number known, "Player".
+func test_the_name_without_a_name_is_player_and_the_number() -> void:
+	for pair: Array in [[0, "Player"], [1, "Player 1"], [8, "Player 8"], [99, "Player 99"]]:
+		eq(Names.nameless(pair[0]), pair[1], "number %d" % pair[0])
+		_takes(pair[1])
 
 
 func test_letters_with_accents_are_allowed() -> void:

@@ -116,15 +116,6 @@ func test_ok_on_the_field_types_over_the_old_name() -> void:
 	eq(_field().text, "Zoe", "typed over")
 
 
-func test_type_it_again_types_over_the_typed_name() -> void:
-	await _open(OLD)
-	await _finger(_middle("Back"))
-	await _finger(_middle("TypeIt"))
-	eq([_field().text, _focused()], [OLD, "NameField"], "the field with the name")
-	await _type("Zoe")
-	eq(_field().text, "Zoe", "typed over")
-
-
 func test_a_second_tap_places_the_cursor() -> void:
 	await _open(OLD)
 	await _finger(_middle("NameField"))

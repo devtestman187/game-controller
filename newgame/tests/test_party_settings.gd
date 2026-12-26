@@ -238,7 +238,7 @@ func test_a_new_name_is_kept_and_join_uses_it() -> void:
 	await _press("Settings")
 	eq(_words("name_0"), "Fox", "the name kept")
 	await _press("name_0")
-	await _press("Moon")
+	_type_name("Moon")
 	await _press("Done")
 	eq(NameFile.new().saved(), "Moon", "the name in the phone's file")
 	eq(_words("name_0"), "Moon", "the button follows")
@@ -254,11 +254,29 @@ func test_back_from_the_name_page_keeps_the_old_name() -> void:
 	await _open(Page.Kind.PHONE, 120.0, true, SCREENS[1], "Fox")
 	await _press("Settings")
 	await _press("name_0")
-	await _press("Moon")
+	_type_name("Moon")
 	check(_page.go_back(), "Back is used by the name page")
 	await settle()
 	eq(NameFile.new().saved(), "Fox", "nothing changed")
 	eq(_words("name_0"), "Fox", "back on Settings")
+
+
+func test_an_empty_name_in_settings_removes_the_kept_one() -> void:
+	await _open(Page.Kind.PHONE, 120.0, true, SCREENS[1], "Fox")
+	await _press("Settings")
+	await _press("name_0")
+	_type_name("")
+	await _press("Done")
+	eq(NameFile.new().saved(), "", "removed")
+	eq(_words("name_0"), "Your name", "the asking words again")
+
+
+func _type_name(text: String) -> void:
+	var field := _page.find_child("NameField", true, false) as LineEdit
+	check(field != null, "the name field")
+	if field != null:
+		eq(field.placeholder_text, "Player", "no number is known on a phone out of a party")
+		field.text = text
 
 
 func test_back_returns_to_the_title() -> void:

@@ -14,6 +14,7 @@ const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
 const YOURE_IN_WORDS := "You're in!"
 const READY_WORDS := "Ready"
@@ -43,6 +44,7 @@ var refreshes := 0
 var _turn := 0
 var _ready_told := false
 var _area := Rect2()
+var _said := ""
 var _title := Parts.line("YoureIn", YOURE_IN_WORDS)
 var _mine := Parts.button("MyHead", "")
 var _head := TextureRect.new()
@@ -94,11 +96,19 @@ func lay_out(area: Rect2) -> void:
 	_place_name()
 
 
-## The name this phone said to the party.
+## The name this phone said to the party, "" for none: the seat's number name then.
 func show_name(text: String) -> void:
-	if _name.text == text:
+	_said = text
+	_put_name()
+
+
+func _put_name() -> void:
+	var words := _said
+	if words == "" and client != null:
+		words = Names.nameless(client.seat())
+	if _name.text == words:
 		return
-	_name.text = text
+	_name.text = words
 	writes += 1
 	_place_name()
 
@@ -113,6 +123,7 @@ func refresh() -> void:
 	refreshes += 1
 	_turn = told.turn
 	_ready_told = told.ready
+	_put_name()
 	_show_head(Heads.for_look(Heads.own(client.looks(), seat)))
 	_show_ready(told)
 	_show_start(told)

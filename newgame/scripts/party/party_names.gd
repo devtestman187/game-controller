@@ -4,9 +4,8 @@ extends RefCounted
 
 const Limits := preload("res://scripts/limits.gd")
 
-## The names to pick from (owner).
-const PICKS: Array[String] = ["Ace", "Banjo", "Bubbles", "Cookie", "Dash", "Dino", "Fox", "Jelly", "Lucky", "Moon",
-	"Pepper", "Pickle", "Rocket", "Star", "Tiger", "Zippy"]
+## What a player without a name of their own is called, before their number (owner).
+const UNNAMED := "Player"
 
 ## Longest name, in characters: what a 6-year-old's screen holds in large letters.
 const MAX_CHARS := 10
@@ -57,6 +56,11 @@ static func clean(text: String) -> String:
 		if not _allowed(name.unicode_at(i)):
 			return ""
 	return name
+
+
+## The name of a player who has none: "Player 3", or "Player" while no number (0) is known.
+static func nameless(number: int) -> String:
+	return "%s %d" % [UNNAMED, number] if number > 0 else UNNAMED
 
 
 ## The name a player gets beside the others' names (both cleaned): itself, or with the first free number from 2.

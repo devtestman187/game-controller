@@ -6,6 +6,9 @@ const ZOE_HELLO := '{"v":5,"t":"hello","name":"Wm/Dqw=="}'
 const MAX_HELLO := '{"v":5,"t":"hello","name":"TWF4"}'
 ## "O'Neil" with the straight apostrophe is 4F 27 4E 65 69 6C in UTF-8; its base64, worked out by hand.
 const O_NEIL_HELLO := '{"v":5,"t":"hello","name":"TydOZWls"}'
+## "Player 1" is 50 6C 61 79 65 72 20 31; its base64, worked out by hand.
+const PLAYER_1 := "UGxheWVyIDE="
+const PLAYER_1_HELLO := '{"v":5,"t":"hello","name":"UGxheWVyIDE="}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -80,10 +83,33 @@ func test_a_refused_name_changes_nothing() -> void:
 	var player := facing_fake()
 	_welcomed(player)
 	check(player.set_player_name("Max"), "name taken")
-	check(not player.set_player_name(""), "empty")
 	check(not player.set_player_name("Maximiliano"), "11 characters")
 	check(not player.set_player_name("Max!"), "a sign")
 	eq(_said(), [MAX_HELLO] as Array[String], "only the good one")
+
+
+## The host knows a phone without a name as "Player N"; the phone is told its seat, and shows and says the same.
+func test_without_a_name_the_phone_is_player_and_its_seat() -> void:
+	var player := facing_fake()
+	eq(player.wire_name(), "", "no seat yet")
+	_welcomed(player)
+	eq(player.wire_name(), PLAYER_1, "seat 1")
+
+
+func test_a_cleared_name_is_said_as_the_number_name() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(player.set_player_name("Max"), "name taken")
+	check(player.set_player_name("  "), "no name is allowed")
+	eq(player.wire_name(), PLAYER_1, "shown")
+	eq(_said(), [MAX_HELLO, PLAYER_1_HELLO] as Array[String], "the host is told")
+
+
+func test_a_name_cleared_before_the_welcome_is_said_after_it() -> void:
+	var player := facing_fake()
+	check(player.set_player_name(""), "no name is allowed")
+	_welcomed(player)
+	eq(_said(), [PLAYER_1_HELLO] as Array[String], "as the host may still hold an old one")
 
 
 func test_asks_while_seated() -> void:

@@ -55,7 +55,7 @@ func start() -> bool:
 
 func open_party() -> void:
 	var alone: PartyAlone = party_host
-	alone.open_alone(NameFile.new().saved_or_pick(rng))
+	alone.open_alone(NameFile.new().saved())
 	set_process(true)
 
 

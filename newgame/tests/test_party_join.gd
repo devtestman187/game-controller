@@ -121,7 +121,7 @@ func test_the_first_join_asks_for_a_name_and_the_second_does_not() -> void:
 	await _press("Join")
 	check(shell.joining.namer != null, "the name page first")
 	check(shell.joining.phone == null, "nothing is searched yet")
-	await _press("Fox")
+	_type_name("Fox")
 	await _press("Done")
 	eq(NameFile.new().saved(), "Fox", "kept")
 	check(shell.joining.namer == null, "the name page is gone")
@@ -133,14 +133,66 @@ func test_the_first_join_asks_for_a_name_and_the_second_does_not() -> void:
 	check(shell.joining.phone != null, "straight to the join page")
 
 
-func test_back_from_the_name_page_is_the_title() -> void:
+func _type_name(text: String) -> void:
+	var field := _seen("NameField") as LineEdit
+	check(field != null, "the name field")
+	if field != null:
+		field.text = text
+
+
+## On the first join the name page may be left with nothing typed, by either button: it goes on without a name.
+func test_done_with_nothing_typed_goes_on_without_a_name() -> void:
 	await _title(SCREENS[1], "")
 	await _press("Join")
+	await _press("Done")
+	check(shell.joining.namer == null, "the name page is gone")
+	check(shell.joining.phone != null, "the join page")
+	eq(NameFile.new().saved(), "", "nothing kept")
+
+
+func test_back_with_nothing_typed_goes_on_without_a_name() -> void:
+	await _title(SCREENS[1], "")
+	await _press("Join")
+	check(shell.go_back(), "Back is used")
+	await _frames()
+	check(shell.joining.namer == null, "the name page is gone")
+	check(shell.joining.phone != null, "the join page")
+	eq(NameFile.new().saved(), "", "nothing kept")
+
+
+func test_back_with_something_typed_is_the_title() -> void:
+	await _title(SCREENS[1], "")
+	await _press("Join")
+	_type_name("Fox")
 	check(shell.go_back(), "Back is used")
 	await _frames()
 	check(shell.title.is_visible_in_tree(), "title")
 	eq(NameFile.new().saved(), "", "nothing kept")
 	check(not shell.go_back(), "the title has no step back")
+
+
+## The seat is 1, so the phone and the big screen both say "Player 1".
+func test_a_phone_without_a_name_is_player_1_on_both_screens() -> void:
+	await _title(SCREENS[1], "")
+	await _press("Join")
+	await _press("Done")
+	shell.joining.phone.player.set_process(false)
+	await _join_the_host()
+	await _press("Done")
+	eq(_words("MyName"), "Player 1", "in the lobby")
+	eq(hosting.party.players[0].name, "Player 1", "on the big screen")
+	eq(Names.from_wire(shell.joining.phone.player.client.wire_name()), "Player 1", "on the phone's lot and score")
+
+
+func test_a_name_cleared_in_the_lobby_becomes_the_number_name() -> void:
+	await _in_lobby(SCREENS[1], "Dino")
+	await _press("MyName")
+	_type_name("")
+	await _press("Done")
+	await _heard()
+	eq(_words("MyName"), "Player 1", "in the lobby")
+	eq(NameFile.new().saved(), "", "the kept name is gone")
+	eq(hosting.party.players[0].name, "Player 1", "the host has it")
 
 
 func test_back_from_the_join_page_is_the_title() -> void:
@@ -200,12 +252,11 @@ func test_a_phone_that_does_not_lead_has_no_start() -> void:
 	check(_seen("Start") == null, "no Start")
 
 
-## A name from the list, so that its page opens on the list.
 func test_tapping_the_name_changes_it() -> void:
 	await _in_lobby(SCREENS[1], "Dino")
 	await _press("MyName")
 	check(shell.joining.namer != null, "the name page")
-	await _press("Star")
+	_type_name("Star")
 	await _press("Done")
 	await _heard()
 	eq(_words("MyName"), "Star", "in the lobby")

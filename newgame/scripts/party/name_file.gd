@@ -1,4 +1,4 @@
-## The phone's own name, in one small file, so that a child picks it once. A broken or missing file, or a name the
+## The phone's own name, in one small file, so that a child types it once. A broken or missing file, or a name the
 ## rules refuse, means none. The name is never logged.
 extends RefCounted
 
@@ -18,7 +18,7 @@ func _init(file_path: String = default_path) -> void:
 	path = file_path
 
 
-## The name kept here, or "" when there is none: this device has not chosen one yet.
+## The name kept here, or "" when there is none.
 func saved() -> String:
 	var held: Variant = SavedJson.read(path, VERSION).get(NAME_KEY)
 	if typeof(held) != TYPE_STRING:
@@ -27,14 +27,10 @@ func saved() -> String:
 	return Names.clean(text)
 
 
-## The kept name, else one from the list by this generator.
-func saved_or_pick(rng: RandomNumberGenerator) -> String:
-	var kept := saved()
-	return kept if kept != "" else Names.PICKS[rng.randi_range(0, Names.PICKS.size() - 1)]
-
-
-## A refused name changes nothing.
+## An empty or blank name removes the kept one: the player has none. A refused name changes nothing.
 func keep(text: String) -> Error:
+	if text.lstrip(" ").rstrip(" ") == "":
+		return SavedJson.remove(path)
 	var name := Names.clean(text)
 	if name == "":
 		return ERR_INVALID_PARAMETER

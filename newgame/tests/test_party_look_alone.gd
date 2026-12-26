@@ -28,9 +28,9 @@ func unmount() -> void:
 	page = null
 
 
-## The shell as a phone's title, with the name "Mia" kept.
-func _title() -> void:
-	NameFile.new().keep("Mia")
+## The shell as a phone's title, with the name "Mia" kept unless another is given; "" keeps none.
+func _title(kept := "Mia") -> void:
+	eq(NameFile.new().keep(kept), OK, "the kept name")
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.PHONE
 	page.safe = Rect2(Vector2.ZERO, SCREEN)
@@ -100,8 +100,8 @@ func _focus_name() -> String:
 
 
 ## "Play" up to whatever page it brings, with a host that only steps when a test says so.
-func _play() -> bool:
-	await _title()
+func _play(kept := "Mia") -> bool:
+	await _title(kept)
 	await _tap("Play")
 	check(page.host != null, "a party")
 	if page.host == null:
@@ -191,12 +191,31 @@ func test_back_from_the_name_page_returns_to_the_picking_page() -> void:
 	if not await _play():
 		return
 	await _tap("ChangeName")
-	# "Mia" is a typed name, so one step back goes from the field to the list and the next one leaves the page.
-	await _back()
-	check(not _on_picking(), "still on the name page")
 	await _back()
 	check(_seen("NameField") == null and _on_picking(), "the picking page again")
 	eq(_party().players[0].name, "Mia", "the same name")
+
+
+func test_a_name_cleared_from_the_picking_page_is_player_1() -> void:
+	if not await _play():
+		return
+	await _tap("ChangeName")
+	var field := _seen("NameField") as LineEdit
+	if field == null:
+		check(false, "the name page")
+		return
+	eq([field.text, field.placeholder_text], ["Mia", "Player 1"], "the kept name, else the number name")
+	field.text = ""
+	await _tap("Done")
+	eq(_party().players[0].name, "Player 1", "the player's name")
+	eq(NameFile.new().saved(), "", "the kept one is gone")
+
+
+## No name page opens by itself alone, and nothing is picked for the player.
+func test_a_first_start_alone_is_player_1() -> void:
+	if not await _play(""):
+		return
+	eq(_party().players[0].name, "Player 1", "the name")
 
 
 func test_ones_own_toy_on_setup_opens_the_page_again() -> void:

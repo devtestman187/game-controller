@@ -33,8 +33,8 @@ var namer: NamePage
 
 var _shell: Control
 var _file := NameFile.new()
-## This device's name, read when the app starts; empty until the player has chosen one.
-var _name := _file.saved()
+## This device's name; empty while the player has none.
+var _name := ""
 var _back: Button
 var _area := Rect2()
 ## The player left a lobby by Back and may want another big screen, so no try is made by itself until they are seated
@@ -46,18 +46,18 @@ func _init(shell: Control) -> void:
 	_shell = shell
 
 
-## The title's "Join a party": the name first on a device that has none.
+## The title's "Join a party": the name page first on a device with no name, which may be left without one.
 func open() -> void:
-	# Settings may have changed it since this gate was made.
-	_name = _file.saved() if _file.saved() != "" else _name
+	# Settings may have changed or cleared it.
+	_name = _file.saved()
 	if _name == "":
 		_open_namer()
 	else:
 		_open_phone()
 
 
-## One step back: from the typed name to the list, from the name page to where it came from, from the typed address to
-## the search, else out to the title. False when nothing is open.
+## One step back: from the name page to where it came from (on the first join with nothing typed, on to the phone's
+## page), from the typed address to the search, else out to the title. False when nothing is open.
 func go_back() -> bool:
 	if namer != null:
 		namer.go_back()
@@ -79,8 +79,6 @@ func lay_out(area: Rect2) -> void:
 
 
 func _open_namer() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
 	namer = NamePage.new()
 	namer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	namer.done.connect(_on_named)
@@ -90,7 +88,7 @@ func _open_namer() -> void:
 		_back.visible = false
 	_shell.add_child(namer)
 	added.emit()
-	namer.open(_name if _name != "" else _file.saved_or_pick(rng))
+	namer.open(_name, 0 if phone == null else phone.player.client.seat())
 
 
 func _close_namer() -> void:
@@ -147,11 +145,14 @@ func _on_named(name: String) -> void:
 
 
 func _on_name_back() -> void:
+	var typed := namer.typed()
 	_close_namer()
-	if phone == null:
-		left.emit()
-	else:
+	if phone != null:
 		_show_phone()
+	elif typed == "":
+		_open_phone()
+	else:
+		left.emit()
 
 
 func _show_phone() -> void:

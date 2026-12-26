@@ -9,6 +9,7 @@ const JoinLine := preload("res://scripts/join/join_line.gd")
 const JoinClaim := preload("res://scripts/join/join_claim.gd")
 const JoinRetries := preload("res://scripts/join/join_retries.gd")
 const SecretFile := preload("res://scripts/join/secret_file.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED, WAITING }
 
@@ -81,14 +82,24 @@ func problem() -> String:
 
 
 ## The name said to the host after every welcome, and at once when it changes while seated. None is said before one
-## is set. False for a name the rules refuse, which changes nothing.
+## is set; an empty one is none. False for a name the rules refuse, which changes nothing.
 func set_player_name(text: String) -> bool:
-	var before := _party.wire_name
+	var before := wire_name()
 	if not _party.rename(text):
 		return false
-	if _state == State.PLAYING and _party.wire_name != before:
-		_send(Message.hello(_party.wire_name))
+	if _state == State.PLAYING and wire_name() != before:
+		_send(Message.hello(wire_name()))
 	return true
+
+
+## The name this player is shown by, in its wire form: the one set, else the seat's number name. "" without either.
+func wire_name() -> String:
+	var said := super()
+	return said if said != "" or seat() < 1 else _number_name(seat())
+
+
+static func _number_name(number: int) -> String:
+	return Names.to_wire(Names.nameless(number))
 
 
 ## A request in the party's turn, one of Message.WHATS. False when nothing was sent.
@@ -308,7 +319,7 @@ func _welcome(message: Message) -> void:
 	_state_seq = 0
 	_forget_hand()
 	# Ahead of the signal, so an ask made on it reaches a host that knows the name.
-	_party.welcomed(_send)
+	_party.welcomed(_send, _number_name(_seat))
 	_set_state(State.PLAYING)
 
 

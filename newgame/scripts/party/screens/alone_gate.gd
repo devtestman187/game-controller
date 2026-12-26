@@ -104,10 +104,7 @@ func _on_lobby_toy() -> void:
 
 ## Settings keeps a new name and color set itself; the player and the lobby have to take them over.
 func _on_settings_closed() -> void:
-	var saved := NameFile.new().saved()
-	# Nothing saved: the name picked for this party stays.
-	if saved != "":
-		_alone().rename(saved)
+	_alone().rename(NameFile.new().saved())
 	_lobby().show_toy(_alone().me().look)
 	_lobby().refresh()
 
@@ -164,7 +161,7 @@ func _open_namer() -> void:
 	namer.back_chosen.connect(_close_namer)
 	_shell.add_child(namer)
 	added.emit()
-	namer.open(_alone().me().name)
+	namer.open(NameFile.new().saved(), PartyAlone.SEAT)
 
 
 func _on_named(player_name: String) -> void:

@@ -21,17 +21,21 @@ var last: Message
 var looks: Message
 ## The host's last word on this player's lot; null while it has said nothing, which means nothing won.
 var lot: Message
-## The name in its wire form; empty until the caller sets one.
+## The name in its wire form; empty while the player has none.
 var wire_name := ""
+## The caller said there is no name, so the host, which may still hold an old one, is told the number name.
+var cleared := false
 ## The wish as it is sent; null when there is none, or before the file is first read.
 var _wished: Message
 
 
-## False for a name the rules refuse, which changes nothing.
+## An empty or blank name is none. False for a name the rules refuse, which changes nothing.
 func rename(text: String) -> bool:
+	var none := text.lstrip(" ").rstrip(" ") == ""
 	var wire := Names.to_wire(text)
-	if wire == "":
+	if wire == "" and not none:
 		return false
+	cleared = none
 	wire_name = wire
 	return true
 
@@ -54,12 +58,14 @@ func keep(message: Message) -> void:
 			last = message
 
 
-## What follows every welcome, through `send`: the name and the wished look, each only when there is one. The file is
-## read here and not in _init, so a client built before the tests swap the path does not read the player's file.
-func welcomed(send: Callable) -> void:
+## What follows every welcome, through `send`: the name and the wished look, each only when there is one. `number_name`
+## is the seat's, in its wire form, and stands for a cleared name. The file is read here and not in _init, so a client
+## built before the tests swap the path does not read the player's file.
+func welcomed(send: Callable, number_name: String) -> void:
 	forget()
-	if wire_name != "":
-		send.call(Message.hello(wire_name))
+	var said := number_name if cleared else wire_name
+	if said != "":
+		send.call(Message.hello(said))
 	if _wished == null:
 		_wished = saved_look()
 	if _wished != null:
