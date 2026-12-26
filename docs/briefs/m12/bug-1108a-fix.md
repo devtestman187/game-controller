@@ -1,6 +1,6 @@
 job: m12 bug 1108a fix G4 — "Show on this device" has no player of its own
 stop: after G4.
-read: docs/briefs/m12/bug-1108a-shot.png (the owner's iPhone, look at it as an image: "Show on this device", its own phone listed as "Not joined: P1 iPhone 6D8B", which can never join: there is no pad) · controller_app/lib/src/host/{hosting,phone_host,host_screen,host_overrides,host_start_sheet}.dart · controller_app/lib/src/ui/{connect_panels,controller_screen,controller_top_bar}.dart · controller_app/lib/src/providers/connection.dart · packages/party_host/lib/src/ui/join_screen.dart · packages/party_host/lib/src/providers.dart · docs/design/m12-host-touch.md · docs/review-rules.md
+read: docs/briefs/m12/bug-1108a-shot.png (the owner's iPhone, look at it as an image: "Show on this device", its own phone listed as "Not joined: P1 iPhone [A]", which can never join: there is no pad) · controller_app/lib/src/host/{hosting,phone_host,host_screen,host_overrides,host_start_sheet}.dart · controller_app/lib/src/ui/{connect_panels,controller_screen,controller_top_bar}.dart · controller_app/lib/src/providers/connection.dart · packages/party_host/lib/src/ui/join_screen.dart · packages/party_host/lib/src/providers.dart · docs/design/m12-host-touch.md · docs/review-rules.md
 
 The owner (build 4): "If I say host a game and select show on this device I am now unable to join and start the game as it's expecting me to press A but the gamepad is no longer showing."
 

@@ -64,10 +64,10 @@ same `ControllerMenus` and the same per-player layouts).
 **Cause.** the totals are copied by value, so they date from the checkpoint. **Confidence.** sure (code and the copy).
 **Fix.** Copy in `summary()` (`List.of(_rounds)`, a deep copy of `p.games`). **Test first** (metrics): take a summary,
 then record `frames` and a round; its `frames` stays 0 while its `rounds`/`games` must not grow. **Risk.** Low.
-**Q4b, B3CA's numbers.** `received_to_drawn` median 5, p95 10, one max 3625 ms is a *pause* counted as input latency:
+**Q4b, [B]'s numbers.** `received_to_drawn` median 5, p95 10, one max 3625 ms is a *pause* counted as input latency:
 while paused `advance` keeps `_last` current (`game_session.dart:174-175`), so the resume frame is not a stall (`:178`)
 and `drawn()` reports the whole pause (`:199-207`). It fits the host leaving the screen ~4 s: `Pausable` pauses on
-`hostAway` (`pause_menu.dart:132-138`), its socket then received nothing, B3CA's heartbeat timed out at 18:20:37.608
+`hostAway` (`pause_menu.dart:132-138`), its socket then received nothing, [B]'s heartbeat timed out at 18:20:37.608
 (4004 = `CloseCodes.heartbeatTimeout`, `network.dart:39`, 4 s window `host_server.dart:296`), reconnected 0.416 s
 later — one host hiccup, not the phone's link. **Confidence.** likely; which pause is *unsure*.
 `view.frames 4395` of ~6350 (69 %), `gaps 450`, `late 496`, jitter 2/6/319 ms, `touch_to_frame` 33/52/1288 ms: spread
@@ -129,7 +129,7 @@ Triage 1107e: results back goes one route short of the game picker
 
 Read-only: no code changed. Report with Q1-Q5 (back paths on the host phone, the
 joined phone's view_end finished, the TV comparison, the frames-drawn-0 snapshot
-alias and B3CA's pause-as-latency 3625 ms, and the fix plan with tests first).
+alias and [B]'s pause-as-latency 3625 ms, and the fix plan with tests first).
 ```
 
 ## Status row

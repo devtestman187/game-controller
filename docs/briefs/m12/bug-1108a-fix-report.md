@@ -53,9 +53,9 @@ already key off `shareView` and a null `ownPlayerIdProvider`.
 
 | Where | Before | After |
 | --- | --- | --- |
-| Full bar (menus, picker, join screen) | "P1" badge + `Hosting · 3609` chip + Diagnostics (the brief's picture) | the chip with the code and its menu (address, Stop hosting) + Diagnostics; no badge |
+| Full bar (menus, picker, join screen) | "P1" badge + `Hosting · [code]` chip + Diagnostics (the brief's picture) | the chip with the code and its menu (address, Stop hosting) + Diagnostics; no badge |
 | Compact bar (the round) | dot, chip, Diagnostics (the chip is compact there, so no badge either way) | the same; the dot now shows the TV client's idle grey instead of the own player's connected green (Question 1) |
-| Join screen | "Not joined: P1 iPhone 6D8B" and "Tap a side to play; press A on a phone to join." | no "Not joined" line, no "(you)", sides empty, and "Press A on your phone to join, then left or right to pick a side. Then A or Start begins." |
+| Join screen | "Not joined: P1 iPhone [A]" and "Tap a side to play; press A on a phone to join." | no "Not joined" line, no "(you)", sides empty, and "Press A on your phone to join, then left or right to pick a side. Then A or Start begins." |
 
 The badge is drawn from `clientStateProvider.player`, which follows `clientProvider`: with no own client there is no
 player number, so nothing else had to change to take it away.
