@@ -209,12 +209,12 @@ func _look() -> PlayerLook:
 	if not own_toy:
 		return null
 	var kept := JoinParty.saved_look()
-	return null if kept == null else PlayerLook.new(kept.color, kept.hat)
+	return null if kept == null else kept.own_look()
 
 
 func _paint() -> String:
 	var look := _look()
-	var own := "" if look == null else "%d %s" % [look.color, look.hat]
+	var own := "" if look == null else "%s %s" % [look.paint_key(), look.hat]
 	return "%d %s" % [PlayerColors.active(), own]
 
 

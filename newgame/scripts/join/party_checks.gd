@@ -8,6 +8,7 @@ const Limits := preload("res://scripts/limits.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## These share field names with other types (phase, place, reason, color) but are checked here.
 const TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE, Message.LOOK, Message.LOOKS,
@@ -24,7 +25,7 @@ const LOT_NEWEST := 4
 ## (test_join_codec_looks.gd holds every shipped one against it). The longest today, "lighthouse", has 10.
 const PUZZLE_MAX_CHARS := 12
 const PUZZLE_LETTERS := "abcdefghijklmnopqrstuvwxyz"
-## A hat in "heads" is one of these: its place in the pickable hats.
+## A mark in "heads", "animals" and "faces" is one of these: a place in the hats, animals or faces.
 const HAT_DIGITS := "0123456789"
 ## A pick in "picks" is one of these: what pick_0 to pick_3 ask for.
 const PICK_DIGITS := "0123"
@@ -58,8 +59,10 @@ static func is_valid(field: String, value: Variant) -> bool:
 			return Values.is_whole(value, 0, PARTY_MAX_POINTS)
 		"gain":
 			return Values.is_whole(value, 0, PARTY_MAX_GAIN)
-		"who_color":
+		"wc":
 			return Values.is_whole(value, Message.NO_COLOR, Limits.PLAYER_COLORS - 1)
+		"ws":
+			return Values.is_whole(value, 0, Limits.SEATS)
 		"reason":
 			return typeof(value) == TYPE_STRING and Message.BYE_REASONS.has(value)
 	return _is_valid_town(field, value)
@@ -72,9 +75,16 @@ static func _is_valid_town(field: String, value: Variant) -> bool:
 			return Values.is_whole(value, 0, Limits.PLAYER_COLORS - 1)
 		"hat":
 			return typeof(value) == TYPE_STRING and CarParts.PICKABLE_HATS.has(value)
+		"animal":
+			return typeof(value) == TYPE_STRING and PlayerLook.ANIMALS.has(value)
+		"face":
+			return typeof(value) == TYPE_STRING and PlayerLook.FACES.has(value)
 		"heads":
-			var allowed := HAT_DIGITS.left(CarParts.PICKABLE_HATS.size()) + Message.HEAD_FREE
-			return Values.is_made_of(value, Limits.PLAYER_COLORS, allowed)
+			return _are_marks(value, CarParts.PICKABLE_HATS.size())
+		"animals":
+			return _are_marks(value, PlayerLook.ANIMALS.size())
+		"faces":
+			return _are_marks(value, PlayerLook.FACES.size())
 		"picks":
 			return Values.is_made_of(value, Limits.PLAYER_COLORS, PICK_DIGITS + Message.PICK_NONE)
 		"count":
@@ -86,6 +96,44 @@ static func _is_valid_town(field: String, value: Variant) -> bool:
 		"group":
 			return Values.is_whole(value, 0, HouseFloor.STARS_MOST - HouseFloor.STARS_LEAST)
 	return false
+
+
+## One mark a color: a place in a list of `size`, or that the color is free.
+static func _are_marks(value: Variant, size: int) -> bool:
+	return Values.is_made_of(value, Limits.PLAYER_COLORS, HAT_DIGITS.left(size) + Message.HEAD_FREE)
+
+
+## A look or looks may name a hat, animal or face that is not known here: it falls back (PlayerLook.read), so that it
+## never closes a join. A held color with an unknown hat stays held, with no hat; an unknown animal or face mark is the
+## color's own. Missing fields and marks of another length are left to be refused.
+static func fall_back(kind: String, data: Dictionary) -> void:
+	if kind != Message.LOOK and kind != Message.LOOKS:
+		return
+	if not Values.is_whole(data.get("color"), 0, Limits.PLAYER_COLORS - 1):
+		return
+	var color: float = data["color"]
+	var read := PlayerLook.read(int(color), data.get("hat"), data.get("animal"), data.get("face"))
+	for part: Array in [["hat", read.hat], ["animal", read.animal], ["face", read.face]]:
+		if data.has(part[0]):
+			data[part[0]] = part[1]
+	var no_hat := str(CarParts.PICKABLE_HATS.find(CarParts.NO_HAT))
+	_fall_back_marks(data, "heads", CarParts.PICKABLE_HATS.size(), no_hat)
+	_fall_back_marks(data, "animals", PlayerLook.ANIMALS.size(), Message.HEAD_FREE)
+	_fall_back_marks(data, "faces", PlayerLook.FACES.size(), Message.HEAD_FREE)
+
+
+static func _fall_back_marks(data: Dictionary, field: String, size: int, unknown: String) -> void:
+	var said: Variant = data.get(field)
+	if typeof(said) != TYPE_STRING:
+		return
+	var marks: String = said
+	if marks.length() != Limits.PLAYER_COLORS:
+		return
+	var known := HAT_DIGITS.left(size) + Message.HEAD_FREE
+	var out := ""
+	for mark in marks:
+		out += mark if known.contains(mark) else unknown
+	data[field] = out
 
 
 ## A party's game is at most its games, and a lot lists as many rewards as it counts, up to the newest four.

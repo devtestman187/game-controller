@@ -192,7 +192,7 @@ func _give_cars(seated: Array[Phone]) -> Array[RacePlayer]:
 			if own.color >= Limits.RACE_CARS:
 				own = PlayerLook.of_color(free.pop_front())
 		phone.color = own.color
-		players.append(RacePlayer.new(phone.car, own.color, own.hat))
+		players.append(RacePlayer.new(phone.car, own.color, own.hat, own.animal, own.face))
 	return players
 
 

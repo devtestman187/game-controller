@@ -118,7 +118,7 @@ func test_the_picking_pages_cells_follow_the_set() -> void:
 	var page := LookPage.new()
 	await mount(page, SIZES[1])
 	page.lay_out(Rect2(Vector2.ZERO, Vector2(SIZES[1])))
-	var looks := Message.looks(0, "cap", "0.......")
+	var looks := Message.looks(PlayerLook.new(0, "cap"), "0.......")
 	page.tell(looks)
 	eq(_swatch(page), FIRST, "the first swatch")
 	PlayerColors.use(1)

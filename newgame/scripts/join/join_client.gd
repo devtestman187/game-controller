@@ -108,9 +108,9 @@ func ask(what: String, turn: int) -> bool:
 	return _state == State.PLAYING and message != null and _send(message)
 
 
-## The color and hat wished: kept, said after every welcome and at once while seated. See JoinParty.wish.
-func wish_look(color: int, hat: String) -> Error:
-	return _party.wish(color, hat, _send if _state == State.PLAYING else Callable())
+## The look wished: kept, said after every welcome and at once while seated. See JoinParty.wish.
+func wish_look(color: int, hat: String, animal := "", face := "") -> Error:
+	return _party.wish(color, hat, _send if _state == State.PLAYING else Callable(), animal, face)
 
 
 ## `address` is an IP address. Without a code, and without a seat on this host from before, the state becomes

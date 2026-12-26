@@ -60,11 +60,6 @@ func open(current: String, number := 0) -> void:
 	_done.grab_focus()
 
 
-## What stands in the field, without the spaces around it.
-func typed() -> String:
-	return _field.text.lstrip(" ").rstrip(" ")
-
-
 func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
@@ -114,7 +109,7 @@ func _place_done() -> void:
 
 func _finish() -> void:
 	var name := Names.clean(_field.text)
-	if name != "" or typed() == "":
+	if name != "" or _field.text.lstrip(" ").rstrip(" ") == "":
 		done.emit(name)
 
 

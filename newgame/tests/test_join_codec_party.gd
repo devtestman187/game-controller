@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Message := preload("res://scripts/join/message.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The wire form of a name is the base64 of its UTF-8, worked out by hand: "Leo" is 4C 65 6F.
 const LEO := "TGVv"
@@ -20,7 +21,7 @@ const GOOD: Dictionary = {
 	"ask": {"what": "next", "turn": 4},
 	"party": {"turn": 4, "phase": "card", "paused": false, "lead": true, "ready": false, "can_start": false,
 		"game": 2, "games": 5, "kind": "rally", "place": 1, "points": 6, "gain": 3, "who": LEO,
-		"who_color": 7, "colors": 0},
+		"wc": 7, "ws": 3, "colors": 0},
 	"bye": {"reason": "ended"},
 }
 ## Each field with a value of the wrong JSON type.
@@ -29,7 +30,7 @@ const WRONG_TYPE: Dictionary = {
 	"ask": {"what": 1, "turn": "4"},
 	"party": {"turn": null, "phase": 1, "paused": 0, "lead": "true", "ready": 1, "can_start": "false", "game": [2],
 		"games": "5", "kind": null, "place": true, "points": "6", "gain": {}, "who": false,
-		"who_color": "7", "colors": "1"},
+		"wc": "7", "ws": "3", "colors": "1"},
 	"bye": {"reason": 1},
 }
 ## [kind, field, value] just outside each range, or not one of the fixed set.
@@ -39,7 +40,8 @@ const BAD_VALUES: Array = [
 	["party", "turn", -1], ["party", "turn", 2147483648], ["party", "phase", "paused"], ["party", "phase", "race"],
 	["party", "game", -1], ["party", "game", 8], ["party", "games", 0], ["party", "games", 8], ["party", "kind", "golf"],
 	["party", "place", -1], ["party", "place", 9], ["party", "points", -1], ["party", "points", 1000],
-	["party", "gain", -1], ["party", "gain", 100], ["party", "who_color", -2], ["party", "who_color", 8],
+	["party", "gain", -1], ["party", "gain", 100], ["party", "wc", -2], ["party", "wc", 8],
+	["party", "ws", -1], ["party", "ws", 9],
 	["bye", "reason", ""], ["bye", "reason", "full"], ["bye", "reason", "closing now"],
 ]
 ## [kind, changes] on the edges of the ranges.
@@ -48,7 +50,9 @@ const ON_THE_EDGE: Array = [
 	["party", {"turn": 0}], ["party", {"turn": TOP}], ["party", {"game": 0}], ["party", {"game": 1, "games": 1}],
 	["party", {"game": 7, "games": 7}], ["party", {"place": 0}], ["party", {"place": 8}], ["party", {"points": 0}],
 	["party", {"points": 999}], ["party", {"gain": 0}], ["party", {"gain": 99}], ["party", {"kind": ""}],
-	["party", {"who": ""}], ["party", {"who_color": -1}], ["party", {"who_color": 0}], ["party", {"who": LONGEST}], ["hello", {"name": LONGEST}], ["hello", {"name": ZOE}],
+	["party", {"who": ""}], ["party", {"wc": -1}], ["party", {"wc": 0}],
+	["party", {"ws": 0}], ["party", {"ws": 8}], ["party", {"who": LONGEST}], ["hello", {"name": LONGEST}],
+	["hello", {"name": ZOE}],
 ]
 ## Wire forms no name may have: none, not base64, "<", a zero byte, eleven "W".
 const BAD_NAMES: Array[String] = ["", "Leo", "!!!!", "PA==", "AA==", "V1dXV1dXV1dXV1c="]
@@ -56,7 +60,7 @@ const BAD_NAMES: Array[String] = ["", "Leo", "!!!!", "PA==", "AA==", "V1dXV1dXV1
 
 ## The packet of a good message of this kind, with some fields changed or added and one dropped.
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 5, "t": kind}
+	var data: Dictionary = {"v": 6, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -97,23 +101,23 @@ func _party(numbers: Array, texts: Array, flags: Array) -> Message:
 
 
 func test_hello() -> void:
-	var read := _round_trip(Message.hello(LEO), '{"v":5,"t":"hello","name":"TGVv"}')
+	var read := _round_trip(Message.hello(LEO), '{"v":6,"t":"hello","name":"TGVv"}')
 	eq([read.type, read.name], ["hello", LEO], "hello")
 
 
 func test_every_ask() -> void:
 	for what: String in ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
 			"pick_0", "pick_1", "pick_2", "pick_3"]:
-		var read := _round_trip(Message.ask(what, 12), '{"v":5,"t":"ask","what":"%s","turn":12}' % what)
+		var read := _round_trip(Message.ask(what, 12), '{"v":6,"t":"ask","what":"%s","turn":12}' % what)
 		eq([read.type, read.what, read.turn], ["ask", what, 12], what)
 
 
 func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end", "reward",
 			"goal"]:
-		var want := ('{"v":5,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
+		var want := ('{"v":6,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
-				+ '"who":"Wm/Dqw==","who_color":-1,"colors":2}') % phase
+				+ '"who":"Wm/Dqw==","wc":-1,"ws":0,"colors":2}') % phase
 		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
 		eq(read.colors, 2, "party, the color set")
 		eq([read.type, read.turn, read.phase, read.paused, read.lead, read.game, read.games],
@@ -124,18 +128,18 @@ func test_party_in_every_phase() -> void:
 
 func test_bye() -> void:
 	for why: String in ["ended", "closing"]:
-		var read := _round_trip(Message.bye(why), '{"v":5,"t":"bye","reason":"%s"}' % why)
+		var read := _round_trip(Message.bye(why), '{"v":6,"t":"bye","reason":"%s"}' % why)
 		eq([read.type, read.reason], ["bye", why], why)
 
 
 func test_party_on_is_a_refusal_reason() -> void:
-	var read := _round_trip(Message.refused("party_on"), '{"v":5,"t":"refused","reason":"party_on"}')
+	var read := _round_trip(Message.refused("party_on"), '{"v":6,"t":"refused","reason":"party_on"}')
 	eq([read.type, read.reason], ["refused", "party_on"], "party_on")
 
 
 # bye's reasons are its own: a refusal can't say them, and a bye can't say a refusal's.
 func test_a_refusal_does_not_take_a_bye_reason() -> void:
-	eq(_refused_on('{"v":5,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
+	eq(_refused_on('{"v":6,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
 
 
 func test_each_missing_field_is_refused() -> void:
@@ -205,9 +209,10 @@ func _longest_messages() -> Array[Message]:
 		Message.state(TOP, TOP),
 		Message.ping(TOP, false),
 		_longest_race(),
-		Message.look(7, "antenna"),
-		# The longest hat, and every color held.
-		Message.looks(7, "antenna", "55555555", "33333333"),
+		Message.look(PlayerLook.new(7, "antenna", "elephant", "tongue")),
+		# The longest hat, animal and face, and every color held.
+		Message.looks(PlayerLook.new(7, "antenna", "elephant", "tongue"), "55555555", "33333333", "77777777",
+				"77777777"),
 		_longest_hand(),
 		# Four statues and seven floors with the longest puzzle id the codec takes, 12 letters; the last is double.
 		Message.lot(7, ",".join(["statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa",

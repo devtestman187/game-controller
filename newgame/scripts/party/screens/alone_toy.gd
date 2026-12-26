@@ -28,7 +28,7 @@ static func make() -> Button:
 
 static func show_look(toy: Button, look: PlayerLook) -> void:
 	var head: TextureRect = toy.get_node("Head")
-	head.texture = Face.paint(look.ink(), CarParts.worn(look.hat), false, PAINT_TIMES)
+	head.texture = Face.paint(look.ink(), CarParts.worn(look.drawn_hat()), false, PAINT_TIMES)
 
 
 static func place(toy: Button, area: Rect2) -> void:

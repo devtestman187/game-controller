@@ -47,7 +47,7 @@ func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 		return []
 	var out: Array[Step] = []
 	for worn: PlayerLook in [look, _under_crown(look)]:
-		if out.is_empty() or worn.hat != look.hat:
+		if out.is_empty() or worn.hat != look.drawn_hat():
 			out.append(Step.new("toy head", _head.bind(worn, arms_up)))
 			out.append(Step.new("toy body", _body_mesh.bind(worn, arms_up, away)))
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
@@ -94,7 +94,7 @@ func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	out.name = "Toy"
 	var body := TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
 	var under := _under_crown(look)
-	if under.hat != look.hat:
+	if under.hat != look.drawn_hat():
 		body.set_meta(UNDER_CROWN, _body_mesh(under, arms_up, away))
 	for side in 2:
 		var way := _way(side, arms_up)
@@ -113,7 +113,9 @@ func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
 
 
 static func _under_crown(look: PlayerLook) -> PlayerLook:
-	return PlayerLook.new(look.color, CarParts.under_crown(look.hat))
+	var out := look.copy()
+	out.hat = CarParts.under_crown(look.drawn_hat())
+	return out
 
 
 static func _from(side: int, arms_up: bool) -> Vector3:
@@ -152,7 +154,7 @@ func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayM
 func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
 	var key := "head %s %s %s" % [look.paint_key(), look.hat, wins]
 	if not _built.has(key):
-		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), CarParts.worn(look.hat))
+		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), CarParts.worn(look.drawn_hat()))
 	return _built[key]
 
 
@@ -190,7 +192,7 @@ func _laughing(look: PlayerLook) -> ArrayMesh:
 	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
 	m.ball(mouth, Vector3(0.23, 0.17, 0.1), Kit.INK, Vector2i(10, 5))
 	m.ball(mouth + Vector3(0, -0.07, 0.06), Vector3(0.13, 0.08, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
-	SpeedCars.add_hat(m, color, CarParts.worn(look.hat))
+	SpeedCars.add_hat(m, color, CarParts.worn(look.drawn_hat()))
 	return m.mesh(_paint)
 
 

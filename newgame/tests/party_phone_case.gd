@@ -20,6 +20,8 @@ var shell: Shell
 var other: JoinClient
 ## What the phone under test is called.
 var my_name := "Mia"
+## What the second phone is called; "" for none.
+var other_name := "Leo"
 
 
 func tick(delta_ms: int) -> void:
@@ -78,7 +80,7 @@ func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true, picked := 
 	open_room(0)
 	hosting.party.length = games
 	if not leads:
-		other = join_phone("Leo")
+		other = join_phone(other_name)
 		await _heard()
 	shell = Shell.new()
 	shell.kind = Shell.Kind.PHONE
@@ -95,7 +97,7 @@ func _in_lobby(screen: Array = SCREENS[0], games := 5, leads := true, picked := 
 	player.found_view.join_button.pressed.emit()
 	check(until(func() -> bool: return player.client.party() != null), "the party is told")
 	if leads:
-		other = join_phone("Leo")
+		other = join_phone(other_name)
 	await _heard()
 	if picked:
 		await _done_picking()

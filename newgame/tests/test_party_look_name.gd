@@ -57,6 +57,17 @@ func test_the_name_stands_under_the_toy_and_follows_a_new_one() -> void:
 	eq(_label().text, "Player 1", "the new name")
 
 
+## A short name is as high as its strip; a tail like that of its "y" must keep off the card's frame.
+func test_a_large_name_keeps_off_the_frame_below_it() -> void:
+	for screen: Array in SCREENS:
+		var size_px: Vector2i = screen[0]
+		var safe: Rect2 = screen[1]
+		await _open("Player 1", screen)
+		var free := _box("ToyCard").end.y - _label().get_global_rect().end.y
+		check(free >= 2 * Parts.edge_px(safe.size.y), "at %s: %s px under the name" % [size_px, free])
+		unmount()
+
+
 func test_the_longest_name_is_one_large_line_clear_of_the_toy_on_every_screen() -> void:
 	for screen: Array in SCREENS:
 		var size_px: Vector2i = screen[0]

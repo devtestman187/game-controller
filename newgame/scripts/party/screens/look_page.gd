@@ -4,7 +4,7 @@
 ## system's Back.
 extends Control
 
-signal picked(color: int, hat: String)
+signal picked(color: int, hat: String, animal: String, face: String)
 signal done
 signal change_name
 
@@ -52,11 +52,15 @@ const RENAME_TEXT := 0.055
 const CARD_PALE := 0.75
 
 var _color := 0
-var _hat := CarParts.DEFAULT_HAT_BY_COLOR[0]
+var _hat := CarParts.NO_HAT
+var _animal := PlayerLook.ANIMALS[0]
+var _face := PlayerLook.FACES[0]
 ## The color the host last said is this player's: its mark in the heads is our own, also after another was picked.
 var _told_color := -1
 ## Message's "heads", or "" before the first looks.
 var _heads := ""
+## The host.s last looks, or null before the first.
+var _said: Message
 var _area := Rect2()
 var _card := Panel.new()
 var _toy := TextureRect.new()
@@ -116,6 +120,7 @@ func swallows_back() -> bool:
 func tell(looks: Message) -> void:
 	_color = looks.color
 	_hat = looks.hat
+	_said = looks
 	_told_color = looks.color
 	_heads = looks.heads
 	_show()
@@ -127,6 +132,8 @@ func show_look(look: PlayerLook) -> void:
 		return
 	_color = look.color
 	_hat = look.hat
+	_animal = look.animal
+	_face = look.face
 	_show()
 
 
@@ -171,15 +178,28 @@ func _pick_color(color: int) -> void:
 
 
 func _pick_hat(hat: String) -> void:
-	if hat != _hat:
-		_pick(_color, hat)
+	if _cell_hat(hat) == _own().drawn_hat():
+		return
+	# The first cell is the bear with no hat, which shows the ears.
+	if hat == CarParts.NO_HAT:
+		_animal = PlayerLook.ANIMALS[0]
+	_pick(_color, hat)
 
 
 func _pick(color: int, hat: String) -> void:
 	_color = color
 	_hat = hat
 	_show()
-	picked.emit(color, hat)
+	picked.emit(color, hat, _animal, _face)
+
+
+func _own() -> PlayerLook:
+	return PlayerLook.new(_color, _hat, _animal, _face)
+
+
+## The hat a hat cell shows. Until the animals are drawn the first one, no hat, shows the bear's ears.
+static func _cell_hat(hat: String) -> String:
+	return PlayerLook.OLD_EARS if hat == CarParts.NO_HAT else hat
 
 
 ## Null and nothing seen while hidden, so that a page shown again waits again.
@@ -205,13 +225,16 @@ func _lay_out_toy() -> void:
 func _place_name() -> void:
 	if not _area.has_area():
 		return
-	var strip := _area.size.y * NAME_HIGH
+	# Two frame widths stay free at the card's foot, so that no letter's tail touches the frame.
+	var foot := 2.0 * Parts.edge_px(_area.size.y)
+	# Whole, so that the label's height, rounded up, is no higher.
+	var strip := floorf(_area.size.y * NAME_HIGH - foot)
 	var font := _name.get_theme_font("font")
 	var high_px := int(strip * Parts.MEASURE_PX / font.get_height(Parts.MEASURE_PX))
 	var px := mini(high_px, Parts.name_px(_name.text, _card.size.x))
 	_name.add_theme_font_size_override("font_size", px)
 	_name.size = Vector2(_card.size.x, ceilf(font.get_height(px)))
-	_name.position = Vector2(_card.position.x, _card.get_rect().end.y - strip + (strip - _name.size.y) / 2.0)
+	_name.position = Vector2(_card.position.x, _card.get_rect().end.y - foot - _name.size.y - maxf(strip - _name.size.y, 0.0) / 2.0)
 
 
 func _place_word(word: Label, top: float) -> void:
@@ -235,16 +258,16 @@ func _show() -> void:
 	if not _area.has_area():
 		return
 	var high := _area.size.y
-	var look := PlayerLook.new(_color, _hat)
+	var look := _own()
 	var fill := look.ink().lerp(Style.CARD, CARD_PALE)
 	_card.add_theme_stylebox_override("panel", Parts.box(fill, Style.INK, Parts.edge_px(high), high))
-	_toy.texture = Face.paint(look.ink(), CarParts.worn(_hat), false, _times(_toy.size.x))
+	_toy.texture = Face.paint(look.ink(), CarParts.worn(look.drawn_hat()), false, _times(_toy.size.x))
 	for i in _colors.size():
 		_show_color(i, high)
 	for i in _hats.size():
 		var hat := CarParts.PICKABLE_HATS[i]
-		_hats[i].show_head(Face.paint(look.ink(), CarParts.worn(hat), false, _times(_hats[i].head_side())))
-		_hats[i].mark_state(hat == _hat, false, high)
+		_hats[i].show_head(Face.paint(look.ink(), CarParts.worn(_cell_hat(hat)), false, _times(_hats[i].head_side())))
+		_hats[i].mark_state(_cell_hat(hat) == look.drawn_hat(), false, high)
 	_link_focus()
 
 
@@ -262,11 +285,11 @@ func _show_color(color: int, high: float) -> void:
 		_colors[_color].grab_focus()
 
 
-## The hat of the other player who has this color, or "" when it is free or this player's own.
+## The hat that is drawn on the other player who has this color, or "" when it is free or this player's own.
 func _holder_hat(color: int) -> String:
 	if color == _color or color == _told_color or color >= _heads.length() or _heads[color] == Message.HEAD_FREE:
 		return ""
-	return CarParts.PICKABLE_HATS[_heads[color].to_int()]
+	return Heads.held(_said, color).drawn_hat()
 
 
 ## How many times a head's own size it has to be painted to be sharp at this width.
@@ -281,7 +304,10 @@ func _link_focus() -> void:
 		if not cell.disabled:
 			free.append(cell)
 	var own_color: Control = _colors[_color]
-	var own_hat: Control = _hats[maxi(CarParts.PICKABLE_HATS.find(_hat), 0)]
+	var own_hat: Control = _hats[0]
+	for i in _hats.size():
+		if _cell_hat(CarParts.PICKABLE_HATS[i]) == _own().drawn_hat():
+			own_hat = _hats[i]
 	_link_row(free, _rename, own_hat)
 	var hats: Array[Control] = []
 	hats.assign(_hats)

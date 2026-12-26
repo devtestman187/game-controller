@@ -1,4 +1,4 @@
-## The still scene behind one choice of "Colorblind mode": eight of the town's toys with ears and arms down in two rows
+## The still scene behind one choice of "Colorblind mode": eight of the town's toys with ears (the bear's) and arms down in two rows
 ## of four, in color number order, the back row on the town's lawn and the front row on the road, under the town's own
 ## light, so that a color here is the color in the game. The three sets differ in the toys' meshes alone. It is drawn one
 ## time, in a world of its own.
@@ -6,6 +6,7 @@ extends RefCounted
 
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Town := preload("res://scripts/town/town_view.gd")
@@ -14,7 +15,7 @@ const Plants := preload("res://scripts/town/town_plants.gd")
 
 ## The picture: 1.75 as wide as high, at more dots than the widest choice shows it.
 const SIZE_PX := Vector2i(1120, 640)
-const HAT := "ears"
+const ANIMAL := "bear"
 const COLUMNS := 4
 ## The places, in the town's units: between two columns, and the two rows toward the viewer.
 const COLUMN_STEP := 3.7
@@ -60,7 +61,7 @@ static func ready_toy(set_number: int, color: int) -> void:
 	PlayerColors.use(set_number)
 	# A step's call does not keep its maker alive: it is held here.
 	var toys := Toy.new(Kit.new())
-	for step in toys.ready_steps(PlayerLook.new(color, HAT), false, false):
+	for step in toys.ready_steps(PlayerLook.new(color, CarParts.NO_HAT, ANIMAL), false, false):
 		step.run.call()
 	PlayerColors.use(in_use)
 
@@ -71,7 +72,7 @@ static func _add_toys(view: SubViewport, set_number: int) -> void:
 	PlayerColors.use(set_number)
 	var toys := Toy.new(Kit.new())
 	for color in PlayerColors.all().size():
-		var toy := toys.make(PlayerLook.new(color, HAT))
+		var toy := toys.make(PlayerLook.new(color, CarParts.NO_HAT, ANIMAL))
 		toy.name = "Toy%d" % color
 		var x := (color % COLUMNS - (COLUMNS - 1) / 2.0) * COLUMN_STEP
 		toy.position = Vector3(x, 0, BACK_ROW if color < COLUMNS else FRONT_ROW)

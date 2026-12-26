@@ -73,7 +73,8 @@ func _party() -> Party:
 
 
 func _pick(color: int, hat: String) -> void:
-	check(Looks.wish(_party().players, _party().player(1), color, hat), "the pick is taken")
+	var picked := PlayerLook.read(color, hat, null, null)
+	check(Looks.wish(_party().players, _party().player(1), picked), "the pick is taken")
 
 
 func _picture() -> void:
@@ -89,14 +90,19 @@ func _head(color: String, hat: String) -> PackedByteArray:
 	return _bytes(Face.paint(Color(color), hat))
 
 
-# What the first lot's holder says it was built with (house_town.gd): [color set and number, hat, ...].
+# What the first lot's holder says it was built with (house_town.gd): [color set and number, hat, ...]. The key also
+# names the animal and face; a bear with no hat is what showed "ears".
 func _stands() -> Array:
 	TownState.run(page.town.view)
 	var lot := page.town.view.get_node_or_null("Built/Lot0")
 	if lot == null:
 		return []
 	var stands: Array = lot.get_meta("stands")
-	return stands.slice(0, 2)
+	var key: String = stands[0]
+	var hat: String = stands[1]
+	if hat == "none" and key.get_slice(":", 2) == "bear":
+		hat = "ears"
+	return ["%s:%s" % [key.get_slice(":", 0), key.get_slice(":", 1)], hat]
 
 
 # The plate behind the first house's writing: the player's color, darkened by 0.6.
@@ -176,7 +182,8 @@ func test_the_away_sign_is_gray_with_the_players_own_hat_and_follows_it() -> voi
 	view.show_players(players)
 	var face := view.find_child("AwayFace", true, false) as TextureRect
 	check(_bytes(face.texture) == _head(AWAY, "antenna"), "gray, with the antenna")
-	player.look.hat = "ears"
+	player.look.hat = "none"
+	player.look.animal = "bear"
 	view.show_players(players)
 	check(_bytes(face.texture) == _head(AWAY, "ears"), "a new hat shows")
 

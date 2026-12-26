@@ -6,28 +6,30 @@ const Codec := preload("res://scripts/join/codec.gd")
 const Limits := preload("res://scripts/limits.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
-## heads: one character a color, the holder's hat as its place in the pickable hats (ears 0 to the sixth, 5), or "-".
+## heads: one character a color, the holder's hat as its place in the pickable hats (none 0 to the sixth, 5), or "-".
 const HEADS := "0-5----1"
 ## One good message of each new kind. "cap" is a pickable hat; 3 rewards are 3 entries, newest first.
 const GOOD: Dictionary = {
-	"look": {"color": 2, "hat": "cap"},
-	"looks": {"color": 2, "hat": "cap", "heads": HEADS, "picks": "01-23---"},
+	"look": {"color": 2, "hat": "cap", "animal": "frog", "face": "wink"},
+	"looks": {"color": 2, "hat": "cap", "animal": "bunny", "face": "smile", "heads": HEADS, "animals": "4-2----7",
+		"faces": "1-0----3", "picks": "01-23---"},
 	"lot": {"count": 3, "won": "cup,statue:house,car", "floors": "lighthouse3,-1,boat2", "group": 2},
 }
+## A hat, animal or face of the wrong type is not here: it falls back (test_player_look_messages.gd).
 const WRONG_TYPE: Dictionary = {
-	"look": {"color": "2", "hat": 1},
-	"looks": {"color": true, "hat": null, "heads": 8, "picks": 1},
+	"look": {"color": "2"},
+	"looks": {"color": true, "heads": 8, "animals": 2, "faces": null, "picks": 1},
 	"lot": {"count": "3", "won": ["cup"], "floors": ["-1"], "group": "1"},
 }
 ## [kind, field, value] just outside a limit, or not one of the fixed set. 8 colors are 0 to 7; a party has at
 ## most 7 games, so 7 rewards; a puzzle id is 1 to 12 small letters.
 const BAD_VALUES: Array = [
 	["look", "color", -1], ["look", "color", 8], ["look", "color", 1.5],
-	["look", "hat", ""], ["look", "hat", "helmet"], ["look", "hat", "cap_side"], ["look", "hat", "cap "],
-	["looks", "color", -1], ["looks", "color", 8], ["looks", "hat", "helmet"],
+	["looks", "color", -1], ["looks", "color", 8],
 	["looks", "heads", ""], ["looks", "heads", "-------"], ["looks", "heads", "---------"],
-	["looks", "heads", "------6-"], ["looks", "heads", "------x-"], ["looks", "heads", "------ -"],
+	["looks", "animals", ""], ["looks", "animals", "---------"], ["looks", "faces", "-------"],
 	["looks", "picks", ""], ["looks", "picks", "-------"], ["looks", "picks", "---------"],
 	["looks", "picks", "------4-"], ["looks", "picks", "------x-"],
 	["lot", "count", -1], ["lot", "count", 8], ["lot", "count", 2.5],
@@ -58,7 +60,7 @@ const WRONG_NUMBER: Array = [[0, "cup"], [1, ""], [3, "cup,car"], [2, "cup,car,c
 
 
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 5, "t": kind}
+	var data: Dictionary = {"v": 6, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -78,24 +80,26 @@ func _round_trip(message: Message, want: String) -> Message:
 
 
 func test_look() -> void:
-	var read := _round_trip(Message.look(7, "antenna"), '{"v":5,"t":"look","color":7,"hat":"antenna"}')
+	var read := _round_trip(Message.look(PlayerLook.new(7, "antenna")),
+			'{"v":6,"t":"look","color":7,"hat":"antenna","animal":"dino","face":"smile"}')
 	eq([read.type, read.color, read.hat], ["look", 7, "antenna"], "look")
 
 
 func test_looks() -> void:
-	var read := _round_trip(Message.looks(2, "cap", HEADS, "0-1----3"),
-			'{"v":5,"t":"looks","color":2,"hat":"cap","heads":"0-5----1","picks":"0-1----3"}')
+	var read := _round_trip(Message.looks(PlayerLook.new(2, "cap"), HEADS, "0-1----3"),
+			'{"v":6,"t":"looks","color":2,"hat":"cap","animal":"bunny","face":"smile","heads":"0-5----1",'
+			+ '"animals":"--------","faces":"--------","picks":"0-1----3"}')
 	eq([read.type, read.color, read.hat, read.heads, read.picks], ["looks", 2, "cap", HEADS, "0-1----3"], "looks")
 
 
 func test_looks_without_picks_says_that_nobody_picked() -> void:
-	eq(Message.looks(2, "cap", HEADS).picks, "--------", "nobody")
+	eq(Message.looks(PlayerLook.new(2, "cap"), HEADS).picks, "--------", "nobody")
 
 
 func test_lot() -> void:
 	var floors := "lighthouse3,-1,castle2,-3,boat1,-2,rocket3x"
 	var read := _round_trip(Message.lot(6, "statue:lighthouse,cup,car,cup", floors),
-			'{"v":5,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
+			'{"v":6,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
 	eq([read.type, read.count, read.won, read.floors], ["lot", 6, "statue:lighthouse,cup,car,cup", floors], "lot")
 
 
@@ -173,7 +177,7 @@ func test_there_are_as_many_colors_as_the_messages_take() -> void:
 
 
 func test_the_party_has_the_phase_reward() -> void:
-	var text := ('{"v":5,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
+	var text := ('{"v":6,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
 			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"",'
-			+ '"who_color":-1,"colors":0}')
+			+ '"wc":-1,"ws":0,"colors":0}')
 	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

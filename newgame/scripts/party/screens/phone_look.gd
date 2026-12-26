@@ -84,8 +84,8 @@ func swallows_back() -> bool:
 	return _page.swallows_back()
 
 
-func _on_picked(color: int, hat: String) -> void:
-	var error := client.wish_look(color, hat)
+func _on_picked(color: int, hat: String, animal: String, face: String) -> void:
+	var error := client.wish_look(color, hat, animal, face)
 	# Sent all the same; only the next start of the app would not know it.
 	if error != OK:
 		push_warning("The look was not kept: error %d" % error)

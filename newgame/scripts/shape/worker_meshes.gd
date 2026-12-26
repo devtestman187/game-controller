@@ -97,7 +97,7 @@ static func body(look: PlayerLook, away: bool) -> ArrayMesh:
 		m.ball(TORSO_AT, TORSO, color, TORSO_DETAIL)
 		var head := m.corners()
 		m.ball(SpeedCars.HEAD_AT, SpeedCars.SKULL, color.lightened(0.45), SKULL_DETAIL)
-		SpeedCars.add_hat(m, color, CarParts.worn(look.hat))
+		SpeedCars.add_hat(m, color, CarParts.worn(look.drawn_hat()))
 		m.move(head, head_place() * Transform3D(Basis.IDENTITY, -SpeedCars.HEAD_AT))
 		m.outline(EDGE)
 		if away:

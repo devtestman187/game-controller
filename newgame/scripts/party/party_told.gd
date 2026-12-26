@@ -50,9 +50,12 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 			return party.gains.get(player.number, 0) if party.phase == Party.Phase.RESULTS else 0
 		"who":
 			return _name_of(party, _who(party))
-		"who_color":
+		"wc":
 			var named := party.player(_who(party))
 			return Message.NO_COLOR if named == null else named.look.color
+		"ws":
+			var named := party.player(_who(party))
+			return 0 if named == null else named.seat
 	return null
 
 

@@ -3,6 +3,7 @@ extends "res://tests/case.gd"
 
 const Stage := preload("res://tests/party_phone_stage.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 var stage: Stage
 
@@ -21,7 +22,7 @@ func _card(kind: String) -> void:
 	said.game = 2
 	said.games = 5
 	stage.client.said = said
-	stage.client.seen = Message.looks(0, "cap", "")
+	stage.client.seen = Message.looks(PlayerLook.new(0, "cap"), "")
 	stage.page.show_told(said)
 	await settle()
 

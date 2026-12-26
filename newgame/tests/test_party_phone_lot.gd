@@ -6,6 +6,7 @@ extends "res://tests/case.gd"
 
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const TownState := preload("res://tests/town_state.gd")
 const Ahead := preload("res://scripts/town/town_ahead.gd")
@@ -25,7 +26,7 @@ func _lot(floors: String) -> PhoneLot.ViewLot:
 	# Seat 2 (color 1) with a cap, called Mia, 7 points.
 	var told := Message.lot(0, "", floors) if floors != "" else null
 	# "TWlh" is Mia in the wire's base64.
-	return PhoneLot.lot_of(Message.looks(1, "cap", ""), 2, "TWlh", 7, told)
+	return PhoneLot.lot_of(Message.looks(PlayerLook.new(1, "cap"), ""), 2, "TWlh", 7, told)
 
 
 func _page() -> PhoneLot:

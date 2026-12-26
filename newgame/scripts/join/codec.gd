@@ -1,4 +1,4 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":5,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":6,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
 ## and booleans: the engine's object decoders are never used. The party's fields are checked in party_checks.gd.
 extends RefCounted
@@ -9,7 +9,7 @@ const Values := preload("res://scripts/join/value_checks.gd")
 const Party := preload("res://scripts/join/party_checks.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-const VERSION := 5
+const VERSION := 6
 ## Every message is under this (a party's is the longest); checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := Limits.SEATS
@@ -51,10 +51,10 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.HELLO: ["name"],
 	Message.ASK: ["what", "turn"],
 	Message.PARTY: ["turn", "phase", "paused", "lead", "ready", "can_start", "game", "games", "kind", "place", "points",
-		"gain", "who", "who_color", "colors"],
+		"gain", "who", "wc", "ws", "colors"],
 	Message.BYE: ["reason"],
-	Message.LOOK: ["color", "hat"],
-	Message.LOOKS: ["color", "hat", "heads", "picks"],
+	Message.LOOK: ["color", "hat", "animal", "face"],
+	Message.LOOKS: ["color", "hat", "animal", "face", "heads", "animals", "faces", "picks"],
 	Message.LOT: ["count", "won", "floors", "group"],
 	Message.HAND: ["phase", "holding", "side", "rgb", "heavy"],
 }
@@ -95,6 +95,7 @@ static func _read(kind: String, data: Dictionary) -> Decoded:
 	for key: String in data:
 		if key != "v" and key != "t" and not fields.has(key):
 			return _refuse(_shown(key))
+	Party.fall_back(kind, data)
 	var out := Decoded.new()
 	out.message = Message.new()
 	out.message.type = kind

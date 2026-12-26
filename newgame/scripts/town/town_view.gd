@@ -150,7 +150,8 @@ static func _run_all(steps_in: Array[Step]) -> void:
 static func _said(data: Array[SignData], screen: Array) -> Array:
 	var out := screen.duplicate()
 	for one in data:
-		out.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat])
+		out.append([one.taken, one.name, one.color, one.points, one.more, one.ready, one.away, one.hat, one.animal,
+			one.face])
 	return out
 
 
@@ -168,6 +169,8 @@ static func _sign_of(lot: ViewLot, at: Layout.Lot) -> SignData:
 	var out: SignData = SignData.of(lot.name, lot.look.color, lot.points)
 	out.seat = lot.seat
 	out.hat = lot.look.hat
+	out.animal = lot.look.animal
+	out.face = lot.look.face
 	out.more = Shelf.of(at, lot.rewards).more
 	out.ready = lot.ready
 	out.away = not lot.here

@@ -21,7 +21,7 @@ func open_alone(player_name: String) -> void:
 	rename(player_name)
 	var kept := JoinParty.saved_look()
 	if kept != null:
-		party.wish(SEAT, kept.color, kept.hat)
+		party.wish(SEAT, kept.own_look())
 	race.joined(SEAT, SEAT)
 
 
@@ -37,10 +37,10 @@ func rename(player_name: String) -> void:
 
 ## Puts the picked toy into the party and keeps it as this device's; nothing is sent. The keeping's result, or
 ## ERR_INVALID_PARAMETER for a pick the party refuses, which is not kept.
-func pick_look(color: int, hat: String) -> Error:
-	if not party.wish(SEAT, color, hat):
+func pick_look(color: int, hat: String, animal := "", face := PlayerLook.FACES[0]) -> Error:
+	if not party.wish(SEAT, PlayerLook.new(color, hat, animal, face)):
 		return ERR_INVALID_PARAMETER
-	return JoinParty.new().wish(color, hat, Callable())
+	return JoinParty.new().wish(color, hat, Callable(), animal, face)
 
 
 ## What the player holds, for the next step of the race.
