@@ -1,6 +1,7 @@
 ## More, off setup: laps, car speed and steering help are the race's own rows, kept in the race's own file, so there is
-## one truth. The two puzzle rows show only when playing alone. Back at the top left, "Back to normal" at the bottom
-## left. A hidden page is not refreshed, and only what changed is written.
+## one truth. The rows about Shape Race are kept in the party's choices; a party with phones does not see them yet.
+## Back at the top left, "Back to normal" at the bottom left. A hidden page is not refreshed, and only what changed is
+## written.
 extends Control
 
 signal back_chosen
@@ -20,12 +21,16 @@ const StickLatch := preload("res://scripts/stick_latch.gd")
 
 ## The words of SetupFile.PUZZLES, in its order.
 const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
+## The words of SetupFile.GAMES, in its order.
+const GAME_WORDS: Array[String] = ["Both", "Rally", "Shape Race"]
+## Whether a party with phones is shown the rows about Shape Race: off until the host can play it with phones.
+const PHONE_PARTY_ROWS := false
 ## Shares of the safe area: the title's text, the rows' top, the gap under them, the gaps between rows and between the
 ## two columns, the margin at the sides, and "Back to normal"'s width and margin under it.
 const TITLE_TEXT := 0.075
 const ROWS_TOP := 0.165
 const ROWS_ABOVE_NORMAL := 0.015
-const ROW_GAP := 0.015
+const ROW_GAP := 0.01
 const COLUMN_GAP := 0.025
 const SIDE := 0.02
 const NORMAL_WIDE := 0.28
@@ -33,8 +38,10 @@ const NORMAL_BOTTOM := 0.03
 ## The rows of the longer column.
 const ROWS := 3
 
-## True when playing alone: a party with phones has no puzzles. Set before adding to the tree, like the two files.
+## True when playing alone, which always has the rows about Shape Race. Set before adding to the tree, like the two
+## below it.
 var alone := false
+var phone_rows := PHONE_PARTY_ROWS
 var race_file: RaceFile = RaceFile.new()
 var setup_file: SetupFile = SetupFile.new()
 var refreshes := 0
@@ -47,6 +54,7 @@ var _normal := Parts.button("Normal", "Back to normal")
 var _laps: Row
 var _help: Row
 var _speed: Row
+var _games: Row
 var _puzzles: Row
 var _time: Row
 ## The race's rows by their names in its file.
@@ -62,6 +70,8 @@ func _init() -> void:
 	add_child(_back)
 	for row in Sliders.every():
 		_race_rows[row.key] = row
+	_games = _add_row("games", "Games", PackedStringArray(GAME_WORDS), false)
+	_games.picked.connect(_pick_games)
 	_puzzles = _add_row("puzzles", "Puzzles", PackedStringArray(PUZZLE_WORDS), false)
 	_puzzles.picked.connect(_pick_puzzles)
 	_time = _add_row("time", "Puzzle time", _time_texts(), false)
@@ -76,8 +86,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_puzzles.visible = alone
-	_time.visible = alone
+	for row: Row in [_games, _puzzles, _time]:
+		row.visible = _shape_rows()
 
 
 ## Ahead of the engine's own move of the focus, which takes each crossing of the stick's push point for a new push.
@@ -114,9 +124,14 @@ func refresh() -> void:
 	for pair: Array in [[_laps, "laps"], [_help, "help"], [_speed, "car_speed"]]:
 		var row: Row = pair[0]
 		_put(row, _race_rows[pair[1]].index_in(options))
-	if alone:
+	if _shape_rows():
+		_put(_games, SetupFile.GAMES.find(setup_file.game_choice()))
 		_put(_puzzles, SetupFile.PUZZLES.find(setup_file.puzzles()))
 		_put(_time, SetupFile.PUZZLE_TIMES_S.find(setup_file.puzzle_time_s()))
+
+
+func _shape_rows() -> bool:
+	return alone or phone_rows
 
 
 func _put(row: Row, index: int) -> void:
@@ -150,6 +165,11 @@ func _take(key: String, index: int) -> void:
 	refresh()
 
 
+func _pick_games(index: int) -> void:
+	_report(setup_file.set_game_choice(SetupFile.GAMES[index]))
+	refresh()
+
+
 func _pick_puzzles(index: int) -> void:
 	_report(setup_file.set_puzzles(SetupFile.PUZZLES[index]))
 	refresh()
@@ -169,7 +189,8 @@ func _back_to_normal() -> void:
 	options.car_speed = fresh.car_speed
 	Sliders.save(options, race_file)
 	race_saved.emit()
-	if alone:
+	if _shape_rows():
+		_report(setup_file.set_game_choice(SetupFile.GAMES_START))
 		_report(setup_file.set_puzzles(SetupFile.PUZZLES_START))
 		_report(setup_file.set_puzzle_time_s(SetupFile.PUZZLE_TIME_START_S))
 	refresh()
@@ -190,13 +211,13 @@ static func _time_texts() -> PackedStringArray:
 ## The rows shown, column by column, top to bottom.
 func _columns() -> Array[Array]:
 	var out: Array[Array] = []
-	if alone:
-		out.append([_puzzles, _time])
+	if _shape_rows():
+		out.append([_games, _puzzles, _time])
 	out.append([_laps, _help, _speed])
 	return out
 
 
-## Two columns playing alone, else one in the middle, as wide as one of the two.
+## Two columns with the rows about Shape Race, else one in the middle, as wide as one of the two.
 func _lay_out_rows(area: Rect2, bottom: float) -> void:
 	var top := area.position.y + area.size.y * ROWS_TOP
 	var gap := area.size.y * ROW_GAP

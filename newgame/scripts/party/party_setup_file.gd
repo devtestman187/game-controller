@@ -9,6 +9,10 @@ const VERSION := 1
 const LENGTH_KEY := "length"
 const PUZZLES_KEY := "puzzles"
 const PUZZLE_TIME_KEY := "puzzle_time_s"
+const GAMES_KEY := "games"
+## The games a party can be set to; "both" take turns, and is where a new player starts.
+const GAMES: Array[String] = ["both", "rally", "shape"]
+const GAMES_START := "both"
 ## The puzzle choices, easiest first; "mixed" takes all the levels, and is where a new player starts.
 const PUZZLES: Array[String] = ["easy", "mixed", "hard"]
 const PUZZLES_START := "mixed"
@@ -67,6 +71,21 @@ func set_puzzle_time_s(seconds: int) -> Error:
 	if not PUZZLE_TIMES_S.has(seconds):
 		return ERR_INVALID_PARAMETER
 	return _keep(PUZZLE_TIME_KEY, seconds)
+
+
+## Which games the party plays: one of GAMES. A file from before this choice means both.
+func game_choice() -> String:
+	var held: Variant = SavedJson.read(path, VERSION).get(GAMES_KEY)
+	for choice in GAMES:
+		if typeof(held) == TYPE_STRING and held == choice:
+			return choice
+	return GAMES_START
+
+
+func set_game_choice(choice: String) -> Error:
+	if not GAMES.has(choice):
+		return ERR_INVALID_PARAMETER
+	return _keep(GAMES_KEY, choice)
 
 
 func _keep(key: String, value: Variant) -> Error:
