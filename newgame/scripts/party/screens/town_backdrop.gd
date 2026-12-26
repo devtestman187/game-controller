@@ -63,6 +63,9 @@ func show_over(on: bool) -> void:
 	_town.hold(self, on)
 	if on:
 		_set_seen(revealed)
+	elif _fade != null:
+		# The signs are the next page's now: a fade still running here would write over what that page set.
+		_fade.kill()
 	changed.emit()
 
 
