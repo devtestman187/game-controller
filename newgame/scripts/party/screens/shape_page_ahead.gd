@@ -14,6 +14,7 @@ const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const Stage := preload("res://scripts/party/screens/shape_page_stage.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 
@@ -24,6 +25,8 @@ const NOMINAL := 0.6
 ## Null until its step has run.
 var view: BigView
 var celebration: Celebration
+## What the celebration stands on; never in the tree.
+var stage: Stage
 ## Where the words stand while the game has no layout; made with the view.
 var nominal: Big
 
@@ -108,6 +111,10 @@ func drop() -> void:
 	if is_instance_valid(view):
 		view.visible = false
 		_free(view)
+	# After the celebration, which still reaches for it as it leaves the tree: both wait for the frame's end then.
+	if is_instance_valid(stage):
+		stage.queue_free()
+	stage = null
 	celebration = null
 	view = null
 	_match = null
@@ -169,6 +176,7 @@ func _plan_view(layout: Big, looks: Array[PlayerLook]) -> void:
 	_steps = view.plan(_match, nominal if _stood_in else layout, _size, looks)
 	_steps.append(Step.new("hide", _hide))
 	_steps.append(Step.new("celebration", _make_celebration))
+	_steps.append(Step.new("stage", func() -> void: stage = Stage.new()))
 	_steps.append(Step.new("built", func() -> void: _built = true))
 
 

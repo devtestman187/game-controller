@@ -109,6 +109,8 @@ func fill(side: int, count: int) -> void:
 		board.lies[i].slot = i
 		board.lies[i].pos = board.target_at(i)
 		board.lies[i].angle_deg = board.puzzle.pieces[i].target_angle_deg
+		if not board.placed_order.has(i):
+			board.placed_order.append(i)
 
 
 ## Past the 3-2-1 of 3 s, so that the clock runs.

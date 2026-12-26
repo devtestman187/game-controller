@@ -13,6 +13,7 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
 const SideCard := preload("res://scripts/party/screens/shape_page_side.gd")
+const End := preload("res://scripts/party/screens/shape_page_end.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Clock := preload("res://scripts/shape/shape_clock.gd")
@@ -50,6 +51,7 @@ var _count := Count.new()
 ## Picture time of the clock's pulse.
 var _time_s := 0.0
 var _warming := false
+var _end := End.new()
 
 
 func _init() -> void:
@@ -122,6 +124,10 @@ func _draw_picture() -> void:
 	ahead.view.show_match(game_match, delta)
 	_show_words(delta)
 	_warm()
+	if game_match.phase == Match.Phase.OVER:
+		var winner := maxi(game_match.winner, 0)
+		var ink := _host.party_host.party.players[_players_of(winner)[0]].look.ink()
+		_end.show(game_match, ahead, ink, shape.ending_left_ms)
 
 
 # What was built is put under the page; its camera takes over as it enters.
@@ -134,6 +140,7 @@ func _adopt() -> void:
 func _forget_match() -> void:
 	_match = null
 	_warming = false
+	_end = End.new()
 	for side in _sides:
 		side.free()
 	_sides.clear()
