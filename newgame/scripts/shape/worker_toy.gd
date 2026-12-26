@@ -1,20 +1,19 @@
-## One player's toy on a board of Shape Race: it walks beside the pointer, carries the piece in hand by its edge,
-## strains at a heavy one, grins, is surprised, cheers or claps. A child of the board's node, so that it stands in
-## field units. pose() is called once a picture; it builds nothing. Four draws.
+## One player's toy on a board of Shape Race, with their animal, face and hat: it walks beside the pointer, carries
+## the piece in hand by its edge, strains at a heavy one, grins, is surprised, cheers or claps. A child of the board's
+## node, so that it stands in field units. pose() is called once a picture; it builds nothing. Four draws.
 extends Node3D
 
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
-const Faces := preload("res://scripts/shape/worker_faces.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const Stance := preload("res://scripts/shape/worker_stance.gd")
 const Moments := preload("res://scripts/shape/worker_moments.gd")
 const Bits := preload("res://scripts/shape/worker_bits.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
-## The toy leans back this far, so that the camera straight above sees its face.
-const LEAN_BACK_DEG := 62.0
 ## Over the board: the feet over every piece, lying or held, the ring under them, the gloves over the held piece but
 ## under the face.
 const BASE_HIGH := 15.0
@@ -63,7 +62,7 @@ var _look := PlayerLook.new()
 var _away := false
 ## Whether it has been posed since configure().
 var _posed := false
-var _stance_basis := Basis(Vector3.RIGHT, -deg_to_rad(LEAN_BACK_DEG))
+var _stance_basis := Meshes.lean_back()
 
 
 func _init() -> void:
@@ -76,11 +75,11 @@ func _init() -> void:
 	add_child(bits)
 
 
-## The player's color and hat, in the color set in use. Starts a new round. It shows from its first pose().
-## Whatever is not yet built for this look is built here, so that pose() builds nothing: a page that must not stall
-## runs worker_meshes.steps(look) ahead, one a picture.
+## The player's color, animal, face and hat, in the color set in use. Starts a new round. It shows from its first
+## pose(). Whatever is not yet built for this look is built here, so that pose() builds nothing: a page that must not
+## stall runs toy_meshes.ready_steps(look) ahead, one a picture.
 func configure(look: PlayerLook) -> void:
-	for step in Meshes.steps(look):
+	for step in ToyMeshes.ready_steps(look):
 		step.run.call()
 	_look = look
 	_stance = _fresh_stance()
@@ -148,7 +147,12 @@ func ring_color() -> Color:
 
 ## What of the screen it stands on, in field units: no badge may lie there.
 func covers() -> Array[Rect2]:
-	var out: Array[Rect2] = [_stance.covers()]
+	var stands := _stance.covers()
+	# Long ears, a wide head or a halo go past the usual size.
+	var seen := ToyMeshes.seen(body.mesh)
+	if seen.has_area():
+		stands = stands.merge(Rect2(seen.position + _stance.feet - Vector2(0, _stance.hop_height()), seen.size))
+	var out: Array[Rect2] = [stands]
 	for glove in _stance.gloves:
 		out.append(Rect2(glove, Vector2.ZERO).grow(Bits.GLOVE))
 	return out
@@ -165,9 +169,9 @@ func _fresh_stance() -> Stance:
 
 func _dress(away: bool) -> void:
 	_away = away
-	body.mesh = Meshes.body(_look, away)
+	body.mesh = ToyMeshes.body(_look, _look.animal, _look.face, away)
 	ring.mesh = Meshes.ground(_look, away)
-	face.mesh = Faces.away_mesh() if away else Faces.mesh(moments.face)
+	face.mesh = Faces.away(_look.animal) if away else Faces.moment(_look.animal, _look.face, moments.face)
 	var color := _look.ink()
 	var arms := color.darkened(0.2)
 	var feet := color.darkened(0.42)
@@ -194,7 +198,7 @@ func _draw() -> void:
 	body.transform = Transform3D(turn * Basis.from_scale(Vector3(moments.squash.x, moments.squash.y,
 		moments.squash.x)), root)
 	if not _away:
-		face.mesh = Faces.mesh(moments.face)
+		face.mesh = Faces.moment(_look.animal, _look.face, moments.face)
 	ring.position = Vector3(feet.x, GROUND_HIGH, feet.y)
 	_draw_feet(root)
 	_draw_arms(feet, up)

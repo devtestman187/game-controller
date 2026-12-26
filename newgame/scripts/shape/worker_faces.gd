@@ -1,10 +1,8 @@
-## The faces of the toy that carries the pieces, on a head of radius 1 (worker_meshes puts it there). A face is one
-## mesh, made once for every toy and swapped for another; no face is sad. The animal heads wear the same faces at
-## their own places (toys/faces.gd).
+## The faces of a moment, drawn with a FacePen where a head of radius 1 has its eyes and mouth: each animal's head
+## wears them at its own places (toys/faces.gd). No face is sad.
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const Step := preload("res://scripts/town/town_step.gd")
 const Pen := preload("res://scripts/toys/face_pen.gd")
 
 enum Face { CALM, CURIOUS, FOCUSED, STRAINING, TURNING, DELIGHTED, OOPS, CHEERING, BLINK }
@@ -14,56 +12,13 @@ const PINK := Color("#f28b8b")
 const FLUSH := Color("#ee5a5a")
 const DEEP_PINK := Color("#a8324a")
 
-static var _built: Dictionary[int, ArrayMesh] = {}
-static var _away: ArrayMesh
 static var _paint: StandardMaterial3D
-
-
-static func forget() -> void:
-	_built.clear()
-	_away = null
-
-
-## What is still to be built: the faces, two to a step.
-static func steps() -> Array[Step]:
-	var out: Array[Step] = []
-	for first in range(0, Face.size(), 2):
-		if not _built.has(first):
-			out.append(Step.new("worker faces", _two.bind(first)))
-	if _away == null:
-		out.append(Step.new("worker faces", away_mesh))
-	return out
-
-
-static func mesh(face: int) -> ArrayMesh:
-	if not _built.has(face):
-		var pen := Pen.new()
-		eyes(pen, face)
-		mouth(pen, face)
-		cheeks(pen, face)
-		_built[face] = pen.mesh(material())
-	return _built[face]
-
-
-## The calm face of a toy whose player is away: no pink, nothing but gray and ink.
-static func away_mesh() -> ArrayMesh:
-	if _away == null:
-		var pen := Pen.new()
-		eyes(pen, Face.CALM)
-		mouth(pen, Face.CALM)
-		_away = pen.mesh(material())
-	return _away
 
 
 static func material() -> StandardMaterial3D:
 	if _paint == null:
 		_paint = Kit.new().material
 	return _paint
-
-
-static func _two(first: int) -> void:
-	for face in range(first, mini(first + 2, Face.size())):
-		mesh(face)
 
 
 static func cheeks(pen: Pen, face: int) -> void:

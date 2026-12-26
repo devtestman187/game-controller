@@ -145,10 +145,11 @@ static func _lean(way: Vector3, facing: float) -> Vector3:
 	return (way + Vector3(0, 0, facing * ROUNDING)).normalized()
 
 
-## This hat where this head wears it, without its outline. A name that is not a hat adds nothing, nor do the ears,
-## which are the bear's own.
-static func add_hat(m: Inked, head: Head, color: Color, hat_name: String) -> void:
-	if hat_name == "ears" or not CarParts.PICKABLE_HATS.has(hat_name):
+## This hat where this head wears it, without its outline; the cap may be named as it is worn. A name that is not a
+## hat adds nothing, nor do the ears, which are the bear's own.
+static func add_hat(m: Inked, head: Head, color: Color, named: String) -> void:
+	var hat_name := "cap" if named == CarParts.CAP_SIDE else named
+	if not CarParts.PICKABLE_HATS.has(hat_name):
 		return
 	var from := m.corners()
 	SpeedCars.add_hat(m, color, CarParts.worn(hat_name))

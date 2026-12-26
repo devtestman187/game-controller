@@ -5,7 +5,7 @@ const Scene := preload("res://scripts/shape/shape_scene.gd")
 const Flow := preload("res://scripts/shape/shape_flow.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
-const Meshes := preload("res://scripts/shape/worker_meshes.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
@@ -35,9 +35,9 @@ func _scene(look: PlayerLook = null) -> Scene:
 	return scene
 
 
-## A toy's body is one mesh per color and hat, so wearing it says both.
+## A toy's body is one mesh per color, animal and hat, so wearing it says all of them.
 func _wears(scene: Scene, look: PlayerLook, what: String) -> void:
-	check(scene.marks.toy.body.mesh == Meshes.body(look, false), what)
+	check(scene.marks.toy.body.mesh == ToyMeshes.body(look, look.animal, look.face, false), what)
 
 
 func test_the_shape_scene_by_itself_wears_the_kept_look() -> void:

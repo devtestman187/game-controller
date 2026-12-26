@@ -3,7 +3,8 @@
 extends "res://tests/shape_big_case.gd"
 
 const Constants := preload("res://scripts/shape/shape_constants.gd")
-const Faces := preload("res://scripts/shape/worker_faces.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
 
 ## The most draws for two boards of the windmill (the brief).
 const MOST_DRAWS := 80
@@ -120,8 +121,9 @@ func test_moving_hands_build_nothing() -> void:
 		start.append(game.hand_of(player).pointer)
 	var parts := _parts(view)
 	# A toy swaps between the faces that the steps built.
-	for face: int in Faces.Face.values():
-		parts[Faces.mesh(face).get_instance_id()] = true
+	for look in looks(4):
+		for face: int in Moment.Face.values():
+			parts[Faces.moment(look.animal, look.face, face).get_instance_id()] = true
 	var nodes := view.find_children("*", "", true, false).size()
 	var new_parts := 0
 	# The hands go once round a circle, so how far they got is the farthest they were.
