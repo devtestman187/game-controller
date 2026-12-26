@@ -83,7 +83,9 @@ func test_the_name_is_large_at_the_top_and_nothing_is_covered_or_clipped() -> vo
 			# 14 % of the screen's height at the least, in the top third.
 			check(want.size.y >= size.y * 0.14, "name %.1f px high %s" % [want.size.y, at])
 			check(want.end.y <= safe.position.y + safe.size.y / 3.0, "name not at the top %s" % at)
-			check(absf(want.get_center().x - safe.get_center().x) < 1.0, "name not centered %s" % at)
+			# The name and the crown after it are centered together.
+			var both := want.get_center().x + safe.size.y * Title.CROWN_ROOM / 2.0
+			check(absf(both - safe.get_center().x) < 1.0, "name and crown not centered %s" % at)
 			check(page.title.name_sign.get_global_rect().is_equal_approx(want), "the sign is not on name_rect " + at)
 			var boxes: Array[Rect2] = [want]
 			var names: Array[String] = ["the name", "Settings", "TestPages"]

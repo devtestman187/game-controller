@@ -18,6 +18,8 @@ const NAMES: Dictionary[StringName, String] = {&"join": "Join", &"play": "Play",
 const NAME_TOP := 0.02
 const NAME_HIGH := 0.2
 const NAME_GAP := 0.01
+## The crown hangs right after the name (title_world.gd), so the name leaves it this share of the safe height.
+const CROWN_ROOM := 0.19
 ## A way in beside the main one: shares of the safe width and height, the gap to the next, and its text. It is at
 ## least as large to touch as the small button of the old title (0.3 by 0.14).
 const SIDE_WIDE := 0.26
@@ -92,7 +94,7 @@ func refresh(area: Rect2) -> void:
 static func name_rect(area: Rect2) -> Rect2:
 	var side := area.size.x * (Parts.CORNER_SIDE + Parts.CORNER_WIDE + NAME_GAP)
 	return Rect2(area.position.x + side, area.position.y + area.size.y * NAME_TOP,
-		area.size.x - 2.0 * side, area.size.y * NAME_HIGH)
+		area.size.x - 2.0 * side - area.size.y * CROWN_ROOM, area.size.y * NAME_HIGH)
 
 
 static func buttons_top(area: Rect2) -> float:

@@ -212,3 +212,39 @@ func _on_screen(camera: Camera3D, node: MeshInstance3D) -> Rect2:
 	for i in 8:
 		out = out.expand(camera.unproject_position(box.get_endpoint(i)))
 	return out
+
+
+## Test pages (and Settings) stand in the top corners; the crown hangs between the name and the right one.
+func test_the_crown_hangs_clear_of_the_name_and_the_corner_button() -> void:
+	const Title := preload("res://scripts/party/screens/title_page.gd")
+	const Parts := preload("res://scripts/party/screens/party_parts.gd")
+	for screen in SCREENS:
+		var world := await built(screen)
+		var area := Rect2(Vector2.ZERO, screen)
+		var sign := TitleWorld.TitleName.new()
+		world.add_sibling(sign)
+		sign.lay_out(Title.name_rect(area))
+		world.name_sign = sign
+		world.lay_out(area, Title.name_rect(area).end.y, Title.buttons_top(area))
+		var crown := world.find_child("Crown", true, false) as Node3D
+		var camera := world.get_viewport().get_camera_3d()
+		check(crown != null, "no crown")
+		if crown != null:
+			var box := _solid_box(crown, camera)
+			check(box.position.x >= sign.ink_rect().end.x - 0.02 * area.size.y, "%s: %s over the name" % [screen, box])
+			check(box.end.x <= Parts.corner_rect(area).position.x, "%s: %s under the corner button" % [screen, box])
+			check(box.position.y >= 0.0, "%s: %s cut off at the top" % [screen, box])
+		sign.free()
+		unmount()
+
+
+## Where the solid parts of `of` are on the screen; its light rays may go anywhere.
+func _solid_box(of: Node3D, camera: Camera3D) -> Rect2:
+	var out := Rect2()
+	for mesh: MeshInstance3D in of.find_children("*", "MeshInstance3D", true, false) + ([of] if of is MeshInstance3D else []):
+		if mesh.name == "Light":
+			continue
+		for i in 8:
+			var at := camera.unproject_position(mesh.global_transform * mesh.get_aabb().get_endpoint(i))
+			out = Rect2(at, Vector2.ZERO) if out == Rect2() else out.expand(at)
+	return out

@@ -67,7 +67,7 @@ func _shown(node: Node) -> Array[Shown]:
 	return out
 
 
-func test_the_pack_and_its_road_take_at_most_8_draws_and_9000_triangles() -> void:
+func test_the_pack_and_its_road_take_at_most_8_draws_and_10000_triangles() -> void:
 	var pack := _built()
 	pack.pose(1.75)
 	var draws := 0
@@ -76,7 +76,7 @@ func test_the_pack_and_its_road_take_at_most_8_draws_and_9000_triangles() -> voi
 		draws += one.draws
 		triangles += one.triangles
 	check(draws >= 7 and draws <= 8, "draws: %d" % draws)
-	check(triangles > 4000 and triangles <= 9000, "triangles: %d" % triangles)
+	check(triangles > 4000 and triangles <= 10000, "triangles: %d" % triangles)
 	print("TITLE-CARS draws=%d triangles=%d" % [draws, triangles])
 
 

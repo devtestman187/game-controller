@@ -24,7 +24,11 @@ const LANES: Array[float] = [7.2, 9.4]
 ## Past every picture, so that the road never shows an end; curbs and flowers stop sooner, out of sight.
 const HALF_X := 90.0
 const CURB_HALF_X := 40.0
-const VERGE_Z := 40.0
+## The lawn in front of the road reaches under the camera, so no screen's corner shows sky below it.
+const VERGE_Z := 60.0
+## Where bushes stand in that lawn, each with blossoms at its foot: beside and between the buttons.
+const FRONT: Array[Vector2] = [Vector2(-21, 15), Vector2(-15.5, 19), Vector2(-9.5, 14.4), Vector2(-3, 20.5),
+	Vector2(3.5, 14.6), Vector2(9.5, 20), Vector2(14.5, 15), Vector2(19.5, 18.5)]
 
 ## Each car from the one in front: its color, its lane and where it is as the pack sets off.
 const COLORS: Array[int] = [5, 6, 7, 4]
@@ -353,3 +357,9 @@ func _add_green(m: Models.Mesher) -> void:
 		var share := fposmod(i * 0.618, 1.0)
 		var at := Vector3(-26.0 + i * 4.0 + share * 2.0, ROAD_Y + 0.18, 11.9 + share * 1.6)
 		m.add_mesh(blossoms[(i + 1) % 3], Transform3D(Basis.IDENTITY, at))
+	for i in FRONT.size():
+		var foot := Vector3(FRONT[i].x, ROAD_Y, FRONT[i].y)
+		m.add_mesh(clump, Transform3D(Basis.from_scale(Vector3.ONE * (1.5 + 0.2 * (i % 3))), foot))
+		for k in 2:
+			var by := foot + Vector3(1.9 - k * 3.3, 0.35, 0.6 + k * 0.3)
+			m.add_mesh(blossoms[(i + k) % 3], Transform3D(Basis.from_scale(Vector3.ONE * 1.5), by))
