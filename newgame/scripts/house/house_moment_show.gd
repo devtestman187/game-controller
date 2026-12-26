@@ -22,7 +22,6 @@ var _town: HouseTown
 var _acts: Array[Act] = []
 ## The close view over the winners; not read when the camera stays on the row.
 var _close := Transform3D.IDENTITY
-var _writing_alpha := 1.0
 var _over := false
 
 
@@ -35,7 +34,6 @@ func _init(town: HouseTown, lots: Array[ViewLot]) -> void:
 		stars.append(0 if newest == null else newest.stars)
 		doubles.append(newest != null and newest.double)
 	times = Moment.new(stars, doubles)
-	_writing_alpha = town.signs.modulate.a
 	var layer := town.signs.get_parent()
 	for i in lots.size():
 		if times.floors_of(i) > 0 and town.house_of(i) != null:
@@ -52,7 +50,8 @@ func pose(time_s: float) -> void:
 	var row := _town.row_eye()
 	var near := times.nearness(time_s)
 	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
-	_town.signs.modulate.a = _writing_alpha * times.writing_shown(time_s)
+	# Not from how the writing is seen now: a town that stood late is still fading in.
+	_town.signs.modulate.a = times.writing_shown(time_s)
 	for act in _acts:
 		act.pose(time_s, row.origin)
 		act.place_signs(_town.camera, time_s)
@@ -66,7 +65,9 @@ func is_over() -> bool:
 func finish() -> void:
 	if _over:
 		return
-	pose(Moment.TOTAL_S)
+	# A town on its way out of the tree has no screen to work the camera from, and is not seen again from here.
+	if _town.is_inside_tree():
+		pose(Moment.TOTAL_S)
 	for act in _acts:
 		act.drop()
 	HousePaint.release(HOLD)
