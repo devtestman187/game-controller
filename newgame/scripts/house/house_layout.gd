@@ -17,6 +17,9 @@ const APART_NARROW := 4.75
 ## stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
 const TOY_HIGH := 4.2
 const TOY_HALF := 2.8
+## A toy that only stands, arms down, under the tallest hat (measured, town_toy.gd).
+const TOY_STANDING_HALF := 1.46
+const TOY_STANDING_HIGH := 4.14
 ## The winner's flag: its pole at this share of the house's width from the middle, its cloth this far outwards.
 const POLE_SHARE := 0.38
 const FLAG_OUT := 1.4

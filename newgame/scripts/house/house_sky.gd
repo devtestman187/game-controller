@@ -129,6 +129,9 @@ static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
 	holder.position = Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP - Crown.FOOT * CROWN_SCALE, 0)
 	# A lobby may have hung it smaller elsewhere (house_crown_sky.gd).
 	holder.scale = Vector3.ONE
+	var light := holder.get_node("Light") as Node3D
+	light.scale = Vector3.ONE
+	light.position = Vector3.ZERO
 	holder.visible = shown
 
 

@@ -9,10 +9,12 @@ const TownState := preload("res://tests/town_state.gd")
 const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const TABLET: Array = [Vector2i(1280, 800), Rect2(0, 0, 1280, 800)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
-## The least the golden crown itself may be, px of 1080 lines: a child sees it at a glance.
+## The least the golden crown itself may be, px of a picture 1920 wide: a child sees it at a glance.
 const CROWN_LEAST_PX := 90.0
-## A phone as host leaves only about 60 px of sky between its corner button and the toys, so less there (30 px of 440).
-const PHONE_CROWN_LEAST_PX := 70.0
+## With four places the two middle toys stand well apart (6.5 town units, a standing toy is 2.9 wide), so it is larger.
+const CROWN_FOUR_PX := 150.0
+## The middle of the crown from the middle of the picture, px: an even number of places has a gap right there.
+const MIDDLE_PX := 4.0
 ## A short name on a TV foundation, px of text: clearly larger than the 40 of a page with counts.
 const NAME_LEAST_PX := 52
 
@@ -85,21 +87,34 @@ func _check_crown(screen: Array, players: int) -> void:
 	var all := rays.merge(gold)
 	check(whole.encloses(all), "%s: the crown and its rays are all there, %s" % [what, all])
 	var view: Vector2i = screen[0]
-	var least := (PHONE_CROWN_LEAST_PX if view == PHONE[0] else CROWN_LEAST_PX) * view.y / 1080.0
+	var least := CROWN_LEAST_PX * view.x / 1920.0
 	check(gold.size.x >= least, "%s: the crown is %.0f px wide, under %.0f" % [what, gold.size.x, least])
+	check(rays.size.x > gold.size.x and rays.size.y > gold.size.y, "%s: the rays %s show around %s" % [what, rays, gold])
+	var card := (page.lobby.find_child("JoinCard", true, false) as Control).get_global_rect()
+	check(gold.position.y >= card.end.y, "%s: the crown's top %.0f is under the card %.0f"
+		% [what, gold.position.y, card.end.y])
+	# Five players make five places, with a toy in the middle one: the crown hangs in the gap beside it.
+	var off := absf(gold.get_center().x - view.x * 0.5)
+	if players == 5:
+		check(off > gold.size.x * 0.5, "%s: the crown %s is over the middle toy" % [what, gold])
+		check(off < view.x * 0.15, "%s: the crown is %.0f px from the middle" % [what, off])
+	else:
+		check(off <= MIDDLE_PX, "%s: the crown is %.0f px from the middle" % [what, off])
+	if players == 4 and view == TV[0]:
+		check(gold.size.x >= CROWN_FOUR_PX, "%s: the crown is only %.0f px wide" % [what, gold.size.x])
 	for taken in _taken():
 		check(not taken.intersects(all), "%s: the crown %s covers %s" % [what, all, taken])
 	unmount()
 
 
 func test_the_crown_is_whole_in_free_sky_on_a_tv() -> void:
-	for players: int in [0, 1, 4, 8]:
+	for players: int in [0, 1, 4, 5, 8]:
 		await _check_crown(TV, players)
 
 
 func test_the_crown_is_whole_in_free_sky_on_a_tablet_and_a_phone() -> void:
 	for screen: Array in [TABLET, PHONE]:
-		for players: int in [4, 8]:
+		for players: int in [0, 4, 5, 8]:
 			await _check_crown(screen, players)
 
 

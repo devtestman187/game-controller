@@ -37,11 +37,11 @@ const TOY_FOR := "toy_for"
 var camera := Camera3D.new()
 var signs := Signs.new()
 var ahead := Ahead.new()
-## Set by a page that leaves the crown no room over the houses: the pieces of free sky it may hang in instead
-## (house_crown_sky.gd). Empty: it hangs over the houses and the camera steps back for it.
-var crown_sky: Array[Rect2] = []
+## Set by a page that leaves the crown no room over the houses, to the foot of what hangs there (px): it hangs under
+## that instead (house_crown_sky.gd). 0: it hangs over the houses and the camera steps back for it.
+var crown_under := 0.0
 
-var _hung: Array[Rect2] = []
+var _hung := 0.0
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
 var _built := Node3D.new()
@@ -93,7 +93,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 	var out: Array[Step] = []
 	if not _built.has_node("Surroundings"):
 		out.append_array(Surround.steps(_built, _kit))
-	if camera.transform != _eye() or _crown_wrong() or crown_sky != _hung:
+	if camera.transform != _eye() or _crown_wrong() or crown_under != _hung:
 		out.append(Step.new("aim", _aim, true))
 	for i in Layout.HOUSES_MOST:
 		var holder := _holder(i)
@@ -172,7 +172,7 @@ func _eye() -> Transform3D:
 	var bottom := _bottom_px()
 	var safe := Rect2(signs.sides.x, top, view.x - signs.sides.x - signs.sides.y, view.y - top - bottom)
 	var held := _held()
-	if _crown and crown_sky.is_empty():
+	if _crown and crown_under == 0.0:
 		return Surround.start_camera(_houses(), tallest(), view, safe, held)
 	if held:
 		return Layout.over(_houses(), tallest(), view, safe)
@@ -202,21 +202,9 @@ func _aim() -> void:
 	camera.transform = _eye()
 	var surround := _built.get_node("Surroundings") as Node3D
 	Surround.show_crown(surround, _crown, tallest())
-	_hung = crown_sky.duplicate()
-	if _crown and not crown_sky.is_empty():
-		var view := get_viewport().get_visible_rect().size
-		var room := CrownSky.spot(crown_sky, _toy_block(), view)
-		CrownSky.place(surround.get_node("Crown") as Node3D, camera.transform, view, room)
-
-
-# What the toys on all the places take of the picture, from the highest hat to their feet.
-func _toy_block() -> Rect2:
-	var spots := Layout.places(_houses())
-	var reach := Vector3(Layout.TOY_HALF, 0, 0)
-	var head := Vector3(0, tallest() + Layout.TOY_HIGH, 0)
-	var top_left := camera.unproject_position(spots[0] - reach + head)
-	var feet := camera.unproject_position(spots[spots.size() - 1] + reach + Vector3(0, tallest(), 0))
-	return Rect2(top_left, feet - top_left)
+	_hung = crown_under
+	if _crown and crown_under > 0.0:
+		CrownSky.hang(surround.get_node("Crown") as Node3D, camera, crown_under, Layout.places(_houses()), tallest())
 
 
 func _holder(index: int) -> Node3D:

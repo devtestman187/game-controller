@@ -14,8 +14,8 @@ const FADE_S := 0.4
 
 ## Set by the lobby: the big crown hangs in the town it asks for.
 var crowned := false
-## And the free sky that crown may hang in (house_town.crown_sky); empty on every other page.
-var crown_sky: Array[Rect2] = []
+## And what that crown hangs under (house_town.crown_under); 0 on every other page.
+var crown_under := 0.0
 ## Whether the town is on the screen behind the page.
 var shows := false
 ## The town has stood under this page: from then on its changes are seen as they happen.
@@ -73,7 +73,7 @@ func ask(lots: Array[ViewLot], above_px: float, below_px: float, sides: Vector2)
 		revealed = false
 		_set_seen(false)
 	_came_out = false
-	_town.view.crown_sky = crown_sky
+	_town.view.crown_under = crown_under
 	if not _town.build(lots, above_px, below_px, sides, crowned) and shows and not revealed:
 		revealed = true
 		_set_seen(true)
