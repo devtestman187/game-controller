@@ -86,6 +86,25 @@ func test_the_others_read_it_without_a_button() -> void:
 		unmount()
 
 
+## One phone with a big screen has no other tower to beat: the phone says what the big screen says.
+func test_a_phone_alone_at_a_big_screen_reads_the_crown_goal() -> void:
+	for i in TWO_PHONES:
+		await _in_lobby(SCREENS[i], 5, true)
+		hosting.party.players.remove_at(1)
+		hosting.party.goal_length_ms = LONG_MS
+		hosting.ask(Asks.What.START, hosting.party.turn)
+		await _heard()
+		eq([hosting.party.phase, hosting.party.players.size()], [Party.Phase.GOAL, 1], "one player at the goal")
+		eq(_words("GoalWords"), "Build up to the crown!", "words %s" % [SCREENS[i][0]])
+		var words := _seen("GoalWords") as Label
+		if words != null:
+			check(words.get_theme_font_size("font_size") >= FLOOR_PX, "%d px" % words.get_theme_font_size("font_size"))
+		var found: Dictionary = Readability.check(shell, Vector2(SCREENS[i][0]))
+		var faults: Array[String] = found.faults
+		eq(faults, [] as Array[String], "readable %s" % [SCREENS[i][0]])
+		unmount()
+
+
 func test_go_on_goes_to_the_first_card() -> void:
 	await _to_goal(SCREENS[0])
 	# Past the goal's first moment, in which "Next" does nothing.

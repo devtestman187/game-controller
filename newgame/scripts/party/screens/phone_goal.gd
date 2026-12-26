@@ -6,6 +6,8 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
+const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 const GOAL_WORDS := "Build the tallest trophy tower!"
 const GO_ON_WORDS := "Go on"
@@ -46,7 +48,13 @@ func words_bottom() -> float:
 func refresh() -> void:
 	if client == null or not is_visible_in_tree() or client.party() == null:
 		return
+	words.text = GoalPage.WORDS_ALONE if _is_alone(client.looks()) else GOAL_WORDS
 	show_told(client.party())
+
+
+# Every color but one is free: one player, who has no other tower to beat, as the big screen says.
+static func _is_alone(looks: Message) -> bool:
+	return looks != null and looks.heads.count(Message.HEAD_FREE) == Limits.PLAYER_COLORS - 1
 
 
 func show_told(message: Message) -> void:
