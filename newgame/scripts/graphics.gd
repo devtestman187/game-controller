@@ -26,6 +26,8 @@ const MSAA_MODES: Dictionary[int, Viewport.MSAA] = {
 ## The side of the sun's shadow picture: sharp enough for a toy car seen from the fixed camera.
 const SHADOW_SIZE_PX := 2048
 const SHADOW_SETTING := "rendering/lights_and_shadows/directional_shadow/"
+## Pictures a second of a phone left alone on the title.
+const SAVING_FPS := 30
 ## The plain look. Both kinds start the same today; the table is where a kind gets its own start.
 const DEFAULTS: Dictionary[Kind, Dictionary] = {
 	Kind.COMPUTER: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true, "metalfx": false},
@@ -44,6 +46,8 @@ var _old := {}
 var _old_cap := -1
 ## What was asked of a pacing host before apply_rate().
 var _old_wish := ""
+## The frame cap and the host's wish from before save_battery(); empty while nothing is saved.
+var _awake := {}
 ## The screen the party has claimed (keep()), and what its picture was before; null unless claimed.
 var _kept: Viewport = null
 var _kept_old := {}
@@ -203,6 +207,21 @@ func restore_rate() -> void:
 		if _flags.host_paces:
 			_pacer.ask(_old_wish)
 		_old_cap = -1
+
+
+## Fewer pictures while nobody touches the device, and back as it was. A player who asked for extra smooth keeps it.
+func save_battery(on: bool) -> void:
+	if on == not _awake.is_empty() or (on and high_fps()):
+		return
+	if on:
+		_awake = {"max_fps": Engine.max_fps, "wish": _pacer.wish()}
+	if _flags.host_paces:
+		_pacer.ask(str(SAVING_FPS) if on else str(_awake.wish))
+		Engine.max_fps = 0 if on else int(_awake.max_fps)
+	else:
+		Engine.max_fps = SAVING_FPS if on else int(_awake.max_fps)
+	if not on:
+		_awake = {}
 
 
 ## Sets the viewport and the engine, keeping what was there. The frame cap works together with vsync, which stays as

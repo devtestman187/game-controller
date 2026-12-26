@@ -1,5 +1,5 @@
 ## The party's first page: the title on a phone, a TV and any other screen. The words are the approved ones plus "Test
-## pages"; the main button is bottom center; each choice is asked for by its button; the trial pages sit behind one
+## pages"; the game's name is a drawn sign, no text; the main button is bottom center in one row with the others; each choice is asked for by its button; the trial pages sit behind one
 ## button and Back goes one step.
 extends "res://tests/case.gd"
 
@@ -21,9 +21,9 @@ const SCREENS: Array = [
 const BUTTONS: Array[String] = ["Join", "Play", "Host", "TestPages", "Settings"]
 ## Per kind of device: the words it shows, in name order, and the button that is the main one.
 const KINDS: Array = [
-	[Page.Kind.PHONE, ["Host a party", "Join a party", "Play here", "Settings", "Test pages", "Thumb Party"], "Join"],
-	[Page.Kind.BIG, ["Host a party", "Join a party", "Play here", "Settings", "Test pages", "Thumb Party"], "Host"],
-	[Page.Kind.TV, ["Host a party", "Settings", "Test pages", "Thumb Party"], "Host"],
+	[Page.Kind.PHONE, ["Host a party", "Join a party", "Play here", "Settings", "Test pages"], "Join"],
+	[Page.Kind.BIG, ["Host a party", "Join a party", "Play here", "Settings", "Test pages"], "Host"],
+	[Page.Kind.TV, ["Host a party", "Settings", "Test pages"], "Host"],
 ]
 
 ## What the last page asked for, in order.
@@ -107,7 +107,7 @@ func _click(page: Control, at: Vector2) -> void:
 
 func _shown(page: Page) -> Array[Control]:
 	var out: Array[Control] = []
-	for name: String in ["Name", "Face0", "Face1", "Face2", "Face3"] + BUTTONS:
+	for name: String in ["Name"] + BUTTONS:
 		var node := page.find_child(name, true, false) as Control
 		if node != null and node.is_visible_in_tree():
 			out.append(node)
@@ -126,8 +126,8 @@ func test_the_title_reads_and_fits_at_four_screens_on_each_kind_of_device() -> v
 			var words: Array = kind[1]
 			eq(r.seen, words.size(), "texts seen " + at)
 			var shown := _shown(page)
-			# The name, four faces and the buttons: every text but the name is a button.
-			eq(shown.size(), words.size() + 4, "things shown " + at)
+			# The name's sign and the buttons: every text is a button.
+			eq(shown.size(), words.size() + 1, "things shown " + at)
 			for i in shown.size():
 				var box := shown[i].get_global_rect()
 				check(safe.grow(0.5).encloses(box), "%s %s outside the safe area %s" % [shown[i].name, box, at])
@@ -167,7 +167,12 @@ func test_the_main_button_is_bottom_center_and_the_biggest() -> void:
 			for name in BUTTONS:
 				var other := _button(page, name)
 				if other != null and other != main:
-					check(other.get_global_rect().end.y < box.position.y, "%s not above the main %s" % [name, at])
+					# The ways in share the main one's row; the two small buttons are far above it.
+					if name in ["TestPages", "Settings"]:
+						check(other.get_global_rect().end.y < box.position.y, "%s not above the main %s" % [name, at])
+					else:
+						check(absf(other.get_global_rect().get_center().y - box.get_center().y) < 1.0,
+							"%s not in the main one's row %s" % [name, at])
 					check(other.get_global_rect().get_area() < box.get_area(), "%s as big %s" % [name, at])
 			eq(_focused(page), kind[2], "focus starts on the main button " + at)
 			unmount()
@@ -220,11 +225,12 @@ func test_a_remote_reaches_every_button_and_ok_presses_it() -> void:
 		return
 	page.asked.connect(func(choice: StringName) -> void: _asked.append(choice))
 	_asked.clear()
-	# This PC is neither a phone nor a TV: Host is the main button, under Join (left) and Play (right).
+	# This PC is neither a phone nor a TV: Host is the main button, between Join (left) and Play (right).
 	eq(_focused(page), "Host", "focus")
-	for step: Array in [[JOY_BUTTON_DPAD_DOWN, "Host"], [JOY_BUTTON_DPAD_UP, "Join"], [JOY_BUTTON_DPAD_LEFT, "Join"],
-			[JOY_BUTTON_DPAD_RIGHT, "Play"], [JOY_BUTTON_DPAD_UP, "TestPages"], [JOY_BUTTON_DPAD_UP, "TestPages"],
-			[JOY_BUTTON_DPAD_DOWN, "Play"], [JOY_BUTTON_DPAD_DOWN, "Host"]]:
+	for step: Array in [[JOY_BUTTON_DPAD_DOWN, "Host"], [JOY_BUTTON_DPAD_LEFT, "Join"], [JOY_BUTTON_DPAD_LEFT, "Join"],
+			[JOY_BUTTON_DPAD_UP, "Settings"], [JOY_BUTTON_DPAD_RIGHT, "TestPages"], [JOY_BUTTON_DPAD_RIGHT, "TestPages"],
+			[JOY_BUTTON_DPAD_DOWN, "Play"], [JOY_BUTTON_DPAD_RIGHT, "Play"], [JOY_BUTTON_DPAD_LEFT, "Host"],
+			[JOY_BUTTON_DPAD_UP, "TestPages"], [JOY_BUTTON_DPAD_DOWN, "Play"], [JOY_BUTTON_DPAD_LEFT, "Host"]]:
 		await _pad(start, step[0])
 		eq(_focused(page), step[1], "after pad button %d" % step[0])
 	# Read before OK: hosting then hides the title.

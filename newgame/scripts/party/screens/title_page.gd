@@ -1,53 +1,62 @@
-## The title: the game's name, four faces, the ways in and the small button to the trial pages. Which way in is the main
-## button is the shell's choice. It is laid out only when its area changed.
+## The title: the game's name at the top, every way in in one row at the bottom, and Settings and the trial pages in the
+## top corners; between them the street shows (title_gate.gd). Which way in is the main button is the shell's choice.
+## It is laid out only when its area changed. name_rect and buttons_top say where the street has room.
 extends Control
 
 signal chosen(choice: StringName)
 signal test_pages
 
 const Style := preload("res://scripts/style.gd")
-const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const TitleName := preload("res://scripts/title/title_name.gd")
 
 ## The approved words and node names of the ways in.
 const WORDS: Dictionary[StringName, String] = {&"join": "Join a party", &"play": "Play here", &"host": "Host a party"}
 const NAMES: Dictionary[StringName, String] = {&"join": "Join", &"play": "Play", &"host": "Host"}
-const FACES := 4
-## Shares of the safe height (tops and sizes) from the name down to the row above the main button.
-const NAME_TOP := 0.15
-const NAME_TEXT := 0.15
-const FACE_TOP := 0.36
-const FACE_HIGH := 0.15
-const FACE_GAP := 0.25
-const ROW_TOP := 0.55
-const ROW_HIGH := 0.14
-const ROW_TEXT := 0.065
-## Shares of the safe width: a button of the row and the gap to the next.
-const ROW_WIDE := 0.3
-const ROW_GAP := 0.03
+## The name's room, as shares of the safe height, and its gap to the corner buttons as a share of the safe width: it
+## takes all the width the two corners leave.
+const NAME_TOP := 0.02
+const NAME_HIGH := 0.2
+const NAME_GAP := 0.01
+## A way in beside the main one: shares of the safe width and height, the gap to the next, and its text. It is at
+## least as large to touch as the small button of the old title (0.3 by 0.14).
+const SIDE_WIDE := 0.26
+const SIDE_HIGH := 0.17
+const SIDE_GAP := 0.015
+const SIDE_TEXT := 0.065
+## The soft shadow that lifts a button off the street, as a share of the safe height; a button that is down has none.
+const SHADOW_SHARE := 0.012
+const SHADOW_ALPHA := 0.35
+## The words on the filled part: nearly black, 5:1 on the bar's orange, where white and the ink stay under 4.5.
+const FILL_INK := Color("0f0a1c")
 
 var refreshes := 0
+## The game's name; the street moves it while its show plays.
+var name_sign := TitleName.new()
 var main: Button
 ## Null until the shell asks for it: a device with nothing to set has none.
 var settings: Button
 
-var _name: Label
-var _faces: Array[TextureRect] = []
 var _others: Array[Button] = []
 var _corner: Button
 var _area := Rect2()
+var _shown := true
+## The button that is held down and filling; null for none. The three below are made once, at the first filling.
+var _filled: Button
+var _share := 0.0
+var _fill: Control
+var _fill_back: Panel
+var _fill_words: Label
 
 
-## main_choice gets the big button; other_choices make the row above it, left to right.
+## main_choice gets the big button, in the middle of the row; other_choices stand beside it, the first at its left.
 func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name = Style.label("Thumb Party", Style.title_font(), 16)
-	_name.name = "Name"
-	add_child(_name)
-	for i in FACES:
-		_add_face(i)
-	# The heads are in the color set of the day the page was built: painted again each time it is shown.
-	visibility_changed.connect(_paint_faces)
+	name_sign.name = "Name"
+	name_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(name_sign)
+	# Whole from the first picture on; only a street with a show moves it.
+	name_sign.pose(INF)
 	_corner = Parts.button("TestPages", "Test pages")
 	_corner.pressed.connect(test_pages.emit)
 	add_child(_corner)
@@ -60,6 +69,7 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 ## The top left button, after build().
 func add_settings() -> Button:
 	settings = Parts.button("Settings", "Settings")
+	settings.visible = _shown
 	add_child(settings)
 	_link_focus()
 	return settings
@@ -70,32 +80,72 @@ func refresh(area: Rect2) -> void:
 		return
 	_area = area
 	refreshes += 1
-	var high := area.size.y
-	_name.add_theme_font_size_override("font_size", int(high * NAME_TEXT))
-	Style.fit(_name)
-	_name.position = Vector2(area.get_center().x - _name.size.x / 2.0, area.position.y + high * NAME_TOP)
-	_place_faces(area)
+	name_sign.lay_out(name_rect(area))
 	_place_row(area)
-	Parts.place(main, Parts.main_rect(area), Parts.MAIN_TEXT, area)
-	Parts.place(_corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	_place(_corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	if settings != null:
-		Parts.place(settings, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+		_place(settings, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	_place_fill()
 
 
-func _add_face(seat: int) -> void:
-	var face := TextureRect.new()
-	face.name = "Face%d" % seat
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(face)
-	_faces.append(face)
-	face.texture = Heads.of(seat + 1)
+## Where the name stands and where the buttons begin, in this safe area: the same for every title page.
+static func name_rect(area: Rect2) -> Rect2:
+	var side := area.size.x * (Parts.CORNER_SIDE + Parts.CORNER_WIDE + NAME_GAP)
+	return Rect2(area.position.x + side, area.position.y + area.size.y * NAME_TOP,
+		area.size.x - 2.0 * side, area.size.y * NAME_HIGH)
 
 
-func _paint_faces() -> void:
-	for seat in _faces.size():
-		_faces[seat].texture = Heads.of(seat + 1)
+static func buttons_top(area: Rect2) -> float:
+	return Parts.main_rect(area).position.y
+
+
+## Off while a TV's show plays: it goes on by itself.
+func show_buttons(on: bool) -> void:
+	_shown = on
+	for b: Button in [main, _corner, settings] + _others:
+		if b != null:
+			b.visible = on
+	if on and main.is_visible_in_tree():
+		main.grab_focus()
+
+
+## The button that was pressed before the game was in stays down and fills up to `share`; &"" for none.
+func fill(choice: StringName, share: float) -> void:
+	var b := _button_of(choice)
+	if _filled != null and _filled != b:
+		_filled.button_pressed = false
+		_filled.toggle_mode = false
+		_fill.visible = false
+	_filled = b
+	_share = clampf(share, 0.0, 1.0)
+	if b == null:
+		return
+	# Held down; set again at each call, as another press on it would let it up.
+	b.toggle_mode = true
+	b.set_pressed_no_signal(true)
+	_place_fill()
+
+
+## As a press on that button; nothing for a choice this device's title has not.
+func press(choice: StringName) -> void:
+	var b := _button_of(choice)
+	if b == null:
+		return
+	if b == _corner:
+		# The trial pages close this page, which cannot be while it is still being added.
+		b.pressed.emit.call_deferred()
+	else:
+		b.pressed.emit()
+
+
+func _button_of(choice: StringName) -> Button:
+	if choice == &"settings":
+		return settings
+	if choice == &"test_pages":
+		return _corner
+	if not NAMES.has(choice):
+		return null
+	return get_node_or_null(NodePath(NAMES[choice])) as Button
 
 
 func _way_in(choice: StringName, b: Button) -> Button:
@@ -104,51 +154,94 @@ func _way_in(choice: StringName, b: Button) -> Button:
 	return b
 
 
-func _place_faces(area: Rect2) -> void:
-	var side := area.size.y * FACE_HIGH
-	var step := side * (1.0 + FACE_GAP)
-	var left := area.get_center().x - (step * FACES - side * FACE_GAP) / 2.0
-	for i in _faces.size():
-		_faces[i].size = Vector2(side, side)
-		_faces[i].position = Vector2(left + step * i, area.position.y + area.size.y * FACE_TOP)
+## The ways in from left to right: the main one second where there are others.
+func _row() -> Array[Button]:
+	var row: Array[Button] = _others.duplicate()
+	row.insert(mini(1, row.size()), main)
+	return row
 
 
+## The main button has the pages' shared place and the others stand beside it. With one other the two are centered.
 func _place_row(area: Rect2) -> void:
-	var size := Vector2(area.size.x * ROW_WIDE, maxf(area.size.y * ROW_HIGH, Parts.Limits.MIN_TOUCH_PX))
-	var step := size.x + area.size.x * ROW_GAP
-	var left := area.get_center().x - (step * _others.size() - area.size.x * ROW_GAP) / 2.0
+	var main_box := Parts.main_rect(area)
+	var side := Vector2(area.size.x * SIDE_WIDE, maxf(area.size.y * SIDE_HIGH, Parts.Limits.MIN_TOUCH_PX))
+	var gap := area.size.x * SIDE_GAP
+	if _others.size() == 1:
+		main_box.position.x += (side.x + gap) / 2.0
+	_place(main, main_box, Parts.MAIN_TEXT, area)
+	var top := main_box.get_center().y - side.y / 2.0
 	for i in _others.size():
-		var at := Vector2(left + step * i, area.position.y + area.size.y * ROW_TOP)
-		Parts.place(_others[i], Rect2(at, size), ROW_TEXT, area)
+		var left := main_box.position.x - gap - side.x if i == 0 else main_box.end.x + gap
+		_place(_others[i], Rect2(Vector2(left, top), side), SIDE_TEXT, area)
 
 
-## Arrows: the main button under the row, the corner button above it; every edge stops.
+## On its rectangle with the page's frames, and a shadow under it while it is up.
+func _place(b: Button, rect: Rect2, text_share: float, area: Rect2) -> void:
+	Parts.place(b, rect, text_share, area)
+	var up := b.get_theme_stylebox("normal") as StyleBoxFlat
+	var down := up.duplicate() as StyleBoxFlat
+	var depth := maxf(area.size.y * SHADOW_SHARE, 1.0)
+	up.shadow_color = Color(Style.INK, SHADOW_ALPHA)
+	up.shadow_size = roundi(depth)
+	up.shadow_offset = Vector2(0.0, depth)
+	b.add_theme_stylebox_override("pressed", down)
+
+
+## The orange grows from the left inside the frame, and the words on it turn dark as it passes them.
+func _place_fill() -> void:
+	if _filled == null or _area.size.y == 0.0:
+		return
+	if _fill == null:
+		_make_fill()
+	if _fill.get_parent() != _filled:
+		if _fill.get_parent() != null:
+			_fill.get_parent().remove_child(_fill)
+		_filled.add_child(_fill)
+	var inset := Vector2.ONE * roundf(_area.size.y * Parts.FOCUS_SHARE)
+	var inner := _filled.size - inset * 2.0
+	_fill.visible = true
+	_fill.position = inset
+	_fill.size = Vector2(inner.x * _share, inner.y)
+	var box := Parts.box(Style.ACCENT, Style.INK, Parts.edge_px(_area.size.y), _area.size.y)
+	_fill_back.add_theme_stylebox_override("panel", box)
+	_fill_back.size = inner
+	_fill_words.text = _filled.text
+	_fill_words.add_theme_font_size_override("font_size", _filled.get_theme_font_size("font_size"))
+	_fill_words.position = -inset
+	_fill_words.size = _filled.size
+
+
+func _make_fill() -> void:
+	_fill = Control.new()
+	_fill.name = "Fill"
+	_fill.clip_contents = true
+	_fill_back = Panel.new()
+	_fill_words = Style.label("", Style.title_font(), 16)
+	_fill_words.add_theme_color_override("font_color", FILL_INK)
+	_fill_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fill_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for part: Control in [_fill, _fill_back, _fill_words]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fill.add_child(_fill_back)
+	_fill.add_child(_fill_words)
+
+
+## Arrows walk the row; up goes to the corners and down back; every edge stops.
 func _link_focus() -> void:
-	var above_main: Button = _corner if _others.is_empty() else _others[0]
-	var under_corner: Button = main if _others.is_empty() else _others[-1]
-	_neighbors(main, [main, above_main, main, main])
-	_neighbors(_corner, [_corner, _corner, _corner, under_corner])
-	for i in _others.size():
-		_neighbors(_others[i], [_others[maxi(i - 1, 0)], _corner,
-			_others[mini(i + 1, _others.size() - 1)], main])
+	var row := _row()
+	for i in row.size():
+		var above: Button = settings if settings != null and i == 0 and row.size() > 1 else _corner
+		_neighbors(row[i], [row[maxi(i - 1, 0)], above, row[mini(i + 1, row.size() - 1)], row[i]])
+	var left_corner: Button = _corner if settings == null else settings
+	_neighbors(_corner, [left_corner, _corner, _corner, row[-1]])
 	var order: Array[Button] = [_corner]
-	order.append_array(_others)
-	order.append(main)
+	order.append_array(row)
 	if settings != null:
-		_link_settings(above_main)
+		_neighbors(settings, [settings, settings, _corner, row[0]])
 		order.push_front(settings)
 	for i in order.size():
 		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
 		order[i].focus_previous = order[i].get_path_to(order[i - 1])
-
-
-## Left of the corner button; down from it goes where down from there would.
-func _link_settings(below: Button) -> void:
-	var under: Button = main if _others.is_empty() else below
-	_neighbors(settings, [settings, settings, _corner, under])
-	_corner.focus_neighbor_left = _corner.get_path_to(settings)
-	if not _others.is_empty():
-		_others[0].focus_neighbor_top = _others[0].get_path_to(settings)
 
 
 ## to: the neighbors to the left, above, to the right and below.
@@ -157,24 +250,3 @@ func _neighbors(b: Button, to: Array[Button]) -> void:
 	b.focus_neighbor_top = b.get_path_to(to[1])
 	b.focus_neighbor_right = b.get_path_to(to[2])
 	b.focus_neighbor_bottom = b.get_path_to(to[3])
-
-
-## Where the name stands and where the buttons begin, in this safe area: the same for every title page.
-static func name_rect(area: Rect2) -> Rect2:
-	return Rect2(area.position.x, area.position.y + area.size.y * NAME_TOP, area.size.x, area.size.y * NAME_TEXT)
-
-
-static func buttons_top(area: Rect2) -> float:
-	return area.position.y + area.size.y * ROW_TOP
-
-
-## Off while a TV's show plays: it goes on by itself.
-func show_buttons(on: bool) -> void:
-	for b: Button in [main, _corner, settings] + _others:
-		if b != null:
-			b.visible = on
-
-
-## The button that was pressed before the game was in stays down and fills up to `share`; &"" for none.
-func fill(_choice: StringName, _share: float) -> void:
-	pass

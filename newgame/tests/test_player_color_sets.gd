@@ -16,7 +16,6 @@ const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const Message := preload("res://scripts/join/message.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Player := preload("res://scripts/party/party_player.gd")
-const TitlePage := preload("res://scripts/party/screens/title_page.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
 const SpeedTown := preload("res://scripts/speed_town.gd")
 const TownView := preload("res://scripts/town/town_view.gd")
@@ -144,18 +143,6 @@ func test_what_is_made_ahead_of_a_race_is_made_again_for_a_new_set() -> void:
 	PlayerColors.use(1)
 	ahead.follow(players)
 	check(ahead.left() > 0, "no job for the new set")
-
-
-func test_the_titles_heads_follow_the_set_when_it_is_shown_again() -> void:
-	var page := TitlePage.new()
-	page.build(&"host", [] as Array[StringName])
-	await mount(page, SIZES[1])
-	var face := page.get_node("Face0") as TextureRect
-	eq(face.texture.get_image().get_pixelv(RING_AT).to_html(false), FIRST, "the first head")
-	page.visible = false
-	PlayerColors.use(1)
-	page.visible = true
-	eq(face.texture.get_image().get_pixelv(RING_AT).to_html(false), SECOND, "the new head")
 
 
 func test_the_shape_races_own_marker_follows_the_set() -> void:

@@ -73,6 +73,8 @@ var held := Held.new()
 var quits := 0
 ## Every party page the app made.
 var parties: Array[Node] = []
+## What was asked of each party page, in order.
+var asked: Dictionary[Node, Array] = {}
 ## The made street of the app started last.
 var world: MadeWorld
 
@@ -110,7 +112,9 @@ func start(args: Array = []) -> Start:
 	page.quit_app = func() -> void: quits += 1
 	page.child_entered_tree.connect(func(node: Node) -> void:
 		if node.scene_file_path == Start.PARTY.path:
-			parties.append(node))
+			parties.append(node)
+			asked[node] = []
+			node.connect("asked", func(way: StringName) -> void: asked[node].append(way)))
 	# The engine makes a scene the current one before it is ready; only a child of the root can be that.
 	tree.root.size = SCREEN
 	tree.root.child_entered_tree.connect(func(node: Node) -> void:
@@ -154,5 +158,7 @@ func button(page: Start, name: String) -> Button:
 	return title.find_child(name, false, false) as Button
 
 
+## The way in this party page was asked for, once; &"" for none.
 func choice_of(party: Node) -> StringName:
-	return party.get("chosen_ahead")
+	check(asked[party].size() <= 1, "asked more than once: %s" % [asked[party]])
+	return &"" if asked[party].is_empty() else asked[party][0]

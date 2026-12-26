@@ -39,10 +39,11 @@ const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
+const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
-## The title's main button and the row above it, per kind of device. A TV only hosts.
+## The title's main button and the ones beside it, per kind of device. A TV only hosts.
 const MAIN_WAY: Dictionary[Kind, StringName] = {Kind.PHONE: &"join", Kind.BIG: &"host", Kind.TV: &"host"}
 const OTHER_WAYS: Dictionary[Kind, Array] = {
 	Kind.PHONE: [&"play", &"host"], Kind.BIG: [&"join", &"play"], Kind.TV: []}
@@ -119,7 +120,11 @@ var pause: PausePage:
 		return _pause.page
 ## The street behind the title, standing already; start.gd hands it over before the page enters the tree. Null: the page
 ## makes its own.
-var title_world: Node3D
+var title_world: Node3D:
+	get:
+		return _street.world
+	set(given):
+		_street.world = given as TitleGate.World
 ## The way in that was chosen before the page was made; &"" for none.
 var chosen_ahead: StringName = &""
 ## The picture choices of the race; start.gd sets the game's own.
@@ -133,6 +138,8 @@ var settings := SettingsGate.new(self)
 ## When a press on the page in front counts.
 var _fresh := Fresh.new()
 var _paper := Parts.paper()
+## The street behind the title, and the battery of a device left alone on it.
+var _street := TitleGate.new(self, title, _street_gone, _show_paper)
 var _gates: Dictionary[StringName, HostingGate] = {&"host": HostingGate.new(self), &"play": AloneGate.new(self)}
 ## The one of the party that is open, or was last.
 var _hosting: HostingGate = _gates[&"host"]
@@ -167,31 +174,43 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	title.main.grab_focus()
-	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it.
+	title.visibility_changed.connect(_street.follow)
+	_street.graphics = graphics
+	_street.own_toy = kind == Kind.PHONE
+	_street.saves = kind == Kind.PHONE or _finger()
+	_street.open()
+	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it. Elsewhere a press made
+	# before this page was there counts now.
 	if kind == Kind.TV:
 		asked.emit(&"host")
+	else:
+		title.press(chosen_ahead)
+	chosen_ahead = &""
 
 
 func _exit_tree() -> void:
+	_street.close()
 	graphics.release()
 
 
 ## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the
 ## lobby, setup and the board, and only once a town on the screen is built. None while the moment plays, which is to run
-## smoothly. The card sees to the rest.
+## smoothly, and none during the title's show. The card sees to the rest.
 func _process(delta: float) -> void:
+	_street.step(delta)
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
 		pass_time(delta)
 	if card == null and rally == null and shape == null and (title.visible or host != null):
 		if host != null and host.party_host != null and host.party_host.party != null:
 			ahead.follow(host.party_host.party.players)
-		if reward == null and (town == null or not town.is_building()):
+		if reward == null and _street.show_over() and (town == null or not town.is_building()):
 			ahead.step()
 
 
 # Ahead of the GUI. A child gets an event first; none that steers takes it from here.
 func _input(event: InputEvent) -> void:
+	_street.touched(event)
 	_watch()
 	if _fresh.swallows(event):
 		get_viewport().set_input_as_handled()
@@ -199,6 +218,7 @@ func _input(event: InputEvent) -> void:
 
 ## Lets the pages' own time pass.
 func pass_time(delta_s: float) -> void:
+	_street.pass_time(delta_s)
 	_fresh.step(delta_s)
 	_watch()
 	if _hosting.picking != null:
@@ -343,12 +363,17 @@ func _follow() -> void:
 	_points.cover(pause != null)
 
 
-## The paper is under every page but a game and a page with the town.
+## Whether the street behind the title is to be given up.
+func _street_gone() -> bool:
+	return joining.phone != null or (town != null and town.is_standing())
+
+
+## The paper is under every page but a game, a page with the town and a title with its street.
 func _show_paper() -> void:
 	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
 		or (goal != null and goal.shows_town) \
 		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
-	_paper.visible = rally == null and shape == null and not town_shown
+	_paper.visible = rally == null and shape == null and not town_shown and not _street.uncovers()
 
 
 ## A page's button, asked with the turn that page showed.
@@ -364,6 +389,7 @@ func _finger() -> bool:
 func _layout() -> void:
 	_paper.size = get_viewport_rect().size
 	var area := SafeArea.of(get_viewport(), safe)
+	_street.lay_out(area)
 	if title.visible:
 		title.refresh(area)
 	_hosting.lay_out(area)

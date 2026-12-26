@@ -4,7 +4,8 @@ extends "res://tests/case.gd"
 const Readability := preload("res://tests/readability.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
+const World := preload("res://scripts/title/title_world.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
@@ -145,14 +146,17 @@ func test_the_own_choice_is_marked_under_a_hosts_set() -> void:
 	eq(PlayerColors.active(), 2, "the host's colors stay")
 
 
-## A head's ring is the player's color; (64, 33) of the 128 is on it for seat 1.
-func test_the_titles_heads_are_in_the_new_colors_after_back() -> void:
+## The title's toys are in the street behind it, which is built in the colors of its day.
+func test_the_titles_street_is_built_in_the_new_colors_after_back() -> void:
+	var sets: Array[int] = []
+	TitleGate.default_world = func() -> World:
+		sets.append(PlayerColors.active())
+		return World.new()
 	await _open(FORMS[0])
 	await _press("Settings")
 	await _press("color_help_1")
 	await _press("Back")
-	var face := _page.find_child("Face0", true, false) as TextureRect
-	eq(face.texture, Heads.of(1), "the head of the set in use")
+	eq(sets, [0, 1] as Array[int], "made, and made again in the set in use")
 	eq(PlayerColors.of(0).to_html(false), "3899f9", "which is the red-green blue")
 
 

@@ -269,7 +269,11 @@ func _layout() -> void:
 	var area := SafeArea.of(get_viewport(), safe)
 	title.refresh(area)
 	if reader != null:
-		world.lay_out(area, Title.name_rect(area).end.y, Title.buttons_top(area))
+		# A TV shows no buttons here: the street has the room down to the bar.
+		var foot := Title.buttons_top(area)
+		if kind == Kind.TV:
+			foot = area.end.y - area.size.y * (BAR_BOTTOM * 2.0 + BAR_HIGH)
+		world.lay_out(area, Title.name_rect(area).end.y, foot)
 	if _bar == null:
 		return
 	_bar.size = Vector2(area.size.x * BAR_WIDE, area.size.y * BAR_HIGH)
