@@ -27,6 +27,10 @@ var _town: HouseTown
 var _acts: Array[Act] = []
 ## The close view over the winners; not read when the camera stays on the row.
 var _close := Transform3D.IDENTITY
+## The row's camera, and the town's aims and the screen's size it was asked for: asking works it out anew.
+var _row := Transform3D.IDENTITY
+var _row_aims := -1
+var _row_view := Vector2.ZERO
 var _over := false
 var _houses := 0
 ## The screen's height the page keeps free for its button.
@@ -66,7 +70,7 @@ func pose(time_s: float) -> void:
 	if _over:
 		return
 	HousePaint.hold(HOLD)
-	var row := _town.row_eye()
+	var row := _row_eye()
 	var near := times.nearness(time_s)
 	_town.camera.transform = row if near <= 0.0 else Transform3D(row.basis, row.origin.lerp(_close.origin, near))
 	# The veil's own alpha: a town that stood late is still fading its signs in.
@@ -87,7 +91,7 @@ func is_over() -> bool:
 ## the way between, as they stand after the game: for what is written over the picture. The toys' arms and hands go
 ## into `arms` instead, as what is written may have to lie over them. Ask before the first pose().
 func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
-	var eyes: Array[Transform3D] = [_town.row_eye()]
+	var eyes: Array[Transform3D] = [_row_eye()]
 	if not times.close_ones().is_empty():
 		for step in range(1, GLIDE_STEPS + 1):
 			var origin := eyes[0].origin.lerp(_close.origin, float(step) / GLIDE_STEPS)
@@ -120,6 +124,15 @@ func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
 			out.append_array(act.signs_px(camera, float(step) / GLIDE_STEPS))
 	camera.transform = stood
 	return out
+
+
+func _row_eye() -> Transform3D:
+	var view := _town.get_viewport().get_visible_rect().size
+	if _town.aims != _row_aims or view != _row_view:
+		_row_aims = _town.aims
+		_row_view = view
+		_row = _town.row_eye()
+	return _row
 
 
 static func _seen(part: MeshInstance3D, camera: Camera3D) -> Rect2:

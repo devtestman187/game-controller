@@ -41,6 +41,8 @@ var ahead := Ahead.new()
 var crown_under := 0.0
 ## Set by the end page of a party for one: the camera holds at least this house height, where its crown hangs.
 var height_held := 0.0
+## Goes up each time the camera is aimed anew, as every building of the town does where it matters.
+var aims := 0
 
 var _hung := Vector2.ZERO
 var _kit := Kit.new()
@@ -265,6 +267,7 @@ func _crown_wrong() -> bool:
 
 
 func _aim() -> void:
+	aims += 1
 	camera.transform = _eye()
 	var surround := _built.get_node("Surroundings") as Node3D
 	Surround.show_crown(surround, crown_asked, _sky_height())

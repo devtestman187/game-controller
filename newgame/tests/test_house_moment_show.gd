@@ -14,6 +14,15 @@ const SCREEN := Vector2i(1920, 1080)
 const NEAR := 0.01
 
 
+## A town that counts how often it is asked for the row's camera, which is worked out anew each time.
+class CountingTown extends HouseTown:
+	var asks := 0
+
+	func row_eye() -> Transform3D:
+		asks += 1
+		return super()
+
+
 static func _lots(newest: Array, games := 1) -> Array[ViewLot]:
 	var out: Array[ViewLot] = []
 	for i in newest.size():
@@ -255,4 +264,26 @@ func test_the_plus_signs_are_gold_large_and_made_once() -> void:
 	show.pose(4.0)
 	show.pose(3.0)
 	eq(_plus(town).map(func(label: Label) -> int: return label.get_instance_id()), ids, "the same signs")
+	show.finish()
+
+
+func test_the_rows_camera_is_asked_for_only_when_it_may_have_changed() -> void:
+	var town := CountingTown.new()
+	var viewport := await mount(town, SCREEN)
+	town.show_town(_lots(["-3", "-1"]), 0, 0)
+	await settle()
+	var show := Show.new(town, _lots(["-3", "-1"]))
+	for picture in 20:
+		show.pose(picture * 0.4)
+	eq(town.asks, 1, "once for twenty pictures")
+	town.show_crown(true)
+	show.pose(1.0)
+	show.pose(1.1)
+	eq(town.asks, 2, "once more for a town that was built")
+	viewport.size = Vector2i(1280, 800)
+	await settle()
+	show.pose(1.2)
+	show.pose(1.3)
+	eq(town.asks, 3, "once more for another screen")
+	eq(town.camera.transform.basis, town.row_eye().basis, "the camera still looks as the row does")
 	show.finish()
