@@ -194,7 +194,7 @@ func test_the_card_says_which_game_it_is() -> void:
 	eq(page.card.writes, writes + 1, "one label written")
 	_party().games_played = 4
 	_pictures(1)
-	eq(_words(page.card, "Game"), "Last game! Double points!", "fifth of five")
+	eq(_words(page.card, "Game"), "Last game! Two floors!", "fifth of five")
 
 
 func test_pause_on_the_card_is_a_fingers_button_and_back() -> void:

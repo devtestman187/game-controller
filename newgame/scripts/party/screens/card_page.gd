@@ -17,7 +17,7 @@ const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 
 const GAME_OF := "Game %d of %d"
-const LAST_GAME := "Last game! Double points!"
+const LAST_GAME := "Last game! Two floors!"
 ## Tops and heights as shares of the safe height, then the text sizes.
 const GAME_TOP := 0.04
 const KIND_TOP := 0.16

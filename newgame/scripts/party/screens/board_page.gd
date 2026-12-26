@@ -1,6 +1,6 @@
 ## The big screen's points between two games: the whole town, standing still, with everyone on their lot and the crown on
-## the leaders; over it what comes next and, before the last game, the warning that it counts double; under it "Next
-## game". It asks for nothing itself: the shell hears next_chosen and pause. A hidden board is not refreshed, and only
+## the leaders; over it what comes next, or before the last game that it is the last and brings two floors; under it
+## "Next game". It asks for nothing itself: the shell hears next_chosen and pause. A hidden board is not refreshed, and only
 ## what changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
 ## (town_backdrop.gd).
 extends Control
@@ -24,16 +24,15 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 
-## What the first line says before each game.
+## What the line says before each game but the last.
 const NEXT := "Next: Rally"
 const NEXT_PUZZLE := "Next: Shape Race"
 ## The words stand on a card above the town. Shares of the safe height: its top, the room above and under its words
-## and at their sides, and the text sizes.
+## and at their sides, and the text size.
 const CARD_TOP := 0.015
 const CARD_PAD_HIGH := 0.008
 const CARD_PAD_WIDE := 0.04
 const NEXT_TEXT := 0.09
-const LAST_TEXT := 0.065
 
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
@@ -62,7 +61,6 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _card := Panel.new()
 var _next_line := Parts.line("Next", NEXT)
-var _last_line := Parts.line("Last", CardPage.LAST_GAME)
 
 
 ## The players, best place first and in seat order within a place; the places are those the phones are told.
@@ -76,14 +74,12 @@ static func by_place(party: Party) -> Array[Player]:
 
 
 ## What this page keeps free of the town above (x) and below (y) on a screen this high: its card and the corner button,
-## and "Next game". `last`: the card also warns of the last game. The moment before this page keeps the same.
-static func room_of(area: Rect2, screen_high: float, last: bool) -> Vector2:
+## and "Next game". The moment before this page keeps the same.
+static func room_of(area: Rect2, screen_high: float) -> Vector2:
 	var high := area.size.y
 	var font := Style.title_font()
 	var card_foot := area.position.y + high * (CARD_TOP + CARD_PAD_HIGH * 2.0)
 	card_foot += ceilf(font.get_height(int(high * NEXT_TEXT)))
-	if last:
-		card_foot += ceilf(font.get_height(int(high * LAST_TEXT)))
 	return Vector2(maxf(card_foot, Parts.corner_rect(area).end.y), screen_high - Parts.flat_rect(area).position.y)
 
 
@@ -95,8 +91,6 @@ func _init() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
 	_card.add_child(_next_line)
-	_card.add_child(_last_line)
-	_last_line.visible = false
 	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
 	add_child(next)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -156,44 +150,42 @@ func _on_visibility() -> void:
 
 func _show_words(party: Party) -> void:
 	var words := NEXT_PUZZLE if party.kind() == Result.Game.SHAPE_RACE else NEXT
-	var last := party.games_played == party.length - 1
-	if _next_line.text == words and _last_line.visible == last:
+	if _is_last_next(party):
+		# The card after this page names the game.
+		words = CardPage.LAST_GAME
+	if _next_line.text == words:
 		return
 	writes += 1
 	_next_line.text = words
-	_last_line.visible = last
 	_lay_out_card()
+
+
+static func _is_last_next(party: Party) -> bool:
+	return party.games_played == party.length - 1
 
 
 ## The toys, name cards and newest rewards are kept clear of the card and the corner button above them and of "Next
 ## game" below.
 func _build_town(party: Party) -> void:
-	var room := room_of(_area, get_viewport_rect().size.y, _last_line.visible)
+	var room := room_of(_area, get_viewport_rect().size.y)
 	_lawn.ask(TownGate.lots_of(party), room.x, room.y, TownGate.sides_of(_area, get_viewport_rect().size.x))
 
 
-## The card holds its lines and no more, centered on the screen.
+## The card holds its line and no more, centered on the screen.
 func _lay_out_card() -> void:
 	# The words can be known before the page has its size.
 	if not _area.has_area():
 		return
 	var high := _area.size.y
 	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	var lines: Array[Label] = [_next_line]
-	if _last_line.visible:
-		lines.append(_last_line)
-	_next_line.add_theme_font_size_override("font_size", int(high * NEXT_TEXT))
-	_last_line.add_theme_font_size_override("font_size", int(high * LAST_TEXT))
-	var wide := 0.0
-	for line in lines:
-		Style.fit(line)
-		wide = maxf(wide, line.size.x)
-	var down := high * CARD_PAD_HIGH
-	for line in lines:
-		line.position = Vector2(high * CARD_PAD_WIDE, down)
-		line.size.x = wide
-		down += line.size.y
-	_card.size = Vector2(wide + high * CARD_PAD_WIDE * 2.0, down + high * CARD_PAD_HIGH)
+	# Centered, the card keeps clear of the corner button: long words get smaller on a narrow screen.
+	var half := Parts.corner_rect(_area).position.x - _area.get_center().x - high * CARD_TOP
+	var most := (half - high * CARD_PAD_WIDE) * 2.0
+	_next_line.add_theme_font_size_override("font_size",
+		mini(int(high * NEXT_TEXT), Parts.name_px(_next_line.text, most)))
+	Style.fit(_next_line)
+	_next_line.position = Vector2(high * CARD_PAD_WIDE, high * CARD_PAD_HIGH)
+	_card.size = _next_line.size + Vector2(high * CARD_PAD_WIDE, high * CARD_PAD_HIGH) * 2.0
 	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _area.position.y + high * CARD_TOP)
 
 

@@ -44,7 +44,7 @@ func _ask(party: Party) -> void:
 	var screen := _town.get_viewport().get_visible_rect().size
 	var next := TownGate.lots_of(party)
 	var room := EndPage.room_of(_area, screen.y) if party.games_played >= party.length \
-		else BoardPage.room_of(_area, screen.y, party.games_played == party.length - 1)
+		else BoardPage.room_of(_area, screen.y)
 	var side := TownGate.sides_of(_area, screen.x)
 	if not lots.is_empty() and not _town.would_change(next, room.x, room.y, side):
 		return

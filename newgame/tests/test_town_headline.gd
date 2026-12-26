@@ -174,7 +174,7 @@ func _check_covers_nothing(view: View, moment: Moment, headline: Control, said: 
 
 func test_the_words_keep_clear_of_the_others_where_they_can_and_are_still_said_where_not() -> void:
 	# As the game has it: the room the board keeps free above and below, on a TV.
-	var room := BoardPage.room_of(Rect2(Vector2.ZERO, SCREENS[3]), SCREENS[3].y, false)
+	var room := BoardPage.room_of(Rect2(Vector2.ZERO, SCREENS[3]), SCREENS[3].y)
 	var lots := _lots(4, Message.REWARD_STATUE, "Mia")
 	var view: View = await _town(lots, SCREENS[3])
 	view.show_town(lots, room.x, room.y)

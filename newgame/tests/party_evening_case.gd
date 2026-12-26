@@ -341,7 +341,7 @@ func card_page(at: String, game: int) -> void:
 	eq(party().phase, Party.Phase.CARD, at + ": get ready")
 	for page: Page in [big] + phones:
 		var last := game == party().length
-		says(page, "Last game! Double points!" if last else "Game %d of %d" % [game, party().length], at + " get ready")
+		says(page, "Last game! Two floors!" if last else "Game %d of %d" % [game, party().length], at + " get ready")
 		says(page, "Get ready!", at + " get ready")
 		eq(town(page) == null, true, at + " get ready: no town drawn")
 	check_common(at + " get ready")

@@ -91,7 +91,7 @@ func test_the_words_in_the_flat_button_have_air() -> void:
 func test_the_towers_get_all_above_the_flat_button() -> void:
 	var area := Rect2(0, 0, 1920, 1080)
 	# 1080 less the button's top edge at 940.4.
-	var below := [BoardPage.room_of(area, 1080.0, false).y, EndPage.room_of(area, 1080.0).y]
+	var below := [BoardPage.room_of(area, 1080.0).y, EndPage.room_of(area, 1080.0).y]
 	for got: float in below:
 		check(absf(got - 139.6) < 0.5, "kept below: got %.1f, want 139.6" % got)
 
@@ -132,12 +132,19 @@ func _seen_parts(town: HouseTown) -> Array[Rect2]:
 func _check_towers(town: HouseTown, view: Vector2, area: Rect2, players: int, games: int) -> void:
 	var button := Parts.flat_rect(area)
 	var corner := Parts.corner_rect(area)
-	var rooms := {"board": BoardPage.room_of(area, view.y, false), "last": BoardPage.room_of(area, view.y, true),
+	var rooms := {"board": BoardPage.room_of(area, view.y), "last": BoardPage.room_of(area, view.y),
 		"end": EndPage.room_of(area, view.y)}
 	for page: String in rooms:
 		town.signs.sides = TownGate.sides_of(area, view.x)
 		var room: Vector2 = rooms[page]
-		town.show_town(_lots(players, games, page == "end"), room.x, room.y)
+		var lots := _lots(players, games, page == "end")
+		# The board before the last game has two golden floors to come over every house.
+		if page == "last":
+			for lot in lots:
+				lot.pale = 2
+				lot.pale_golden = true
+		town.show_town(lots, room.x, room.y)
+		town.show_pale(2, 1)
 		var parts := _seen_parts(town)
 		var what := "%s, %s, %d players, %d games" % [view, page, players, games]
 		check(parts.size() >= players * 3, "%s: only %d parts" % [what, parts.size()])
