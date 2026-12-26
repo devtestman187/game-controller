@@ -183,7 +183,7 @@ func test_the_bear_has_inner_ears_a_pale_snout_and_an_ink_nose() -> void:
 
 
 func test_a_whole_toy_with_everything_on_is_at_most_4500_triangles() -> void:
-	for animal in ANIMALS:
+	for animal in Heads.NAMES:
 		var worst := 0
 		for face in EIGHT:
 			worst = maxi(worst, _points(Faces.mesh(animal, face)).size() / 3)

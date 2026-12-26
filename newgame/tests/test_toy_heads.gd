@@ -12,7 +12,6 @@ const BUILT: Array[String] = ["bear", "elephant", "frog"]
 const HATS: Array[String] = ["antenna", "bow", "cap", "tuft", "party"]
 ## The brief's limits.
 const HEAD_TRIANGLES := 900
-const STEP_MS := 8.0
 ## Half the width of the widest eye of any face (13 of the picture's 46 points of head radius).
 const EYE_REACH := 0.26
 
@@ -130,15 +129,9 @@ func test_a_heads_parts_add_at_most_900_triangles() -> void:
 		check(count > 100 and count <= HEAD_TRIANGLES, "%s: %d triangles" % [animal, count])
 
 
-func test_a_toy_body_is_built_in_at_most_8_ms_and_kept() -> void:
+## How long its steps take is measured in test_toy_animals.
+func test_a_toy_body_is_kept() -> void:
 	for animal in BUILT:
-		var best := INF
 		var look := PlayerLook.new(1, "party")
-		for run in 3:
-			ToyMeshes.forget()
-			var started := Time.get_ticks_usec()
-			ToyMeshes.body(look, animal, "smile", false)
-			best = minf(best, (Time.get_ticks_usec() - started) / 1000.0)
-		check(best <= STEP_MS, "%s took %.1f ms" % [animal, best])
 		var mesh := ToyMeshes.body(look, animal, "smile", false)
 		check(_points(mesh).size() > 0 and ToyMeshes.body(look, animal, "smile", false) == mesh, animal + " built once")

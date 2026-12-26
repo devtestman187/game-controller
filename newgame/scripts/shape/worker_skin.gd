@@ -36,6 +36,14 @@ func gray() -> void:
 		_colors[i] = Color(Color(light, light, light).lerp(Color.WHITE, TownMesh.GRAY_LIFT), _colors[i].a)
 
 
+## Adds everything another has, as it is: a piece built in a step of its own.
+func take(other: RefCounted) -> void:
+	var piece := other as Mesher
+	_points.append_array(piece._points)
+	_normals.append_array(piece._normals)
+	_colors.append_array(piece._colors)
+
+
 ## A second skin, `width` out from what is here and facing inward, so that only its rim shows.
 func outline(width: float) -> void:
 	for first in range(0, _points.size(), 3):

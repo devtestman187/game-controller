@@ -16,6 +16,8 @@ var eye_front := 0.0
 ## The middle of the mouth, which is always at x 0, and its size against the plain head's.
 var mouth_high := -0.39
 var mouth_size := 1.0
+## How much further the tongue hangs out than on the plain head.
+var tongue_long := 1.0
 var cheek := Vector2(0.6, -0.2)
 ## A snout the mouth lies on, or null.
 var muzzle: Part

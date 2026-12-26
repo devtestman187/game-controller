@@ -13,7 +13,7 @@ const Hand := preload("res://scripts/shape/shape_hand.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const EIGHT: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
-const ANIMALS: Array[String] = ["bear", "elephant", "frog"]
+const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 const HATS: Array[String] = ["", "antenna", "bow", "cap", "tuft", "party"]
 ## The brief: the mouth's middle within 2% of the head, which is 2 wide.
 const OFF := 0.04
@@ -162,7 +162,7 @@ func test_an_animal_toy_is_four_draws_and_keeps_its_faces_and_wings() -> void:
 	check(toy.body.mesh == ToyMeshes.body(look, "frog", "angel", false), "still with halo and wings")
 
 
-func test_each_face_and_angel_body_is_built_in_at_most_8_ms() -> void:
+func test_each_face_is_built_in_at_most_8_ms() -> void:
 	var worst := 0.0
 	for animal in ANIMALS:
 		for face in EIGHT:
@@ -174,11 +174,5 @@ func test_each_face_and_angel_body_is_built_in_at_most_8_ms() -> void:
 				best = minf(best, (Time.get_ticks_usec() - started) / 1000.0)
 			worst = maxf(worst, best)
 			check(_points(Faces.mesh(animal, face)).size() > 0, "%s %s is built" % [animal, face])
-		var body_best := INF
-		for run in 3:
-			ToyMeshes.forget()
-			var started := Time.get_ticks_usec()
-			ToyMeshes.body(PlayerLook.new(1, "party"), animal, "angel", false)
-			body_best = minf(body_best, (Time.get_ticks_usec() - started) / 1000.0)
-		worst = maxf(worst, body_best)
+	# A body is built in several steps; test_toy_animals times each.
 	check(worst <= STEP_MS, "worst step %.1f ms" % worst)

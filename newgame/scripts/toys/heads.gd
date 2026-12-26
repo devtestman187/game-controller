@@ -4,11 +4,24 @@ extends RefCounted
 
 const Head := preload("res://scripts/toys/head.gd")
 const Part := preload("res://scripts/toys/head_part.gd")
+const MoreHeads := preload("res://scripts/toys/more_heads.gd")
+
+const NAMES: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 
 
 ## The head of this animal; the bear for a name that is not known.
 static func of(animal: String) -> Head:
 	match animal:
+		"cat":
+			return MoreHeads.cat()
+		"bunny":
+			return MoreHeads.bunny()
+		"dog":
+			return MoreHeads.dog()
+		"lion":
+			return MoreHeads.lion()
+		"dino":
+			return MoreHeads.dino()
 		"elephant":
 			return _elephant()
 		"frog":
@@ -27,9 +40,7 @@ static func _bear() -> Head:
 			Vector2i(20, 4)))
 		out.details.append(Part.new(Vector3(side * 0.82, 0.8, -0.1), Vector3(0.19, 0.24, 0.05), Part.Paint.SKIN,
 			Vector2i(16, 2)))
-	out.muzzle = Part.new(Vector3(0, -0.37, 0.8), Vector3(0.46, 0.34, 0.2), Part.Paint.PALE, Vector2i(20, 4))
-	out.details.append(out.muzzle)
-	out.details.append(Part.new(Vector3(0, -0.17, 0.96), Vector3(0.14, 0.1, 0.08), Part.Paint.INK, Vector2i(12, 4)))
+	MoreHeads.snout(out)
 	out.eye = Vector2(0.36, 0.16)
 	out.mouth_high = -0.45
 	out.mouth_size = 0.75
@@ -59,6 +70,8 @@ static func _elephant() -> Head:
 	out.eye = Vector2(0.52, 0.37)
 	out.mouth_high = -0.63
 	out.mouth_size = 0.7
+	# The mouth is small under the trunk, and the tongue would barely show.
+	out.tongue_long = 1.65
 	out.cheek = Vector2(0.67, -0.1)
 	# The cap's peak would cut the right ear: a smaller cap, higher up.
 	out.hat_moves = {"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.78), Vector3(0, 0.35, 0))}
@@ -83,7 +96,7 @@ static func _frog() -> Head:
 	out.mouth_high = -0.34
 	out.mouth_size = 1.15
 	out.cheek = Vector2(0.62, -0.17)
-	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, -0.87, 0.9)),
+	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0.1)),
 		"cap": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-25.0)), Vector3(0, 0.3, -0.22)),
 		"tuft": Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0)),
 		"party": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(0, 0.08, -0.24))}

@@ -18,6 +18,10 @@ const PALER := 0.45
 const PALEST := 0.72
 ## The trunk is a shade darker than the face, so that it reads against it.
 const TRUNK_PALER := 0.18
+## The pink inside the ears and of the small noses, as in the drawing.
+const PINK := Color("#f3a3b1")
+## How much a flat shape's corners lean forward or back against outward: the roundness of its faces.
+const ROUNDING := 0.7
 ## Corners round the trunk, and round its tip.
 const TRUNK_SIDES := 10
 const TIP_DETAIL := Vector2i(10, 4)
@@ -45,6 +49,8 @@ static func color_of(paint: Part.Paint, color: Color) -> Color:
 			return color.lightened(PALEST)
 		Part.Paint.INK:
 			return Kit.INK
+		Part.Paint.PINK:
+			return PINK
 		_:
 			return Kit.WHITE
 
@@ -52,13 +58,13 @@ static func color_of(paint: Part.Paint, color: Color) -> Color:
 ## The parts of the head that get the ink outline, without it.
 static func add(m: Inked, head: Head, color: Color) -> void:
 	for part in head.parts:
-		_egg(m, part, color_of(part.paint, color))
+		_part(m, part, color_of(part.paint, color))
 
 
 ## What gets no outline: the flat things laid on the parts, and the trunk, which draws its own.
 static func add_details(m: Inked, head: Head, color: Color) -> void:
 	for part in head.details:
-		_egg(m, part, color_of(part.paint, color))
+		_part(m, part, color_of(part.paint, color))
 	if head.trunk.is_empty():
 		return
 	_trunk(m, head.trunk, color.lightened(TRUNK_PALER))
@@ -71,7 +77,66 @@ static func add_details(m: Inked, head: Head, color: Color) -> void:
 static func _egg(m: Inked, part: Part, color: Color) -> void:
 	var from := m.corners()
 	m.ball(Vector3.ZERO, Vector3(part.radii.x, part.radii.z, part.radii.y), color, part.detail)
-	m.move(from, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), part.center))
+	m.move(from, Transform3D(Basis(Vector3.BACK, part.turn) * Basis(Vector3.RIGHT, PI / 2.0), part.center))
+
+
+static func _part(m: Inked, part: Part, color: Color) -> void:
+	if part.rim.is_empty():
+		_egg(m, part, color)
+	else:
+		_flat(m, part, color)
+
+
+## A flat shape: a face in front, one behind and the edge between. The corners' normals lean outward, so that the
+## faces look rounded and the ink round them has no gaps.
+static func _flat(m: Inked, part: Part, color: Color) -> void:
+	var count := part.rim.size()
+	var out := PackedVector3Array()
+	for i in count:
+		var along := part.rim[(i + 1) % count] - part.rim[(i + count - 1) % count]
+		var way := along.orthogonal().normalized()
+		if way.dot(part.rim[i] - Vector2(part.center.x, part.center.y)) < 0.0:
+			way = -way
+		out.append(Vector3(way.x, way.y, 0))
+	for facing: float in [1.0, -1.0]:
+		_face(m, part, out, facing, color)
+	for i in count:
+		var j := (i + 1) % count
+		var n: PackedVector3Array = [_lean(out[i], 1.0), _lean(out[j], 1.0), _lean(out[j], -1.0), _lean(out[i], -1.0)]
+		var p: PackedVector3Array = [_corner(part, part.rim[i], 1.0), _corner(part, part.rim[j], 1.0),
+			_corner(part, part.rim[j], -1.0), _corner(part, part.rim[i], -1.0)]
+		m.tri([p[0], p[1], p[2]], color, [n[0], n[1], n[2]])
+		m.tri([p[0], p[2], p[3]], color, [n[0], n[2], n[3]])
+
+
+## One of a flat shape's faces, a fan from its middle. A draped one has a ring halfway, to bend over the skull.
+static func _face(m: Inked, part: Part, out: PackedVector3Array, facing: float, color: Color) -> void:
+	var middle := Vector2(part.center.x, part.center.y)
+	var centre := _corner(part, middle, facing)
+	var ahead := Vector3(0, 0, facing)
+	var count := part.rim.size()
+	for i in count:
+		var j := (i + 1) % count
+		var a := _corner(part, part.rim[i], facing)
+		var b := _corner(part, part.rim[j], facing)
+		var na := _lean(out[i], facing)
+		var nb := _lean(out[j], facing)
+		if not part.drape:
+			m.tri([centre, a, b], color, [ahead, na, nb])
+			continue
+		var c := _corner(part, middle.lerp(part.rim[i], 0.5), facing)
+		var d := _corner(part, middle.lerp(part.rim[j], 0.5), facing)
+		m.tri([centre, c, d], color, [ahead, ahead, ahead])
+		m.tri([c, a, b], color, [ahead, na, nb])
+		m.tri([c, b, d], color, [ahead, nb, ahead])
+
+
+static func _corner(part: Part, at: Vector2, facing: float) -> Vector3:
+	return Vector3(at.x, at.y, part.front_at(at) + part.radii.z * facing)
+
+
+static func _lean(way: Vector3, facing: float) -> Vector3:
+	return (way + Vector3(0, 0, facing * ROUNDING)).normalized()
 
 
 ## This hat where this head wears it, without its outline. A name that is not a hat adds nothing, nor do the ears,
