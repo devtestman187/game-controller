@@ -13,13 +13,13 @@ const HOUSES_MOST := 8
 ## From one house's middle to the next, up to HouseSizes.WIDE_MOST houses and above it.
 const APART_WIDE := 6.5
 const APART_NARROW := 4.75
-## Over the roof: a toy with raised arms and the winner's crown, 4.14 high (measured, town_toy.gd); the winner's flag
-## stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
+## Over the roof: a toy with raised arms and the winner's crown; the highest is an angel's halo, 4.19 (measured,
+## town_toy.gd); the winner's flag stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
 const TOY_HIGH := 4.2
 const TOY_HALF := 2.8
-## A toy that only stands, arms down, under the tallest hat (measured, town_toy.gd).
+## A toy that only stands, arms down: as wide as an elephant's ears, as high as that halo (measured, town_toy.gd).
 const TOY_STANDING_HALF := 1.46
-const TOY_STANDING_HIGH := 4.14
+const TOY_STANDING_HIGH := 4.19
 ## The winner's flag: its pole at this share of the house's width from the middle, its cloth this far outwards.
 const POLE_SHARE := 0.38
 const FLAG_OUT := 1.4

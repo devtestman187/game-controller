@@ -1,6 +1,7 @@
-## A player's toy as it stands in the town: Rally's head and hat on a small body with feet. The arms are nodes of their
-## own, "ArmLeft" (+X, as the toy faces +Z) and "ArmRight", each from its shoulder along its +Y, so that they can be
-## moved. Every mesh is made once for its look and shared.
+## A player's toy as it stands in the town: their animal, hat and face, as Rally's driver wears them, on a small body
+## with feet. The arms are nodes of their own, "ArmLeft" (+X, as the toy faces +Z) and "ArmRight", each from its
+## shoulder along its +Y, so that they can be moved. A toy with raised arms has the cheering face. Every mesh is made
+## once for its look and shared.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -11,6 +12,10 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Inked := preload("res://scripts/shape/worker_skin.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
+const Heads := preload("res://scripts/toys/heads.gd")
+const DollHead := preload("res://scripts/toys/doll_head.gd")
 
 ## On a holder of a toy: what the standing toy was made for.
 const TOY_FOR := "toy_for"
@@ -24,32 +29,39 @@ const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.8, 3.4, 
 const ARM_DOWN := Vector3(0.2, 0.17, 0.27)
 const ARM_UP := Vector3(0.24, 0.21, 0.4)
 const ARM_SHADE := 0.25
-## On a toy's body: the body it has under the crown, where its hat is worn another way there.
+## On a toy's body: the body it has under the crown, where its hat or halo is worn another way there.
 const UNDER_CROWN := &"body_under_crown"
+## On a toy: where its animal's head wants the crown, against the usual place.
+const CROWN_PLACE := &"crown_place"
+## An angel's halo is at most this high over the head's middle, in head radii, so that the toy stays in the room the
+## trophy houses' cameras leave over a roof (house_layout.TOY_HIGH): over a party hat it rings the pompom. Under the
+## crown it is just this high, level with the crown's tips and inside them (town_crown.gd).
+const HALO := Vector2(0, 1.9)
+const CROWN_HALO := Vector2(1.9, 1.9)
+## The wings come this much closer than behind Shape Race's mane (worker_toy.gd's body units), for a thinner body.
+const WINGS_NEARER := 0.4
 
 static var _built: Dictionary[String, ArrayMesh] = {}
 ## One paint for every toy, the first one's: the meshes are kept for good, so each would else carry the paint of
 ## whoever made it first, and a screen's draws would depend on who had cheered where.
 static var _paint: Material
 
-var _cars: SpeedCars
-
 
 func _init(kit: Kit) -> void:
 	if _paint == null:
 		_paint = kit.material
-	_cars = SpeedCars.new(kit)
 
 
 ## The toy's meshes ahead of make(), in pieces: the head, the body, the arms. None for what is made.
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 	if _built.has(_body_key(look, arms_up, away)):
 		return []
-	var out: Array[Step] = []
-	for worn: PlayerLook in [look, _under_crown(look)]:
-		if out.is_empty() or worn.hat != look.drawn_hat():
-			out.append(Step.new("toy head", _head.bind(worn, arms_up)))
-			out.append(Step.new("toy body", _body_mesh.bind(worn, arms_up, away)))
+	var out: Array[Step] = [Step.new("toy head", DollHead.head.bind(look, HALO)),
+		Step.new("toy body", _body_mesh.bind(look, arms_up, away))]
+	if _changes_under_crown(look):
+		var under := _under_crown(look)
+		out.append(Step.new("toy head", DollHead.head.bind(under, CROWN_HALO)))
+		out.append(Step.new("toy body", _body_mesh.bind(under, arms_up, away, CROWN_HALO)))
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
 	return out
@@ -93,9 +105,9 @@ func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Toy"
 	var body := TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
-	var under := _under_crown(look)
-	if under.hat != look.drawn_hat():
-		body.set_meta(UNDER_CROWN, _body_mesh(under, arms_up, away))
+	out.set_meta(CROWN_PLACE, Heads.of(look.animal).crown_place)
+	if _changes_under_crown(look):
+		body.set_meta(UNDER_CROWN, _body_mesh(_under_crown(look), arms_up, away, CROWN_HALO))
 	for side in 2:
 		var way := _way(side, arms_up)
 		var arm := TownMesh.node(out, "ArmRight" if side == 0 else "ArmLeft", _arm_mesh(look, side, arms_up, away))
@@ -114,8 +126,12 @@ func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
 
 static func _under_crown(look: PlayerLook) -> PlayerLook:
 	var out := look.copy()
-	out.hat = CarParts.under_crown(look.drawn_hat())
+	out.hat = CarParts.under_crown(look.hat)
 	return out
+
+
+static func _changes_under_crown(look: PlayerLook) -> bool:
+	return CarParts.under_crown(look.hat) != look.hat or look.face == "angel"
 
 
 static func _from(side: int, arms_up: bool) -> Vector3:
@@ -138,24 +154,17 @@ static func arm_at(side: int, raised: float, built_up: bool) -> Transform3D:
 		_from(side, built_up))
 
 
-static func _body_key(look: PlayerLook, arms_up: bool, away: bool) -> String:
-	return "body %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away]
+static func _body_key(look: PlayerLook, arms_up: bool, away: bool, halo := HALO) -> String:
+	return "body %s %s %s %s %s" % [look.paint_key(), look.hat, arms_up, away, halo]
 
 
-func _body_mesh(look: PlayerLook, arms_up: bool, away: bool) -> ArrayMesh:
-	return _kept(_body_key(look, arms_up, away), away, _body.bind(look, arms_up))
+func _body_mesh(look: PlayerLook, arms_up: bool, away: bool, halo := HALO) -> ArrayMesh:
+	return _kept(_body_key(look, arms_up, away, halo), away, _body.bind(look, arms_up, halo))
 
 
 func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayMesh:
 	return _kept("arm %s %s %s %s" % [look.paint_key(), side, arms_up, away], away,
 		_arm.bind(look, _way(side, arms_up).length(), ARM_UP if arms_up else ARM_DOWN))
-
-
-func _head(look: PlayerLook, wins: bool) -> ArrayMesh:
-	var key := "head %s %s %s" % [look.paint_key(), look.hat, wins]
-	if not _built.has(key):
-		_built[key] = _laughing(look) if wins else _cars.driver_mesh(look.ink(), CarParts.worn(look.drawn_hat()))
-	return _built[key]
 
 
 func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
@@ -165,34 +174,21 @@ func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
 	return _built[key]
 
 
-func _body(look: PlayerLook, wins: bool) -> ArrayMesh:
+func _body(look: PlayerLook, wins: bool, halo: Vector2) -> ArrayMesh:
 	var color := look.ink()
-	var body := Models.Mesher.new()
-	body.cylinder(Vector3(0, 0.62, 0), Vector3(0.78, 0.6, 0.95), color, 12)
-	body.cylinder(Vector3(0, 0.2, 0), Vector3(0.7, 0.78, 0.14), color.darkened(0.18), 12)
+	var m := Inked.new()
+	m.cylinder(Vector3(0, 0.62, 0), Vector3(0.78, 0.6, 0.95), color, 12)
+	m.cylinder(Vector3(0, 0.2, 0), Vector3(0.7, 0.78, 0.14), color.darkened(0.18), 12)
 	for x: float in [-0.36, 0.36]:
-		body.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
-	var head := _head(look, wins)
-	return TownMesh.joined([body.mesh(_paint), head],
-		[Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0))], _paint)
-
-
-# The winner's head: the race driver's with eyes shut in laughing and an open mouth.
-func _laughing(look: PlayerLook) -> ArrayMesh:
-	var color := look.ink()
-	var m := Models.Mesher.new()
+		m.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
+	var from := m.corners()
 	SpeedCars.add_torso(m, color)
-	SpeedCars.add_skull(m, color)
-	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
-		var eye := SpeedCars.HEAD_AT + Vector3(x, 0.08, 0.95)
-		for half: float in [-1.0, 1.0]:
-			m.box(eye + Vector3(half * 0.09, 0, 0), Vector3(0.24, 0.07, 0.07), Kit.INK,
-				Basis(Vector3.BACK, -half * 0.7))
-		SpeedCars.add_cheek(m, x)
-	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
-	m.ball(mouth, Vector3(0.23, 0.17, 0.1), Kit.INK, Vector2i(10, 5))
-	m.ball(mouth + Vector3(0, -0.07, 0.06), Vector3(0.13, 0.08, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
-	SpeedCars.add_hat(m, color, CarParts.worn(look.drawn_hat()))
+	if look.face == "angel":
+		var animal := Heads.of(look.animal)
+		m.take(DollHead.wings(maxf(0.0, animal.wings_back - WINGS_NEARER), animal.wings_drop, 0.0))
+	var face := Moment.Face.DELIGHTED if wins else Moment.Face.CALM
+	DollHead.add(m, look, face, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT), halo)
+	m.move(from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
 	return m.mesh(_paint)
 
 

@@ -41,15 +41,31 @@ func test_the_outer_toys_are_in_the_picture_of_a_full_street() -> void:
 				check(absf(across) <= most, "%s, roof %.1f: a toy at %.4f of the half width" % [view, roof, across])
 
 
-# (half width, height) of the widest and highest toy, over every hat and every place of its arms.
+# Every animal with every hat, and each with the angel, whose halo and wings go farthest.
+func _looks() -> Array[PlayerLook]:
+	var out: Array[PlayerLook] = []
+	for animal in PlayerLook.ANIMALS:
+		for hat: String in CarParts.PICKABLE_HATS:
+			out.append(PlayerLook.new(0, hat, animal))
+			out.append(PlayerLook.new(0, hat, animal, "angel"))
+	return out
+
+
+# (half width, height) of the widest and highest toy, over every look and every place of its arms.
 func _toy_reach() -> Vector2:
 	var toys := Toy.new(Kit.new())
 	var out := Vector2.ZERO
-	for hat: String in CarParts.PICKABLE_HATS:
+	for look in _looks():
 		for built_up: bool in [false, true]:
-			var toy := toys.make(PlayerLook.new(0, hat), built_up)
+			var toy := toys.make(look, built_up)
 			var crown := Crown.put_on(toy, toys.material())
-			out = out.max(_reach(toy.get_node("Body") as MeshInstance3D, Transform3D.IDENTITY))
+			var body := toy.get_node("Body") as MeshInstance3D
+			out = out.max(_reach(body, Transform3D.IDENTITY))
+			if body.has_meta(Toy.UNDER_CROWN):
+				var under := MeshInstance3D.new()
+				under.mesh = body.get_meta(Toy.UNDER_CROWN)
+				out = out.max(_reach(under, Transform3D.IDENTITY))
+				under.free()
 			out = out.max(_reach(crown, crown.transform))
 			for side in 2:
 				var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as MeshInstance3D
