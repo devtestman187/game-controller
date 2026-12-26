@@ -17,6 +17,8 @@ const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
 ## Pieces made so far, each with its foot at 0, filed under look, houses and what it is.
 var _parts: Dictionary[String, ArrayMesh] = {}
+## The flag is golden: the house that won the party. Set before steps(); only the roof is made again.
+var gold_flag := false
 ## What was asked for last, which may still be waiting for its steps.
 var _wanted: Array[HouseFloor] = []
 var _look := PlayerLook.new()
@@ -92,7 +94,7 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 	for key: String in new_floors:
 		out.append(Step.new("fit", HousePrizes.fit_ahead.bind(new_floors[key], _look, houses, new_feet[key])))
 		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
-	if not _parts.has(_name(_look, houses, "roof")):
+	if not _parts.has(_name(_look, houses, _roof_piece())):
 		out.append(Step.new("roof", _top.bind(_look, houses)))
 	out.append(Step.new("commit", _commit.bind(_wanted, _look, houses, apart, _asked), true))
 	return out
@@ -143,11 +145,15 @@ static func _floor_name(each: HouseFloor, look: PlayerLook, houses: int, foot: f
 	return _name(look, houses, "%s@%.3f" % [each.key(), foot])
 
 
-static func _key(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bool) -> String:
+func _roof_piece() -> String:
+	return "roof gold" if gold_flag else "roof"
+
+
+func _key(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bool) -> String:
 	var names := PackedStringArray()
 	for each in floors:
 		names.append(each.key())
-	return _name(look, houses, "%s|%s" % [",".join(names), apart and not floors.is_empty()])
+	return _name(look, houses, "%s|%s %s" % [",".join(names), apart and not floors.is_empty(), _roof_piece()])
 
 
 func _base(look: PlayerLook, houses: int) -> ArrayMesh:
@@ -168,10 +174,10 @@ func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> Arr
 
 # The roof with the flag.
 func _top(look: PlayerLook, houses: int) -> ArrayMesh:
-	var key := _name(look, houses, "roof")
+	var key := _name(look, houses, _roof_piece())
 	if not _parts.has(key):
 		var made := HouseMesh.new()
-		made.add_roof(look, houses, 0.0)
+		made.add_roof(look, houses, 0.0, gold_flag)
 		_parts[key] = made.mesh(HousePaint.material())
 	return _parts[key]
 

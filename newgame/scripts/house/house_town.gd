@@ -281,7 +281,7 @@ func _free(holder: Node3D) -> void:
 func _key(lot: ViewLot, index: int) -> Array:
 	var won := lot.entries.map(func(entry: Entry) -> String: return entry.text())
 	return [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, won, lot.pale, lot.pale_golden, _houses(),
-		_spot(index)]
+		_spot(index), lot.champion]
 
 
 func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
@@ -296,6 +296,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 		_built.add_child(holder)
 	# The toy's parts come first: nothing may lie between the house growing and the toy moving up onto it.
 	var out := _toys.ready_steps(lot.look, lot.cheers, not lot.here)
+	(holder.get_node("House") as House).gold_flag = lot.champion
 	var grown := (holder.get_node("House") as House).steps(Entry.floors(lot.entries), lot.look, _houses(), true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)

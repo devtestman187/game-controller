@@ -22,17 +22,21 @@ const POLE := 1.7
 const KNOB := 0.09
 const CLOTH_LONG := 0.7
 const CLOTH_HIGH := 0.72
+## The golden cloth is this much longer and higher, to be seen from the sofa.
+const GOLD_GROWN := 1.4
 ## The pole stands this share of the house's width left of the middle.
 const POLE_SHARE := 0.38
 ## The cloth is the last thing add() makes: 4 quads of 2 triangles.
 const CLOTH_CORNERS := 24
 
 
-## `wide` is the house's width, `foot` the top of the highest floor.
-static func add(m: Models.Mesher, wide: float, color: Color, foot: float) -> void:
+## `wide` is the house's width, `foot` the top of the highest floor. `gold_flag` is the party winner's: a golden cloth,
+## larger than the others.
+static func add(m: Models.Mesher, wide: float, color: Color, foot: float, gold_flag := false) -> void:
 	_slopes(m, wide, color, foot)
 	_awning(m, wide + Sizes.ROOF_MORE, color, foot)
-	_flag(m, Vector3(-wide * POLE_SHARE,foot + Sizes.ROOF_HIGH, -0.3), color)
+	var pole := Vector3(-wide * POLE_SHARE, foot + Sizes.ROOF_HIGH, -0.3)
+	_flag(m, pole, GOLD if gold_flag else color, GOLD_GROWN if gold_flag else 1.0)
 
 
 static func _slopes(m: Models.Mesher, wide: float, color: Color, foot: float) -> void:
@@ -74,7 +78,7 @@ static func _awning(m: Models.Mesher, long: float, color: Color, foot: float) ->
 
 
 # A pole with a gold knob and a waving cloth in the player's color, flying away from the toy.
-static func _flag(m: Models.Mesher, foot: Vector3, color: Color) -> void:
+static func _flag(m: Models.Mesher, foot: Vector3, color: Color, grown: float) -> void:
 	m.cylinder(foot + Vector3(0, POLE * 0.5, 0), Vector3(0.05, 0.05, POLE), CREAM, 6)
 	m.ball(foot + Vector3(0, POLE, 0), Vector3.ONE * KNOB, GOLD, Vector2i(8, 5))
 	var top := foot + Vector3(0, POLE - 0.1, 0)
@@ -82,9 +86,9 @@ static func _flag(m: Models.Mesher, foot: Vector3, color: Color) -> void:
 	var lower: Array[Vector3] = []
 	for i in 5:
 		var t := i / 4.0
-		var wave := Vector3(-t * CLOTH_LONG, sin(t * 6.0) * 0.07, sin(t * 7.0) * 0.1)
-		upper.append(top + wave - Vector3(0, CLOTH_HIGH * 0.2 * t, 0))
-		lower.append(top + wave - Vector3(0, CLOTH_HIGH * (1.0 - 0.4 * t), 0))
+		var wave := Vector3(-t * CLOTH_LONG * grown, sin(t * 6.0) * 0.07, sin(t * 7.0) * 0.1)
+		upper.append(top + wave - Vector3(0, CLOTH_HIGH * grown * 0.2 * t, 0))
+		lower.append(top + wave - Vector3(0, CLOTH_HIGH * grown * (1.0 - 0.4 * t), 0))
 	for i in 4:
 		m.quad([upper[i], upper[i + 1], lower[i + 1], lower[i]], color.darkened(0.14) if i % 2 == 1 else color,
 			Vector3.BACK)

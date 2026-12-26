@@ -2,8 +2,9 @@
 ## from the one place in the sky onto their toy, and when it sits the winners cheer, without the hat that would be
 ## under the crown. The other toys hang their arms. No toy is made anew: its meshes are changed, and leave() gives
 ## them back. A child of the town while the end page shows it.
-extends Node
+extends Node3D
 
+const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const HouseTown := preload("res://scripts/house/house_town.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
@@ -21,6 +22,15 @@ const POSED := &"end_pose"
 const SKY_SHARE := 0.24
 ## From the crown's foot to its middle, in town units, as large as it is in the sky.
 const CROWN_HALF_HIGH := 1.6
+## The fireworks burst this far behind the houses, in town units, and in front of the small houses at the back.
+const BEHIND := 8.0
+## Where each of the three opens, in shares of the screen: beside and over the houses, under the title.
+const BURSTS_AT: Array[Vector2] = [Vector2(0.17, 0.36), Vector2(0.83, 0.34), Vector2(0.67, 0.27)]
+## The widest ball's reach as a share of the screen's height.
+const BURST_REACH := 0.13
+## The second color of a burst and its dying ember, from the winner's color.
+const SECOND_LIGHTER := 0.35
+const EMBER_DARKER := 0.3
 
 var _view: HouseTown
 var _lots: Array[ViewLot] = []
@@ -29,6 +39,9 @@ var _winners: Array[int] = []
 var _toys := Toy.new(Kit.new())
 ## The meshes a pose will need, made one a picture while the crown is on its way.
 var _ahead: Array[Step] = []
+## Made with the crown still on its way, so that the landing has nothing to build.
+var _fireworks: Fireworks
+var _warm_up: MultiMeshInstance3D
 
 
 func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int]) -> void:
@@ -43,6 +56,15 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int]) -> void:
 		_ahead.append_array(_toys.ready_steps(lot.look, false, not lot.here))
 		if _winners.has(i):
 			_ahead.append_array(_toys.ready_steps(_bare(lot.look), true, not lot.here))
+	if _winners.is_empty():
+		return
+	if _fireworks == null:
+		_fireworks = Fireworks.new()
+		_fireworks.name = "Fireworks"
+		add_child(_fireworks)
+		_warm_up = Fireworks.warm_up_node()
+		add_child(_warm_up)
+	_paint_fireworks()
 
 
 func play(seconds: float) -> void:
@@ -59,6 +81,7 @@ func play(seconds: float) -> void:
 			_toys.pose(toy, _bare(_lots[i].look) if wins else _lots[i].look, wins, not _lots[i].here)
 			toy.set_meta(POSED, str(wins))
 	_place_crowns(HouseEnd.down(seconds))
+	_play_fireworks(seconds - HouseEnd.SITS_S)
 
 
 ## The town is every page's: the toys are dressed as they were and the one crown is left.
@@ -77,6 +100,51 @@ func leave() -> void:
 		if extra != null:
 			surround.remove_child(extra)
 			extra.free()
+
+
+# One round of the three, the first rocket leaving as the crown sits.
+func _play_fireworks(since: float) -> void:
+	if _fireworks == null:
+		return
+	_place_fireworks()
+	_fireworks.set_time(Fireworks.begins_s() + since if since >= 0.0 else -1.0)
+	if _warm_up != null and since >= 0.0:
+		_warm_up.queue_free()
+		_warm_up = null
+
+
+func _paint_fireworks() -> void:
+	var first := PackedVector3Array()
+	var second := PackedVector3Array()
+	var ember := PackedVector3Array()
+	for n in BURSTS_AT.size():
+		var ink := _lots[_winners[n % _winners.size()]].look.ink()
+		first.append(_rgb(ink))
+		second.append(_rgb(ink.lightened(SECOND_LIGHTER)))
+		ember.append(_rgb(ink.darkened(EMBER_DARKER)))
+	var paint := _fireworks.material_override as ShaderMaterial
+	paint.set_shader_parameter("paint_a", first)
+	paint.set_shader_parameter("paint_b", second)
+	paint.set_shader_parameter("ember", ember)
+
+
+# The stage faces the camera, behind the houses, its places and size worked out from the screen.
+func _place_fireworks() -> void:
+	var camera := _view.camera
+	var screen := camera.get_viewport().get_visible_rect().size
+	var deep := camera.position.length() + BEHIND
+	var per_px := deep * tan(deg_to_rad(Layout.FOV_DEG) * 0.5) * 2.0 / screen.y
+	var reach := Fireworks.PLACES[2].w
+	var size := BURST_REACH * screen.y * per_px / reach
+	_fireworks.transform = Transform3D(camera.basis.scaled(Vector3.ONE * size),
+		camera.position - camera.basis.z * deep)
+	var places := PackedVector4Array()
+	for n in BURSTS_AT.size():
+		var at := (BURSTS_AT[n] - Vector2(0.5, 0.5)) * screen * per_px / size
+		places.append(Vector4(at.x, -at.y, Fireworks.PLACES[n].z, Fireworks.PLACES[n].w))
+	_fireworks.set_places(places)
+	if _warm_up != null:
+		_warm_up.transform = _fireworks.transform
 
 
 func _surround() -> Node3D:
@@ -117,6 +185,10 @@ func _sky_foot() -> float:
 	var way := camera.project_ray_normal(at)
 	var seen := from.y - way.y * from.z / way.z
 	return maxf(seen - CROWN_HALF_HIGH, _view.tallest() + Layout.TOY_HIGH + Surround.CROWN_GAP)
+
+
+static func _rgb(color: Color) -> Vector3:
+	return Vector3(color.r, color.g, color.b)
 
 
 static func _bare(look: PlayerLook) -> PlayerLook:

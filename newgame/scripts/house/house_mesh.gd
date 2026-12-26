@@ -200,9 +200,9 @@ func _pad_spins(corners: int) -> void:
 	_spins.append_array(missing)
 
 
-func add_roof(look: PlayerLook, houses: int, foot: float) -> void:
+func add_roof(look: PlayerLook, houses: int, foot: float, gold_flag := false) -> void:
 	var wide := Sizes.width(houses)
-	HouseRoof.add(self, wide, look.ink(), foot)
+	HouseRoof.add(self, wide, look.ink(), foot, gold_flag)
 	# The flag's cloth comes last, and each of its corners waves by how far it is from the pole.
 	var code := HouseMotion.code(HouseMotion.Kind.FLAG, HouseMotion.prize_id(look.color, Sizes.BASE_HIGH))
 	_marks.resize(_points.size())

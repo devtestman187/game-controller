@@ -4,6 +4,7 @@ extends "res://tests/end_case.gd"
 
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
 ## Past the wait (0.6 s) and the way down (1.2 s).
 const LANDED_S := 2.0
@@ -31,6 +32,8 @@ func _open(points: Array[int]) -> bool:
 	if not await _to_end(points):
 		return false
 	page.ending.set_process(false)
+	_give_houses(points.size(), 2)
+	await _picture()
 	await _stand()
 	return true
 
@@ -121,3 +124,47 @@ func test_leaving_the_end_gives_the_toys_their_hats_back() -> void:
 	var crowns := _built("Surroundings").get_children().filter(
 		func(n: Node) -> bool: return str(n.name).begins_with("Crown"))
 	eq(crowns.size(), 1, "one crown node left")
+
+
+# The first corner of the flag's cloth, which is the last thing of the roof.
+func _cloth(index: int) -> Color:
+	# A house without floors has its roof in its body.
+	var mesh := (_built("Lot%d/House/Roof" % index) as MeshInstance3D).mesh
+	if mesh == null:
+		mesh = (_built("Lot%d/House/Body" % index) as MeshInstance3D).mesh
+	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	return colors[colors.size() - HouseRoof.CLOTH_CORNERS]
+
+
+func _gold(color: Color) -> bool:
+	return Vector3(color.r, color.g, color.b).distance_to(Vector3(HouseRoof.GOLD.r, HouseRoof.GOLD.g,
+		HouseRoof.GOLD.b)) < 0.02
+
+
+func test_only_the_winners_house_flies_a_golden_flag() -> void:
+	if not await _open([2, 7, 3]):
+		return
+	eq([_gold(_cloth(0)), _gold(_cloth(1)), _gold(_cloth(2))], [false, true, false], "seat 2's flag")
+
+
+func _fireworks() -> MultiMeshInstance3D:
+	return page.town.view.find_child("Fireworks", true, false) as MultiMeshInstance3D
+
+
+func test_fireworks_in_the_winners_color_start_when_the_crown_sits_and_end() -> void:
+	if not await _open([2, 7, 3]):
+		return
+	page.ending.advance(1.0)
+	check(_fireworks() == null or not _fireworks().visible, "none on the way down")
+	# Sits at 1.8 s; the first burst opens 0.62 s after the first rocket.
+	page.ending.advance(1.8)
+	var shown := _fireworks()
+	check(shown != null and shown.visible, "after the landing")
+	if shown == null:
+		return
+	var paint: PackedVector3Array = (shown.material_override as ShaderMaterial).get_shader_parameter("paint_a")
+	var ink := _party().player(2).look.ink()
+	eq(paint[0], Vector3(ink.r, ink.g, ink.b), "in seat 2's color")
+	# All is out within 6 s of the landing.
+	page.ending.advance(5.1)
+	check(not shown.visible, "over")
