@@ -32,6 +32,12 @@ var room: Rect2:
 		return _stance.room
 	set(value):
 		_stance.room = value
+## The board being built, whose picture it keeps off.
+var board: Rect2:
+	get:
+		return _stance.board
+	set(value):
+		_stance.board = value
 ## Where the other toys of this board stand.
 var others: PackedVector2Array:
 	get:
@@ -124,9 +130,18 @@ func room_too_small() -> bool:
 	return _stance.too_small()
 
 
+## What of the screen it stands on, in field units: no badge may lie there.
+func covers() -> Array[Rect2]:
+	var out: Array[Rect2] = [_stance.covers()]
+	for glove in _stance.gloves:
+		out.append(Rect2(glove, Vector2.ZERO).grow(Bits.GLOVE))
+	return out
+
+
 func _fresh_stance() -> Stance:
 	var out := Stance.new()
 	out.room = _stance.room
+	out.board = _stance.board
 	out.others = _stance.others
 	_posed = false
 	return out

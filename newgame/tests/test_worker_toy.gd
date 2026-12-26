@@ -18,7 +18,8 @@ class Run:
 	var toy: Toy
 	var hand := Hand.new()
 	var held := PackedVector2Array()
-	var at := Vector2(70, 50)
+	# Right of the room's middle 86, so that the toy takes the right side.
+	var at := Vector2(90, 50)
 
 	## Poses for this long, the hand moving at `speed` to the right.
 	func go(seconds: float, speed := 0.0) -> void:
