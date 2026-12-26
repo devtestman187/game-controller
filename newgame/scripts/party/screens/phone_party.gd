@@ -1,5 +1,5 @@
 ## The phone's party pages, one for each phase of the party's last message: the lobby, the small get-ready card, the
-## game's "Pause" over today's race controls, the results, the points between games and the end. While the party waits,
+## game's "Pause" over today's race controls, the goal, the results, the points between games and the end. While the party waits,
 ## Pause stands in place of its phase's page. Only the page that shows is refreshed. Leaving the game lets every held
 ## finger go.
 extends Control
@@ -16,15 +16,17 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PhoneReward := preload("res://scripts/party/screens/phone_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const PhoneGoal := preload("res://scripts/party/screens/phone_goal.gd")
 
 ## The phases whose page stands on this player's lot.
-const LOT_PHASES: Array[String] = ["lobby", "reward", "board", "end"]
+const LOT_PHASES: Array[String] = ["lobby", "goal", "reward", "board", "end"]
 ## Those in which the camera goes once up the house when the page comes.
 const GLIDE_PHASES: Array[String] = ["board", "end"]
 ## Where the house and its toy stand, clear of the name card at the left and of every button, as shares of the safe
 ## area. In the lobby the two buttons fill the bottom row, so it stands over them, right of the head and name and under
 ## the title; else from the main button to the screen's right edge (a phone's notch side holds only roof and flag), and
-## at the end under "New party" in the top right corner.
+## at the end under "New party" in the top right corner. On the goal page it is centered, under the words and over the
+## leader's button.
 const LOBBY_LEFT := 0.4
 const LOBBY_TOP := 0.15
 const ROOM_TOP := 0.02
@@ -38,6 +40,7 @@ var board := PhoneScore.new(PhoneScore.Kind.BOARD)
 var ended := PhoneScore.new(PhoneScore.Kind.END)
 var pause := PausePage.new()
 var reward := PhoneReward.new()
+var goal := PhoneGoal.new()
 ## This player's own lot, behind the lobby, the reward, the board and the end.
 var lot := PhoneLot.new()
 
@@ -54,7 +57,7 @@ var _drop_due := false
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for page: Control in [lot, lobby, card, game, results, reward, board, ended, pause]:
+	for page: Control in [lot, lobby, goal, card, game, results, reward, board, ended, pause]:
 		page.visible = false
 		add_child(page)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
@@ -75,6 +78,7 @@ func setup(player: PlayerPage) -> void:
 	for page: PhoneScore in [results, board, ended]:
 		page.client = player.client
 	reward.client = player.client
+	goal.client = player.client
 	player.client.lot_received.connect(func(_message: Message) -> void: _show_lot())
 	player.client.state_changed.connect(_on_state)
 
@@ -90,6 +94,7 @@ func show_told(message: Message) -> void:
 			lot.glide()
 	var open := "" if message.paused else _phase
 	lobby.visible = open == "lobby"
+	goal.visible = open == "goal"
 	card.visible = open == "card"
 	game.visible = open == "game"
 	results.visible = open == "results"
@@ -146,7 +151,12 @@ func _room(phase: String) -> Rect2:
 	var main := Parts.main_rect(area)
 	var gap := size.x * ROOM_GAP
 	var out: Rect2
-	if phase == "lobby":
+	if phase == "goal":
+		var told := _player.client.party()
+		var top := goal.words_bottom() + gap
+		var bottom := main.position.y - gap if told != null and told.lead else area.end.y
+		out = Rect2(area.position.x, top, area.size.x, bottom - top)
+	elif phase == "lobby":
 		var top := size.y * LOBBY_TOP
 		out = Rect2(size.x * LOBBY_LEFT, top, size.x * (1.0 - LOBBY_LEFT), main.position.y - gap - top)
 	else:
@@ -169,6 +179,7 @@ func _on_state(state: JoinClient.State) -> void:
 ## The page that shows takes the last party message; the others do nothing.
 func refresh() -> void:
 	lobby.refresh()
+	goal.refresh()
 	game.refresh()
 	results.refresh()
 	reward.refresh()
@@ -181,7 +192,7 @@ func front() -> Control:
 	if pause.visible:
 		# "End this party?" is a page of its own, told apart by its "No".
 		return pause.no if pause.questioning else pause
-	for page: Control in [lobby, card, results, reward, board, ended]:
+	for page: Control in [lobby, goal, card, results, reward, board, ended]:
 		if page.visible:
 			return page
 	return null
@@ -198,8 +209,10 @@ func back() -> void:
 
 ## In this control's own coordinates.
 func lay_out(area: Rect2) -> void:
-	for page: Control in [lobby, card, game, results, reward, board, ended, pause]:
+	for page: Control in [lobby, goal, card, game, results, reward, board, ended, pause]:
 		page.size = area.size
+	# Before the lot's room, which on the goal page starts under its words.
+	goal.lay_out(area)
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
 	lot.room = _room(_phase)
