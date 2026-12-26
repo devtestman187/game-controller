@@ -65,6 +65,7 @@ func place(scale: float, below: bool) -> bool:
 	px_per_unit = scale
 	tray_below = below
 	_set_frames(room)
+	frames.lines_for(_view.y, scale)
 	_set_places(half, top)
 	_set_words(margin)
 	return true

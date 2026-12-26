@@ -53,6 +53,7 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_si
 	out.tray_frame = out.shelf.rect
 	out.start = Vector2(picture.position.x + START_INSET, picture.get_center().y)
 	out._zoom = scale
+	out.lines_for(view.y, scale)
 	out._place(view, safe, scale)
 	out.field = Rect2((safe.position - out.layout.origin) / scale, safe.size / scale).merge(picture).merge(
 		out.shelf.rect)

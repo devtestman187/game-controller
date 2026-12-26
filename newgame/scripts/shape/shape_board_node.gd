@@ -166,9 +166,10 @@ func _empty_pieces(count: int) -> void:
 
 
 func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:
-	var lined := Models.board_mesh(puzzle, _kit.material, Kit.CREAM, frames.board_frame)
+	var lined := Models.board_mesh(puzzle, _kit.material, Kit.CREAM, frames.board_frame,
+		frames.line_width)
 	var plain := Models.plate_mesh(_kit.material, Kit.CREAM, frames.board_frame)
-	var lines := Models.lines_mesh(puzzle, _kit.material)
+	var lines := Models.lines_mesh(puzzle, _kit.material, frames.line_width)
 	for node in all:
 		node._lined = lined
 		node._plain = plain
