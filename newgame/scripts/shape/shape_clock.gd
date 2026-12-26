@@ -30,6 +30,11 @@ func _init() -> void:
 	add_child(label)
 
 
+## For a clock that lies over the picture. The warning stays solid: its white numbers need the red.
+func see_through(alpha: float) -> void:
+	_calm.bg_color.a = alpha
+
+
 func place(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size

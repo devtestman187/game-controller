@@ -84,7 +84,7 @@ func test_a_new_picture_starts_without_an_end() -> void:
 	var game: Match = set_up[0]
 	var view: BigView = set_up[1]
 	view.end(0)
-	view.build(game, null, TV, looks(4))
+	view.build(game, _whole(2, TV), TV, looks(4))
 	view.show_match(game, FRAME_S)
 	for player in 4:
 		eq(view.hands[player].toy.moments.arms, Moments.Arms.HOLD, "toy %d" % player)

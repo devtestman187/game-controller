@@ -89,8 +89,8 @@ func test_the_board_and_tray_plates_cover_their_places_in_the_field() -> void:
 func test_the_board_draws_every_target_outline() -> void:
 	var house := Loader.new().load_puzzle("house")
 	var mesh := Models.board_mesh(house, StandardMaterial3D.new())
-	# 4 + 3 + 4 + 24 sides: 80 + 70.
-	eq(_triangles(mesh), 150, "house board")
+	# 4 + 3 + 4 + 64 sides (a circle has 64 since the lines got finer): 80 + 150.
+	eq(_triangles(mesh), 230, "house board")
 	if _triangles(mesh) == 0:
 		return
 	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -103,8 +103,8 @@ func test_the_board_draws_every_target_outline() -> void:
 
 
 func test_the_busiest_puzzle_stays_within_the_triangle_budget() -> void:
-	# Board + 128 of tray + pieces. house 150 + 128 + 167; boat 138 + 128 + 129; windmill 246 + 128 + 393.
-	var want: Dictionary[String, int] = {"house": 445, "boat": 395, "windmill": 767}
+	# Board + 128 of tray + pieces. house 230 + 128 + 367; boat 138 + 128 + 129; windmill 406 + 128 + 793.
+	var want: Dictionary[String, int] = {"house": 725, "boat": 395, "windmill": 1327}
 	for id: String in want:
 		var view: View = await _view(id)
 		var total := _triangles(view.board.mesh) + _triangles(view.tray.mesh)
@@ -177,4 +177,5 @@ func test_a_second_puzzle_replaces_the_first() -> void:
 	view.show_puzzle(Loader.new().load_puzzle("boat"))
 	eq(view.pieces.size(), 8, "boat pieces")
 	await settle()
-	eq(view.find_children("*", "MeshInstance3D", true, false).size(), 18, "board, tray, 8 pieces and their 8 shades")
+	eq(view.find_children("*", "MeshInstance3D", true, false).size(), 19,
+		"board, tray, 8 pieces, their 8 shades and the shelf's marks")

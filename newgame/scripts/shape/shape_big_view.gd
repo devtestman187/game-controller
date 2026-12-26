@@ -32,7 +32,11 @@ var _flat := HandLook.unlit(_kit)
 ## By player: the board they are on. By board: its players, in seat order.
 var _side_of := PackedInt32Array()
 var _on_side: Array[PackedInt32Array] = []
+## By board: its players' colors, in seat order.
+var _inks: Array[PackedColorArray] = []
 var _ended := false
+## The pictures' time, which the shelves' pieces grow and shrink by.
+var _time_s := 0.0
 
 
 func _init(shadows: bool = true) -> void:
@@ -44,7 +48,7 @@ func _ready() -> void:
 
 
 ## The steps that build the picture of this match, so that a page can spread them; the nodes are there at once, their
-## meshes with the steps. Without a layout each board is as playing alone, in its half of the screen.
+## meshes with the steps.
 func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[PlayerLook]) -> Array[Step]:
 	_clear()
 	_place(game_match, layout, view_size)
@@ -53,6 +57,7 @@ func plan(game_match: Match, layout: Big, view_size: Vector2, looks: Array[Playe
 		var colors: Array[Color] = []
 		for player in _on_side[side]:
 			colors.append(looks[player].ink())
+		_inks.append(PackedColorArray(colors))
 		var signs := HandMarks.new(colors, _flat)
 		boards[side].add_child(signs)
 		marks.append(signs)
@@ -93,7 +98,10 @@ func show_match(game_match: Match, delta_s: float) -> void:
 		boards[side].show_lies(game_match.boards[side])
 	for player in hands.size():
 		_show_hand(game_match, player, delta_s)
+	_time_s += delta_s
 	for side in boards.size():
+		# No inks, no frames: nobody takes a piece after the match.
+		boards[side].show_shelf(game_match.boards[side], _inks[side] if playing else PackedColorArray(), _time_s)
 		var covered: Array[Rect2] = []
 		var sizes := PackedFloat64Array()
 		var toys: Array[Toy] = []
@@ -110,7 +118,7 @@ func show_match(game_match: Match, delta_s: float) -> void:
 
 
 ## The player's toy and the piece it holds. When the celebration shows its own picture in the flat pieces' place, the
-## toys of that board go on in its empty tray: nothing stands in front of the model.
+## toys of that board go on in its emptied shelf: nothing stands in front of the model.
 func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 	var side := _side_of[player]
 	var board := game_match.boards[side]
@@ -127,7 +135,8 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 			others.append(hands[other].toy.spot())
 	look.toy.others = others
 	if not boards[side].pieces[0].visible:
-		look.toy.stand_at(_tray_spot(board.frames.tray_frame, _on_side[side].find(player), _on_side[side].size()))
+		look.toy.stand_at(_tray_spot(board.frames.tray_frame, look.toy.room, _on_side[side].find(player),
+			_on_side[side].size()))
 	var outline := PackedVector2Array()
 	if hand.held >= 0:
 		outline = Marks.corners_of(board, hand.held, View.HELD_SIZE)
@@ -138,10 +147,19 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		boards[side].lift(hand.held, look.toy.piece_scale, look.toy.shadow_offset)
 
 
-## The feet of toy `index` of `count` side by side in the middle of a tray.
-static func _tray_spot(tray: Rect2, index: int, count: int) -> Vector2:
-	var x := tray.position.x + tray.size.x * (index + 1) / (count + 1)
-	return Vector2(x, tray.get_center().y + (Stance.TALL - Stance.BELOW) / 2.0)
+## The feet of toy `index` of `count` around the middle of a shelf: side by side, or in rows where the shelf is narrow
+## and high enough for them. A group wider than its shelf keeps inside the room.
+static func _tray_spot(tray: Rect2, room: Rect2, index: int, count: int) -> Vector2:
+	var wide := 2.0 * Stance.HALF_WIDE
+	var rows_fit := maxi(floori(tray.size.y / Stance.TALL), 1)
+	var across := maxi(clampi(floori(tray.size.x / wide), 1, count), ceili(count / float(rows_fit)))
+	var down := ceili(count / float(across))
+	var column := index % across - (across - 1) / 2.0
+	var row := floori(index / float(across)) - (down - 1) / 2.0
+	var step := maxf(tray.size.x / across, wide)
+	var group := across * step / 2.0
+	var middle := clampf(tray.get_center().x, room.position.x + group, maxf(room.position.x + group, room.end.x - group))
+	return Vector2(middle + column * step, tray.get_center().y + row * Stance.TALL + (Stance.TALL - Stance.BELOW) / 2.0)
 
 
 func _clear() -> void:
@@ -152,6 +170,7 @@ func _clear() -> void:
 	hands.clear()
 	marks.clear()
 	rings.clear()
+	_inks.clear()
 	_ended = false
 
 
@@ -170,23 +189,12 @@ func _seat(game_match: Match, players: int) -> void:
 ## The boards' nodes and the camera: straight down, the screen's height in world units as the scale says.
 func _place(game_match: Match, layout: Big, view_size: Vector2) -> void:
 	var sides := game_match.boards.size()
-	var origins: Array[Vector2] = []
-	var scale_px := 0.0
-	if layout != null:
-		scale_px = layout.px_per_unit
-		origins = layout.origins
-	else:
-		var field := game_match.boards[0].frames.field
-		var half := Vector2(view_size.x / sides, view_size.y)
-		scale_px = minf(half.x / field.size.x, half.y / field.size.y)
-		for side in sides:
-			var corner := Vector2(side * half.x, 0) + (half - field.size * scale_px) / 2.0
-			origins.append(corner - field.position * scale_px)
+	var scale_px := layout.px_per_unit
 	camera.size = view_size.y / scale_px
 	camera.position = BoardNode.world_at(view_size / 2.0 / scale_px, View.CAMERA_HEIGHT)
 	for side in sides:
 		var node := BoardNode.new(_kit)
-		node.position = BoardNode.world_at(origins[side] / scale_px)
+		node.position = BoardNode.world_at(layout.origins[side] / scale_px)
 		add_child(node)
 		boards.append(node)
 		rings.append(Rings.new())

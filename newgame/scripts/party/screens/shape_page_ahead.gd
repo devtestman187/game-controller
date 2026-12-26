@@ -1,15 +1,13 @@
 ## The big screen's picture of a Shape Race, built in small steps, one a picture: the boards, pieces, signs and hands
 ## (shape_big_view.gd) and the celebration's node, whose first draws it warms. Before there is a match it builds for a
-## match of the same picture, sides and looks; lay() then moves it to where the real one is laid. A new plan of the game
-## starts it over. Its nodes are its owner's to free: drop() must be called when it is let go.
+## match of the same picture, sides and looks, laid as the real one will be. A new plan of the game starts it over. Its
+## nodes are its owner's to free: drop() must be called when it is let go.
 extends RefCounted
 
 const BigView := preload("res://scripts/shape/shape_big_view.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
-const Fit := preload("res://scripts/shape/shape_fit.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
-const Models := preload("res://scripts/shape/shape_models.gd")
 const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
@@ -18,23 +16,17 @@ const Stage := preload("res://scripts/party/screens/shape_page_stage.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 
-## Before the match's own layout is known the boards stand at this share of the most the picture alone would fill,
-## which leaves the tray its room; smaller by the same share again until it fits.
-const NOMINAL := 0.6
-
 ## Null until its step has run.
 var view: BigView
 var celebration: Celebration
 ## What the celebration stands on; never in the tree.
 var stage: Stage
-## Where the words stand while the game has no layout; made with the view.
+## The layout while the game has none, and so where the words stand; made with the view.
 var nominal: Big
 
 var _steps: Array[Step] = []
 var _key: Array = []
 var _built := false
-## Made for a match of its own, and not for the game's.
-var _stood_in := false
 var _puzzle: Puzzle
 var _match: Match
 var _size := Vector2.ZERO
@@ -53,7 +45,7 @@ func follow(host: HostPage) -> void:
 		looks.append(player.look)
 	var sides := _sides_of(host)
 	var painted := looks.map(func(look: PlayerLook) -> String: return "%s %s" % [look.paint_key(), look.hat])
-	var key: Array = [shape.plans_made, id, sides, painted, shape.view]
+	var key: Array = [shape.plans_made, id, sides, painted, shape.view, shape.safe, shape.phone]
 	if key != _key:
 		drop()
 		_key = key
@@ -81,24 +73,11 @@ func built() -> bool:
 	return _built
 
 
-## Moves what was built to where the match is laid. False when that cannot be done and it starts over.
-func lay(layout: Big) -> bool:
-	if layout == null and _stood_in:
-		drop()
-		return false
-	if layout != null:
-		var px := layout.px_per_unit
-		view.camera.size = _size.y / px
-		view.camera.position = BoardNode.world_at(_size / 2.0 / px, View.CAMERA_HEIGHT)
-		for side in view.boards.size():
-			var node := view.boards[side]
-			node.position = BoardNode.world_at(layout.origins[side] / px)
-			var wood := node.tray.mesh.surface_get_material(0)
-			node.tray.mesh = Models.tray_mesh(wood, layout.frames.tray_frame)
+## Shows the pieces, as the match is there.
+func show_pieces() -> void:
 	for node in view.boards:
 		for piece in node.pieces:
 			piece.visible = true
-	return true
 
 
 ## Frees everything that was built, in the tree or not.
@@ -151,31 +130,23 @@ func _sides_of(host: HostPage) -> PackedInt32Array:
 func _begin(host: HostPage, id: String, sides: PackedInt32Array, looks: Array[PlayerLook]) -> void:
 	var shape := host.party_host.shape
 	_match = shape.game_match
-	_stood_in = _match == null
 	_steps = [
 		Step.new("puzzle", func() -> void: _puzzle = shape.loader.load_puzzle(id)),
-		Step.new("room", func() -> void: _make_room(shape.view, shape.safe, 2 if sides.has(1) else 1)),
+		Step.new("room", func() -> void: nominal = Big.of(_puzzle, shape.view, shape.safe,
+			2 if sides.has(1) else 1, shape.phone)),
 		Step.new("match", func() -> void: _make_match(sides)),
-		Step.new("view", func() -> void: _plan_view(shape.layout, looks))]
+		Step.new("view", func() -> void: _plan_view(looks))]
 
 
-func _make_room(size: Vector2, safe: Rect2, sides: int) -> void:
-	var picture := Fit._picture(_puzzle).grow(Fit.PICTURE_MARGIN)
-	nominal = Big.new(size, safe, picture, sides)
-	var scale := NOMINAL * minf(safe.size.x / sides / picture.size.x, safe.size.y / picture.size.y)
-	while not nominal.place(scale, true):
-		scale *= NOMINAL
-
-
-# The seed only places the tray's pieces, which show_match() takes from the real match.
+# The seed only turns the pieces in their cells, which show_match() takes from the real match.
 func _make_match(sides: PackedInt32Array) -> void:
 	if _match == null:
 		_match = Match.new(_puzzle, 0, sides, null, nominal.frames)
 
 
-func _plan_view(layout: Big, looks: Array[PlayerLook]) -> void:
+func _plan_view(looks: Array[PlayerLook]) -> void:
 	view = BigView.new()
-	_steps = view.plan(_match, nominal if _stood_in else layout, _size, looks)
+	_steps = view.plan(_match, nominal, _size, looks)
 	_steps.append(Step.new("celebration", _make_celebration))
 	_steps.append(Step.new("stage", func() -> void: stage = Stage.new()))
 	_steps.append(Step.new("built", func() -> void: _built = true))

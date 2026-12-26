@@ -1,6 +1,8 @@
-## The phone zoom drawn: the real scene at 640 x 356. The plank puzzle's numbers are worked in test_shape_fit.gd: its
-## board frame is (35, 38, 42, 22), its tray frame (77, 16.72, 44, 64.55), at 5.3958 px per unit, so on screen the
-## board starts at (66.84, 118.66) and the tray runs from (293.47, 3.84) to (530.87, 352.16).
+## A round's picture drawn: the real scene at 640 x 356. u = 295.73 and the room is 3.84 px inside the screen all
+## round, 632.31 by 348.31. For one 40 x 20 plank the picture is 42 x 22 at field (35, 38), and beside it a shelf of one
+## cell, 57.80 px across with its wood, 5.38 off the board: (632.31 - 57.80 - 5.38) / 42 = 13.5507 px per unit. So on
+## screen the board is 569.13 x 298.12 at (3.84, 28.94) and the shelf at (578.35, 3.84); in the field the shelf is
+## 4.2656 square at (77.40, 36.15), and the whole screen is (34.72, 35.86) to (81.95, 62.13).
 extends "res://tests/case.gd"
 
 const Scene := preload("res://scripts/shape/shape_scene.gd")
@@ -13,8 +15,6 @@ const Readability := preload("res://tests/readability.gd")
 const PHONE := Vector2i(640, 356)
 const TABLET := Vector2i(1280, 800)
 const NEAR := 0.3
-## Turned corners and 32-bit floats.
-const SLACK := 0.05
 
 
 func _scene(size: Vector2i, phone: bool) -> Scene:
@@ -31,8 +31,7 @@ func _plank(scene: Scene) -> void:
 		"pieces": [{"id": "plank", "shape": {"rect": [40, 20]}, "color": "blue", "at": [40, 36]}]}), "x"))
 
 
-## The field box of a mesh node's vertices (a turned piece's own box, not the box of its unturned box), and the
-## screen box the camera shows it in.
+## The field box of a mesh node's vertices, and the screen box the camera shows it in.
 func _field_box(node: MeshInstance3D) -> Rect2:
 	var points: PackedVector3Array = node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var first := node.global_transform * points[0]
@@ -55,26 +54,10 @@ func _rect(got: Rect2, want: Rect2, what: String) -> void:
 		"%s: got %s, want %s" % [what, got, want])
 
 
-func _controls(scene: Scene) -> Array[Rect2]:
-	var radius := scene.pad.touch.stick_radius_px
-	var out: Array[Rect2] = [Rect2(scene.pad.idle_at - Vector2.ONE * radius, Vector2.ONE * 2.0 * radius)]
-	for control: Control in [scene.clock, scene.pad.grab, scene.pad.turn_ccw, scene.pad.turn_cw]:
-		out.append(control.get_global_rect())
-	return out
-
-
-func _on_screen_and_clear(scene: Scene, safe: Rect2, what: String) -> void:
-	var nodes: Array[MeshInstance3D] = [scene.view.board, scene.view.tray]
-	nodes.append_array(scene.view.pieces)
-	for node in nodes:
+func _on_screen(scene: Scene, safe: Rect2, what: String) -> void:
+	for node: MeshInstance3D in [scene.view.board, scene.view.tray]:
 		var box := _screen_box(scene, node)
 		check(safe.grow(NEAR).encloses(box), "%s: %s off screen at %s" % [what, node.name, box])
-		var controls := _controls(scene)
-		# The see-through stick may lie over the board; at rest it keeps off the tray and the pieces in it.
-		if node == scene.view.board:
-			controls.remove_at(0)
-		for control in controls:
-			check(not control.grow(-NEAR).intersects(box), "%s: %s under %s" % [what, box, control])
 
 
 func _push(scene: Scene, move: Vector2, grab: bool = false) -> void:
@@ -84,67 +67,73 @@ func _push(scene: Scene, move: Vector2, grab: bool = false) -> void:
 	scene.game.step(0.1, controls)
 
 
-func test_a_phone_draws_the_board_and_the_tray_of_the_puzzle() -> void:
+func test_a_phone_draws_the_board_and_the_shelf_of_the_puzzle() -> void:
 	var scene: Scene = await _scene(PHONE, true)
 	_plank(scene)
 	_rect(_field_box(scene.view.board), Rect2(35, 38, 42, 22), "board plate")
-	_rect(_field_box(scene.view.tray), Rect2(77, 16.72, 44, 64.55), "tray")
-	_rect(_screen_box(scene, scene.view.board), Rect2(66.84, 118.66, 226.62, 118.71), "board on screen")
-	_rect(_screen_box(scene, scene.view.tray), Rect2(293.47, 3.84, 237.41, 348.32), "tray on screen")
+	_rect(_screen_box(scene, scene.view.board), Rect2(3.84, 28.94, 569.13, 298.12), "board on screen")
+	_rect(_screen_box(scene, scene.view.tray), Rect2(578.35, 3.84, 57.80, 57.80), "shelf on screen")
 
 
-func test_house_car_and_windmill_are_on_screen_and_clear_of_controls() -> void:
+func test_house_car_and_windmill_keep_board_and_shelf_on_screen() -> void:
 	for id: String in ["house", "car", "windmill"]:
 		var scene: Scene = await _scene(PHONE, true)
 		scene.start(Loader.new().load_puzzle(id))
-		_on_screen_and_clear(scene, Rect2(Vector2.ZERO, PHONE), id)
-		var tray := _field_box(scene.view.tray)
-		for piece in scene.view.pieces:
-			check(tray.grow(SLACK).encloses(_field_box(piece)), "%s: %s outside %s" % [id, _field_box(piece), tray])
+		_on_screen(scene, Rect2(Vector2.ZERO, PHONE), id)
 		unmount()
 
 
-## The plank's board starts at 35, so the pointer starts 6 in, level with the board frame's middle, 38 + 11.
+## The pointer starts 6 in from the board frame's left, level with its middle, 38 + 11.
 func test_the_pointer_starts_in_the_board_frame() -> void:
 	var scene: Scene = await _scene(PHONE, true)
 	_plank(scene)
 	check(scene.game.board.pointer.distance_to(Vector2(41, 49)) < NEAR, "pointer %s" % scene.game.board.pointer)
 
 
-## The frames together are x 35..121, y 16.72..81.27. The pointer keeps its radius, 2.6, inside them.
-func test_the_pointer_stays_in_the_frames() -> void:
+## The pointer keeps its radius, 2.6, inside the screen.
+func test_the_pointer_stays_on_the_screen() -> void:
 	var scene: Scene = await _scene(PHONE, true)
 	_plank(scene)
-	for i in 40:
+	for i in 60:
 		_push(scene, Vector2(-1, -1))
-	check(scene.game.board.pointer.distance_to(Vector2(37.6, 19.32)) < NEAR, "top left %s" % scene.game.board.pointer)
-	for i in 40:
+	check(scene.game.board.pointer.distance_to(Vector2(37.32, 38.46)) < NEAR, "top left %s" % scene.game.board.pointer)
+	for i in 60:
 		_push(scene, Vector2(1, 1))
-	check(scene.game.board.pointer.distance_to(Vector2(118.4, 78.67)) < NEAR, "low right %s" % scene.game.board.pointer)
+	check(scene.game.board.pointer.distance_to(Vector2(79.35, 59.53)) < NEAR, "low right %s" % scene.game.board.pointer)
 
 
-## A carried 40 x 20 plank stops with its outline at the frames' edges: its middle 20 and 10 inside.
-func test_a_carried_piece_stays_in_the_frames() -> void:
+## A carried 40 x 20 plank stops with its outline at the screen's edges: its middle 20 and 10 inside.
+func test_a_carried_piece_stays_on_the_screen() -> void:
 	var scene: Scene = await _scene(PHONE, true)
 	_plank(scene)
 	var board := scene.game.board
+	board.lies[0].state = Lie.State.LOOSE
 	board.lies[0].pos = board.pointer
 	_push(scene, Vector2.ZERO, true)
 	eq(board.held, 0, "picked up")
-	for i in 40:
+	for i in 60:
 		_push(scene, Vector2(-1, -1), true)
-	check(board.lies[0].pos.distance_to(Vector2(55, 26.72)) < NEAR, "top left %s" % board.lies[0].pos)
-	for i in 40:
+	check(board.lies[0].pos.distance_to(Vector2(54.72, 45.86)) < NEAR, "top left %s" % board.lies[0].pos)
+	for i in 60:
 		_push(scene, Vector2(1, 1), true)
-	check(board.lies[0].pos.distance_to(Vector2(101, 71.27)) < NEAR, "low right %s" % board.lies[0].pos)
+	check(board.lies[0].pos.distance_to(Vector2(61.95, 52.13)) < NEAR, "low right %s" % board.lies[0].pos)
 
 
-## (90, 49) is in the tray, though inside today's whole board (16..96). (68, 44) is on the board frame, 13 from the
-## target (56, 49), past the snap reach of 11.18.
-func test_a_drop_in_the_tray_is_not_wrong_and_one_on_the_board_is() -> void:
-	for case: Array in [[Vector2(90, 49), Lie.State.LOOSE], [Vector2(68, 44), Lie.State.WRONG]]:
+## Two 10 x 10 squares, with targets at field (36, 49) and (76, 49): the picture is (30, 43) 52 x 12, so the screen is
+## 10.945 px per unit, the field (29.65, 32.74) to (88.12, 65.27) and the shelf (82.49, 33.09) 5.28 wide.
+func _pair(scene: Scene) -> void:
+	var piece := '{"id": "p%d", "shape": {"rect": [10, 10]}, "color": "blue", "at": [%d, 36]}'
+	scene.start(Loader.new().parse('{"format": 1, "id": "y", "name": "Y", "level": "easy", "pieces": [%s, %s]}'
+		% [piece % [0, 20], piece % [1, 60]], "y"))
+
+
+## (83, 38) is over the shelf; (60, 60) is below the board frame, which ends at y 55; (50, 49) is on it, 14 and 26 from
+## the targets.
+func test_a_drop_goes_back_to_the_shelf_lies_beside_or_is_wrong_on_the_board() -> void:
+	for case: Array in [[Vector2(83, 38), Lie.State.ON_SHELF], [Vector2(60, 60), Lie.State.LOOSE],
+			[Vector2(50, 49), Lie.State.WRONG]]:
 		var scene: Scene = await _scene(PHONE, true)
-		_plank(scene)
+		_pair(scene)
 		var board := scene.game.board
 		board.held = 0
 		board.lies[0].state = Lie.State.HELD
@@ -156,12 +145,12 @@ func test_a_drop_in_the_tray_is_not_wrong_and_one_on_the_board_is() -> void:
 
 func test_the_view_does_not_move_during_a_round() -> void:
 	var scene: Scene = await _scene(PHONE, true)
-	_plank(scene)
+	_pair(scene)
 	var camera := scene.view.camera
 	var want_position := camera.position
 	var want_size := camera.size
-	# 356 px of view at 5.3958 px per unit.
-	check(absf(want_size - 65.977) < 0.1, "zoomed: %s" % want_size)
+	# 356 px of view at 10.945 px per unit.
+	check(absf(want_size - 32.53) < 0.05, "zoomed: %s" % want_size)
 	for i in 30:
 		scene._process(0.0625)
 		_push(scene, Vector2(1, -1), i % 2 == 0)
@@ -174,29 +163,29 @@ func test_the_view_does_not_move_during_a_round() -> void:
 func test_a_new_safe_area_keeps_the_rounds_frames() -> void:
 	var scene: Scene = await _scene(PHONE, true)
 	_plank(scene)
+	var shelf := _field_box(scene.view.tray)
 	var safe := Rect2(47, 0, 593, 356)
 	scene.safe = safe
 	scene._layout()
 	await settle()
 	_rect(_field_box(scene.view.board), Rect2(35, 38, 42, 22), "board plate")
-	_rect(_field_box(scene.view.tray), Rect2(77, 16.72, 44, 64.55), "tray")
-	_on_screen_and_clear(scene, safe, "notch")
+	_rect(_field_box(scene.view.tray), shelf, "shelf")
+	_on_screen(scene, safe, "notch")
 
 
-## The camera at 1280 x 800 shows what it showed before the zoom: the whole board (16, 13, 80, 72) and tray
-## (102, 13, 54, 72), and the pointer at (8, 49).
-func test_a_tablet_keeps_the_whole_board_and_tray() -> void:
+## A tablet too: u = 591.47, the room 1264.62 wide. Its one cell is the floor, 48 / 360 * 800 = 106.67 (74 of 440 of u
+## is only 99.47), so the shelf is 106.67 + 2 * 8.07 = 122.8 wide, 10.75 off the board: (1264.62 - 122.8 - 10.75) / 42
+## = 26.93 px per unit, 800 px of view being 29.71 units.
+func test_a_tablet_takes_the_shelf_at_the_right_too() -> void:
 	var scene: Scene = await _scene(TABLET, false)
 	_plank(scene)
-	_rect(_field_box(scene.view.board), Rect2(16, 13, 80, 72), "board plate")
-	_rect(_field_box(scene.view.tray), Rect2(102, 13, 54, 72), "tray")
-	eq(scene.game.board.pointer, Vector2(8, 49), "pointer")
-	# L1's band layout: u = 1280 * 390 / 844 = 591.47, so the field gets 800 - 0.3u - 3 * 0.02u = 587.07 px of height
-	# for its 90 - 2.6 - 13 = 74.4 units: 7.891 px per unit (tighter than 8 across), 101.38 units of view.
-	check(absf(scene.view.camera.size - 101.38) < 0.02, "camera size %s" % scene.view.camera.size)
+	_rect(_field_box(scene.view.board), Rect2(35, 38, 42, 22), "board plate")
+	check(_field_box(scene.view.tray).position.x > 77.0, "shelf %s" % _field_box(scene.view.tray))
+	eq(scene.game.board.pointer, Vector2(41, 49), "pointer")
+	check(absf(scene.view.camera.size - 29.71) < 0.02, "camera size %s" % scene.view.camera.size)
 
 
-func test_the_end_card_in_the_narrow_tray_is_readable() -> void:
+func test_the_end_card_at_the_shelf_is_readable() -> void:
 	for id: String in ["house", "car", "windmill"]:
 		var scene: Scene = await _scene(PHONE, true)
 		scene.start(Loader.new().load_puzzle(id))

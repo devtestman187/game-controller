@@ -52,8 +52,13 @@ func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = nu
 	tuning = Tuning.new() if of_tuning == null else of_tuning
 	puzzle = of_puzzle
 	frames = Frames.new() if of_frames == null else of_frames
-	lies = Deal.deal(puzzle, rng, frames.tray_frame)
+	# With a shelf only the deal's angles count: the first drawing, however it would lie in a tray.
+	var attempts := Constants.DEAL_ATTEMPTS if frames.shelf == null else 1
+	lies = Deal.deal(puzzle, rng, frames.tray_frame, attempts)
 	_next_layer = lies.size()
+	if frames.shelf != null:
+		for piece in lies.size():
+			_shelve(piece)
 	seat_hands(1)
 
 
@@ -70,14 +75,6 @@ func seat_hands(count: int) -> void:
 		hands.append(hand)
 
 
-## Lays the loose pieces where a layout says, in the puzzle's order, instead of the deal; before the first step.
-func lay(places: Array[Lie]) -> void:
-	for i in lies.size():
-		lies[i].pos = places[i].pos
-		lies[i].angle_deg = places[i].angle_deg
-		lies[i].layer = places[i].layer
-
-
 ## A player who leaves puts their piece down where it is.
 func leave(index: int) -> void:
 	_let_go(hands[index])
@@ -88,6 +85,12 @@ func leave(index: int) -> void:
 ## And comes back with an empty hand.
 func come_back(index: int) -> void:
 	hands[index].away = false
+
+
+## The shelf cell this hand would take, for its frame, or -1.
+func cell_for(index: int = 0) -> int:
+	var hand := hands[index]
+	return -1 if frames.shelf == null or hand.held >= 0 else _within_reach(hand).y
 
 
 ## Where a piece's target is in the field.
@@ -176,7 +179,10 @@ func _let_go(hand: Hand) -> void:
 	hand.held_s = 0.0
 	if hand.held < 0:
 		return
-	lies[hand.held].state = Lie.State.LOOSE
+	if _over_shelf(lies[hand.held]):
+		_shelve(hand.held)
+	else:
+		lies[hand.held].state = Lie.State.LOOSE
 	_put_on_top(lies[hand.held])
 	hand.held = -1
 	hand.note(Hand.Happening.DROPPED)
@@ -233,9 +239,26 @@ static func _between(at: float, low: float, high: float) -> float:
 	return (low + high) / 2.0 if low > high else clampf(at, low, high)
 
 
-## The pointer takes the top piece it stands on, else the one with the nearest outline within reach. A piece another
-## hand holds cannot be taken.
+## The pointer takes what is within its reach: a loose piece, or one out of its cell, in full size into the hand.
 func _pick_up(hand: Hand, events: Array[ShapeEvent]) -> void:
+	var choice := _within_reach(hand)
+	var best := choice.x
+	if choice.y >= 0:
+		best = frames.shelf.pieces[choice.y]
+		lies[best].pos = _inside_field(best, hand.pointer)
+	if best < 0:
+		return
+	hand.held = best
+	hand.weight = Hand.weight_of(Hand.area_of(puzzle.pieces[best].outline))
+	lies[best].state = Lie.State.HELD
+	hand.grip = hand.pointer - lies[best].pos
+	events.append(ShapeEvent.new(ShapeEvent.Kind.PICKUP, best))
+
+
+## What the hand would take, as (loose piece, shelf cell), one of them -1 or both. The top piece the pointer stands
+## on wins, else whichever of the nearest outline and the nearest cell is nearer; on a tie the cell. A piece another
+## hand holds cannot be taken.
+func _within_reach(hand: Hand) -> Vector2i:
 	var pointer_at := hand.pointer
 	var body := pointer_at - Vector2(0, Constants.BODY_STAND_SHARE * Constants.PICKUP_REACH)
 	var best := -1
@@ -243,7 +266,7 @@ func _pick_up(hand: Hand, events: Array[ShapeEvent]) -> void:
 	var best_distance := INF
 	for i in lies.size():
 		var lie := lies[i]
-		if lie.state == Lie.State.LOCKED or hands.any(func(other: Hand) -> bool: return other.held == i):
+		if lie.state in [Lie.State.LOCKED, Lie.State.ON_SHELF] or _in_a_hand(i):
 			continue
 		var outline := puzzle.pieces[i].outline
 		var distance := minf(outline.distance_to(pointer_at, lie.pos, lie.angle_deg),
@@ -259,13 +282,57 @@ func _pick_up(hand: Hand, events: Array[ShapeEvent]) -> void:
 			best = i
 			best_on = on
 			best_distance = rank
-	if best < 0:
-		return
-	hand.held = best
-	hand.weight = Hand.weight_of(Hand.area_of(puzzle.pieces[best].outline))
-	lies[best].state = Lie.State.HELD
-	hand.grip = pointer_at - lies[best].pos
-	events.append(ShapeEvent.new(ShapeEvent.Kind.PICKUP, best))
+	if frames.shelf != null and not best_on:
+		var cell := _cell_within_reach(pointer_at, body)
+		if cell >= 0 and _cell_distance(cell, pointer_at, body) <= best_distance:
+			return Vector2i(-1, cell)
+	return Vector2i(best, -1)
+
+
+## The filled cell that holds the pointer, or with none holding it the nearest filled one within reach, or -1. A hand
+## on a cell whose piece a partner holds moves on to the nearest filled one, however far.
+func _cell_within_reach(pointer_at: Vector2, body: Vector2) -> int:
+	var under := frames.shelf.cell_at(pointer_at)
+	var best_distance := Constants.PICKUP_REACH * tuning.grab_range
+	if under >= 0:
+		if _filled(under):
+			return under
+		if not _in_a_hand(frames.shelf.pieces[under]):
+			return -1
+		best_distance = INF
+	var best := -1
+	for cell in frames.shelf.cells.size():
+		var distance := _cell_distance(cell, pointer_at, body)
+		if _filled(cell) and distance <= best_distance:
+			best = cell
+			best_distance = distance
+	return best
+
+
+func _cell_distance(cell: int, pointer_at: Vector2, body: Vector2) -> float:
+	var box := frames.shelf.cells[cell]
+	if box.has_point(pointer_at):
+		return 0.0
+	return minf(pointer_at.distance_to(pointer_at.clamp(box.position, box.end)),
+		body.distance_to(body.clamp(box.position, box.end)))
+
+
+func _in_a_hand(piece: int) -> bool:
+	return hands.any(func(hand: Hand) -> bool: return hand.held == piece)
+
+
+func _filled(cell: int) -> bool:
+	return lies[frames.shelf.pieces[cell]].state == Lie.State.ON_SHELF
+
+
+func _over_shelf(lie: Lie) -> bool:
+	return frames.shelf != null and frames.shelf.rect.has_point(lie.pos)
+
+
+## Into its own cell, keeping its angle.
+func _shelve(piece: int) -> void:
+	lies[piece].state = Lie.State.ON_SHELF
+	lies[piece].pos = frames.shelf.cells[frames.shelf.pieces.find(piece)].get_center()
 
 
 ## A drop near a free target that fits snaps in; elsewhere on the board it is wrong; off the board it just lies.
@@ -286,6 +353,9 @@ func _drop(hand: Hand, events: Array[ShapeEvent]) -> void:
 		events.append(ShapeEvent.new(ShapeEvent.Kind.SNAP, piece))
 		placed_order.append(piece)
 		hand.note(Hand.Happening.PLACED)
+	elif _over_shelf(lie):
+		_shelve(piece)
+		hand.note(Hand.Happening.DROPPED)
 	elif frames.board_frame.has_point(lie.pos):
 		lie.state = Lie.State.WRONG
 		events.append(ShapeEvent.new(ShapeEvent.Kind.WRONG, piece))

@@ -76,8 +76,8 @@ func read_choices() -> void:
 	pass
 
 
-## The big screen's size and the part of it that is safe to draw in, in px.
-func on_screen(_view: Vector2, _safe: Rect2) -> void:
+## The big screen's size and the part of it that is safe to draw in, in px, and whether it is a phone.
+func on_screen(_view: Vector2, _safe: Rect2, _phone: bool) -> void:
 	pass
 
 

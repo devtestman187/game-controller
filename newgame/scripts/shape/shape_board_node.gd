@@ -1,5 +1,5 @@
-## The board, tray and pieces of one board as a node in field units, without camera, light or environment: playing
-## alone (shape_view.gd) and the big screen's match (shape_big_view.gd) both draw a board with it.
+## The board, tray or shelf, and pieces of one board as a node in field units, without camera, light or environment:
+## playing alone (shape_view.gd) and the big screen's match (shape_big_view.gd) both draw a board with it.
 extends Node3D
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -9,6 +9,7 @@ const Board := preload("res://scripts/shape/shape_board.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const ShelfView := preload("res://scripts/shape/shape_shelf_view.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Same := preload("res://scripts/shape/shape_board_node.gd")
 
@@ -25,6 +26,8 @@ const SHADE_OVER := 0.05
 
 var board := MeshInstance3D.new()
 var tray := MeshInstance3D.new()
+## The shelf's marks and its small pieces; on the tray's plate, so that they are hidden with it.
+var shelf := ShelfView.new()
 var pieces: Array[MeshInstance3D] = []
 ## By piece: the flat shadow of a piece in hand, aside of it.
 var shades: Array[MeshInstance3D] = []
@@ -52,6 +55,8 @@ func _init(kit: Kit = null) -> void:
 		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(plate)
 	tray.mesh = Models.tray_mesh(_kit.material)
+	shelf.material = _kit.material
+	tray.add_child(shelf)
 
 
 ## Builds the puzzle's board and pieces; the pieces stand on their targets until they are placed elsewhere.
@@ -112,6 +117,11 @@ func lift(index: int, size: float, offset: Vector2) -> void:
 		Vector3(1.0, SHADE_FLAT, 1.0)), world_at(Vector2(piece.position.x, piece.position.z) + offset, high))
 
 
+## The shelf, after show_lies() and lift(): its marks, and its pieces small in their cells. Nothing without a shelf.
+func show_shelf(board_state: Board, inks: PackedColorArray, time_s: float) -> void:
+	shelf.show_board(board_state, pieces, inks, time_s)
+
+
 ## The base of the piece in hand, over every piece that lies.
 static func held_height(count: int) -> float:
 	return 2 * count * LAYER_STEP + HELD_LIFT
@@ -165,9 +175,10 @@ func _empty_pieces(count: int) -> void:
 
 
 func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:
-	var lined := Models.board_mesh(puzzle, _kit.material, Kit.CREAM, frames.board_frame)
+	var lined := Models.board_mesh(puzzle, _kit.material, Kit.CREAM, frames.board_frame,
+		frames.line_width)
 	var plain := Models.plate_mesh(_kit.material, Kit.CREAM, frames.board_frame)
-	var lines := Models.lines_mesh(puzzle, _kit.material)
+	var lines := Models.lines_mesh(puzzle, _kit.material, frames.line_width)
 	for node in all:
 		node._lined = lined
 		node._plain = plain
@@ -176,7 +187,8 @@ func _build_board(all: Array[Same], puzzle: Puzzle, frames: Frames) -> void:
 
 
 func _build_tray(all: Array[Same], frames: Frames) -> void:
-	var mesh := Models.tray_mesh(_kit.material, frames.tray_frame)
+	var mesh := Models.tray_mesh(_kit.material, frames.tray_frame) if frames.shelf == null else \
+		ShelfView.base_mesh(frames.shelf, _kit.material)
 	for node in all:
 		node.tray.mesh = mesh
 

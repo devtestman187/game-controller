@@ -1,10 +1,11 @@
 ## Base of the big screen's picture tests: a match of four players, two a side (0 and 2 on the left, 1 and 3 on the
-## right), laid out at 8 px a unit on a 42 x 22 picture, and the helpers that read what the picture shows.
+## right), laid out as a TV lays out the puzzle, and the helpers that read what the picture shows.
 extends "res://tests/case.gd"
 
 const BigView := preload("res://scripts/shape/shape_big_view.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
@@ -12,9 +13,6 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
 const TV := Vector2(1920, 1080)
-## One 40 x 20 piece at (40, 36) with one unit around it (test_shape_big_layout.gd).
-const PLANK := Rect2(35, 38, 42, 22)
-const SCALE := 8.0
 const NEAR := 0.05
 
 var _views: Array[BigView] = []
@@ -27,10 +25,8 @@ func unmount() -> void:
 	super()
 
 
-func layout_for(screen: Vector2, sides: int) -> Big:
-	var big := Big.new(screen, Rect2(Vector2.ZERO, screen), PLANK, sides)
-	check(big.place(SCALE, true), "it fits")
-	return big
+func layout_for(screen: Vector2, sides: int, id := "house") -> Big:
+	return Big.of(Loader.new().load_puzzle(id), screen, Rect2(Vector2.ZERO, screen), sides, false)
 
 
 ## A match on the layout's frames; "sides" gives each player's side.
@@ -46,11 +42,24 @@ func looks(count: int) -> Array[PlayerLook]:
 	return out
 
 
+## The whole board and tray in each half, for a match on whole frames (no layout of its own).
+func _whole(sides: int, screen: Vector2) -> Big:
+	var field := Frames.new().field
+	var half := Vector2(screen.x / sides, screen.y)
+	var big := Big.new(screen, Rect2(Vector2.ZERO, screen), field, sides)
+	big.px_per_unit = minf(half.x / field.size.x, half.y / field.size.y)
+	for side in sides:
+		var corner := Vector2(side * half.x, 0) + (half - field.size * big.px_per_unit) / 2.0
+		big.origins.append(corner - field.position * big.px_per_unit)
+	return big
+
+
 ## A built view, not in the tree.
 func view_of(game: Match, layout: Big, screen := TV) -> BigView:
 	var view := BigView.new()
 	_views.append(view)
-	view.build(game, layout, screen, looks(game.boards[0].hands.size() + (
+	var placed := _whole(game.boards.size(), screen) if layout == null else layout
+	view.build(game, placed, screen, looks(game.boards[0].hands.size() + (
 		game.boards[1].hands.size() if game.boards.size() > 1 else 0)))
 	return view
 

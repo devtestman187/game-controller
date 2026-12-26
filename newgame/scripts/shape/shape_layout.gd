@@ -174,6 +174,11 @@ func at_field(point: Vector2) -> Vector2:
 	return origin + point * px_per_unit
 
 
+## The clock under Back, at its left, keeping its size: a board with a shelf has it there, where it covers no cell.
+func clock_under_back(gap: float) -> void:
+	clock.position = Vector2(back.position.x, back.end.y + gap)
+
+
 ## View px per field unit at which this part of the field just fits the room.
 static func _scale(room: Rect2, span: Rect2) -> float:
 	return minf(room.size.x / span.size.x, room.size.y / span.size.y)

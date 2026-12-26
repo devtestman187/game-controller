@@ -32,6 +32,8 @@ func _start(size := PHONE, safe: Variant = null) -> void:
 	scene.start(Loader.new().parse('{"id": "t", "name": "t", "level": "easy", "pieces": [%s, %s, %s]}'
 		% [piece % [0, 20, 20], piece % [1, 50, 20], piece % [2, 20, 50]], "t"))
 	spots = Layout.of(Vector2(size), Rect2(Vector2.ZERO, Vector2(size)) if safe == null else safe)
+	# The pad is given these controls, whose places the numbers here are; a round's own are test_shape_fit.gd's.
+	scene.pad.place(spots)
 
 
 ## Piece 0 loose under the pointer, far from every target; the others out of reach.
@@ -305,6 +307,9 @@ func test_grab_reads_grab_or_drop_and_is_readable_at_three_sizes() -> void:
 	for size: Vector2i in SIZES:
 		await _start(size)
 		_ready_to_pick()
+		# A tablet's screen ends sooner right of this narrow picture than a phone's: the piece lies under the middle.
+		scene.game.board.lies[0].pos = Vector2(56, 50)
+		scene.game.board.pointer = Vector2(56, 50)
 		for word: String in ["Grab", "Drop"]:
 			eq(scene.pad.grab.label.text, word, "word at %s" % size)
 			await settle()

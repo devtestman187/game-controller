@@ -1,5 +1,6 @@
 ## Lays a puzzle's pieces in the tray at the start of a round: tallest first, in rows from the left. The game deals
-## with deal(); the zoom's search (shape_fit.gd) holds one dealer and takes the same starts through many trays.
+## with deal(); the checker's zoom search (shape_tray_fit.gd) holds one dealer and takes the same starts through many
+## trays.
 extends RefCounted
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -25,8 +26,7 @@ func _init(puzzle: Puzzle) -> void:
 		_turned.append({})
 
 
-## The lies in the puzzle's order. "tray" is where to lay them, in field units; a phone's is the puzzle's own
-## (shape_fit.gd).
+## The lies in the puzzle's order. "tray" is where to lay them, in field units.
 static func deal(puzzle: Puzzle, rng: RandomNumberGenerator, tray: Rect2 = Constants.TRAY,
 		attempts: int = Constants.DEAL_ATTEMPTS) -> Array[Lie]:
 	var kept := Same.new(puzzle).best(Start.new(rng), tray, attempts)

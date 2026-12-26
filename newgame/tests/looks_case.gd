@@ -22,6 +22,17 @@ func compare_renderers(script: String, parts: Dictionary) -> void:
 	if mobile["renderer"] != "mobile":
 		print("SKIP %s: no mobile renderer here, the two renderers were not compared" % script)
 		return
+	compare_parts(parts, compat, mobile)
+
+
+## The two runs' colors by part name, as _measure reads them.
+func compare_parts(parts: Dictionary, compat: Dictionary, mobile: Dictionary) -> void:
+	check(not parts.is_empty(), "no parts to compare")
+	# Every part in the one color is a window that drew nothing: two of those match and say nothing.
+	var colors := {}
+	for part: String in parts:
+		colors[compat.get(part, part)] = true
+	check(parts.size() < 2 or colors.size() > 1, "every part is %s: the picture is empty" % [colors.keys()])
 	for part: String in parts:
 		if not (compat.has(part) and mobile.has(part)):
 			check(false, "%s was not printed by both runs" % part)

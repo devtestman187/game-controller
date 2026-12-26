@@ -38,6 +38,8 @@ func _lay(scene: Scene, i: int, state: Lie.State, at: Vector2) -> void:
 	if state == Lie.State.HELD:
 		scene.game.board.held = i
 		scene.game.board.pointer = at
+	# Long enough for a piece set by hand to be all the way out of its cell at the next picture.
+	scene.time_s += 1.0
 
 
 ## The field box of the vertices of one color, or an empty box when there are none.
@@ -93,6 +95,8 @@ func test_the_piece_dropped_last_lies_on_top_but_the_picture_keeps_its_order() -
 func test_the_held_piece_is_lifted_and_bigger() -> void:
 	var scene: Scene = await _scene()
 	_lay(scene, 0, Lie.State.HELD, Vector2(100, 50))
+	# Another one out of its cell too, to compare with: the shelved ones are drawn small.
+	_lay(scene, 1, Lie.State.LOOSE, Vector2(120, 40))
 	# The toy lifts it: full size after a moment.
 	_pass(scene, 0.5)
 	var held := scene.view.pieces[0]
@@ -152,16 +156,16 @@ func test_a_wrong_piece_has_a_red_edge_and_a_badge_at_its_corner() -> void:
 	check(badge.size.x >= 7.0, "badge big enough: %s" % badge.size.x)
 
 
-## The toy took the board's left at the start, so with the pointer at x 112 it stands 7 left of that, over the piece's
-## top right corner (105, 45): the badge takes the top left one.
+## The toy took the board's left at the start, so with the pointer at x 72 it stands 7 left of that, over the piece's
+## top right corner (65, 45): the badge takes the top left one.
 func test_the_badge_goes_to_another_corner_when_the_toy_is_on_it() -> void:
 	var scene: Scene = await _scene()
-	_lay(scene, 0, Lie.State.WRONG, Vector2(100, 50))
-	scene.game.board.pointer = Vector2(112, 50)
+	_lay(scene, 0, Lie.State.WRONG, Vector2(60, 50))
+	scene.game.board.pointer = Vector2(72, 50)
 	_pass(scene, 1.0)
-	check(absf(scene.marks.toy.spot().x - 105.0) < 0.2, "the toy is there: %s" % scene.marks.toy.spot())
+	check(absf(scene.marks.toy.spot().x - 65.0) < 0.2, "the toy is there: %s" % scene.marks.toy.spot())
 	var badge := _box(scene.marks.signs, WHITE)
-	check(badge.get_center().distance_to(Vector2(95, 45)) < 0.2, "badge at %s" % badge.get_center())
+	check(badge.get_center().distance_to(Vector2(55, 45)) < 0.2, "badge at %s" % badge.get_center())
 
 
 func test_the_ready_mark_shows_only_when_a_drop_would_snap() -> void:
@@ -218,7 +222,7 @@ func test_the_clock_shows_the_time_left_where_the_layout_says() -> void:
 	scene.game.time_left_s = 61.2
 	scene.show_state()
 	eq(scene.clock.label.text, "1:02", "a started second counts")
-	var want := Layout.of(Vector2(844, 390), safe).clock
+	var want := scene.fit.layout.clock
 	check(scene.clock.position.distance_to(want.position) < NEAR, "clock at %s" % scene.clock.position)
 	check(scene.clock.size.distance_to(want.size) < NEAR, "clock size %s" % scene.clock.size)
 

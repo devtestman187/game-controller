@@ -33,9 +33,9 @@ func _init(server: HostServer, rng: RandomNumberGenerator, page_played: Array[in
 
 
 ## The big screen, for the games that are laid out for its size.
-func on_screen(view: Vector2, safe: Rect2) -> void:
+func on_screen(view: Vector2, safe: Rect2, phone: bool) -> void:
 	for game: Game in _games.values():
-		game.on_screen(view, safe)
+		game.on_screen(view, safe, phone)
 
 
 ## The host leaves: nothing is left running.

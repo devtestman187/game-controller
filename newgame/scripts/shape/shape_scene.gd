@@ -25,6 +25,7 @@ const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const Device := preload("res://scripts/device.gd")
 const Round := preload("res://scripts/shape/shape_round.gd")
 const Pad := preload("res://scripts/shape/shape_pad.gd")
+const ShapeButton := preload("res://scripts/shape/shape_button.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
 const Clock := preload("res://scripts/shape/shape_clock.gd")
@@ -111,6 +112,7 @@ func _ready() -> void:
 	if tuning_file == null:
 		tuning_file = GraphicsFile.new("user://shape_tuning.json")
 	tuning = Tuning.from_text(tuning_file.read())
+	_see_through()
 	if graphics == null:
 		graphics = Graphics.new()
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
@@ -239,6 +241,10 @@ func show_state() -> void:
 	marks.show_round(game, time_s)
 	if game.board.held >= 0 and not celebration.owns_board():
 		view.lift(game.board.held, marks.toy.piece_scale, marks.toy.shadow_offset)
+	if not celebration.owns_board():
+		# No inks, no frame: nobody takes a piece after the round.
+		var inks := [player_look.ink()] if game.phase == Round.Phase.PLAYING else []
+		view.show_shelf(game.board, PackedColorArray(inks), time_s)
 	clock.show_time(game.time_left_s, game.warning(), time_s)
 	pad.show_state(game.board.held >= 0)
 
@@ -273,7 +279,15 @@ func _end() -> void:
 	_show_screen()
 	var done := Done.of(game, Marks.PLAYER, player_look.ink())
 	celebration.begin(done, game.board.puzzle, view)
+	_keep_model_in_view()
 	finale.begin(done)
+
+
+## The finished model may reach past the picture: it keeps to what both the round's view and the closest one show.
+func _keep_model_in_view() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var home := Rect2(-fit.layout.origin / fit.layout.px_per_unit, size / fit.layout.px_per_unit)
+	celebration.reveal.keep_in(view.close_shows().intersection(home))
 
 
 func _show_card() -> void:
@@ -321,6 +335,17 @@ static func _kept_look() -> PlayerLook:
 	return PlayerLook.new() if kept == null else kept.own_look()
 
 
+## The controls lie over the picture and its shelf, so their faces let both through. Back is a card button.
+func _see_through() -> void:
+	for button: ShapeButton in [pad.grab, pad.turn_ccw, pad.turn_cw]:
+		button.see_through()
+	clock.see_through(ShapeButton.SEE_ALPHA)
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := back.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		box.bg_color.a = ShapeButton.HELD_ALPHA if state == "pressed" else ShapeButton.SEE_ALPHA
+		back.add_theme_stylebox_override(state, box)
+
+
 ## A TV remote or pad's OK can arrive as joypad button A, which the engine's own list may lack (as start.gd).
 func _add_pad_ok() -> void:
 	var ok := InputEventJoypadButton.new()
@@ -338,6 +363,9 @@ func _layout() -> void:
 	var layout := Layout.of(size, area) if fit == null else fit.layout
 	var far_px := 0 if party_puzzle == "" else FarText.least_px(size, area, phone)
 	FarText.grow(layout, far_px, BACK_FONT_SHARE)
+	# Back may have grown over the clock under it.
+	if fit != null:
+		layout.clock_under_back(Layout.MARGIN * layout.back.size.y)
 	view.fit(size, layout, area)
 	celebration.frame(size, layout)
 	clock.place(layout.clock)

@@ -7,6 +7,9 @@ const Style := preload("res://scripts/style.gd")
 const ICON_COLOR := Style.INK
 ## The face while a finger is on it.
 const DOWN_BACK := Color("#f2c230")
+## How opaque the face is where the button lies over the picture: at rest, and with a finger on it.
+const SEE_ALPHA := 0.5
+const HELD_ALPHA := 0.85
 ## Shares of the button's width.
 const EDGE_SHARE := 0.05
 const FONT_SHARE := 0.3
@@ -44,6 +47,12 @@ func place(rect: Rect2) -> void:
 		box.set_corner_radius_all(roundi(rect.size.x / 2.0))
 		box.set_border_width_all(maxi(2, roundi(rect.size.x * EDGE_SHARE)))
 	queue_redraw()
+
+
+## For a button that lies over the picture; its outline and word stay solid.
+func see_through() -> void:
+	_up.bg_color.a = SEE_ALPHA
+	_down.bg_color.a = HELD_ALPHA
 
 
 func set_down(down: bool) -> void:

@@ -2,11 +2,14 @@
 extends RefCounted
 
 
-## parts: name -> Rect2i in the picture's pixels. Returns " name=r,g,b" for each, in their order.
+## parts: name -> Rect2i in the picture's pixels. Returns " name=r,g,b" for each, in their order; a box with no area or
+## not wholly on the picture samples nothing and is left out, so that the comparison misses it.
 static func line(picture: Image, parts: Dictionary) -> String:
 	var out := ""
 	for part: String in parts:
 		var box: Rect2i = parts[part]
+		if not box.has_area() or not Rect2i(Vector2i.ZERO, picture.get_size()).encloses(box):
+			continue
 		var sum := Vector3.ZERO
 		for y in range(box.position.y, box.end.y):
 			for x in range(box.position.x, box.end.x):

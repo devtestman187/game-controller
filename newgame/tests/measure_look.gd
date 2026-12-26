@@ -10,13 +10,13 @@ const SIZE := Vector2i(1280, 720)
 ## Full dusk, the model standing and two fireworks in the sky.
 const AT_S := 2.8
 ## Parts of each picture (x, y, wide, high in pixels). "sparks" holds the blue firework.
-const WINDMILL := {"stone": Rect2i(640, 480, 60, 55), "roof": Rect2i(630, 320, 40, 30), "sail": Rect2i(555, 320, 25, 50),
-	"base": Rect2i(600, 622, 100, 16), "board": Rect2i(290, 600, 60, 60), "sky": Rect2i(40, 600, 60, 60),
-	"sparks": Rect2i(920, 300, 230, 180)}
-const BOAT := {"boat_hull": Rect2i(540, 530, 100, 35), "boat_mast": Rect2i(622, 390, 16, 80),
-	"boat_sail": Rect2i(570, 440, 30, 35), "boat_blue_sail": Rect2i(665, 440, 50, 45),
-	"boat_wave_blue": Rect2i(420, 590, 100, 25), "boat_wave_green": Rect2i(740, 615, 100, 20),
-	"boat_board": Rect2i(700, 150, 60, 60)}
+const WINDMILL := {"stone": Rect2i(605, 545, 40, 30), "roof": Rect2i(590, 360, 40, 30), "sail": Rect2i(500, 340, 25, 50),
+	"base": Rect2i(540, 665, 100, 16), "board": Rect2i(840, 60, 60, 60), "sky": Rect2i(40, 600, 60, 60),
+	"sparks": Rect2i(915, 330, 230, 180)}
+const BOAT := {"boat_hull": Rect2i(640, 492, 80, 14), "boat_mast": Rect2i(630, 200, 16, 80),
+	"boat_sail": Rect2i(560, 300, 30, 35), "boat_blue_sail": Rect2i(690, 290, 50, 45),
+	"boat_wave_blue": Rect2i(460, 575, 90, 18), "boat_wave_green": Rect2i(620, 600, 100, 20),
+	"boat_board": Rect2i(1000, 450, 60, 60)}
 const LIMIT_S := 60.0
 const DEAL_SEED := 1
 

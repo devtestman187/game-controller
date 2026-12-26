@@ -58,7 +58,8 @@ func _touch(scene: Scene, at: Vector2, down: bool) -> void:
 	scene.get_viewport().push_input(click)
 
 
-## Pause, the clock and Grab: whole, on the screen, clear of the board, the tray and each other.
+## Pause, the clock and Grab: whole, on the screen and clear of each other. They lie over the picture, see-through;
+## Pause and the clock keep off the shelf's cells.
 func _clear(scene: Scene, size: Vector2i, what: String) -> void:
 	var rects: Dictionary[String, Rect2] = {"clock": scene.clock.get_global_rect(),
 		"Grab": scene.pad.grab.get_global_rect()}
@@ -72,8 +73,9 @@ func _clear(scene: Scene, size: Vector2i, what: String) -> void:
 	for name_of: String in rects:
 		var rect := rects[name_of]
 		check(Rect2(Vector2.ZERO, size).encloses(rect), "%s %s on the screen: %s" % [what, name_of, rect])
-		check(not rect.intersects(scene.fit.layout.board), "%s %s over the board: %s" % [what, name_of, rect])
-		check(not rect.intersects(scene.fit.layout.tray), "%s %s over the tray: %s" % [what, name_of, rect])
+		for cell in scene.fit.shelf.cells:
+			var box := Rect2(scene.fit.layout.at_field(cell.position), cell.size * scene.fit.layout.px_per_unit)
+			check(name_of == "Grab" or not rect.intersects(box), "%s %s over a cell: %s" % [what, name_of, rect])
 		for other: String in rects:
 			check(other == name_of or not rect.intersects(rects[other]), "%s %s over %s" % [what, name_of, other])
 	for face in faces:
