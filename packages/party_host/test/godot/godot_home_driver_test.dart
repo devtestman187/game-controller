@@ -718,7 +718,8 @@ void main() {
       }
       expect(flow.flow.stage.name, 'scoreboard');
       await _until(() => surface.calls.last == 'front');
-      await _until(() => client.order.last == 'show');
+      // Not "the last frame is show": the next home frame can come right behind it, before this looks again.
+      await _until(() => client.order.lastIndexOf('show') > client.order.lastIndexOf('hide'));
       expect(flow.flow.isLastRound, isFalse, reason: 'round 4 of 5 is not the last game');
     });
 

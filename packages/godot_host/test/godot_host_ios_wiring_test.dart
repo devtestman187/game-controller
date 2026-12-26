@@ -90,7 +90,8 @@ void main() {
   test('the package ships the engine license texts (copied into the app)', () {
     final licenses = File('ios/Sources/GodotHost/Resources/GodotLicenses.txt');
     expect(licenses.existsSync(), isTrue);
-    final text = licenses.readAsStringSync();
+    // A checkout on Windows may give the file CRLF line ends.
+    final text = licenses.readAsStringSync().replaceAll('\r\n', '\n');
     expect(text.split('\n').first, 'Godot Engine 4.8-stable and the parts built into it: licenses');
     expect(text, contains('Godot Engine'));
     expect(text, contains('Permission is hereby granted'));
