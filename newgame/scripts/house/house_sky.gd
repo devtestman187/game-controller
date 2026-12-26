@@ -71,6 +71,8 @@ const LIGHT_Z := -3.5
 const LIGHT_RADIUS := 6.0
 const LIGHT_RAYS := 12
 const LIGHT := Color(1.0, 0.95, 0.62, 0.85)
+## The ground is joined in this many steps, so that none takes long.
+const LAND_PARTS := 5
 
 
 ## All of steps() at once.
@@ -100,7 +102,10 @@ static func steps(parent: Node3D, kit: Kit) -> Array[Step]:
 	for roof in Houses.ROOFS:
 		out.append(Step.new("row house", _row_house.bind(kit, roof, houses)))
 	out.append(Step.new("row", _row.bind(kit, houses, land, places)))
-	out.append(Step.new("land", func() -> void: made["land"] = _joined(land, places, kit.material)))
+	var joined: Array[Array] = []
+	for part in LAND_PARTS:
+		out.append(Step.new("land part", _join_part.bind(land, places, part, joined)))
+	out.append(Step.new("land", func() -> void: made["land"] = _one_mesh(joined, kit.material)))
 	var puffs := CLOUDS.size() * PUFFS.size()
 	for from in range(0, puffs, PUFFS_A_STEP):
 		out.append(Step.new("clouds", _cloud_part.bind(unshaded(kit, false), from, clouds)))
@@ -176,20 +181,41 @@ static func _add(mesh: Mesh, meshes: Array[Mesh], places: Array[Transform3D], at
 
 
 # TownMesh.joined for the many corners of the ground: whole arrays are moved at once, which is several times faster
-# than corner by corner. The parts have places, normals and colors and no index.
-static func _joined(meshes: Array[Mesh], places: Array[Transform3D], material: Material) -> ArrayMesh:
+# than corner by corner. The parts have places, normals and colors and no index. One step's share of them: the meshes
+# whose first corner falls into share `part` of LAND_PARTS, so the order stays and the shares are about alike.
+static func _join_part(meshes: Array[Mesh], places: Array[Transform3D], part: int, into: Array[Array]) -> void:
+	var counts: Array[int] = []
+	var total := 0
+	for mesh in meshes:
+		counts.append((mesh as ArrayMesh).surface_get_array_len(0))
+		total += counts[-1]
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var first := 0
 	for i in meshes.size():
-		var arrays := (meshes[i] as ArrayMesh).surface_get_arrays(0)
-		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var painted: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-		points.append_array(places[i] * at)
-		# A normal turns by the inverse transpose; its length is not stored.
-		normals.append_array(Transform3D(places[i].basis.inverse().transposed()) * facing)
-		colors.append_array(painted)
+		if first * LAND_PARTS / total == part:
+			var arrays := (meshes[i] as ArrayMesh).surface_get_arrays(0)
+			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var painted: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			points.append_array(places[i] * at)
+			# A normal turns by the inverse transpose; its length is not stored.
+			normals.append_array(Transform3D(places[i].basis.inverse().transposed()) * facing)
+			colors.append_array(painted)
+		first += counts[i]
+	into.append([points, normals, colors])
+
+
+# The shares as one mesh, so one draw.
+static func _one_mesh(shares: Array[Array], material: Material) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	for share in shares:
+		points.append_array(share[0])
+		normals.append_array(share[1])
+		colors.append_array(share[2])
 	var whole := []
 	whole.resize(Mesh.ARRAY_MAX)
 	whole[Mesh.ARRAY_VERTEX] = points
