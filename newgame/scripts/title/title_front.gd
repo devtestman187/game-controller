@@ -136,9 +136,12 @@ func _notification(what: int) -> void:
 		_held.clear()
 
 
-## Back takes a waiting choice away. False when there is none: Back then leaves the app, as on the party's title.
+## Back takes a waiting choice away, and does nothing once the party's page is on its way. False when nothing waits:
+## Back then leaves the app, as on the party's title.
 func go_back() -> bool:
-	if _gone or _waiting == &"":
+	if _gone:
+		return true
+	if _waiting == &"":
 		return false
 	_waiting = &""
 	title.fill(&"", 0.0)

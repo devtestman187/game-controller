@@ -186,6 +186,8 @@ func _said(rate: String) -> String:
 
 ## With a pacing host the host holds the rate, and a cap of the engine's own would fight it.
 func _set_rate() -> void:
+	# A rate set anew ends the saving: waking then has nothing to put back over it.
+	_awake = {}
 	if _flags.host_paces:
 		_pacer.ask(str(fps_cap()))
 		Engine.max_fps = 0

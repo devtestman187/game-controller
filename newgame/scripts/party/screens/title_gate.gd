@@ -19,8 +19,6 @@ const FADE_S := 0.5
 const IDLE_S := 20.0
 ## A stick pushed less far than this only rests crooked.
 const STICK_DEAD := 0.3
-## Meta on the street: true while its camera is not to glide.
-const STILL_CAMERA := &"still_camera"
 
 ## What makes a page's own street; null for none. Tests replace it.
 static var default_world: Callable = func() -> World: return World.new()
@@ -225,5 +223,3 @@ func _doze(on: bool) -> void:
 		return
 	_dozing = on
 	graphics.save_battery(on)
-	if world != null:
-		world.set_meta(STILL_CAMERA, on)

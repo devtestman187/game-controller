@@ -19,7 +19,7 @@ const NAME_TOP := 0.02
 const NAME_HIGH := 0.2
 const NAME_GAP := 0.01
 ## The crown hangs right after the name (title_world.gd), so the name leaves it this share of the safe height.
-const CROWN_ROOM := 0.19
+const CROWN_ROOM := 0.22
 ## A way in beside the main one: shares of the safe width and height, the gap to the next, and its text. It is at
 ## least as large to touch as the small button of the old title (0.3 by 0.14).
 const SIDE_WIDE := 0.26

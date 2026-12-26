@@ -92,6 +92,18 @@ func test_back_during_the_show_leaves_the_app() -> void:
 	eq(parties.size(), 0, "no lobby")
 
 
+func test_back_on_the_way_to_the_lobby_does_not_leave_the_app() -> void:
+	var page := await app(TitleFront.Kind.TV)
+	let_in()
+	ok(page)
+	await until(func() -> bool: return _cover(page) != null or not parties.is_empty())
+	check(_cover(page) != null, "under the paper")
+	page.go_back()
+	eq(quits, 0, "stays")
+	await until(func() -> bool: return not parties.is_empty())
+	eq(parties.size(), 1, "the lobby comes")
+
+
 func test_back_from_the_lobby_stays_on_the_title() -> void:
 	var page := await app(TitleFront.Kind.TV)
 	let_in()

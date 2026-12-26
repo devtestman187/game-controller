@@ -212,7 +212,7 @@ func test_every_choice_lies_inside_the_cards_border() -> void:
 				var box := _seen(node_name).get_global_rect()
 				var what := "%s %s, %s at %s" % [node_name, box, form[0], screen[0]]
 				check(inside.encloses(box), "%s is on the card's border %s" % [what, card.get_global_rect()])
-				check(box.size.y >= Parts.SpeedLog.MIN_TOUCH_PX, what + " is under a finger")
+				check(box.size.y >= Parts.Limits.MIN_TOUCH_PX, what + " is under a finger")
 			unmount()
 
 
@@ -232,7 +232,7 @@ func _fits(what: String, safe: Rect2) -> void:
 			continue
 		var box := b.get_global_rect()
 		check(safe.grow(0.5).encloses(box), "%s off the safe area, %s" % [b.name, what])
-		check(box.size.x >= Parts.SpeedLog.MIN_TOUCH_PX and box.size.y >= Parts.SpeedLog.MIN_TOUCH_PX,
+		check(box.size.x >= Parts.Limits.MIN_TOUCH_PX and box.size.y >= Parts.Limits.MIN_TOUCH_PX,
 			"%s is %s, under a finger, %s" % [b.name, box.size, what])
 		for other in parts:
 			check(not box.grow(-0.5).intersects(other), "%s overlaps, %s" % [b.name, what])
