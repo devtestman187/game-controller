@@ -62,6 +62,7 @@ newgame-groups4-test.sh | .gitattributes | a temp copy with the repo's line ends
 newgame-groups5-test.sh | .gitattributes | a temp copy with the repo's line ends
 newgame-groups6-test.sh | .gitattributes | a temp copy with the repo's line ends
 newgame-groups7-test.sh | .gitattributes | a temp copy with the repo's line ends
+newgame-groups8-test.sh | .gitattributes | a temp copy with the repo's line ends
 newgame-stamp-test.sh | - | a temp copy
 pre-push-route-test.sh | - | a temp repo
 privacy-scan-test.sh | - | the scan reads only the text piped to it
