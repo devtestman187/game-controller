@@ -3,9 +3,9 @@ extends "res://tests/join_client_case.gd"
 
 const JoinParty := preload("res://scripts/join/join_party.gd")
 
-const PARTY_3 := '{"v":4,"t":"look","color":3,"hat":"party"}'
+const PARTY_3 := '{"v":5,"t":"look","color":3,"hat":"party"}'
 ## "Max" is 4D 61 78 in UTF-8; its base64, worked out by hand.
-const MAX_HELLO := '{"v":4,"t":"hello","name":"TWF4"}'
+const MAX_HELLO := '{"v":5,"t":"hello","name":"TWF4"}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -111,7 +111,7 @@ func test_a_wish_the_host_could_not_read_changes_nothing() -> void:
 	eq(player.wish_look(3, "tophat"), ERR_INVALID_PARAMETER, "unknown hat")
 	eq(_said().size(), 2, "only the good ones said")
 	_welcomed_again(player)
-	eq(_said(), ['{"v":4,"t":"look","color":7,"hat":"ears"}'] as Array[String], "the last good one kept")
+	eq(_said(), ['{"v":5,"t":"look","color":7,"hat":"ears"}'] as Array[String], "the last good one kept")
 
 
 func test_a_wish_that_cannot_be_saved_is_reported_and_still_said() -> void:

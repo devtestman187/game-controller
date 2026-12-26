@@ -63,6 +63,32 @@ static func says(heads_said: String, players: Array[Player]) -> bool:
 	return true
 
 
+## Message's "picks": for each color what its holder picked (`pick_of`, by player number, 0 to 3), or that there is
+## no pick.
+static func picks(players: Array[Player], pick_of: Dictionary[int, int]) -> String:
+	var marks := PackedStringArray()
+	marks.resize(Limits.PLAYER_COLORS)
+	marks.fill(Message.PICK_NONE)
+	for player in players:
+		if pick_of.has(player.number):
+			marks[player.look.color] = str(pick_of[player.number])
+	return "".join(marks)
+
+
+## Whether these picks are still these players'. It builds nothing, since it is asked in every picture.
+static func says_picks(picks_said: String, players: Array[Player], pick_of: Dictionary[int, int]) -> bool:
+	if picks_said.length() != Limits.PLAYER_COLORS:
+		return false
+	var picked := 0
+	for player in players:
+		if not pick_of.has(player.number):
+			continue
+		picked += 1
+		if picks_said.unicode_at(player.look.color) != "0".unicode_at(0) + pick_of[player.number]:
+			return false
+	return picks_said.count(Message.PICK_NONE) == Limits.PLAYER_COLORS - picked
+
+
 ## For players read from a file, which may give two of them one color: the earlier seat keeps it.
 static func settle(players: Array[Player]) -> void:
 	var by_seat := players.duplicate()
