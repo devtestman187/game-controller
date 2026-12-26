@@ -117,6 +117,18 @@ func test_the_first_half_second_takes_no_press() -> void:
 	eq(party.phase, Party.Phase.CARD, "the card")
 
 
+## A child who taps all the time only holds up their own buttons.
+func test_one_who_taps_all_the_time_holds_up_nobody_else() -> void:
+	var party := _party(4, [SHAPE])
+	_ask(party, Party.SCREEN, Asks.What.START)
+	for i in 10:
+		party.step(100)
+		check(not _pick(party, 4, 0) and not _pick(party, 4, 1), "tap %d comes too soon after the last" % i)
+	check(_ask(party, 2, Asks.What.READY), "another player's tap counts")
+	check(_ask(party, Party.SCREEN, Asks.What.START), "and so does the TV's")
+	eq(party.phase, Party.Phase.CARD, "phase")
+
+
 func test_on_when_all_who_are_here_are_ready_and_not_before() -> void:
 	var party := _picking(3)
 	check(_ask(party, 1, Asks.What.READY), "1")

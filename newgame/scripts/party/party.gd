@@ -295,9 +295,9 @@ func has_reward() -> bool:
 	return reward_length_ms > 0 and not gains.is_empty()
 
 
-## One press on a page that takes none in its first moment: false there.
-func take_press() -> bool:
-	return not _page_fresh.press()
+## One press of `actor` on a page that takes none in its first moment: false there.
+func take_press(actor: int) -> bool:
+	return not _page_fresh.press(actor)
 
 
 func pause(by: int) -> void:

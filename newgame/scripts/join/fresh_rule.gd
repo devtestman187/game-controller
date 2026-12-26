@@ -16,7 +16,8 @@ const SLACK_S := 0.001
 ## The page in front, by instance id; 0 where nothing is guarded.
 var _front_id := 0
 var _wait_s := 0.0
-var _since_swallowed_s := QUIET_S
+## By who pressed: the time since their last swallowed press. One who keeps tapping holds up nobody else.
+var _since_swallowed_s: Dictionary[int, float] = {}
 
 
 ## `front` is the page a press would land on, or null where every press counts (a running game, the steering page).
@@ -36,12 +37,14 @@ func renew(wait_s: float = FRESH_S) -> void:
 
 func step(delta_s: float) -> void:
 	_wait_s -= delta_s
-	_since_swallowed_s += delta_s
+	for who in _since_swallowed_s:
+		_since_swallowed_s[who] += delta_s
 
 
-## Asks about one press: true when it is to do nothing.
-func press() -> bool:
-	if _front_id == 0 or (_wait_s <= SLACK_S and _since_swallowed_s >= QUIET_S - SLACK_S):
+## Asks about one press: true when it is to do nothing. `who` tells apart those who press; a page of one device has one.
+func press(who: int = 0) -> bool:
+	var since_s: float = _since_swallowed_s.get(who, QUIET_S)
+	if _front_id == 0 or (_wait_s <= SLACK_S and since_s >= QUIET_S - SLACK_S):
 		return false
-	_since_swallowed_s = 0.0
+	_since_swallowed_s[who] = 0.0
 	return true
