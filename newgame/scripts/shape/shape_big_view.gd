@@ -134,7 +134,8 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 			others.append(hands[other].toy.spot())
 	look.toy.others = others
 	if not boards[side].pieces[0].visible:
-		look.toy.stand_at(_tray_spot(board.frames.tray_frame, _on_side[side].find(player), _on_side[side].size()))
+		look.toy.stand_at(_tray_spot(board.frames.tray_frame, look.toy.room, _on_side[side].find(player),
+			_on_side[side].size()))
 	var outline := PackedVector2Array()
 	if hand.held >= 0:
 		outline = Marks.corners_of(board, hand.held, View.HELD_SIZE)
@@ -145,10 +146,19 @@ func _show_hand(game_match: Match, player: int, delta_s: float) -> void:
 		boards[side].lift(hand.held, look.toy.piece_scale, look.toy.shadow_offset)
 
 
-## The feet of toy `index` of `count` side by side in the middle of a shelf.
-static func _tray_spot(tray: Rect2, index: int, count: int) -> Vector2:
-	var x := tray.position.x + tray.size.x * (index + 1) / (count + 1)
-	return Vector2(x, tray.get_center().y + (Stance.TALL - Stance.BELOW) / 2.0)
+## The feet of toy `index` of `count` around the middle of a shelf: side by side, or in rows where the shelf is narrow
+## and high enough for them. A group wider than its shelf keeps inside the room.
+static func _tray_spot(tray: Rect2, room: Rect2, index: int, count: int) -> Vector2:
+	var wide := 2.0 * Stance.HALF_WIDE
+	var rows_fit := maxi(floori(tray.size.y / Stance.TALL), 1)
+	var across := maxi(clampi(floori(tray.size.x / wide), 1, count), ceili(count / float(rows_fit)))
+	var down := ceili(count / float(across))
+	var column := index % across - (across - 1) / 2.0
+	var row := floori(index / float(across)) - (down - 1) / 2.0
+	var step := maxf(tray.size.x / across, wide)
+	var group := across * step / 2.0
+	var middle := clampf(tray.get_center().x, room.position.x + group, maxf(room.position.x + group, room.end.x - group))
+	return Vector2(middle + column * step, tray.get_center().y + row * Stance.TALL + (Stance.TALL - Stance.BELOW) / 2.0)
 
 
 func _clear() -> void:

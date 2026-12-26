@@ -84,6 +84,27 @@ func test_of_two_hands_on_one_cell_the_first_to_press_gets_its_piece() -> void:
 	check(_painted(looks(4)[0].ink(), moved) > 0, "framed where it went")
 
 
+## The train's one board has its shelf beside it, two cells wide: too narrow for four in a row. A toy is 8.8 units wide
+## and 11.5 high, so two of them are apart with 8.8 between their feet across or 11.5 down.
+func test_four_winners_in_a_narrow_shelf_stand_clear_of_each_other() -> void:
+	var layout := layout_for(TV, 1, "train")
+	var game := new_match(layout, [0, 0, 0, 0], "train")
+	var view := view_of(game, layout)
+	check(not layout.shelf_below, "beside")
+	game.phase = Match.Phase.OVER
+	view.end(0)
+	view.show_match(game, 0.1)
+	for piece in view.boards[0].pieces:
+		piece.visible = false
+	for i in 40:
+		view.show_match(game, 0.1)
+	for a in 4:
+		check(game.boards[0].frames.tray_frame.has_point(view.hands[a].toy.spot()), "toy %d in the shelf" % a)
+		for b in range(a + 1, 4):
+			var apart := (view.hands[a].toy.spot() - view.hands[b].toy.spot()).abs()
+			check(apart.x > 8.7 or apart.y > 11.4, "toys %d and %d: %s apart" % [a, b, apart])
+
+
 func test_two_presses_at_once_take_two_pieces() -> void:
 	_set_up()
 	_point({0: 2, 2: 2})
