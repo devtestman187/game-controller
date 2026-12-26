@@ -14,8 +14,13 @@ const PartyChecks := preload("res://scripts/join/party_checks.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 
-## The version of these fields, for saved_json.gd. 3 added the entries; an older save is not offered.
-const VERSION := 3
+## The version of these fields, for saved_json.gd. 3 added the entries, 4 the party's seed. A save of the version before
+## is still read and gets a new seed; an older one is not offered.
+const VERSION := 4
+const UNSEEDED_VERSION := 3
+const SEED_KEY := "seed"
+## The largest number the generator draws, and exact as the float JSON reads it as.
+const MAX_SEED := 4294967295
 ## A restored party starts this far past the saved turn, so a request made before the restart is dropped.
 const RESTORED_TURN_STEP := 1000
 ## Far more than any party reaches, and still exact as the float JSON reads it as.
@@ -28,7 +33,7 @@ const MAX_NAME_LENGTH := 10
 ## A SHA-256 as hex.
 const HASH_LENGTH := 64
 const HEX_DIGITS := "0123456789abcdef"
-const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players"]
+const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players", SEED_KEY]
 const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash", "rewards",
 		"entries"]
 
@@ -39,14 +44,16 @@ static func to_data(party: Party) -> Dictionary:
 		players.append(_player_data(player))
 	return {
 		"length": party.length, "turn": party.turn, "kinds": party.kinds.duplicate(), "played": party.games_played,
-		"highest": party.highest_number, "players": players,
+		"highest": party.highest_number, "players": players, SEED_KEY: party.party_seed,
 	}
 
 
 ## The saved party with everybody away, on the board or, with every game played, at the end; null when the data is
-## not wholly believed.
+## not wholly believed. Data with no seed, of the version before it, gets one by the host's chance.
 static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
-	if not _has_exactly(data, FIELDS):
+	var seeded := data.has(SEED_KEY)
+	var fields := FIELDS if seeded else FIELDS.filter(func(field: String) -> bool: return field != SEED_KEY)
+	if not _has_exactly(data, fields) or (seeded and not _is_whole(data[SEED_KEY], 0, MAX_SEED)):
 		return null
 	var length: Variant = data["length"]
 	if not _is_whole(length, 0, MAX_TURN) or not Party.LENGTHS.has(int(length)):
@@ -66,6 +73,7 @@ static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 	party.games_played = int(data["played"])
 	party.highest_number = int(data["highest"])
 	party.players = players
+	party.party_seed = int(data[SEED_KEY]) if seeded else rng.randi()
 	party.phase = Party.Phase.END if party.games_played >= party.length else Party.Phase.BOARD
 	return party
 

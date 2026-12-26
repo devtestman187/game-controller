@@ -242,7 +242,9 @@ func step(delta_ms: int) -> void:
 func start() -> void:
 	_clear_points()
 	party_seed = _rng.randi()
-	kinds = Picker.list(offered, allowed, players.size(), length, _rng)
+	var list_chance := RandomNumberGenerator.new()
+	list_chance.seed = party_seed
+	kinds = Picker.list(offered, allowed, players.size(), length, list_chance)
 	if goal_length_ms > 0:
 		_enter(Phase.GOAL)
 	else:
