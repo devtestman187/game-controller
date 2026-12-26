@@ -130,6 +130,19 @@ func test_the_page_thrown_away_mid_moment_leaves_nothing_held() -> void:
 	eq(Paint.is_still(), false, "prizes let go")
 
 
+## Only the page goes, the town stays: nothing else would give the camera back to it.
+func test_the_reward_page_leaving_the_tree_gives_the_camera_back() -> void:
+	if (await _reward()).is_empty():
+		return
+	await _picture(2000)
+	eq(_view().posed, true, "the moment has the camera")
+	var reward := page.reward
+	var parent := reward.get_parent()
+	parent.remove_child(reward)
+	eq(_view().posed, false, "given back")
+	parent.add_child(reward)
+
+
 func test_a_player_who_leaves_mid_moment_changes_nothing() -> void:
 	var before := await _reward()
 	if before.is_empty():

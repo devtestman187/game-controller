@@ -274,8 +274,11 @@ func test_the_last_games_results_say_go_on_and_the_button_leads_to_the_end() -> 
 	# The only game counts double: 3 * 2.
 	eq(_rows("Gain"), ["+6", "", "", ""] as Array[String], "doubled")
 	await _click(page.results_page.next.get_global_rect().get_center())
+	check(page.reward != null and page.reward.is_visible_in_tree(), "Go on leads to the moment's page")
+	eq(page.results_page, null, "the results are gone")
 	await _let_moment_pass()
 	eq(_party().phase, Party.Phase.END, "the end")
+	check(page.ending != null and page.ending.is_visible_in_tree(), "the end's page")
 
 
 func test_an_unfinished_puzzle_has_no_place_and_a_finished_one_says_1st() -> void:
