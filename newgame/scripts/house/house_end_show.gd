@@ -4,7 +4,6 @@
 ## are changed, and leave() gives them back. A child of the town while the end page shows it.
 extends Node3D
 
-const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const EndFireworks := preload("res://scripts/house/house_end_fireworks.gd")
 const Finale := preload("res://scripts/house/house_end_sky.gd")
 const DUSK_SHADER := preload("res://scripts/house/house_end_dusk.gdshader")
@@ -54,7 +53,6 @@ var _toys := Toy.new(Kit.new())
 var _ahead: Array[Step] = []
 ## Made with the crown still on its way, so that the landing has nothing to build.
 var _fireworks: EndFireworks
-var _warm_up: MultiMeshInstance3D
 var _dusk: MeshInstance3D
 ## The camera and screen the bursts were last placed for.
 var _placed_for: Array = []
@@ -83,8 +81,6 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 	if _fireworks == null:
 		_fireworks = EndFireworks.new()
 		add_child(_fireworks)
-		_warm_up = Fireworks.warm_up_node()
-		add_child(_warm_up)
 		_dusk = _sheet()
 		add_child(_dusk)
 	var inks: Array[Color] = []
@@ -133,14 +129,13 @@ func _play_fireworks(since: float) -> void:
 	if _fireworks == null:
 		return
 	_place_fireworks()
+	# A little a picture while the crown is on its way; all at once when they are about to be seen.
+	_fireworks.place_next(since >= 0.0)
 	_fireworks.play(since)
 	var dark := DUSK_MOST * minf(clampf(since / DUSK_FALLS_S, 0.0, 1.0),
 		clampf((Finale.LASTS_S + DUSK_LIFTS_S - since) / DUSK_LIFTS_S, 0.0, 1.0))
 	(_dusk.material_override as ShaderMaterial).set_shader_parameter("dark", dark)
 	_dusk.visible = dark > 0.0
-	if _warm_up != null and since >= 0.0:
-		_warm_up.queue_free()
-		_warm_up = null
 
 
 # Worked out once for a camera and a screen, when every toy stands.
@@ -152,9 +147,6 @@ func _place_fireworks() -> void:
 		return
 	var deep := camera.position.length() + BEHIND
 	var per_px := deep * tan(deg_to_rad(Layout.FOV_DEG) * 0.5) * 2.0 / screen.y
-	var there := camera.position - camera.basis.z * deep
-	if _warm_up != null:
-		_warm_up.transform = Transform3D(camera.basis, there)
 	_place_dusk(camera, deep + 0.5, screen * per_px)
 	var taken := _kept.duplicate()
 	var towers: Array[Rect2] = []

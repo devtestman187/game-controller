@@ -13,6 +13,8 @@ const SECOND_LIGHTER := 0.35
 const EMBER_DARKER := 0.3
 
 var _bursts: Array[Burst] = []
+## What is left of placing them.
+var _waiting: Array[Callable] = []
 
 
 func _init() -> void:
@@ -41,20 +43,34 @@ func play(since: float) -> void:
 
 
 ## The stage faces the camera, `deep` in front of it; the places are worked out on the screen, clear of `taken` and,
-## where there is room, of the `towers`.
+## where there is room, of the `towers`. The work is only queued: place_next() does a piece of it.
 func place(camera: Camera3D, deep: float, taken: Array[Rect2], towers: Array[Rect2]) -> void:
 	var screen := camera.get_viewport().get_visible_rect().size
 	var radius := screen.y * REACH_SHARE
 	# The winners' towers are first.
-	var winner_x := towers[0].get_center().x if not towers.is_empty() else screen.x * 0.5
-	var spots := Finale.spots(screen, taken, winner_x, radius, towers)
-	visible = not spots.is_empty()
-	if spots.is_empty():
-		return
+	var winner := Vector2(towers[0].get_center().x if not towers.is_empty() else screen.x * 0.5, radius)
 	var per_px := deep * tan(deg_to_rad(Layout.FOV_DEG) * 0.5) * 2.0 / screen.y
 	var unit := radius * per_px / Burst.REACH
 	var stage := Transform3D(camera.basis.scaled_local(Vector3.ONE * unit), camera.position - camera.basis.z * deep)
+	var sky: Array[Vector2] = []
+	var spots: Array[Vector2] = []
+	_waiting = [func() -> void:
+		sky.assign(Finale.free_sky(screen, taken, radius))
+		visible = not sky.is_empty()]
 	for n in _bursts.size():
-		var at := (spots[n] - screen * 0.5) * per_px / unit
-		_bursts[n].transform = stage
-		_bursts[n].put(Vector2(at.x, -at.y))
+		_waiting.append(func() -> void:
+			if sky.is_empty():
+				return
+			spots.append(Finale.spot(sky, spots, winner, towers))
+			var at := (spots[n] - screen * 0.5) * per_px / unit
+			_bursts[n].transform = stage
+			_bursts[n].put(Vector2(at.x, -at.y)))
+
+
+## One piece of placing, or all that is left of it.
+func place_next(all: bool) -> void:
+	while not _waiting.is_empty():
+		var next: Callable = _waiting.pop_front()
+		next.call()
+		if not all:
+			return

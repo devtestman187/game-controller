@@ -66,19 +66,25 @@ static func sparks_at(t: float) -> int:
 ## them: the burst would be half hidden. Empty where there is no free sky at all.
 static func spots(screen: Vector2, taken: Array[Rect2], winner_x: float, radius: float,
 		towers: Array[Rect2] = []) -> Array[Vector2]:
-	var sky := _free_sky(screen, taken, radius)
+	var sky := free_sky(screen, taken, radius)
 	var out: Array[Vector2] = []
 	if sky.is_empty():
 		return out
 	for n in BURSTS:
-		var left := n % 2 == 0
-		var side := sky.filter(func(at: Vector2) -> bool: return (at.x < winner_x) == left)
-		var aside := winner_x + radius * (-ASIDE if left else ASIDE)
-		out.append(_best(side if not side.is_empty() else sky, out, Vector2(aside, radius), towers))
+		out.append(spot(sky, out, Vector2(winner_x, radius), towers))
 	return out
 
 
-static func _free_sky(screen: Vector2, taken: Array[Rect2], radius: float) -> Array[Vector2]:
+## The next burst's place of spots(), after those `before`: `winner` is where across the winner is, and the radius.
+static func spot(sky: Array[Vector2], before: Array[Vector2], winner: Vector2, towers: Array[Rect2]) -> Vector2:
+	var left := before.size() % 2 == 0
+	var side := sky.filter(func(at: Vector2) -> bool: return (at.x < winner.x) == left)
+	var aside := winner.x + winner.y * (-ASIDE if left else ASIDE)
+	return _best(side if not side.is_empty() else sky, before, Vector2(aside, winner.y), towers)
+
+
+## Every middle the search tries: on the screen and behind nothing in `taken`.
+static func free_sky(screen: Vector2, taken: Array[Rect2], radius: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var step := radius * GRID
 	var y := radius + EDGE_PX
