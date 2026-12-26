@@ -5,6 +5,7 @@ extends Control
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Words := preload("res://scripts/race/race_party_times.gd")
+const Places := preload("res://scripts/race/race_words.gd")
 const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
 const Style := preload("res://scripts/style.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
@@ -25,6 +26,8 @@ const GAP := 0.012
 const EDGE_FREE := 0.025
 ## The longest words of a row that is not flashing: rows are placed for it, so that the faces stand in a line.
 const COLUMN_WORDS := "0:00.0"
+## The place column is as wide as this, the widest of the four places.
+const WIDEST_PLACE := "4th"
 const SPLIT_INK: Dictionary[Words.Tone, Color] = {Words.Tone.EQUAL: Style.INK,
 	Words.Tone.SLOWER: Color("#8e1f1a"), Words.Tone.FASTER: Color("#1b5e20")}
 ## How solid the words and faces are, so that the picture shows through a little. The plan asked for about 85 percent;
@@ -266,7 +269,7 @@ func _show_row(index: int, id: String, words: Words.Row) -> void:
 	if row.tone != words.tone:
 		row.tone = words.tone
 		row.split_label.add_theme_color_override("font_color", SPLIT_INK[words.tone])
-	var resized := _put(row.place_label, str(index + 1))
+	var resized := _put(row.place_label, Places.ordinal(index + 1))
 	resized = _put(row.time_label, words.text) or resized
 	resized = _put(row.split_label, words.split) or resized
 	# A row is placed by its labels' sizes alone, and most new gaps are as wide as the last.
@@ -298,7 +301,7 @@ func _place_row(index: int) -> void:
 	var gap := roundf(_high * GAP)
 	# The rows stand closer than the font's line is high: only its empty room above and under overlaps.
 	var high := roundf(_high * PITCH_HIGH)
-	var number := ceilf(font.get_string_size("8", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var number := ceilf(font.get_string_size(WIDEST_PLACE, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	var column := ceilf(font.get_string_size(COLUMN_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	var split_wide := 0.0 if row.split_label.text.is_empty() else row.split_label.size.x + gap
 	var words := maxf(column, row.time_label.size.x + split_wide)
