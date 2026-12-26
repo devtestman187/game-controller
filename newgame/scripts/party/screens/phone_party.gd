@@ -117,6 +117,7 @@ func show_told(message: Message) -> void:
 	_show_lot()
 	if card.visible:
 		card.show_game(message.game, message.games)
+		card.show_kind(message.kind == "shape")
 	if message.paused:
 		var mine := game.is_pauser(message)
 		var head := Heads.for_look(Heads.own(_player.client.looks(), _player.client.seat())) if mine else null
