@@ -6,6 +6,9 @@ const Result := preload("res://scripts/party/party_result.gd")
 
 ## The least the golden crown may be, as a share of the screen's height.
 const LEAST_SHARE := 0.09
+## The least a tower may keep of its height for the crown's sake.
+## (0.09 of the screen and its air out of the towers' room is 0.82 of them where they leave no sky at all.)
+const TOWERS_KEPT := 0.8
 ## Px of rounding in a projected box.
 const NEAR_PX := 1.0
 const EIGHT_NAMES: Array[String] = ["WWWWWWWWWW", "Ava", "Sam", "Mia", "Leo", "Zoe", "Max", "Eli"]
@@ -155,9 +158,9 @@ func _check_sky_crown(screen: Array, what: String, taken: Dictionary[String, Rec
 	eq(_covered(taken), [] as Array[String], what + ": covered")
 
 
-# How high the house on lot 0 is seen.
-func _house_px() -> float:
-	var house: Node3D = page.town.view.house_of(0)
+# How high the house on lot `lot` is seen.
+func _house_px(lot := 0) -> float:
+	var house: Node3D = page.town.view.house_of(lot)
 	var out := Rect2()
 	var first := true
 	for node in house.find_children("*", "MeshInstance3D", true, false):
@@ -167,3 +170,17 @@ func _house_px() -> float:
 			out = box if first else out.merge(box)
 			first = false
 	return out.size.y
+
+
+# The tallest house as seen with the crown, and then with the crown taken away, which frees its room.
+func _check_towers_kept(players: int, what: String) -> void:
+	var kept := 0.0
+	for lot in players:
+		kept = maxf(kept, _house_px(lot))
+	var gold := _gold_box().size.y
+	page.town.view.show_crown(false)
+	var bare := 0.0
+	for lot in players:
+		bare = maxf(bare, _house_px(lot))
+	check(kept >= TOWERS_KEPT * bare, "%s: the tower is %.0f px, %.0f without the crown" % [what, kept, bare])
+	print("MEASURE towers %s: tower %.0f of %.0f px, crown %.0f px" % [what, kept, bare, gold])

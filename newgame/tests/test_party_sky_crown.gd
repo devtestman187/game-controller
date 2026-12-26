@@ -6,9 +6,6 @@ const HouseGoalLine := preload("res://scripts/house/house_goal_line.gd")
 const HouseEndShow := preload("res://scripts/house/house_end_show.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 
-## The least a tower may keep of its height for the crown's sake.
-## (0.09 of the screen and its air out of the towers' room is 0.82 of them where they leave no sky at all.)
-const TOWERS_KEPT := 0.8
 ## Eight floors of 2 stars (4 parts of 0.656) over the foundation and under the roof, by hand: 1.846 + 32 * 0.656.
 const LINE_OF_7 := 22.838
 ## Four floors of them: 1.846 + 16 * 0.656.

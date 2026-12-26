@@ -16,6 +16,8 @@ const LEAST_SPARE := 1.1
 ## The camera steps back by this share of the least crown at a time, at most this often.
 const ROOM_STEP := 0.1
 const ROOM_STEPS := 20
+## A crown this much higher has grown, px at SCREEN_HIGH_PX lines; less is not worth the towers' height.
+const GROWN_PX := 0.5
 ## A node is never scaled to nothing, which has no inverse.
 const SHRUNK_LEAST := 0.001
 ## Kept free around the rays, px at SCREEN_HIGH_PX lines.
@@ -29,21 +31,25 @@ const GOLD := Vector2(2.0 * Crown.RIM_RADIUS, Crown.TIP + Crown.TIP_BALL - Crown
 
 
 ## The camera for a row under a card whose foot is at `under` (screen px; 0: the crown is not hung there). `fit` says
-## where the row's camera stands with the given px more kept free at the top; `places` and `roof` as for hang(). The towers give up height only where the crown would be smaller than its least.
+## where the row's camera stands with the given px more kept free at the top; `places` and `roof` as for hang().
+## The towers give up height only where the crown would be smaller than its least, and only as far as it grows by it.
 static func roomy(fit: Callable, under: float, places: Array[Vector3], roof: float, view: Vector2) -> Transform3D:
-	var more := 0.0
-	var eye: Transform3D = fit.call(more)
+	var eye: Transform3D = fit.call(0.0)
 	if under <= 0.0:
 		return eye
 	var roofs := _raised(places, roof)
 	var least := LEAST_SHARE * LEAST_SPARE * view.y
+	var high := _gold_high(eye, view, under, roofs)
 	# In small steps, so that no more room is taken than the crown needs.
-	for step in ROOM_STEPS:
-		var room := _room(eye, view, under, roofs)
-		if GOLD.y * _size(eye, view, room) * _px_per_unit(eye, view, room.get_center()) >= least:
+	for step in range(1, ROOM_STEPS + 1):
+		if high >= least:
 			break
-		more += least * ROOM_STEP
-		eye = fit.call(more)
+		var next: Transform3D = fit.call(step * least * ROOM_STEP)
+		var next_high := _gold_high(next, view, under, roofs)
+		# The gap beside an odd row's middle toy gets narrower as the camera steps back: then nothing is gained.
+		if next_high > high + GROWN_PX * view.y / Layout.SCREEN_HIGH_PX:
+			eye = next
+			high = next_high
 	return eye
 
 
@@ -97,6 +103,12 @@ static func _size(eye: Transform3D, view: Vector2, room: Rect2) -> float:
 	var ppu := _px_per_unit(eye, view, room.get_center())
 	var fits := room.size / (GOLD * RAYS_LEAST * ppu)
 	return clampf(minf(fits.x, fits.y), 0.0, maxf(1.0, LEAST_SHARE * LEAST_SPARE * view.y / (GOLD.y * ppu)))
+
+
+# How high the golden crown is seen from `eye`, px.
+static func _gold_high(eye: Transform3D, view: Vector2, under: float, roofs: Array[Vector3]) -> float:
+	var room := _room(eye, view, under, roofs)
+	return GOLD.y * _size(eye, view, room) * _px_per_unit(eye, view, room.get_center())
 
 
 # The way from the camera through a place of the picture, one unit deep.

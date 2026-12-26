@@ -64,7 +64,7 @@ func _check_heights(screen: Array, players: int, floors: Array) -> void:
 	check(Rect2(Vector2.ZERO, Vector2(screen[0])).encloses(gold), "%s: whole, %s" % [what, gold])
 	eq(_covered(taken), [] as Array[String], what + ": covered")
 	check(gold.size.y >= SMALLEST * screen[0].y, "%s: only %.0f px high" % [what, gold.size.y])
-	print("MEASURE crown %s: %.0f px of %.0f least" % [what, gold.size.y, LEAST_SHARE * screen[0].y])
+	_check_towers_kept(players, what)
 	unmount()
 
 
@@ -79,6 +79,13 @@ func test_a_tv_with_two_players() -> void:
 
 func test_a_tv_with_three_players() -> void:
 	await _check_screen(TV, 3)
+
+
+## Full and uneven towers beyond FLOORS: the gap beside the middle toy is narrow there.
+func test_three_players_keep_their_towers() -> void:
+	for screen: Array in [TV, PHONE]:
+		for floors: Array in [[6], [8, 1, 3]]:
+			await _check_heights(screen, 3, floors)
 
 
 func test_a_tv_with_four_players() -> void:
@@ -117,7 +124,7 @@ func test_three_full_towers_leave_the_crown_its_smallest_size() -> void:
 		var taken := _solids()
 		taken.merge(_controls(page.board, ["NextCard", "Next", "PauseBoard"]))
 		eq(_covered(taken), [] as Array[String], what + ": covered")
-		print("MEASURE crown %s: %.0f px" % [what, gold.size.y])
+		_check_towers_kept(3, what)
 		unmount()
 
 
