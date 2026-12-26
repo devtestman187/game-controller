@@ -23,6 +23,8 @@ const CARD := EARLY + 8
 ## A screen's picture at 60 a second, and the card's 3 s of them with room to spare.
 const SCREEN_MS := 16
 const CARD_PICTURES := 195
+## The goal's 5 s of a screen's pictures, with room to spare.
+const GOAL_PICTURES := 400
 
 var _saved_phone: JoinClient
 
@@ -88,6 +90,35 @@ func test_the_big_screen_s_start_finds_all_made_in_the_lobby() -> void:
 	await press(big, "Start")
 	var setup_start := seen(big, "Start") as Button
 	setup_start.pressed.emit()
+	past_goal(party())
+	_to_race(big)
+
+
+## The goal page has no game on it either, so what the lobby did not make is made during its 5 s.
+func test_a_party_that_waits_out_the_goal_has_the_race_up_after_the_card() -> void:
+	await open_big()
+	# The lobby has not stood a picture.
+	big.set_process(false)
+	_forget()
+	for i in 2:
+		party().join(i + 1, i + 1)
+		party().player(i + 1).name = ["Ava", "Sam"][i]
+	big.lobby.refresh()
+	await press(big, "Start")
+	(seen(big, "Start") as Button).pressed.emit()
+	eq(party().phase, Party.Phase.GOAL, "the goal")
+	var whole: int = big.ahead.left()
+	check(whole > 0, "there is something to make")
+	big.set_process(true)
+	for i in GOAL_PICTURES:
+		if party().phase != Party.Phase.GOAL:
+			break
+		big.host.picture(SCREEN_MS)
+		var before: int = big.ahead.left()
+		await tree.process_frame
+		check(before - big.ahead.left() <= 1, "one piece a picture of the goal")
+	eq(party().phase, Party.Phase.CARD, "the goal ends by itself")
+	eq(big.ahead.left(), 0, "all made during the goal, of %d" % whole)
 	_to_race(big)
 
 
@@ -104,6 +135,7 @@ func test_a_phone_s_start_at_once_leaves_the_rest_to_the_card() -> void:
 	for i in MOST_PICTURES:
 		if big.card != null:
 			break
+		past_goal(party())
 		OS.delay_msec(2)
 		big.host.picture(1)
 		phone.joining.phone.player.picture(1)
@@ -124,6 +156,7 @@ func _to_the_moment() -> bool:
 	big.lobby.refresh()
 	await press(big, "Start")
 	await press(big, "Start")
+	past_goal(party())
 	party().step(Party.CARD_MS)
 	big.host.picture(FRAME_MS)
 	await settle()
@@ -230,6 +263,8 @@ func test_play_here_makes_pieces_on_the_title_and_the_card_finishes() -> void:
 	var rallies: Array[int] = [0, 0, 0]
 	page.host.party_host.party.kinds = rallies
 	(seen(page, "Start") as Button).pressed.emit()
+	past_goal(page.host.party_host.party)
+	page.host.picture(SCREEN_MS)
 	await settle()
 	check(page.card != null, "the card is up")
 	_to_race(page)

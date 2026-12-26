@@ -34,6 +34,8 @@ var _reached_end := false
 ## The rewards' texts each player number should have, and what the latest game counted gave.
 var _reward_ledger: Dictionary[int, Array] = {}
 var _latest: Dictionary[int, String] = {}
+## The latest game was counted and no skip or restart came since: it has a moment, also one that nobody won.
+var _counted := false
 ## This step left a phase for a reason that shows no reward: a restart or "End".
 var _jumped := false
 
@@ -191,6 +193,7 @@ func _ask(actor: int, what: Asks.What, turn: int) -> Dictionary[String, int]:
 			_save = {}
 			_report.count("fresh")
 		Asks.What.SKIP:
+			_counted = false
 			_report.count("skips")
 			saves = 1
 	if what == Asks.What.AGAIN and phase == Party.Phase.END:
@@ -257,6 +260,7 @@ func _finish_game() -> Dictionary[String, int]:
 ## Into the ledger, before the save that is taken with the game.
 func _count_rewards(result: Result) -> void:
 	_latest = Checks.rewards_of(result)
+	_counted = true
 	for number: int in _latest:
 		var held: Array = _reward_ledger.get(number, [])
 		held.append(_latest[number])
@@ -289,6 +293,7 @@ func _restore() -> Dictionary[String, int]:
 	if _party.phase == Party.Phase.REWARD:
 		_report.count("reward_restores")
 	_jumped = true
+	_counted = false
 	_party = restored
 	_party.save_due.connect(_on_save_due)
 	_party.resume()
@@ -355,7 +360,7 @@ func _check_players() -> void:
 
 
 ## Each player's rewards are the ledger's, never more than the games played; the reward is shown after exactly the
-## games that gave one.
+## games that were counted.
 func _check_rewards(before: Array) -> void:
 	for p in _party.players:
 		var texts: Array = p.rewards.map(func(reward: Reward) -> String: return reward.text())
@@ -365,16 +370,16 @@ func _check_rewards(before: Array) -> void:
 	var was: int = before[0]
 	if _party.phase == Party.Phase.REWARD and was != Party.Phase.REWARD:
 		_report.count("reward_shown")
-		if was != Party.Phase.RESULTS or _latest.is_empty():
-			_fail("reward_phase", "shown from phase %d, the game gave %s" % [was, _latest])
+		if was != Party.Phase.RESULTS or not _counted:
+			_fail("reward_phase", "shown from phase %d, a counted game %s" % [was, _counted])
 		var numbers := _party.rewarded.duplicate()
 		var due := _latest.keys()
 		numbers.sort()
 		due.sort()
 		_want("reward_phase", Array(numbers), due, "who the reward is for")
 	var left_results := was == Party.Phase.RESULTS and _party.phase in [Party.Phase.BOARD, Party.Phase.END]
-	if left_results and not _jumped and not _latest.is_empty():
-		_fail("reward_phase", "a reward of %s was not shown" % [_latest])
+	if left_results and not _jumped and _counted:
+		_fail("reward_phase", "the moment of a counted game was not shown, its rewards %s" % [_latest])
 	if was == Party.Phase.REWARD and _party.phase != Party.Phase.REWARD:
 		_report.count("reward_left")
 		if _party.phase == Party.Phase.CARD:
