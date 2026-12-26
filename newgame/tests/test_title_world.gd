@@ -5,6 +5,8 @@ extends "res://tests/title_case.gd"
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const TitleStreet := preload("res://scripts/title/title_street.gd")
+const TitleActs := preload("res://scripts/title/title_acts.gd")
 
 
 func test_the_world_is_seen_only_after_its_last_step() -> void:
@@ -88,6 +90,26 @@ func test_moving_to_another_parent_changes_nothing_in_the_picture() -> void:
 	var camera := world.find_child("Camera", true, false) as Camera3D
 	check(camera != null and camera.current, "the camera is no longer the one")
 	unmount()
+
+
+## The towers' toys are the town's toys, and an angel's halo over one reaches 4.19 over its roof (measured for the
+## trophy houses, house_layout.gd); a cheering one hops 0.55 more. None of that reaches over the name's foot.
+func test_the_framing_keeps_room_for_ears_and_a_halo() -> void:
+	for size in SCREENS:
+		var world := await built(size)
+		var camera := world.find_child("Camera", true, false) as Camera3D
+		var street := world.find_child("Street", true, false) as TitleStreet
+		check(camera != null and street != null, "no camera or street")
+		if camera == null or street == null:
+			return
+		var winner := TitleActs.winner(world.turn)
+		for i in 4:
+			var high := 4.74 if i == winner else 4.19
+			var roof := Vector3((i - 1.5) * 8.0, street.top_of(i), 0.4)
+			var y := camera.unproject_position(roof + Vector3(0, high, 0)).y
+			check(y >= size.y * NAME_FOOT - 0.5, "%s: tower %d reaches %.0f px, the name ends at %.0f" % [size, i, y,
+				size.y * NAME_FOOT])
+		unmount()
 
 
 func test_the_cars_never_cover_the_lowest_floors_prize() -> void:
