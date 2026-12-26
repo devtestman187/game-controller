@@ -34,11 +34,13 @@ const NOSTRIL := Color("#1F6B3C")
 ## The head's middle, and its turn from the front toward its snout's side: 25 degrees short of a pure side view.
 const HEAD_AT := Vector3(18.5, 34.0, 2.5)
 const HEAD_TURN_RAD := 1.134
-## The skin's measure: the corners of the box around every limb, the grid's cell, and the faces the big size keeps.
+## The skin's measure: the box around every limb, the grid's cell and the faces kept. A prize keeps three in ten of its
+## own number, which is higher, or its thin legs and tail would leave holes.
 const SKIN_LOW := Vector3(-39, -3, -18)
 const SKIN_HIGH := Vector3(36, 49, 20)
 const CELL := 2.0
 const SKIN_FACES := 405
+const SKIN_FACES_TINY := 560
 ## The cream belly is a skin of its own, slimmer than the green and sunk down and forward, so that only its under side
 ## shows, with a clean edge. Its path, throat to hind legs: each a middle and the radius of the green around it.
 const BELLY_SUNK := Vector3(0.0, -3.2, 0.9)
@@ -55,7 +57,6 @@ const PLATE: Array[Vector2] = [Vector2(-0.7, -1.0), Vector2(0.7, -1.0), Vector2(
 const PLATE_ACCENTS: Array[float] = [1.0, 1.18]
 const NEST_AT := Vector3(-18.0, 0.4, 14.2)
 
-## The stand and the stage, as the house's.
 const PIVOT := Vector3(-1.5, 2.6, 0.0)
 const GROUND := -28.0
 const BASE_HEIGHT := 4.6
@@ -86,10 +87,10 @@ static func build() -> ModelData:
 static func _mesh_arrays(puzzle: Puzzle, split: Split) -> Array:
 	var m := Mesher.new()
 	var skin := green_skin()
-	skin.most_faces = SKIN_FACES
+	skin.most_faces = SKIN_FACES_TINY if Mesher.tiny else SKIN_FACES
 	skin.lay(m, SKIN_LOW, SKIN_HIGH, CELL)
 	belly_skin().lay(m, SKIN_LOW, SKIN_HIGH, CELL)
-	for points in rib_lines():
+	for points in ([] as Array[PackedVector3Array]) if Mesher.tiny else rib_lines():
 		m.rod(points, 0.45, BELLY.darkened(0.2), 4)
 	_face(m, skin, Transform3D(Basis(Vector3.UP, HEAD_TURN_RAD), HEAD_AT))
 	_plates(m, skin)
@@ -143,7 +144,6 @@ static func green_skin() -> Carved:
 	return skin
 
 
-## The cream belly alone.
 static func belly_skin() -> Carved:
 	var skin := Carved.new()
 	skin.most_faces = BELLY_FACES
