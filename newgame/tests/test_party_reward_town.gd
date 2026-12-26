@@ -77,7 +77,8 @@ func test_the_page_shows_the_houses_with_who_won_at_the_top_and_go_on_focused() 
 	check(words.get_theme_font_size("font_size") >= TEXT_LEAST_PX, "readable")
 
 
-func test_with_two_winners_the_headline_names_both() -> void:
+## A Shape Race both players finished together: two winners.
+func _together() -> Result:
 	var result := Result.new()
 	result.kind = Result.Game.SHAPE_RACE
 	result.puzzle = "house"
@@ -85,7 +86,11 @@ func test_with_two_winners_the_headline_names_both() -> void:
 	result.teams = Result.Teams.TOGETHER
 	result.sides = [PackedInt32Array([1, 2])]
 	result.finished = true
-	if not await _to_results(0, result):
+	return result
+
+
+func test_with_two_winners_the_headline_names_both() -> void:
+	if not await _to_results(0, _together()):
 		return
 	_party().player(1).name = "Mia"
 	await _picture()
@@ -309,3 +314,60 @@ func test_a_player_who_comes_back_in_the_reward_finds_the_same_town() -> void:
 	await _picture()
 	eq(await _writes(), writes, "no sign written again")
 	check(is_instance_valid(toy) and _view().toy_of(1) == toy, "the same toy")
+
+
+func test_the_race_stays_on_the_screen_during_the_results() -> void:
+	if not await _to_results():
+		return
+	check(page.rally != null and page.rally.is_visible_in_tree(), "the race under the results")
+	await _prepare()
+	await _picture()
+	check(page.rally != null and page.rally.is_visible_in_tree(), "and still when the town is built")
+
+
+func test_the_town_is_drawn_only_when_nothing_is_left_to_build() -> void:
+	if not await _to_reward(false):
+		return
+	check(_view().ahead.left() > 0, "still building")
+	var early := 0
+	while _view().ahead.left() > 0:
+		if page.reward.town_seen:
+			early += 1
+		TownState.run(page.town.view, 1)
+	eq(early, 0, "pieces left while the town was shown")
+	check(page.reward.town_seen, "shown once built")
+
+
+# The reward's players' things, as (rewards, floors) by player number.
+func _given() -> Array:
+	return [1, 2].map(func(number: int) -> Array:
+		var player := _party().player(number)
+		return [player.rewards.size(), player.entries.size()])
+
+
+func test_a_restart_in_the_reward_gives_the_reward_once() -> void:
+	if not await _to_reward():
+		return
+	# Player 1 won the Rally: one cup. Both have the one floor of the one game.
+	eq(_given(), [[1, 1], [0, 1]], "before")
+	page.get_parent().remove_child(page)
+	page.free()
+	unmount()
+	await _mount()
+	# The kept party comes back with its own "Go on".
+	await _click(page.find_child("GoOn", true, false) as Button)
+	eq(_given(), [[1, 1], [0, 1]], "after the restart")
+
+
+func test_two_winners_get_one_each() -> void:
+	if not await _to_results(0, _together()):
+		return
+	await _prepare()
+	await _click(page.results_page.next)
+	if page.reward == null:
+		check(false, "no reward page")
+		return
+	await _picture(DEAF_MS + FRAME_MS)
+	await _click(page.reward.go_on)
+	eq(_party().phase, Party.Phase.BOARD, "the board")
+	eq(_given(), [[1, 1], [1, 1]], "a statue and a floor each")
