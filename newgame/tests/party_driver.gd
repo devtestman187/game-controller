@@ -145,6 +145,12 @@ func _sensible() -> Dictionary[String, int]:
 				_party.step(2000)
 			else:
 				return _ask(_lead(), Asks.What.NEXT, turn)
+		Party.Phase.TEAMS:
+			# Half the time time passes, which gets the page past its first moment; else Start.
+			if _rng.randi_range(0, 1) == 0:
+				_party.step(2000)
+			else:
+				return _ask(_lead(), Asks.What.START, turn)
 		Party.Phase.END:
 			return _ask(_lead(), Asks.What.FRESH if _rng.randi_range(0, 2) == 0 else Asks.What.AGAIN, turn)
 		_:
@@ -182,7 +188,8 @@ func _ask(actor: int, what: Asks.What, turn: int) -> Dictionary[String, int]:
 		_report.count("reward_next")
 	var saves := 0
 	match what:
-		Asks.What.START, Asks.What.AGAIN:
+		# A Start on the sides' page only goes on to the card: no new party, nothing to save.
+		Asks.What.START, Asks.What.AGAIN when phase != Party.Phase.TEAMS:
 			_ledger.clear()
 			_reward_ledger.clear()
 			saves = 1
@@ -330,7 +337,8 @@ func _check_step(before: Array, expected: Dictionary[String, int], saves: int) -
 func _check_phase(before: Array) -> void:
 	if not Party.Phase.values().has(_party.phase):
 		_fail("phase", "phase %d" % _party.phase)
-	var pausable := [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD, Party.Phase.REWARD]
+	var pausable := [Party.Phase.CARD, Party.Phase.GAME, Party.Phase.RESULTS, Party.Phase.BOARD, Party.Phase.REWARD,
+			Party.Phase.TEAMS]
 	if _party.paused and not pausable.has(_party.phase):
 		_fail("phase", "paused in phase %d" % _party.phase)
 	var moved: bool = before[0] != _party.phase or before[1] != _party.paused
