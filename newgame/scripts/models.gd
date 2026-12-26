@@ -23,6 +23,16 @@ class Mesher:
 		out.surface_set_material(0, material)
 		return out
 
+	## Adds a finished mesh of a Mesher's, moved by `at`: turns, shifts and one size for all three ways, no mirroring.
+	func add_mesh(from: ArrayMesh, at: Transform3D) -> void:
+		var arrays := from.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		_points.append_array(at * points)
+		_normals.append_array(Transform3D(at.basis.orthonormalized()) * normals)
+		_colors.append_array(colors)
+
 	## One triangle (3 corners, 3 normals) facing the side its normals point to, whatever order the corners come in.
 	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
 		# Godot's front faces are clockwise.
