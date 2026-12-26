@@ -84,6 +84,8 @@ func show_told(message: Message) -> void:
 	if _phase != _seen_phase:
 		_drop_due = _phase == "reward" and _seen_phase == "results"
 		_seen_phase = _phase
+		if _phase != "reward":
+			lot.end_fall()
 		if GLIDE_PHASES.has(_phase):
 			lot.glide()
 	var open := "" if message.paused else _phase
@@ -132,7 +134,7 @@ func _show_lot() -> void:
 	mine.leads = mine.champion
 	mine.cheers = told.phase == "reward" and told.place == 1
 	lot.room = _room(told.phase)
-	lot.show_lot(mine, _drop_due and mine.cheers and not mine.entries.is_empty())
+	lot.show_lot(mine, _drop_due and not mine.entries.is_empty())
 	_drop_due = false
 
 
@@ -201,6 +203,7 @@ func lay_out(area: Rect2) -> void:
 	# The lot fills the whole screen, past the safe area.
 	lot.position = -position
 	lot.room = _room(_phase)
+	lot.buttons_top = Parts.main_rect(Rect2(Vector2.ZERO, area.size)).position.y + position.y
 	lot.size = get_viewport_rect().size if is_inside_tree() else area.size
 	reward.lay_out(area)
 	lobby.lay_out(area)

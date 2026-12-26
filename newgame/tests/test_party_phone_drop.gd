@@ -1,12 +1,17 @@
-## The reward drops on the winner's own phone: the town's own drop and cheer, timed as the big screen's moment is.
-## Against a real party host. The test steps the drop's time itself.
+## The own new floor comes into everybody's own house on their phone, timed as the big screen's moment is: the roof
+## lifts 0.6 s, the floor of N stars starts at 0.6 + (N-1) s and travels in the first 0.7 of its 1 s. Against a real
+## party host; the test steps the time itself. Heights are house_sizes' sums by hand: foundation 1.19, a part 0.656,
+## a floor of N stars 2 + N parts. A first game's floor stands at 1.19; with 3 stars the roof rests at
+## 1.19 + 5 * 0.656 = 4.47, with 2 stars at 1.19 + 4 * 0.656 = 3.814.
 extends "res://tests/party_phone_case.gd"
 
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
+const HousePaint := preload("res://scripts/house/house_paint.gd")
 
 const LONG_MS := 600000
 ## Far more pictures than one lot's steps.
 const PICTURES := 400
+const NEAR := 0.01
 
 
 func _lot() -> PhoneLot:
@@ -15,6 +20,15 @@ func _lot() -> PhoneLot:
 
 func _part(path: String) -> Node3D:
 	return _lot().view.get_node_or_null("Built/Lot0/" + path) as Node3D
+
+
+func _sign() -> Label:
+	return _lot().get_node_or_null("PlusSign") as Label
+
+
+func _signed() -> String:
+	var plus := _sign()
+	return plus.text if plus != null and plus.visible else ""
 
 
 func _until_standing() -> void:
@@ -42,7 +56,7 @@ func _next() -> void:
 	await _heard()
 
 
-## A first game won by player `winner`; this phone is player 1 when it leads, else 2. The drop's time is left to the
+## A first game won by player `winner`; this phone is player 1 when it leads, else 2. The fall's time is left to the
 ## test from here on, and the lot stands.
 func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY) -> void:
 	await _to_game(SCREENS[0], 5, leads)
@@ -54,65 +68,132 @@ func _to_reward(winner: int, leads := true, kind := Result.Game.RALLY) -> void:
 	await _until_standing()
 
 
-func _height(path: String) -> float:
+func _at(path: String, want: Vector3, what: String) -> void:
+	var node := _part(path)
+	var got := Vector3.INF if node == null else node.position
+	check(got.distance_to(want) < NEAR, "%s: %s is at %s, not %s" % [what, path, got, want])
+
+
+func _shown(path: String) -> bool:
+	var node := _part(path)
+	return node != null and node.visible
+
+
+func _high(path: String) -> float:
 	var node := _part(path)
 	return -100.0 if node == null else node.position.y
 
 
-## The moment's times: the camera's 1.4 s and the shift's 0.8 s, a drop of 1 s from 2.2 s, a cheer of 2.6 s from
-## 3.2 s whose first jump tops at 3.525 s.
-func test_the_reward_drops_and_the_toy_cheers_on_the_winners_phone() -> void:
+func test_the_winners_floor_comes_in_under_the_lifted_roof_and_the_toy_hops() -> void:
 	await _to_reward(1)
-	check(_lot().dropping(), "the drop plays")
+	check(_lot().dropping(), "the fall plays")
+	check(not _shown("House/Newest"), "no floor before its time")
+	# Under 0.1 s in: the roof has barely left the old floors (at 1.19).
+	check(_high("House/Roof") < 1.6, "roof low: %s" % _high("House/Roof"))
+	_lot().advance(0.7)
+	_at("House/Roof", Vector3(0, 4.47, 0), "lifted by 0.7 s")
+	_lot().advance(1.7)
+	check(not _shown("House/Newest"), "3 stars start at 2.6 s, not at 2.4")
+	_lot().advance(0.3)
+	check(_shown("House/Newest"), "in the air at 2.7 s")
+	var at := Vector3.ZERO if _part("House/Newest") == null else _part("House/Newest").position
+	check(at.y > 1.6 and at.z > 0.5, "from above and from toward the camera: %s" % at)
+	eq(_signed(), "", "no sign before 3.0 s")
 	_lot().advance(1.0)
-	check(_part("Reward0") != null and not _part("Reward0").visible, "not there before the drop")
-	check(_part("Stand") != null, "the empty stand of a first win")
+	_at("House/Newest", Vector3(0, 1.19, 0), "landed at 3.3 s")
+	eq(_signed(), "+3", "the sign")
+	var jumping := _high("Toy")
+	_lot().advance(2.0)
+	check(not _lot().dropping(), "over")
+	check(jumping > _high("Toy") + 0.2, "it hopped: %s over %s" % [jumping, _high("Toy")])
+	_at("House/Roof", Vector3(0, 4.47, 0), "the roof stays")
+	eq(_signed(), "+3", "the sign stays while the reward does")
+
+
+func test_a_player_who_did_not_win_gets_their_own_floor_too_and_sooner() -> void:
+	await _to_reward(1, false)
+	_lot().advance(1.4)
+	check(not _shown("House/Newest"), "2 stars start at 1.6 s")
+	_lot().advance(0.3)
+	check(_shown("House/Newest"), "in the air at 1.7 s")
 	_lot().advance(1.5)
-	check(_part("Reward0").visible, "falling at 2.5 s")
-	var falling := _height("Reward0")
-	_lot().advance(1.0)
-	var jumping := _height("Toy")
-	_lot().advance(2.5)
-	check(not _lot().dropping(), "over at 6 s")
-	check(falling > _height("Reward0") + 0.5, "it fell: %s to %s" % [falling, _height("Reward0")])
-	check(jumping > _height("Toy") + 0.2, "it jumped: %s over %s" % [jumping, _height("Toy")])
-	check(_part("Reward0").visible, "the reward stands")
-	check(_part("Stand") == null, "no stand left")
+	_at("House/Newest", Vector3(0, 1.19, 0), "landed")
+	_at("House/Roof", Vector3(0, 3.814, 0), "the roof on it")
+	eq(_signed(), "+2", "its stars")
 
 
-func test_a_still_lot_after_the_drop_draws_nothing_new() -> void:
+func test_the_sign_is_large_gold_with_a_dark_edge_and_beside_the_house() -> void:
 	await _to_reward(1)
-	var before := _lot().draws
-	_lot().set_process(true)
+	_lot().advance(4.0)
+	var plus := _sign()
+	check(plus != null and plus.visible, "a sign")
+	if plus == null:
+		return
+	# 440 px high: at least an eighth of it, so that a 6-year-old reads it at once.
+	check(plus.get_theme_font_size("font_size") >= 55, "size %s" % plus.get_theme_font_size("font_size"))
+	check(plus.get_theme_constant("outline_size") >= 8, "an edge")
+	var ink := plus.get_theme_color("font_color")
+	check(ink.r > 0.9 and ink.g > 0.7 and ink.b < 0.5, "gold: %s" % ink)
+	check(plus.get_theme_color("font_outline_color").get_luminance() < 0.2, "a dark edge")
+	var box := plus.get_rect()
+	check(Rect2(Vector2.ZERO, _lot().size).encloses(box), "on the screen %s: %s" % [_lot().size, box])
+	var go_on := _seen("GoOn").get_global_rect()
+	check(not plus.get_global_rect().intersects(go_on), "clear of Go on %s: %s" % [go_on, plus.get_global_rect()])
+	var camera := _lot().view.camera
+	# The house is 4.55 wide and 3.0 deep; the new floor's middle is at 1.19 + 5 * 0.656 / 2 = 2.83.
+	var right := camera.unproject_position(Vector3(2.275, 2.83, 1.5)).x
+	var left := camera.unproject_position(Vector3(-2.275, 2.83, 1.5)).x
+	check(box.position.x >= right or box.end.x <= left, "beside the floor %s..%s: %s" % [left, right, box])
+
+
+func test_a_still_lot_after_the_fall_draws_nothing_new() -> void:
+	await _to_reward(1)
 	_lot().advance(6.0)
+	check(not _lot().dropping(), "over")
+	check(not HousePaint.is_still(), "the prizes move again")
+	HousePaint.hold(&"test")
+	_lot().advance(1.0)
 	var drawn := _lot().draws
-	eq(drawn, before + 1, "one last drawing")
-	check(not _lot().is_processing(), "nothing steps")
-	check(_lot().picture.render_target_update_mode != SubViewport.UPDATE_ALWAYS, "not drawn each picture")
 	var toy := _part("Toy").transform
+	_lot().advance(1.0)
 	for i in 10:
 		await tree.process_frame
 	eq(_lot().draws, drawn, "no new drawing")
 	eq(_part("Toy").transform, toy, "the toy is still")
+	HousePaint.release(&"test")
 
 
-func test_a_paused_drop_stands_still_and_goes_on_after() -> void:
+func test_the_prizes_are_held_while_it_falls_and_let_go_when_put_away() -> void:
 	await _to_reward(1)
-	_lot().advance(2.5)
-	var falling := _height("Reward0")
+	check(HousePaint.is_still(), "held while it falls")
+	_lot().set_shown(false)
+	HousePaint.hold(&"other")
+	HousePaint.release(&"other")
+	check(not HousePaint.is_still(), "let go when put away")
+	_lot().set_shown(true)
+	check(HousePaint.is_still(), "held again")
+	_lot().advance(6.0)
+	check(not HousePaint.is_still(), "let go when over")
+
+
+func test_a_paused_fall_stands_still_and_goes_on_after() -> void:
+	await _to_reward(1)
+	_lot().advance(2.8)
+	var falling := _high("House/Newest")
 	hosting.ask(Asks.What.PAUSE, hosting.party.turn)
 	await _heard()
 	check(hosting.party.paused, "paused")
 	_lot().set_process(false)
 	_lot().advance(3.0)
-	eq(_height("Reward0"), falling, "still while paused")
+	eq(_high("House/Newest"), falling, "still while paused")
 	hosting.ask(Asks.What.GO_ON, hosting.party.turn)
 	await _heard()
 	_lot().set_process(false)
 	await _until_standing()
 	check(_lot().dropping(), "goes on")
 	_lot().advance(0.1)
-	check(_height("Reward0") < falling, "from where it was: %s under %s" % [_height("Reward0"), falling])
+	var now := _high("House/Newest")
+	check(now < falling, "from where it was: %s under %s" % [now, falling])
 
 
 func test_a_phone_that_comes_back_in_the_middle_sees_it_standing() -> void:
@@ -127,31 +208,29 @@ func test_a_phone_that_comes_back_in_the_middle_sees_it_standing() -> void:
 		return client.party() != null and client.party().phase == "reward"), "back in the reward")
 	await _frames()
 	await _until_standing()
-	check(not _lot().dropping(), "no drop")
-	check(_part("Reward0") != null and _part("Reward0").visible, "the reward stands")
+	check(not _lot().dropping(), "no fall")
+	check(_shown("House/Newest"), "the floor stands")
+	_at("House/Newest", Vector3(0, 1.19, 0), "at its place")
+	eq(_signed(), "", "no sign")
 
 
-func test_go_on_ends_the_drop_with_the_reward_standing() -> void:
+func test_go_on_ends_the_fall_with_the_house_standing() -> void:
 	await _to_reward(1)
-	_lot().advance(2.5)
+	_lot().advance(2.8)
 	# Past the reward's first 1.5 s, in which "Next" does nothing.
 	settle(20)
 	await _next()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 	await _until_standing()
 	check(not _lot().dropping(), "ended")
-	check(_part("Reward0") != null and _part("Reward0").visible, "the reward stands")
-	check(_part("Stand") == null, "no stand left")
+	_at("House/Newest", Vector3(0, 1.19, 0), "the floor stands")
+	_at("House/Roof", Vector3(0, 4.47, 0), "under the roof")
+	eq(_signed(), "", "no sign on the board")
+	check(not HousePaint.is_still(), "let go")
 
 
-func test_the_second_of_two_winners_says_you_won_and_gets_the_drop() -> void:
+func test_the_second_of_two_winners_says_you_won_and_sees_the_fall() -> void:
 	# Both finish the shape, and this phone is player 2.
 	await _to_reward(1, false, Result.Game.SHAPE_RACE)
 	eq(_words("RewardWords"), "You won a statue!", "words")
-	check(_lot().dropping(), "the drop plays")
-
-
-func test_a_phone_that_did_not_win_has_no_drop() -> void:
-	await _to_reward(1, false)
-	check(not _lot().dropping(), "no drop")
-	eq(_lot().shown_lot().cheers, false, "no cheer")
+	check(_lot().dropping(), "the fall plays")
