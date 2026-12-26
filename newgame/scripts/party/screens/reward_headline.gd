@@ -21,7 +21,22 @@ const MOST_ROWS := 2
 ## The sizes tried between the most and the least go down by this much.
 const STEP_PX := 2
 
+## So many sizes are tried in one picture: eight sentences take about half a millisecond a size on a PC.
+const SIZES_A_PICTURE := 6
+
 var lines: Array[Label] = []
+## A begin() whose size is not yet found; the card is not to be shown while it is.
+var searching := false
+## The sizes tried since the last begin() or write().
+var tries := 0
+
+## What the search was asked, and the size it tries next.
+var _said: PackedStringArray = []
+var _names: PackedStringArray = []
+var _taken: Array[Rect2] = []
+var _safe_high := 0.0
+var _most_wide := 0.0
+var _px := 0
 
 
 func _init() -> void:
@@ -29,41 +44,66 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Writes `said`, a sentence a winner, each starting with its name in `names`. `taken` are the parts of the picture
-## that the card must leave seen; where no size does, nothing is written.
+func _process(_delta: float) -> void:
+	if searching:
+		_try(SIZES_A_PICTURE)
+
+
+## Writes `said`, a sentence a winner, each starting with its name in `names`, at once. `taken` are the parts of the
+## picture that the card must leave seen; where no size does, nothing is written.
 func write(said: PackedStringArray, names: PackedStringArray, area: Rect2, taken: Array[Rect2]) -> void:
+	begin(said, names, area, taken)
+	while searching:
+		_try(SIZES_A_PICTURE)
+	visible = not lines.is_empty()
+
+
+## write() over several pictures, so that none takes long: the card is unseen, and left so, until its size is found
+## and the caller shows it.
+func begin(said: PackedStringArray, names: PackedStringArray, area: Rect2, taken: Array[Rect2]) -> void:
 	_clear_lines()
-	visible = not said.is_empty()
-	if said.is_empty():
+	visible = false
+	tries = 0
+	searching = not said.is_empty()
+	if not searching:
 		return
 	for i in said.size():
 		var line := Parts.line("Words%d" % i, said[i])
 		add_child(line)
 		lines.append(line)
-	var high := area.size.y
-	position = area.position + Vector2(area.size.x * Parts.CORNER_SIDE, high * Parts.CORNER_TOP)
-	add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	var wide := area.size.x * ONE_WIDE
+	_said = said
+	_names = names
+	_taken = taken
+	_safe_high = area.size.y
+	position = area.position + Vector2(area.size.x * Parts.CORNER_SIDE, _safe_high * Parts.CORNER_TOP)
+	add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(_safe_high), _safe_high))
+	_most_wide = area.size.x * ONE_WIDE
 	if said.size() > 1:
-		wide = high * MANY_WIDE
-	var least := int(high * TEXT_LEAST)
-	var px := int(high * TEXT_MOST)
-	while true:
-		_size_text(px)
-		for columns in range(said.size(), ceili(float(said.size()) / MOST_ROWS) - 1, -1):
-			for split: bool in ([true, false] if said.size() == 1 else [false]):
+		_most_wide = _safe_high * MANY_WIDE
+	_px = int(_safe_high * TEXT_MOST)
+
+
+# The next `count` sizes, largest first; ends the search where one fits or the least did not.
+func _try(count: int) -> void:
+	var least := int(_safe_high * TEXT_LEAST)
+	for n in count:
+		_size_text(_px)
+		tries += 1
+		for columns in range(_said.size(), ceili(float(_said.size()) / MOST_ROWS) - 1, -1):
+			for split: bool in ([true, false] if _said.size() == 1 else [false]):
 				if split:
-					lines[0].text = names[0] + "\n" + said[0].trim_prefix(names[0] + " ")
+					lines[0].text = _names[0] + "\n" + _said[0].trim_prefix(_names[0] + " ")
 				else:
-					lines[0].text = said[0]
-				_lay(columns, high * CARD_PAD)
-				if size.x <= wide and _clear(taken):
+					lines[0].text = _said[0]
+				_lay(columns, _safe_high * CARD_PAD)
+				if size.x <= _most_wide and _clear(_taken):
+					searching = false
 					return
-		if px <= least:
-			break
-		px = maxi(px - STEP_PX, least)
-	_clear_lines()
-	visible = false
+		if _px <= least:
+			_clear_lines()
+			searching = false
+			return
+		_px = maxi(_px - STEP_PX, least)
 
 
 func _clear_lines() -> void:

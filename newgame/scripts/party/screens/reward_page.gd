@@ -118,8 +118,10 @@ func refresh() -> void:
 		_asked = _ahead.asks
 		# The town is about to be built anew: the moment starts again from what stands then.
 		end_moment()
-		_write_card([])
 		_lawn.ask(_ahead.lots, _ahead.above_px, _ahead.below_px, _ahead.sides)
+		# Where the moment starts in this very picture it writes the card itself: once is enough.
+		if not _moment_can_start():
+			_write_card([])
 	_play()
 
 
@@ -139,17 +141,24 @@ func _play() -> void:
 		return
 	var party: Party = _host.party_host.party
 	var time_s := party.reward_ms / 1000.0
-	# Without a result the houses' newest floors are not from a game just played.
-	if _moment == null and party.last_result != null and _town.is_standing() and time_s < HouseMoment.TOTAL_S:
+	if _moment == null and _moment_can_start():
 		_moment = HouseMomentShow.new(_town.view, _ahead.lots, _ahead.below_px)
-		# Now that the houses can be seen, the card makes way for them.
-		_write_card(_moment.covered_px())
+		# Now that the houses can be seen, the card makes way for them; its size is looked for in the pictures after.
+		_write_card(_moment.covered_px(), true)
 	if _moment != null and time_s >= HouseMoment.TOTAL_S:
 		_moment.finish()
 	elif _moment != null:
 		_moment.pose(time_s)
-	_card.visible = not _card.lines.is_empty() \
+	_card.visible = not _card.searching and not _card.lines.is_empty() \
 		and (_moment == null or _moment.is_over() or _moment.times.cheer(time_s) > 0.0)
+
+
+# Without a result the houses' newest floors are not from a game just played.
+func _moment_can_start() -> bool:
+	if _town == null or not _town.is_standing():
+		return false
+	var party: Party = _host.party_host.party
+	return party.last_result != null and party.reward_ms / 1000.0 < HouseMoment.TOTAL_S
 
 
 # The newest reward says which prize the headline names.
@@ -159,12 +168,15 @@ static func _words_of(lot: ViewLot) -> String:
 	return "%s won a trophy!" % lot.name
 
 
-## Who won, a sentence each, on the card that stays clear of `taken`.
-func _write_card(taken: Array[Rect2]) -> void:
+## Who won, a sentence each, on the card that stays clear of `taken`; at once, or over the coming pictures.
+func _write_card(taken: Array[Rect2], over_pictures := false) -> void:
 	var said: PackedStringArray = []
 	var names: PackedStringArray = []
 	for lot in _ahead.lots:
 		if lot.cheers and not lot.rewards.is_empty():
 			said.append(_words_of(lot))
 			names.append(lot.name)
-	_card.write(said, names, _area, taken)
+	if over_pictures:
+		_card.begin(said, names, _area, taken)
+	else:
+		_card.write(said, names, _area, taken)

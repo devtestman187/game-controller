@@ -4,6 +4,7 @@
 extends "res://tests/reward_town_case.gd"
 
 const Entry := preload("res://scripts/party/party_entry.gd")
+const RewardHeadline := preload("res://scripts/party/screens/reward_headline.gd")
 
 ## The least text, in px of a 1080 high screen.
 const TEXT_LEAST_PX := 40.0
@@ -108,6 +109,29 @@ func _check_headline(winners: int, names: Array[String], screen: Vector2i) -> vo
 				check(not words.intersects(lines[other].get_global_rect()), what + ": sentences on each other")
 	check(seen >= 2, "%d winners: the headline was up %d times" % [winners, seen])
 	unmount()
+
+
+## Eight winners with ten wide letters make the longest search for the card's size. It may not all be done in the
+## picture that starts the show, and no later picture tries more sizes than the card's share of one.
+func test_the_card_of_eight_is_written_over_several_pictures() -> void:
+	var names: Array[String] = []
+	for i in 8:
+		names.append(WIDE_NAME + str(i))
+	if not await _four(8, names, TV):
+		check(false, "no reward page")
+		return
+	var card := page.reward.find_child("WonCard", true, false) as RewardHeadline
+	page.reward.end_moment()
+	page.reward.refresh()
+	eq([card.tries, card.searching, card.visible], [0, true, false], "in the picture that starts the show")
+	var shares: Array[int] = []
+	var before := 0
+	for picture in 10:
+		await tree.process_frame
+		shares.append(card.tries - before)
+		before = card.tries
+	check(shares.max() <= RewardHeadline.SIZES_A_PICTURE, "sizes a picture: %s" % [shares])
+	check(not card.searching and card.tries > 0, "found after ten pictures: %s" % [shares])
 
 
 func test_one_winner() -> void:
