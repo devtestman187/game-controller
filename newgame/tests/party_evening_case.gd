@@ -3,19 +3,17 @@
 ## here. One function per page: a later visit to Settings from the lobby plugs into lobby_page (press it, come back,
 ## call lobby_page again); "alone with puzzles" (one device, no phones) reuses the big screen halves (*_big) with no
 ## phones. A leaver or late comer changes `phones` and `away` between two page functions.
-extends "res://tests/party_whole_case.gd"
+extends "res://tests/party_evening_seen_case.gd"
 
 const Reward := preload("res://scripts/party/party_reward.gd")
 const PhoneLot := preload("res://scripts/party/screens/phone_lot.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
-## What the town still has to build; the big screen's houses and a phone's lot both have one.
-const Ahead := preload("res://scripts/town/town_ahead.gd")
 
 ## Past the moment's fall and words, well inside its 8 s (in pictures of 100 ms).
 const MOMENT_SEEN_PICTURES := 50
-## A town is built a piece a frame; this is far more frames than any town has pieces.
-const TOWN_FRAMES := 900
+## Past the crown's way down (it sits 0.6 + 1.2 s after the town is seen), on the end page's own clock.
+const CROWNED_S := 2.0
 
 
 ## Names the page on which a script or engine error came (run.gd fails the test for it anyway).
@@ -103,110 +101,6 @@ func pick_look(phone: Page) -> void:
 	if not cells.is_empty():
 		await push(cells.back(), "the last look")
 	await press(phone, "Done")
-
-
-# --- What a player sees.
-
-
-## Controls of this class that are on the page's own picture and not faded out.
-func _controls(page: Page, type: String) -> Array[Control]:
-	var out: Array[Control] = []
-	for node: Node in page.find_children("*", type, true, false):
-		var control := node as Control
-		if control.is_visible_in_tree() and not control.is_queued_for_deletion() \
-				and control.get_viewport() == page.get_viewport() and _alpha(control) > 0.5:
-			out.append(control)
-	return out
-
-
-static func _alpha(item: CanvasItem) -> float:
-	var alpha := item.self_modulate.a
-	while item != null:
-		alpha *= item.modulate.a
-		item = item.get_parent() as CanvasItem
-	return alpha
-
-
-func _buttons(page: Page) -> Array[Button]:
-	var out: Array[Button] = []
-	for control in _controls(page, "Button"):
-		out.append(control as Button)
-	return out
-
-
-## Every word on the page, the buttons' too; line breaks read as spaces.
-func texts(page: Page) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for control in _controls(page, "Label") + _controls(page, "Button"):
-		var said := str(control.get("text")).replace("\n", " ")
-		if said != "":
-			out.append(said)
-	return out
-
-
-## The town a player sees on this page, or null: the big screen's own, or the picture of a phone's lot.
-func town(page: Page) -> Node3D:
-	for node: Node in page.find_children("Built", "Node3D", true, false):
-		var built := node as Node3D
-		if not built.is_visible_in_tree():
-			continue
-		var view := built.get_parent() as Node3D
-		var picture := view.get_parent() as SubViewport
-		if picture == null:
-			return view
-		var shown := picture.get_parent().get_node_or_null("LotShown") as Control
-		if shown != null and shown.is_visible_in_tree():
-			return view
-	return null
-
-
-## What is written on the houses, by lot: {name, points, away}. Empty while the town is not to be seen.
-func cards(page: Page) -> Dictionary[int, Dictionary]:
-	var out: Dictionary[int, Dictionary] = {}
-	var view := town(page)
-	if view == null:
-		return out
-	# What the town holds once it is on the screen. The veil over the signs is not asked: close up the moment hides
-	# them on purpose (test_house_moment_show.gd).
-	var signs := view.get_node("Over/Veil/Signs") as Control
-	if not signs.visible or signs.modulate.a < 0.99:
-		return out
-	for child in signs.get_children():
-		var card := child as Control
-		if not card.visible or not String(card.name).begins_with("Writing"):
-			continue
-		var points := card.get_node("Count") as Label
-		out[int(String(card.name).substr(7))] = {"name": (card.get_node("Name") as Label).text,
-			"points": points.text if points.visible else "", "away": (card.get_node("Away") as Label).visible}
-	return out
-
-
-## Whether a toy in this page's town wears the crown: the champion's out on the street, or on the lot.
-func _crowned(page: Page) -> bool:
-	var view := town(page)
-	if view == null:
-		return false
-	for path: String in ["Built/Champ0/Toy/Crown", "Built/Lot0/Toy/Crown"]:
-		var crown := view.get_node_or_null(path) as Node3D
-		if crown != null and crown.is_visible_in_tree():
-			return true
-	return false
-
-
-## Waits, picture by picture, until the town's name cards are to be seen and nothing of it is left to build (a lot
-## changes a piece a frame, so until then it may show what stood before).
-func wait_for_town(page: Page, lots: int) -> void:
-	for i in TOWN_FRAMES:
-		if cards(page).size() == lots and _left_to_build(page) == 0:
-			return
-		tick(0)
-		await tree.process_frame
-	check(false, "the town with %d name cards came up" % lots)
-
-
-func _left_to_build(page: Page) -> int:
-	var ahead: Ahead = town(page).get("ahead")
-	return ahead.left()
 
 
 # --- Checks shared by the pages.
@@ -415,10 +309,20 @@ func board_page(at: String) -> void:
 
 func end_page(at: String) -> void:
 	eq(party().phase, Party.Phase.END, at + ": the end")
+	# The page's clock is held, so that only this test brings the crown down.
+	big.ending.set_process(false)
 	await check_town_big(at + " end")
 	var champions := party().champions()
 	var title := "It's a tie!" if champions.size() > 1 else "%s wins the party!" % party().player(champions[0]).name
+	var crowned := champions
+	# One player wins no party against anyone: their tower reaches the crown or is a great tower.
+	if party().players.size() == 1 and not _reaches(party().players[0]):
+		title = "Great tower!"
+		crowned = []
+	check(not texts(big).has(title), at + " end: no title before the crown sits")
+	big.ending.advance(CROWNED_S)
 	says(big, title, at + " end")
+	check_crowns(crowned, at + " end")
 	says(big, "Play again", at + " end")
 	says(big, "New party", at + " end")
 	for phone in phones:
@@ -428,6 +332,39 @@ func end_page(at: String) -> void:
 		await check_town_phone(phone, at + " end, phone")
 		eq(_crowned(phone), champions.has(player.number), at + " end: the crown on the phone's toy")
 	check_common(at + " end")
+
+
+## Alone, the crown hangs one floor of two stars higher than there are games. A floor is 2 parts and one a star, and
+## an entry of the last game is two floors: three games want (3 + 1) * (2 + 2) = 16 parts.
+func _reaches(player: Party.Player) -> bool:
+	var parts := 0
+	for entry in player.entries:
+		parts += (2 + entry.stars) * (2 if entry.double else 1)
+	return parts >= (party().length + 1) * 4
+
+
+## On the big screen a crown stands over each winner's toy, in seat order, and there is no crown more. With no winner
+## one crown stays in the sky.
+func check_crowns(champions: Array[int], at: String) -> void:
+	var seats := champions.map(func(number: int) -> int: return party().player(number).seat)
+	seats.sort()
+	if seats.is_empty():
+		var hung := town(big).get_node_or_null("Built/Surroundings/Crown") as Node3D
+		var lone := town(big).get_node("Built/Lot0/Toy") as Node3D
+		check(hung != null and hung.is_visible_in_tree() and hung.position.y > lone.position.y + 1.0,
+			at + ": the crown nobody wins stays over the tower")
+		return
+	for n in seats.size() + 1:
+		var crown := town(big).get_node_or_null("Built/Surroundings/Crown" + ("" if n == 0 else str(n))) as Node3D
+		var seen := crown != null and crown.is_visible_in_tree()
+		eq(seen, n < seats.size(), "%s: crown %d is seen" % [at, n])
+		if not seen or n >= seats.size():
+			continue
+		var toy := town(big).get_node("Built/Lot%d/Toy" % (seats[n] - 1)) as Node3D
+		var onto := (toy.get_parent() as Node3D).position + toy.position
+		var off := Vector2(crown.position.x - onto.x, crown.position.z - onto.z).length()
+		check(off < 0.01 and crown.position.y > onto.y - 1.0, "%s: crown %d on the toy, at %s over %s" % [at, n,
+			crown.position, onto])
 
 
 ## From the first get ready to the end, every page checked. Three games, the shortest party.
