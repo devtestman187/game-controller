@@ -50,7 +50,7 @@ const NO_PUZZLE := "-"
 ## What a phone can ask for. It is only a request: who asks comes from the connection.
 const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
 	"pick_0", "pick_1", "pick_2", "pick_3"]
-const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal"]
+const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal", "teams"]
 ## The next or present game's kind; empty when there is none.
 const KINDS: Array[String] = ["", "rally", "shape"]
 ## Why a host says goodbye on purpose, so a phone does not take it for a lost link.

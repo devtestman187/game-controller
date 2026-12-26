@@ -70,6 +70,7 @@ func test_a_game_nobody_won_has_its_moment_too() -> void:
 	party.reward_length_ms = REWARD_MS
 	party.set_length(3)
 	_ask(party, Party.SCREEN, Asks.What.START)
+	past_goal(party)
 	party.step(CARD_MS)
 	var unfinished := Result.new()
 	unfinished.kind = Result.Game.SHAPE_RACE
@@ -210,6 +211,7 @@ func test_with_two_statues_each_winner_has_place_1_and_nobody_is_named() -> void
 	var party := _party(3, [SHAPE])
 	party.reward_length_ms = REWARD_MS
 	_ask(party, Party.SCREEN, Asks.What.START)
+	past_goal(party)
 	party.step(CARD_MS)
 	var sides := Result.new()
 	sides.kind = Result.Game.SHAPE_RACE

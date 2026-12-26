@@ -32,8 +32,8 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 		"lead":
 			return party.leader() == player.number
 		"ready":
-			# The party keeps it after Start; a phone shows it in the lobby only.
-			return party.phase == Party.Phase.LOBBY and player.ready
+			# The party keeps it after Start; a phone shows it in the lobby and where sides are picked only.
+			return party.phase in [Party.Phase.LOBBY, Party.Phase.TEAMS] and player.ready
 		"can_start":
 			return Asks.allowed(party, player.number, Asks.What.START)
 		"game":
@@ -56,12 +56,13 @@ static func value(field: String, party: Party, player: Player) -> Variant:
 	return null
 
 
-## The number of the running game on the card and in the game, else of the last one played.
+## The number of the coming or running game where sides are picked, on the card and in the game, else of the last one
+## played.
 static func _game(party: Party) -> int:
 	match party.phase:
 		Party.Phase.LOBBY, Party.Phase.GOAL:
 			return 0
-		Party.Phase.CARD, Party.Phase.GAME:
+		Party.Phase.TEAMS, Party.Phase.CARD, Party.Phase.GAME:
 			return party.games_played + 1
 	return party.games_played
 
