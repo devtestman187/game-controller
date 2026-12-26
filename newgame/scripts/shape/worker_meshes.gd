@@ -71,6 +71,8 @@ static func steps(look: PlayerLook) -> Array[Step]:
 		if not _built.has(_key("body", look, away)):
 			out.append(Step.new("worker body", body.bind(look, away)))
 			out.append(Step.new("worker ring", ground.bind(look, away)))
+	if not _built.has("plain ring"):
+		out.append(Step.new("worker plain ring", plain_ground))
 	out.append_array(Faces.steps())
 	return out
 
@@ -114,14 +116,26 @@ static func head_place() -> Transform3D:
 static func ground(look: PlayerLook, away: bool) -> ArrayMesh:
 	var key := _key("ring", look, away)
 	if not _built.has(key):
-		var m := Inked.new()
-		m.disc(SHADE_AT, SHADE_SIZE, SHADE, RING_SEGMENTS)
-		_band(m, RING_INK, 0.0, Inked.EDGE_INK)
-		_band(m, RING_PAINT, 0.05, look.ink())
+		var m := _ring(look.ink())
 		if away:
 			m.gray()
 		_built[key] = m.mesh(ground_material())
 	return _built[key]
+
+
+## The same ring with white for the player's color: drawn many times, each copy tinted (worker_rings.gd).
+static func plain_ground() -> ArrayMesh:
+	if not _built.has("plain ring"):
+		_built["plain ring"] = _ring(Kit.WHITE).mesh(ground_material())
+	return _built["plain ring"]
+
+
+static func _ring(paint: Color) -> Inked:
+	var m := Inked.new()
+	m.disc(SHADE_AT, SHADE_SIZE, SHADE, RING_SEGMENTS)
+	_band(m, RING_INK, 0.0, Inked.EDGE_INK)
+	_band(m, RING_PAINT, 0.05, paint)
+	return m
 
 
 static func _key(part: String, look: PlayerLook, away: bool) -> String:

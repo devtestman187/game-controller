@@ -130,6 +130,11 @@ func room_too_small() -> bool:
 	return _stance.too_small()
 
 
+## The color of the ring at its feet: the player's, or its gray while they are away.
+func ring_color() -> Color:
+	return _gray(_look.ink()) if _away else _look.ink()
+
+
 ## What of the screen it stands on, in field units: no badge may lie there.
 func covers() -> Array[Rect2]:
 	var out: Array[Rect2] = [_stance.covers()]

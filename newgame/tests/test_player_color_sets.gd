@@ -148,8 +148,8 @@ func test_what_is_made_ahead_of_a_race_is_made_again_for_a_new_set() -> void:
 func test_the_shape_races_own_marker_follows_the_set() -> void:
 	PlayerColors.use(1)
 	var marks := Marks.new()
-	check(_has(marks.head.mesh, _torso(SECOND)), "the marker's head is not the new blue")
-	check(_has(marks.ring.mesh, SECOND), "the marker's ring is not the new blue")
+	check(_has(marks.toy.body.mesh, SECOND), "the toy is not the new blue")
+	check(_has(marks.toy.ring.mesh, SECOND), "the toy's ring is not the new blue")
 	marks.free()
 
 
