@@ -61,6 +61,9 @@ const CLOUDS: Array[Vector3] = [Vector3(-27, 15, 1.0), Vector3(-9, 20, 0.8), Vec
 ## The crown is this much larger than on a toy, and its foot this far over the toys' heads.
 const CROWN_SCALE := 3.2
 const CROWN_GAP := 0.3
+## Down on a toy's head it is this share of that, and the head's top is this far over the toy's feet.
+const CROWN_LOW_SIZE := 0.5
+const HEAD_HIGH := Crown.HEAD_TOP
 ## What the start's camera holds over the houses, so that the crown is under the title plate.
 const CROWN_OVER := 4.8
 ## The soft light behind the crown: its depth, radius and rays.
@@ -125,14 +128,22 @@ static func _stand(parent: Node3D, kit: Kit, made: Dictionary[String, ArrayMesh]
 
 ## Shows or hides the big crown over the middle house; `tallest` is HouseSizes.height of the tallest house.
 static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
+	lower_crown(surround, 0.0, tallest, Vector3.ZERO)
+	(surround.get_node("Crown") as Node3D).visible = shown
+
+
+## The crown on its way from its sky (share 0) to where its foot rests on a toy's head (`onto`, share 1), smaller as
+## it comes down.
+static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Vector3) -> void:
 	var holder := surround.get_node("Crown") as Node3D
-	holder.position = Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP - Crown.FOOT * CROWN_SCALE, 0)
-	# A lobby may have hung it smaller elsewhere (house_crown_sky.gd).
-	holder.scale = Vector3.ONE
+	var size := lerpf(1.0, CROWN_LOW_SIZE, share)
+	var foot := Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP, 0).lerp(onto, share)
+	holder.scale = Vector3.ONE * size
+	holder.position = foot - Vector3(0, Crown.FOOT * CROWN_SCALE * size, 0)
+	# A lobby may have cut its light smaller (house_crown_sky.gd).
 	var light := holder.get_node("Light") as Node3D
 	light.scale = Vector3.ONE
 	light.position = Vector3.ZERO
-	holder.visible = shown
 
 
 ## Layout.row with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a

@@ -26,3 +26,6 @@ var leads := false
 var champion := false
 ## The last winner's raised arms.
 var cheers := false
+## How many pale floors to come stand ready over the house (house_pale.gd), and whether they are golden ones.
+var pale := 0
+var pale_golden := false

@@ -15,6 +15,8 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
 ## The name the prizes are held still under.
 const HOLD := &"moment"
+## The camera's way is looked at in this many even steps, near enough that nothing slips past between two.
+const GLIDE_STEPS := 8
 
 var times: Moment
 
@@ -66,13 +68,14 @@ func is_over() -> bool:
 	return _over
 
 
-## Where the parts of the houses and toys are seen, over the whole row and close to the winners, as they stand after
-## the game: for what is written over the picture. Ask before the first pose().
+## Where the parts of the houses and toys are seen, over the whole row, close to the winners and on the way between,
+## as they stand after the game: for what is written over the picture. Ask before the first pose().
 func covered_px() -> Array[Rect2]:
 	var eyes: Array[Transform3D] = [_town.row_eye()]
 	if not times.close_ones().is_empty():
-		eyes.append(_close)
-		eyes[1].basis = eyes[0].basis
+		for step in range(1, GLIDE_STEPS + 1):
+			var origin := eyes[0].origin.lerp(_close.origin, float(step) / GLIDE_STEPS)
+			eyes.append(Transform3D(eyes[0].basis, origin))
 	var camera := _town.camera
 	var stood := camera.transform
 	var parts: Array[Node] = []

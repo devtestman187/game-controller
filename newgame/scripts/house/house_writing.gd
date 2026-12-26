@@ -71,6 +71,11 @@ func _shape(plate: Panel) -> void:
 	(plate.get_theme_stylebox("panel") as StyleBoxFlat).set_corner_radius_all(roundi(plate.size.y * ROUND_SHARE))
 
 
+## The star count alone, as it is while the newest floors are still on their way.
+func count(points: int) -> void:
+	_count.text = str(points)
+
+
 ## The name's width on its plate with text of `px`.
 func name_wide(px: int) -> float:
 	var text := ceilf(_title.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + ceilf(px * EDGE_SHARE)

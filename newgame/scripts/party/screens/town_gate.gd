@@ -287,5 +287,5 @@ static func _values(lots: Array[ViewLot], above_px: float, below_px: float, side
 			continue
 		var won := lot.entries.map(func(entry: ViewLot.Entry) -> String: return entry.text())
 		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.points, won, lot.here, lot.ready, lot.cheers,
-			lot.unplayed])
+			lot.unplayed, lot.pale, lot.pale_golden])
 	return out
