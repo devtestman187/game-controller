@@ -149,6 +149,9 @@ func _ready() -> void:
 	others.assign(OTHER_WAYS[kind])
 	title.build(MAIN_WAY[kind], others)
 	graphics = settings.offer(title, kind == Kind.PHONE or _finger(), graphics, safe, race_file)
+	# The town behind the pages is drawn on the shell's own screen; claimed for as long as the shell is, never between.
+	graphics.keep(get_viewport())
+	joining.graphics = graphics
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)
@@ -162,6 +165,10 @@ func _ready() -> void:
 	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it.
 	if kind == Kind.TV:
 		asked.emit(&"host")
+
+
+func _exit_tree() -> void:
+	graphics.release()
 
 
 ## One piece a picture of what the first race needs, while no game is on the screen: on the title, the question, the

@@ -16,6 +16,7 @@ const JoinPage := preload("res://scripts/join/join_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 
 ## Back under today's pages, where the Join scene has it: shares of the safe area. Its text is a share of its height.
 const LOW_TOP := 0.83
@@ -23,6 +24,8 @@ const LOW_HIGH := 0.14
 const LOW_WIDE := 0.5
 const LOW_TEXT := 0.063
 
+## The picture choices, set by the shell: the phone's own house takes them.
+var graphics: Graphics
 ## Null unless this device is joining.
 var phone: PhonePage
 ## Null unless open; over the phone's page when both are.
@@ -104,6 +107,7 @@ func _open_phone() -> void:
 	player.last_host = JoinPage.default_last_host.call()
 	player.client.set_player_name(_name)
 	_shell.add_child(phone)
+	graphics.dress(phone.pages.lot.picture)
 	phone.left.connect(_leave)
 	# Later, as the client also changes state while the page is leaving the tree, when no child can be taken out.
 	phone.changed.connect(_on_phone_changed, CONNECT_DEFERRED)

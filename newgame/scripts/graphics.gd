@@ -1,6 +1,7 @@
 ## The one place for the graphics choices: frame rate, 3D drawing size, edge smoothing and shadows. Each has a default
 ## per kind of device and a saved value; a user flag wins over the saved value and is never saved. Scenes call apply()
-## when they enter the tree and restore() when they leave; they never set these themselves.
+## when they enter the tree and restore() when they leave, and the party's shell keep() and release(); none of them sets
+## these itself.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -43,6 +44,9 @@ var _old := {}
 var _old_cap := -1
 ## What was asked of a pacing host before apply_rate().
 var _old_wish := ""
+## The screen the party has claimed (keep()), and what its picture was before; null unless claimed.
+var _kept: Viewport = null
+var _kept_old := {}
 
 
 ## screen returns the screen's refresh rate; empty means ask the display.
@@ -126,6 +130,9 @@ func upscaling() -> bool:
 func set_upscaling(on: bool) -> void:
 	_saved.metalfx = on
 	_file.write(JSON.stringify(_saved))
+	# The party's screen changes at once; a game reads the choice when it applies.
+	if _kept != null:
+		_put_saved(_kept)
 
 
 ## What the speed lines call the upscale choice, and what the end panel calls it.
@@ -204,12 +211,9 @@ func apply(viewport: Viewport) -> void:
 	if viewport != _viewport:
 		restore()
 		_viewport = viewport
-		_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
-			"max_fps": Engine.max_fps, "wish": _pacer.wish()}
-	viewport.msaa_3d = MSAA_MODES[msaa()]
-	viewport.scaling_3d_mode = (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
-		else Viewport.SCALING_3D_MODE_BILINEAR)
-	viewport.scaling_3d_scale = drawing_scale()
+		_old = _picture_of(viewport)
+		_old.merge({"max_fps": Engine.max_fps, "wish": _pacer.wish()})
+	_put_saved(viewport)
 	_set_rate()
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZE_PX, true)
 
@@ -217,9 +221,7 @@ func apply(viewport: Viewport) -> void:
 func restore() -> void:
 	if _viewport == null:
 		return
-	_viewport.msaa_3d = _old.msaa
-	_viewport.scaling_3d_mode = _old.mode
-	_viewport.scaling_3d_scale = _old.scale
+	_put(_viewport, _old.msaa, _old.mode, _old.scale)
 	Engine.max_fps = _old.max_fps
 	if _flags.host_paces:
 		_pacer.ask(_old.wish)
@@ -228,6 +230,56 @@ func restore() -> void:
 	var half: bool = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "16_bits")
 	RenderingServer.directional_shadow_atlas_set_size(size, half)
 	_viewport = null
+
+
+func _put_saved(viewport: Viewport) -> void:
+	var mode := (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
+		else Viewport.SCALING_3D_MODE_BILINEAR)
+	_put(viewport, MSAA_MODES[msaa()], mode, drawing_scale())
+
+
+# The one place that writes the picture of a screen that is applied or claimed.
+func _put(viewport: Viewport, samples: Viewport.MSAA, mode: Viewport.Scaling3DMode, scale: float) -> void:
+	viewport.msaa_3d = samples
+	viewport.scaling_3d_mode = mode
+	viewport.scaling_3d_scale = scale
+
+
+## The picture alone, for as long as the party has the screen: the saved smoothing and drawing size under every page,
+## so that a game's apply() and restore() find them there and give them back, and the screen's buffers are not made anew
+## between pages. The frame cap is apply_rate()'s.
+func keep(screen_view: Viewport) -> void:
+	if screen_view == _kept:
+		return
+	release()
+	_kept = screen_view
+	# Claimed while applied (from the loading screen): what was there before is what apply() read.
+	var applied := screen_view == _viewport
+	_kept_old = _old.duplicate() if applied else _picture_of(screen_view)
+	_put_saved(screen_view)
+	if applied:
+		_old.merge(_picture_of(screen_view), true)
+
+
+func release() -> void:
+	if _kept == null:
+		return
+	if _kept == _viewport:
+		# A game still draws there: its restore() puts back what was before both.
+		for key: String in ["msaa", "mode", "scale"]:
+			_old[key] = _kept_old[key]
+	else:
+		_put(_kept, _kept_old.msaa, _kept_old.mode, _kept_old.scale)
+	_kept = null
+
+
+## A small picture of its own takes the saved smoothing.
+func dress(own_view: Viewport) -> void:
+	own_view.msaa_3d = MSAA_MODES[msaa()]
+
+
+static func _picture_of(viewport: Viewport) -> Dictionary:
+	return {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale}
 
 
 static func _display_rate() -> float:
