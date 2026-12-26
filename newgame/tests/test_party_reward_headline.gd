@@ -101,6 +101,11 @@ func _check_headline(winners: int, names: Array[String], screen: Vector2i) -> vo
 			check(lines[i].get_line_count() <= 2, what + ": lines %d" % lines[i].get_line_count())
 			var size := lines[i].get_theme_font_size("font_size")
 			check(size >= floorf(TEXT_LEAST_PX * screen.y / 1080.0), what + ": text of %d px" % size)
+			# Inside the card, which is clear of the toys, and on no other sentence.
+			var words := lines[i].get_global_rect()
+			check(rect.encloses(words), what + ": outside the card %s" % words)
+			for other in range(i + 1, lines.size()):
+				check(not words.intersects(lines[other].get_global_rect()), what + ": sentences on each other")
 	check(seen >= 2, "%d winners: the headline was up %d times" % [winners, seen])
 	unmount()
 
