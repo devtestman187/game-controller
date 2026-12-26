@@ -14,9 +14,10 @@ const FLUSH := Color("#ee5a5a")
 const DEEP_PINK := Color("#a8324a")
 ## The head is this much lower than wide, as speed_cars' skull.
 const SKULL_HIGH := 0.95
-## Segments of an oval, and of a stroke's round end.
+## Segments of an oval, and of a small one such as a stroke's round end.
 const OVAL_SEGMENTS := 14
 const CAP_SEGMENTS := 6
+const SMALL := 0.08
 
 static var _built: Dictionary[int, ArrayMesh] = {}
 static var _away: ArrayMesh
@@ -77,8 +78,8 @@ static func _on(x: float, y: float, out: float) -> Vector3:
 
 
 ## A flat oval lying on the skull.
-static func _oval(m: Models.Mesher, at: Vector2, size: Vector2, color: Color, out: float,
-		segments := OVAL_SEGMENTS) -> void:
+static func _oval(m: Models.Mesher, at: Vector2, size: Vector2, color: Color, out: float) -> void:
+	var segments := CAP_SEGMENTS if maxf(size.x, size.y) < SMALL else OVAL_SEGMENTS
 	var middle := _on(at.x, at.y, 0.0)
 	var normal := middle.normalized()
 	var turn := Basis(Quaternion(Vector3.BACK, normal))
@@ -95,7 +96,7 @@ static func _oval(m: Models.Mesher, at: Vector2, size: Vector2, color: Color, ou
 static func _stroke(m: Models.Mesher, points: PackedVector2Array, thick: float, color := Kit.INK,
 		out := 0.07) -> void:
 	for i in points.size():
-		_oval(m, points[i], Vector2.ONE * thick, color, out, CAP_SEGMENTS)
+		_oval(m, points[i], Vector2.ONE * thick, color, out)
 		if i == 0:
 			continue
 		var side := (points[i] - points[i - 1]).orthogonal().normalized() * thick

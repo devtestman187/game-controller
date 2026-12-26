@@ -1,0 +1,191 @@
+## One player's toy on a board of Shape Race: it walks beside the pointer, carries the piece in hand by its edge,
+## strains at a heavy one, grins, is surprised, cheers or claps. A child of the board's node, so that it stands in
+## field units. pose() is called once a picture; it builds nothing. Four draws.
+extends Node3D
+
+const Hand := preload("res://scripts/shape/shape_hand.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Meshes := preload("res://scripts/shape/worker_meshes.gd")
+const Faces := preload("res://scripts/shape/worker_faces.gd")
+const Stance := preload("res://scripts/shape/worker_stance.gd")
+const Moments := preload("res://scripts/shape/worker_moments.gd")
+const Bits := preload("res://scripts/shape/worker_bits.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const TownMesh := preload("res://scripts/town/town_mesh.gd")
+
+## The toy leans back this far, so that the camera straight above sees its face.
+const LEAN_BACK_DEG := 62.0
+## Over the board: the feet over every piece, lying or held, the ring under them, the gloves over the held piece.
+const BASE_HIGH := 15.0
+const GROUND_HIGH := 12.0
+const GLOVE_HIGH := 18.0
+## In the body's own units: the shoulders and the feet.
+const SHOULDER := Vector3(1.85, 3.8, 0.2)
+const FOOT := Vector3(1.2, 0.65, 0.7)
+## Beside a piece it turns a little toward it, in radians.
+const TURN_TO_PIECE := 0.3
+
+## Where it may stand: the board with its tray. See room_too_small().
+var room: Rect2:
+	get:
+		return _stance.room
+	set(value):
+		_stance.room = value
+## Where the other toys of this board stand.
+var others: PackedVector2Array:
+	get:
+		return _stance.others
+	set(value):
+		_stance.others = value
+## How large the held piece is to be drawn, and how far its shadow lies from it: the board's view reads them.
+var piece_scale: float:
+	get:
+		return moments.piece_scale
+var shadow_offset: Vector2:
+	get:
+		return moments.shadow_offset
+
+var moments := Moments.new()
+var bits := Bits.new()
+var body := MeshInstance3D.new()
+var face := MeshInstance3D.new()
+var ring := MeshInstance3D.new()
+
+var _stance := Stance.new()
+var _look := PlayerLook.new()
+var _away := false
+var _stance_basis := Basis(Vector3.RIGHT, -deg_to_rad(LEAN_BACK_DEG))
+
+
+func _init() -> void:
+	for node: GeometryInstance3D in [ring, body]:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	face.transform = Meshes.head_place()
+	body.add_child(face)
+	add_child(bits)
+
+
+## The player's color and hat, in the color set in use. Starts a new round. It shows from its first pose().
+## Whatever is not yet built for this look is built here, so that pose() builds nothing: a page that must not stall
+## runs worker_meshes.steps(look) ahead, one a picture.
+func configure(look: PlayerLook) -> void:
+	for step in Meshes.steps(look):
+		step.run.call()
+	_look = look
+	_stance = _fresh_stance()
+	moments.start()
+	moments.blink_from = look.color * 0.37
+	_dress(false)
+	visible = false
+
+
+## hand is the player's (pointer, weight, turning, what happened, away); held is the held piece's outline on the
+## board, empty when the hand is.
+func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
+	visible = true
+	if hand.away:
+		if not _away:
+			_dress(true)
+			if held.is_empty() and body.position == Vector3.ZERO:
+				_stance.step(hand.pointer, held, delta_s)
+			moments.rest()
+			_draw()
+		return
+	if _away:
+		_dress(false)
+	var before := _stance.feet
+	var first := body.position == Vector3.ZERO
+	_stance.step(hand.pointer, held, delta_s)
+	moments.step(hand, held, 0.0 if first else before.distance_to(_stance.feet), delta_s)
+	_draw()
+
+
+func cheer() -> void:
+	moments.cheer()
+
+
+func clap() -> void:
+	moments.clap()
+
+
+## Where its feet are, in field units: what the other toys take as `others`.
+func spot() -> Vector2:
+	return _stance.feet
+
+
+func room_too_small() -> bool:
+	return _stance.too_small()
+
+
+func _fresh_stance() -> Stance:
+	var out := Stance.new()
+	out.room = _stance.room
+	out.others = _stance.others
+	body.position = Vector3.ZERO
+	return out
+
+
+func _dress(away: bool) -> void:
+	_away = away
+	body.mesh = Meshes.body(_look, away)
+	ring.mesh = Meshes.ground(_look, away)
+	face.mesh = Faces.away_mesh() if away else Faces.mesh(moments.face)
+	var color := _look.ink()
+	var arms := color.darkened(0.2)
+	var feet := color.darkened(0.42)
+	var gloves := Kit.WHITE
+	if away:
+		arms = _gray(arms)
+		feet = _gray(feet)
+		gloves = _gray(gloves.darkened(0.15))
+	bits.paint(arms, feet, gloves)
+
+
+static func _gray(color: Color) -> Color:
+	var light := color.get_luminance()
+	return Color(light, light, light).lerp(Color.WHITE, TownMesh.GRAY_LIFT)
+
+
+func _draw() -> void:
+	var feet := _stance.feet
+	var up := moments.hop + _stance.hop_height()
+	var root := Vector3(feet.x + moments.shake, BASE_HIGH, feet.y - up)
+	var turn := _stance_basis * Basis(Vector3.BACK, moments.lean * _stance.side)
+	if moments.piece_scale > 1.0:
+		turn *= Basis(Vector3.UP, -_stance.side * TURN_TO_PIECE)
+	body.transform = Transform3D(turn * Basis.from_scale(Vector3(moments.squash.x, moments.squash.y,
+		moments.squash.x)), root)
+	if not _away:
+		face.mesh = Faces.mesh(moments.face)
+	ring.position = Vector3(feet.x, GROUND_HIGH, feet.y)
+	_draw_feet(root)
+	_draw_arms(feet, up)
+	bits.effects(moments, body.transform * Vector3(0, Meshes.HEAD_HIGH + Meshes.HEAD_R, 0))
+
+
+func _draw_feet(root: Vector3) -> void:
+	for side in 2:
+		var x := -1.0 if side == 0 else 1.0
+		var raise := maxf(0.0, sin((moments.stride + side) * PI)) * 1.3 if moments.walking else 0.0
+		# Legs apart when the piece is heavy.
+		var apart := 0.6 if moments.sweat else 0.0
+		bits.foot(side, root + _stance_basis * Vector3(x * (FOOT.x + apart), FOOT.y + raise, FOOT.z), _stance_basis)
+
+
+## The far shoulder takes the lower glove and the near one the upper, so that no arm crosses the face.
+func _draw_arms(feet: Vector2, up: float) -> void:
+	for side in 2:
+		var x := -1.0 if side == 0 else 1.0
+		var shoulder := body.transform * Vector3(x * SHOULDER.x, SHOULDER.y, SHOULDER.z)
+		var at: Vector2
+		match moments.arms:
+			Moments.Arms.RAISED:
+				at = Vector2(feet.x + x * 4.3, feet.y - up - 8.6)
+			Moments.Arms.CLAP:
+				at = Vector2(feet.x + x * moments.clap_gap, feet.y - 2.4)
+			_:
+				var near := x != _stance.side
+				at = _stance.gloves[0 if near else 1]
+		bits.arm(side, shoulder, Vector3(at.x, GLOVE_HIGH, at.y))
