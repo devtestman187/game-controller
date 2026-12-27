@@ -165,22 +165,6 @@ static func hat_top(head: Head, color: Color, hat_name: String) -> float:
 	return m.top()
 
 
-## The head's parts as they are drawn, outline and all, without the skull and the hat.
-static func parts(head: Head, color: Color) -> ArrayMesh:
-	var m := Inked.new()
-	add(m, head, color)
-	m.outline(EDGE)
-	add_details(m, head, color)
-	return m.mesh(Meshes.material())
-
-
-## The hat alone, without its outline.
-static func hat(head: Head, color: Color, hat_name: String) -> ArrayMesh:
-	var m := Inked.new()
-	add_hat(m, head, color, hat_name)
-	return m.mesh(Meshes.material()) if m.corners() > 0 else ArrayMesh.new()
-
-
 static func _middle(ring: Vector4) -> Vector3:
 	return Vector3(ring.x, ring.y, ring.z)
 

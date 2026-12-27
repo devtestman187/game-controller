@@ -5,12 +5,12 @@ extends "res://tests/case.gd"
 
 const Faces := preload("res://scripts/toys/faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
-const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const AnimalToy := preload("res://scripts/toys/animal_toy.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const EIGHT: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
@@ -77,11 +77,11 @@ func test_an_unknown_face_is_the_smile_and_an_unknown_animal_the_bear() -> void:
 func test_every_mouth_is_in_the_middle() -> void:
 	for animal in ANIMALS:
 		for face in EIGHT:
-			var box := _box(_points(Faces.mouth(animal, face)))
+			var box := _box(_points(Alone.mouth(animal, face)))
 			check(box.size.x > 0.2 and absf(box.get_center().x) <= OFF,
 				"%s %s: middle %.3f, wide %.2f" % [animal, face, box.get_center().x, box.size.x])
 		for moment in MOMENTS:
-			var box := _box(_points(Faces.moment_mouth(animal, moment)))
+			var box := _box(_points(Alone.moment_mouth(animal, moment)))
 			check(box.size.x > 0.15 and absf(box.get_center().x) <= OFF,
 				"%s moment %d: middle %.3f" % [animal, moment, box.get_center().x])
 
@@ -129,7 +129,7 @@ func test_the_angel_has_wings_and_a_halo_over_every_hat() -> void:
 			var halo := _box(_painted(body, GOLD))
 			check(halo.size.x > 2.0, "%s %s: a halo %.1f wide" % [animal, hat, halo.size.x])
 			var hat_top := -INF
-			for p in _points(HeadMesh.hat(Heads.of(animal), look.ink(), hat)):
+			for p in _points(Alone.hat(Heads.of(animal), look.ink(), hat)):
 				hat_top = maxf(hat_top, (Meshes.head_place() * p).y)
 			check(halo.position.y > hat_top, "%s %s: halo %.1f over hat %.1f" % [animal, hat, halo.position.y, hat_top])
 		var plain := ToyMeshes.body(PlayerLook.new(1, ""), animal, "smile", false)

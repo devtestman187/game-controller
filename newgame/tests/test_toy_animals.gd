@@ -11,6 +11,7 @@ const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const ALL: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 const EIGHT: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
@@ -41,7 +42,7 @@ static func _painted(mesh: ArrayMesh, color: Color) -> PackedVector3Array:
 
 
 static func _in_paint(animal: String, paint: Part.Paint) -> PackedVector3Array:
-	return _painted(HeadMesh.parts(Heads.of(animal), Color.RED), HeadMesh.color_of(paint, Color.RED))
+	return _painted(Alone.parts(Heads.of(animal), Color.RED), HeadMesh.color_of(paint, Color.RED))
 
 
 ## The largest |x|, the largest y and the smallest y.
@@ -132,7 +133,7 @@ func test_every_mouth_is_in_the_middle_and_on_top_of_the_snout() -> void:
 	for animal in ALL:
 		var head := Heads.of(animal)
 		for face in EIGHT:
-			var points := _points(Faces.mouth(animal, face))
+			var points := _points(Alone.mouth(animal, face))
 			var left := INF
 			var right := -INF
 			var buried := 0
@@ -164,7 +165,7 @@ func test_every_hat_is_clear_of_eyes_and_head_parts_and_rests_on_them() -> void:
 	for animal in ALL:
 		var head := Heads.of(animal)
 		for hat in HATS:
-			var points := _points(HeadMesh.hat(head, Color.RED, hat))
+			var points := _points(Alone.hat(head, Color.RED, hat))
 			var through := 0
 			var over_eye := 0
 			var nearest := INF
@@ -183,7 +184,7 @@ func test_every_hat_is_clear_of_eyes_and_head_parts_and_rests_on_them() -> void:
 
 ## The bumps' tops are at 1.14; the eyes' middles at 0.8. The bow is as wide as today's: 1.2.
 func test_the_frogs_bow_is_on_top_of_the_head_and_leaves_the_face_free() -> void:
-	var span := _span(_points(HeadMesh.hat(Heads.of("frog"), Color.RED, "bow")))
+	var span := _span(_points(Alone.hat(Heads.of("frog"), Color.RED, "bow")))
 	check(span.z >= 0.8, "lowest corner %.2f, the eyes are at 0.8" % span.z)
 	check(span.y >= 1.35, "top %.2f, over the bumps" % span.y)
 	check(span.x >= 0.55, "half width %.2f" % span.x)
@@ -204,7 +205,7 @@ func test_the_elephants_tongue_shows() -> void:
 
 func test_every_heads_parts_add_at_most_900_triangles() -> void:
 	for animal in ALL:
-		var count := _points(HeadMesh.parts(Heads.of(animal), Color.RED)).size() / 3
+		var count := _points(Alone.parts(Heads.of(animal), Color.RED)).size() / 3
 		check(count > 100 and count <= HEAD_TRIANGLES, "%s: %d triangles" % [animal, count])
 
 

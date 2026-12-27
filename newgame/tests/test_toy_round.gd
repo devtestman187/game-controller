@@ -14,6 +14,7 @@ const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const PINK := Color("#f28b8b")
 const LARGER_TONGUED: Array[String] = ["cat", "bunny", "dog", "lion", "dino"]
@@ -36,7 +37,7 @@ static func _painted(mesh: ArrayMesh, color: Color) -> PackedVector3Array:
 
 
 static func _deep(animal: String) -> PackedVector3Array:
-	return _painted(HeadMesh.parts(Heads.of(animal), Color.RED), HeadMesh.color_of(Part.Paint.DEEP, Color.RED))
+	return _painted(Alone.parts(Heads.of(animal), Color.RED), HeadMesh.color_of(Part.Paint.DEEP, Color.RED))
 
 
 static func _skull_z(at: Vector2) -> float:
@@ -169,7 +170,7 @@ func test_the_dogs_ears_lie_on_the_head_so_that_the_ink_shows() -> void:
 ## its thick rings.
 func test_the_trunk_has_an_ink_line_from_the_side() -> void:
 	var head := Heads.of("elephant")
-	var mesh := HeadMesh.parts(head, Color.RED)
+	var mesh := Alone.parts(head, Color.RED)
 	var ink := _painted(mesh, Inked.EDGE_INK)
 	var skin := _painted(mesh, Color.RED.lightened(HeadMesh.TRUNK_PALER))
 	for i: int in [1, 2, 3]:

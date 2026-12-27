@@ -4,9 +4,9 @@ extends "res://tests/case.gd"
 
 const Heads := preload("res://scripts/toys/heads.gd")
 const Head := preload("res://scripts/toys/head.gd")
-const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const BUILT: Array[String] = ["bear", "elephant", "frog"]
 const HATS: Array[String] = ["antenna", "bow", "cap", "tuft", "party"]
@@ -61,7 +61,7 @@ func test_an_unknown_animal_is_the_bear() -> void:
 
 
 func test_the_elephant_has_wide_ears_and_a_trunk_in_the_middle() -> void:
-	var points := _points(HeadMesh.parts(Heads.of("elephant"), Color.RED))
+	var points := _points(Alone.parts(Heads.of("elephant"), Color.RED))
 	# The picture's ears reach 73 of 46 points; at least 1.3 head radii.
 	check(_most(points, 0) > 1.3, "ears reach %.2f" % _most(points, 0))
 	check(_most(points, 2) > 1.1, "the trunk stands out: %.2f" % _most(points, 2))
@@ -84,7 +84,7 @@ func test_the_elephant_has_wide_ears_and_a_trunk_in_the_middle() -> void:
 func test_the_frogs_eyes_sit_in_bumps_on_top() -> void:
 	var head := Heads.of("frog")
 	check(head.eye.y > 0.7, "eyes high: %.2f" % head.eye.y)
-	var points := _points(HeadMesh.parts(head, Color.RED))
+	var points := _points(Alone.parts(head, Color.RED))
 	check(_most(points, 1) > 1.05, "bumps over the skull: %.2f" % _most(points, 1))
 	var held := 0
 	for part in head.parts:
@@ -97,7 +97,7 @@ func test_every_hat_is_clear_of_eyes_ears_and_trunk() -> void:
 	for animal in BUILT:
 		var head := Heads.of(animal)
 		for hat in HATS:
-			var points := _spread(HeadMesh.hat(head, Color.RED, hat))
+			var points := _spread(Alone.hat(head, Color.RED, hat))
 			check(points.size() > 0, "%s %s is drawn" % [animal, hat])
 			var through := 0
 			var over_eye := 0
@@ -108,7 +108,7 @@ func test_every_hat_is_clear_of_eyes_ears_and_trunk() -> void:
 					over_eye += 1
 			eq(through, 0, "%s %s: points inside ears or trunk" % [animal, hat])
 			eq(over_eye, 0, "%s %s: points over an eye" % [animal, hat])
-		eq(_points(HeadMesh.hat(head, Color.RED, "")).size(), 0, animal + " no hat")
+		eq(_points(Alone.hat(head, Color.RED, "")).size(), 0, animal + " no hat")
 
 
 func test_every_hat_rests_on_its_head() -> void:
@@ -116,7 +116,7 @@ func test_every_hat_rests_on_its_head() -> void:
 		var head := Heads.of(animal)
 		for hat in HATS:
 			var nearest := INF
-			for p in _points(HeadMesh.hat(head, Color.RED, hat)):
+			for p in _points(Alone.hat(head, Color.RED, hat)):
 				nearest = minf(nearest, (p / Vector3(1.0, 0.95, 0.95)).length())
 				for part in head.parts:
 					nearest = minf(nearest, part.reach(p))
@@ -125,7 +125,7 @@ func test_every_hat_rests_on_its_head() -> void:
 
 func test_a_heads_parts_add_at_most_900_triangles() -> void:
 	for animal in BUILT:
-		var count := _points(HeadMesh.parts(Heads.of(animal), Color.RED)).size() / 3
+		var count := _points(Alone.parts(Heads.of(animal), Color.RED)).size() / 3
 		check(count > 100 and count <= HEAD_TRIANGLES, "%s: %d triangles" % [animal, count])
 
 

@@ -10,6 +10,7 @@ const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
 const Today := preload("res://scripts/shape/worker_faces.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 const LAUGHS: Array[int] = [Today.Face.DELIGHTED, Today.Face.CHEERING]
@@ -73,7 +74,7 @@ class Look:
 		HeadMesh.add_details(skull, head, Color.BLUE)
 		all.add(skull.mesh(Meshes.material()))
 		all.add(Faces.moment(animal, "smile", face))
-		mouth.add(Faces.moment_mouth(animal, face))
+		mouth.add(Alone.moment_mouth(animal, face))
 		var trunk := Picture.new()
 		if not head.trunk.is_empty():
 			var only := Heads.of(animal)

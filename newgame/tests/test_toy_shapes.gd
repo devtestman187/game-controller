@@ -15,6 +15,7 @@ const Angel := preload("res://scripts/toys/angel.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
+const Alone := preload("res://tests/toy_alone.gd")
 
 const ANIMALS: Array[String] = ["bear", "elephant", "frog"]
 const EIGHT: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
@@ -60,7 +61,7 @@ static func _rim(points: PackedVector3Array, depth: float) -> int:
 
 func test_the_trunk_is_a_quarter_of_the_head_wide_and_long() -> void:
 	var head := Heads.of("elephant")
-	var points := _painted(HeadMesh.parts(head, Color.RED), Color.RED.lightened(HeadMesh.TRUNK_PALER))
+	var points := _painted(Alone.parts(head, Color.RED), Color.RED.lightened(HeadMesh.TRUNK_PALER))
 	var left := INF
 	var right := -INF
 	var top := -INF
@@ -96,7 +97,7 @@ func test_the_trunks_middle_never_goes_under_the_skin() -> void:
 func test_every_mouth_can_be_read_beside_the_trunk() -> void:
 	var trunk := Heads.of("elephant").trunk
 	for face in EIGHT:
-		var points := _points(Faces.mouth("elephant", face))
+		var points := _points(Alone.mouth("elephant", face))
 		var hidden := 0
 		for p in points:
 			for i in trunk.size() - 1:
@@ -117,13 +118,13 @@ func test_the_frogs_hats_are_as_large_as_todays() -> void:
 		var plain := Inked.new()
 		SpeedCars.add_hat(plain, Color.RED, CarParts.worn(hat))
 		var today := _area(plain.mesh(Meshes.material()))
-		var frog := _area(HeadMesh.hat(Heads.of("frog"), Color.RED, hat))
+		var frog := _area(Alone.hat(Heads.of("frog"), Color.RED, hat))
 		check(today > 1.0 and frog >= today * 0.95 and frog <= today * 1.05, "%s: %.2f, today %.2f" % [hat, frog, today])
 
 
 func test_the_frogs_bumps_are_the_heads_color() -> void:
 	var head := Heads.of("frog")
-	var mesh := HeadMesh.parts(head, Color.RED)
+	var mesh := Alone.parts(head, Color.RED)
 	var skin := _painted(mesh, Color.RED.lightened(HeadMesh.PALER))
 	check(skin.size() > 0, "bumps in the head's color: %d" % skin.size())
 	eq(_painted(mesh, Color.RED).size(), 0, "none in the full color")
@@ -133,7 +134,7 @@ func test_the_frogs_bumps_are_the_heads_color() -> void:
 func test_ears_and_bumps_are_round_from_the_front() -> void:
 	for animal in ANIMALS:
 		var head := Heads.of(animal)
-		var mesh := HeadMesh.parts(head, Color.RED)
+		var mesh := Alone.parts(head, Color.RED)
 		for part in head.parts:
 			var paint := HeadMesh.color_of(part.paint, Color.RED)
 			var own := PackedVector3Array()
@@ -163,7 +164,7 @@ func test_the_halo_and_the_wings_are_round() -> void:
 
 
 func test_the_bear_has_inner_ears_a_pale_snout_and_an_ink_nose() -> void:
-	var mesh := HeadMesh.parts(Heads.of("bear"), Color.RED)
+	var mesh := Alone.parts(Heads.of("bear"), Color.RED)
 	var inner := 0
 	for p in _painted(mesh, Color.RED.lightened(HeadMesh.PALER)):
 		inner += 1 if p.y > 0.4 and absf(p.x) > 0.5 else 0
@@ -177,7 +178,7 @@ func test_the_bear_has_inner_ears_a_pale_snout_and_an_ink_nose() -> void:
 	# The mouth lies on the snout, not under it.
 	var buried := 0
 	for face in EIGHT:
-		for p in _points(Faces.mouth("bear", face)):
+		for p in _points(Alone.mouth("bear", face)):
 			buried += 1 if ((p - Vector3(0, -0.37, 0.8)) / Vector3(0.44, 0.33, 0.19)).length() < 1.0 else 0
 	eq(buried, 0, "mouth corners inside the snout")
 

@@ -100,19 +100,6 @@ static func steps(animal: String, face_name: String) -> Array[Step]:
 	return out
 
 
-## A picked face's mouth alone, for measuring.
-static func mouth(animal: String, face_name: String) -> ArrayMesh:
-	var pen := Pen.new(Heads.of(animal))
-	Shapes.mouth(pen, known(face_name))
-	return pen.mesh(Today.material())
-
-
-static func moment_mouth(animal: String, face: int) -> ArrayMesh:
-	var pen := Pen.new(Heads.of(animal))
-	Today.mouth(pen, face)
-	return pen.mesh(Today.material())
-
-
 # Walking is neither effort nor cheering; only the smile blinks.
 static func _rests(picked: String, face: int) -> bool:
 	return face == Today.Face.CALM or face == Today.Face.CURIOUS or (face == Today.Face.BLINK and picked != NAMES[0])
