@@ -27,6 +27,8 @@ const MOST_BYTES := 24000000
 ## The pictures used last, and those being painted, by what they show.
 static var _painted := KeptFew.new(MOST_BYTES)
 static var _jobs: Dictionary[String, Job] = {}
+## Times a picture was finished.
+static var painted := 0
 
 
 ## Drops the kept pictures, so that a test sees what gets painted from then on.
@@ -92,6 +94,7 @@ static func _job(key: String, color: Color, look: Look, happy: bool, times: int)
 
 static func _finish(key: String, job: Job) -> void:
 	if not _painted.has(key):
+		painted += 1
 		var picture := job.picture()
 		# 4 bytes a point, and a third more for the smaller copies.
 		_painted.put(key, picture, picture.get_width() * picture.get_width() * 16 / 3)

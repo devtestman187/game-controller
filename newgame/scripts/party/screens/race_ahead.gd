@@ -10,6 +10,8 @@ extends RefCounted
 const Kit := preload("res://scripts/speed_kit.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
@@ -36,8 +38,6 @@ var _animals := ""
 var _faces := ""
 ## The color set of the looks last taken up.
 var _set := 0
-## The drivers and faces already queued, by color set, color and hat.
-var _queued: Dictionary[String, bool] = {}
 
 
 func _init(before_card := false, for_one := false, players: Array[Player] = []) -> void:
@@ -72,18 +72,30 @@ func _queue(players: Array[Player]) -> void:
 	_animals = Looks.animals(players)
 	_faces = Looks.faces(players)
 	_set = PlayerColors.active()
+	# What waited may be for looks nobody wears any more. What is kept is not asked for again, and asking says it is
+	# about to be used, so the stores drop others first.
+	_jobs.clear()
 	var looks := _looks_of(players)
 	for i in looks.size():
 		var look := looks[i]
-		var key := "%d %d %s %s %s" % [_set, look.color, look.hat, look.animal, look.face]
 		# The card paints every head; before it, only the players' own, which come first.
-		if not _for_one and (not _before_card or i < players.size()) and not _queued.has("face " + key):
-			_queued["face " + key] = true
-			for happy: bool in [false, true]:
-				_jobs.append(Heads.for_look.bind(look, false, 1, happy))
-		if not _queued.has(key):
-			_queued[key] = true
-			_queue_driver(look if _for_one else PartyView.look_of(look))
+		if not _for_one and (not _before_card or i < players.size()):
+			_queue_faces(look)
+		var driven := look if _for_one else PartyView.look_of(look)
+		if not _has_driver(driven):
+			_queue_driver(driven)
+
+
+func _queue_faces(look: CarLook) -> void:
+	var drawn := HeadLook.new(look.animal, look.face, look.hat)
+	for happy: bool in [false, true]:
+		if not HeadPicture.has(look.ink(), drawn, happy):
+			_jobs.append(Heads.for_look.bind(look, false, 1, happy))
+
+
+# Its meshes in every pose and their outlines.
+static func _has_driver(look: CarLook) -> bool:
+	return DriverMesh.holds(look) and Poses.worked_out(DriverMesh.plain_of(look))
 
 
 func _queue_driver(look: CarLook) -> void:
