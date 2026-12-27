@@ -10,6 +10,9 @@ const FakeWorld := preload("res://tests/title_fake_world.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 
 const SAFE := Rect2(62, 0, 832, 419)
 ## A town is built a piece a picture; far more pictures than it takes.
@@ -32,6 +35,13 @@ func _make_streets(show_over := true) -> void:
 		world.over = show_over
 		made.append(world)
 		return world
+
+
+# The race's drivers and faces stay kept from one test to the next: a test that counts what is left makes them anew.
+func _forget_the_race() -> void:
+	DriverMesh.forget()
+	Poses.forget()
+	HeadPicture.forget()
 
 
 func _open(kind := Page.Kind.BIG, given: World = null) -> void:
@@ -211,6 +221,7 @@ func test_without_a_remembered_look_no_toy_is_the_own_one() -> void:
 
 
 func test_the_work_ahead_waits_for_the_show() -> void:
+	_forget_the_race()
 	_make_streets(false)
 	await _open()
 	var left := page.ahead.left()

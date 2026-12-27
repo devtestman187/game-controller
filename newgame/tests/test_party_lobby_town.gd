@@ -9,6 +9,9 @@ const Party := preload("res://scripts/party/party.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Colors := preload("res://scripts/player_colors.gd")
 const TownState := preload("res://tests/town_state.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 
 const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
@@ -60,6 +63,13 @@ func _join(seat: int, called: String) -> void:
 
 func _party() -> Party:
 	return page.host.party_host.party
+
+
+# The race's drivers and faces stay kept from one test to the next: a test that counts what is left makes them anew.
+func _forget_the_race() -> void:
+	DriverMesh.forget()
+	Poses.forget()
+	HeadPicture.forget()
 
 
 func _stand() -> void:
@@ -290,6 +300,7 @@ func test_setup_over_the_lobby_puts_the_town_away_and_back_brings_it() -> void:
 
 
 func test_the_races_preparing_waits_for_the_town() -> void:
+	_forget_the_race()
 	await _open(TV, ["Leo"])
 	if not page.town.view.is_inside_tree():
 		check(false, "no town")
@@ -307,6 +318,7 @@ func test_the_races_preparing_waits_for_the_town() -> void:
 
 
 func test_a_town_put_away_half_built_does_not_hold_up_the_race() -> void:
+	_forget_the_race()
 	await _open(TV, ["Leo"])
 	_button("Start").pressed.emit()
 	await settle()
