@@ -11,6 +11,8 @@ const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
+## The drivers' code is read by it, on a thread: it brings in the animals' heads.
+const TitleAhead := preload("res://scripts/title/title_ahead.gd")
 ## How long the race takes: by then even the last car has left the widest picture.
 const LASTS_S := 3.5
 ## What the road's mesh covers in depth: from the lawn's edge, where the bank begins, to the near edge of the near curb.
@@ -23,7 +25,9 @@ const ASPHALT := Vector2(5.8, 10.8)
 const LANES: Array[float] = [7.2, 9.4]
 ## Past every picture, so that the road never shows an end; curbs and flowers stop sooner, out of sight.
 const HALF_X := 90.0
-const CURB_HALF_X := 40.0
+const CURB_HALF_X := 32.0
+## The white dashes along the middle of the road, three units apart, as far as the curbs.
+const DASHES := 22
 ## The lawn in front of the road reaches under the camera, so no screen's corner shows sky below it.
 const VERGE_Z := 60.0
 ## Where bushes stand in that lawn, each with blossoms at its foot: beside and between the buttons.
@@ -38,8 +42,8 @@ const SPEED := 18.5
 const CAR_SIZE := 0.7
 ## How high the springs lift a car, in the town's units.
 const BOB := 0.07
-## The top of the tallest driver's hat over the road, in the car's own units.
-const TALLEST := 5.15
+## The top of the tallest driver's ears over the road, in the car's own units.
+const TALLEST := 4.3
 const DRIVER_SIZE := 1.25
 ## The drivers turn from straight at us this far toward where they drive, and look up a little.
 const DRIVER_AHEAD := 0.6
@@ -58,6 +62,9 @@ const BLOSSOMS: Array[Color] = [Color("#ffffff"), Color("#ffd447"), Color("#ff9e
 
 var _kit := Kit.new()
 var _parts := SpeedCars.new(_kit)
+var _drivers: GDScript
+## Each car's driver, by the car's number.
+var _driver_meshes: Dictionary[int, ArrayMesh] = {}
 ## The two MultiMeshes' numbers, written in place: nothing is made anew for a picture.
 var _wheel_data := PackedFloat32Array()
 var _dust_data := PackedFloat32Array()
@@ -65,8 +72,11 @@ var _dust_data := PackedFloat32Array()
 
 ## What is left to build, one small piece each, in any order.
 func steps() -> Array[Step]:
-	var out: Array[Step] = [Step.new("title_road", _add_road, true)]
+	# Read on a thread while the street is built, so that no picture stops for it.
+	TitleAhead.ask()
+	var out: Array[Step] = [Step.new("title_road", _add_road, true), Step.new("title_driver_code", _read_drivers)]
 	for i in COLORS.size():
+		out.append(Step.new("title_driver", _build_driver.bind(i)))
 		out.append(Step.new("title_car", _add_car.bind(i)))
 	out.append(Step.new("title_wheels", _add_wheels))
 	out.append(Step.new("title_dust", _add_dust))
@@ -166,7 +176,8 @@ func _add_car(i: int) -> void:
 	var color := PlayerColors.of(COLORS[i])
 	var m := Models.Mesher.new()
 	m.add_mesh(_parts.body_mesh(color), Transform3D.IDENTITY)
-	m.add_mesh(_driver_mesh(color, CarParts.worn(CarParts.STAND_IN_HATS[COLORS[i]])), _driver())
+	_build_driver(i)
+	m.add_mesh(_driver_meshes[i], _driver())
 	_dress(m, color, i == WAVES)
 	var car := _kit.instance(m.mesh(_kit.material), "Car%d" % i, false, self)
 	car.visible = false
@@ -175,27 +186,18 @@ func _add_car(i: int) -> void:
 		arm.position = _driver() * SHOULDER
 
 
-## A glad driver: eyes with a glint in them and an open laughing mouth.
-func _driver_mesh(color: Color, hat: String) -> ArrayMesh:
-	var m := Models.Mesher.new()
-	SpeedCars.add_torso(m, color)
-	var head := SpeedCars.HEAD_AT
-	m.ball(head, SpeedCars.SKULL, color.lightened(0.45), Vector2i(12, 8))
-	for x: float in [-SpeedCars.EYE_X, SpeedCars.EYE_X]:
-		m.ball(head + Vector3(x, 0.08, 0.9), Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
-		m.ball(head + Vector3(x + 0.05, 0.16, 0.98), Vector3.ONE * 0.055, Kit.WHITE, Vector2i(5, 3))
-		SpeedCars.add_cheek(m, x)
-	_add_laugh(m, head + SpeedCars.MOUTH_AT + Vector3(0, 0.08, 0))
-	SpeedCars.add_hat(m, color, hat)
-	return m.mesh(_kit.material)
+## The drivers' code, taken in a step of its own unless a driver is built first.
+func _read_drivers() -> void:
+	_drivers = TitleAhead.take()
 
 
-## A wide open mouth, flat on top and round below (half a ball, turned over), with a tongue in it.
-func _add_laugh(m: Models.Mesher, at: Vector3) -> void:
-	var half := Models.Mesher.new()
-	half.ball(Vector3.ZERO, Vector3(0.3, 0.23, 0.1), Kit.INK, Vector2i(10, 3), PI / 2.0)
-	m.add_mesh(half.mesh(null), Transform3D(Basis(Vector3.BACK, PI), at))
-	m.ball(at + Vector3(0, -0.14, 0.05), Vector3(0.15, 0.07, 0.06), SpeedCars.CHEEK, Vector2i(6, 3))
+## Each driver in a step of its own, unless its car is built first.
+func _build_driver(i: int) -> void:
+	if _driver_meshes.has(i):
+		return
+	_read_drivers()
+	var driver: ArrayMesh = _drivers.call("mesh", COLORS[i], _kit.material)
+	_driver_meshes[i] = driver
 
 
 ## What makes it a rally car: round number plates on the doors, a wing at the back, mittens at the front of the seat
@@ -203,13 +205,13 @@ func _add_laugh(m: Models.Mesher, at: Vector3) -> void:
 func _dress(m: Models.Mesher, color: Color, one_hand: bool) -> void:
 	var side := Basis(Vector3.BACK, PI / 2.0)
 	for x: float in [-0.95, 0.95]:
-		m.cylinder(Vector3(x, 0.78, 0.05), Vector3(0.38, 0.38, 0.08), Kit.WHITE, 10, side)
+		m.cylinder(Vector3(x, 0.78, 0.05), Vector3(0.38, 0.38, 0.08), Kit.WHITE, 8, side)
 		m.cylinder(Vector3(x * 1.035, 0.78, 0.05), Vector3(0.17, 0.17, 0.05), color.darkened(0.45), 6, side)
 	for x: float in [-0.55, 0.55]:
 		m.box(Vector3(x, 1.4, 1.75), Vector3(0.14, 0.45, 0.14), Kit.INK)
 	m.box(Vector3(0, 1.68, 1.82), Vector3(1.75, 0.13, 0.5), color.darkened(0.3))
 	for x: float in ([0.5] if one_hand else [-0.5, 0.5]):
-		m.ball(Vector3(x, 1.38, -0.42), Vector3.ONE * 0.23, Kit.WHITE, Vector2i(8, 4))
+		m.ball(Vector3(x, 1.38, -0.42), Vector3.ONE * 0.23, Kit.WHITE, Vector2i(6, 3))
 	m.disc(Vector3(0, 0.02, 0), Vector2(1.5, 2.45), Kit.ROAD.darkened(0.22))
 
 
@@ -288,7 +290,7 @@ func _add_road() -> void:
 	_band(m, Vector2(ASPHALT.y, VERGE_Z), Vector2(ROAD_Y, ROAD_Y), VERGE)
 	_add_curbs(m)
 	var middle := (ASPHALT.x + ASPHALT.y) * 0.5
-	for i in 30:
+	for i in DASHES:
 		var x := -CURB_HALF_X + i * 3.0
 		m.quad([Vector3(x, ROAD_Y + 0.02, middle - 0.09), Vector3(x + 1.5, ROAD_Y + 0.02, middle - 0.09),
 			Vector3(x + 1.5, ROAD_Y + 0.02, middle + 0.09), Vector3(x, ROAD_Y + 0.02, middle + 0.09)], Kit.WHITE)
@@ -335,19 +337,26 @@ func _flower(color: Color) -> ArrayMesh:
 	return m.mesh(null)
 
 
-## Bushes and blossoms on the bank, and blossoms in the verge: spread by the golden ratio, the same every time.
-func _add_green(m: Models.Mesher) -> void:
+## Two balls of leaves, the large and the small one with these corners round and rings.
+func _bush(large: Vector2i, small: Vector2i) -> ArrayMesh:
 	var bush := Models.Mesher.new()
-	bush.ball(Vector3.ZERO, Vector3(0.75, 0.55, 0.5), Kit.LEAVES, Vector2i(7, 4))
-	bush.ball(Vector3(0.6, -0.15, 0.2), Vector3(0.45, 0.36, 0.35), Kit.LEAVES.lightened(0.12), Vector2i(6, 3))
-	var clump := bush.mesh(null)
+	bush.ball(Vector3.ZERO, Vector3(0.75, 0.55, 0.5), Kit.LEAVES, large)
+	bush.ball(Vector3(0.6, -0.15, 0.2), Vector3(0.45, 0.36, 0.35), Kit.LEAVES.lightened(0.12), small)
+	return bush.mesh(null)
+
+
+## Bushes and blossoms on the bank, and blossoms in the verge: spread by the golden ratio, the same every time. The
+## bank's bushes are far off, behind the road, and coarser than the ones in front.
+func _add_green(m: Models.Mesher) -> void:
+	var far_clump := _bush(Vector2i(6, 3), Vector2i(5, 3))
+	var clump := _bush(Vector2i(7, 4), Vector2i(6, 3))
 	var blossoms: Array[ArrayMesh] = []
 	for color in BLOSSOMS:
 		blossoms.append(_flower(color))
 	for i in 12:
 		var share := fposmod(i * 0.618, 1.0)
 		var at := Vector3(-27.0 + i * 4.8 + share, -0.95 - share * 0.35, 4.55 + share * 0.3)
-		m.add_mesh(clump, Transform3D(Basis.IDENTITY, at))
+		m.add_mesh(far_clump, Transform3D(Basis.IDENTITY, at))
 	for i in 24:
 		var share := fposmod(i * 0.618, 1.0)
 		var down := 0.15 + 0.75 * fposmod(i * 0.381, 1.0)

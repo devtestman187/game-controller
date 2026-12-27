@@ -47,6 +47,6 @@ func ask_pause() -> void:
 
 
 ## Whether this phone paused the party: the pauser's seat is its own. Names are not compared, as the phone and the host
-## can hold different ones; 0, the big screen, is no phone's seat.
+## can hold different ones; 0, the big screen, is no phone's seat, and a phone that is not playing says 0 too.
 func is_pauser(told: Message) -> bool:
-	return told.ws == client.seat()
+	return client.seat() != 0 and told.ws == client.seat()

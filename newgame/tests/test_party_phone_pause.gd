@@ -4,6 +4,7 @@ extends "res://tests/party_phone_case.gd"
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const PhoneGame := preload("res://scripts/party/screens/phone_game.gd")
 ## The longest name of wide letters.
 const WIDE_NAME := "WWWWWWWWWW"
 
@@ -120,6 +121,17 @@ func test_skip_this_game_is_on_the_card_and_in_a_game_only() -> void:
 	await _other_pauses()
 	eq(_shown(), ["Leo paused", "Keep playing", "End party"] as Array[String], "results")
 	check(_seen("Next") == null, "the results are covered")
+
+
+## "ws" is 0 when the big screen or nobody paused, and a phone that is not playing has seat 0: the two are no match.
+func test_a_phone_without_a_seat_is_never_the_pauser() -> void:
+	var page := PhoneGame.new()
+	page.client = JoinClient.new()
+	eq(page.client.seat(), 0, "not playing")
+	var told := Message.party()
+	told.ws = 0
+	eq(page.is_pauser(told), false, "the big screen's pause")
+	page.free()
 
 
 func test_keep_playing_goes_on_and_shows_the_page_again() -> void:

@@ -96,6 +96,8 @@ static func _frog() -> Head:
 	out.mouth_high = -0.34
 	out.mouth_size = 1.15
 	out.cheek = Vector2(0.62, -0.17)
+	# A small crown between and behind the eyes, which a large one would hide.
+	out.crown_place = Transform3D(Basis.from_scale(Vector3.ONE * 0.65), Vector3(0, 0.1, -0.2))
 	# The bow rests on top of the two bumps, clear of the eyes.
 	out.hat_moves = {"bow": Transform3D(Basis.IDENTITY, Vector3(0, 0.205, 0.4)),
 		"cap": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-26.0)), Vector3(0, 0.365, -0.16)),

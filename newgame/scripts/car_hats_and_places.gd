@@ -12,6 +12,8 @@ const STAND_IN_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "
 const CAP_SIDE := "cap_side"
 ## The bow over one ear, for a head with the leader's crown on it.
 const BOW_SIDE := "bow_side"
+## The party hat in the middle of the head, under the leader's crown.
+const PARTY_CENTERED := "party_centered"
 const WHEEL_RADIUS := 0.55
 const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
 	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
@@ -19,14 +21,17 @@ const DRIVER_AT := Vector3(0, 1.05, 0.25)
 
 
 ## The hat as it is worn under the leader's crown, which nothing may stick out from over the face: the bow goes over
-## one ear; the cap, whose dome covers the forehead and cuts through the crown, comes off.
-## Every other hat stays: ears, antenna and tuft keep back from the face, and the party hat goes up inside the crown.
+## one ear; the cap, whose dome covers the forehead and cuts through the crown, comes off; the party hat, which an
+## animal's head wears toward the forehead, goes back to the middle, to go up inside the crown.
+## Every other hat stays: antenna and tuft keep back from the face.
 static func under_crown(hat: String) -> String:
 	match hat:
 		"bow":
 			return BOW_SIDE
 		"cap", CAP_SIDE:
 			return ""
+		"party":
+			return PARTY_CENTERED
 		_:
 			return hat
 

@@ -145,14 +145,15 @@ static func _lean(way: Vector3, facing: float) -> Vector3:
 	return (way + Vector3(0, 0, facing * ROUNDING)).normalized()
 
 
-## This hat where this head wears it, without its outline; the cap may be named as it is worn. A name that is not a
-## hat adds nothing, nor do the ears, which are the bear's own.
+## This hat where this head wears it, without its outline; the cap may be named as it is worn, and the bow and the
+## party hat as they go under a crown. A name that is not a hat adds nothing, nor do the ears, which are the bear's own.
 static func add_hat(m: Inked, head: Head, color: Color, named: String) -> void:
 	var hat_name := "cap" if named == CarParts.CAP_SIDE else named
-	if not CarParts.PICKABLE_HATS.has(hat_name):
+	if not CarParts.PICKABLE_HATS.has(hat_name) and not hat_name in [CarParts.BOW_SIDE, CarParts.PARTY_CENTERED]:
 		return
 	var from := m.corners()
-	SpeedCars.add_hat(m, color, CarParts.worn(hat_name))
+	var centered := hat_name == CarParts.PARTY_CENTERED
+	SpeedCars.add_hat(m, color, "party" if centered else CarParts.worn(hat_name))
 	var moved: Transform3D = head.hat_moves.get(hat_name, Transform3D.IDENTITY)
 	m.move(from, moved * Transform3D(Basis.IDENTITY, -SpeedCars.HEAD_AT))
 

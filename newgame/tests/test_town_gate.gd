@@ -271,6 +271,32 @@ func test_a_look_changed_at_every_picture_still_lets_the_town_stand_and_shows_th
 	eq(TownState.differences(TownState.of(gate.view), TownState.of(view)), [] as Array[String], "in color 6")
 
 
+## A lot with another animal or face is another town, though its color and hat are the same.
+func test_another_animal_or_face_is_built_again() -> void:
+	var gate := await _gate()
+	gate.build(_lots(), 0.0, 0.0)
+	_finish(gate)
+	var party := _party()
+	party.player(1).look.animal = "frog"
+	eq(gate.build(Gate.lots_of(party), 0.0, 0.0), true, "a frog now")
+	_finish(gate)
+	party.player(1).look.face = "wink"
+	eq(gate.build(Gate.lots_of(party), 0.0, 0.0), true, "it winks now")
+
+
+## The look page changes animals and faces at every picture, as it does colors: the half-built town is finished first.
+func test_another_animal_or_face_lets_a_half_built_town_finish() -> void:
+	var gate := await _gate()
+	gate.build(_lots(), 0.0, 0.0)
+	TownState.run(gate.view, 3)
+	var left := gate.view.ahead.left()
+	var party := _party()
+	party.player(1).look.animal = "frog"
+	party.player(1).look.face = "wink"
+	gate.build(Gate.lots_of(party), 0.0, 0.0)
+	eq(gate.view.ahead.left(), left, "the queued list stays")
+
+
 func test_a_change_of_more_than_a_look_replaces_a_half_built_town() -> void:
 	var gate := await _gate()
 	gate.build(_lots(), 0.0, 0.0)

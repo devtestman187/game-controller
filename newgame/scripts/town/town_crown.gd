@@ -39,7 +39,8 @@ static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstan
 		var mesh := _carved(material)
 		_built[away] = TownMesh.gray(mesh, material) if away else mesh
 	var out := TownMesh.node(toy, "Crown", _built[away])
-	out.position = Vector3(0, HEAD_TOP, 0)
+	var place: Transform3D = toy.get_meta(Toy.CROWN_PLACE, Transform3D.IDENTITY)
+	out.transform = Transform3D(Basis.IDENTITY, Vector3(0, HEAD_TOP, 0)) * place
 	out.visible = false
 	_dress_under(toy, out)
 	return out

@@ -49,6 +49,14 @@ var sent_to := Vector2.INF:
 		if value != sent_to:
 			sent_to = value
 			_start_hop()
+## No part of a standing toy goes over this line: the screen's edge, or the words above its board.
+var ceiling := -INF
+## The screen's left and right edge, where the room reaches them; no part of the toy goes past.
+var walls := Vector2(-INF, INF)
+## This toy's own height over its feet and half width, at least the plain ones: long ears, a wide head or a halo reach
+## past them.
+var tall := TALL
+var half_wide := HALF_WIDE
 var gloves := PackedVector2Array()
 ## 1 when it stands right of the piece or pointer, -1 left of it.
 var side := 1.0
@@ -115,14 +123,20 @@ func _follow(to: Vector2, delta_s: float) -> void:
 		feet = _hop_from.lerp(to, smoothstep(0.0, 1.0, _hop))
 	else:
 		feet = feet.lerp(to, 1.0 - exp(-delta_s / FOLLOW_S))
-	feet.x = clampf(feet.x, room.position.x + HALF_WIDE, maxf(room.position.x + HALF_WIDE, room.end.x - HALF_WIDE))
-	var top := room.position.y + TALL / 2.0
+	var left := maxf(room.position.x + HALF_WIDE, walls.x + half_wide)
+	feet.x = clampf(feet.x, left, maxf(left, minf(room.end.x - HALF_WIDE, walls.y - half_wide)))
+	var top := _least_y()
 	feet.y = clampf(feet.y, top, maxf(top, room.end.y - BELOW))
 
 
 func _foot_y(middle_y: float) -> float:
-	var top := room.position.y + TALL / 2.0
+	var top := _least_y()
 	return clampf(middle_y + UNDER, top, maxf(top, room.end.y - BELOW))
+
+
+## The highest the feet go: half a plain toy over the room, but never so high that this one passes the ceiling.
+func _least_y() -> float:
+	return maxf(room.position.y + TALL / 2.0, ceiling + tall)
 
 
 ## What the toy covers on the screen, hops and all: its box in field units.

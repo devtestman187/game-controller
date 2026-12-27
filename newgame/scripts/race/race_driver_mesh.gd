@@ -10,13 +10,10 @@ const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
-const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 const Moment := preload("res://scripts/shape/worker_faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
-const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
-const Pen := preload("res://scripts/toys/face_pen.gd")
-const Angel := preload("res://scripts/toys/angel.gd")
+const DollHead := preload("res://scripts/toys/doll_head.gd")
 
 ## Where the arms start: inside the torso, the driver's right one mirrored.
 const SHOULDER := Vector3(0.5, 0.45, 0.0)
@@ -40,19 +37,12 @@ const WIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 
 const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.
 const LEFT_SLOT := DriverState.Kind.WIN + 1
-## Corners round the skull and its rings.
-const SKULL_DETAIL := Vector2i(14, 9)
-## How much higher than on Shape Race's toy the angel's wings sit, in head radii: clear of the car's cabin.
-const WING_LIFT := 0.45
 
 ## The meshes of one car: one a slot.
 const SLOTS := LEFT_SLOT + 1
 
 ## Every mesh built so far, by color set, look and slot: a later race takes them as they are.
 static var _built: Dictionary[String, ArrayMesh] = {}
-## Each look's head with its hat and halo round the origin, and each animal's wings in their place on the driver.
-static var _heads: Dictionary[String, Inked] = {}
-static var _wings: Dictionary[float, Inked] = {}
 
 var _material: Material
 var _meshes: Dictionary[String, Array] = {}
@@ -70,8 +60,7 @@ func _init(kit: Kit, looks: Array[CarLook]) -> void:
 ## Drops the kept meshes, so that a test sees what gets built from then on.
 static func forget() -> void:
 	_built.clear()
-	_heads.clear()
-	_wings.clear()
+	DollHead.forget()
 
 
 static func kept() -> int:
@@ -99,7 +88,7 @@ func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
 
 ## This look's head and wings, built ahead of its slots, which then only put them together.
 static func keep_head(look: CarLook) -> void:
-	_head(look)
+	DollHead.head(look)
 	if Faces.known(look.face) == "angel":
 		_wings_of(look)
 
@@ -116,45 +105,14 @@ func _build(look: CarLook, slot: int) -> ArrayMesh:
 			_add_arm(m, color, hand * Vector3(side, 1, 1))
 	if Faces.known(look.face) == "angel":
 		m.take(_wings_of(look))
-	var from := m.corners()
-	m.take(_head(look))
-	var pen := Pen.new(Heads.of(look.animal))
-	Faces.draw(pen, look.face, _face_of(pose))
-	m.take(pen)
 	# The driver's right is -X, which a turn about +Y by a negative angle brings the face to.
 	var yaw := deg_to_rad(-TURN_YAW_DEG * side) if pose == DriverState.Kind.TURN else 0.0
-	m.move(from, Transform3D(Basis(Vector3.UP, yaw), SpeedCars.HEAD_AT))
+	DollHead.add(m, look, _face_of(pose), Transform3D(Basis(Vector3.UP, yaw), SpeedCars.HEAD_AT))
 	return m.mesh(_material)
 
 
-static func _head(look: CarLook) -> Inked:
-	var key := "%s %s" % [look.paint_key(), look.hat]
-	if not _heads.has(key):
-		var head := Heads.of(look.animal)
-		var color := look.ink()
-		var m := Inked.new()
-		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), SKULL_DETAIL)
-		HeadMesh.add(m, head, color)
-		HeadMesh.add_hat(m, head, color, look.hat)
-		if Faces.known(look.face) == "angel":
-			Angel.halo(m, head.halo_high, HeadMesh.hat_top(head, color, look.hat))
-		# No ink line, as nothing else on the track has one; it would double the triangles of eight heads.
-		HeadMesh.add_details(m, head, color)
-		_heads[key] = m
-	return _heads[key]
-
-
-# The toy's wings, taken from its body's units to the driver's.
 static func _wings_of(look: CarLook) -> Inked:
-	var back := Heads.of(look.animal).wings_back_driving
-	if not _wings.has(back):
-		var m := Inked.new()
-		Angel.wings(m, back)
-		var size := 1.0 / Meshes.HEAD_R
-		var at := SpeedCars.HEAD_AT + Vector3(0, WING_LIFT - Meshes.HEAD_HIGH * size, 0)
-		m.move(0, Transform3D(Basis.from_scale(Vector3.ONE * size), at))
-		_wings[back] = m
-	return _wings[back]
+	return DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, DollHead.CAR_WING_LIFT)
 
 
 # What the face does in a pose: cheering for a gain or a win, effort to hold on, surprise when bumped.

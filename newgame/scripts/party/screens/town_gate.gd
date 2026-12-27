@@ -18,10 +18,11 @@ const HouseGoal := preload("res://scripts/house/house_goal.gd")
 ## A town stands. When a newer look waits, its building starts right after this, so `ahead.done` is not said for it.
 signal stood
 
-## In what _values() says: how many entries stand before the lots', and where a taken lot's entry has its look.
+## In what _values() says: how many entries stand before the lots', and where a taken lot's entry has its look (color,
+## hat, animal and face, in a row).
 const ROOM_VALUES := 5
-const COLOR_AT := 2
-const HAT_AT := 3
+const LOOK_AT := 2
+const LOOK_VALUES := 4
 
 ## The town itself: a page takes `ahead.done` from it.
 var view := HouseTown.new()
@@ -273,7 +274,7 @@ func _forget() -> void:
 	_standing = false
 
 
-# Whether what was asked last differs from what the steps are for in players' colors and hats alone.
+# Whether what was asked last differs from what the steps are for in players' looks alone.
 func _only_looks_differ() -> bool:
 	if _built_for.size() != _wanted.size():
 		return false
@@ -287,7 +288,7 @@ func _only_looks_differ() -> bool:
 		if now.size() != built.size():
 			return false
 		for at in now.size():
-			if at != COLOR_AT and at != HAT_AT and now[at] != built[at]:
+			if (at < LOOK_AT or at >= LOOK_AT + LOOK_VALUES) and now[at] != built[at]:
 				return false
 	return true
 
@@ -300,6 +301,6 @@ static func _values(lots: Array[ViewLot], above_px: float, below_px: float, side
 			out.append([lot.seat])
 			continue
 		var won := lot.entries.map(func(entry: ViewLot.Entry) -> String: return entry.text())
-		out.append([lot.seat, lot.name, lot.look.paint_key(), lot.look.hat, lot.points, won, lot.here, lot.ready,
-			lot.cheers, lot.unplayed,lot.pale, lot.pale_golden, lot.crown_at, lot.champion])
+		out.append([lot.seat, lot.name, lot.look.color, lot.look.hat, lot.look.animal, lot.look.face, lot.points, won,
+			lot.here, lot.ready, lot.cheers, lot.unplayed, lot.pale, lot.pale_golden, lot.crown_at, lot.champion])
 	return out

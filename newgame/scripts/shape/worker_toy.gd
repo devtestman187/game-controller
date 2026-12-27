@@ -31,6 +31,17 @@ var room: Rect2:
 		return _stance.room
 	set(value):
 		_stance.room = value
+## The field y no part of it goes over (worker_stance.ceiling), and the field x of the edges it stays between.
+var ceiling: float:
+	get:
+		return _stance.ceiling
+	set(value):
+		_stance.ceiling = value
+var walls: Vector2:
+	get:
+		return _stance.walls
+	set(value):
+		_stance.walls = value
 ## The board being built, whose picture it keeps off.
 var board: Rect2:
 	get:
@@ -163,6 +174,8 @@ func _fresh_stance() -> Stance:
 	out.room = _stance.room
 	out.board = _stance.board
 	out.others = _stance.others
+	out.ceiling = _stance.ceiling
+	out.walls = _stance.walls
 	_posed = false
 	return out
 
@@ -170,6 +183,9 @@ func _fresh_stance() -> Stance:
 func _dress(away: bool) -> void:
 	_away = away
 	body.mesh = ToyMeshes.body(_look, _look.animal, _look.face, away)
+	var seen := ToyMeshes.seen(body.mesh)
+	_stance.tall = maxf(Stance.TALL, -seen.position.y)
+	_stance.half_wide = maxf(Stance.HALF_WIDE, maxf(-seen.position.x, seen.end.x))
 	ring.mesh = Meshes.ground(_look, away)
 	face.mesh = Faces.away(_look.animal) if away else Faces.moment(_look.animal, _look.face, moments.face)
 	var color := _look.ink()

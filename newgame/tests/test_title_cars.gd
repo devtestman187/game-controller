@@ -2,6 +2,7 @@
 extends "res://tests/case.gd"
 
 const TitleCars := preload("res://scripts/title/title_cars.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 const SCRIPT := "res://scripts/title/title_cars.gd"
 ## The trophy house's lowest floor begins here (house_sizes.gd: the foundation's height), and its front is here
@@ -78,6 +79,26 @@ func test_the_pack_and_its_road_take_at_most_8_draws_and_10000_triangles() -> vo
 	check(draws >= 7 and draws <= 8, "draws: %d" % draws)
 	check(triangles > 4000 and triangles <= 10000, "triangles: %d" % triangles)
 	print("TITLE-CARS draws=%d triangles=%d" % [draws, triangles])
+
+
+## Whether a vertex of the car has this color; a vertex color is kept in 8 bits.
+func _painted(pack: TitleCars, path: String, color: Color) -> bool:
+	var car := _part(pack, path) as MeshInstance3D
+	var colors: PackedColorArray = car.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	for got in colors:
+		if absf(got.r - color.r) + absf(got.g - color.g) + absf(got.b - color.b) < 0.02:
+			return true
+	return false
+
+
+## The computer cars' animals follow their colors 5, 6, 7 and 4: elephant, lion, dino, frog. Only the elephant has a
+## trunk, a shade paler than it (0.18); the lion and the dino have a snout paler still (0.72), the others none.
+func test_the_drivers_are_the_animals_of_their_colors() -> void:
+	var pack := _built()
+	for i in 4:
+		var color: Color = PlayerColors.of([5, 6, 7, 4][i])
+		eq(_painted(pack, CARS[i], color.lightened(0.18)), i == 0, "a trunk on " + CARS[i])
+		eq(_painted(pack, CARS[i], color.lightened(0.72)), i == 1 or i == 2, "a snout on " + CARS[i])
 
 
 func test_each_car_is_one_mesh_but_for_its_wheels_and_one_waving_arm() -> void:
@@ -300,9 +321,10 @@ func test_what_the_cars_load_holds_nothing_of_the_race() -> void:
 	var bytes := 0
 	for path: String in found:
 		bytes += FileAccess.get_file_as_string(path).to_utf8_buffer().size()
-		for barred: String in ["scripts/rally/", "race_world", "shape_scene", "scripts/race/"]:
+		# The animals' heads come in when the cars are built, not with the title's code (title_drivers.gd).
+		for barred: String in ["scripts/rally/", "race_world", "shape_scene", "scripts/race/", "scripts/toys/"]:
 			check(not path.contains(barred), "loads %s" % _chain(found, path))
-	check(bytes < 45 * 1024, "%d KB loaded" % (bytes / 1024))
+	check(bytes < 55 * 1024, "%d KB loaded" % (bytes / 1024))
 	print("TITLE-CARS graph scripts=%d kb=%.1f" % [found.size(), bytes / 1024.0])
 
 

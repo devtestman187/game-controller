@@ -33,3 +33,5 @@ var muzzle: Part
 var hat_moves: Dictionary[String, Transform3D] = {}
 ## The halo's height with no hat under it.
 var halo_high := 1.35
+## Where the leader's crown goes against its usual place on the top of the head (town_crown.gd).
+var crown_place := Transform3D.IDENTITY
