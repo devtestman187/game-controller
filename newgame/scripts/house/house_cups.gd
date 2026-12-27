@@ -10,6 +10,7 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 ## Loaded by name when the first car is built: the title's houses bring this script but show no car.
 const SMALL_HEAD := "res://scripts/toys/small_head.gd"
 
@@ -30,7 +31,8 @@ const HEAD_SIZE := 1.36
 ## Between the cup and the car, in cup units.
 const GAP := 4.0
 
-static var _built: Dictionary[String, HouseStatue] = {}
+## Gold and silver cups of eight colors and eight cars are 2 MB; a floor's prize put together is taken at once.
+static var _built := KeptFew.new(2500000)
 
 
 ## The prize of a floor won with this many stars: 3 the gold cup and the car, 2 the silver cup and the car, 1 the car.
@@ -39,8 +41,8 @@ static func of(stars: int, look: PlayerLook) -> HouseStatue:
 		return car(look)
 	var key := "floor %d %s %s" % [stars, look.paint_key(), look.hat]
 	if not _built.has(key):
-		_built[key] = _side_by_side(gold(look.ink()) if stars >= 3 else silver(look.ink()), car(look))
-	return _built[key]
+		_keep(key, _side_by_side(gold(look.ink()) if stars >= 3 else silver(look.ink()), car(look)))
+	return _built.take(key)
 
 
 static func gold(ink: Color) -> HouseStatue:
@@ -55,14 +57,19 @@ static func silver(ink: Color) -> HouseStatue:
 static func car(look: PlayerLook) -> HouseStatue:
 	var key := "car %s %s" % [look.paint_key(), look.hat]
 	if not _built.has(key):
-		_built[key] = _car(look)
-	return _built[key]
+		_keep(key, _car(look))
+	return _built.take(key)
+
+
+static func _keep(key: String, prize: HouseStatue) -> void:
+	# A position and a normal of 12 bytes each and a color of 16 a corner.
+	_built.put(key, prize, _points_of(prize).size() * 40)
 
 
 static func _cup(metal: Array[Color], ink: Color) -> HouseStatue:
 	var key := "cup %s %s" % [metal[Tone.BODY].to_html(), ink.to_html()]
 	if _built.has(key):
-		return _built[key]
+		return _built.take(key)
 	var m := Models.Mesher.new()
 	# A dish in the player's color with a green top, as the town's stands have.
 	_turned(m, Vector3(17.0, 16.0, 3.4), 0.0, ink, 14)
@@ -77,8 +84,8 @@ static func _cup(metal: Array[Color], ink: Color) -> HouseStatue:
 		_handle(m, side, metal[Tone.LIGHT])
 	_star(m, Vector3(0, 27.0, 16.6), 7.0)
 	_shine(m, metal[Tone.SHINE])
-	_built[key] = _taken(m)
-	return _built[key]
+	_keep(key, _taken(m))
+	return _built.take(key)
 
 
 # A round piece whose foot is at `foot`; shape is (bottom radius, top radius, height).

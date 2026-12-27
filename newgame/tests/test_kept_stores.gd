@@ -1,0 +1,121 @@
+## The meshes built for a look keep a limited room however many looks there are, and what eight players wear stays.
+## The stores are read by their private names: what they hold is nobody else's business.
+extends "res://tests/case.gd"
+
+const Toy := preload("res://scripts/town/town_toy.gd")
+const Cup := preload("res://scripts/town/town_cup.gd")
+const Reward := preload("res://scripts/town/town_reward.gd")
+const PartyReward := preload("res://scripts/party/party_reward.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const CarLook := preload("res://scripts/race/race_car_look.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
+const DollHead := preload("res://scripts/toys/doll_head.gd")
+const WorkerMeshes := preload("res://scripts/shape/worker_meshes.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+
+const LOOKS := 100
+## What each store may hold, in bytes; with the faces (2.44 MB, never more) and the wings (0.37 MB) under 40 MB.
+const MOST: Dictionary[String, int] = {"town toys": 10000000, "cup cars": 1600000, "cup parts": 2700000,
+	"rewards": 5000000, "house cups": 2500000, "drivers": 8600000, "toy bodies": 3200000, "toy pieces": 1000000,
+	"worker meshes": 300000, "doll heads": 1600000}
+
+var _kit := Kit.new()
+
+
+func _forget() -> void:
+	Toy._built.clear()
+	Cup._cars_built.clear()
+	Cup._parts.clear()
+	Reward._built.clear()
+	HouseCups._built.clear()
+	DriverMesh.forget()
+	ToyMeshes.forget()
+	WorkerMeshes.forget()
+	DollHead.forget()
+
+
+func _held() -> Dictionary[String, int]:
+	return {"town toys": Toy._built.held(), "cup cars": Cup._cars_built.held(), "cup parts": Cup._parts.held(),
+		"rewards": Reward._built.held(), "house cups": HouseCups._built.held(), "drivers": DriverMesh._built.held(),
+		"toy bodies": ToyMeshes._built.held(), "toy pieces": ToyMeshes._pieces.held(),
+		"worker meshes": WorkerMeshes._built.held(), "doll heads": DollHead._heads.held()}
+
+
+# One look through every store, as a party's screens ask.
+func _wear(look: PlayerLook) -> void:
+	var toy := Toy.new(_kit)
+	for away: bool in [false, true]:
+		for arms: bool in [false, true]:
+			for step in toy.ready_steps(look, arms, away):
+				step.run.call()
+	var maker := Reward.new(_kit)
+	for kind: String in ["cup", "car"]:
+		for newest: bool in [true, false]:
+			maker.make(PartyReward.new(kind), look, newest).free()
+	maker.champion_cup_mesh(look)
+	HouseCups.of(3, look)
+	DriverMesh.new(_kit, [CarLook.of("a", look)] as Array[CarLook])
+	for step in ToyMeshes.ready_steps(look):
+		step.run.call()
+	for step in WorkerMeshes.steps(look):
+		step.run.call()
+
+
+func _look(i: int) -> PlayerLook:
+	# Color and animal repeat after 64 looks, and by then the hat (64 is 4 more than a multiple of 6) is another.
+	return PlayerLook.new(i % 8, CarParts.PICKABLE_HATS[i % 6], PlayerLook.ANIMALS[(i / 8) % 8],
+		PlayerLook.FACES[i % 7])
+
+
+func test_100_looks_keep_each_store_under_its_limit() -> void:
+	_forget()
+	var most: Dictionary[String, int] = {}
+	for i in LOOKS:
+		_wear(_look(i))
+		var held := _held()
+		for name: String in held:
+			most[name] = maxi(most.get(name, 0), held[name])
+	for name: String in MOST:
+		check(most[name] <= MOST[name], "%s held %d bytes, want at most %d" % [name, most[name], MOST[name]])
+	var faces := Faces.kept()
+	# 8 animals: 8 faces, an away face and 8 moments, 3 ways with the eyes that stay.
+	check(faces <= 8 * (8 + 1 + 8 * 3), "faces kept %d" % faces)
+
+
+## Eight players at their largest (angels with party hats), and the cost a mesh is counted with is what it takes.
+func test_eight_players_stay_kept_in_every_store_that_draws_a_game() -> void:
+	_forget()
+	var looks: Array[PlayerLook] = []
+	for i in 8:
+		looks.append(PlayerLook.new(i, "party", PlayerLook.ANIMALS[i], "angel"))
+		_wear(looks[i])
+	var toys := Toy._built.size()
+	var drivers := DriverMesh.kept()
+	var bodies := ToyMeshes._built.size()
+	for look in looks:
+		check(Toy.calm_body(look, false) != null and Toy.calm_body(look, true) != null, "town toy " + look.animal)
+		check(DriverMesh.holds(CarLook.of("a", look)), "drivers " + look.animal)
+		check(Cup._cars_built.has("%s %s" % [look.paint_key(), look.hat]), "car " + look.animal)
+	eq([toys, drivers, bodies], [8 * 16, 8 * DriverMesh.SLOTS, 8 * 2], "nothing was dropped")
+
+
+func test_a_dropped_look_still_shows_what_holds_it_and_is_built_anew() -> void:
+	_forget()
+	var first := _look(0)
+	var toy := Toy.new(_kit).make(first)
+	var body := (toy.get_node("Body") as MeshInstance3D).mesh
+	for i in range(1, LOOKS):
+		Toy.new(_kit).make(_look(i)).free()
+		Toy.new(_kit).make(_look(i), true, true).free()
+	check(Toy.calm_body(first, false) == null, "the first look was dropped")
+	check(body.get_surface_count() == 1, "the toy that shows it keeps it")
+	var again := Toy.new(_kit).make(first)
+	check((again.get_node("Body") as MeshInstance3D).mesh != body, "built anew")
+	toy.free()
+	again.free()

@@ -13,6 +13,7 @@ const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## The head's code (doll_head.gd), loaded by name when first used: the title brings this script, and must not wait for
 ## the animals' heads (title_ahead.gd reads them on a thread).
@@ -39,7 +40,10 @@ const CROWN_PLACE := &"crown_place"
 const HALO := Vector2(0, 1.9)
 const CROWN_HALO := Vector2(1.9, 1.9)
 
-static var _built: Dictionary[String, ArrayMesh] = {}
+## Eight players' toys in both poses, here and away, bare and crowned, are 9.5 MB (1.2 MB a look).
+const MOST_BYTES := 10000000
+
+static var _built := KeptFew.new(MOST_BYTES)
 ## One paint for every toy, the first one's: the meshes are kept for good, so each would else carry the paint of
 ## whoever made it first, and a screen's draws would depend on who had cheered where.
 static var _paint: Material
@@ -76,7 +80,7 @@ func town_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 
 ## The smiling body of this look at rest, if it has been made; null else. It builds nothing.
 static func calm_body(look: PlayerLook, away: bool) -> Mesh:
-	return _built.get(_body_key(look, false, away))
+	return _built.take(_body_key(look, false, away))
 
 
 ## The holder's toy for this lot; made anew only when its look or pose has changed.
@@ -177,8 +181,9 @@ func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayM
 func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
 	if not _built.has(key):
 		var mesh: ArrayMesh = build.call()
-		_built[key] = TownMesh.gray(mesh, _paint) if away else mesh
-	return _built[key]
+		var made := TownMesh.gray(mesh, _paint) if away else mesh
+		_built.put(key, made, KeptFew.mesh_bytes(made))
+	return _built.take(key)
 
 
 func _body(look: PlayerLook, wins: bool, halo: Vector2) -> ArrayMesh:

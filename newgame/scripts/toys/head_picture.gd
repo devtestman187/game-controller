@@ -10,6 +10,7 @@ const Faces := preload("res://scripts/toys/head_picture_faces.gd")
 const Hats := preload("res://scripts/toys/head_picture_hats.gd")
 const Job := preload("res://scripts/toys/head_picture_job.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 const SIDE := 128
 ## What stays free at every edge, in points, for the softened edge and the smaller pictures made from this one.
@@ -17,9 +18,17 @@ const MARGIN := 1.5
 ## Where the round head's middle is drawn when nothing needs the room.
 const PREFERRED_Y := 70.0
 
-## Every picture painted so far, and every one being painted, by what it shows.
-static var _painted: Dictionary[String, Texture2D] = {}
+## The most the kept pictures may take, their smaller copies included. A page shows one sheet of 8 heads at 3 times
+## SIDE (8 x 786432) and the big head at 5 times (2.2 MB), over the other sheets' 31 small heads (2.7 MB): 11 MB,
+## and twice the sharp part for a tap back, 20 MB. A ranking and results of 8 players add 1.4 MB. All four sheets
+## sharp on a large screen are 28 MB: the sheet seen longest ago is then painted again.
+const MOST_BYTES := 24000000
+
+## The pictures used last, and those being painted, by what they show.
+static var _painted := KeptFew.new(MOST_BYTES)
 static var _jobs: Dictionary[String, Job] = {}
+## Times a picture was finished.
+static var painted := 0
 
 
 ## Drops the kept pictures, so that a test sees what gets painted from then on.
@@ -32,13 +41,26 @@ static func kept() -> int:
 	return _painted.size()
 
 
+static func kept_bytes() -> int:
+	return _painted.held()
+
+
+static func half_painted() -> int:
+	return _jobs.size()
+
+
+## Drops a picture that nobody waits for any more before it is done.
+static func abandon(color: Color, look: Look, happy := false, times := 1) -> void:
+	_jobs.erase(_key(color, look, happy, times))
+
+
 ## The head, painted the first time and the same picture after that. `happy` is the winner's laugh; `times` paints it
 ## that many times SIDE, for a head shown large.
 static func paint(color: Color, look: Look, happy := false, times := 1) -> Texture2D:
 	var key := _key(color, look, happy, times)
 	if not _painted.has(key):
 		_finish(key, _job(key, color, look, happy, times))
-	return _painted[key]
+	return _painted.take(key)
 
 
 ## Whether this head is painted already, so that paint() costs nothing.
@@ -72,7 +94,10 @@ static func _job(key: String, color: Color, look: Look, happy: bool, times: int)
 
 static func _finish(key: String, job: Job) -> void:
 	if not _painted.has(key):
-		_painted[key] = job.picture()
+		painted += 1
+		var picture := job.picture()
+		# 4 bytes a point, and a third more for the smaller copies.
+		_painted.put(key, picture, picture.get_width() * picture.get_width() * 16 / 3)
 	_jobs.erase(key)
 
 

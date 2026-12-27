@@ -14,18 +14,23 @@ const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const Angel := preload("res://scripts/toys/angel.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
-static var _built: Dictionary[String, ArrayMesh] = {}
-static var _pieces: Dictionary[String, Inked] = {}
-## What each body covers seen from straight above, from its feet.
-static var _seen: Dictionary[ArrayMesh, Rect2] = {}
+## Eight players' bodies, here and away, are 3.1 MB.
+const MOST_BYTES := 3200000
+## The pieces are only on the way to a body, which is built from them at once: room for a few looks.
+const MOST_PIECES_BYTES := 1000000
+## On a body: what it covers seen from straight above, from its feet. On the mesh, so that it goes when the mesh does.
+const SEEN := &"seen_above"
+
+static var _built := KeptFew.new(MOST_BYTES)
+static var _pieces := KeptFew.new(MOST_PIECES_BYTES)
 static var _corners := 0
 
 
 static func forget() -> void:
 	_built.clear()
 	_pieces.clear()
-	_seen.clear()
 	_corners = 0
 
 
@@ -73,15 +78,15 @@ static func body(look: PlayerLook, animal: String, face_name: String, away: bool
 		if away:
 			m.gray()
 		var made := m.mesh(Meshes.material())
-		_built[key] = made
-		_seen[made] = m.seen(Meshes.lean_back())
-	return _built[key]
+		made.set_meta(SEEN, m.seen(Meshes.lean_back()))
+		_built.put(key, made, KeptFew.mesh_bytes(made))
+	return _built.take(key)
 
 
 ## What a body made here covers seen from straight above, leant back as the toy stands, from its feet: x to the
 ## right, y down the screen.
 static func seen(mesh: Mesh) -> Rect2:
-	return _seen.get(mesh, Rect2())
+	return mesh.get_meta(SEEN, Rect2())
 
 
 static func _key(look: PlayerLook, animal: String, face_name: String, away: bool) -> String:
@@ -91,7 +96,8 @@ static func _key(look: PlayerLook, animal: String, face_name: String, away: bool
 
 
 static func _keep(key: String, piece: Inked) -> Inked:
-	_pieces[key] = piece
+	# A corner of a piece has a position and a normal of 12 bytes each and a color of 16.
+	_pieces.put(key, piece, piece.corners() * 40)
 	_corners += piece.corners()
 	return piece
 
@@ -100,7 +106,7 @@ static func _keep(key: String, piece: Inked) -> Inked:
 static func _torso(look: PlayerLook) -> Inked:
 	var key := "torso " + look.paint_key()
 	if _pieces.has(key):
-		return _pieces[key]
+		return _pieces.take(key)
 	var color := look.ink()
 	var m := Inked.new()
 	m.ball(Meshes.TORSO_AT, Meshes.TORSO, color, Meshes.TORSO_DETAIL)
@@ -115,7 +121,7 @@ static func _torso(look: PlayerLook) -> Inked:
 static func _parts(look: PlayerLook, head: Head) -> Inked:
 	var key := "parts %s %s" % [head.animal, look.paint_key()]
 	if _pieces.has(key):
-		return _pieces[key]
+		return _pieces.take(key)
 	var color := look.ink()
 	var m := Inked.new()
 	HeadMesh.add(m, head, color)
@@ -130,7 +136,7 @@ static func _parts(look: PlayerLook, head: Head) -> Inked:
 static func _hat(look: PlayerLook, head: Head) -> Inked:
 	var key := "hat %s %s %s" % [head.animal, look.paint_key(), look.hat]
 	if _pieces.has(key):
-		return _pieces[key]
+		return _pieces.take(key)
 	var m := Inked.new()
 	HeadMesh.add_hat(m, head, look.ink(), look.hat)
 	m.move(0, Meshes.head_place())
@@ -141,7 +147,7 @@ static func _hat(look: PlayerLook, head: Head) -> Inked:
 static func _halo(look: PlayerLook, head: Head) -> Inked:
 	var key := "halo %s %s" % [head.animal, look.hat]
 	if _pieces.has(key):
-		return _pieces[key]
+		return _pieces.take(key)
 	var m := Inked.new()
 	Angel.halo(m, head.halo_high, HeadMesh.hat_top(head, look.ink(), look.hat))
 	m.move(0, Meshes.head_place())
@@ -152,7 +158,7 @@ static func _halo(look: PlayerLook, head: Head) -> Inked:
 static func _wings(head: Head) -> Inked:
 	var key := "wings %.2f %.2f" % [head.wings_back, head.wings_drop]
 	if _pieces.has(key):
-		return _pieces[key]
+		return _pieces.take(key)
 	var m := Inked.new()
 	Angel.wings(m, head.wings_back, head.wings_drop)
 	m.outline(Meshes.EDGE)

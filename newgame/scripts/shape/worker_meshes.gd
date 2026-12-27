@@ -9,6 +9,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## The outline's width in field units: wide enough to show on a TV.
 const EDGE := 0.22
@@ -36,7 +37,10 @@ const SHADE := Color(0.2, 0.12, 0.2, 0.22)
 const SHADE_SIZE := Vector2(4.0, 2.4)
 const SHADE_AT := Vector3(0.4, -0.1, 0.3)
 
-static var _built: Dictionary[String, ArrayMesh] = {}
+## The ball, the plain ring and the rings of eight players, here and away, are 0.23 MB.
+const MOST_BYTES := 300000
+
+static var _built := KeptFew.new(MOST_BYTES)
 static var _paint: StandardMaterial3D
 static var _flat: StandardMaterial3D
 
@@ -82,8 +86,8 @@ static func ball() -> ArrayMesh:
 		m.ball(Vector3.ZERO, Vector3.ONE, Kit.WHITE, BALL_DETAIL)
 		# A ball is stretched to about 1 where it is drawn: the outline's width in its own units.
 		m.outline(EDGE)
-		_built["ball"] = m.mesh(material())
-	return _built["ball"]
+		_keep("ball", m.mesh(material()))
+	return _built.take("ball")
 
 
 ## The turn that leans a toy back.
@@ -104,15 +108,19 @@ static func ground(look: PlayerLook, away: bool) -> ArrayMesh:
 		var m := _ring(look.ink())
 		if away:
 			m.gray()
-		_built[key] = m.mesh(ground_material())
-	return _built[key]
+		_keep(key, m.mesh(ground_material()))
+	return _built.take(key)
 
 
 ## The same ring with white for the player's color: drawn many times, each copy tinted (worker_rings.gd).
 static func plain_ground() -> ArrayMesh:
 	if not _built.has("plain ring"):
-		_built["plain ring"] = _ring(Kit.WHITE).mesh(ground_material())
-	return _built["plain ring"]
+		_keep("plain ring", _ring(Kit.WHITE).mesh(ground_material()))
+	return _built.take("plain ring")
+
+
+static func _keep(key: String, mesh: ArrayMesh) -> void:
+	_built.put(key, mesh, KeptFew.mesh_bytes(mesh))
 
 
 static func _ring(paint: Color) -> Inked:

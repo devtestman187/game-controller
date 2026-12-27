@@ -13,6 +13,7 @@ const Faces := preload("res://scripts/toys/faces.gd")
 const Pen := preload("res://scripts/toys/face_pen.gd")
 const Angel := preload("res://scripts/toys/angel.gd")
 const Moment := preload("res://scripts/shape/worker_faces.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## Corners round the skull and its rings.
 const SKULL_DETAIL := Vector2i(14, 9)
@@ -24,8 +25,9 @@ const ANY_HIGH := Vector2(0, INF)
 ## the town's toy.
 const WINGS_NEARER := 0.4
 
-## Each look's head without its face, and the wings by their place.
-static var _heads: Dictionary[String, Inked] = {}
+## Each look's head without its face: taken into a body at once, so there is room for a few looks, 0.5 MB each. And the
+## wings by their place.
+static var _heads := KeptFew.new(1600000)
 static var _wings: Dictionary[Vector3, Inked] = {}
 
 
@@ -73,8 +75,8 @@ static func head(look: PlayerLook, halo := ANY_HIGH) -> Inked:
 			var over := maxf(maxf(animal.halo_high, halo.x), HeadMesh.hat_top(animal, color, look.hat) + Angel.HALO_GAP)
 			Angel.halo(m, minf(over, halo.y), -Angel.HALO_GAP)
 		HeadMesh.add_details(m, animal, color)
-		_heads[key] = m
-	return _heads[key]
+		_heads.put(key, m, m.corners() * 40)
+	return _heads.take(key)
 
 
 ## Shape Race's wings, taken from its body's units to a body whose head is SpeedCars'; `back` further behind and
