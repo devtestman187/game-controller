@@ -13,6 +13,14 @@ func _init(most: int) -> void:
 	_most = most
 
 
+## What a mesh of ours takes: a corner has a position, a normal and a color, 24 bytes in the renderer's buffers.
+static func mesh_bytes(mesh: ArrayMesh) -> int:
+	var corners := 0
+	for i in mesh.get_surface_count():
+		corners += mesh.surface_get_array_len(i)
+	return corners * 24
+
+
 ## Whether it is kept. Asking counts as use: who asks is about to need it.
 func has(key: Variant) -> bool:
 	if not _values.has(key):

@@ -14,6 +14,7 @@ const Moment := preload("res://scripts/shape/worker_faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## Where the arms start: inside the torso, the driver's right one mirrored.
 const SHOULDER := Vector3(0.5, 0.45, 0.0)
@@ -41,8 +42,13 @@ const LEFT_SLOT := DriverState.Kind.WIN + 1
 ## The meshes of one car: one a slot.
 const SLOTS := LEFT_SLOT + 1
 
-## Every mesh built so far, by color set, look and slot: a later race takes them as they are.
-static var _built: Dictionary[String, ArrayMesh] = {}
+## Eight cars' drivers in every pose are 8.1 MB.
+const MOST_BYTES := 8600000
+
+## The meshes used last, by color set, look and slot: a later race takes them as they are.
+static var _built := KeptFew.new(MOST_BYTES)
+## Times a mesh was built.
+static var builds := 0
 
 var _material: Material
 var _meshes: Dictionary[String, Array] = {}
@@ -69,12 +75,31 @@ static func kept() -> int:
 
 ## The mesh of this look in one of the SLOTS, built the first time; it wears this kit's one material.
 func mesh_in(look: CarLook, slot: int) -> ArrayMesh:
-	var key := "%s %s %d" % [look.paint_key(), look.hat, slot]
+	var key := _key(look, slot)
 	if not _built.has(key):
-		_built[key] = _build(look, slot)
-	var out := _built[key]
+		builds += 1
+		var made := _build(look, slot)
+		_built.put(key, made, KeptFew.mesh_bytes(made))
+	var out: ArrayMesh = _built.take(key)
 	out.surface_set_material(0, _material)
 	return out
+
+
+## Whether every pose of this look is kept, so that a race builds none of them.
+static func holds(look: CarLook) -> bool:
+	var all := true
+	for slot in SLOTS:
+		all = _built.has(_key(look, slot)) and all
+	return all
+
+
+## The mesh of this look without arms, which the outlines are kept by; only for a look holds() says is kept.
+static func plain_of(look: CarLook) -> ArrayMesh:
+	return _built.take(_key(look, DriverState.Kind.PLAIN))
+
+
+static func _key(look: CarLook, slot: int) -> String:
+	return "%s %s %d" % [look.paint_key(), look.hat, slot]
 
 
 ## The mesh of car `id` in `pose`. `side` is race_driver_state.gd's and counts for a turn only; a turn that leans to

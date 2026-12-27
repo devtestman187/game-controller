@@ -23,9 +23,10 @@ static var _statues: Dictionary[ModelData, float] = {}
 ## picket is 0.13 deep.
 const FENCE_CLEAR := 0.2
 
-## How far each mesh reaches to the left and right of its reward's foot, in the reward's own units. A mesh is shared
-## by all its rewards and always stands the same way, so it is measured once.
-static var _reaches: Dictionary[Mesh, Vector2] = {}
+## On a mesh: how far it reaches to the left and right of its reward's foot, in the reward's own units. A mesh is
+## shared by all its rewards and always stands the same way, so it is measured once; on the mesh, so that it goes when
+## the mesh does.
+const REACH := &"town_reach"
 
 
 ## What the model of `data` (a light size's own data) is drawn at as a statue, in the stand's units.
@@ -75,9 +76,9 @@ static func _reach(node: Node3D, place: Transform3D) -> Vector2:
 	var out := Vector2.ZERO
 	var part := node as MeshInstance3D
 	if part != null:
-		if not _reaches.has(part.mesh):
-			_reaches[part.mesh] = _measure(part, place)
-		out = _reaches[part.mesh]
+		if not part.mesh.has_meta(REACH):
+			part.mesh.set_meta(REACH, _measure(part, place))
+		out = part.mesh.get_meta(REACH)
 	for child in node.get_children():
 		var below := child as Node3D
 		if below != null:

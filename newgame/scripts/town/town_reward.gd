@@ -17,6 +17,7 @@ const Cup := preload("res://scripts/town/town_cup.gd")
 const Picture := preload("res://scripts/town/town_picture.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## Turned a little toward the viewer's left, as the approved look has it.
 const TURN_DEG := -12.0
@@ -24,7 +25,10 @@ const TURN_DEG := -12.0
 const WARM_DEPTH := 3.0
 const WARM_SIZE := 0.02
 
-static var _built: Dictionary[String, ArrayMesh] = {}
+## Eight players' cups, cars and stands are 4.3 MB, and a few statue pictures.
+const MOST_BYTES := 5000000
+
+static var _built := KeptFew.new(MOST_BYTES)
 static var _models: Dictionary[String, ModelData] = {}
 
 var _kit: Kit
@@ -140,8 +144,9 @@ func stand(look: PlayerLook = null) -> Node3D:
 
 func _kept(key: String, build: Callable) -> ArrayMesh:
 	if not _built.has(key):
-		_built[key] = build.call()
-	return _built[key]
+		var mesh: ArrayMesh = build.call()
+		_built.put(key, mesh, KeptFew.mesh_bytes(mesh))
+	return _built.take(key)
 
 
 func _bare(rim: Color, top: Color) -> ArrayMesh:

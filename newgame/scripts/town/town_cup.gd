@@ -15,6 +15,7 @@ const Moment := preload("res://scripts/shape/worker_faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
 const SmallHead := preload("res://scripts/toys/small_head.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 const GOLD := Color("#F5B81F")
 const LIGHT_GOLD := Color("#FFD95A")
@@ -28,9 +29,13 @@ const CAR_ALONE := 6.0
 const CAR_TURN_DEG := 128.0
 const CAR_NOSE_UP_DEG := 9.0
 
-static var _cars_built: Dictionary[String, ArrayMesh] = {}
+## Eight players' cars are 1.5 MB, their parts and light cups 2.5 MB.
+const MOST_CARS_BYTES := 1600000
+const MOST_PARTS_BYTES := 2700000
+
+static var _cars_built := KeptFew.new(MOST_CARS_BYTES)
 ## Meshes that are only parts of others, each made in its own step.
-static var _parts: Dictionary[String, ArrayMesh] = {}
+static var _parts := KeptFew.new(MOST_PARTS_BYTES)
 
 var _kit: Kit
 var _cars: SpeedCars
@@ -54,8 +59,12 @@ func ready_part(look: PlayerLook, newest: bool) -> void:
 func _part(look: PlayerLook, newest: bool) -> ArrayMesh:
 	var key := "%s %s %s" % [look.paint_key(), look.hat, newest]
 	if not _parts.has(key):
-		_parts[key] = _full_cup(look) if newest else _light_cup(look)
-	return _parts[key]
+		_keep(_parts, key, _full_cup(look) if newest else _light_cup(look))
+	return _parts.take(key)
+
+
+static func _keep(store: KeptFew, key: String, mesh: ArrayMesh) -> void:
+	store.put(key, mesh, KeptFew.mesh_bytes(mesh))
 
 
 func _full_cup(look: PlayerLook) -> ArrayMesh:
@@ -175,8 +184,8 @@ func car_steps(look: PlayerLook) -> Array[Step]:
 func car(look: PlayerLook) -> ArrayMesh:
 	var key := "%s %s" % [look.paint_key(), look.hat]
 	if not _cars_built.has(key):
-		_cars_built[key] = _build_car(look)
-	return _cars_built[key]
+		_keep(_cars_built, key, _build_car(look))
+	return _cars_built.take(key)
 
 
 # The body with its four wheels.
@@ -189,15 +198,15 @@ func _body(look: PlayerLook) -> ArrayMesh:
 		for at: Vector3 in CarParts.WHEEL_AT:
 			meshes.append(wheel)
 			places.append(Transform3D(Basis.IDENTITY, at))
-		_parts[key] = TownMesh.joined(meshes, places, _kit.material)
-	return _parts[key]
+		_keep(_parts, key, TownMesh.joined(meshes, places, _kit.material))
+	return _parts.take(key)
 
 
 func _driver(look: PlayerLook) -> ArrayMesh:
 	var key := "driver %s %s" % [look.paint_key(), look.hat]
 	if not _parts.has(key):
-		_parts[key] = _at_the_wheel(look)
-	return _parts[key]
+		_keep(_parts, key, _at_the_wheel(look))
+	return _parts.take(key)
 
 
 # As Rally's driver sits, without arms.

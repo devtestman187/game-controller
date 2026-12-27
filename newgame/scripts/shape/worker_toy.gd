@@ -92,7 +92,7 @@ func _init() -> void:
 func configure(look: PlayerLook) -> void:
 	for step in ToyMeshes.ready_steps(look):
 		step.run.call()
-	_look = look
+	_look = look.copy()
 	_stance = _fresh_stance()
 	moments.start()
 	moments.blink_from = look.color * 0.37

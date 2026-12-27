@@ -26,13 +26,16 @@ var _motions: Dictionary[Node3D, Motion] = {}
 ## how far the furthest point of all poses is.
 var _head: Dictionary[String, PackedVector3Array] = {}
 var _longest: Dictionary[String, float] = {}
-## The furthest points of each driver's mesh, kept for every later race; then, by a look's plain mesh, what _head and
-## _longest hold.
-static var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
-static var _head_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
-static var _longest_of: Dictionary[ArrayMesh, float] = {}
-## By each pose's mesh: how far its furthest point is.
-static var _far_of: Dictionary[ArrayMesh, float] = {}
+## What is worked out of a driver's mesh stays on the mesh, so that it goes when the mesh does: on each pose's mesh
+## [generation, furthest points, how far the furthest is], on a look's plain mesh [generation, what _head holds, what
+## _longest holds].
+const OUTLINE := &"race_outline"
+const HEAD := &"race_head"
+
+## Raised by forget(): what is from before it counts as not worked out.
+static var _generation := 0
+## Meshes outlined since forget().
+static var _outlined := 0
 ## The furthest points of the mesh each driver wears.
 var _shown: Dictionary[String, PackedVector3Array] = {}
 ## By car id, the pose each wears, as kind and side in one number.
@@ -86,7 +89,7 @@ func dress() -> void:
 		_worn[id] = pose
 		var mesh := mesh_of(id, state.kind, state.side)
 		_nodes[id].mesh = mesh
-		_shown[id] = _outline_of[mesh]
+		_shown[id] = _kept_on(mesh, OUTLINE)[1]
 
 
 func of(id: String) -> DriverState:
@@ -112,51 +115,60 @@ func shown_outline(id: String) -> PackedVector3Array:
 
 ## Drops the kept outlines, so that a test sees what gets worked out from then on.
 static func forget() -> void:
-	_outline_of.clear()
-	_head_of.clear()
-	_longest_of.clear()
-	_far_of.clear()
+	_generation += 1
+	_outlined = 0
 	builds = 0
 
 
 static func kept() -> int:
-	return _outline_of.size()
+	return _outlined
+
+
+## Whether the outlines of the look with this plain mesh are worked out.
+static func worked_out(plain: ArrayMesh) -> bool:
+	return not _kept_on(plain, HEAD).is_empty()
+
+
+static func _kept_on(mesh: ArrayMesh, what: StringName) -> Array:
+	var none: Array = []
+	var on: Array = mesh.get_meta(what, none)
+	return on if not on.is_empty() and on[0] == _generation else none
 
 
 ## One of POSES ahead of `keep`, which then has less to do in its picture; returns the mesh it is kept by.
 static func keep_pose(meshes: DriverMesh, id: String, pose: Vector2i) -> ArrayMesh:
 	var mesh := meshes.mesh_of(id, pose.x as DriverState.Kind, pose.y)
-	if _outline_of.has(mesh):
+	if not _kept_on(mesh, OUTLINE).is_empty():
 		return mesh
 	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	_outline_of[mesh] = Frame.furthest(points)
 	var far := 0.0
 	for p in points:
 		far = maxf(far, p.length())
-	_far_of[mesh] = far
+	mesh.set_meta(OUTLINE, [_generation, Frame.furthest(points), far])
+	_outlined += 1
 	return mesh
 
 
 ## Works out car `id`'s outlines unless its look's are kept already; returns the plain mesh they are kept by.
 static func keep(meshes: DriverMesh, id: String) -> ArrayMesh:
 	var plain := meshes.mesh_of(id, DriverState.Kind.PLAIN, 0)
-	if _head_of.has(plain):
+	if worked_out(plain):
 		return plain
 	builds += 1
 	var far := 0.0
 	for pose in POSES:
-		far = maxf(far, _far_of[keep_pose(meshes, id, pose)])
-	_longest_of[plain] = far
+		var posed: float = _kept_on(keep_pose(meshes, id, pose), OUTLINE)[2]
+		far = maxf(far, posed)
 	# The plain driver is the body without arms; a turn brings the head and its hat round by as much as this.
-	var body: PackedVector3Array = _outline_of[plain]
+	var body: PackedVector3Array = _kept_on(plain, OUTLINE)[1]
 	var turned := body.duplicate()
 	for side: float in [-1.0, 1.0]:
 		turned.append_array(Transform3D(Basis(Vector3.UP, side * deg_to_rad(DriverMesh.TURN_YAW_DEG))) * body)
-	_head_of[plain] = Frame.furthest(turned)
+	plain.set_meta(HEAD, [_generation, Frame.furthest(turned), far])
 	return plain
 
 
 func _outline(id: String) -> void:
-	var plain := keep(_meshes, id)
-	_longest[id] = _longest_of[plain]
-	_head[id] = _head_of[plain]
+	var on := _kept_on(keep(_meshes, id), HEAD)
+	_head[id] = on[1]
+	_longest[id] = on[2]
