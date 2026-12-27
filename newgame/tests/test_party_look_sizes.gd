@@ -11,7 +11,7 @@ const VIEWS: Array = [
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 ]
 ## The smallest a finger's target may be, in logical px.
-const FINGER_PX := 48.0
+const FINGER_PX := 56.0
 ## The word "Color" on the page before the tabs, as a share of the safe height.
 const WORD_SHARE := 0.07
 ## Ten of the widest letter: the longest name there is.

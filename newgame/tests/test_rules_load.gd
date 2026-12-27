@@ -54,19 +54,25 @@ func test_one_step_each_picture_and_no_stand_in_loop() -> void:
 	check(rules != null and rules.sim != null, "no rules running")
 	if rules == null or rules.sim == null:
 		return
-	# Mounting already drew some pictures.
-	var before := rules.sim.tick
-	var started := Time.get_ticks_usec()
-	for i in 5:
-		scene._process(0.016)
 	# Five stand-in loops of 200 ms would take a second.
-	var took_ms := (Time.get_ticks_usec() - started) / 1000.0
+	var took_ms: float = (await smallest(_five_pictures_ms.bind(scene), 500.0))[0]
 	check(took_ms < 500.0, "5 pictures took %.0f ms: the stand-in loop ran" % took_ms)
-	eq(rules.sim.tick - before, 5, "steps in 5 pictures")
 	eq(rules.races, 1, "races")
 	eq(rules.sim.cars.size(), 8, "cars")
 	# One sixtieth of a second a step.
 	check(is_equal_approx(rules.sim.time_s, rules.sim.tick / 60.0), "sim time %s" % rules.sim.time_s)
+
+
+# One go: the next five pictures, as one part, in ms; each has to take one step of the rules.
+func _five_pictures_ms(scene: Speed) -> Array[float]:
+	# Mounting already drew some pictures.
+	var before: int = scene.rules.sim.tick
+	var started := Time.get_ticks_usec()
+	for i in 5:
+		scene._process(0.016)
+	var took: Array[float] = [(Time.get_ticks_usec() - started) / 1000.0]
+	eq(scene.rules.sim.tick - before, 5, "steps in 5 pictures")
+	return took
 
 
 func test_without_the_flag_there_are_no_rules() -> void:

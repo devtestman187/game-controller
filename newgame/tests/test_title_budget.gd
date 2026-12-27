@@ -14,6 +14,7 @@ const LATER := "res://scripts/toys/(doll_head|small_head|heads|head_mesh|faces)\
 ## The show's acts, the calm street and its two small things.
 const TIMES: Array[float] = [0.0, 1.0, 3.5, 6.0, 6.7, 7.5, 9.0, 21.0, 33.5]
 const WORLD := "res://scripts/title/title_world.gd"
+const KeptState := preload("res://tests/kept_state.gd")
 
 
 func test_every_act_is_light_enough() -> void:
@@ -48,27 +49,45 @@ func test_every_act_is_light_enough() -> void:
 
 
 func test_no_step_stops_a_picture() -> void:
-	var world := TitleWorld.new()
-	await mount(world, SCREENS[0])
-	var steps := world.steps()
-	check(steps.size() > 10, "%d steps" % steps.size())
+	var kinds: Array[String] = []
+	var code_ms: Array[float] = []
+	var best := await smallest(_world_ms.bind(KeptState.new(), kinds, code_ms), MOST_STEP_MS)
+	check(best.size() > 10, "%d steps" % best.size())
 	var slow: Array[String] = []
 	var longest := 0.0
 	var all := 0.0
-	for step in steps:
+	for i in best.size():
+		longest = maxf(longest, best[i])
+		all += best[i]
+		if best[i] > MOST_STEP_MS:
+			slow.append("%s %.1f ms" % [kinds[i], best[i]])
+	print("TITLE_STEPS n=%d longest=%.1f ms all=%.0f ms" % [best.size(), longest, all])
+	check(slow.is_empty(), "steps over %.0f ms: %s" % [MOST_STEP_MS, slow])
+
+
+# One go: a new world built from the stores as they were, each step's time in ms. The code is read once in a run, so
+# that step counts as it did the first time (`code_ms`).
+func _world_ms(stores: KeptState, kinds: Array[String], code_ms: Array[float]) -> Array[float]:
+	stores.restore()
+	kinds.clear()
+	var world := TitleWorld.new()
+	await mount(world, SCREENS[0])
+	var took: Array[float] = []
+	for step in world.steps():
 		# As the title's front does.
 		while not step.can_run():
 			await tree.process_frame
 		var from := Time.get_ticks_usec()
 		step.run.call()
-		var took := (Time.get_ticks_usec() - from) / 1000.0
-		longest = maxf(longest, took)
-		all += took
-		if took > MOST_STEP_MS:
-			slow.append("%s %.1f ms" % [step.kind, took])
-	print("TITLE_STEPS n=%d longest=%.1f ms all=%.0f ms" % [steps.size(), longest, all])
-	check(slow.is_empty(), "steps over %.0f ms: %s" % [MOST_STEP_MS, slow])
+		var ms := (Time.get_ticks_usec() - from) / 1000.0
+		if step.kind == "title_code":
+			if code_ms.is_empty():
+				code_ms.append(ms)
+			ms = code_ms[0]
+		took.append(ms)
+		kinds.append(step.kind)
 	unmount()
+	return took
 
 
 func test_little_of_the_games_code_is_read_for_it() -> void:

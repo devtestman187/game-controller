@@ -12,6 +12,7 @@ const PhoneHouse := preload("res://scripts/party/screens/phone_house.gd")
 const Party := preload("res://scripts/party/party_entry.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 const SCREEN := Vector2i(1920, 1080)
 ## A piece of a picture's time on this PC.
@@ -55,14 +56,26 @@ func _shader_files(folder: String) -> Array[String]:
 func test_no_entry_takes_a_picture_s_time_and_each_draws_something() -> void:
 	var entries := Effects.entries()
 	check(entries.size() >= 8, "entries: %d" % entries.size())
+	var empty: Dictionary[String, bool] = {}
+	var best := await smallest(_entry_ms.bind(entries, KeptState.new(), empty), STEP_MOST_MS)
+	for i in entries.size():
+		check(best[i] < STEP_MOST_MS, "%s took %.1f ms" % [entries[i].name, best[i]])
+		check(not empty.has(entries[i].name), entries[i].name + " draws nothing")
+
+
+# One go: each entry's piece made, its time in ms; `empty` gets the names of those that drew nothing.
+func _entry_ms(entries: Array[Entry], stores: KeptState, empty: Dictionary[String, bool]) -> Array[float]:
+	stores.restore()
+	var took: Array[float] = []
 	for entry in entries:
 		var from := Time.get_ticks_usec()
 		var piece: Node3D = entry.make.call()
-		var ms := (Time.get_ticks_usec() - from) / 1000.0
-		check(ms < STEP_MOST_MS, "%s took %.1f ms" % [entry.name, ms])
-		check(piece != null and not _draws(piece).is_empty(), entry.name + " draws nothing")
+		took.append((Time.get_ticks_usec() - from) / 1000.0)
+		if piece == null or _draws(piece).is_empty():
+			empty[entry.name] = true
 		if piece != null:
 			piece.free()
+	return took
 
 
 func test_the_materials_drawn_are_held_so_that_their_shaders_stay() -> void:

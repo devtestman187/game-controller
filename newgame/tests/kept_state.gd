@@ -1,0 +1,47 @@
+## What the game keeps for the run so as not to build it twice, as it is now. A time measurement puts it back before
+## each go, so that every go does the same work as the first one (most of these stores have no public way to fill them).
+extends RefCounted
+
+const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
+const HouseStatue := preload("res://scripts/house/house_statue.gd")
+const TownCrown := preload("res://scripts/town/town_crown.gd")
+const TownCup := preload("res://scripts/town/town_cup.gd")
+const TownFit := preload("res://scripts/town/town_fit.gd")
+const TownReward := preload("res://scripts/town/town_reward.gd")
+const TownToy := preload("res://scripts/town/town_toy.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Head := preload("res://scripts/toys/head_picture.gd")
+const DollHead := preload("res://scripts/toys/doll_head.gd")
+const WorkerMeshes := preload("res://scripts/shape/worker_meshes.gd")
+const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
+
+var _stores: Array[Dictionary] = []
+var _held: Array[Dictionary] = []
+
+
+func _init() -> void:
+	_stores = [HousePrizes._raw, HousePrizes._boxes, HousePrizes._turns, HousePrizes._places, HouseStatue._data,
+		TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs, DollHead._wings,
+		TrayFit._scales]
+	for store in _limited():
+		_stores.append_array([store._values, store._costs] as Array[Dictionary])
+	for store in _stores:
+		_held.append(store.duplicate())
+
+
+func restore() -> void:
+	for i in _stores.size():
+		_stores[i].clear()
+		_stores[i].merge(_held[i])
+	for store in _limited():
+		store._held = 0
+		for cost: int in store._costs.values():
+			store._held += cost
+
+
+func _limited() -> Array[KeptFew]:
+	return [HouseCups._built, TownCup._cars_built, TownCup._parts, TownReward._built, TownToy._built,
+		ToyMeshes._built, ToyMeshes._pieces, DollHead._heads, Head._painted, WorkerMeshes._built]

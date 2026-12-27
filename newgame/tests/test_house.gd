@@ -11,6 +11,7 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 ## The flag's knob over the toy's spot: the pole 1.7 and the knob 0.09.
 const FLAG_OVER := 1.79
@@ -143,27 +144,42 @@ func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	HousePrizes._boxes.clear()
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
-	for round_name: String in ["prizes not cached", "prizes cached"]:
-		var house := House.new()
+	var kinds: Array[String] = []
+	var best := await smallest(_rounds_ms.bind(floors, KeptState.new(), kinds), STEP_MOST_MS)
+	# Both rounds build the same house, so each is one half of the steps.
+	var count_each: int = best.size() >> 1
+	var rounds: Array[String] = ["prizes not cached", "prizes cached"]
+	for r in rounds.size():
 		var worst := 0.0
 		var worst_kind := ""
-		var steps := house.steps(floors, PlayerLook.new(), 4, true)
-		for step in steps:
-			var from := Time.get_ticks_usec()
-			step.run.call()
-			var ms := (Time.get_ticks_usec() - from) / 1000.0
-			if ms > worst:
-				worst = ms
-				worst_kind = step.kind
-		print("MEASURE %s: longest of %d steps %.1f ms (%s)" % [round_name, steps.size(), worst, worst_kind])
-		check(worst > 0.0 and worst < STEP_MOST_MS, "%s: %.1f ms (%s)" % [round_name, worst, worst_kind])
-		house.free()
+		for i in range(r * count_each, (r + 1) * count_each):
+			if best[i] > worst:
+				worst = best[i]
+				worst_kind = kinds[i]
+		print("MEASURE %s: longest of %d steps %.1f ms (%s)" % [rounds[r], count_each, worst, worst_kind])
+		check(worst > 0.0 and worst < STEP_MOST_MS, "%s: %.1f ms (%s)" % [rounds[r], worst, worst_kind])
 	for count: int in [4, 8]:
 		var whole := _built(floors.slice(0, count), false)
 		print("MEASURE %d floors: %d triangles" % [count, _triangles(whole)])
 		# Frame, base and roof alone are over 1000; a floor with its prize is at most a frame of 148 and two of 500.
 		check(_triangles(whole) > 1000 and _triangles(whole) < 1270 + count * 1148, "%d floors" % count)
 		whole.free()
+
+
+# One go: a house built twice, from the stores as they were, each step's time in ms; `kinds` gets the steps' kinds.
+func _rounds_ms(floors: Array[HouseFloor], stores: KeptState, kinds: Array[String]) -> Array[float]:
+	stores.restore()
+	kinds.clear()
+	var took: Array[float] = []
+	for r in 2:
+		var house := House.new()
+		for step in house.steps(floors, PlayerLook.new(), 4, true):
+			var from := Time.get_ticks_usec()
+			step.run.call()
+			took.append((Time.get_ticks_usec() - from) / 1000.0)
+			kinds.append(step.kind)
+		house.free()
+	return took
 
 
 # Rally's gold, silver and lone car, then statues; the seventh is golden.

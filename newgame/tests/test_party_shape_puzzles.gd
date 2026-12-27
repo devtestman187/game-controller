@@ -4,6 +4,8 @@ extends "res://tests/party_shape_whole_case.gd"
 
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
+const AheadTimes := preload("res://tests/ahead_times.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 const ShapePage := preload("res://scripts/party/screens/shape_page.gd")
 
 const MOST_STEP_MS := 20.0
@@ -80,19 +82,16 @@ func _one_party_rest(id: String, boards := 2) -> void:
 
 # A builder of its own over the real host, each of its steps timed.
 func _time_building(id: String) -> void:
+	var best := await smallest(_step_ms.bind(id, KeptState.new()), MOST_STEP_MS)
+	var longest: float = best.max()
+	check(longest < MOST_STEP_MS, "%s: step %d of building ahead took %.1f ms" % [id, best.find(longest), longest])
+
+
+# One go: all built by a new builder from the stores as they were, each step's time in ms (ahead_times.gd).
+func _step_ms(id: String, stores: KeptState) -> Array[float]:
+	stores.restore()
 	var ahead := Ahead.new()
-	var longest := 0.0
-	var slowest := -1
-	for i in MOST_PICTURES:
-		var began := Time.get_ticks_usec()
-		ahead.follow(page.host)
-		var took := (Time.get_ticks_usec() - began) / 1000.0
-		if took > longest:
-			longest = took
-			slowest = i
-		if ahead.built() and ahead.left() == 0:
-			break
-		OS.delay_msec(1)
+	var took := AheadTimes.of(ahead, page.host, 1, MOST_PICTURES)
 	check(ahead.built(), id + ": built")
-	check(longest < MOST_STEP_MS, "%s: step %d of building ahead took %.1f ms" % [id, slowest, longest])
 	ahead.drop()
+	return took

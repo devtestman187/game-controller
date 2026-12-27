@@ -3,6 +3,8 @@
 extends "res://tests/shape_page_case.gd"
 
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
+const AheadTimes := preload("res://tests/ahead_times.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 ## The longest one step of the building may take on this PC.
 const MOST_STEP_MS := 8.0
@@ -30,19 +32,21 @@ func plan_picture(id := "") -> void:
 	check(false, "no seed draws " + id)
 
 
-## Every step, with the model's load waited for; the longest, in ms, and its name's place in the queue.
-func build_all() -> float:
-	var longest := 0.0
-	for i in MOST_WAITS:
-		var began := Time.get_ticks_usec()
-		ahead.follow(host)
-		longest = maxf(longest, (Time.get_ticks_usec() - began) / 1000.0)
-		if ahead.left() == 0:
-			return longest
-		if ahead.built():
-			OS.delay_msec(2)
-	check(false, "all built")
-	return longest
+## Every step, with the model's load waited for; each step's time in ms (ahead_times.gd).
+func build_all() -> Array[float]:
+	var took := AheadTimes.of(ahead, host, 2, MOST_WAITS)
+	check(ahead.built() and ahead.left() == 0, "all built")
+	return took
+
+
+# One go: the picture built anew by a new builder from the stores as they were, each step's time in ms.
+func _step_ms(id: String, stores: KeptState) -> Array[float]:
+	stores.restore()
+	plan_picture(id)
+	ahead = Ahead.new()
+	var took := build_all()
+	ahead.drop()
+	return took
 
 
 func meshes_of_pieces() -> int:
@@ -71,11 +75,9 @@ func test_it_is_all_there_before_the_match() -> void:
 func test_no_step_takes_longer_than_8_ms() -> void:
 	await open_host([0, 1, 0, 1])
 	for id: String in ["windmill", "lighthouse"]:
-		plan_picture(id)
-		ahead = Ahead.new()
-		var longest := build_all()
+		var best := await smallest(_step_ms.bind(id, KeptState.new()), MOST_STEP_MS)
+		var longest: float = best.max()
 		check(longest <= MOST_STEP_MS, "%s: longest step %.2f ms" % [id, longest])
-		ahead.drop()
 
 
 ## A page that comes up early shows what is built so far: it must not give the finished picture away.

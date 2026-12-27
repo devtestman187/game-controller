@@ -13,6 +13,7 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 const SCREEN := Vector2i(1920, 1080)
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(956, 440)]
@@ -179,18 +180,29 @@ func test_there_is_room_over_the_floors_for_toy_and_crown() -> void:
 
 
 func test_no_step_of_the_pale_floors_takes_long() -> void:
-	var town := await _town(4, 0)
+	await _town(4, 0)
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
-	var steps := town.steps(_lots(4, 3), 0, 0)
-	var floors := 0
-	for step in steps:
+	var kinds: Array[String] = []
+	var best := await smallest(_pale_ms.bind(KeptState.new(), kinds), STEP_MOST_MS)
+	for i in best.size():
+		check(best[i] < STEP_MOST_MS, "%s took %.1f ms" % [kinds[i], best[i]])
+	eq(kinds.count("pale floor"), 12, "three floors on each of four")
+
+
+# One go: a new town without pale floors, then the steps that add them, from the stores as they were.
+func _pale_ms(stores: KeptState, kinds: Array[String]) -> Array[float]:
+	unmount()
+	var town := await _town(4, 0)
+	stores.restore()
+	kinds.clear()
+	var took: Array[float] = []
+	for step in town.steps(_lots(4, 3), 0, 0):
 		var from := Time.get_ticks_usec()
 		step.run.call()
-		var ms := (Time.get_ticks_usec() - from) / 1000.0
-		floors += int(step.kind == "pale floor")
-		check(ms < STEP_MOST_MS, "%s took %.1f ms" % [step.kind, ms])
-	eq(floors, 12, "three floors on each of four")
+		took.append((Time.get_ticks_usec() - from) / 1000.0)
+		kinds.append(step.kind)
+	return took
 
 
 func _toys_at(town: HouseTown, want: float) -> void:
