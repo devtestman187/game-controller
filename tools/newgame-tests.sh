@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd 44 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# tests/run.gd 56 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
 # the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
 # the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
 # the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
-# else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
-# Runs per family: join 3, the party's files 23, rally 2, shape 2, race 4, the TV's party files 3, house 2, town 1,
-# the rest 4 (its later runs are named by REST_2, REST_3 and REST_4).
+# else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another,
+# unless the other's run skips it).
+# Runs per family: join 3, the party's files 31, rally 3, shape 3, race 4, the TV's party files 3, house 2, town 1,
+# the rest 6 (its later runs are named by REST_2 to REST_6; REST_4's run leaves out what REST_5 names).
 # tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
 #
@@ -160,8 +161,9 @@ slowest_files() {
   cat "${job_log[@]}" | tr -d '\r' | awk '$1 == "TIME" && NF == 3 { print $3 " ms " $2 }' | sort -rn | head -n 10
 }
 
-# How many runs go at once. Whole runs on a quiet PC with 16 threads: 711 s with 4, 512 s with 6, 419 s with 8. 6 leaves room
-# for other work on it, so that no run comes near the 100 s it is stopped at.
+# How many runs go at once. Whole runs on a quiet PC with 16 threads: 711 s with 4, 512 s with 6, 419 s with 8. 6 leaves
+# room for other work on it. Worked out from the file times of a run with 6: no group takes over about 70 s but FILES_10
+# and FILES_13, one long test file each (77 and 73 s), so all stay well under the 100 s a run is stopped at.
 AT_ONCE=6
 
 GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_ test_house_ test_town_)
@@ -179,32 +181,44 @@ FILES=test_party_
 FILES_2=test_party_phone_page,test_party_phone_s,test_party_phones
 FILES_3=test_party_race_page,test_party_random.,test_party_roster,test_party_row
 FILES_4=test_party_link_,test_party_phone_g,test_party_rally
-FILES_5=test_party_pause,test_party_whole
-FILES_6=test_party_pull_l,test_party_pull_a,test_party_host_save
+FILES_5=test_party_whole
+FILES_6=test_party_pull_l
 FILES_7=test_party_away,test_party_go_on,test_party_lost_page,test_party_return,test_party_still
 FILES_8=test_party_board_town,test_party_end_town,test_party_fresh,test_party_join
-FILES_9=test_party_setup,test_party_settings_reach,test_party_title,test_party_version,test_party_layout,test_party_reward_
+FILES_9=test_party_setup,test_party_settings_reach,test_party_title
 FILES_10=test_party_evening.
 FILES_11=test_party_evening_f
-FILES_12=test_party_evening_l,test_party_evening_p,test_party_evening_r
+FILES_12=test_party_evening_l
 FILES_13=test_party_evening_t
 FILES_14=test_party_board_end,test_party_phone_pau
-FILES_15=test_party_pull_c,test_party_pull_d,test_party_pull_e,test_party_remote,test_party_phone_o
+FILES_15=test_party_pull_c,test_party_pull_d,test_party_pull_e
 FILES_16=test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r,test_party_color_p,test_party_phone_d
-FILES_17=test_party_look,test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting
+FILES_17=test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting
 FILES_18=test_party_goal,test_party_phone_m,test_party_phone_t,test_party_flat,test_party_end_a,test_party_end_b,test_party_end_c,test_party_end_f
 FILES_19=test_party_shape_pages,test_party_shape_real,test_party_shape_endings,test_party_shape_fit
 FILES_20=test_party_shape_parties,test_party_shape_trouble
-FILES_21=test_party_shape_puzzles,test_party_sk
+FILES_21=test_party_shape_puzzles
 FILES_22=test_party_sides,test_party_teams,test_party_shape_on,test_party_alone
 FILES_23=test_party_random_alone
+FILES_24=test_party_remote,test_party_phone_o
+FILES_25=test_party_town_,test_party_card,test_party_trophy,test_party_color_h,test_party_moment,test_party_more
+FILES_26=test_party_reward_,test_party_layout,test_party_version
+FILES_27=test_party_sk
+FILES_28=test_party_pull_a,test_party_host_save
+FILES_29=test_party_pause
+FILES_30=test_party_look
+FILES_31=test_party_evening_p,test_party_evening_r
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
+RALLY_3=test_rally_n,test_rally_s
 SHAPE=test_shape_
 SHAPE_2=test_shape_f,test_shape_l,test_shape_s
+SHAPE_3=test_shape_b,test_shape_c,test_shape_e,test_shape_r
 REST_2=test_runner,test_title_
 REST_3=test_loop_,test_smooth_,test_speed_,test_start_title
 REST_4=test_model_
+REST_5=test_model_d
+REST_6=test_head_,test_kept_,test_toy_
 # test_house_m (mesh, motion) and test_house_town (town, town_level) are about half of the house tests' time.
 HOUSE=test_house_
 HOUSE_2=test_house_m,test_house_town
@@ -213,36 +227,48 @@ rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
 
 # Roughly the longest groups come first, by measured times, so that no long one is left to run by itself at the end.
 add_group "fifteenth $FILES tests" "--only=$FILES_15"
+add_group "twenty-fourth $FILES tests" "--only=$FILES_24"
 add_group "fourteenth $FILES tests" "--only=$FILES_14"
 add_group "third $FILES tests" "--only=$FILES_3"
 add_group "first $PARTY tests" "--only=$PARTY" "--skip=$PARTY_2,$PARTY_3"
 add_group "second $RALLY tests" "--only=$RALLY_2"
 add_group "second tests without $rest" "--only=$REST_2"
 add_group "first $TOWN tests" "--only=$TOWN"
-add_group "fourth tests without $rest" "--only=$REST_4"
+add_group "fourth tests without $rest" "--only=$REST_4" "--skip=$REST_5"
+add_group "fifth tests without $rest" "--only=$REST_5"
+add_group "sixth tests without $rest" "--only=$REST_6"
 add_group "first $HOUSE tests" "--only=$HOUSE" "--skip=$HOUSE_2"
 add_group "second $HOUSE tests" "--only=$HOUSE_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
-add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22,$FILES_23"
+add_group "twenty-eighth $FILES tests" "--only=$FILES_28"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22,$FILES_23,$FILES_24,$FILES_25,$FILES_26,$FILES_27,$FILES_28,$FILES_29,$FILES_30,$FILES_31"
 add_group "nineteenth $FILES tests" "--only=$FILES_19"
 add_group "twentieth $FILES tests" "--only=$FILES_20"
 add_group "twenty-first $FILES tests" "--only=$FILES_21"
+add_group "twenty-seventh $FILES tests" "--only=$FILES_27"
 add_group "twenty-second $FILES tests" "--only=$FILES_22"
 add_group "twenty-third $FILES tests" "--only=$FILES_23"
 add_group "sixteenth $FILES tests" "--only=$FILES_16"
 add_group "seventeenth $FILES tests" "--only=$FILES_17"
+add_group "thirtieth $FILES tests" "--only=$FILES_30"
 add_group "eighteenth $FILES tests" "--only=$FILES_18"
 add_group "eighth $FILES tests" "--only=$FILES_8"
 add_group "ninth $FILES tests" "--only=$FILES_9"
+add_group "twenty-fifth $FILES tests" "--only=$FILES_25"
+add_group "twenty-sixth $FILES tests" "--only=$FILES_26"
 add_group "second $FILES tests" "--only=$FILES_2"
 add_group "tenth $FILES tests" "--only=$FILES_10"
 add_group "eleventh $FILES tests" "--only=$FILES_11"
 add_group "twelfth $FILES tests" "--only=$FILES_12"
+add_group "thirty-first $FILES tests" "--only=$FILES_31"
 add_group "thirteenth $FILES tests" "--only=$FILES_13"
-add_group "first $SHAPE tests" "--only=$SHAPE" "--skip=$SHAPE_2"
+add_group "first $SHAPE tests" "--only=$SHAPE" "--skip=$SHAPE_2,$SHAPE_3"
+add_group "third $SHAPE tests" "--only=$SHAPE_3"
 add_group "fifth $FILES tests" "--only=$FILES_5"
+add_group "twenty-ninth $FILES tests" "--only=$FILES_29"
 add_group "fourth $RACE tests" "--only=$RACE_4"
-add_group "first $RALLY tests" "--only=$RALLY" "--skip=$RALLY_2"
+add_group "first $RALLY tests" "--only=$RALLY" "--skip=$RALLY_2,$RALLY_3"
+add_group "third $RALLY tests" "--only=$RALLY_3"
 add_group "second $PARTY tests" "--only=$PARTY_2"
 add_group "seventh $FILES tests" "--only=$FILES_7"
 add_group "first $JOIN tests" "--only=$JOIN" "--skip=$JOIN_2,$JOIN_3"
@@ -254,7 +280,7 @@ add_group "second $RACE tests" "--only=$RACE_2"
 add_group "second $JOIN tests" "--only=$JOIN_2"
 add_group "third $RACE tests" "--only=$RACE_3"
 add_group "third $PARTY tests" "--only=$PARTY_3"
-add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3,$REST_4"
+add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3,$REST_4,$REST_6"
 add_group "third tests without $rest" "--only=$REST_3"
 run_groups
 slowest_files

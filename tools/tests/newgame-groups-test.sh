@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Tests the runner groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): every test file is in
-# exactly one group, the groups run four at a time, and each group's failure, silence or zero-test answer fails the
-# check. This file has the first two of those, the three join groups and the third race party group; the other forty
-# groups are in newgame-groups2-, 3-, 4-, 5-, 6-, 7- and 8-test.sh, so each script stays inside its 120 s limit. The shared setup (the stub, the copy, group_cases) is in newgame-check-lib.sh. The other newgame cases
-# are in newgame-check-test.sh.
+# exactly one group, the groups run six at a time, and each group's failure, silence or zero-test answer fails the
+# check. This file has the first two of those, the three join groups and the third race party group; the other fifty-two
+# groups are in newgame-groups2- to 10-test.sh, so each script stays inside its 120 s limit.
+# The shared setup (the stub, the copy, group_cases) is in newgame-check-lib.sh. The other newgame cases are in
+# newgame-check-test.sh.
 #
 #   bash tools/tests/newgame-groups-test.sh
 set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-# The runner is run 44 times (test_party_ in twenty-three groups, test_race_ in four and its party files in three, test_join_
-# in three, test_house_, test_rally_ and test_shape_ in two each, test_town_ in one and every other file in four).
+# The runner is run 56 times (test_party_ in thirty-one groups, test_race_ in four and its party files in three,
+# test_join_, test_rally_ and test_shape_ in three each, test_house_ in two, test_town_ in one and every other file in
+# six).
 group_cases join join2 join3 party3
 
 # Every test file is in exactly one group: the filters of one run of all groups, applied to each real file name, and to
@@ -48,14 +50,14 @@ for name in "${names[@]}"; do
   done
   [ "$count" = 1 ] || wrong="$wrong $name:$count"
 done
-if [ "${#onlys[@]}" = 44 ] && [ "${#names[@]}" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
+if [ "${#onlys[@]}" = 56 ] && [ "${#names[@]}" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
 [ "$r" = 0 ] || echo "groups ${#onlys[@]}, names ${#names[@]}, not in exactly one:$wrong" >> "$out"
-report "every test file, and a new one of each family, is in exactly one of the 44 groups" "$r"
+report "every test file, and a new one of each family, is in exactly one of the 56 groups" "$r"
 unset STUB_FILTERS
 
-# The 44 groups run four at a time, and a free slot is filled at once. The stub's first run sleeps 8 s and every
-# other run 1 s: while the slow one runs, the other three slots keep starting groups, and never more than four runs are
-# on together. Runs that wait for one another in batches start only four before the slow one ends.
+# The 56 groups run six at a time, and a free slot is filled at once. The stub's first run sleeps 8 s and every
+# other run 1 s: while the slow one runs, the other five slots keep starting groups, and never more than six runs are
+# on together. Runs that wait for one another in batches start only six before the slow one ends.
 cat > "$tmp/pool-godot" << 'EOF'
 #!/usr/bin/env bash
 case " $* " in
@@ -81,13 +83,13 @@ while read -r line; do
   esac
   [ "$running" -gt "$most" ] && most=$running
 done < "$STUB_LOG"
-if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 44 ] && [ "$most" = 4 ] &&
+if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 56 ] && [ "$most" = 6 ] &&
   [ "$before_slow_end" -ge 8 ]; then r=0; else r=1; fi
 [ "$r" = 0 ] || echo "starts $starts, most at once $most, started before the slow run ended $before_slow_end" >> "$out"
-report "the 44 groups run four at a time, and a free slot is filled without waiting for a slow group" "$r"
+report "the 56 groups run six at a time, and a free slot is filled without waiting for a slow group" "$r"
 timed="$(grep -cE '^newgame: the .+ took [0-9]+ s$' "$out")"
-[ "$timed" = 44 ] && r=0 || r=1
-report "each of the 44 groups says how long it took" "$r"
+[ "$timed" = 56 ] && r=0 || r=1
+report "each of the 56 groups says how long it took" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
