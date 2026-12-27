@@ -11,6 +11,20 @@ const PINK := Color("#f28b8b")
 ## Cheeks when it is hard work, or a surprise.
 const FLUSH := Color("#ee5a5a")
 const DEEP_PINK := Color("#a8324a")
+## The two laughing mouths, in head radii on the plain head: half as wide, the middle of the top edge, how deep below
+## it, and how much higher the corners are.
+const DELIGHTED_LAUGH := Vector4(0.32, -0.29, 0.28, 0.055)
+const CHEERING_LAUGH := Vector4(0.43, -0.27, 0.34, 0.075)
+## Corner to corner in this many columns: few, as the title's triangles are counted.
+const LAUGH_STEPS := 6
+## Teeth and tongue reach this share of the half width. The dark lip over the teeth and the one under the tongue, in
+## head radii: a layer in front lies a little lower on the face than the one behind, so both look alike.
+const INSIDE := 0.74
+const TOP_LIP := 0.018
+const LOW_LIP := 0.028
+## How much of the mouth's depth the teeth and the tongue take.
+const TEETH_SHARE := 0.2
+const TONGUE_SHARE := 0.6
 
 static var _paint: StandardMaterial3D
 
@@ -95,16 +109,41 @@ static func mouth(pen: Pen, face: int) -> void:
 			pen.oval(Vector2(0.14, -0.47), Vector2(0.12, 0.15), PINK, 0.08)
 			pen.stroke([Vector2(-0.22, -0.32), Vector2(-0.05, -0.37), Vector2(0.3, -0.31)], 0.055, Kit.INK, 0.1)
 		Face.DELIGHTED:
-			pen.oval(Vector2(0, -0.39), Vector2(0.28, 0.2), Kit.INK, 0.06)
-			pen.oval(Vector2(0, -0.47), Vector2(0.16, 0.09), PINK, 0.08)
+			_laugh(pen, DELIGHTED_LAUGH)
 		Face.OOPS:
 			pen.oval(Vector2(0, -0.43), Vector2(0.14, 0.17), Kit.INK, 0.06)
 			pen.oval(Vector2(0, -0.44), Vector2(0.065, 0.085), DEEP_PINK, 0.08)
 		Face.CHEERING:
-			pen.oval(Vector2(0, -0.42), Vector2(0.4, 0.27), Kit.INK, 0.06)
-			pen.oval(Vector2(0, -0.27), Vector2(0.27, 0.06), Kit.WHITE, 0.08)
-			pen.oval(Vector2(0, -0.55), Vector2(0.24, 0.11), PINK, 0.08)
+			_laugh(pen, CHEERING_LAUGH)
 	pen.end_mouth()
+
+
+## An open, laughing mouth: a nearly flat top with its corners up, a round bottom, teeth along the top and the tongue
+## at the bottom. The dark shows all round them, so that the outline reads as a smile even when it is small.
+static func _laugh(pen: Pen, laugh: Vector4) -> void:
+	var half := laugh.x * (pen.head.laugh_wide if pen.head != null else 1.0)
+	var deep := laugh.z
+	var lowest := laugh.y - deep
+	var ink: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+	var teeth: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+	var tongue: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+	for i in LAUGH_STEPS + 1:
+		# Closer together toward the corners, where the bottom turns up.
+		var u := -cos(PI * i / LAUGH_STEPS)
+		var top := laugh.y + laugh.w * u * u
+		ink[0].append(Vector2(u * half, top))
+		ink[1].append(Vector2(u * half, top - deep * sqrt(maxf(0.0, 1.0 - u * u))))
+		var inner := u * INSIDE
+		var inner_top := laugh.y + laugh.w * inner * inner
+		var inner_low := inner_top - deep * sqrt(1.0 - inner * inner) + LOW_LIP
+		teeth[0].append(Vector2(inner * half, inner_top - TOP_LIP))
+		teeth[1].append(Vector2(inner * half, inner_top - TOP_LIP - deep * TEETH_SHARE))
+		var heap := lowest + deep * TONGUE_SHARE * (1.0 - 0.25 * u * u)
+		tongue[0].append(Vector2(inner * half, maxf(inner_low, heap)))
+		tongue[1].append(Vector2(inner * half, inner_low))
+	pen.band(ink[0], ink[1], 2, Kit.INK, 0.05)
+	pen.band(teeth[0], teeth[1], 1, Kit.WHITE, 0.062)
+	pen.band(tongue[0], tongue[1], 1, PINK, 0.062)
 
 
 ## Gritted teeth: a wide white box with a dark rim and bars.

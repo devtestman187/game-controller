@@ -16,6 +16,8 @@ var eye_front := 0.0
 ## The middle of the mouth, which is always at x 0, and its size against the plain head's.
 var mouth_high := -0.39
 var mouth_size := 1.0
+## How much wider the laughing mouths are, where something hides their middle.
+var laugh_wide := 1.0
 ## How much further the tongue hangs out than on the plain head.
 var tongue_long := 1.0
 ## And how much wider the tongue is.

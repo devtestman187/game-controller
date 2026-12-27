@@ -129,6 +129,24 @@ func shape(outline: PackedVector2Array, color: Color, out: float) -> void:
 			_normal(_on(b.x, b.y, 0))])
 
 
+## A filled strip between two lines of as many points, both from left to right, cut into `rows` from top to bottom so
+## that it lies on the skull and the snout all over, however they curve.
+func band(top: PackedVector2Array, low: PackedVector2Array, rows: int, color: Color, out: float) -> void:
+	for i in top.size() - 1:
+		for row in rows:
+			var from := float(row) / rows
+			var to := float(row + 1) / rows
+			var corners: PackedVector2Array = [_place(top[i].lerp(low[i], from)), _place(top[i].lerp(low[i], to)),
+				_place(top[i + 1].lerp(low[i + 1], to)), _place(top[i + 1].lerp(low[i + 1], from))]
+			# At a mouth's corner two of the four are one point: that half is left out.
+			for half: Vector3i in [Vector3i(0, 1, 2), Vector3i(0, 2, 3)]:
+				var p: PackedVector2Array = [corners[half.x], corners[half.y], corners[half.z]]
+				if absf((p[1] - p[0]).cross(p[2] - p[0])) > 1e-7:
+					tri([_on(p[0].x, p[0].y, out), _on(p[1].x, p[1].y, out), _on(p[2].x, p[2].y, out)], color,
+						[_normal(_on(p[0].x, p[0].y, 0)), _normal(_on(p[1].x, p[1].y, 0)),
+						_normal(_on(p[2].x, p[2].y, 0))])
+
+
 func _group(from: Vector2, to: Vector2, size: float, front: float) -> void:
 	_from = from
 	_to = to

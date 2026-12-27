@@ -72,6 +72,8 @@ static func _elephant() -> Head:
 	out.mouth_size = 0.7
 	# The mouth is small under the trunk, and the tongue would barely show.
 	out.tongue_long = 1.65
+	# A laugh reaches out on both sides of the trunk.
+	out.laugh_wide = 1.55
 	out.cheek = Vector2(0.67, -0.1)
 	# The cap's peak would cut the right ear: a smaller cap, higher up.
 	out.hat_moves = {"cap": Transform3D(Basis.from_scale(Vector3.ONE * 0.78), Vector3(0, 0.35, 0))}
