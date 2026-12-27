@@ -37,6 +37,9 @@ const READ_LIMIT_S := 30.0
 const NAME_PICTURES := 120
 ## The most one picture counts for, so that the first one after a pause is not the whole pause.
 const PICTURE_MOST_S := 0.25
+## How long one picture builds at the title's street before the next is drawn: a bar at 25 pictures a second is calm
+## enough, and a longer one would look stuck.
+const BUILD_BUDGET_MS := 40
 ## The TV's bar: shares of the safe width and height, and its gap to the bottom.
 const BAR_WIDE := 0.28
 const BAR_HIGH := 0.035
@@ -51,6 +54,9 @@ static var make_world: Callable = own_world
 static var make_reader: Callable = own_reader
 static var make_title: Callable = own_title
 static var default_kind: Callable = own_kind
+## Milliseconds since the app started; tests replace it.
+static var own_clock: Callable = func() -> int: return Time.get_ticks_msec()
+static var clock: Callable = own_clock
 
 ## Set before adding to the tree. The party's page takes the same object, so the screen's buffers are made once.
 var graphics: Graphics
@@ -192,13 +198,16 @@ func _build_page() -> void:
 	_bar.add_child(_fill)
 
 
-# One step a picture, then one picture with all of it under the loading screen, and then the title is up.
+# As many steps a picture as fit in the budget (the loading screen covers it, and nothing on that moves but the bar),
+# then one picture with all of it under the loading screen, and then the title is up.
 func _build() -> void:
 	if not _steps.is_empty():
-		if not _steps[0].can_run():
-			return
-		var step: Step = _steps.pop_front()
-		step.run.call()
+		var from_ms: int = clock.call()
+		while not _steps.is_empty() and _steps[0].can_run():
+			var step: Step = _steps.pop_front()
+			step.run.call()
+			if int(clock.call()) - from_ms >= BUILD_BUDGET_MS:
+				break
 		return
 	if world.name_sign != null and not world.name_sign.is_ready() and _waited < NAME_PICTURES:
 		_waited += 1
