@@ -4,7 +4,6 @@ extends "res://tests/title_case.gd"
 
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
 const TitleStreet := preload("res://scripts/title/title_street.gd")
 const TitleActs := preload("res://scripts/title/title_acts.gd")
 

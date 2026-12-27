@@ -2,6 +2,7 @@
 extends "res://tests/case.gd"
 
 const TitleWorld := preload("res://scripts/title/title_world.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The four screens of the job: TV, tablet and two phones.
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(956, 440), Vector2i(844, 390)]
@@ -11,8 +12,9 @@ const NAME_FOOT := 0.22
 const BUTTONS_TOP := 0.84
 
 
-func built(size: Vector2i, show := false) -> TitleWorld:
+func built(size: Vector2i, show := false, own: PlayerLook = null) -> TitleWorld:
 	var world := TitleWorld.new()
+	world.own_look = own
 	await mount(world, size)
 	laid(world, size)
 	for step in world.steps():

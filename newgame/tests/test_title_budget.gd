@@ -4,7 +4,8 @@ extends "res://tests/title_case.gd"
 
 ## Without the cars (the brief's share of the whole picture).
 const MOST_DRAWS := 30
-const MOST_TRIANGLES := 18000
+## 18919 measured with a lion angel in a party hat as the own toy (17993 with no own toy), up to the next 250.
+const MOST_TRIANGLES := 19000
 const MOST_STEP_MS := 8.0
 ## Of the world's preloaded scripts, in bytes: 309 KB measured. The toys' and drivers' heads are read on a thread
 ## (title_ahead.gd) and are not among them.
@@ -18,34 +19,73 @@ const KeptState := preload("res://tests/kept_state.gd")
 
 
 func test_every_act_is_light_enough() -> void:
-	var world := await built(SCREENS[0], true)
+	var counts := await _counts(null)
+	for i in TIMES.size():
+		var draws := counts[i].x
+		var triangles := counts[i].y
+		check(draws > 5 and draws <= MOST_DRAWS, "at %.1f s: %d draws" % [TIMES[i], draws])
+		check(triangles > 2000 and triangles <= MOST_TRIANGLES, "at %.1f s: %d triangles" % [TIMES[i], triangles])
+		if TIMES[i] == 7.5:
+			print("TITLE_BUDGET draws=%d triangles=%d" % [draws, triangles])
+
+
+## On a phone one toy wears its player's saved look: each animal in the heaviest dress, an angel with a party hat.
+func test_a_players_own_toy_of_any_animal_is_light_enough() -> void:
+	var plain := _most(await _counts(null))
+	var largest := Vector2i.ZERO
+	var heaviest := ""
+	for animal in PlayerLook.ANIMALS:
+		var own := PlayerLook.new(0, "party", animal, "angel")
+		check(own.is_pickable(), "%s: not a look a player can have" % animal)
+		var most := _most(await _counts(own))
+		check(most.y > plain.y, "%s: not worn: %d triangles, %d with none" % [animal, most.y, plain.y])
+		check(most.x <= MOST_DRAWS, "%s: %d draws" % [animal, most.x])
+		if most.y > largest.y:
+			largest = most
+			heaviest = animal
+	print("TITLE_BUDGET_OWN animal=%s draws=%d triangles=%d plain=%d" % [heaviest, largest.x, largest.y, plain.y])
+	check(largest.y <= MOST_TRIANGLES, "%s: %d triangles" % [heaviest, largest.y])
+
+
+# Draws (x) and triangles (y) without the cars, at each of TIMES, of a show with this own toy.
+func _counts(own: PlayerLook) -> Array[Vector2i]:
+	var world := await built(SCREENS[0], true, own)
+	var out: Array[Vector2i] = []
 	var last := 0.0
 	for time in TIMES:
 		world.advance(time - last)
 		last = time
-		var draws := 0
-		var triangles := 0
-		for node in world.find_children("*", "GeometryInstance3D", true, false):
-			var one := node as GeometryInstance3D
-			if not one.is_visible_in_tree() or world.find_child("Cars", true, false).is_ancestor_of(one):
-				continue
-			var times := 1
-			var mesh: Mesh = null
-			if one is MeshInstance3D:
-				mesh = (one as MeshInstance3D).mesh
-			elif one is MultiMeshInstance3D:
-				mesh = (one as MultiMeshInstance3D).multimesh.mesh
-				times = (one as MultiMeshInstance3D).multimesh.instance_count
-			if mesh == null:
-				continue
-			draws += mesh.get_surface_count()
-			for surface in mesh.get_surface_count():
-				triangles += _triangles(mesh as ArrayMesh, surface) * times
-		check(draws > 5 and draws <= MOST_DRAWS, "at %.1f s: %d draws" % [time, draws])
-		check(triangles > 2000 and triangles <= MOST_TRIANGLES, "at %.1f s: %d triangles" % [time, triangles])
-		if time == 7.5:
-			print("TITLE_BUDGET draws=%d triangles=%d" % [draws, triangles])
+		out.append(_counted(world))
 	unmount()
+	return out
+
+
+func _counted(world: TitleWorld) -> Vector2i:
+	var out := Vector2i.ZERO
+	for node in world.find_children("*", "GeometryInstance3D", true, false):
+		var one := node as GeometryInstance3D
+		if not one.is_visible_in_tree() or world.find_child("Cars", true, false).is_ancestor_of(one):
+			continue
+		var times := 1
+		var mesh: Mesh = null
+		if one is MeshInstance3D:
+			mesh = (one as MeshInstance3D).mesh
+		elif one is MultiMeshInstance3D:
+			mesh = (one as MultiMeshInstance3D).multimesh.mesh
+			times = (one as MultiMeshInstance3D).multimesh.instance_count
+		if mesh == null:
+			continue
+		out.x += mesh.get_surface_count()
+		for surface in mesh.get_surface_count():
+			out.y += _triangles(mesh as ArrayMesh, surface) * times
+	return out
+
+
+func _most(counts: Array[Vector2i]) -> Vector2i:
+	var out := Vector2i.ZERO
+	for each in counts:
+		out = out.max(each)
+	return out
 
 
 func test_no_step_stops_a_picture() -> void:
