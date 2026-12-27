@@ -71,7 +71,7 @@ func add_phone(wanted: String) -> Page:
 	NameFile.new().keep(wanted)
 	var phone := await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(phone, "Join")
-	var player := phone.joining.phone.player
+	var player := joining(phone).phone.player
 	player.set_process(false)
 	phones.append(phone)
 	var server_now := big.host.server
@@ -119,7 +119,7 @@ func says(page: Page, words_wanted: String, at: String) -> void:
 
 
 func seat_of(phone: Page) -> int:
-	return phone.joining.phone.player.client.seat()
+	return joining(phone).phone.player.client.seat()
 
 
 func player_of(phone: Page) -> Party.Player:
@@ -264,7 +264,7 @@ func moment_page(at: String) -> void:
 	# The winners' words wait for their own floor, which has only just set out.
 	for phone in phones:
 		if party().rewarded.has(player_of(phone).number):
-			var lot: PhoneLot = phone.joining.phone.pages.lot
+			var lot: PhoneLot = joining(phone).phone.pages.lot
 			check(lot.awaiting_landing(), at + " moment: the winner's floor is on its way")
 			check(not texts(phone).has("You won a trophy!"), at + " moment: no words before it lands")
 	await wait_for_town(big, party().players.size())

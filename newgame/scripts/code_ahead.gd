@@ -17,10 +17,20 @@ const PAGES: Array[String] = [
 	"res://scripts/party/screens/rally_page.gd",
 	"res://scripts/party/screens/shape_page.gd",
 	"res://scripts/party/screens/phone_page.gd",
+	"res://scripts/party/screens/phone_gate.gd",
 	"res://scenes/join.tscn",
 	"res://scenes/party.tscn",
 	"res://scenes/speed.tscn",
 	"res://scripts/results_view.gd",
+]
+
+## What a TV does not show: a phone's side of a party, and the test pages (read when one is opened). Reading the
+## phone's page alone takes about a quarter of the list's time.
+const NOT_ON_A_TV: Array[String] = [
+	"res://scripts/party/screens/phone_page.gd",
+	"res://scripts/party/screens/phone_gate.gd",
+	"res://scenes/join.tscn",
+	"res://scenes/speed.tscn",
 ]
 
 ## What was read, held for the run.
@@ -29,6 +39,13 @@ static var held: Array[Resource] = []
 var _paths: Array[String]
 var _next := 0
 var _asked := false
+
+
+## The list a device reads behind its title.
+static func pages(tv: bool) -> Array[String]:
+	if not tv:
+		return PAGES
+	return PAGES.filter(func(path: String) -> bool: return not NOT_ON_A_TV.has(path))
 
 
 func _init(paths: Array[String] = []) -> void:

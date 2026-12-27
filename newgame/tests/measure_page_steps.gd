@@ -129,7 +129,7 @@ func _add_phone(wanted: String) -> void:
 		phone.page = page
 		phone.view.add_child(page))
 	await _press(phone, "Join")
-	var player := phone.page.joining.phone.player
+	var player := _case.joining(phone.page).phone.player
 	player.set_process(false)
 	var server := _big.page.host.server
 	(player.finder as Object).call("say", {"address": "127.0.0.1", "port": server.port(), "name": "Den"})
@@ -195,8 +195,8 @@ func _ticks(count: int, delta_ms := PICTURE_MS) -> void:
 		await _picture(_big, func() -> void: _big.page.host.picture(delta_ms))
 		for phone in _phones:
 			await _picture(phone, func() -> void:
-				if phone.page != null and phone.page.joining.phone != null:
-					phone.page.joining.phone.player.picture(delta_ms))
+				if phone.page != null and _case.joining(phone.page).phone != null:
+					_case.joining(phone.page).phone.player.picture(delta_ms))
 
 
 func _press(device: Device, node_name: String) -> void:

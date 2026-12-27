@@ -213,7 +213,7 @@ func _to_the_end() -> void:
 	await heard()
 	check(big.ending != null and big.ending.is_visible_in_tree(), "the end page")
 	for phone in phones:
-		check(phone.joining.phone.pages.ended.is_visible_in_tree(), "the end on a phone")
+		check(joining(phone).phone.pages.ended.is_visible_in_tree(), "the end on a phone")
 
 
 ## The one button that takes the party on from here, or null when it goes on by itself.

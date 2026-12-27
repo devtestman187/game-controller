@@ -1,11 +1,6 @@
 ## Joining somebody's party, over the shell: the name page before this device's first join and from the lobby's name,
 ## then the phone's page with today's join page in it, and the Back that goes one step. It opens and closes them.
-extends RefCounted
-
-## A page was added, or what shows changed, and has to be placed.
-signal added
-## Back to the title.
-signal left
+extends "res://scripts/party/screens/join_gate.gd"
 
 const PhonePage := preload("res://scripts/party/screens/phone_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
@@ -16,7 +11,6 @@ const JoinPage := preload("res://scripts/join/join_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
-const Graphics := preload("res://scripts/graphics.gd")
 
 ## Back under today's pages, where the Join scene has it: shares of the safe area. Its text is a share of its height.
 const LOW_TOP := 0.83
@@ -24,8 +18,6 @@ const LOW_HIGH := 0.14
 const LOW_WIDE := 0.5
 const LOW_TEXT := 0.063
 
-## The picture choices, set by the shell: the phone's own house takes them.
-var graphics: Graphics
 ## Null unless this device is joining.
 var phone: PhonePage
 ## Null unless open; over the phone's page when both are.
@@ -75,6 +67,31 @@ func lay_out(area: Rect2) -> void:
 		_place_back()
 	if namer != null:
 		namer.lay_out(area)
+
+
+func is_open() -> bool:
+	return phone != null or namer != null
+
+
+func has_phone() -> bool:
+	return phone != null
+
+
+func phone_in_front() -> bool:
+	return phone != null and namer == null
+
+
+func name_page() -> Control:
+	return namer
+
+
+func swallows_back() -> bool:
+	return phone.swallows_back()
+
+
+func pass_time(delta_s: float) -> void:
+	if phone != null:
+		phone.pass_time(delta_s)
 
 
 func _open_namer() -> void:

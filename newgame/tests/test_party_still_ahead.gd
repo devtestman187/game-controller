@@ -138,7 +138,7 @@ func test_a_phone_s_start_at_once_leaves_the_rest_to_the_card() -> void:
 		past_goal(party())
 		OS.delay_msec(2)
 		big.host.picture(1)
-		phone.joining.phone.player.picture(1)
+		joining(phone).phone.player.picture(1)
 	check(big.card != null, "the card is up")
 	# The phone's last message may have given the card a picture already.
 	check(big.card.ahead.left() >= CARD - HEARD_PICTURES, "nearly all is left to the card: %d" % big.card.ahead.left())

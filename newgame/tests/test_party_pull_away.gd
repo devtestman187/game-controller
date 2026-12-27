@@ -17,7 +17,7 @@ func _left_for(leo: Page, frames: int) -> void:
 	check(mine(leo) == null or not mine(leo).here, "the big screen has given up on the line")
 	leo.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	away.erase(leo)
-	leo.joining.phone.player.picture(frames * FRAME_MS)
+	joining(leo).phone.player.picture(frames * FRAME_MS)
 	await until_back(leo)
 
 

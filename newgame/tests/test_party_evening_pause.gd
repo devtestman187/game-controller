@@ -64,7 +64,7 @@ func _check_prizes_move(before: Array, what: String) -> void:
 
 
 func _who_of(phone: Page) -> String:
-	return phone.joining.phone.player.client.party().who
+	return joining(phone).phone.player.client.party().who
 
 
 ## Longer than the whole moment: nothing of it moves, and every phone names the one who paused.

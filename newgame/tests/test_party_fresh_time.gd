@@ -125,4 +125,4 @@ func test_a_joining_phones_page_takes_a_press_after_real_time() -> void:
 	await settle()
 	await _engine_time()
 	await _finger_on(page, seen(page, "LeaveJoin") as Button)
-	check(page.joining.phone == null and page.title.visible, "Back was pressed")
+	check(joining(page).phone == null and page.title.visible, "Back was pressed")

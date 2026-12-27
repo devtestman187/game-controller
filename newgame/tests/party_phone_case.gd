@@ -26,8 +26,8 @@ var other_name := "Leo"
 
 func tick(delta_ms: int) -> void:
 	super(delta_ms)
-	if shell != null and shell.joining.phone != null:
-		shell.joining.phone.player.picture(delta_ms)
+	if shell != null and joining(shell).phone != null:
+		joining(shell).phone.player.picture(delta_ms)
 
 
 func unmount() -> void:
@@ -56,7 +56,7 @@ func _watch_moment() -> void:
 
 
 func _phone() -> PhonePage:
-	return shell.joining.phone
+	return joining(shell).phone
 
 
 ## The node of this name that can be seen, or null.

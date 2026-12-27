@@ -28,8 +28,8 @@ func start() -> void:
 func tick(delta_ms: int) -> void:
 	if hosting != null:
 		super(delta_ms)
-	elif shell != null and shell.joining.phone != null:
-		shell.joining.phone.player.picture(delta_ms)
+	elif shell != null and joining(shell).phone != null:
+		joining(shell).phone.player.picture(delta_ms)
 
 
 ## The app's two files are this test's, so that a second app reads what the first one kept.

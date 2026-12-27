@@ -151,10 +151,10 @@ func test_presses_on_the_lost_page_that_just_came_up_do_not_leave_the_party() ->
 	for i in 2:
 		await _finger(at)
 		_wait(SOON_S)
-	check(shell.joining.phone != null, "still in the party")
+	check(joining(shell).phone != null, "still in the party")
 	_wait(CALM_S)
 	await _finger(at)
-	check(shell.joining.phone == null, "one calm press leaves")
+	check(joining(shell).phone == null, "one calm press leaves")
 
 
 func test_the_name_page_that_just_came_up_takes_no_press() -> void:
@@ -167,10 +167,10 @@ func test_the_name_page_that_just_came_up_takes_no_press() -> void:
 	await _frames()
 	_wait(CALM_S)
 	await _finger(_centre("Join"))
-	check(shell.joining.namer != null, "the name page")
+	check(joining(shell).namer != null, "the name page")
 	_wait(SOON_S)
 	await _finger(_centre("Done"))
-	check(shell.joining.namer != null, "Done was swallowed")
+	check(joining(shell).namer != null, "Done was swallowed")
 
 
 func test_the_systems_back_is_swallowed_on_a_phones_page_that_just_came_up() -> void:
@@ -209,13 +209,13 @@ func test_a_second_quick_back_from_the_typing_page_does_not_leave_joining() -> v
 	await _frames()
 	_wait(CALM_S)
 	await _system_back()
-	check(shell.joining.phone != null and not _phone().player.form.visible, "the first Back goes to the search")
+	check(joining(shell).phone != null and not _phone().player.form.visible, "the first Back goes to the search")
 	_wait(SOON_S)
 	await _system_back()
-	check(shell.joining.phone != null, "the second did not leave joining")
+	check(joining(shell).phone != null, "the second did not leave joining")
 	_wait(CALM_S)
 	await _system_back()
-	check(shell.joining.phone == null, "one calm Back does")
+	check(joining(shell).phone == null, "one calm Back does")
 
 
 func test_the_code_page_that_just_came_up_takes_no_back() -> void:
@@ -226,10 +226,10 @@ func test_the_code_page_that_just_came_up_takes_no_back() -> void:
 	await _frames()
 	check(player.found_view.code.is_visible_in_tree(), "the code page")
 	await _system_back()
-	check(shell.joining.phone != null, "swallowed")
+	check(joining(shell).phone != null, "swallowed")
 	_wait(CALM_S)
 	await _system_back()
-	check(shell.joining.phone == null, "one calm Back leaves")
+	check(joining(shell).phone == null, "one calm Back leaves")
 
 
 func test_the_systems_back_is_never_swallowed_on_the_steering_page() -> void:

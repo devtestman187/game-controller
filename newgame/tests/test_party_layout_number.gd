@@ -21,8 +21,8 @@ func unmount() -> void:
 
 func tick(delta_ms: int) -> void:
 	super(delta_ms)
-	if _joiner != null and _joiner.joining.phone != null:
-		_joiner.joining.phone.player.picture(delta_ms)
+	if _joiner != null and joining(_joiner).phone != null:
+		joining(_joiner).phone.player.picture(delta_ms)
 
 
 ## Without an address the card is the card as it was: its top at 0.015 and its height 0.23 of the safe height.
@@ -202,7 +202,7 @@ func test_a_phone_that_finds_nothing_gets_in_by_the_number_and_the_code() -> voi
 	_joiner.kind = Page.Kind.PHONE
 	await mount(_joiner, SCREENS[1][0])
 	await _tap(_on_phone("Join"))
-	var phone := _joiner.joining.phone
+	var phone := joining(_joiner).phone
 	if phone == null:
 		check(false, "no join page")
 		return

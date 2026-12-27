@@ -37,7 +37,7 @@ func unmount() -> void:
 
 func tick(delta_ms: int) -> void:
 	for phone in waiting:
-		phone.joining.phone.player.picture(delta_ms)
+		joining(phone).phone.player.picture(delta_ms)
 	# While "Go on with your party?" stands, the big screen takes no step, as in the app.
 	if big != null and big.host != null and not big.host.runs_party():
 		var asking := big
@@ -64,7 +64,7 @@ func come_back(phone: Page, player: Party.Player) -> void:
 	away.erase(phone)
 	phones.append(phone)
 	for i in MOST_PICTURES:
-		if player.here and phone.joining.phone.player.client.party() != null:
+		if player.here and joining(phone).phone.player.client.party() != null:
 			break
 		tick(FRAME_MS)
 		OS.delay_msec(2)
@@ -118,7 +118,7 @@ func add_late(wanted: String) -> Page:
 	NameFile.new().keep(wanted)
 	var phone := await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(phone, "Join")
-	var player := phone.joining.phone.player
+	var player := joining(phone).phone.player
 	player.set_process(false)
 	waiting.append(phone)
 	var server_now := big.host.server

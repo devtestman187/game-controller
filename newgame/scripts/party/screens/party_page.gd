@@ -32,7 +32,7 @@ const PauseGate := preload("res://scripts/party/screens/pause_gate.gd")
 const HostingGate := preload("res://scripts/party/screens/hosting_gate.gd")
 const RaceGate := preload("res://scripts/party/screens/race_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
-const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
+const JoinGate := preload("res://scripts/party/screens/join_gate.gd")
 const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
@@ -132,8 +132,8 @@ var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 
-## This device joining somebody's party.
-var joining := PhoneGate.new(self)
+## This device joining somebody's party; on a TV one that opens nothing (join_gate.gd). Set as the page gets ready.
+var joining: JoinGate
 var settings := SettingsGate.new(self)
 ## When a press on the page in front counts.
 var _fresh := Fresh.new()
@@ -163,7 +163,7 @@ func _ready() -> void:
 	graphics = settings.offer(title, kind == Kind.PHONE or _finger(), graphics, safe, race_file)
 	# The town behind the pages is drawn on the shell's own screen; claimed for as long as the shell is, never between.
 	graphics.keep(get_viewport())
-	joining.graphics = graphics
+	joining = JoinGate.of(self, kind == Kind.TV, graphics)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.chosen.connect(asked.emit)
 	title.test_pages.connect(back_requested.emit)
@@ -223,14 +223,13 @@ func pass_time(delta_s: float) -> void:
 	_watch()
 	if _hosting.picking != null:
 		_hosting.picking.pass_time(delta_s)
-	if joining.phone != null:
-		joining.phone.pass_time(delta_s)
+	joining.pass_time(delta_s)
 
 
 ## Asked before the system's Back, which is no input event.
 func swallows_back() -> bool:
-	if joining.phone != null and joining.namer == null:
-		return joining.phone.swallows_back()
+	if joining.phone_in_front():
+		return joining.swallows_back()
 	if _hosting.picking != null and _hosting.picking.is_visible_in_tree():
 		return _hosting.picking.swallows_back()
 	_watch()
@@ -280,7 +279,7 @@ func _connect_gates() -> void:
 
 
 func _on_asked(choice: StringName) -> void:
-	if host != null or joining.phone != null or joining.namer != null:
+	if host != null or joining.is_open():
 		return
 	title.visible = false
 	if choice == &"join":
@@ -315,7 +314,7 @@ func _front() -> Control:
 	if _game.playing():
 		return null
 	for page: Control in [_game.teams, card, more, setup, ending, reward, goal, board, _hosting.question, lobby,
-			settings.namer, settings.page, joining.namer, _hosting.namer, title]:
+			settings.namer, settings.page, joining.name_page(), _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null
@@ -362,7 +361,7 @@ func _follow() -> void:
 
 ## Whether the street behind the title is to be given up.
 func _street_gone() -> bool:
-	return joining.phone != null or (town != null and town.is_standing())
+	return joining.has_phone() or (town != null and town.is_standing())
 
 
 ## The paper is under every page but a game, a page with the town and a title with its street.

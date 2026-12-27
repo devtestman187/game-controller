@@ -47,7 +47,8 @@ const BAR_BOTTOM := 0.04
 
 ## What the title is made of; tests replace these.
 static var own_world: Callable = func() -> TitleWorld: return TitleWorld.new()
-static var own_reader: Callable = func() -> CodeAhead: return CodeAhead.new(CodeAhead.PAGES)
+static var own_reader: Callable = func() -> CodeAhead:
+	return CodeAhead.new(CodeAhead.pages(default_kind.call() == Kind.TV))
 static var own_title: Callable = func() -> Title: return Title.new()
 static var own_kind: Callable = func() -> Kind: return _device_kind()
 static var make_world: Callable = own_world

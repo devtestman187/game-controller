@@ -101,9 +101,9 @@ func test_a_joining_phone_s_own_house_has_the_saved_smoothing() -> void:
 	await _open(Counted.new(FakeGraphicsFile.new(SAVED)), Page.Kind.PHONE)
 	page.title.main.pressed.emit()
 	await settle()
-	check(page.joining.phone != null, "the phone's page")
-	if page.joining.phone != null:
-		eq(page.joining.phone.pages.lot.picture.msaa_3d, Viewport.MSAA_4X, "the house's picture")
+	check(joining(page).phone != null, "the phone's page")
+	if joining(page).phone != null:
+		eq(joining(page).phone.pages.lot.picture.msaa_3d, Viewport.MSAA_4X, "the house's picture")
 
 
 func test_the_loading_screen_draws_as_the_town_is_then_drawn() -> void:

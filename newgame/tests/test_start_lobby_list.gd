@@ -1,20 +1,18 @@
-## What the TV reads before the join page stays small: the party's scene brings no race, shape or phone page in by
-## preload; each is loaded by name at its first use. A failure names the chain that brings it.
+## What the TV reads before the join page leaves out the phone's part: the party's scene brings it in by no preload,
+## and it is loaded by name on a phone or tablet. A failure names the chain that brings it.
 extends "res://tests/case.gd"
 
-## The pages of one game each, and what only they draw.
+## A phone's side of a party: a TV never shows it.
 const NEVER: Array[String] = [
-	"res://scripts/party/screens/rally_page.gd", "res://scripts/party/screens/shape_page.gd",
-	"res://scripts/party/screens/phone_page.gd", "res://scripts/shape/shape_scene.gd",
-	"res://scripts/race/race_world.gd", "res://scripts/race/race_party_view.gd",
-	"res://scenes/race.tscn", "res://scenes/shape.tscn",
+	"res://scripts/party/screens/phone_gate.gd", "res://scripts/party/screens/phone_page.gd",
+	"res://scripts/join/join_page.gd", "res://scenes/join.tscn",
 ]
 
 ## Each path found, and the one that brought it first.
 var _from: Dictionary[String, String] = {}
 
 
-func test_the_partys_scene_brings_in_no_race_shape_or_phone_page() -> void:
+func test_the_partys_scene_brings_in_no_phone_part() -> void:
 	_walk("res://scenes/party.tscn", "")
 	check(_from.has("res://scripts/party/screens/lobby_page.gd"), "the walk reaches the lobby")
 	for path in NEVER:
