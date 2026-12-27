@@ -45,13 +45,13 @@ func _press(node_name: String) -> void:
 
 
 func _on_title() -> bool:
-	return shell.joining.phone == null and _seen("Join") != null
+	return joining(shell).phone == null and _seen("Join") != null
 
 
 ## Only the phone runs: the host says nothing, so the phone's tries go unanswered.
 func _run_alone(pictures: int) -> void:
 	for i in pictures:
-		if shell.joining.phone == null or _phone().player.client.state() == JoinClient.State.FAILED:
+		if joining(shell).phone == null or _phone().player.client.state() == JoinClient.State.FAILED:
 			break
 		_phone().player.picture(100)
 		OS.delay_msec(1)

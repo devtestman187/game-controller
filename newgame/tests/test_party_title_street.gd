@@ -184,7 +184,7 @@ func test_a_phone_page_frees_the_street_and_back_makes_the_next_one() -> void:
 	await _open(Page.Kind.PHONE)
 	page.title.main.pressed.emit()
 	await _pictures(3)
-	check(page.joining.phone != null, "the phone page is up")
+	check(joining(page).phone != null, "the phone page is up")
 	eq(page.title_world, null, "freed")
 	page.go_back()
 	await _pictures(3)

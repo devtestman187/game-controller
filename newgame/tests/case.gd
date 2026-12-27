@@ -21,6 +21,7 @@ const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
+const NetPhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 const NetFresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const NetJoinParty := preload("res://scripts/join/join_party.gd")
 const NetPlayerColors := preload("res://scripts/player_colors.gd")
@@ -128,6 +129,12 @@ func past_goal(party: PartyRules) -> void:
 	for page: int in [PartyRules.Phase.GOAL, PartyRules.Phase.TEAMS]:
 		if party.phase == page:
 			party.next_step()
+
+
+## The phone's gate of a party page on a phone or tablet; the page itself names only its base, so that a TV reads none
+## of the phone's part.
+func joining(page: Node) -> NetPhoneGate:
+	return page.get("joining")
 
 
 ## Adds the node to a viewport of that size and waits for the layout.

@@ -34,7 +34,7 @@ func _to_race() -> void:
 	await heard()
 	check(big.rally != null and big.rally.is_visible_in_tree(), "the race is on the big screen")
 	for phone in phones:
-		check(phone.joining.phone.racing(), "a phone has its race controls")
+		check(joining(phone).phone.racing(), "a phone has its race controls")
 
 
 ## Times the race to its results, then results to the board and the board on.
@@ -44,7 +44,7 @@ func _results_to_board() -> void:
 	print("NUMBER race to results: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
 	check(big.results_page != null, "results on the big screen")
 	for phone in phones:
-		check(phone.joining.phone.pages.results.is_visible_in_tree(), "results on a phone")
+		check(joining(phone).phone.pages.results.is_visible_in_tree(), "results on a phone")
 	from = Time.get_ticks_usec()
 	await press(big, "Next")
 	print("NUMBER results to moment: %.0f ms of this PC" % ((Time.get_ticks_usec() - from) / 1000.0))
@@ -86,19 +86,19 @@ func test_a_party_of_three_games_with_two_phones_reaches_its_champion() -> void:
 	eq(party().phase, Party.Phase.END, "the end")
 	check(big.ending != null and big.ending.is_visible_in_tree(), "the end page")
 	for phone in phones:
-		check(phone.joining.phone.pages.ended.is_visible_in_tree(), "the end on a phone")
+		check(joining(phone).phone.pages.ended.is_visible_in_tree(), "the end on a phone")
 	print("NUMBER slowest page change: %.0f ms (%s)" % [slowest_ms, slowest])
 
 
 func _gone_and_back(phone: Page) -> void:
-	var client := phone.joining.phone.player.client
+	var client := joining(phone).phone.player.client
 	var number := 0
 	for player in party().players:
 		if player.seat == client.seat():
 			number = player.number
 	check(number > 0, "a player holds the seat")
 	away.append(phone)
-	phone.joining.phone.player.picture(4001)
+	joining(phone).phone.player.picture(4001)
 	for i in MOST_PICTURES:
 		if not party().player(number).here:
 			break

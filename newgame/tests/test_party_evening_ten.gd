@@ -135,7 +135,7 @@ func _check_designed_growth(at: String) -> void:
 	# No page stands reward objects any more: the houses, the big screen's and each phone's, are in the level counts.
 	eq(now.rewards.size(), 0, at + ": lots with something standing")
 	for phone in phones:
-		check(phone.joining.phone.pages.lot.view.has_node("Built/Lot0/House"), at + ": a house on a phone")
+		check(joining(phone).phone.pages.lot.view.has_node("Built/Lot0/House"), at + ": a house on a phone")
 	for player in party().players:
 		check(town(big) != null and town(big).has_node("Built/Lot%d/House" % (player.seat - 1)),
 			"%s: a house for seat %d" % [at, player.seat])

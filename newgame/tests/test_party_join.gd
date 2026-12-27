@@ -21,8 +21,8 @@ var shell: Shell
 
 func tick(delta_ms: int) -> void:
 	super(delta_ms)
-	if shell != null and shell.joining.phone != null:
-		shell.joining.phone.player.picture(delta_ms)
+	if shell != null and joining(shell).phone != null:
+		joining(shell).phone.player.picture(delta_ms)
 
 
 func unmount() -> void:
@@ -78,7 +78,7 @@ func _words(node_name: String) -> String:
 ## The title's button: the join page, whose pictures the test drives from here on.
 func _to_join_page() -> void:
 	await _press("Join")
-	var phone := shell.joining.phone
+	var phone := joining(shell).phone
 	check(phone != null, "the join page")
 	if phone != null:
 		phone.player.set_process(false)
@@ -86,7 +86,7 @@ func _to_join_page() -> void:
 
 ## A found host, its code typed and Join, as a child does it.
 func _join_the_host() -> void:
-	var phone := shell.joining.phone
+	var phone := joining(shell).phone
 	if phone == null:
 		return
 	(phone.player.finder as Object).call("say", {"address": LOOPBACK, "port": server.port(), "name": "Den"})
@@ -119,18 +119,18 @@ func test_join_a_party_leads_from_the_title_to_the_lobby() -> void:
 func test_the_first_join_asks_for_a_name_and_the_second_does_not() -> void:
 	await _title(SCREENS[1], "")
 	await _press("Join")
-	check(shell.joining.namer != null, "the name page first")
-	check(shell.joining.phone == null, "nothing is searched yet")
+	check(joining(shell).namer != null, "the name page first")
+	check(joining(shell).phone == null, "nothing is searched yet")
 	_type_name("Fox")
 	await _press("Done")
 	eq(NameFile.new().saved(), "Fox", "kept")
-	check(shell.joining.namer == null, "the name page is gone")
-	check(shell.joining.phone != null, "the join page")
+	check(joining(shell).namer == null, "the name page is gone")
+	check(joining(shell).phone != null, "the join page")
 	shell.go_back()
 	await _frames()
 	await _press("Join")
-	check(shell.joining.namer == null, "no name page the second time")
-	check(shell.joining.phone != null, "straight to the join page")
+	check(joining(shell).namer == null, "no name page the second time")
+	check(joining(shell).phone != null, "straight to the join page")
 
 
 func _type_name(text: String) -> void:
@@ -145,14 +145,14 @@ func test_done_with_nothing_typed_is_remembered() -> void:
 	await _title(SCREENS[1], "")
 	await _press("Join")
 	await _press("Done")
-	check(shell.joining.namer == null, "the name page is gone")
-	check(shell.joining.phone != null, "the join page")
+	check(joining(shell).namer == null, "the name page is gone")
+	check(joining(shell).phone != null, "the join page")
 	eq(NameFile.new().saved(), "", "no name kept")
 	shell.go_back()
 	await _frames()
 	await _press("Join")
-	check(shell.joining.namer == null, "no name page the second time")
-	check(shell.joining.phone != null, "straight to the join page")
+	check(joining(shell).namer == null, "no name page the second time")
+	check(joining(shell).phone != null, "straight to the join page")
 
 
 ## Back goes where the page was opened from, typed or not, and the next Join asks again.
@@ -166,7 +166,7 @@ func test_back_from_the_name_page_is_the_title() -> void:
 		check(shell.title.is_visible_in_tree(), "title")
 		check(not shell.go_back(), "the title has no step back")
 		await _press("Join")
-		check(shell.joining.namer != null, "asked again after Back with '%s'" % words)
+		check(joining(shell).namer != null, "asked again after Back with '%s'" % words)
 		eq(NameFile.new().saved(), "", "nothing kept")
 		unmount()
 
@@ -176,12 +176,12 @@ func test_a_phone_without_a_name_is_player_1_on_both_screens() -> void:
 	await _title(SCREENS[1], "")
 	await _press("Join")
 	await _press("Done")
-	shell.joining.phone.player.set_process(false)
+	joining(shell).phone.player.set_process(false)
 	await _join_the_host()
 	await _press("Done")
 	eq(_words("MyName"), "Player 1", "in the lobby")
 	eq(hosting.party.players[0].name, "Player 1", "on the big screen")
-	eq(Names.from_wire(shell.joining.phone.player.client.wire_name()), "Player 1", "on the phone's lot and score")
+	eq(Names.from_wire(joining(shell).phone.player.client.wire_name()), "Player 1", "on the phone's lot and score")
 
 
 func test_a_name_cleared_in_the_lobby_becomes_the_number_name() -> void:
@@ -200,12 +200,12 @@ func test_back_from_the_join_page_is_the_title() -> void:
 	await _to_join_page()
 	await _press("LeaveJoin")
 	check(shell.title.is_visible_in_tree(), "title")
-	check(shell.joining.phone == null, "the join page is gone")
+	check(joining(shell).phone == null, "the join page is gone")
 
 
 func test_back_from_the_lobby_leaves_the_party() -> void:
 	await _in_lobby()
-	var client := shell.joining.phone.player.client
+	var client := joining(shell).phone.player.client
 	# Asked at once: the page and its client are freed with the next frame.
 	(_seen("LeaveJoin") as Button).pressed.emit()
 	eq(client.state(), JoinClient.State.IDLE, "the line is closed")
@@ -267,7 +267,7 @@ func test_the_picking_page_in_the_lobby_shows_the_name_and_follows_a_change() ->
 func test_tapping_the_name_changes_it() -> void:
 	await _in_lobby(SCREENS[1], "Dino")
 	await _press("MyName")
-	check(shell.joining.namer != null, "the name page")
+	check(joining(shell).namer != null, "the name page")
 	_type_name("Star")
 	await _press("Done")
 	await _heard()
@@ -281,7 +281,7 @@ func test_back_on_the_name_page_from_the_lobby_returns_to_the_lobby() -> void:
 	await _press("MyName")
 	check(shell.go_back(), "Back is used")
 	await _frames()
-	check(shell.joining.namer == null, "the name page is gone")
+	check(joining(shell).namer == null, "the name page is gone")
 	eq(_words("YoureIn"), "You're in!", "the lobby again")
 	eq(NameFile.new().saved(), "Dino", "unchanged")
 
@@ -289,10 +289,10 @@ func test_back_on_the_name_page_from_the_lobby_returns_to_the_lobby() -> void:
 func test_the_name_page_closes_when_the_party_leaves_the_lobby() -> void:
 	await _in_lobby()
 	await _press("MyName")
-	check(shell.joining.namer != null, "the name page")
+	check(joining(shell).namer != null, "the name page")
 	hosting.ask(Asks.What.START, hosting.party.turn)
 	await _heard()
-	check(shell.joining.namer == null, "names change in the lobby only")
+	check(joining(shell).namer == null, "names change in the lobby only")
 
 
 ## The party can move from the lobby to the game while the name page covers the phone's page. The message is handed to
@@ -309,22 +309,22 @@ func test_a_game_that_starts_under_the_name_page_shows_its_race_controls_at_once
 		click.pressed = down
 		shell.get_viewport().push_input(click)
 	await _frames()
-	check(shell.joining.namer != null, "the name page")
+	check(joining(shell).namer != null, "the name page")
 	var told := Message.party()
 	told.phase = "game"
 	told.games = 5
 	told.game = 1
-	var phone := shell.joining.phone
+	var phone := joining(shell).phone
 	phone.player.client.party_received.emit(told)
 	await _frames()
-	check(shell.joining.namer == null, "the name page is gone")
+	check(joining(shell).namer == null, "the name page is gone")
 	check(phone.racing(), "the game's page")
 	check(phone.player.is_visible_in_tree(), "the race controls under it")
 
 
 func test_the_lobby_writes_only_what_changed_and_nothing_while_hidden() -> void:
 	await _in_lobby()
-	var lobby := shell.joining.phone.lobby
+	var lobby := joining(shell).phone.lobby
 	check(lobby.writes > 0, "written once")
 	var written := lobby.writes
 	lobby.refresh()
@@ -369,7 +369,7 @@ const CODE_SCREENS: Array = [
 func _to_code_page(screen: Array) -> void:
 	await _title(screen)
 	await _to_join_page()
-	(shell.joining.phone.player.finder as Object).call("say",
+	(joining(shell).phone.player.finder as Object).call("say",
 		{"address": LOOPBACK, "port": server.port(), "name": "Den"})
 	await _heard()
 
@@ -390,7 +390,7 @@ func test_the_code_page_wears_the_partys_buttons_with_join_as_the_main_one() -> 
 	for screen: Array in CODE_SCREENS:
 		await _to_code_page(screen)
 		var what := str(screen[0])
-		var view := shell.joining.phone.player.found_view
+		var view := joining(shell).phone.player.found_view
 		for control: Control in [view.join_button, view.type_button, view.code]:
 			_frame_is(control, screen[2], screen[3], what)
 			var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
@@ -408,7 +408,7 @@ func test_the_code_page_is_readable_in_the_middle_and_clear_of_the_keyboard() ->
 		await _to_code_page(screen)
 		var size_px: Vector2i = screen[0]
 		var safe: Rect2 = screen[1]
-		var view := shell.joining.phone.player.found_view
+		var view := joining(shell).phone.player.found_view
 		var found: Dictionary = Readability.check(shell, Vector2(size_px))
 		eq(found.faults, [] as Array[String], "faults at %s" % size_px)
 		# The words, Code, Join, Type it and Back.
@@ -434,7 +434,7 @@ func test_the_typing_page_wears_the_partys_frames_with_join_as_the_main_one() ->
 	for screen: Array in CODE_SCREENS:
 		await _to_typing_page(screen)
 		var what := str(screen[0])
-		var form := shell.joining.phone.player.form
+		var form := joining(shell).phone.player.form
 		for control: Control in [form.address, form.code, form.button]:
 			_frame_is(control, screen[2], screen[3], what)
 			var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
@@ -452,7 +452,7 @@ func test_the_typing_page_is_readable_in_the_middle_and_clear_of_the_keyboard() 
 		await _to_typing_page(screen)
 		var size_px: Vector2i = screen[0]
 		var safe: Rect2 = screen[1]
-		var form := shell.joining.phone.player.form
+		var form := joining(shell).phone.player.form
 		var found: Dictionary = Readability.check(shell, Vector2(size_px))
 		eq(found.faults, [] as Array[String], "faults at %s" % size_px)
 		# "Number or IP", "Code", Join and Back.

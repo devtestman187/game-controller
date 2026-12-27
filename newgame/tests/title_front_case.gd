@@ -85,6 +85,7 @@ func unmount() -> void:
 	TitleFront.make_reader = TitleFront.own_reader
 	TitleFront.make_title = TitleFront.own_title
 	TitleFront.default_kind = TitleFront.own_kind
+	TitleFront.clock = TitleFront.own_clock
 	tree.current_scene = null
 
 

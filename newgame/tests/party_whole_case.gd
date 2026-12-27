@@ -44,8 +44,8 @@ func tick(delta_ms: int) -> void:
 	if big != null and big.host != null:
 		big.host.picture(delta_ms if big_step_ms == 0 else big_step_ms)
 	for phone in phones:
-		if not away.has(phone) and phone.joining.phone != null:
-			phone.joining.phone.player.picture(delta_ms)
+		if not away.has(phone) and joining(phone).phone != null:
+			joining(phone).phone.player.picture(delta_ms)
 	OS.delay_msec(1)
 
 
@@ -92,7 +92,7 @@ func add_phone(wanted: String) -> Page:
 	NameFile.new().keep(wanted)
 	var phone := await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(phone, "Join")
-	var player := phone.joining.phone.player
+	var player := joining(phone).phone.player
 	player.set_process(false)
 	phones.append(phone)
 	var server_now := big.host.server

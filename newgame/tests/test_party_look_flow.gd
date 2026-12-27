@@ -69,7 +69,7 @@ func test_a_new_name_leads_to_the_picking_page_and_done_to_the_lobby() -> void:
 	await mount(shell, SCREENS[1][0])
 	await _frames()
 	await _tap("Join")
-	check(shell.joining.namer != null, "the name page first")
+	check(joining(shell).namer != null, "the name page first")
 	await _tap("Done")
 	var player := _phone().player
 	player.set_process(false)
@@ -152,17 +152,17 @@ func test_the_page_follows_the_looks_that_arrive() -> void:
 func test_change_name_comes_back_to_the_picking_page() -> void:
 	await _on_the_page()
 	await _tap("ChangeName")
-	check(shell.joining.namer != null, "the name page")
+	check(joining(shell).namer != null, "the name page")
 	(_seen("NameField") as LineEdit).text = "Star"
 	await _tap("Done")
 	await _heard()
-	check(shell.joining.namer == null and _on_look(), "the picking page again")
+	check(joining(shell).namer == null and _on_look(), "the picking page again")
 	eq(hosting.party.players[0].name, "Star", "the host has the name")
 	await _tap("ChangeName")
 	# "Star" is from the list, so one step back leaves the page.
 	shell.go_back()
 	await _frames()
-	check(shell.joining.namer == null and _on_look(), "Back from the name page too")
+	check(joining(shell).namer == null and _on_look(), "Back from the name page too")
 
 
 func test_start_closes_the_page_and_a_return_to_the_lobby_does_not_force_it() -> void:

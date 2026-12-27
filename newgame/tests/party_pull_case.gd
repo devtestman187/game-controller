@@ -91,7 +91,7 @@ func knock(wanted: String) -> Page:
 	_names[phone] = wanted
 	_secrets[phone] = secret
 	await press(phone, "Join")
-	var player := phone.joining.phone.player
+	var player := joining(phone).phone.player
 	player.set_process(false)
 	phones.append(phone)
 	var server_now := big.host.server
@@ -140,13 +140,13 @@ func next_after_results() -> void:
 
 
 func client(phone: Page) -> JoinClient:
-	return phone.joining.phone.player.client
+	return joining(phone).phone.player.client
 
 
 ## Which of the phone's party pages show; "lost" is "Finding the screen…".
 func shown(phone: Page) -> Array[String]:
 	var out: Array[String] = []
-	var on := phone.joining.phone
+	var on := joining(phone).phone
 	if on == null:
 		return out
 	if seen(phone, "LostFinding") != null:
@@ -199,7 +199,7 @@ func until_back(phone: Page) -> void:
 	for i in MOST_PICTURES:
 		var player := mine(phone)
 		if player != null and player.here and client(phone).state() == JoinClient.State.PLAYING \
-				and phone.joining.phone.seated():
+				and joining(phone).phone.seated():
 			break
 		tick(FRAME_MS)
 		OS.delay_msec(2)

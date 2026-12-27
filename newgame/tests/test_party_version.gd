@@ -61,7 +61,7 @@ func _add_other_version() -> Page:
 	NameFile.new().keep("Ada")
 	var phone := await _page(Page.Kind.PHONE, PHONE_SIZE)
 	await press(phone, "Join")
-	var player := phone.joining.phone.player
+	var player := joining(phone).phone.player
 	player.set_process(false)
 	phones.append(phone)
 	(player.finder as Object).call("say", {"address": LOOPBACK, "port": relay.listener.get_local_port(), "name": "Den"})
@@ -118,8 +118,8 @@ func _told_and_nobody_else(start_first: bool) -> void:
 	check(relay.changed > 0, "the phone's words went out as another version")
 	# The words of the spec's page for this case.
 	check(_shows(other, "Update the game on both devices."), "told so: %s" % [_all_words(other)])
-	eq(other.joining.phone.player.client.problem(), "wrong_version", "reason")
-	eq(other.joining.phone.player.client.seat(), 0, "no seat")
+	eq(joining(other).phone.player.client.problem(), "wrong_version", "reason")
+	eq(joining(other).phone.player.client.seat(), 0, "no seat")
 	var after := _what_others_see()
 	eq(after, before, "nobody else notices")
 

@@ -244,9 +244,9 @@ func test_a_new_name_is_kept_and_join_uses_it() -> void:
 	eq(_words("name_0"), "Moon", "the button follows")
 	await _press("Back")
 	await _press("Join")
-	check(_page.joining.phone != null, "the phone's page opened without asking")
-	if _page.joining.phone != null:
-		var mine := _page.joining.phone.lobby.find_child("MyName", true, false) as Button
+	check(joining(_page).phone != null, "the phone's page opened without asking")
+	if joining(_page).phone != null:
+		var mine := joining(_page).phone.lobby.find_child("MyName", true, false) as Button
 		eq(mine.text, "Moon", "Join uses the new name")
 
 
@@ -271,7 +271,7 @@ func test_an_empty_name_in_settings_removes_the_kept_one() -> void:
 	eq(_words("name_0"), "Your name", "the asking words again")
 	await _press("Back")
 	await _press("Join")
-	check(_page.joining.namer == null and _page.joining.phone != null, "cleared counts as asked")
+	check(joining(_page).namer == null and joining(_page).phone != null, "cleared counts as asked")
 
 
 ## A device that never had a name: Done in Settings answers the question all the same.
