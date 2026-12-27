@@ -10,6 +10,7 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
+const SmallHead := preload("res://scripts/toys/small_head.gd")
 
 ## Silver is darker than gold by far more than its missing hue, so that the two differ for every eye.
 const GOLD: Array[Color] = [Color("#ffc21a"), Color("#ffda55"), Color("#e39a12"), Color("#fff3b8")]
@@ -22,9 +23,9 @@ const CAR_SCALE := 8.2
 ## The car's nose points to the left and toward the viewer; the toy looks out of the picture.
 const CAR_TURN_DEG := 122.0
 const HEAD_TURN_DEG := -18.0
-## The head's middle in car units, and its half sizes: large, to be a face at 50 px.
+## The head's middle in car units, and its radius: large, to be a face at 50 px.
 const HEAD_AT := Vector3(0, 2.6, 0.3)
-const HEAD := Vector3(1.38, 1.3, 1.3)
+const HEAD_SIZE := 1.36
 ## Between the cup and the car, in cup units.
 const GAP := 4.0
 
@@ -49,11 +50,11 @@ static func silver(ink: Color) -> HouseStatue:
 	return _cup(SILVER, ink)
 
 
-## The player's car with their toy at the wheel, in their color and hat.
+## The player's car with their toy at the wheel, in their color, animal, face and hat.
 static func car(look: PlayerLook) -> HouseStatue:
 	var key := "car %s %s" % [look.paint_key(), look.hat]
 	if not _built.has(key):
-		_built[key] = _car(look.ink(), CarParts.worn(look.drawn_hat()))
+		_built[key] = _car(look)
 	return _built[key]
 
 
@@ -114,17 +115,17 @@ static func _star(m: Models.Mesher, middle: Vector3, radius: float) -> void:
 			Vector3.BACK)
 
 
-static func _car(ink: Color, hat: String) -> HouseStatue:
+static func _car(look: PlayerLook) -> HouseStatue:
+	var ink := look.ink()
 	var body := Models.Mesher.new()
 	_body(body, ink)
 	for at: Vector3 in CarParts.WHEEL_AT:
 		_wheel(body, at)
 	body.cylinder(Vector3(0, 1.45, HEAD_AT.z), Vector3(0.7, 0.5, 0.6), ink.darkened(0.15), 6)
 	var head := Models.Mesher.new()
-	_face(head, ink)
-	_hat(head, ink.darkened(0.2), hat)
+	SmallHead.add(head, look)
 	var turn := Basis(Vector3.UP, deg_to_rad(CAR_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE)
-	var head_turn := Basis(Vector3.UP, deg_to_rad(HEAD_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE)
+	var head_turn := Basis(Vector3.UP, deg_to_rad(HEAD_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE * HEAD_SIZE)
 	var out := _empty()
 	_append(out, _taken(body), Transform3D(turn, Vector3.ZERO))
 	_append(out, _taken(head), Transform3D(head_turn, turn * HEAD_AT))
@@ -168,52 +169,6 @@ static func _wheel(m: Models.Mesher, at: Vector3) -> void:
 		var a := Vector2.from_angle(TAU * i / 6.0) * radius * 0.52
 		var b := Vector2.from_angle(TAU * (i + 1) / 6.0) * radius * 0.52
 		m.flat(hub, hub + Vector3(0, a.y, a.x), hub + Vector3(0, b.y, b.x), Kit.CREAM, out)
-
-
-# The head around its own middle, the face toward +z.
-static func _face(m: Models.Mesher, ink: Color) -> void:
-	m.ball(Vector3.ZERO, HEAD, ink.lightened(0.45), Vector2i(10, 5))
-	for x: float in [-0.48, 0.48]:
-		m.ball(Vector3(x, 0.1, 1.19), Vector3(0.23, 0.3, 0.12), Kit.INK, Vector2i(5, 3))
-		m.flat(Vector3(x - 0.09, 0.2, 1.33), Vector3(x + 0.07, 0.24, 1.33), Vector3(x, 0.09, 1.33), Kit.WHITE,
-			Vector3.BACK)
-		m.ball(Vector3(x * 1.68, -0.28, 1.03), Vector3(0.19, 0.12, 0.1), Color("#f28b8b"), Vector2i(5, 2))
-	var smile: Array[Vector2] = [Vector2(-0.32, -0.36), Vector2(-0.12, -0.5), Vector2(0.12, -0.5),
-		Vector2(0.32, -0.36)]
-	for i in smile.size() - 1:
-		var a := smile[i]
-		var b := smile[i + 1]
-		m.quad([Vector3(a.x, a.y, 1.27), Vector3(b.x, b.y, 1.27), Vector3(b.x, b.y - 0.1, 1.25),
-			Vector3(a.x, a.y - 0.1, 1.25)], Kit.INK, Vector3.BACK)
-
-
-static func _hat(m: Models.Mesher, deep: Color, hat: String) -> void:
-	var top := Vector3(0, HEAD.y, 0)
-	match hat:
-		"ears":
-			for x: float in [-0.9, 0.9]:
-				m.ball(top + Vector3(x, -0.1, 0), Vector3(0.48, 0.6, 0.25), deep, Vector2i(8, 3))
-		"antenna":
-			m.cylinder(top + Vector3(0, 0.35, 0), Vector3(0.11, 0.11, 0.8), Kit.INK, 4)
-			m.ball(top + Vector3(0, 0.95, 0), Vector3.ONE * 0.32, Kit.WHITE, Vector2i(6, 4))
-		"bow":
-			for x: float in [-1.0, 1.0]:
-				m.cylinder(top + Vector3(x * 0.45, 0.2, 0), Vector3(0.06, 0.45, 0.8), Kit.WHITE, 6,
-					Basis(Vector3.BACK, -x * PI / 2.0))
-			m.ball(top + Vector3(0, 0.2, 0), Vector3.ONE * 0.26, deep, Vector2i(6, 3))
-		CarParts.CAP_SIDE:
-			m.ball(Vector3(0, 0.6, 0), Vector3(1.42, 0.95, 1.36), deep, Vector2i(8, 3), PI / 2.0)
-			m.box(Vector3(1.45, 0.72, 0.2), Vector3(0.9, 0.18, 1.1), deep)
-		"tuft":
-			for i in 5:
-				var lean := Basis(Vector3.BACK, (i - 2) * 0.55)
-				m.cylinder(top + lean * Vector3(0, 0.4, 0), Vector3(0.28, 0.0, 1.0), Kit.WOOD, 5, lean)
-		"party":
-			for i in 3:
-				var low := 0.85 * (1.0 - i / 3.0)
-				m.cylinder(top + Vector3(0, -0.2 + 0.45 * (i + 0.5), 0), Vector3(low, low - 0.85 / 3.0, 0.45),
-					Kit.WHITE if i == 1 else deep, 6)
-			m.ball(top + Vector3(0, 1.2, 0), Vector3.ONE * 0.3, Kit.WHITE, Vector2i(6, 3))
 
 
 static func _empty() -> HouseStatue:

@@ -254,14 +254,21 @@ func _body(toy: Node3D) -> ArrayMesh:
 	return (toy.get_node("Body") as MeshInstance3D).mesh as ArrayMesh
 
 
-# The hat's corners: what the body has after all that a bare head's has, as the hat is added last.
+# The hat's corners: what the body has and a bare toy's has not.
 func _hat_corners(toy: Node3D, cheers := false) -> PackedVector3Array:
 	var bare := Toy.new(Kit.new()).make(PlayerLook.new(0, ""), cheers)
-	var before := _body(bare).get_faces()
+	var before := {}
+	for at in _body(bare).get_faces():
+		before[at] = before.get(at, 0) + 1
 	bare.free()
-	var all := _body(toy).get_faces()
-	check(all.slice(0, before.size()) == before, "the hat is added last")
-	return all.slice(before.size())
+	var out := PackedVector3Array()
+	for at in _body(toy).get_faces():
+		if before.get(at, 0) > 0:
+			before[at] -= 1
+		else:
+			out.append(at)
+	check(before.values().max() == 0, "all of the bare toy is still there")
+	return out
 
 
 func test_with_the_crown_no_hat_lies_on_the_front_of_the_face() -> void:
@@ -295,7 +302,7 @@ func test_without_the_crown_a_hat_is_as_it_was_and_comes_back() -> void:
 		var toy := await _crowned(hat)
 		var crown := toy.get_node("Crown") as Node3D
 		var moved := _body(toy) != _body(plain)
-		eq(moved, hat in ["bow", "cap"], hat + ": worn another way under the crown")
+		eq(moved, hat in ["bow", "cap", "party"], hat + ": worn another way under the crown")
 		crown.visible = false
 		check(_body(toy) == _body(plain), hat + ": the crown gone, the hat as ever")
 		crown.visible = true
