@@ -29,16 +29,24 @@ const GAP := 4.2
 ## A band along every side of a closed outline; look is (width, height). The sides meet in one edge at each corner, so
 ## that no end of one stands out of the next.
 static func outline(m: Models.Mesher, corners: PackedVector2Array, look: Vector2, color: Color) -> void:
+	for quad in quads(corners, look):
+		m.quad(quad, color)
+
+
+## The four corners of the band along each side, in order around it.
+static func quads(corners: PackedVector2Array, look: Vector2) -> Array[PackedVector3Array]:
 	var outs := PackedVector2Array()
 	for i in corners.size():
 		outs.append(_corner_out(corners[i - 1], corners[i], corners[(i + 1) % corners.size()]) * look.x / 2.0)
+	var out: Array[PackedVector3Array] = []
 	for i in corners.size():
 		var next := (i + 1) % corners.size()
 		var quad := PackedVector3Array()
 		for p: Vector2 in [corners[i] + outs[i], corners[next] + outs[next], corners[next] - outs[next],
 				corners[i] - outs[i]]:
 			quad.append(Vector3(p.x, look.y, p.y))
-		m.quad(quad, color)
+		out.append(quad)
+	return out
 
 
 # From a corner to where the edges of two bands of half width 1 meet; a needle's tip is cut off at MOST_TIP.

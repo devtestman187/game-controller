@@ -195,17 +195,23 @@ func _unlit_toys() -> Array[bool]:
 
 
 func parts(side: int) -> int:
-	# The plate, the tray and the pieces.
-	return 2 + page.ahead.view.boards[side].pieces.size()
+	return _drawn_parts(side).size()
 
 
 func unlit_parts(side: int) -> int:
-	var node := page.ahead.view.boards[side]
-	var all: Array[MeshInstance3D] = [node.board, node.tray]
-	all.append_array(node.pieces)
-	return all.filter(func(one: MeshInstance3D) -> bool:
+	return _drawn_parts(side).filter(func(one: GeometryInstance3D) -> bool:
 		var own := one.material_override as BaseMaterial3D
 		return own != null and own.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED).size()
+
+
+## The plate, the tray with all the shelf draws on it, and the pieces.
+func _drawn_parts(side: int) -> Array[GeometryInstance3D]:
+	var node := page.ahead.view.boards[side]
+	var out: Array[GeometryInstance3D] = [node.board, node.tray]
+	for one in node.tray.find_children("*", "GeometryInstance3D", true, false):
+		out.append(one as GeometryInstance3D)
+	out.append_array(node.pieces)
+	return out
 
 
 func test_covered_the_ending_stands_still() -> void:

@@ -7,8 +7,9 @@ const Faces := preload("res://scripts/toys/faces.gd")
 const Moment := preload("res://scripts/shape/worker_faces.gd")
 const KeptState := preload("res://tests/kept_state.gd")
 
-## The most draws for two boards of the windmill (the brief).
-const MOST_DRAWS := 78
+## The most draws for two boards of the windmill: the brief's 78, and one a board for the shelf's outlines, which are a
+## draw of their own so that a turning piece builds nothing (the brief of that change allows up to 4 a board).
+const MOST_DRAWS := 80
 ## The longest one step of the building may take on this PC.
 const MOST_STEP_MS := 8.0
 const PICTURES := 60
@@ -78,8 +79,8 @@ func test_the_pieces_stand_where_each_board_has_them() -> void:
 
 ## The windmill has 11 pieces and the pieces cast: 2 x (board + shelf + its marks + 2 x 11) = 50, and 4 players' ring,
 ## head, lit target, sign and outline = 20, and by board the wrong outlines and two badge draws = 6. That is 76. With
-## the tray it was 74, and the shelf may add 2 a board.
-func test_two_windmill_boards_take_at_most_78_draws() -> void:
+## the tray it was 74, and the shelf may add 2 a board. The shelf's outlines are one more a board.
+func test_two_windmill_boards_take_at_most_80_draws() -> void:
 	var layout := layout_for(TV, 2, "windmill")
 	var game := new_match(layout, [0, 1, 0, 1], "windmill")
 	eq(game.boards[0].lies.size(), 11, "pieces")

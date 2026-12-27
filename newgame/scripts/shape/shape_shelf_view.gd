@@ -7,7 +7,7 @@ const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Shelf := preload("res://scripts/shape/shape_shelf.gd")
 const Board := preload("res://scripts/shape/shape_board.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
-const PieceModels := preload("res://scripts/shape/shape_models.gd")
+const Lines := preload("res://scripts/shape/shape_shelf_lines.gd")
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -15,7 +15,6 @@ const Kit := preload("res://scripts/speed_kit.gd")
 ## From the cell to full size, or back.
 const GROW_S := 0.2
 const EMPTY := Color("#c9b08d")
-const EMPTY_LINE := Color("#a98f6c")
 ## The rounded edges of the wood and of a cell, in field units: how wide, how high.
 const WOOD_EDGE := Vector2(1.0, 0.3)
 const CELL_EDGE := Vector2(0.35, 0.1)
@@ -23,12 +22,12 @@ const WOOD_DEPTH := 2.0
 ## The tops, one over the other, in field units.
 const CELL_TOP := 0.1
 const EMPTY_TOP := 0.15
-const LINE_TOP := 0.2
-## Line widths as shares of a cell.
+## A frame's width as a share of a cell.
 const FRAME_SHARE := 0.08
-const LINE_SHARE := 0.02
 
 var material: Material
+## The outlines on the darker cells of the pieces that are out.
+var lines := Lines.new()
 
 var _board: Board
 var _time_s := 0.0
@@ -37,12 +36,13 @@ var _in_cell := PackedFloat64Array()
 var _outside := PackedVector3Array()
 ## By piece: the units per board unit of its picture in its cell.
 var _scales := PackedFloat64Array()
-## What the marks were last built from.
+## What the mesh was last built from.
 var _from: Array = []
 
 
 func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lines)
 
 
 ## The wooden board and its white cells, which stay as they are for the whole round.
@@ -71,12 +71,19 @@ func show_board(board: Board, pieces: Array[MeshInstance3D], inks: PackedColorAr
 	_show_marks(board, inks)
 
 
+## What the shelf is drawn with: itself (the darker cells and the frames) and the outlines.
+func parts() -> Array[GeometryInstance3D]:
+	return [self, lines]
+
+
 ## A new round's pieces are where they are at once.
 func _start(board: Board, time_s: float) -> void:
 	_board = board
 	_time_s = time_s
 	_from = []
+	mesh = null
 	_scales = Shelf.picture_scales(board.puzzle, board.frames.shelf.cell)
+	lines.build(board.frames.shelf, board.puzzle, _scales, material)
 	_in_cell.resize(board.lies.size())
 	_outside.resize(board.lies.size())
 	for i in board.lies.size():
@@ -99,31 +106,28 @@ func _size_piece(node: MeshInstance3D, piece: int, shelved: bool, cell: Vector3,
 	node.scale *= Vector3.ONE * size
 
 
-## The darker cells with their pieces' outlines, and the frame of each hand that has a color: built again only when they
-## change.
+## The darker cells and the frames are one mesh, built again only when a cell empties or fills or a hand goes to another
+## cell. The outlines are only turned (shape_shelf_lines.gd), so that a turning piece builds nothing.
 func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	var shelf := board.frames.shelf
 	var takes: Array[int] = []
 	for hand in board.hands.size():
 		takes.append(-1 if hand >= inks.size() or board.hands[hand].away else board.cell_for(hand))
-	var from: Array = [takes, inks]
-	for piece in shelf.pieces:
-		var lie := board.lies[piece]
-		from.append(null if lie.state == Lie.State.ON_SHELF else lie.angle_deg)
+	var empty: Array[int] = []
+	for cell in shelf.cells.size():
+		var lie := board.lies[shelf.pieces[cell]]
+		if lie.state == Lie.State.ON_SHELF:
+			lines.show_cell(cell, Lines.HIDDEN_DEG)
+		else:
+			empty.append(cell)
+			lines.show_cell(cell, lie.angle_deg)
+	var from: Array = [takes, inks, empty]
 	if from == _from:
 		return
 	_from = from
 	var m := Models.Mesher.new()
-	for cell in shelf.cells.size():
-		var piece := shelf.pieces[cell]
-		var box := shelf.cells[cell]
-		if board.lies[piece].state == Lie.State.ON_SHELF:
-			continue
-		_block(m, box, Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
-		var turn := Transform2D(deg_to_rad(board.lies[piece].angle_deg), Vector2.ONE * _scales[piece], 0.0,
-			box.get_center())
-		Shapes.outline(m, turn * PieceModels.rim_of(board.puzzle.pieces[piece].outline),
-			Vector2(shelf.cell * LINE_SHARE, LINE_TOP), EMPTY_LINE)
+	for cell in empty:
+		_block(m, shelf.cells[cell], Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
 	_frame(m, shelf, takes, inks)
 	mesh = m.mesh(material) if m.triangles() > 0 else null
 
@@ -136,7 +140,7 @@ static func _frame(m: Models.Mesher, shelf: Shelf, takes: Array[int], inks: Pack
 		var width := shelf.cell * FRAME_SHARE * minf(1.0, 2.0 / takes.count(takes[hand]))
 		var box := shelf.cells[takes[hand]].grow(-width * takes.slice(0, hand).count(takes[hand]))
 		Shapes.outline(m, PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
-			Vector2(box.position.x, box.end.y)]), Vector2(width, LINE_TOP), inks[hand])
+			Vector2(box.position.x, box.end.y)]), Vector2(width, Lines.LINE_TOP), inks[hand])
 
 
 static func _block(m: Models.Mesher, box: Rect2, heights: Vector2, edge: Vector2, color: Color) -> void:

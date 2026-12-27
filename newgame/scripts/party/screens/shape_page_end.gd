@@ -54,7 +54,8 @@ func _keep_by_day(view: BigView, winner: int, dusk: bool) -> void:
 		if side == winner:
 			continue
 		var node := view.boards[side]
-		var meshes: Array[MeshInstance3D] = [node.board, node.tray, node.shelf]
+		var meshes: Array[GeometryInstance3D] = [node.board, node.tray]
+		meshes.append_array(node.shelf.parts())
 		meshes.append_array(node.pieces)
 		for mesh in meshes:
 			mesh.material_override = _unlit if dusk else null
