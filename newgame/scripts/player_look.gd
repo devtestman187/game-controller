@@ -38,11 +38,6 @@ func paint_key() -> String:
 	return "%d:%d:%s:%s" % [PlayerColors.active(), color, animal, face]
 
 
-## The hat that is drawn. The slice that draws the animals removes this, with CarParts.STAND_IN_HATS.
-func drawn_hat() -> String:
-	return CarParts.STAND_IN_HATS[ANIMALS.find(animal)] if hat == CarParts.NO_HAT else hat
-
-
 func copy() -> PlayerLook:
 	return PlayerLook.new(color, hat, animal, face)
 

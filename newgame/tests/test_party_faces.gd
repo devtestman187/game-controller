@@ -12,9 +12,9 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const SCREEN: Array = [Vector2i(844, 390), Rect2(0, 0, 844, 390)]
 const FRAME_MS := 100
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
-## Seats 1 to 4: the colors of their cars and the hats their drivers wear in the race.
+## Seats 1 to 4: the colors of their cars and the animals of their drivers, with no hat.
 const SEAT_COLORS: Array[String] = ["#3494f3", "#f58703", "#8124bd", "#1acfbe"]
-const SEAT_HATS: Array[String] = ["ears", "antenna", "bow", "cap"]
+const SEAT_ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog"]
 const AWAY := "#a6a6a6"
 
 var page: Page
@@ -95,8 +95,7 @@ func _shows(face: Node) -> PackedByteArray:
 	return picture.texture.get_image().get_data()
 
 
-## What the lot's toy was built with: [color, hat]. The key also names the animal and face; a bear with no hat is what
-## showed "ears", and each other animal with no hat stands in with its own.
+## What the lot's toy was built with: [color, hat, animal]. The key names the color set, color, animal and face.
 func _toy(index: int) -> Array:
 	var lot := page.town.view.get_node_or_null("Built/Lot%d" % index)
 	if lot == null:
@@ -104,8 +103,7 @@ func _toy(index: int) -> Array:
 	var stands: Array = lot.get_meta("stands")
 	var key: String = stands[0]
 	var hat: String = stands[1]
-	var look := PlayerLook.new(key.get_slice(":", 1).to_int(), hat, key.get_slice(":", 2))
-	return ["%s:%s" % [key.get_slice(":", 0), key.get_slice(":", 1)], look.drawn_hat()]
+	return ["%s:%s" % [key.get_slice(":", 0), key.get_slice(":", 1)], hat, key.get_slice(":", 2)]
 
 
 ## Whether the house says its player is away: the words on its foundation and a toy without the seat's color.
@@ -119,12 +117,12 @@ func test_the_board_s_and_the_end_s_toys_wear_each_seats_color_and_hat() -> void
 	await _to_board(4)
 	await _stand()
 	for i in 4:
-		eq(_toy(i), ["0:%d" % i, SEAT_HATS[i]], "board, seat %d" % (i + 1))
+		eq(_toy(i), ["0:%d" % i, "none", SEAT_ANIMALS[i]], "board, seat %d" % (i + 1))
 	_party().end_party()
 	await _picture()
 	await _stand()
 	for i in 4:
-		eq(_toy(i), ["0:%d" % i, SEAT_HATS[i]], "end, seat %d" % (i + 1))
+		eq(_toy(i), ["0:%d" % i, "none", SEAT_ANIMALS[i]], "end, seat %d" % (i + 1))
 		check(TownState.painted(page.town.view.toy_of(i), Color(SEAT_COLORS[i])), "end, color %d" % (i + 1))
 
 

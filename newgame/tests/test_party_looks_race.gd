@@ -204,6 +204,10 @@ func test_play_here_shows_the_pick_on_the_car_and_the_map() -> void:
 		check(_has_color(page.rally.world.cars[id], PlayerColors.of(i)), "the car of " + id)
 
 
+## By color 0 to 7.
+const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
+
+
 ## A party's race over these picks, by player number from 1: [color, hat] each.
 func _race_of(party: Party, race: HostRace) -> void:
 	check(PartyRally.new().start(race, Options.new(), 1, party.players), "the race starts")
@@ -221,7 +225,11 @@ func _lobby_of(picks: Array) -> Party:
 			party.wish(i + 1, PlayerLook.read(picks[i][0], picks[i][1], null, null))
 	for i in picks.size():
 		var held := party.player(i + 1).look
-		eq([held.color, held.drawn_hat()], picks[i], "the pick is taken")
+		var color: int = picks[i][0]
+		# The old "ears" is a bear with no hat; any other pick comes with the color's animal.
+		var old_ears: bool = picks[i][1] == "ears"
+		eq([held.color, held.hat, held.animal],
+			[color, "none" if old_ears else picks[i][1], "bear" if old_ears else ANIMALS[color]], "the pick is taken")
 	return party
 
 

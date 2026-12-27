@@ -1,6 +1,6 @@
 ## The looks over a real server: a phone's wish reaches the party, two wishes at once, the lobby only, and the phone's
 ## client taking the answer. Hats by their place: none 0, antenna 1, bow 2, cap 3. Joining gives color 0 and color 1
-## with no hat, shown here as they are drawn: the bear's ears and the cat's stand-in antenna.
+## with no hat: a bear and a cat.
 extends "res://tests/party_host_case.gd"
 
 const JoinClient := preload("res://scripts/join/join_client.gd")
@@ -23,12 +23,12 @@ func _looks_of(client: Client) -> Array[Message]:
 	return found
 
 
-## Color, hat and heads of the last looks this phone has; empty when it has none.
+## Color, hat, animal and heads of the last looks this phone has; empty when it has none.
 func _last(client: Client) -> Array:
 	var all := _looks_of(client)
 	if all.is_empty():
 		return []
-	return [all[-1].color, PlayerLook.new(all[-1].color, all[-1].hat).drawn_hat(), all[-1].heads]
+	return [all[-1].color, all[-1].hat, all[-1].animal, all[-1].heads]
 
 
 func _say_look(client: Client, color: int, hat: String) -> void:
@@ -38,14 +38,14 @@ func _say_look(client: Client, color: int, hat: String) -> void:
 
 func _look_of(number: int) -> Array:
 	var player := hosting.party.player(number)
-	return [player.look.color, player.look.drawn_hat()]
+	return [player.look.color, player.look.hat, player.look.animal]
 
 
 func test_a_welcome_is_followed_by_looks() -> void:
 	open_room(2)
 	_settle()
-	eq(_last(clients[0]), [0, "ears", "00------"], "phone 1")
-	eq(_last(clients[1]), [1, "antenna", "00------"], "phone 2")
+	eq(_last(clients[0]), [0, "none", "bear", "00------"], "phone 1")
+	eq(_last(clients[1]), [1, "none", "cat", "00------"], "phone 2")
 
 
 func test_a_seated_phones_wish_reaches_the_party_and_everybody_hears() -> void:
@@ -53,9 +53,9 @@ func test_a_seated_phones_wish_reaches_the_party_and_everybody_hears() -> void:
 	_settle()
 	_say_look(clients[0], 3, "bow")
 	_settle()
-	eq(_look_of(1), [3, "bow"], "the party")
-	eq(_last(clients[0]), [3, "bow", "-0-2----"], "the asker")
-	eq(_last(clients[1]), [1, "antenna", "-0-2----"], "the other")
+	eq(_look_of(1), [3, "bow", "dog"], "the party")
+	eq(_last(clients[0]), [3, "bow", "dog", "-0-2----"], "the asker")
+	eq(_last(clients[1]), [1, "none", "cat", "-0-2----"], "the other")
 
 
 func test_a_wish_for_a_taken_color_changes_nothing_and_the_answer_shows_who_has_it() -> void:
@@ -64,8 +64,8 @@ func test_a_wish_for_a_taken_color_changes_nothing_and_the_answer_shows_who_has_
 	var before := [_looks_of(clients[0]).size(), _looks_of(clients[1]).size()]
 	_say_look(clients[0], 1, "cap")
 	_settle()
-	eq(_look_of(1), [0, "ears"], "unchanged")
-	eq(_last(clients[0]), [0, "ears", "00------"], "color 1 is phone 2's, with no hat")
+	eq(_look_of(1), [0, "none", "bear"], "unchanged")
+	eq(_last(clients[0]), [0, "none", "bear", "00------"], "color 1 is phone 2's, with no hat")
 	eq(_looks_of(clients[0]).size() - int(before[0]), 1, "the asker is answered once")
 	eq(_looks_of(clients[1]).size() - int(before[1]), 0, "the other hears nothing")
 
@@ -80,10 +80,10 @@ func test_two_wishes_for_one_color_in_one_step_give_it_to_the_first_read_and_ans
 	OS.delay_msec(LINE_MS)
 	tick(RACE_PICTURE_MS)
 	_settle()
-	eq(_look_of(1), [5, "bow"], "phone 1 has it")
-	eq(_look_of(2), [1, "antenna"], "phone 2 keeps theirs")
-	eq(_last(clients[0]), [5, "bow", "-0---2--"], "phone 1")
-	eq(_last(clients[1]), [1, "antenna", "-0---2--"], "phone 2")
+	eq(_look_of(1), [5, "bow", "elephant"], "phone 1 has it")
+	eq(_look_of(2), [1, "none", "cat"], "phone 2 keeps theirs")
+	eq(_last(clients[0]), [5, "bow", "elephant", "-0---2--"], "phone 1")
+	eq(_last(clients[1]), [1, "none", "cat", "-0---2--"], "phone 2")
 	eq(_looks_of(clients[0]).size() - int(before[0]), 1, "phone 1 is answered")
 	eq(_looks_of(clients[1]).size() - int(before[1]), 1, "phone 2 is answered")
 
@@ -96,9 +96,9 @@ func test_a_wish_during_a_party_is_refused_and_answered_and_one_in_the_next_lobb
 	var before := _looks_of(clients[1]).size()
 	_say_look(clients[1], 4, "cap")
 	_settle()
-	eq(_look_of(2), [1, "antenna"], "ignored")
+	eq(_look_of(2), [1, "none", "cat"], "ignored")
 	eq(_looks_of(clients[1]).size() - before, 1, "and answered once")
-	eq(_last(clients[1]), [1, "antenna", "00------"], "with the look they have")
+	eq(_last(clients[1]), [1, "none", "cat", "00------"], "with the look they have")
 	eq(clients[1].state(), WebSocketPeer.STATE_OPEN, "not turned away")
 	check(screen(Asks.What.END), "ended")
 	check(screen(Asks.What.FRESH), "new party")
@@ -106,10 +106,10 @@ func test_a_wish_during_a_party_is_refused_and_answered_and_one_in_the_next_lobb
 	drop(clients[1], 2)
 	var back := arrive(Codec.encode(Message.join_with_secret(secret)))
 	_settle()
-	eq(_last(back), [1, "antenna", "00------"], "their own look, after the welcome")
+	eq(_last(back), [1, "none", "cat", "00------"], "their own look, after the welcome")
 	_say_look(back, 4, "cap")
 	_settle()
-	eq(_look_of(2), [4, "cap"], "counts now")
+	eq(_look_of(2), [4, "cap", "frog"], "counts now")
 
 
 func test_a_phone_back_during_a_party_is_told_its_look() -> void:
@@ -122,7 +122,7 @@ func test_a_phone_back_during_a_party_is_told_its_look() -> void:
 	drop(clients[1], 2)
 	var back := arrive(Codec.encode(Message.join_with_secret(secret)))
 	_settle()
-	eq(_last(back), [6, "party", "0-----5-"], "the party hat is the sixth hat")
+	eq(_last(back), [6, "party", "lion", "0-----5-"], "the party hat is the sixth hat")
 
 
 ## The phone page's client has no use for looks yet; it must not take one for a bad message.

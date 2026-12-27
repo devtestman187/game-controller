@@ -1,5 +1,5 @@
-## A look's animal and face: the lists, a new player's look, what is drawn until the animals are, old things, and that
-## the two choices go along wherever a look is carried.
+## A look's animal and face: the lists, a new player's look, old things, and that the two choices go along wherever a
+## look is carried.
 extends "res://tests/case.gd"
 
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -11,8 +11,6 @@ const SignData := preload("res://scripts/town/town_sign_data.gd")
 
 ## By color 0 to 7, from the spec.
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
-## The hat each color showed before there were animals.
-const TODAY: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
 
 
 func _four(look: PlayerLook) -> Array:
@@ -29,18 +27,6 @@ func test_a_new_look_follows_from_the_color() -> void:
 	for color in 8:
 		eq(_four(PlayerLook.of_color(color)), [color, ANIMALS[color], "smile", "none"], "color %d" % color)
 		eq(_four(PlayerLook.new(color)), [color, ANIMALS[color], "smile", "none"], "new %d" % color)
-
-
-func test_a_toy_with_no_hat_shows_today_s_hat() -> void:
-	for color in 8:
-		eq(PlayerLook.of_color(color).drawn_hat(), TODAY[color], "color %d" % color)
-	# A bear keeps its ears on any color.
-	eq(PlayerLook.new(3, "none", "bear").drawn_hat(), "ears", "a teal bear")
-
-
-func test_a_picked_hat_and_no_hat_at_all_are_drawn_as_they_are() -> void:
-	eq(PlayerLook.new(0, "tuft", "bear").drawn_hat(), "tuft", "picked")
-	eq(PlayerLook.new(1, "", "cat").drawn_hat(), "", "taken off under a crown")
 
 
 func test_the_key_tells_animals_and_faces_apart() -> void:

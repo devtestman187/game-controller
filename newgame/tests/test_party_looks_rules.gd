@@ -36,9 +36,13 @@ func _party(count: int) -> Party:
 	return party
 
 
-## [color, hat as drawn] of each player, in the players' order.
+## "color hat animal" of each player, in the players' order.
 func _looks(party: Party) -> Array:
-	return party.players.map(func(p: Player) -> Array: return [p.look.color, p.look.drawn_hat()])
+	return party.players.map(func(p: Player) -> String: return _worn(p))
+
+
+func _worn(player: Player) -> String:
+	return "%d %s %s" % [player.look.color, player.look.hat, player.look.animal]
 
 
 ## A wish for a color and a hat, the animal being the color's own.
@@ -51,21 +55,20 @@ func _leave(party: Party, number: int) -> void:
 	party.step(AWAY_LIMIT_MS)
 
 
-func test_a_new_player_gets_the_first_free_color_and_its_hat() -> void:
-	eq(_looks(_party(3)), [[0, "ears"], [1, "antenna"], [2, "bow"]], "three joiners")
+func test_a_new_player_gets_the_first_free_color_and_its_animal() -> void:
+	eq(_looks(_party(3)), ["0 none bear", "1 none cat", "2 none bunny"], "three joiners")
 
 
 func test_eight_players_get_eight_colors() -> void:
-	# The seventh and eighth colors wear the cap and the bow again.
-	eq(_looks(_party(8)), [[0, "ears"], [1, "antenna"], [2, "bow"], [3, "cap"], [4, "tuft"], [5, "party"],
-			[6, "cap"], [7, "bow"]], "a full party")
+	eq(_looks(_party(8)), ["0 none bear", "1 none cat", "2 none bunny", "3 none dog", "4 none frog",
+			"5 none elephant", "6 none lion", "7 none dino"], "a full party")
 
 
 func test_a_removed_player_frees_the_color() -> void:
 	var party := _party(3)
 	_leave(party, 2)
 	party.join(2, 4)
-	eq(_looks(party), [[0, "ears"], [2, "bow"], [1, "antenna"]], "the newcomer has the freed one")
+	eq(_looks(party), ["0 none bear", "2 none bunny", "1 none cat"], "the newcomer has the freed one")
 
 
 func test_a_player_who_comes_back_keeps_their_look() -> void:
@@ -74,19 +77,19 @@ func test_a_player_who_comes_back_keeps_their_look() -> void:
 	party.set_here(1, false)
 	party.join(3, 1)
 	party.join(1, 3)
-	eq(_looks(party), [[5, "cap"], [1, "antenna"], [0, "ears"]], "kept, and 0 went to the newcomer")
+	eq(_looks(party), ["5 cap elephant", "1 none cat", "0 none bear"], "kept, and 0 went to the newcomer")
 
 
 func test_a_wish_in_the_lobby_is_applied() -> void:
 	var party := _party(1)
 	eq(_wish(party, 1, 6, "tuft"), true, "taken")
-	eq(_looks(party), [[6, "tuft"]], "look")
+	eq(_looks(party), ["6 tuft lion"], "look")
 
 
 func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void:
 	var party := _party(2)
 	eq(_wish(party, 1, 1, "party"), false, "refused")
-	eq(_looks(party), [[0, "ears"], [1, "antenna"]], "the hat too")
+	eq(_looks(party), ["0 none bear", "1 none cat"], "the hat too")
 	eq(Looks.holder(party.players, 1), 2, "who has it")
 	eq(Looks.holder(party.players, 4), 0, "a free color")
 
@@ -94,7 +97,7 @@ func test_a_wish_for_a_taken_color_changes_nothing_and_says_who_has_it() -> void
 func test_a_wish_for_ones_own_color_changes_the_hat() -> void:
 	var party := _party(2)
 	eq(_wish(party, 2, 1, "party"), true, "taken")
-	eq(_looks(party), [[0, "ears"], [1, "party"]], "look")
+	eq(_looks(party), ["0 none bear", "1 party cat"], "look")
 
 
 func test_a_bad_wish_changes_nothing() -> void:
@@ -103,7 +106,7 @@ func test_a_bad_wish_changes_nothing() -> void:
 	for bad: Array in [[1, -1, "cap"], [1, 8, "cap"], [1, 3, ""], [1, 3, "crown"],[1, 3, "cap_side"],
 			[2, 3, "cap"], [0, 3, "cap"]]:
 		eq(_wish(party, bad[0], bad[1], bad[2]), false, "refused: %s" % [bad])
-		eq(_looks(party), [[0, "ears"]], "unchanged: %s" % [bad])
+		eq(_looks(party), ["0 none bear"], "unchanged: %s" % [bad])
 
 
 func test_a_wish_during_a_party_is_ignored() -> void:
@@ -112,21 +115,21 @@ func test_a_wish_during_a_party_is_ignored() -> void:
 		var party := _party(1)
 		party.phase = phase
 		eq(_wish(party, 1, 4, "cap"), false, "refused in phase %d" % phase)
-		eq(_looks(party), [[0, "ears"]], "unchanged in phase %d" % phase)
+		eq(_looks(party), ["0 none bear"], "unchanged in phase %d" % phase)
 
 
 func test_of_two_wishes_for_one_color_the_first_wins() -> void:
 	var party := _party(2)
 	eq(_wish(party, 2, 7, "cap"), true, "first")
 	eq(_wish(party, 1, 7, "tuft"), false, "second")
-	eq(_looks(party), [[0, "ears"], [7, "cap"]], "looks")
+	eq(_looks(party), ["0 none bear", "7 cap dino"], "looks")
 
 
 func test_two_players_may_wear_the_same_hat() -> void:
 	var party := _party(2)
-	# The old ears: a bear with no hat.
+	# A second bear with no hat.
 	eq(party.wish(2, PlayerLook.new(1, "none", "bear")), true, "taken")
-	eq(_looks(party), [[0, "ears"], [1, "ears"]], "both")
+	eq(_looks(party), ["0 none bear", "1 none bear"], "both")
 
 
 func test_heads_says_the_holders_hat_for_each_color() -> void:
@@ -145,10 +148,10 @@ func test_play_again_keeps_the_looks() -> void:
 	party.start()
 	party.end_party()
 	party.start()
-	eq(_looks(party), [[5, "cap"], [1, "antenna"]], "after play again")
+	eq(_looks(party), ["5 cap elephant", "1 none cat"], "after play again")
 	party.end_party()
 	party.fresh()
-	eq(_looks(party), [[5, "cap"], [1, "antenna"]], "in a new party's lobby")
+	eq(_looks(party), ["5 cap elephant", "1 none cat"], "in a new party's lobby")
 
 
 func _restored(party: Party) -> Party:
@@ -165,8 +168,9 @@ func test_a_restored_color_held_twice_goes_to_the_first_seat() -> void:
 	var back := _restored(party)
 	check(back != null, "the save is believed")
 	if back != null:
-		# 0 and 1 are held, so the first free color is 2, which starts with the bow.
-		eq(_looks(back), [[0, "party"], [2, "bow"], [1, "tuft"]], "only the later seat changed")
+		# 0 and 1 are held, so the first free color is 2, and whoever moves there takes that color's toy. The third
+		# player's color is free of others, so they stay the bunny they joined as.
+		eq(_looks(back), ["0 party bear", "2 none bunny", "1 tuft bunny"], "only the later seat changed")
 
 
 func test_the_later_seat_counts_and_not_the_later_in_the_list() -> void:
@@ -180,16 +184,16 @@ func test_the_later_seat_counts_and_not_the_later_in_the_list() -> void:
 	check(back != null, "the save is believed")
 	if back != null:
 		eq(back.player(2).look.color, 3, "seat 1 keeps it")
-		eq([back.player(1).look.color, back.player(1).look.drawn_hat()], [0, "ears"], "seat 2 moves")
+		eq(_worn(back.player(1)), "0 none bear", "seat 2 moves")
 
 
 func test_play_here_gives_a_look_and_takes_a_wish() -> void:
 	var server := HostServer.new()
 	var alone := PartyAlone.new(server, _rng(1))
 	alone.open_alone("Mia")
-	eq(_looks(alone.party), [[0, "ears"]], "at the start")
+	eq(_looks(alone.party), ["0 none bear"], "at the start")
 	eq(_wish(alone.party, PartyAlone.SEAT, 4, "cap"), true, "taken")
-	eq(_looks(alone.party), [[4, "cap"]], "after the wish")
+	eq(_looks(alone.party), ["4 cap frog"], "after the wish")
 	alone.free()
 	server.free()
 

@@ -6,8 +6,6 @@ const NO_HAT := "none"
 const PICKABLE_HATS: Array[String] = [NO_HAT, "antenna", "bow", "cap", "tuft", "party"]
 ## The sign for being in the lead: its own name, so that a change to the pickable hats never changes it.
 const LEADER_SIGN := "crown"
-## What a toy with no hat wears until the animals are drawn, in PlayerLook.ANIMALS' order.
-const STAND_IN_HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
 ## The cap with its peak to the side, for a camera that looks down on the face.
 const CAP_SIDE := "cap_side"
 ## The bow over one ear, for a head with the leader's crown on it.

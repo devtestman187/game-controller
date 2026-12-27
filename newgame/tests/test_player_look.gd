@@ -4,21 +4,21 @@ extends "res://tests/case.gd"
 const PlayerLook := preload("res://scripts/player_look.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 
-## By color: blue, orange, purple, teal, pink, yellow, red, green; the last two wear the cap and the bow again.
-const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "party", "cap", "bow"]
+## By color: blue, orange, purple, teal, pink, yellow, red, green.
+const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
 
 
-func test_a_seat_has_its_own_color_and_that_colors_hat() -> void:
+func test_a_seat_has_its_own_color_and_that_colors_animal() -> void:
 	for seat in range(1, 9):
 		var look := PlayerLook.of_seat(seat)
 		# Seats count from 1, colors from 0.
-		eq([look.color, look.drawn_hat()], [seat - 1, HATS[seat - 1]], "seat %d" % seat)
+		eq([look.color, look.hat, look.animal], [seat - 1, "none", ANIMALS[seat - 1]], "seat %d" % seat)
 
 
-func test_a_car_color_has_its_hat() -> void:
+func test_a_car_color_has_its_animal() -> void:
 	for color in 8:
 		var look := PlayerLook.of_color(color)
-		eq([look.color, look.drawn_hat()], [color, HATS[color]], "color %d" % color)
+		eq([look.color, look.hat, look.animal], [color, "none", ANIMALS[color]], "color %d" % color)
 
 
 func test_a_number_past_the_colors_wraps_to_a_look_that_exists() -> void:

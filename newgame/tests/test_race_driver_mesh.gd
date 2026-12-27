@@ -33,9 +33,10 @@ var _kit := Kit.new()
 
 
 func _looks() -> Array[CarLook]:
+	var hats: Array[String] = ["ears", "antenna", "bow", CarParts.CAP_SIDE]
 	var out: Array[CarLook] = []
 	for i in 4:
-		out.append(CarLook.new("abcd"[i], i, CarParts.CAP_SIDE if i == 3 else CarParts.STAND_IN_HATS[i]))
+		out.append(CarLook.new("abcd"[i], i, hats[i]))
 	return out
 
 

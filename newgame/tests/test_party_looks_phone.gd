@@ -90,14 +90,15 @@ func test_the_results_the_board_and_the_end_show_the_picked_head() -> void:
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.END, "end")
 	_says(7, "antenna")
-	_check_over_the_lot(GREEN, "antenna", "end")
+	_check_over_the_lot(GREEN, ["antenna", "dino"], "end")
 
 
 ## Over the lot there is no flat head: the toy wears the look, and the card is edged in its color.
-func _check_over_the_lot(color: String, hat: String, what: String) -> void:
+func _check_over_the_lot(color: String, worn: Array[String], what: String) -> void:
 	check(_seen("Head") == null, what + ": no flat head")
 	var look := _phone().pages.lot.shown_lot().look
-	eq([PlayerColors.of(look.color), look.drawn_hat()], [Color(color), hat], what + ": the toy's look")
+	eq([PlayerColors.of(look.color), look.hat, look.animal], [Color(color), worn[0], worn[1]],
+		what + ": the toy's look")
 	var card := _seen("MyCard") as Panel
 	check(card != null, what + ": a card")
 	if card != null:
@@ -114,9 +115,10 @@ func test_the_board_shows_the_picked_look_at_once() -> void:
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
 	_says(7, "antenna")
-	_check_over_the_lot(GREEN, "antenna", "board")
+	_check_over_the_lot(GREEN, ["antenna", "dino"], "board")
 	_says(6, "ears")
-	_check_over_the_lot(RED, "ears", "board, a new looks")
+	# The old "ears" is a bear with no hat.
+	_check_over_the_lot(RED, ["none", "bear"], "board, a new looks")
 
 
 ## A page that was hidden when the looks came shows them when it comes up.
