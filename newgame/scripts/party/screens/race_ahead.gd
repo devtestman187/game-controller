@@ -95,7 +95,7 @@ func _queue_faces(look: CarLook) -> void:
 
 # Its meshes in every pose and their outlines.
 static func _has_driver(look: CarLook) -> bool:
-	return DriverMesh.holds(look) and Poses.worked_out(DriverMesh.plain_of(look))
+	return DriverMesh.holds(look) and Poses.worked_out(DriverMesh.kept_of(look))
 
 
 func _queue_driver(look: CarLook) -> void:

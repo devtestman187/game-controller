@@ -93,9 +93,12 @@ static func holds(look: CarLook) -> bool:
 	return all
 
 
-## The mesh of this look without arms, which the outlines are kept by; only for a look holds() says is kept.
-static func plain_of(look: CarLook) -> ArrayMesh:
-	return _built.take(_key(look, DriverState.Kind.PLAIN))
+## The kept meshes of this look, one a slot with the plain one first; only for a look holds() says is kept.
+static func kept_of(look: CarLook) -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for slot in SLOTS:
+		out.append(_built.take(_key(look, slot)))
+	return out
 
 
 static func _key(look: CarLook, slot: int) -> String:

@@ -124,9 +124,12 @@ static func kept() -> int:
 	return _outlined
 
 
-## Whether the outlines of the look with this plain mesh are worked out.
-static func worked_out(plain: ArrayMesh) -> bool:
-	return not _kept_on(plain, HEAD).is_empty()
+## Whether the outlines of a look with these meshes, one a slot with the plain one first, are all worked out.
+static func worked_out(posed: Array[ArrayMesh]) -> bool:
+	var all := not _kept_on(posed[DriverState.Kind.PLAIN], HEAD).is_empty()
+	for mesh in posed:
+		all = all and not _kept_on(mesh, OUTLINE).is_empty()
+	return all
 
 
 static func _kept_on(mesh: ArrayMesh, what: StringName) -> Array:
@@ -149,16 +152,17 @@ static func keep_pose(meshes: DriverMesh, id: String, pose: Vector2i) -> ArrayMe
 	return mesh
 
 
-## Works out car `id`'s outlines unless its look's are kept already; returns the plain mesh they are kept by.
+## Works out what of car `id`'s outlines is not kept already; returns the plain mesh the look's are kept by. Every
+## pose is looked at: the store drops mesh by mesh, and one built anew has no outline, though the plain one may.
 static func keep(meshes: DriverMesh, id: String) -> ArrayMesh:
 	var plain := meshes.mesh_of(id, DriverState.Kind.PLAIN, 0)
-	if worked_out(plain):
-		return plain
-	builds += 1
 	var far := 0.0
 	for pose in POSES:
 		var posed: float = _kept_on(keep_pose(meshes, id, pose), OUTLINE)[2]
 		far = maxf(far, posed)
+	if not _kept_on(plain, HEAD).is_empty():
+		return plain
+	builds += 1
 	# The plain driver is the body without arms; a turn brings the head and its hat round by as much as this.
 	var body: PackedVector3Array = _kept_on(plain, OUTLINE)[1]
 	var turned := body.duplicate()
