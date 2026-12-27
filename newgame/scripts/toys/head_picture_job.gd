@@ -5,9 +5,10 @@ extends RefCounted
 const Shape := preload("res://scripts/toys/head_picture_shape.gd")
 const Raster := preload("res://scripts/toys/head_picture_raster.gd")
 
-## Rows of a large picture in one band: small enough that a band takes a few ms at most. A head at its own size is
-## one band, which costs less in all.
+## Rows of a large picture in one band: small enough that a band takes a few ms at most.
 const BAND := 5
+## The bands of a head at its own size: as one it took up to 8.2 ms on a busy PC, and more bands cost more in all.
+const OWN_SIZE_BANDS := 2
 
 var _parts: Array[Shape] = []
 var _side: int
@@ -18,7 +19,7 @@ var _bands: Array[Image] = []
 ## The parts in points of `side`, painted `times` as large.
 func _init(parts: Array[Shape], side: int, times: int) -> void:
 	_side = side * times
-	_band = side if times == 1 else BAND
+	_band = ceili(float(side) / OWN_SIZE_BANDS) if times == 1 else BAND
 	_bands.resize(ceili(float(_side) / _band))
 	for part in parts:
 		var large := Shape.new()
