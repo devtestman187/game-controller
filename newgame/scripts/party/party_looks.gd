@@ -43,7 +43,7 @@ static func wish(players: Array[Player], player: Player, picked: PlayerLook, rem
 	return true
 
 
-## Message's "heads":
+## Message's "heads": for each color its holder's hat as its place in the pickable hats, or that nobody has it.
 static func heads(players: Array[Player]) -> String:
 	var marks := PackedStringArray()
 	marks.resize(Limits.PLAYER_COLORS)

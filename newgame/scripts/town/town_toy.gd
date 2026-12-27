@@ -1,7 +1,7 @@
 ## A player's toy as it stands in the town: their animal, hat and face, as Rally's driver wears them, on a small body
 ## with feet. The arms are nodes of their own, "ArmLeft" (+X, as the toy faces +Z) and "ArmRight", each from its
-## shoulder along its +Y, so that they can be moved. A toy with raised arms has the cheering face. Every mesh is made
-## once for its look and shared.
+## shoulder along its +Y, so that they can be moved. A toy with raised arms has the cheering face. A mesh is shared by
+## all toys of its look for as long as it is kept.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -44,8 +44,9 @@ const CROWN_HALO := Vector2(1.9, 1.9)
 const MOST_BYTES := 10000000
 
 static var _built := KeptFew.new(MOST_BYTES)
-## One paint for every toy, the first one's: the meshes are kept for good, so each would else carry the paint of
-## whoever made it first, and a screen's draws would depend on who had cheered where.
+## One paint for every toy, the first one's: a mesh is shared while it is kept (kept_few.gd drops the longest unused),
+## so each would else carry the paint of whoever made it first, and a screen's draws would depend on who had cheered
+## where.
 static var _paint: Material
 
 
