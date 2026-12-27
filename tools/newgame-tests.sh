@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd 43 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
+# tests/run.gd 44 times, AT_ONCE runs at a time (a free place is filled by the next group at once), because
 # the runner stops a group at 100 s. Each group takes at most 60 s alone. The groups split the test files by name into
 # the families of GROUPS_BY_PREFIX, the race families (the TV's party files, PARTY, and the other test_race_ files), and
 # the rest. A family's later runs are named by their prefixes (the *_2, *_3 ... lists) and its first run is everything
 # else of the family, so every file, a new one too, is in exactly one group (no listed prefix may start another).
-# Runs per family: join 3, the party's files 22, rally 2, shape 2, race 4, the TV's party files 3, house 2, town 1,
+# Runs per family: join 3, the party's files 23, rally 2, shape 2, race 4, the TV's party files 3, house 2, town 1,
 # the rest 4 (its later runs are named by REST_2, REST_3 and REST_4).
 # tools/tests/newgame-groups-test.sh checks that each real file is in exactly one of them.
 # GODOT names the Godot console program.
@@ -176,7 +176,7 @@ JOIN_2=test_join_client,test_join_codec,test_join_counts,test_join_host,test_joi
 JOIN_3=test_join_rally,test_join_whole
 FILES=test_party_
 FILES_2=test_party_phone_page,test_party_phone_s,test_party_phones
-FILES_3=test_party_race_page,test_party_random,test_party_roster,test_party_row
+FILES_3=test_party_race_page,test_party_random.,test_party_roster,test_party_row
 FILES_4=test_party_link_,test_party_phone_g,test_party_rally
 FILES_5=test_party_pause,test_party_whole
 FILES_6=test_party_pull_l,test_party_pull_a,test_party_host_save
@@ -196,12 +196,13 @@ FILES_19=test_party_shape_pages,test_party_shape_real,test_party_shape_endings,t
 FILES_20=test_party_shape_parties,test_party_shape_trouble
 FILES_21=test_party_shape_puzzles,test_party_sk
 FILES_22=test_party_sides,test_party_teams,test_party_shape_on,test_party_alone
+FILES_23=test_party_random_alone
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
 SHAPE=test_shape_
 SHAPE_2=test_shape_f,test_shape_l,test_shape_s
-REST_2=test_runner
-REST_3=test_loop_,test_smooth_,test_speed_
+REST_2=test_runner,test_title_
+REST_3=test_loop_,test_smooth_,test_speed_,test_start_title
 REST_4=test_model_
 # test_house_m (mesh, motion) and test_house_town (town, town_level) are about half of the house tests' time.
 HOUSE=test_house_
@@ -221,11 +222,12 @@ add_group "fourth tests without $rest" "--only=$REST_4"
 add_group "first $HOUSE tests" "--only=$HOUSE" "--skip=$HOUSE_2"
 add_group "second $HOUSE tests" "--only=$HOUSE_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
-add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22,$FILES_23"
 add_group "nineteenth $FILES tests" "--only=$FILES_19"
 add_group "twentieth $FILES tests" "--only=$FILES_20"
 add_group "twenty-first $FILES tests" "--only=$FILES_21"
 add_group "twenty-second $FILES tests" "--only=$FILES_22"
+add_group "twenty-third $FILES tests" "--only=$FILES_23"
 add_group "sixteenth $FILES tests" "--only=$FILES_16"
 add_group "seventeenth $FILES tests" "--only=$FILES_17"
 add_group "eighteenth $FILES tests" "--only=$FILES_18"
