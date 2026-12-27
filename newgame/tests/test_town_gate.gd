@@ -297,6 +297,28 @@ func test_another_animal_or_face_lets_a_half_built_town_finish() -> void:
 	eq(gate.view.ahead.left(), left, "the queued list stays")
 
 
+func test_an_animal_changed_while_the_town_is_built_is_built_once_after_it() -> void:
+	var gate := await _gate()
+	# Mounted first: mounting waits for pictures, in which the gate would go on building.
+	var view := View.new()
+	await mount(view, SCREEN)
+	var stood: Array[bool] = []
+	gate.stood.connect(func() -> void: stood.append(true))
+	gate.build(_lots(), 0.0, 0.0)
+	var pieces := gate.view.ahead.left()
+	TownState.run(gate.view, 3)
+	var party := _party()
+	party.player(1).look.animal = "frog"
+	gate.build(Gate.lots_of(party), 0.0, 0.0)
+	# Room for three towns: the one that was begun, the frog's, and one too many, which must not come.
+	TownState.run(gate.view, pieces * 3)
+	eq(stood.size(), 2, "the town begun, then the frog's")
+	eq(gate.view.ahead.left(), 0, "nothing more queued")
+	view.show_town(Gate.lots_of(party), 0.0, 0.0)
+	eq(TownState.differences(TownState.of(gate.view), TownState.of(view)), [] as Array[String], "with the frog")
+	eq(gate.build(Gate.lots_of(party), 0.0, 0.0), false, "nothing to wait for")
+
+
 func test_a_change_of_more_than_a_look_replaces_a_half_built_town() -> void:
 	var gate := await _gate()
 	gate.build(_lots(), 0.0, 0.0)
