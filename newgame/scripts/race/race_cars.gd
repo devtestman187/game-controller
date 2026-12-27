@@ -118,7 +118,7 @@ static func grid_looks(player_id := RaceSession.PLAYER_ID, players: Array[RacePl
 
 
 ## Each car's color and hat, in the order of `ids`: a player's own, and for the computer cars, in turn, the first
-## colors no player has, each with that color's hat. So no two cars have one color.
+## colors no player has, each as that color's animal with no hat. So no two cars have one color.
 static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id := "") -> Array[CarLook]:
 	var own: Dictionary[String, RacePlayer] = {}
 	for player in players:
