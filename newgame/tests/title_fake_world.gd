@@ -11,12 +11,16 @@ var begun: Array[bool] = []
 var laid: Array = []
 ## What is_show_over() says.
 var over := true
+## What the first piece waits for (town_step.gd's waits_for); not set, none waits.
+var first_waits_for := Callable()
 
 
 func steps() -> Array[Step]:
 	var out: Array[Step] = []
 	for i in pieces:
 		out.append(Step.new("piece", func() -> void: piece_frames.append(Engine.get_process_frames())))
+	if not out.is_empty():
+		out[0].waits_for = first_waits_for
 	return out
 
 

@@ -130,6 +130,23 @@ func test_a_street_of_its_own_is_built_a_piece_a_picture_behind_the_sky_and_then
 	check(not _paper().visible, "the street is seen")
 
 
+func test_a_piece_that_waits_for_another_thread_is_not_run_before_it_can_be() -> void:
+	made.clear()
+	var there: Array[bool] = [false]
+	Gate.default_world = func() -> World:
+		var world := FakeWorld.new()
+		world.first_waits_for = func() -> bool: return there[0]
+		made.append(world)
+		return world
+	await _open()
+	var world := made[0]
+	await _pictures(5)
+	eq(world.piece_frames.size(), 0, "no piece is run while the first one waits")
+	check(_sky() != null and _sky().visible and _sky().modulate.a == 1.0, "the sky stays")
+	there[0] = true
+	await _until(world.is_built, "built")
+
+
 func test_the_lobbys_town_frees_the_street_and_back_makes_the_next_one() -> void:
 	_make_streets()
 	await _open()

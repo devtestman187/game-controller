@@ -94,6 +94,9 @@ func step(delta_s: float) -> void:
 	if world == null or not world.visible:
 		return
 	if not _steps.is_empty():
+		# What another thread is still making is waited for: running it now would stop the picture.
+		if not _steps[0].can_run():
+			return
 		var piece: Step = _steps.pop_front()
 		piece.run.call()
 		if _steps.is_empty():
