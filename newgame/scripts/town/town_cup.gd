@@ -15,7 +15,6 @@ const Moment := preload("res://scripts/shape/worker_faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
 const SmallHead := preload("res://scripts/toys/small_head.gd")
-const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 
 const GOLD := Color("#F5B81F")
 const LIGHT_GOLD := Color("#FFD95A")
@@ -28,8 +27,6 @@ const CAR_ON_CUP := 7.6
 const CAR_ALONE := 6.0
 const CAR_TURN_DEG := 128.0
 const CAR_NOSE_UP_DEG := 9.0
-## The angel's wings sit as high as on Rally's driver, clear of the cabin.
-const WING_LIFT := DriverMesh.WING_LIFT
 
 static var _cars_built: Dictionary[String, ArrayMesh] = {}
 ## Meshes that are only parts of others, each made in its own step.
@@ -208,7 +205,7 @@ func _at_the_wheel(look: PlayerLook) -> ArrayMesh:
 	var m := Inked.new()
 	SpeedCars.add_torso(m, look.ink())
 	if look.face == "angel":
-		m.take(DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, WING_LIFT))
+		m.take(DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, DollHead.CAR_WING_LIFT))
 	DollHead.add(m, look, Moment.Face.CALM, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT))
 	return m.mesh(_kit.material)
 

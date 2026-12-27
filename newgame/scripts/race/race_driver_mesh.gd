@@ -37,8 +37,6 @@ const WIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 
 const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.
 const LEFT_SLOT := DriverState.Kind.WIN + 1
-## How much higher than on Shape Race's toy the angel's wings sit, in head radii: clear of the car's cabin.
-const WING_LIFT := 0.45
 
 ## The meshes of one car: one a slot.
 const SLOTS := LEFT_SLOT + 1
@@ -114,7 +112,7 @@ func _build(look: CarLook, slot: int) -> ArrayMesh:
 
 
 static func _wings_of(look: CarLook) -> Inked:
-	return DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, WING_LIFT)
+	return DollHead.wings(Heads.of(look.animal).wings_back_driving, 0.0, DollHead.CAR_WING_LIFT)
 
 
 # What the face does in a pose: cheering for a gain or a win, effort to hold on, surprise when bumped.

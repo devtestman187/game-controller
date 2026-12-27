@@ -15,6 +15,8 @@ const Angel := preload("res://scripts/toys/angel.gd")
 
 ## Corners round the skull and its rings.
 const SKULL_DETAIL := Vector2i(14, 9)
+## How much higher than on Shape Race's toy the angel's wings sit in a car, in head radii: clear of the cabin.
+const CAR_WING_LIFT := 0.45
 ## No bounds on the halo's height.
 const ANY_HIGH := Vector2(0, INF)
 
