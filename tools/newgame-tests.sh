@@ -160,8 +160,9 @@ slowest_files() {
   cat "${job_log[@]}" | tr -d '\r' | awk '$1 == "TIME" && NF == 3 { print $3 " ms " $2 }' | sort -rn | head -n 10
 }
 
-# How many runs go at once: the shortest whole run with the same results, measured with the PC busy otherwise.
-AT_ONCE=4
+# How many runs go at once. Whole runs on a quiet PC with 16 threads: 711 s with 4, 512 s with 6, 419 s with 8. 6 leaves room
+# for other work on it, so that no run comes near the 100 s it is stopped at.
+AT_ONCE=6
 
 GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_ test_house_ test_town_)
 RACE=test_race_
