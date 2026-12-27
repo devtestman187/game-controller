@@ -24,6 +24,8 @@ var _current: Want
 func clear() -> void:
 	for queue in _queues:
 		queue.clear()
+	if _current != null:
+		HeadPicture.abandon(_current.color, _current.look, false, _current.times)
 	_current = null
 	_steps.clear()
 
