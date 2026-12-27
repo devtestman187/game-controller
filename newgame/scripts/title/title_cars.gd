@@ -11,8 +11,8 @@ const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
-## Read with load(), not preload: it brings in the animals' heads.
-const DRIVERS := "res://scripts/title/title_drivers.gd"
+## The drivers' code is read by it, on a thread: it brings in the animals' heads.
+const TitleAhead := preload("res://scripts/title/title_ahead.gd")
 ## How long the race takes: by then even the last car has left the widest picture.
 const LASTS_S := 3.5
 ## What the road's mesh covers in depth: from the lawn's edge, where the bank begins, to the near edge of the near curb.
@@ -73,8 +73,7 @@ var _dust_data := PackedFloat32Array()
 ## What is left to build, one small piece each, in any order.
 func steps() -> Array[Step]:
 	# Read on a thread while the street is built, so that no picture stops for it.
-	if _drivers == null:
-		ResourceLoader.load_threaded_request(DRIVERS)
+	TitleAhead.ask()
 	var out: Array[Step] = [Step.new("title_road", _add_road, true), Step.new("title_driver_code", _read_drivers)]
 	for i in COLORS.size():
 		out.append(Step.new("title_driver", _build_driver.bind(i)))
@@ -187,13 +186,9 @@ func _add_car(i: int) -> void:
 		arm.position = _driver() * SHOULDER
 
 
-## The drivers' code, taken in a step of its own unless a driver is built first: what the thread has read, waiting for
-## it if need be.
+## The drivers' code, taken in a step of its own unless a driver is built first.
 func _read_drivers() -> void:
-	if _drivers != null:
-		return
-	var asked := ResourceLoader.load_threaded_get_status(DRIVERS) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
-	_drivers = (ResourceLoader.load_threaded_get(DRIVERS) if asked else load(DRIVERS)) as GDScript
+	_drivers = TitleAhead.take()
 
 
 ## Each driver in a step of its own, unless its car is built first.

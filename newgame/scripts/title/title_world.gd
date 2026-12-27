@@ -14,6 +14,7 @@ const TitleToys := preload("res://scripts/title/title_toys.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
 const TitleShow := preload("res://scripts/title/title_show.gd")
 const TitleCamera := preload("res://scripts/title/title_camera.gd")
+const TitleAhead := preload("res://scripts/title/title_ahead.gd")
 
 ## The dragon has landed and the cheer is over. Once for each begin(true).
 signal show_over
@@ -75,11 +76,16 @@ func steps() -> Array[Step]:
 	_camera.name = "Camera"
 	add_child(_camera)
 	_make_parts()
+	TitleAhead.ask()
 	var out: Array[Step] = [Step.new("light", _light)]
+	# The street and the show first, which need none of the code the thread reads; then a wait for it.
 	out.append_array(_street.steps())
+	out.append_array(_show.steps())
+	var code := Step.new("title_code", TitleAhead.take)
+	code.waits_for = TitleAhead.is_in
+	out.append(code)
 	out.append_array(_toys.steps())
 	out.append_array(_cars.steps())
-	out.append_array(_show.steps())
 	out.append(Step.new("title", _finish, true))
 	return out
 

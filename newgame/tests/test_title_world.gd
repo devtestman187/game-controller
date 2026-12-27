@@ -22,6 +22,28 @@ func test_the_world_is_seen_only_after_its_last_step() -> void:
 	unmount()
 
 
+## The toys' code is read on a thread while the street is built; running a step that needs it before it is in would
+## stop the picture.
+func test_no_toy_or_driver_is_made_before_the_step_that_waits_for_their_code() -> void:
+	# Toys kept from an earlier test would need no steps.
+	preload("res://scripts/town/town_toy.gd")._built.clear()
+	var world := TitleWorld.new()
+	await mount(world, SCREENS[0])
+	var kinds: Array[String] = []
+	var gates: Array[int] = []
+	for step in world.steps():
+		if step.waits_for.is_valid():
+			gates.append(kinds.size())
+		kinds.append(step.kind)
+	eq(gates.size(), 1, "steps that wait")
+	for needs: String in ["toy head", "toy body", "toy", "title_driver"]:
+		check(not gates.is_empty() and kinds.find(needs) > gates[0], "%s at %d, the wait at %s" % [needs,
+			kinds.find(needs), gates])
+	# Nothing of the street itself waits.
+	check(not gates.is_empty() and kinds.find("ground") < gates[0], "the street waits for the toys' code")
+	unmount()
+
+
 func test_without_a_show_it_is_calm_at_once_with_every_floor_there() -> void:
 	var world := await built(SCREENS[0])
 	eq(world.time_s, 8.5, "clock")

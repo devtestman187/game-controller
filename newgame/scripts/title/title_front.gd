@@ -195,6 +195,8 @@ func _build_page() -> void:
 # One step a picture, then one picture with all of it under the loading screen, and then the title is up.
 func _build() -> void:
 	if not _steps.is_empty():
+		if not _steps[0].can_run():
+			return
 		var step: Step = _steps.pop_front()
 		step.run.call()
 		return

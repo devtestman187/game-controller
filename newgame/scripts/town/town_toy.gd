@@ -13,10 +13,10 @@ const TownMesh := preload("res://scripts/town/town_mesh.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
-const Moment := preload("res://scripts/shape/worker_faces.gd")
-const Heads := preload("res://scripts/toys/heads.gd")
-const DollHead := preload("res://scripts/toys/doll_head.gd")
 
+## The head's code (doll_head.gd), loaded by name when first used: the title brings this script, and must not wait for
+## the animals' heads (title_ahead.gd reads them on a thread).
+const HEAD_CODE := "res://scripts/toys/doll_head.gd"
 ## On a holder of a toy: what the standing toy was made for.
 const TOY_FOR := "toy_for"
 ## The driver's neck sits this high over the ground.
@@ -38,8 +38,6 @@ const CROWN_PLACE := &"crown_place"
 ## crown it is just this high, level with the crown's tips and inside them (town_crown.gd).
 const HALO := Vector2(0, 1.9)
 const CROWN_HALO := Vector2(1.9, 1.9)
-## The wings come this much closer than behind Shape Race's mane (worker_toy.gd's body units), for a thinner body.
-const WINGS_NEARER := 0.4
 
 static var _built: Dictionary[String, ArrayMesh] = {}
 ## One paint for every toy, the first one's: the meshes are kept for good, so each would else carry the paint of
@@ -56,11 +54,11 @@ func _init(kit: Kit) -> void:
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 	if _built.has(_body_key(look, arms_up, away)):
 		return []
-	var out: Array[Step] = [Step.new("toy head", DollHead.head.bind(look, HALO)),
+	var out: Array[Step] = [Step.new("toy head", _head_ahead.bind(look, HALO)),
 		Step.new("toy body", _body_mesh.bind(look, arms_up, away))]
 	if _changes_under_crown(look):
 		var under := _under_crown(look)
-		out.append(Step.new("toy head", DollHead.head.bind(under, CROWN_HALO)))
+		out.append(Step.new("toy head", _head_ahead.bind(under, CROWN_HALO)))
 		out.append(Step.new("toy body", _body_mesh.bind(under, arms_up, away, CROWN_HALO)))
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
@@ -105,7 +103,8 @@ func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Toy"
 	var body := TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
-	out.set_meta(CROWN_PLACE, Heads.of(look.animal).crown_place)
+	var place: Transform3D = _head_code().call("crown_place", look.animal)
+	out.set_meta(CROWN_PLACE, place)
 	if _changes_under_crown(look):
 		body.set_meta(UNDER_CROWN, _body_mesh(_under_crown(look), arms_up, away, CROWN_HALO))
 	for side in 2:
@@ -122,6 +121,14 @@ func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
 		var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as MeshInstance3D
 		arm.mesh = _arm_mesh(look, side, arms_up, away)
 		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, _way(side, arms_up).normalized())), _from(side, arms_up))
+
+
+static func _head_code() -> GDScript:
+	return load(HEAD_CODE) as GDScript
+
+
+func _head_ahead(look: PlayerLook, halo: Vector2) -> void:
+	_head_code().call("head", look, halo)
 
 
 static func _under_crown(look: PlayerLook) -> PlayerLook:
@@ -183,11 +190,7 @@ func _body(look: PlayerLook, wins: bool, halo: Vector2) -> ArrayMesh:
 		m.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
 	var from := m.corners()
 	SpeedCars.add_torso(m, color)
-	if look.face == "angel":
-		var animal := Heads.of(look.animal)
-		m.take(DollHead.wings(maxf(0.0, animal.wings_back - WINGS_NEARER), animal.wings_drop, 0.0))
-	var face := Moment.Face.DELIGHTED if wins else Moment.Face.CALM
-	DollHead.add(m, look, face, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT), halo)
+	_head_code().call("add_to_toy", m, look, wins, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT), halo)
 	m.move(from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
 	return m.mesh(_paint)
 

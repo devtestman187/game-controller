@@ -10,7 +10,8 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
-const SmallHead := preload("res://scripts/toys/small_head.gd")
+## Loaded by name when the first car is built: the title's houses bring this script but show no car.
+const SMALL_HEAD := "res://scripts/toys/small_head.gd"
 
 ## Silver is darker than gold by far more than its missing hue, so that the two differ for every eye.
 const GOLD: Array[Color] = [Color("#ffc21a"), Color("#ffda55"), Color("#e39a12"), Color("#fff3b8")]
@@ -123,7 +124,7 @@ static func _car(look: PlayerLook) -> HouseStatue:
 		_wheel(body, at)
 	body.cylinder(Vector3(0, 1.45, HEAD_AT.z), Vector3(0.7, 0.5, 0.6), ink.darkened(0.15), 6)
 	var head := Models.Mesher.new()
-	SmallHead.add(head, look)
+	(load(SMALL_HEAD) as GDScript).call("add", head, look)
 	var turn := Basis(Vector3.UP, deg_to_rad(CAR_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE)
 	var head_turn := Basis(Vector3.UP, deg_to_rad(HEAD_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE * HEAD_SIZE)
 	var out := _empty()

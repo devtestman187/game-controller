@@ -12,6 +12,7 @@ const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const Pen := preload("res://scripts/toys/face_pen.gd")
 const Angel := preload("res://scripts/toys/angel.gd")
+const Moment := preload("res://scripts/shape/worker_faces.gd")
 
 ## Corners round the skull and its rings.
 const SKULL_DETAIL := Vector2i(14, 9)
@@ -19,6 +20,9 @@ const SKULL_DETAIL := Vector2i(14, 9)
 const CAR_WING_LIFT := 0.45
 ## No bounds on the halo's height.
 const ANY_HIGH := Vector2(0, INF)
+## The wings come this much closer than behind Shape Race's mane (worker_toy.gd's body units), for the thinner body of
+## the town's toy.
+const WINGS_NEARER := 0.4
 
 ## Each look's head without its face, and the wings by their place.
 static var _heads: Dictionary[String, Inked] = {}
@@ -38,6 +42,20 @@ static func add(m: Inked, look: PlayerLook, face: int, at: Transform3D, halo := 
 	Faces.draw(pen, look.face, face)
 	m.take(pen)
 	m.move(from, at)
+
+
+## What the town's toy (town_toy.gd) wears on its neck at `at`: the head with its calm or, for a winner, delighted
+## face, and before it an angel's wings. `halo` is as in head().
+static func add_to_toy(m: Inked, look: PlayerLook, wins: bool, at: Transform3D, halo: Vector2) -> void:
+	if look.face == "angel":
+		var animal := Heads.of(look.animal)
+		m.take(wings(maxf(0.0, animal.wings_back - WINGS_NEARER), animal.wings_drop, 0.0))
+	add(m, look, Moment.Face.DELIGHTED if wins else Moment.Face.CALM, at, halo)
+
+
+## Where this animal's head wants the crown, against the usual place.
+static func crown_place(animal: String) -> Transform3D:
+	return Heads.of(animal).crown_place
 
 
 ## The head without a face: what takes long, so that a loading step can make it ahead. An angel's halo is kept

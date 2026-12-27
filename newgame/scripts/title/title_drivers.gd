@@ -10,6 +10,8 @@ const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const Pen := preload("res://scripts/toys/face_pen.gd")
 const Today := preload("res://scripts/shape/worker_faces.gd")
+## The toys on the towers wear these heads (town_toy.gd): read with the drivers, in one go, on the thread.
+const DollHead := preload("res://scripts/toys/doll_head.gd")
 
 ## Corners round the skull and rings from front to back: the cars are small on the picture, which holds its triangles
 ## for the animals' ears.

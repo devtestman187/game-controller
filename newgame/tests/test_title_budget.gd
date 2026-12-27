@@ -6,7 +6,11 @@ extends "res://tests/title_case.gd"
 const MOST_DRAWS := 30
 const MOST_TRIANGLES := 18000
 const MOST_STEP_MS := 8.0
-const MOST_GRAPH_BYTES := 380 * 1024
+## Of the world's preloaded scripts, in bytes: 309 KB measured. The toys' and drivers' heads are read on a thread
+## (title_ahead.gd) and are not among them.
+const MOST_GRAPH_BYTES := 320 * 1024
+## What only the toys, the drivers or a cup car's head need: read by name, on a thread or when first used.
+const LATER := "res://scripts/toys/(doll_head|small_head|heads|head_mesh|faces)\\.gd"
 ## The show's acts, the calm street and its two small things.
 const TIMES: Array[float] = [0.0, 1.0, 3.5, 6.0, 6.7, 7.5, 9.0, 21.0, 33.5]
 const WORLD := "res://scripts/title/title_world.gd"
@@ -52,6 +56,9 @@ func test_no_step_stops_a_picture() -> void:
 	var longest := 0.0
 	var all := 0.0
 	for step in steps:
+		# As the title's front does.
+		while not step.can_run():
+			await tree.process_frame
 		var from := Time.get_ticks_usec()
 		step.run.call()
 		var took := (Time.get_ticks_usec() - from) / 1000.0
@@ -72,7 +79,7 @@ func test_little_of_the_games_code_is_read_for_it() -> void:
 		bytes += FileAccess.get_file_as_bytes(path).size()
 		var screen := path.begins_with("res://scripts/party/screens/") and not path.ends_with("player_heads.gd")
 		if screen or path.begins_with("res://scripts/rally/") or path.ends_with("race_world.gd") \
-				or path.ends_with("shape_scene.gd"):
+				or path.ends_with("shape_scene.gd") or RegEx.create_from_string(LATER).search(path) != null:
 			wrong.append(chains[path])
 	print("TITLE_GRAPH scripts=%d bytes=%d" % [chains.size(), bytes])
 	check(wrong.is_empty(), "read but not wanted: %s" % "\n".join(wrong))
