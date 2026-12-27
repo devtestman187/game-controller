@@ -67,7 +67,8 @@ const PHONES: Array[Vector2] = [Vector2(956, 440), Vector2(844, 390)]
 
 ## A phone's left share, kept for the card with the name and the stars.
 const CARD_SHARE := 0.36
-const PHONE_EDGE_PX := 8.0
+## Thin: the toy of a bear with no hat, the lowest there is, still stands 0.28 of the screen high.
+const PHONE_EDGE_PX := 4.0
 const PHONE_FLOORS := 3
 
 ## Where a fit puts the spare room: ANCHOR_FOOT stands the points on the frame's lower edge.
