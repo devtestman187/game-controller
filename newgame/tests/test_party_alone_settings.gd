@@ -9,8 +9,7 @@ const Graphics := preload("res://scripts/graphics.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Head := preload("res://tests/flat_head.gd")
 const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
 const TownState := preload("res://tests/town_state.gd")
 
@@ -187,8 +186,7 @@ func test_a_name_and_a_color_set_changed_in_settings_show_on_the_lobby() -> void
 		check(false, "no toy")
 		return
 	eq(PlayerColors.active(), 1, "the chosen set")
-	var want := Face.paint(PlayerColors.of_set(1, me.look.color), CarParts.worn(me.look.drawn_hat()), false,
-		AloneToy.PAINT_TIMES)
+	var want := Head.of(PlayerColors.of_set(1, me.look.color), me.look.color, me.look.hat, false, AloneToy.PAINT_TIMES)
 	check((toy.get_node("Head") as TextureRect).texture == want, "the toy button is in the new set")
 	TownState.run(page.town.view)
 	await settle()

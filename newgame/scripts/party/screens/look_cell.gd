@@ -9,10 +9,10 @@ const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 ## How strongly a taken color and its holder's head show.
 const TAKEN_SWATCH_ALPHA := 0.3
 const TAKEN_HEAD_ALPHA := 0.7
-## Shares of the cell's shorter side: the swatch and the head; and the tick's badge, as a share of the cell's width.
+## Shares of the cell's shorter side: the swatch, the head and the tick's badge, small enough to leave the face free.
 const SWATCH_SHARE := 0.74
 const HEAD_SHARE := 0.94
-const BADGE_SHARE := 0.42
+const BADGE_SHARE := 0.28
 ## The tick inside its badge.
 const TICK_SHARE := 0.76
 
@@ -45,7 +45,7 @@ func place(rect: Rect2, area: Rect2) -> void:
 	var short := minf(rect.size.x, rect.size.y)
 	_center(_swatch, short * SWATCH_SHARE, rect.size)
 	_center(_head, short * HEAD_SHARE, rect.size)
-	var side := rect.size.x * BADGE_SHARE
+	var side := short * BADGE_SHARE
 	var inset := Parts.edge_px(area.size.y) * 2.0
 	# At the foot, so that it hides no hat.
 	_badge.position = rect.size - Vector2.ONE * (side + inset)

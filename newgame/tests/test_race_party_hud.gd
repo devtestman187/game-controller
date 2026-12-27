@@ -4,7 +4,7 @@ extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Head := preload("res://tests/flat_head.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
@@ -60,13 +60,6 @@ func _near(got: Color, want: Color) -> bool:
 	return absf(got.r - want.r) + absf(got.g - want.g) + absf(got.b - want.b) < COLOR_SLACK
 
 
-# A point of the ring round a face, under the chin, where no hat and no feature reaches: (64, 119) of 128.
-func _ring_color(picture: Texture2D) -> Color:
-	if picture == null:
-		return Color.BLACK
-	return picture.get_image().get_pixel(64, 119)
-
-
 func test_the_strip_has_every_head_in_place_order_and_follows_it() -> void:
 	var session := _session([0, 1, 2, 3])
 	var hud := await _hud(Vector2i(1280, 720))
@@ -79,7 +72,7 @@ func test_the_strip_has_every_head_in_place_order_and_follows_it() -> void:
 	for i in _cars_of(hud).size():
 		var row := hud.ranking.rows[i]
 		var seat := int(row.car.substr(1))
-		check(_near(_ring_color(row.face.texture), SEAT_COLORS[seat]), "head %d is not seat %d's color" % [i, seat])
+		check(row.face.texture == Head.of(SEAT_COLORS[seat], seat), "head %d is not seat %d's" % [i, seat])
 		check(i == 0 or row.position.y > hud.ranking.rows[i - 1].position.y, "head %d is not under the last" % i)
 
 
@@ -92,14 +85,15 @@ func test_a_lone_players_strip_has_the_computer_heads_too() -> void:
 	# The colors left by seat 2: the computer cars take 0, 1 and 3.
 	var want: Dictionary[String, int] = {"s2": 2, "cpu1": 0, "cpu2": 1, "cpu3": 3}
 	for i in cars.size():
-		check(_near(_ring_color(hud.ranking.rows[i].face.texture), SEAT_COLORS[want.get(cars[i], 0)]), "%s's color" % cars[i])
+		var number: int = want.get(cars[i], 0)
+		check(hud.ranking.rows[i].face.texture == Head.of(SEAT_COLORS[number], number), "%s's head" % cars[i])
 
 
 func test_each_seats_hat_makes_a_picture_of_its_own() -> void:
 	var seen: Dictionary[int, bool] = {}
-	for hat: String in ["ears", "antenna", "bow", "cap"]:
-		var picture := Face.paint(SEAT_COLORS[0], hat)
-		check(_near(_ring_color(picture), SEAT_COLORS[0]), "%s: the ring is not the car's color" % hat)
+	for hat: String in ["none", "antenna", "bow", "cap"]:
+		var picture := Head.of(SEAT_COLORS[0], 0, hat)
+		check(_near(Head.ring(picture), SEAT_COLORS[0]), "%s: the ring is not the car's color" % hat)
 		seen[hash(picture.get_image().get_data())] = true
 	eq(seen.size(), 4, "different pictures for four hats")
 
@@ -194,7 +188,7 @@ func test_the_places_card_lists_the_cars_first_to_last_in_their_colors() -> void
 		for i in mini(shown.size(), order.size()):
 			eq(hud.card.rows[i].text, ["1st", "2nd", "3rd", "4th"][i], "row %d" % i)
 			var seat := int(order[i].substr(1))
-			check(_near(_ring_color(hud.card.faces[i].texture), SEAT_COLORS[seat]), "row %d is not seat %d" % [i, seat])
+			check(_near(Head.ring(hud.card.faces[i].texture), SEAT_COLORS[seat]), "row %d is not seat %d" % [i, seat])
 		unmount()
 
 

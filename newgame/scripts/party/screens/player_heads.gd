@@ -1,19 +1,21 @@
-## The head of a player, as the race draws their driver, so that a child finds their car by it; gray while they are
-## away. race_party_face.gd paints each once, and every page shows that same picture.
+## The head of a player, their animal with their face and hat, so that a child finds themselves by it; gray while they
+## are away. head_picture.gd paints each once, and every page shows that same picture.
 extends RefCounted
 
 const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const Message := preload("res://scripts/join/message.gd")
 
 ## The head of somebody who is away.
 const AWAY_COLOR := Color("#a6a6a6")
 
 
-## The head of the look a player picked.
-static func for_look(look: PlayerLook, away := false, times := 1) -> Texture2D:
-	return Face.paint(AWAY_COLOR if away else look.ink(), CarParts.worn(look.drawn_hat()), false, times)
+## The head of the look a player picked. `happy` is the winner's laugh.
+static func for_look(look: PlayerLook, away := false, times := 1, happy := false) -> Texture2D:
+	var drawn := HeadLook.new(look.animal, look.face, look.hat)
+	return HeadPicture.paint(AWAY_COLOR if away else look.ink(), drawn, happy, times)
 
 
 ## A phone's own look: what the host's last looks say, or the seat's until one has come.

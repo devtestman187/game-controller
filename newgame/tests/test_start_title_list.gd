@@ -14,8 +14,10 @@ const PARTY_ALLOWED: Array[String] = [
 ]
 ## Pages and games, wherever they lie.
 const NEVER := "/scripts/rally/|/race/race_(world|scene|party_view)|/shape/shape_(scene|reveal|view)|_page\\.gd$"
-## The scripts the title brings in, in bytes; a TV reads about 180 KB a second.
-const MOST_BYTES := 420 * 1024
+## The scripts the title brings in, in bytes; a TV reads about 180 KB a second. 420 KB until the loading screen's four
+## faces became the animal heads: their painter is nine scripts, about 31 KB where the old face was 8, and a face needs
+## all of it but the hats. On a PC the first picture came about 50 ms later for it (three runs each, 262 to 309 ms).
+const MOST_BYTES := 450 * 1024
 
 ## Each path found, and the one that brought it first.
 var _from: Dictionary[String, String] = {}

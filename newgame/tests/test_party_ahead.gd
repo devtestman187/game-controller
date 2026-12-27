@@ -6,7 +6,7 @@ const Page := preload("res://scripts/party/screens/party_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const Party := preload("res://scripts/party/party.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
@@ -61,7 +61,7 @@ func _to_card() -> CardPage:
 	_party().join(1, 1)
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
-	Face.forget()
+	HeadPicture.forget()
 	DriverMesh.forget()
 	Scenery.forget()
 	Poses.forget()
@@ -80,17 +80,6 @@ func _party() -> Party:
 func _pictures(count: int) -> void:
 	for i in count:
 		page.host.picture(FRAME_MS)
-
-
-func test_a_face_is_painted_once() -> void:
-	Face.forget()
-	var first := Face.paint(Color.RED, "ears")
-	check(Face.paint(Color.RED, "ears") == first, "the same picture again")
-	eq(Face.kept(), 1, "faces kept")
-	check(Face.paint(Color.RED, "ears", true) != first, "the happy face is another")
-	check(Face.paint(Color.BLUE, "ears") != first, "another color is another")
-	check(Face.paint(Color.RED, "bow") != first, "another hat is another")
-	eq(Face.kept(), 4, "faces kept")
 
 
 func test_a_driver_is_built_once_and_wears_the_race_s_own_material() -> void:
@@ -133,7 +122,7 @@ func test_the_card_makes_one_piece_a_picture_until_all_are_made() -> void:
 		await _time_a_card(fastest_ms)
 	var slowest: float = fastest_ms.max()
 	check(slowest <= PIECE_LIMIT_MS, "a card's picture took %.1f ms" % slowest)
-	eq(Face.kept(), FACES, "faces")
+	eq(HeadPicture.kept(), FACES, "faces")
 	eq(DriverMesh.kept(), DRIVERS, "drivers")
 
 
@@ -146,7 +135,7 @@ func test_the_race_and_its_results_make_nothing_again() -> void:
 			break
 		page.host.picture(100)
 	check(page.rally != null, "the race is up")
-	eq(Face.kept(), FACES, "faces after the race opened")
+	eq(HeadPicture.kept(), FACES, "faces after the race opened")
 	eq(DriverMesh.kept(), DRIVERS, "drivers after the race opened")
 
 

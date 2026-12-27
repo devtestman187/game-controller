@@ -88,7 +88,7 @@ func test_the_longest_name_is_one_large_line_clear_of_the_toy_on_every_screen() 
 		var toy := _box("Toy")
 		check(toy.end.y <= box.position.y + 0.5, "%s: the toy %s on the name %s" % [at, toy, box])
 		check(card.encloses(toy), at + ": the toy in the card")
-		for other: String in ["ChangeName", "ColorWord", "HatWord", "Color0", "Hat0", "Done"]:
+		for other: String in ["ChangeName", "TabColor", "TabHat", "Animal0", "Animal4", "Done"]:
 			check(not _box(other).intersects(box), "%s: the name on %s" % [at, other])
 		eq(Readability.check(page.get_parent(), Vector2(size_px)).faults, [] as Array[String], at)
 		unmount()

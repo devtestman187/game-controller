@@ -15,8 +15,7 @@ const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
-const PartyView := preload("res://scripts/race/race_party_view.gd")
-const Face := preload("res://scripts/race/race_party_face.gd")
+const Cars := preload("res://scripts/race/race_cars.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
@@ -99,9 +98,12 @@ func _init() -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	# A Shape Race has no race session, and so no cars.
-	if host.party_host.race.session != null:
-		for look in PartyView.looks_of(host.party_host.race.session):
-			_faces[look.id] = Face.paint(look.ink(), look.drawn_hat())
+	var session := host.party_host.race.session
+	if session != null:
+		var ids: Array[String] = []
+		ids.assign(session.sim.cars.keys())
+		for look in Cars.looks_for(ids, session.players):
+			_faces[look.id] = Heads.for_look(look)
 	host.stepped.connect(refresh)
 	refresh()
 	next.grab_focus()

@@ -35,7 +35,8 @@ func test_the_loading_screen_has_its_faces_where_the_start_picture_has_them() ->
 				"face %d at %s: %s, want %s" % [seat, screen, got, want])
 
 
-# A point on a face's ring of the player's color (23, 76 of the head's 128 points) and one of paper beside it.
+# The ring of the player's color at the head's foot, in the face's middle column (no ear or hat lies there on any
+# animal), and paper in the face's lower left corner, which no head and no shadow reaches.
 func test_the_start_picture_has_the_four_faces_at_those_places() -> void:
 	if not ResourceLoader.exists(_path()):
 		check(false, "no picture")
@@ -46,17 +47,25 @@ func test_the_start_picture_has_the_four_faces_at_those_places() -> void:
 	check(size.x >= size.y * 0.9, "wide enough for the four faces: %s" % size)
 	for seat in 4:
 		var face := _face(size, seat)
-		var ring := picture.get_pixelv(Vector2i(face.position + face.size * Vector2(23, 76) / 128.0))
 		var ink := PlayerLook.of_seat(seat + 1).ink()
-		check(_near(ring, ink), "face %d's ring: %s, want %s" % [seat, ring, ink])
-		var beside := picture.get_pixelv(Vector2i(face.position + face.size * Vector2(6, 76) / 128.0))
-		check(_near(beside, Style.PAPER), "paper beside face %d: %s" % [seat, beside])
+		check(_ring_at_foot(picture, face, ink), "face %d has no %s ring at its foot" % [seat, ink])
+		var corner := picture.get_pixelv(Vector2i(face.position + face.size * Vector2(3, 112) / 128.0))
+		check(_near(corner, Style.PAPER), "paper beside face %d: %s" % [seat, corner])
 	check(_near(picture.get_pixel(0, 0), Style.PAPER), "corner")
 	check(_near(picture.get_pixelv(Vector2i(size * Vector2(0.5, 0.64))), Style.PAPER), "no bar")
 
 
 static func _path() -> String:
 	return str(ProjectSettings.get_setting("application/boot_splash/image", ""))
+
+
+## Whether the color shows in the face's middle column, in the lowest quarter of its square.
+static func _ring_at_foot(picture: Image, face: Rect2, color: Color) -> bool:
+	var x := int(face.get_center().x)
+	for y in range(int(face.position.y + face.size.y * 0.75), int(face.end.y)):
+		if _near(picture.get_pixel(x, y), color):
+			return true
+	return false
 
 
 static func _near(a: Color, b: Color) -> bool:
