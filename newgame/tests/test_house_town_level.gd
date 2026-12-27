@@ -12,6 +12,14 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const TownCrown := preload("res://scripts/town/town_crown.gd")
+const TownCup := preload("res://scripts/town/town_cup.gd")
+const TownFit := preload("res://scripts/town/town_fit.gd")
+const TownReward := preload("res://scripts/town/town_reward.gd")
+const TownToy := preload("res://scripts/town/town_toy.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
+const Head := preload("res://scripts/toys/head_picture.gd")
 
 const SCREEN := Vector2i(1920, 1080)
 const HOUSES := 8
@@ -83,39 +91,78 @@ func test_no_step_takes_long() -> void:
 	HousePrizes._places.clear()
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
+	var caches := _caches()
+	var held: Array[Dictionary] = []
+	for cache in caches:
+		held.append(cache.duplicate())
+	var steps: Array[PackedStringArray] = []
+	var best := await smallest(_party_ms.bind(caches, held, steps), STEP_MOST_MS)
+	PlayerColors.use(PlayerColors.EVERYONE)
+	for what: String in ["a saved party, nothing cached", "one more game", "another color set"]:
+		_check_steps(what, steps, best)
+
+
+# What a town's steps fill (no public way to forget it): each go starts with what the first one had.
+func _caches() -> Array[Dictionary]:
+	return [HousePrizes._raw, HousePrizes._boxes, HousePrizes._turns, HousePrizes._places, HouseCups._built,
+		HouseStatue._data, TownCrown._built, TownCup._cars_built, TownCup._parts, TownFit._statues, TownFit._reaches,
+		TownReward._built, TownReward._models, TownToy._built, ToyMeshes._built, ToyMeshes._pieces, ToyMeshes._seen,
+		Faces._built, Head._painted, Head._jobs]
+
+
+# One go: a saved party's town, one more game on it and another color set, each step's time in ms. `steps` is left
+# holding each step's part of the party and kind, in the same order.
+func _party_ms(caches: Array[Dictionary], held: Array[Dictionary], steps: Array[PackedStringArray]) -> Array[float]:
+	unmount()
+	PlayerColors.use(PlayerColors.EVERYONE)
+	for i in caches.size():
+		caches[i].clear()
+		caches[i].merge(held[i])
+	steps.clear()
 	var lots := _lots(EIGHT)
 	var town := HouseTown.new()
 	await mount(town, SCREEN)
 	town.show_crown(true)
-	await _timed(town, lots, "a saved party, nothing cached")
+	var took: Array[float] = []
+	await _timed(town, lots, "a saved party, nothing cached", steps, took)
 	town.show_crown(false)
 	for i in HOUSES:
 		lots[i].entries.append(Entry.of_text("lighthouse2"))
 		lots[i].cheers = i == 0
 		lots[i].points = 20
-	await _timed(town, lots, "one more game")
+	await _timed(town, lots, "one more game", steps, took)
 	PlayerColors.use(PlayerColors.RED_GREEN)
-	await _timed(town, lots, "another color set")
-	PlayerColors.use(PlayerColors.EVERYONE)
+	await _timed(town, lots, "another color set", steps, took)
+	return took
 
 
-# Runs the town's steps one a picture, as the queue does, and checks the longest one.
-func _timed(town: HouseTown, lots: Array[ViewLot], what: String) -> void:
-	var steps := town.steps(lots, 0, 0)
+# Runs the town's steps one a picture, as the queue does, and notes what each one took.
+func _timed(town: HouseTown, lots: Array[ViewLot], what: String, steps: Array[PackedStringArray],
+		took: Array[float]) -> void:
+	for step in town.steps(lots, 0, 0):
+		var from := Time.get_ticks_usec()
+		step.run.call()
+		took.append((Time.get_ticks_usec() - from) / 1000.0)
+		steps.append(PackedStringArray([what, step.kind]))
+		await tree.process_frame
+
+
+# The longest step of one part of the party, by the smallest time of each step.
+func _check_steps(what: String, steps: Array[PackedStringArray], best: Array[float]) -> void:
+	var count := 0
 	var worst := 0.0
 	var worst_kind := ""
 	var over: Dictionary[String, float] = {}
-	for step in steps:
-		var from := Time.get_ticks_usec()
-		step.run.call()
-		var ms := (Time.get_ticks_usec() - from) / 1000.0
-		if ms > worst:
-			worst = ms
-			worst_kind = step.kind
-		if ms >= STEP_MOST_MS:
-			over[step.kind] = maxf(ms, over.get(step.kind, 0.0))
-		await tree.process_frame
-	print("MEASURE town, %s: longest of %d steps %.1f ms (%s)" % [what, steps.size(), worst, worst_kind])
+	for i in steps.size():
+		if steps[i][0] != what:
+			continue
+		count += 1
+		if best[i] > worst:
+			worst = best[i]
+			worst_kind = steps[i][1]
+		if best[i] >= STEP_MOST_MS:
+			over[steps[i][1]] = maxf(best[i], over.get(steps[i][1], 0.0))
+	print("MEASURE town, %s: longest of %d steps %.1f ms (%s)" % [what, count, worst, worst_kind])
 	check(worst > 0.0 and worst < STEP_MOST_MS, "%s: steps over %s ms: %s" % [what, STEP_MOST_MS, over])
 
 

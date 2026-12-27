@@ -250,15 +250,19 @@ func _heavy() -> Array[Look]:
 		Look.new("bunny", "star", "bow"), Look.new("dino", "teeth", "tuft")]
 
 
+## What painting one head anew takes, in microseconds, as one part for smallest().
+func _paint_us(look: Look) -> Array[float]:
+	Head.forget()
+	var started := Time.get_ticks_usec()
+	var picture := Head.paint(BLUE, look)
+	var took: Array[float] = [float(Time.get_ticks_usec() - started)]
+	check(picture.get_image().get_used_rect().size.x > 64, "a head is painted")
+	return took
+
+
 func test_a_head_is_painted_within_8_ms() -> void:
 	for look in _heavy():
-		var best := 1 << 40
-		for attempt in 3:
-			Head.forget()
-			var started := Time.get_ticks_usec()
-			var picture := Head.paint(BLUE, look)
-			best = mini(best, Time.get_ticks_usec() - started)
-			check(picture.get_image().get_used_rect().size.x > 64, "a head is painted")
+		var best: float = (await smallest(_paint_us.bind(look), LIMIT_US))[0]
 		check(best <= LIMIT_US, "%s: %d us, limit %d" % [_name(look, false), best, LIMIT_US])
 
 

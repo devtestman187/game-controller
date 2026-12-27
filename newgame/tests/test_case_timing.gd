@@ -1,0 +1,38 @@
+## The time measurement of the tests' shared case: it goes again until the limit is met, and keeps the smallest.
+extends "res://tests/case.gd"
+
+## What each go costs, in turn; the last stands for every go after it.
+var _given: Array[Array] = []
+var _asked := 0
+
+
+func _next() -> Array[float]:
+	var out: Array[float] = []
+	out.assign(_given[mini(_asked, _given.size() - 1)])
+	_asked += 1
+	return out
+
+
+func test_it_stops_at_the_first_go_within_the_limit() -> void:
+	_given = [[9.0], [7.0], [1.0]]
+	eq(await smallest(_next, 8.0), [7.0] as Array[float], "the smallest so far")
+	eq(_asked, 2, "goes")
+
+
+func test_a_go_at_the_limit_is_within_it() -> void:
+	_given = [[8.0], [1.0]]
+	eq(await smallest(_next, 8.0), [8.0] as Array[float], "the smallest so far")
+	eq(_asked, 1, "goes")
+
+
+func test_it_gives_up_after_12_goes_and_keeps_the_smallest() -> void:
+	_given = [[11.0], [9.0], [10.0]]
+	eq(await smallest(_next, 8.0), [9.0] as Array[float], "the smallest of all")
+	eq(_asked, 12, "goes")
+
+
+# The first part is within the limit only in the second go, the other only in the first.
+func test_each_part_keeps_its_own_smallest() -> void:
+	_given = [[9.0, 5.0], [6.0, 11.0]]
+	eq(await smallest(_next, 8.0), [6.0, 5.0] as Array[float], "each part's smallest")
+	eq(_asked, 2, "goes")

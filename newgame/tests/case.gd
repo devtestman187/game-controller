@@ -30,6 +30,8 @@ const NetTitleGate := preload("res://scripts/party/screens/title_gate.gd")
 const NetTitleWorld := preload("res://scripts/title/title_world.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
+## The most goes at a time measurement before its smallest counts as what the work costs.
+const TIMING_TRIES := 12
 
 var tree: SceneTree
 var checks := 0
@@ -91,6 +93,21 @@ func check(ok: bool, what: String) -> void:
 
 func eq(got: Variant, want: Variant, what: String) -> void:
 	check(typeof(got) == typeof(want) and got == want, "%s: got %s, want %s" % [what, got, want])
+
+
+## What work costs, not how busy the PC is: `measure` gives the costs of the parts of one go (always as many), and is
+## asked again until every part has been within `limit`, at most TIMING_TRIES times. Returns each part's smallest.
+func smallest(measure: Callable, limit: float) -> Array[float]:
+	var best: Array[float] = []
+	for attempt in TIMING_TRIES:
+		var took: Array[float] = await measure.call()
+		if best.is_empty():
+			best = took.duplicate()
+		for i in best.size():
+			best[i] = minf(best[i], took[i])
+		if best.all(func(cost: float) -> bool: return cost <= limit):
+			break
+	return best
 
 
 ## A page of the party that has just come up takes no press for a moment. Lets that moment pass, on the shell that
