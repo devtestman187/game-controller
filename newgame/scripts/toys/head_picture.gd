@@ -69,13 +69,16 @@ static func has(color: Color, look: Look, happy := false, times := 1) -> bool:
 
 
 ## What is left of painting this head, in small steps for a page that builds ahead; paint() after the last step costs
-## nothing. None when the picture is kept already.
-static func steps(color: Color, look: Look, happy := false, times := 1) -> Array[Step]:
+## nothing. None when the picture is kept already. `own_bands` is how many bands a head at its own size is cut into.
+static func steps(color: Color, look: Look, happy := false, times := 1,
+		own_bands := Job.OWN_SIZE_BANDS) -> Array[Step]:
 	var out: Array[Step] = []
 	var key := _key(color, look, happy, times)
 	if _painted.has(key):
 		return out
-	var job := _job(key, color, look, happy, times)
+	if not _jobs.has(key):
+		_jobs[key] = Job.new(shapes(color, look, happy), SIDE, times, own_bands)
+	var job := _jobs[key]
 	for band in job.bands():
 		out.append(Step.new("head band", job.paint_band.bind(band)))
 	out.append(Step.new("head picture", _finish.bind(key, job), true))

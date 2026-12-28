@@ -141,15 +141,20 @@ static func _kept_on(mesh: ArrayMesh, what: StringName) -> Array:
 ## One of POSES ahead of `keep`, which then has less to do in its picture; returns the mesh it is kept by.
 static func keep_pose(meshes: DriverMesh, id: String, pose: Vector2i) -> ArrayMesh:
 	var mesh := meshes.mesh_of(id, pose.x as DriverState.Kind, pose.y)
+	keep_mesh(mesh)
+	return mesh
+
+
+## The furthest points of one pose's mesh, unless it holds them already.
+static func keep_mesh(mesh: ArrayMesh) -> void:
 	if not _kept_on(mesh, OUTLINE).is_empty():
-		return mesh
-	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		return
+	var points := Frame.unique(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	var far := 0.0
 	for p in points:
 		far = maxf(far, p.length())
 	mesh.set_meta(OUTLINE, [_generation, Frame.furthest(points), far])
 	_outlined += 1
-	return mesh
 
 
 ## Works out what of car `id`'s outlines is not kept already; returns the plain mesh the look's are kept by. Every

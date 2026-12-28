@@ -63,20 +63,38 @@ static func crown_place(animal: String) -> Transform3D:
 ## The head without a face: what takes long, so that a loading step can make it ahead. An angel's halo is kept
 ## between `halo`'s two heights: what stands over the head below it, the room above it. Read it, never write into it.
 static func head(look: PlayerLook, halo := ANY_HIGH) -> Inked:
-	var key := "%s %s %s" % [look.paint_key(), look.hat, halo]
-	if not _heads.has(key):
-		var animal := Heads.of(look.animal)
-		var color := look.ink()
-		var m := Inked.new()
-		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), SKULL_DETAIL)
-		HeadMesh.add(m, animal, color)
-		HeadMesh.add_hat(m, animal, color, look.hat)
-		if Faces.known(look.face) == "angel":
-			var over := maxf(maxf(animal.halo_high, halo.x), HeadMesh.hat_top(animal, color, look.hat) + Angel.HALO_GAP)
-			Angel.halo(m, minf(over, halo.y), -Angel.HALO_GAP)
+	for piece in head_pieces(look, halo):
+		piece.call()
+	return _heads.take(_key(look, halo))
+
+
+## head() in pieces, to be called in turn: the last one keeps the head. None when it is kept already.
+static func head_pieces(look: PlayerLook, halo := ANY_HIGH) -> Array[Callable]:
+	var key := _key(look, halo)
+	var out: Array[Callable] = []
+	if _heads.has(key):
+		return out
+	var animal := Heads.of(look.animal)
+	var color := look.ink()
+	var hat := look.hat
+	var angel := Faces.known(look.face) == "angel"
+	var m := Inked.new()
+	out.append(func() -> void:
+		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), SKULL_DETAIL))
+	out.append(func() -> void: HeadMesh.add(m, animal, color))
+	out.append(func() -> void:
+		HeadMesh.add_hat(m, animal, color, hat)
+		if angel:
+			var over := maxf(maxf(animal.halo_high, halo.x), HeadMesh.hat_top(animal, color, hat) + Angel.HALO_GAP)
+			Angel.halo(m, minf(over, halo.y), -Angel.HALO_GAP))
+	out.append(func() -> void:
 		HeadMesh.add_details(m, animal, color)
-		_heads.put(key, m, m.corners() * 40)
-	return _heads.take(key)
+		_heads.put(key, m, m.corners() * 40))
+	return out
+
+
+static func _key(look: PlayerLook, halo: Vector2) -> String:
+	return "%s %s %s" % [look.paint_key(), look.hat, halo]
 
 
 ## Shape Race's wings, taken from its body's units to a body whose head is SpeedCars'; `back` further behind and

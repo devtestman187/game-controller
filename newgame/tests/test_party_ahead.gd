@@ -22,13 +22,14 @@ const FRAME_MS := 16
 const CARS := 4
 const FACES := CARS * 2
 const DRIVERS := CARS * 7
-## With nothing made before, the card also builds the town, in 14 pieces (see test_party_still_ahead.gd), and works
-## out each driver's head, then the outline of each pose's driver and then each car's own.
-const TOWN := 14
-const PIECES := TOWN + FACES + CARS + DRIVERS + DRIVERS + CARS
+## With nothing made before, the card also builds the town, in 52 pieces (see test_party_still_ahead.gd), paints each
+## face in 6, builds each driver's head in 4 and works out the outline of each pose's driver, the last one's piece with
+## the car's own.
+const TOWN := 52
+const PIECES := TOWN + FACES * 6 + CARS * 4 + DRIVERS + DRIVERS
 const PIECE_LIMIT_MS := 15.0
-## The card stands 3 s: 188 pictures of 16 ms. Well inside that.
-const CARD_PICTURES := 100
+## The card stands 3 s: 188 pictures of 16 ms. Inside that.
+const CARD_PICTURES := 180
 ## The cards the pictures are timed over.
 const TIMED_CARDS := 3
 

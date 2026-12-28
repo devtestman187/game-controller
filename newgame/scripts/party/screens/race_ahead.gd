@@ -18,6 +18,7 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -26,6 +27,18 @@ const Looks := preload("res://scripts/party/party_looks.gd")
 const Limits := preload("res://scripts/limits.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
+## Somebody who has just joined drops onto the lobby's lot and everybody looks: nothing is made before the card for
+## this long, so that the drop runs smoothly.
+const HOLD_MS := 1500
+
+## Milliseconds that only go up; a test gives its own.
+var clock := Time.get_ticks_msec
+
+var _held_until_ms := 0
+## The players' numbers last taken up, to tell a join from a new look.
+var _numbers: Array[int] = []
+## The face pictures that waited when the queue was last made, so that a half painted one nobody wears is dropped.
+var _faces_waiting: Dictionary[String, Callable] = {}
 var _town := Scenery.new(Kit.new(), RallyTrack.by_id(RaceSession.TRACK_ID))
 var _jobs: Array[Callable] = []
 ## Builds the drivers. Held here: a job bound to it does not keep it alive.
@@ -44,12 +57,17 @@ func _init(before_card := false, for_one := false, players: Array[Player] = []) 
 	_before_card = before_card
 	_for_one = for_one
 	_queue(players)
+	_numbers = _numbers_of(players)
 
 
 ## Queues what these players' looks still need. Asked in every picture: nothing is built while the looks are the same.
 func follow(players: Array[Player]) -> void:
 	if _set != PlayerColors.active() or not Looks.says(_heads, players) \
 			or not Looks.says_toys(_animals, _faces, players):
+		var numbers := _numbers_of(players)
+		if _before_card and numbers.any(func(number: int) -> bool: return not _numbers.has(number)):
+			_held_until_ms = clock.call() + HOLD_MS
+		_numbers = numbers
 		_queue(players)
 
 
@@ -58,8 +76,11 @@ func left() -> int:
 	return _town.pieces_left() + _jobs.size()
 
 
-## One piece; nothing once all are done.
+## One piece; nothing once all are done, or while a new player is looked at.
 func step() -> void:
+	var now: int = clock.call()
+	if now < _held_until_ms:
+		return
 	if _town.pieces_left() > 0:
 		_town.keep_piece()
 	elif not _jobs.is_empty():
@@ -75,22 +96,35 @@ func _queue(players: Array[Player]) -> void:
 	# What waited may be for looks nobody wears any more. What is kept is not asked for again, and asking says it is
 	# about to be used, so the stores drop others first.
 	_jobs.clear()
+	var waited := _faces_waiting
+	_faces_waiting = {}
 	var looks := _looks_of(players)
+	# The card paints every head; before it, only the players' own, which come first.
+	var faced: Array[CarLook] = []
+	if not _for_one:
+		faced = looks.slice(0, players.size()) if _before_card else looks
 	for i in looks.size():
 		var look := looks[i]
-		# The card paints every head; before it, only the players' own, which come first.
-		if not _for_one and (not _before_card or i < players.size()):
-			_queue_faces(look)
+		if i < faced.size():
+			_queue_face(look, false)
 		var driven := look if _for_one else PartyView.look_of(look)
 		if not _has_driver(driven):
 			_queue_driver(driven)
+	# The winner's laugh is not seen before the race is over.
+	for look in faced:
+		_queue_face(look, true)
+	for key in waited:
+		if not _faces_waiting.has(key):
+			waited[key].call()
 
 
-func _queue_faces(look: CarLook) -> void:
-	var drawn := HeadLook.new(look.animal, look.face, look.hat)
-	for happy: bool in [false, true]:
-		if not HeadPicture.has(look.ink(), drawn, happy):
-			_jobs.append(Heads.for_look.bind(look, false, 1, happy))
+func _queue_face(look: CarLook, happy: bool) -> void:
+	if HeadPicture.has(look.ink(), HeadLook.new(look.animal, look.face, look.hat), happy):
+		return
+	_faces_waiting["%s %s %s %s %s" % [look.paint_key(), look.animal, look.face, look.hat, happy]] = \
+		Heads.drop_pieces.bind(look, happy)
+	for piece in Heads.OWN_PIECES:
+		_jobs.append(Heads.paint_piece.bind(look, happy, piece))
 
 
 # Its meshes in every pose and their outlines.
@@ -99,12 +133,13 @@ static func _has_driver(look: CarLook) -> bool:
 
 
 func _queue_driver(look: CarLook) -> void:
-	_jobs.append(DriverMesh.keep_head.bind(look))
-	for slot in DriverMesh.SLOTS:
-		_jobs.append(_drivers.mesh_in.bind(look, slot))
-	# After its driver's meshes, which they then only read: a piece each pose, then the car's own.
-	for pose in Poses.POSES:
-		_jobs.append(_outline.bind(look, pose))
+	if not DriverMesh.holds(look):
+		_jobs.append_array(DriverMesh.head_pieces(look))
+		for slot in DriverMesh.SLOTS:
+			_jobs.append(_drivers.mesh_in.bind(look, slot))
+	# After its driver's meshes, which they then only read: a few poses a piece, the last with the car's own.
+	for i in Poses.POSES.size() - 1:
+		_jobs.append(_outline.bind(look, Poses.POSES[i]))
 	_jobs.append(_outlines.bind(look))
 
 
@@ -122,8 +157,15 @@ func _looks_of(players: Array[Player]) -> Array[CarLook]:
 	return Cars.looks_for(ids, racing)
 
 
-static func _outline(look: CarLook, pose: Vector2i) -> void:
-	Poses.keep_pose(DriverMesh.new(Kit.new(), [look] as Array[CarLook]), look.id, pose)
+static func _numbers_of(players: Array[Player]) -> Array[int]:
+	var out: Array[int] = []
+	for player in players:
+		out.append(player.number)
+	return out
+
+
+func _outline(look: CarLook, pose: Vector2i) -> void:
+	Poses.keep_mesh(_drivers.mesh_in(look, DriverMesh.slot_of(pose.x as DriverState.Kind, pose.y)))
 
 
 static func _outlines(look: CarLook) -> void:

@@ -32,8 +32,8 @@ const CARD_PICTURES := 31
 ## A screen's picture at 60 a second, and more than the card's 3 s of them.
 const SCREEN_MS := 16
 const MOST_CARD_PICTURES := 195
-## The engine's pictures on the lobby: far more than one new look's pieces.
-const LOBBY_PICTURES := 120
+## The engine's pictures on the lobby: more than the town's and one new look's pieces.
+const LOBBY_PICTURES := 200
 ## Vertex colors are kept in 8 bits a channel.
 const COLOR_SLACK := 0.01
 ## The picked look: a color and a hat that no seat of these tests starts with.
@@ -71,6 +71,11 @@ func _open(kind: Page.Kind, size: Vector2i) -> void:
 	page.graphics = Graphics.new(FakeGraphicsFile.new(""))
 	page.has_touch = func() -> bool: return true
 	page.race_file = FakeRaceFile.new()
+	# The lobby holds its pieces back after a join; these pictures pass in no time, so each look at the clock is later.
+	var now_ms: Array[int] = [0]
+	page.ahead.clock = func() -> int:
+		now_ms[0] += page.ahead.HOLD_MS
+		return now_ms[0]
 	await mount(page, size)
 	if kind == Page.Kind.BIG:
 		page.title.main.pressed.emit()
