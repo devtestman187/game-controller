@@ -3,12 +3,26 @@
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 
 const CLOD_DARK := Color("#6b4526")
 const CLOD_LIGHT := Color("#94663a")
 ## Darker than the worn earth, or a puff over it is not seen.
 const DUST := Color("#9a6c3c")
 const MARK := Color("#6e4a28")
+
+
+## The three, made once and kept (race_kept_meshes.gd).
+static func kept_clod() -> ArrayMesh:
+	return Kept.mesh(&"clod", clod)
+
+
+static func kept_dust() -> ArrayMesh:
+	return Kept.mesh(&"dust", dust)
+
+
+static func kept_mark() -> ArrayMesh:
+	return Kept.mesh(&"mark", mark)
 
 
 ## About 1 in radius, of two lumps in two browns.

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 
 const GOLD := Color("#ffd23f")
 const GREEN := Color("#2f9e44")
@@ -25,6 +26,19 @@ const PUFF_FLAT := Vector3(1.0, 0.6, 0.5)
 const PUFF_LIGHT := Color("#c4d6ea")
 const PUFF_SHADE := Color("#93a9c8")
 const PUFF_UNDER := Vector3(0.0, -0.2, -0.3)
+
+
+## The three, made once and kept (race_kept_meshes.gd).
+static func kept_arrow() -> ArrayMesh:
+	return Kept.mesh(&"arrow", arrow)
+
+
+static func kept_star() -> ArrayMesh:
+	return Kept.mesh(&"star", star)
+
+
+static func kept_puff() -> ArrayMesh:
+	return Kept.mesh(&"puff", puff)
 
 
 static func star() -> ArrayMesh:

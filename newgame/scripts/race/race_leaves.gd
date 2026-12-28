@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const Models := preload("res://scripts/models.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
@@ -40,7 +41,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	_bodies = bodies
 	_seen.resize(bodies.size())
 	var none: Array[Transform3D] = []
-	var drawn := kit.multi(_leaf(), "Leaves", none, false, parent)
+	var drawn := kit.multi(kept_leaf(), "Leaves", none, false, parent)
 	_pool = Pool.new(drawn, _kind(), LEAVES_A_CAR * bodies.size())
 	many = _pool.many
 	clear()
@@ -88,6 +89,11 @@ func _burst(track: RallyTrack, edges: CarEdges, car_scale: float, now: float) ->
 # A spread of values 0..1 that is the same in every run.
 func _chance(step: float) -> float:
 	return fposmod(_thrown * step, 1.0)
+
+
+## The leaf's mesh, made once and kept.
+static func kept_leaf() -> ArrayMesh:
+	return Kept.mesh(&"leaf", _leaf)
 
 
 # A pointed leaf 1 long along x, its two halves in two greens.

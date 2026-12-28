@@ -63,9 +63,9 @@ var _thrown := 0
 func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	_bodies = bodies
 	var cars := bodies.size()
-	clods = _pool(kit, parent, Meshes.clod(), _clod_kind())
-	dust = _pool(kit, parent, Meshes.dust(), _dust_kind())
-	marks = _pool(kit, parent, Meshes.mark(), _mark_kind())
+	clods = _pool(kit, parent, Meshes.kept_clod(), _clod_kind())
+	dust = _pool(kit, parent, Meshes.kept_dust(), _dust_kind())
+	marks = _pool(kit, parent, Meshes.kept_mark(), _mark_kind())
 	_clod_due.resize(cars)
 	_dust_due.resize(cars)
 	_ends.resize(cars * BACK_WHEELS.size())

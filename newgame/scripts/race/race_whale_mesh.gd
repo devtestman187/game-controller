@@ -32,6 +32,8 @@ const METAL := Color("#c9ced6")
 const SIDES_A_UNIT := 12
 const SIDES_MOST := 48
 const BODY_DETAIL := Vector2i(28, 16)
+## Rings of the body's egg made in one piece of work: about a millisecond on the PC.
+const BODY_ROWS_A_PIECE := 2
 ## A drop's two rings of corners: how far out they stand and how far up and down, with the drop one unit long.
 const DROP_RING := Vector2(0.48, 0.26)
 ## The rings of the key's loops: the whale's top, which passes just under the road behind, is one of them.
@@ -68,19 +70,34 @@ static func collar(m: Models.Mesher, middle: Vector3) -> void:
 		Vector3(middle.x, 0, middle.z))
 
 
-## The whale about its own middle, facing +z.
-static func body(m: Models.Mesher) -> void:
-	_body_egg(m)
+## The whale about its own middle, facing +z, in short pieces of work which append to `m` in this order.
+static func body_pieces(m: Models.Mesher) -> Array[Callable]:
+	var out: Array[Callable] = []
+	for from in range(0, BODY_DETAIL.y, BODY_ROWS_A_PIECE):
+		out.append(_body_egg.bind(m, from, mini(from + BODY_ROWS_A_PIECE, BODY_DETAIL.y)))
 	for side: float in [-1.0, 1.0]:
-		_eye(m, side)
-		var cheek := Vector3(side * 0.7, 0.28, 0.66)
-		_egg(m, Transform3D(_facing(cheek), on_skin(cheek)), Vector3(0.42, 0.27, 0.12), CHEEK, Vector2i(12, 6))
-		# A flipper resting on the water.
-		var fin := Basis(Vector3.BACK, -side * 0.3) * Basis(Vector3.UP, side * 0.35)
-		_egg(m, Transform3D(fin, Vector3(side * 2.85, -1.55, 0.5)), Vector3(1.25, 0.3, 0.7), SKIN.darkened(0.06),
-			Vector2i(14, 7))
-	_smile(m)
-	_tail(m)
+		out.append(_side_of_face.bind(m, side))
+	out.append_array([_smile.bind(m), _tail.bind(m), _spout_hole.bind(m)])
+	return out
+
+
+## The whole whale at once.
+static func body(m: Models.Mesher) -> void:
+	for piece in body_pieces(m):
+		piece.call()
+
+
+# An eye, the cheek under it and a flipper resting on the water.
+static func _side_of_face(m: Models.Mesher, side: float) -> void:
+	_eye(m, side)
+	var cheek := Vector3(side * 0.7, 0.28, 0.66)
+	_egg(m, Transform3D(_facing(cheek), on_skin(cheek)), Vector3(0.42, 0.27, 0.12), CHEEK, Vector2i(12, 6))
+	var fin := Basis(Vector3.BACK, -side * 0.3) * Basis(Vector3.UP, side * 0.35)
+	_egg(m, Transform3D(fin, Vector3(side * 2.85, -1.55, 0.5)), Vector3(1.25, 0.3, 0.7), SKIN.darkened(0.06),
+		Vector2i(14, 7))
+
+
+static func _spout_hole(m: Models.Mesher) -> void:
 	_egg(m, _upright(on_skin(Vector3(0, 0.95, -0.12))), Vector3(0.55, 0.14, 0.5), SKIN.darkened(0.25),
 		Vector2i(12, 4))
 
@@ -186,10 +203,11 @@ static func _unit(down: float, around: float) -> Vector3:
 	return Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around))
 
 
-# The body's egg. A triangle that the belly's line crosses is cut along it, so the edge has no saw teeth.
-static func _body_egg(m: Models.Mesher) -> void:
+# The rings `from` up to, not with, `to` of the body's egg. A triangle that the belly's line crosses is cut along it,
+# so the edge has no saw teeth.
+static func _body_egg(m: Models.Mesher, from: int, to: int) -> void:
 	var detail := BODY_DETAIL
-	for r in detail.y:
+	for r in range(from, to):
 		for s in detail.x:
 			var u := PackedVector3Array()
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
