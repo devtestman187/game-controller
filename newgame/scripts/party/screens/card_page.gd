@@ -16,6 +16,8 @@ const Kinds := preload("res://scripts/party/party_kinds.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 const Player := preload("res://scripts/party/party_player.gd")
+const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
+const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 
 const GAME_OF := "Game %d of %d"
 const LAST_GAME := "Last game! Two floors!"
@@ -57,6 +59,8 @@ var _cars := CardArt.new(CardArt.Art.CARS)
 var _controls := CardArt.new(CardArt.Art.CONTROLS)
 var _pieces := CardArt.new(CardArt.Art.PIECES)
 var _away := AwayHeads.new()
+## What the results after this card's game are made of, made while it stands.
+var _pages := PageAhead.new()
 ## Nobody is here: nothing gets ready, and who is away stands where "Get ready!" does.
 var _nobody := false
 var _host: HostPage
@@ -64,6 +68,22 @@ var _area := Rect2()
 ## The game and the length the words were last worked out for.
 var _number := 0
 var _length := 0
+
+
+## The words this card will show for the party's next game, in their sizes on this safe area; none before the party
+## has its games.
+static func ahead_texts(party: Party, safe: Rect2) -> Array[PageAhead.Text]:
+	if party.kinds.is_empty():
+		return []
+	var font := Style.title_font()
+	var high := safe.size.y
+	var number := party.games_played + 1
+	var words := LAST_GAME if number == party.length else GAME_OF % [number, party.length]
+	return [
+		PageAhead.Text.new(font, int(high * BIG_TEXT), Kinds.row(party.kind()).title),
+		PageAhead.Text.new(font, int(high * BIG_TEXT), "Get ready!"),
+		PageAhead.Text.new(font, int(high * GAME_TEXT), words),
+		PageAhead.Text.new(font, int(high * Parts.CORNER_TEXT), "Pause")]
 
 
 func _init() -> void:
@@ -89,6 +109,9 @@ func show_host(host: HostPage) -> void:
 	_host = host
 	ahead = RaceAhead.new(false, host.draws_race_for_one(finger), host.party_host.party.players)
 	corner.visible = finger
+	# Over a game the results stay below the finger's "Pause".
+	var under := Parts.corner_rect(_area).end.y if finger else 0.0
+	_pages.add_texts(ResultsPage.ahead_texts(host.party_host.party, _area, under))
 	host.stepped.connect(refresh)
 	host.stepped.connect(_make_ahead)
 	refresh()
@@ -171,12 +194,18 @@ func show_game(number: int, length: int) -> void:
 		writes += 1
 
 
-## One piece a picture of what the race will need. Nothing while the party waits, and a puzzle needs none of it.
+## One piece a picture of what the race will need, then of what the results will; nothing while the party waits, and
+## a puzzle needs nothing of the race.
 func _make_ahead() -> void:
 	# The step that closes the page still reaches it.
-	if _host != null and not covered and _host.party_host.party.kind() == Result.Game.RALLY:
+	if _host == null or covered:
+		return
+	if _host.party_host.party.kind() == Result.Game.RALLY:
 		ahead.follow(_host.party_host.party.players)
-		ahead.step()
+		if ahead.left() > 0:
+			ahead.step()
+			return
+	_pages.step()
 
 
 func _exit_tree() -> void:

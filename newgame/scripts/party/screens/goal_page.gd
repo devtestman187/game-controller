@@ -19,6 +19,9 @@ const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
+const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
+const TeamsPage := preload("res://scripts/party/screens/teams_page.gd")
+const CardPage := preload("res://scripts/party/screens/card_page.gd")
 
 const WORDS := "Build the tallest trophy tower!"
 ## Alone there is no other tower to beat: the crown's height is the goal.
@@ -38,6 +41,8 @@ var shows_town: bool:
 		return _lawn.shows
 var go_on := Parts.main_button("GoOn", "Go on")
 var corner := Parts.button("PauseGoal", "Pause")
+## What the pages after this one are made of, made while it stands.
+var pages := PageAhead.new()
 ## Set while Pause is over the page: the page asks for nothing new.
 var covered := false:
 	set(value):
@@ -89,7 +94,11 @@ func show_host(host: HostPage, town: TownGate) -> void:
 	_lawn.attach(town)
 	_lawn.show_over(true)
 	corner.visible = finger
+	# The sides' page or the card comes next: its heads and words are made while this page stands.
+	TeamsPage.ahead(pages, host.party_host.party, _area)
+	pages.add_texts(CardPage.ahead_texts(host.party_host.party, _area))
 	host.stepped.connect(refresh)
+	host.stepped.connect(_make_ahead)
 	refresh()
 	go_on.grab_focus()
 
@@ -120,9 +129,16 @@ func refresh() -> void:
 	_play(party.goal_ms / 1000.0, _first_taken(lots))
 
 
+func _make_ahead() -> void:
+	# The step that closes the page still reaches it.
+	if _host != null and not covered:
+		pages.step()
+
+
 func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
+		_host.stepped.disconnect(_make_ahead)
 		_host = null
 	# The town is every page's: the next one finds nothing of this picture.
 	if _town != null:
