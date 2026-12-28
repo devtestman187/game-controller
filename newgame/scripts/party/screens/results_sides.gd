@@ -84,11 +84,22 @@ func show_result(result: Result, party: Party) -> void:
 		_show_players(i, result.sides[i], party)
 
 
+## The letters of every line that can stand over the halves.
+static func words_of_all() -> String:
+	return "".join(SIDE_WINS) + DRAW_WORDS + DID_WORDS
+
+
+## A row of a half `wide`, with `room_high` for the half at most and `filled` rows in the fuller one.
+static func row_size(wide: float, room_high: float, high: float, filled: int) -> Vector2:
+	var pad := high * PAD
+	return Vector2(wide - pad * 2.0, (room_high - high * HEAD_HIGH - pad) / maxi(ROWS_LEAST, filled))
+
+
 ## Lays the halves out, each `wide` and with `room_high` for them at most, and returns the size they take.
 func lay_out(wide: float, room_high: float, high: float) -> Vector2:
 	var pad := high * PAD
 	var head := high * HEAD_HIGH
-	var row := Vector2(wide - pad * 2.0, (room_high - head - pad) / maxi(ROWS_LEAST, _filled))
+	var row := row_size(wide, room_high, high, _filled)
 	var half := Vector2(wide, head + row.y * _filled + pad)
 	for i in _shown:
 		_halves[i].position = Vector2((wide + pad) * i, 0.0)

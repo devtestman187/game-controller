@@ -17,6 +17,9 @@ const Head := preload("res://scripts/party/screens/team_head.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Limits := preload("res://scripts/limits.gd")
+const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
+const CardPage := preload("res://scripts/party/screens/card_page.gd")
+const Kinds := preload("res://scripts/party/party_kinds.gd")
 
 const WORDS := "Pick a side!"
 const LEFT := 0
@@ -65,6 +68,39 @@ var _heads: Array[Head] = []
 ## The side of each seat's head; -1 for a seat nobody has.
 var _sides := PackedInt32Array()
 var _fresh := Fresh.new()
+## What the card after this page is made of, made while it stands.
+var _pages := PageAhead.new()
+
+
+## Whether one of this party's games has two sides to pick from: then this page may come.
+static func may_come(party: Party) -> bool:
+	return party.players.size() > 1 and party.kinds.any(func(id: int) -> bool: return Kinds.row(id).teams)
+
+
+## The words this page will show for this party, in their sizes on this safe area.
+static func ahead_texts(party: Party, safe: Rect2) -> Array[PageAhead.Text]:
+	var high := safe.size.y
+	var font := Style.title_font()
+	var out: Array[PageAhead.Text] = [
+		PageAhead.Text.new(font, int(high * TITLE_TEXT), WORDS),
+		PageAhead.Text.new(font, int(high * Board.WORD_TEXT), "Left Right"),
+		PageAhead.Text.new(font, int(high * Parts.MAIN_TEXT), "Start"),
+		PageAhead.Text.new(font, int(high * Parts.CORNER_TEXT), "Pause")]
+	var wide := safe.size.x * (1.0 - 2.0 * SIDE_MARGIN - BETWEEN) / 2.0
+	var slot := (wide - high * Board.FRAME * 2.0) / BESIDE
+	var px := mini(int(high * NAME_TEXT), Parts.name_px(LONGEST_NAME, slot))
+	for player in party.players:
+		out.append(PageAhead.Text.new(font, px, player.name))
+	return out
+
+
+## Queues what this page's first picture would otherwise make: every player's large head, then its words.
+static func ahead(into: PageAhead, party: Party, safe: Rect2) -> void:
+	if not may_come(party):
+		return
+	for player in party.players:
+		into.add_head(player.look, not player.here, Head.TIMES)
+	into.add_later(ahead_texts.bind(party, safe))
 
 
 func _init() -> void:
@@ -98,6 +134,7 @@ func _init() -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	corner.visible = finger
+	_pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
 	host.stepped.connect(_on_stepped)
 	_on_visibility()
 	start.grab_focus()
@@ -200,6 +237,8 @@ func _on_stepped() -> void:
 	for head in _heads:
 		head.advance(_host.passed_s)
 	refresh()
+	if not covered:
+		_pages.step()
 
 
 ## A page that comes up, or comes back, takes no press for a moment.

@@ -23,6 +23,8 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Limits := preload("res://scripts/limits.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Sides := preload("res://scripts/party/screens/results_sides.gd")
+const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
+const StarNumber := preload("res://scripts/party/screens/star_number.gd")
 
 const WINS := "%s wins!"
 ## A rally has four cars at most.
@@ -71,6 +73,74 @@ var _area := Rect2()
 var _top := 0.0
 ## Rows with somebody in them; the card is as high as these.
 var _filled := 0
+
+
+## Queues what these results' first picture would otherwise make: the players' heads, then the words.
+static func ahead(into: PageAhead, party: Party, safe: Rect2, under: float) -> void:
+	for player in party.players:
+		into.add_head(player.look, false, 1)
+	into.add_later(ahead_texts.bind(party, safe, under))
+
+
+## The words these results will show after the party's next game, in their sizes on this safe area; `under` as in
+## lay_out. None before the party has its games. The names are the party's, the numbers any digits.
+static func ahead_texts(party: Party, safe: Rect2, under: float) -> Array[PageAhead.Text]:
+	if party.kinds.is_empty():
+		return []
+	var high := safe.size.y
+	var title := Style.title_font()
+	var number := Style.number_font()
+	var halves := party.players.size() > 1 and Kinds.row(party.kind()).teams
+	var row := _side_row(safe, under) if halves else _place_row(safe, under)
+	var names := Row.name_px(row, high, not halves)
+	# A gain of one figure, which a game gives: its column may hold it smaller than the row does.
+	var gain := mini(Row.gain_px(row, high), StarNumber.px_within(Row.gain_wide(row, not halves), "+0"))
+	var headline := Sides.words_of_all() if halves else WINS % ""
+	var out: Array[PageAhead.Text] = [
+		PageAhead.Text.new(title, _title_px(safe), headline),
+		PageAhead.Text.new(number, gain, "+0123456789"),
+		PageAhead.Text.new(title, int(high * Parts.MAIN_TEXT), Parts.NEXT_GAME + Parts.GO_ON)]
+	if halves:
+		out.append(PageAhead.Text.new(title, int(high * Sides.WORD_TEXT), "".join(Sides.SIDE_WORDS)))
+		out.append(PageAhead.Text.new(title, int(high * Sides.COUNT_TEXT), "0123456789/"))
+	else:
+		out.append(PageAhead.Text.new(title, int(high * Row.TEXT), "1st2nd3rd4th"))
+	for player in party.players:
+		out.append(PageAhead.Text.new(title, names, player.name))
+		if not halves:
+			out.append(PageAhead.Text.new(title, _title_px(safe), player.name))
+	return out
+
+
+# The longest winner of wide letters has to fit inside the card.
+static func _title_px(safe: Rect2) -> int:
+	var high := safe.size.y
+	var longest := WINS % "W".repeat(PartyNames.MAX_CHARS)
+	return mini(int(high * TITLE_TEXT), Parts.name_px(longest, safe.size.x * CARD_WIDE - high * PAD * 2.0))
+
+
+# The height the card has, between "Pause" or the area's top and the button.
+static func _room(safe: Rect2, under: float) -> float:
+	var high := safe.size.y
+	var top := maxf(safe.position.y, under) + high * CARD_TOP
+	return Parts.main_rect(safe).position.y - high * CARD_ABOVE_MAIN - top
+
+
+static func _place_row(safe: Rect2, under: float) -> Vector2:
+	var high := safe.size.y
+	var pad := high * PAD
+	var wide := safe.size.x * CARD_WIDE - pad * 4.0
+	return Vector2(wide, (_room(safe, under) - pad * 2.0 - high * TITLE_HIGH) / ROWS)
+
+
+static func _side_half(safe: Rect2) -> float:
+	return (safe.size.x * SIDES_WIDE - safe.size.y * PAD * 3.0) / 2.0
+
+
+static func _side_row(safe: Rect2, under: float) -> Vector2:
+	var high := safe.size.y
+	var room := _room(safe, under) - (high * PAD + high * TITLE_HIGH) - high * PAD
+	return Sides.row_size(_side_half(safe), room, high, 0)
 
 
 func _init() -> void:
@@ -122,10 +192,7 @@ func lay_out(area: Rect2, under: float) -> void:
 	_card.position.x = area.get_center().x - wide / 2.0
 	_card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	var pad := high * PAD
-	# The longest winner of wide letters has to fit inside the card.
-	var longest := WINS % "W".repeat(PartyNames.MAX_CHARS)
-	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide - pad * 2.0))
-	_title.add_theme_font_size_override("font_size", px)
+	_title.add_theme_font_size_override("font_size", _title_px(area))
 	_title.position = Vector2(pad, pad)
 	_title.size = Vector2(wide - pad * 2.0, high * TITLE_HIGH)
 	_lay_rows()
@@ -137,8 +204,7 @@ func _lay_sides() -> void:
 	var pad := high * PAD
 	var room := next.position.y - high * CARD_ABOVE_MAIN - _top
 	var below := pad if _title.text == "" else pad + high * TITLE_HIGH
-	var half := (_area.size.x * SIDES_WIDE - pad * 3.0) / 2.0
-	var used := _sides.lay_out(half, room - below - pad, high)
+	var used := _sides.lay_out(_side_half(_area), room - below - pad, high)
 	_card.size = Vector2(used.x + pad * 2.0, below + used.y + pad)
 	_card.position = Vector2(_area.get_center().x - _card.size.x / 2.0, _top + (room - _card.size.y) / 2.0)
 	_sides.position = Vector2(pad, below)

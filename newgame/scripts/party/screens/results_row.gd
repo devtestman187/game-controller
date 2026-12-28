@@ -64,25 +64,41 @@ func settle() -> void:
 	_gain.settle()
 
 
+## The width of the gain's column in a row of this size.
+static func gain_wide(row: Vector2, placed: bool) -> float:
+	return row.x * (GAIN_WIDE if placed else SIDE_GAIN_WIDE)
+
+
+## The name's size: the longest name of wide letters has to fit, so that every name is as large as the others.
+static func name_px(row: Vector2, area_high: float, placed: bool) -> int:
+	return mini(int(area_high * TEXT), Parts.name_px("W".repeat(PartyNames.MAX_CHARS), _name_rect(row, placed).y))
+
+
+## The gain's size before its words may hold it smaller.
+static func gain_px(row: Vector2, area_high: float) -> int:
+	var line_share := Style.number_font().get_height(Parts.MEASURE_PX) / Parts.MEASURE_PX
+	return mini(int(area_high * GAIN_TEXT), int(row.y * PLATE_HIGH / line_share))
+
+
+# Where the name starts (x) and how wide it is (y).
+static func _name_rect(row: Vector2, placed: bool) -> Vector2:
+	var gap := row.x * GAP
+	var left := (row.x * PLACE_WIDE if placed else 0.0) + row.y * (1.0 - GAP) + gap * 2.0
+	return Vector2(left, row.x - gain_wide(row, placed) - left - gap)
+
+
 ## Places the parts in a row of this size; area_high is the safe height the text is a share of.
 func lay_out(row: Vector2, area_high: float) -> void:
 	size = row
 	var gap := row.x * GAP
 	var side := row.y * (1.0 - GAP)
 	var place_wide := row.x * PLACE_WIDE if _placed else 0.0
-	var gain_wide := row.x * (GAIN_WIDE if _placed else SIDE_GAIN_WIDE)
-	var name_left := place_wide + side + gap * 2.0
-	var name_wide := row.x - gain_wide - name_left - gap
-	var px := int(area_high * TEXT)
-	# The longest name of wide letters has to fit, so that every name is as large as the others.
-	var name_px := mini(px, Parts.name_px("W".repeat(PartyNames.MAX_CHARS), name_wide))
-	_set_line(_place, 0.0, place_wide, px)
+	var name_at := _name_rect(row, _placed)
+	_set_line(_place, 0.0, place_wide, int(area_high * TEXT))
 	_face.position = Vector2(place_wide + gap, (row.y - side) / 2.0)
 	_face.size = Vector2(side, side)
-	_set_line(_name, name_left, name_wide, name_px)
-	var line_share := Style.number_font().get_height(Parts.MEASURE_PX) / Parts.MEASURE_PX
-	var gain_px := mini(int(area_high * GAIN_TEXT), int(row.y * PLATE_HIGH / line_share))
-	_gain.set_text_size(gain_px, gain_wide)
+	_set_line(_name, name_at.x, name_at.y, name_px(row, area_high, _placed))
+	_gain.set_text_size(gain_px(row, area_high), gain_wide(row, _placed))
 	_gain.place_at(Vector2(row.x, row.y / 2.0), Vector2(1.0, 0.5))
 
 
