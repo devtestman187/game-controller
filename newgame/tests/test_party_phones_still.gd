@@ -2,6 +2,12 @@
 ## for every phone in every picture), and each thing the news or the looks are made of is still sent in the next picture.
 extends "res://tests/party_phones_case.gd"
 
+const Codec := preload("res://scripts/join/codec.gd")
+
+## Every field of the party's news that party_news.gd was written for.
+const READ: Array[String] = ["turn", "phase", "paused", "lead", "ready", "can_start", "game", "games", "kind", "place",
+	"points", "gain", "who", "wc", "ws", "colors"]
+
 
 func test_a_still_party_compares_no_phones_news() -> void:
 	_room(4)
@@ -67,3 +73,8 @@ func test_a_welcome_and_a_wish_are_answered_in_a_still_party() -> void:
 			party.player(1).look.face)
 	_tick()
 	eq(looked.size() - answers, 1, "the same wish is answered")
+
+
+# A phone is not asked while party_news.gd sees no change: what a new field is made of has to be read there first.
+func test_every_field_of_the_news_is_one_the_reading_knows() -> void:
+	eq(Codec.FIELDS[Message.PARTY], READ, "a new field: keep what it reads in party_news.gd, then add it here")
