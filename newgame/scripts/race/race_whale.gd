@@ -5,6 +5,7 @@ extends Node3D
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -125,33 +126,36 @@ var _key_lean := Basis(Vector3.BACK, KEY_LEAN_RAD)
 var _turned := INF
 
 
-## Adds the fountain to the parent on the track that has one; returns it, or null on another track.
-static func for_track(kit: Kit, track: RallyTrack, parent: Node) -> Node3D:
+## Adds the fountain to the parent on the track that has one; returns it, or null on another track. With `built` off
+## it stands empty until every step of build_steps() has run, in order; until then it must not be updated.
+static func for_track(kit: Kit, track: RallyTrack, parent: Node, built := true) -> Node3D:
 	if track.id != "loop_b":
 		return null
-	var out: Node3D = new(kit, track)
+	var out: Node3D = new(kit, track, built)
 	parent.add_child(out)
 	return out
 
 
-func _init(kit: Kit, track: RallyTrack) -> void:
+func _init(kit: Kit, track: RallyTrack, built := true) -> void:
 	name = "Fountain"
 	position = Map.to_world(track, SPOT.x, SPOT.y)
 	scale = Vector3.ONE * SIZE
 	_whale.name = "Whale"
 	_whale.transform = Transform3D(Basis(Vector3.UP, TURN_RAD),
 		Basis(Vector3.UP, TURN_RAD) * ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT)
-	_build_still(kit)
-	add_child(_whale)
+	if built:
+		for step in build_steps(kit):
+			step.call()
+
+
+## What is left to build, in short pieces of work. A mesh that is kept is not made again.
+func build_steps(kit: Kit) -> Array[Callable]:
+	var out: Array[Callable] = [_add_pool.bind(kit), _add_bushes.bind(kit)]
 	var body := Models.Mesher.new()
-	Shapes.body(body)
-	kit.instance(body.mesh(kit.material), "Body", false, _whale)
-	var key := Models.Mesher.new()
-	Shapes.key(key)
-	_key = kit.instance(key.mesh(kit.material), "Key", false, _whale)
-	_key.position = Shapes.on_skin(KEY_SEAT) - Vector3(0, 0.2, 0)
-	_build_water(kit)
-	_pose()
+	if not Kept.has(&"whale_body"):
+		out.append_array(Shapes.body_pieces(body))
+	out.append_array([_add_body.bind(kit, body), _add_key.bind(kit), _build_water.bind(kit), _pose])
+	return out
 
 
 ## Moves everything on by the time since the last picture, acting on what the race has come to. `looks` are its cars'.
@@ -166,35 +170,68 @@ func update(step_s: float, session: RaceSession, looks: Array[CarLook]) -> void:
 	_pose()
 
 
-func _build_still(kit: Kit) -> void:
-	var m := Models.Mesher.new()
-	Shapes.pool(m)
-	Shapes.collar(m, _whale.position)
-	kit.instance(m.mesh(kit.material), "Pool", false, self)
+func _add_pool(kit: Kit) -> void:
+	var mesh := Kept.mesh(&"whale_pool", func() -> ArrayMesh:
+		var m := Models.Mesher.new()
+		Shapes.pool(m)
+		Shapes.collar(m, _whale.position)
+		return m.mesh(Kept.kit().material))
+	kit.instance(mesh, "Pool", false, self)
+
+
+# The bushes, and then the whale's own node, which the body and the key go on.
+func _add_bushes(kit: Kit) -> void:
 	for turn in BUSH_TURNS:
 		var at := Vector3(cos(turn * PI), 0, sin(turn * PI))
 		at *= Vector3(Shapes.POOL.x + BUSH_PAST.x, 0, Shapes.POOL.y + BUSH_PAST.y)
 		bush_places.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BUSH_SIZE), at))
-	kit.multi(Town.bush_mesh(kit), "PoolBushes", bush_places, false, self)
+	kit.multi(Kept.mesh(&"bush", Town.bush_mesh.bind(Kept.kit())), "PoolBushes", bush_places, false, self)
+	add_child(_whale)
+
+
+# `m` holds the body when its pieces ran just before; else it is kept, or made here at once.
+func _add_body(kit: Kit, m: Models.Mesher) -> void:
+	var mesh := Kept.mesh(&"whale_body", func() -> ArrayMesh:
+		if m.triangles() == 0:
+			Shapes.body(m)
+		return m.mesh(Kept.kit().material))
+	kit.instance(mesh, "Body", false, _whale)
+
+
+func _add_key(kit: Kit) -> void:
+	var mesh := Kept.mesh(&"whale_key", func() -> ArrayMesh:
+		var m := Models.Mesher.new()
+		Shapes.key(m)
+		return m.mesh(Kept.kit().material))
+	_key = kit.instance(mesh, "Key", false, _whale)
+	_key.position = Shapes.on_skin(KEY_SEAT) - Vector3(0, 0.2, 0)
+
+
+static func _drop_mesh() -> ArrayMesh:
+	var painted: StandardMaterial3D = Kept.kit().material.duplicate()
+	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var m := Models.Mesher.new()
+	Shapes.drop(m)
+	return m.mesh(painted)
+
+
+static func _ring_mesh() -> ArrayMesh:
+	var m := Models.Mesher.new()
+	Shapes.ring(m)
+	return m.mesh(Kept.kit().material)
 
 
 func _build_water(kit: Kit) -> void:
-	var painted: StandardMaterial3D = kit.material.duplicate()
-	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var drop := Models.Mesher.new()
-	Shapes.drop(drop)
 	var room: Array[Transform3D] = []
 	room.resize(DROPS_MOST)
 	room.fill(Transform3D.IDENTITY)
-	_drops = kit.multi(drop.mesh(painted), "Drops", room, false, self)
+	_drops = kit.multi(Kept.mesh(&"whale_drop", _drop_mesh), "Drops", room, false, self)
 	# Colors can only be turned on while there are no instances.
 	_drops.multimesh.instance_count = 0
 	_drops.multimesh.use_colors = true
 	_drops.multimesh.instance_count = DROPS_MOST
-	var ring := Models.Mesher.new()
-	Shapes.ring(ring)
 	room.resize(_ring_count)
-	_rings = kit.multi(ring.mesh(kit.material), "Rings", room, false, self)
+	_rings = kit.multi(Kept.mesh(&"whale_ring", _ring_mesh), "Rings", room, false, self)
 	_drop_rows.resize(DROPS_MOST * DROP_ROWS)
 	_ring_rows.resize(_ring_count * PLACE_ROWS)
 	_lands.resize(LANDS_DEG.size())

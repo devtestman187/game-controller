@@ -5,6 +5,7 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -78,19 +79,17 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_grounds = grounds
 	_scale = car_scale
 	_looks = looks if not looks.is_empty() else grid_looks()
-	var meshes := SpeedCars.new(kit)
 	var drivers := DriverMesh.new(kit, [] as Array[CarLook])
 	var blank: Array[Transform3D] = []
 	blank.resize(_looks.size() * 4)
 	blank.fill(Transform3D.IDENTITY)
-	wheels = kit.multi(meshes.wheel_mesh(), "Wheels", blank, false, parent)
-	_keys = kit.multi(meshes.key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
-	var shade_mesh := Grounds.shade_mesh()
+	wheels = kit.multi(wheel_mesh(), "Wheels", blank, false, parent)
+	_keys = kit.multi(key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
 	_wheel_rows.resize(_looks.size() * 4 * 3)
 	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
 		_index[look.id] = _index.size()
-		var body := kit.instance(meshes.body_mesh(look.ink()), look.id, false, parent)
+		var body := kit.instance(body_mesh(look.ink()), look.id, false, parent)
 		var driver := kit.instance(drivers.mesh_in(look, DriverState.Kind.PLAIN), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), CarParts.DRIVER_AT)
@@ -100,9 +99,22 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 		_eases[look.id] = RampEase.new()
 		_noses[look.id] = NoseEase.new()
 		if _grounds == null:
-			shadows[look.id] = kit.instance(shade_mesh, look.id + "Shadow", false, parent)
+			shadows[look.id] = kit.instance(Grounds.shade_mesh(), look.id + "Shadow", false, parent)
 		if look.marked:
 			_mark(kit, body)
+
+
+## A car's body in this color, and every car's wheel and wind-up key: kept (race_kept_meshes.gd).
+static func body_mesh(ink: Color) -> ArrayMesh:
+	return Kept.mesh([&"car", ink], func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).body_mesh(ink))
+
+
+static func wheel_mesh() -> ArrayMesh:
+	return Kept.mesh(&"wheel", func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).wheel_mesh())
+
+
+static func key_mesh() -> ArrayMesh:
+	return Kept.mesh(&"car_key", func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).key_mesh())
 
 
 ## The race for one: the player's car, `player_id` in the rules, is pointed at. With no players named, the player is

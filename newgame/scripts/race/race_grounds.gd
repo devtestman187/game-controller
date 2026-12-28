@@ -5,6 +5,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
@@ -59,14 +60,20 @@ func _init(kit: Kit, looks: Array[CarLook], players: Array[RacePlayer], parent: 
 	if not shadowed.is_empty():
 		_add_draw(kit.multi(shade_mesh(), "Shadows", [], false, parent), shadowed, false)
 	if not disced.is_empty():
-		_add_draw(kit.multi(_disc_mesh(), "Discs", [], false, parent), disced, true)
+		_add_draw(kit.multi(disc_mesh(), "Discs", [], false, parent), disced, true)
 
 
 ## The plain shadow's mesh, which the race for one puts under each of its cars too.
 static func shade_mesh() -> ArrayMesh:
-	var shade := Models.Mesher.new()
-	shade.disc(Vector3.ZERO, SHADE, Kit.ROAD.darkened(0.4))
-	return shade.mesh(_material())
+	return Kept.mesh(&"shade", func() -> ArrayMesh:
+		var shade := Models.Mesher.new()
+		shade.disc(Vector3.ZERO, SHADE, Kit.ROAD.darkened(0.4))
+		return shade.mesh(_material()))
+
+
+## The disc in the seat's color under a player's car, kept like the shadow.
+static func disc_mesh() -> ArrayMesh:
+	return Kept.mesh(&"disc", _disc_mesh)
 
 
 ## Lays a car's ground there.

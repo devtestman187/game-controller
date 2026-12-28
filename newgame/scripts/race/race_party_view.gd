@@ -8,13 +8,11 @@ const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
-const Scenery := preload("res://scripts/race/race_scenery.gd")
-const Surround := preload("res://scripts/race/race_party_surround.gd")
+const Board := preload("res://scripts/race/race_party_board.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
-const Whale := preload("res://scripts/race/race_whale.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
@@ -23,6 +21,8 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const RaceTimers := preload("res://scripts/race/race_timers.gd")
+const Light := preload("res://scripts/race/race_party_light.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -40,13 +40,6 @@ const FRAME_S := 1.0 / 60.0
 ## The pushing apart ends once no car would move further than this on a screen this tall, whatever the screen is.
 const STILL_PX := 0.25
 const STILL_SCREEN_HEIGHT_PX := 1080.0
-## The loop's light. Nothing here casts a shadow, so the sun has none: with them this renderer draws the whole picture's
-## light a second time and adds the two. These four were fitted, channel by channel, so that one pass comes as near as
-## it can to the look of those two; the flat ground matches, the faces turned from the sun differ a little.
-const AMBIENT_COLOR := Color("#d8dce4")
-const AMBIENT_ENERGY := 0.35
-const SUN_COLOR := Color("#ddd8ce")
-const SUN_ENERGY := 1.1
 
 var camera := Camera3D.new()
 ## The cars by car id, in the grid's order.
@@ -65,10 +58,8 @@ var _session: RaceSession
 var _kit := Kit.new()
 ## The track shown, and the node that holds what stands on it, so that another track's can replace it.
 var _track: RallyTrack
-var _board: Node3D
+var _board: Board
 var _pieces: Pieces
-## Null on a track without the whale's fountain.
-var _whale: Whale
 var _cars: Cars
 ## What lies under the cars.
 var _grounds: Grounds
@@ -83,6 +74,9 @@ var _thrown_up: Node3D
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
 var _reach: Dictionary[String, Vector2] = {}
+## What plan() queued for one race and step() has not run (the board's pieces come first), and that race's key.
+var _todo: Array[Callable] = []
+var _planned: Array = []
 ## The driver by car id and by car, looked up once, since every picture asks.
 var _drivers: Dictionary[String, MeshInstance3D] = {}
 var _driver_on: Dictionary[Node3D, MeshInstance3D] = {}
@@ -93,14 +87,17 @@ var _room: Dictionary[String, Rect2] = {}
 var _face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD).scaled_local(Vector3.ONE * DRIVER_SCALE)
 
 
-func _init() -> void:
-	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
+## With `built` off the view stands empty until step() or show_session() builds it.
+func _init(built := true) -> void:
+	_plan_board(RallyTrack.by_id(RaceSession.TRACK_ID))
 	camera.fov = View.FOV
 	camera.near = 5.0
 	camera.far = 500.0
 	add_child(camera)
 	add_child(_warm_up)
-	_light()
+	Light.add(self)
+	if built:
+		_finish()
 
 
 func _ready() -> void:
@@ -116,39 +113,50 @@ func _exit_tree() -> void:
 	get_viewport().size_changed.disconnect(_fit)
 
 
-## Puts this race's cars on the track, in place of any before.
-func show_session(session: RaceSession) -> void:
-	_session = session
+## Queues what show_session() would build for this race before its first picture, a short piece for each step(). Any
+## race with the same track, cars and looks may then be shown: who starts where is read when it is.
+func plan(session: RaceSession) -> void:
 	if session.sim.track != _track:
-		_build_board(session.sim.track)
+		_plan_board(session.sim.track)
 		if is_inside_tree():
 			_fit()
-	if _field != null:
-		remove_child(_field)
-		_field.queue_free()
-		remove_child(_thrown_up)
-		_thrown_up.queue_free()
-	_field = Node3D.new()
-	add_child(_field)
-	_thrown_up = Node3D.new()
-	add_child(_thrown_up)
 	var looks := looks_of(session)
-	_grounds = Grounds.new(_kit, looks, session.players, _field)
-	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
-	cars = _cars.bodies
-	_drivers.clear()
-	_driver_on.clear()
-	_heads.clear()
-	_room.clear()
-	for id: String in cars:
-		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
-		_driver_on[cars[id]] = _drivers[id]
-	# Every pose's mesh is built here, before the race, and the outlines below need them.
-	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
-	_outline_cars()
-	_effects = Effects.new(_kit, _field, cars, _drivers)
-	_dirt = Dirt.new(_kit, _thrown_up, cars)
-	_warm_up.make(_dirt)
+	_planned = _key_of(session, looks)
+	_todo.clear()
+	for look in looks:
+		_todo.append(Cars.body_mesh.bind(look.ink()))
+	_todo.append_array([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
+	for look in looks:
+		_todo.append(_outline_car.bind(look.id))
+	_todo.append_array([_new_effects, _new_dirt])
+
+
+## One piece of what is queued; nothing once all are done.
+func step() -> void:
+	if _board.left() > 0:
+		_board.step()
+		_pieces = _board.pieces
+	elif not _todo.is_empty():
+		var piece: Callable = _todo.pop_front()
+		piece.call()
+
+
+## The pieces queued and not yet run; a piece may queue more.
+func left() -> int:
+	return _board.left() + _todo.size()
+
+
+## Puts this race's cars on the track, in place of any before.
+func show_session(session: RaceSession) -> void:
+	var ahead := not _planned.is_empty() and _planned == _key_of(session, looks_of(session))
+	if not ahead:
+		plan(session)
+	_finish()
+	_planned = []
+	_session = session
+	if ahead:
+		# Built for a stand-in: the drivers now react to this race.
+		_poses.restart(session)
 	_spread.forget()
 	# A new race finds the whale at rest.
 	_move_whale(0.0)
@@ -180,8 +188,8 @@ func reaction_of(id: String) -> DriverState:
 
 
 func _move_whale(step_s: float) -> void:
-	if _whale != null:
-		_whale.update(step_s, _session, _cars.car_looks())
+	if _board.whale != null:
+		_board.whale.update(step_s, _session, _cars.car_looks())
 
 
 func _draw(max_aside_step: float) -> void:
@@ -292,18 +300,72 @@ func _turn_face(body: Node3D) -> void:
 	driver.position = CarParts.DRIVER_AT + Vector3(0, motion.lift, 0)
 
 
-func _outline_cars() -> void:
+func _finish() -> void:
+	while left() > 0:
+		step()
+
+
+# What is built for a race: two races that agree in this are built alike.
+func _key_of(session: RaceSession, looks: Array[CarLook]) -> Array:
+	var out: Array = [session.sim.track, PlayerColors.active()]
+	for look in looks:
+		out.append_array([look.id, look.color, look.hat, look.animal, look.face])
+	for player in session.players:
+		out.append(player.id)
+	return out
+
+
+# The cars' own node, in place of any before, and what lies under them.
+func _new_field(session: RaceSession, looks: Array[CarLook]) -> void:
+	if _field != null:
+		remove_child(_field)
+		_field.queue_free()
+		remove_child(_thrown_up)
+		_thrown_up.queue_free()
+	_field = Node3D.new()
+	add_child(_field)
+	_thrown_up = Node3D.new()
+	add_child(_thrown_up)
+	_grounds = Grounds.new(_kit, looks, session.players, _field)
+
+
+func _new_cars(looks: Array[CarLook]) -> void:
+	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
+	cars = _cars.bodies
+	_drivers.clear()
+	_driver_on.clear()
+	_heads.clear()
+	_room.clear()
+	for id: String in cars:
+		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
+		_driver_on[cars[id]] = _drivers[id]
 	_outlines.clear()
 	car_boxes.resize(cars.size())
-	for id: String in cars:
-		var body := cars[id] as MeshInstance3D
-		var own := Frame.outline(body.mesh)
-		own.append_array(Frame.fittings())
-		var driver := _drivers[id]
-		_outlines[id] = [own, Frame.outline(_grounds.mesh_of(id))]
-		# The driver turns about their own place, so they reach no further than that place and their length.
-		var sat := driver.position.length() + _poses.longest(id) * DRIVER_SCALE
-		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][1])) * CAR_SCALE
+
+
+# Every pose's mesh is built here, before the race, and the outlines need them.
+func _new_poses(session: RaceSession, looks: Array[CarLook]) -> void:
+	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
+
+
+func _outline_car(id: String) -> void:
+	var body := cars[id] as MeshInstance3D
+	var own := Frame.outline(body.mesh)
+	own.append_array(Frame.fittings())
+	var driver := _drivers[id]
+	_outlines[id] = [own, Frame.outline(_grounds.mesh_of(id))]
+	# The driver turns about their own place, so they reach no further than that place and their length.
+	var sat := driver.position.length() + _poses.longest(id) * DRIVER_SCALE
+	_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][1])) * CAR_SCALE
+
+
+func _new_effects() -> void:
+	_effects = Effects.new(_kit, _field, cars, _drivers)
+
+
+func _new_dirt() -> void:
+	_dirt = Dirt.new(_kit, _thrown_up, cars)
+	_warm_up.make(_dirt)
 
 
 static func _longest(points: PackedVector3Array) -> float:
@@ -325,31 +387,14 @@ func _drawn_outline(id: String) -> PackedVector3Array:
 	return out
 
 
-func _build_board(track: RallyTrack) -> void:
+func _plan_board(track: RallyTrack) -> void:
 	if _board != null:
-		remove_child(_board)
-		_board.queue_free()
+		remove_child(_board.node)
+		_board.node.queue_free()
 	_track = track
-	_board = Node3D.new()
-	add_child(_board)
-	Scenery.new(_kit, track).build(_board)
-	# loop_b's own woods reach the screen's edges; far trees at random would stand on its open lawn.
-	if track.id != "loop_b":
-		Surround.build(_kit, _board)
-	_pieces = Pieces.new(_kit, track, _board)
-	_whale = Whale.for_track(_kit, track, _board)
+	_board = Board.new(_kit, track)
+	add_child(_board.node)
 
 
 func _fit() -> void:
 	camera.transform = Frame.camera_at(_track, get_viewport().get_visible_rect().size)
-
-
-# The speed scene's sun and sky, at the loop's own strengths.
-func _light() -> void:
-	var view := View.new()
-	view.build_light(self, false)
-	view.env.ambient_light_color = AMBIENT_COLOR
-	view.env.ambient_light_energy = AMBIENT_ENERGY
-	view.sun.light_color = SUN_COLOR
-	view.sun.light_energy = SUN_ENERGY
-	view.camera.free()
