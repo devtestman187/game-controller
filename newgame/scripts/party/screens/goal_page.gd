@@ -135,8 +135,8 @@ func _make_ahead() -> void:
 		pages.step()
 
 
+# `pages` isn't dropped: the next page shows the same heads and paints only the rest of one that is half done.
 func _exit_tree() -> void:
-	pages.drop()
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host.stepped.disconnect(_make_ahead)

@@ -232,15 +232,18 @@ func _until_half_painted() -> void:
 	check(HeadPicture.half_painted() > 0, "a head is half painted")
 
 
-func test_the_goal_going_abandons_its_half_painted_heads() -> void:
+## A goal left early hands on the head it was painting: the next page needs that very one and only paints the rest.
+func test_the_sides_page_finishes_the_head_the_goal_began() -> void:
 	await _hosted(4)
 	HeadPicture.forget()
-	await _goal(SCREENS[0])
+	var goal := await _goal(SCREENS[0])
 	_until_half_painted()
-	var finished := HeadPicture.kept()
-	unmount()
-	eq(HeadPicture.half_painted(), 0, "half painted once the goal is gone")
-	eq(HeadPicture.kept(), finished, "finished heads stay")
+	# Not unmount(), which takes the host as well.
+	goal.queue_free()
+	await settle()
+	eq(HeadPicture.half_painted(), 1, "half painted once the goal is gone")
+	await _teams(SCREENS[0])
+	eq(HeadPicture.half_painted(), 0, "half painted once the sides show")
 
 
 func test_the_card_going_abandons_its_half_painted_heads() -> void:
