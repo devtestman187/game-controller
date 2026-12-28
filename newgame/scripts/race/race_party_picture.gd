@@ -18,10 +18,18 @@ func _init(page: Control, places_card := true) -> void:
 	_places_card = places_card
 
 
+## Parts built ahead of the page, for open() to use in place of new ones. Either may be null.
+func take(ready_view: PartyView, ready_hud: Hud) -> void:
+	view = ready_view
+	hud = ready_hud
+
+
 func open(safe: Rect2) -> void:
-	view = PartyView.new()
+	if view == null:
+		view = PartyView.new()
 	_page.add_child(view)
-	hud = Hud.new()
+	if hud == null:
+		hud = Hud.new()
 	_page.add_child(hud)
 	hud.lay_out(safe)
 	hud.places_card = _places_card

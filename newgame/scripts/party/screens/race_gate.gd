@@ -10,6 +10,7 @@ signal asked(turn: int, what: Asks.What)
 signal added
 
 const Party := preload("res://scripts/party/party.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TeamsPage := preload("res://scripts/party/screens/teams_page.gd")
@@ -31,12 +32,17 @@ var graphics: Graphics
 var finger := false
 ## Replaces the Shape Race's safe area in tests and pictures.
 var safe: Variant = null
+## What the next race's page takes over; null while no race is near.
+var ahead: RallyPage.Ahead
 
 var _shell: Control
+## Where the pages here were last laid out.
+var _area := Rect2()
 
 
 func _init(shell: Control) -> void:
 	_shell = shell
+	shell.tree_exiting.connect(_drop_ahead)
 	shapes = ShapeGate.new(shell)
 	shapes.pause.connect(pause.emit)
 	shapes.added.connect(added.emit)
@@ -62,6 +68,7 @@ func behind() -> Button:
 ## The game, a race or a Shape Race, takes the pages' place and stays under the results.
 func follow_race(host: HostPage) -> void:
 	shapes.follow(host, graphics, finger, safe)
+	_build_ahead(host)
 	var phase: Party.Phase = host.party_host.party.phase
 	var racing := host.party_host.race.session != null \
 		and (phase == Party.Phase.GAME or (rally != null and phase == Party.Phase.RESULTS))
@@ -75,6 +82,8 @@ func follow_race(host: HostPage) -> void:
 	rally = RallyPage.new()
 	rally.graphics = graphics
 	rally.finger = finger
+	rally.ahead = ahead
+	ahead = null
 	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rally.pause.connect(pause.emit)
 	_shell.add_child(rally)
@@ -148,6 +157,7 @@ func cover(covered: bool) -> void:
 
 
 func lay_out(area: Rect2) -> void:
+	_area = area
 	if rally != null:
 		rally.lay_out(area)
 	shapes.lay_out(area)
@@ -158,6 +168,29 @@ func lay_out(area: Rect2) -> void:
 		teams.lay_out(area)
 	if card != null:
 		card.lay_out(area)
+
+
+# One step a picture on the get-ready card, after the card's own have made the drivers and the town, which these then
+# only read. Pause over the card holds it back with the rest. Gone when the party goes anywhere but into the race.
+func _build_ahead(host: HostPage) -> void:
+	var party: Party = host.party_host.party
+	if party.phase == Party.Phase.GAME and host.party_host.race.session != null:
+		# The page that opens now takes it over.
+		return
+	if party.phase != Party.Phase.CARD or party.kind() != Result.Game.RALLY or host.draws_race_for_one(finger):
+		_drop_ahead()
+		return
+	if party.paused or card == null or card.ahead.left() > 0:
+		return
+	if ahead == null:
+		ahead = RallyPage.Ahead.new()
+	ahead.follow(_shell, party.players, _area)
+
+
+func _drop_ahead() -> void:
+	if ahead != null:
+		ahead.drop()
+	ahead = null
 
 
 func _follow_teams(host: HostPage) -> void:

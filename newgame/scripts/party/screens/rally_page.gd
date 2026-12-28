@@ -22,6 +22,7 @@ const RaceWorld := preload("res://scripts/race/race_world.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const RaceCount := preload("res://scripts/race/race_count.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
+const Ahead := preload("res://scripts/party/screens/rally_page_ahead.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
@@ -29,6 +30,8 @@ const PAUSE_WIDE := 0.23
 ## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
 var graphics: Graphics
 var finger := false
+## Set before show_host: what was built for this page on the get-ready card; null when nothing was.
+var ahead: Ahead
 
 ## The whole track and its overlay; null on a screen that shows the race for one.
 var view: PartyView:
@@ -93,6 +96,13 @@ func show_host(host: HostPage) -> void:
 	_host = host
 	graphics.apply(get_viewport())
 	_picture = _picture_for(host)
+	if ahead != null:
+		# Built for the whole track; a screen that shows the race for one has no use for it.
+		if _picture is PartyPicture:
+			ahead.hand_over(_picture as PartyPicture)
+		else:
+			ahead.drop()
+		ahead = null
 	_picture.open(_area)
 	_picture.show_session(host.party_host.race.session)
 	_grid = _picture.start_span()

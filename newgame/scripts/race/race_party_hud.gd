@@ -63,12 +63,24 @@ func _init() -> void:
 
 
 func lay_out(safe: Rect2) -> void:
+	for piece in lay_out_steps(safe):
+		piece.call()
+
+
+## lay_out() in short pieces, to run in order.
+func lay_out_steps(safe: Rect2) -> Array[Callable]:
+	return [_lay_out_middle.bind(safe), _lay_out_ranking, _lay_out_call]
+
+
+func _lay_out_middle(safe: Rect2) -> void:
 	_safe = safe
 	count_chip.lay_out_count(get_viewport_rect().size, safe)
 	card.lay_out(safe)
-	_lay_out_ranking()
-	# The last call takes the lap line's place, and its height.
-	_fit_line(call_chip, _call_font, ceili(safe.size.y * TEXT_HIGH), int(ranking.lap.size.y))
+
+
+# The last call takes the lap line's place, and its height.
+func _lay_out_call() -> void:
+	_fit_line(call_chip, _call_font, ceili(_safe.size.y * TEXT_HIGH), int(ranking.lap.size.y))
 	_arrange()
 
 
@@ -100,6 +112,15 @@ func show_moods(view: PartyView) -> void:
 	for i in ranking.rows.size():
 		if ranking.rows[i].visible:
 			ranking.show_mood(i, view.reaction_of(ranking.rows[i].car))
+
+
+## This race's faces and rows, and then its count, ahead of its first refresh(), which does both itself.
+func take_up(session: RaceSession) -> void:
+	_start_over(session)
+
+
+func count_up(session: RaceSession) -> void:
+	_show_count(session.countdown_left_s(), 0.0)
 
 
 ## delta_s: the race time since the last call.
