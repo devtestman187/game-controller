@@ -63,7 +63,7 @@ func left() -> int:
 
 ## Gives the picture what is built, before it opens: it builds what is missing, and owns both from here on.
 func hand_over(picture: PartyPicture) -> void:
-	if hud != null and hud.get_parent() == _holder:
+	if hud != null and _holder != null and hud.get_parent() == _holder:
 		_holder.remove_child(hud)
 	picture.take(view, hud)
 	view = null

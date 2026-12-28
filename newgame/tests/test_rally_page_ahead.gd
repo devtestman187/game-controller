@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Race := preload("res://tests/test_party_race_page.gd")
 const Ahead := preload("res://scripts/party/screens/rally_page_ahead.gd")
+const PartyPicture := preload("res://scripts/race/race_party_picture.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
@@ -224,9 +225,7 @@ func _step_ms(shell: Control, players: Array[Player]) -> Array[float]:
 	return took
 
 
-func test_no_step_on_the_card_takes_longer_than_6_ms() -> void:
-	var shell := Control.new()
-	await mount(shell, Vector2i(1920, 1080))
+func _four() -> Array[Player]:
 	var players: Array[Player] = []
 	for i in 4:
 		var player := Player.new()
@@ -235,6 +234,38 @@ func test_no_step_on_the_card_takes_longer_than_6_ms() -> void:
 		player.look.color = i
 		player.look.dress(PlayerLook.of_color(i))
 		players.append(player)
+	return players
+
+
+## A slow device's card may end with only a part built: whatever there is by then, the race opens with it.
+func test_the_race_may_open_after_any_step_of_the_overlay() -> void:
+	var shell := Control.new()
+	await mount(shell, Vector2i(1920, 1080))
+	var players := _four()
+	var past_hud := 0
+	var left := 1
+	while left > 0:
+		var ahead := Ahead.new()
+		var past := 0
+		while past <= past_hud:
+			ahead.follow(shell, players, Rect2(0, 0, 1920, 1080))
+			past += 1 if ahead.hud != null else 0
+		left = ahead.left()
+		past_hud += 1
+		var hud := ahead.hud
+		var picture := PartyPicture.new(shell)
+		ahead.hand_over(picture)
+		picture.open(Rect2(0, 0, 1920, 1080))
+		check(hud != null and picture.hud == hud and hud.get_parent() == shell, "%d steps past it" % (past_hud - 1))
+		picture.close()
+		await settle()
+	check(past_hud > 5, "%d places to stop" % past_hud)
+
+
+func test_no_step_on_the_card_takes_longer_than_6_ms() -> void:
+	var shell := Control.new()
+	await mount(shell, Vector2i(1920, 1080))
+	var players := _four()
 	_step_ms(shell, players)
 	var best := await smallest(_step_ms.bind(shell, players), MOST_STEP_MS)
 	check(best.size() >= LEAST_STEPS, "%d steps" % best.size())

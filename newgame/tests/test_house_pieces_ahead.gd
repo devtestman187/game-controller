@@ -22,6 +22,8 @@ const KeptState := preload("res://tests/kept_state.gd")
 
 ## The longest a house's step may take on this PC, in ms: the TV is about 8 times slower.
 const STEP_MOST_MS := 2.2
+## The one that reads a prize's file (1.8 on a quiet PC): the disk's time, which a second try does not make smaller.
+const FILE_MOST_MS := 4.0
 const HOUSES := 4
 ## A mesh stores a normal in two numbers of 16 bits. A normal read back and stored once more (the old way) may move by
 ## a step or two of them; this much is under a hundredth of a degree.
@@ -37,7 +39,7 @@ func test_no_step_of_a_new_floor_takes_long() -> void:
 	# The files are read once: what they cost is the model step's, measured with the stores full of nothing else.
 	var took := await smallest(_step_times, STEP_MOST_MS)
 	for i in took.size():
-		check(took[i] <= STEP_MOST_MS, "step %d (%s) takes %.2f ms" % [i, _timed[i], took[i]])
+		check(took[i] <= (FILE_MOST_MS if _timed[i] == "model" else STEP_MOST_MS), "step %d (%s) takes %.2f ms" % [i, _timed[i], took[i]])
 	_restore()
 
 
