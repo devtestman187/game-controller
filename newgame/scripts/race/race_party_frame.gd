@@ -104,21 +104,46 @@ static func outline(mesh: Mesh) -> PackedVector3Array:
 	return furthest(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 
 
+## Each point once, in the order it first comes in. A mesh repeats a corner for every triangle that has it, about five
+## times, and a look at all of them in every direction is what takes long.
+static func unique(points: PackedVector3Array) -> PackedVector3Array:
+	var seen: Dictionary[Vector3, bool] = {}
+	for p in points:
+		seen[p] = true
+	return PackedVector3Array(seen.keys())
+
+
 ## The same few points out of any points, such as those of several meshes.
-static func furthest(points: PackedVector3Array) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for i in DIRECTIONS:
+static func furthest(all: PackedVector3Array) -> PackedVector3Array:
+	var points := unique(all)
+	var found := PackedVector3Array()
+	found.resize(DIRECTIONS)
+	# Direction i and DIRECTIONS - 1 - i are opposite, so one pass finds the furthest point of both.
+	@warning_ignore("integer_division")
+	for i in DIRECTIONS / 2:
 		@warning_ignore("integer_division")
 		var way := Vector3(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)
-		if way == Vector3.ZERO:
-			continue
-		var best := points[0]
+		var ahead := points[0]
+		var behind := points[0]
+		var most := way.dot(ahead)
+		var least := most
 		for p in points:
-			if way.dot(p) > way.dot(best):
-				best = p
-		# Several directions often end at one point, and every point is paid for in each picture.
-		if not out.has(best):
-			out.append(best)
+			var along := way.dot(p)
+			if along > most:
+				most = along
+				ahead = p
+			elif along < least:
+				least = along
+				behind = p
+		found[i] = ahead
+		found[DIRECTIONS - 1 - i] = behind
+	var out := PackedVector3Array()
+	for i in DIRECTIONS:
+		# The middle one is no direction. Several directions often end at one point, and every point is paid for in
+		# each picture.
+		@warning_ignore("integer_division")
+		if i != DIRECTIONS / 2 and not out.has(found[i]):
+			out.append(found[i])
 	return out
 
 
