@@ -16,6 +16,8 @@ const Toy := preload("res://scripts/town/town_toy.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const HouseTown := preload("res://scripts/house/house_town.gd")
+const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const KeptState := preload("res://tests/kept_state.gd")
 
 ## The longest a house's step may take on this PC, in ms: the TV is about 8 times slower.
@@ -105,6 +107,25 @@ func test_a_toy_is_made_in_two_pieces_and_looks_the_same() -> void:
 	var made := toys.make(look)
 	check(_arrays_of((made.get_node("Body") as MeshInstance3D).mesh) == want, "the same corners, normals and colors")
 	made.free()
+	_restore()
+
+
+func test_the_writings_fonts_are_read_in_a_step_before_the_first_writing() -> void:
+	_clear()
+	var town := HouseTown.new()
+	await mount(town, Vector2i(1920, 1080))
+	var lot := ViewLot.new()
+	lot.seat = 1
+	lot.name = "Mia"
+	lot.look = PlayerLook.new(0, "cap")
+	var kinds: Array[String] = []
+	for step in town.steps([lot] as Array[ViewLot], 0, 0):
+		kinds.append(step.kind)
+	check(kinds.has("fonts") and kinds.find("fonts") < kinds.find("sign"), "fonts first: %s" % [kinds])
+	town.show_town([lot] as Array[ViewLot], 0, 0)
+	lot.cheers = true
+	for step in town.steps([lot] as Array[ViewLot], 0, 0):
+		check(step.kind != "fonts", "no fonts step once the writing stands")
 	_restore()
 
 

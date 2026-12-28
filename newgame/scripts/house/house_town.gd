@@ -349,7 +349,7 @@ func _lot_steps(index: int, lot: ViewLot) -> Array[Step]:
 	out.append_array(grown)
 	var pale_commit := HousePale.stand_in(holder, lot, _houses(), out)
 	if signs.writing_of(index) == null:
-		out.append(Step.new("sign", signs.make.bind(index, lot)))
+		out.append_array(signs.make_steps(index, lot))
 	var key := _key(lot, index)
 	out.append(Step.new("lot", func() -> void:
 		if commit != null:
