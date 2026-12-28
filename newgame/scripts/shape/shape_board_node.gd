@@ -85,6 +85,11 @@ func steps(puzzle: Puzzle, frames: Frames = null, twins: Array[Same] = []) -> Ar
 ## one put down last on top; the one in hand is lifted over all.
 func show_lies(board_state: Board) -> void:
 	var lies := board_state.lies
+	# Sorted once: going through all pieces again for every piece showed in the TV's time.
+	var layers := PackedInt64Array()
+	for lie in lies:
+		layers.append(lie.layer)
+	layers.sort()
 	for i in lies.size():
 		var lie := lies[i]
 		var height := i * LAYER_STEP
@@ -94,8 +99,7 @@ func show_lies(board_state: Board) -> void:
 			size = HELD_SIZE
 		elif lie.state != Lie.State.LOCKED:
 			# The rank, not the layer itself: layers grow with every drop.
-			var below := lies.filter(func(other: Lie) -> bool: return other.layer < lie.layer).size()
-			height = (lies.size() + below) * LAYER_STEP
+			height = (lies.size() + layers.bsearch(lie.layer)) * LAYER_STEP
 		place_piece(i, lie.pos, lie.angle_deg, height)
 		pieces[i].scale = Vector3(size, 1.0, size)
 		pieces[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
