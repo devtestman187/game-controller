@@ -73,6 +73,8 @@ var _look := PlayerLook.new()
 var _away := false
 ## The moment's face that the face's mesh shows; none while away.
 var _shown_face := -1
+## By moment's face: the meshes this look has worn.
+var _faces: Dictionary[int, ArrayMesh] = {}
 ## Whether it has been posed since configure().
 var _posed := false
 var _stance_basis := Meshes.lean_back()
@@ -95,6 +97,7 @@ func configure(look: PlayerLook) -> void:
 	for step in ToyMeshes.ready_steps(look):
 		step.run.call()
 	_look = look.copy()
+	_faces.clear()
 	_stance = _fresh_stance()
 	moments.start()
 	moments.blink_from = look.color * 0.37
@@ -205,10 +208,12 @@ func _dress(away: bool) -> void:
 	bits.paint(arms, feet, gloves)
 
 
-## Looked up only when the face changes: a look-up builds the whole animal head to learn its name.
+## Looked up once for each face this look wears: a look-up builds the whole animal head to learn its name.
 func _wear_face() -> void:
 	_shown_face = moments.face
-	face.mesh = Faces.moment(_look.animal, _look.face, _shown_face)
+	if not _faces.has(_shown_face):
+		_faces[_shown_face] = Faces.moment(_look.animal, _look.face, _shown_face)
+	face.mesh = _faces[_shown_face]
 
 
 static func _gray(color: Color) -> Color:
