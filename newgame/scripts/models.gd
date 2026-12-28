@@ -37,6 +37,12 @@ class Mesher:
 		_normals.append_array(Transform3D(at.basis.orthonormalized()) * normals)
 		_colors.append_array(colors)
 
+	## Takes over what another Mesher holds, moved by `by`: nothing is read back from the graphics card, which stalls.
+	func add_shifted(from: Mesher, by: Vector3 = Vector3.ZERO) -> void:
+		_points.append_array(Transform3D(Basis.IDENTITY, by) * from._points)
+		_normals.append_array(from._normals)
+		_colors.append_array(from._colors)
+
 	## One triangle (3 corners, 3 normals) facing the side its normals point to, whatever order the corners come in.
 	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
 		# Godot's front faces are clockwise.

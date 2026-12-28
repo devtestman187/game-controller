@@ -28,6 +28,8 @@ const FRAME_SHARE := 0.08
 var material: Material
 ## The outlines on the darker cells of the pieces that are out.
 var lines := Lines.new()
+## One darker cell round the middle of the shelf's field, built with the round and copied to every cell that is empty.
+var dark_cell := Models.Mesher.new()
 
 var _board: Board
 var _time_s := 0.0
@@ -84,6 +86,10 @@ func _start(board: Board, time_s: float) -> void:
 	mesh = null
 	_scales = Shelf.picture_scales(board.puzzle, board.frames.shelf.cell)
 	lines.build(board.frames.shelf, board.puzzle, _scales, material)
+	# All cells of a shelf have one size.
+	dark_cell = Models.Mesher.new()
+	_block(dark_cell, Rect2(-board.frames.shelf.cells[0].size / 2.0, board.frames.shelf.cells[0].size),
+		Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
 	_in_cell.resize(board.lies.size())
 	_outside.resize(board.lies.size())
 	for i in board.lies.size():
@@ -127,7 +133,8 @@ func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	_from = from
 	var m := Models.Mesher.new()
 	for cell in empty:
-		_block(m, shelf.cells[cell], Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
+		var middle := shelf.cells[cell].get_center()
+		m.add_shifted(dark_cell, Vector3(middle.x, 0, middle.y))
 	_frame(m, shelf, takes, inks)
 	mesh = m.mesh(material) if m.triangles() > 0 else null
 
