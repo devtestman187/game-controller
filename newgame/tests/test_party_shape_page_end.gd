@@ -186,6 +186,19 @@ func test_no_toy_goes_dark_with_the_evening() -> void:
 	eq(_unlit_toys(), [false, false], "by day again")
 
 
+## The match stands: only the turn to dusk and back gives the other board anything new to wear.
+func test_the_other_board_is_not_painted_again_while_the_dusk_stays() -> void:
+	if await playing([0, 1]) == null:
+		return
+	finish([0])
+	picture(3000)
+	eq(_unlit_toys(), [true, true], "at dusk")
+	# The count of paintings has no sign on the screen, so the page's ending is asked for it.
+	var painted := page._end.repaints
+	pictures(5, 100)
+	eq(page._end.repaints - painted, 0, "paintings in 5 pictures of the same dusk")
+
+
 func _unlit_toys() -> Array[bool]:
 	var out: Array[bool] = []
 	for look in page.ahead.view.hands:

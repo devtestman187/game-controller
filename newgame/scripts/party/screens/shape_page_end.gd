@@ -23,7 +23,12 @@ const BY_DAY := Color(0.975, 0.955, 0.935)
 const EDGE := 2.0
 const TOYS_HIGH := 11.0
 
+## How often the other board and the toys were painted, for the tests.
+var repaints := 0
+
 var _told := false
+## The dusk (1) or day (0) they were last painted for; -1 before the first time.
+var _painted_for := -1
 var _unlit := HandLook.unlit(Kit.new())
 
 
@@ -44,12 +49,16 @@ func show(game_match: Match, ahead: Ahead, ink: Color, left_ms: int) -> void:
 		_begin(game_match, ahead, ink)
 	var since_s := (ShapeGame.ALIVE_MS - left_ms) / 1000.0
 	ahead.celebration.reveal.pose(since_s)
-	_keep_by_day(ahead.view, game_match.winner, Evening.dark_at(since_s) > 0.0)
+	var dusk := Evening.dark_at(since_s) > 0.0
+	if int(dusk) != _painted_for:
+		_painted_for = int(dusk)
+		_keep_by_day(ahead.view, game_match.winner, dusk)
 
 
 # There is one sun and one sky, so the dusk falls on both boards. The other board and every toy are drawn without
 # light while it lasts, and so stay as bright as by day.
 func _keep_by_day(view: BigView, winner: int, dusk: bool) -> void:
+	repaints += 1
 	for side in view.boards.size():
 		if side == winner:
 			continue
