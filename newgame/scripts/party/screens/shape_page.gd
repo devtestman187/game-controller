@@ -6,6 +6,7 @@ extends "res://scripts/party/screens/shape_place.gd"
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
+const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
 const SideCard := preload("res://scripts/party/screens/shape_page_side.gd")
 const End := preload("res://scripts/party/screens/shape_page_end.gd")
@@ -26,6 +27,8 @@ var ahead := Ahead.new()
 
 ## How often the words were placed, for the tests.
 var places_made := 0
+## How often a board's count and heads were written, for the tests.
+var sides_written := 0
 
 var _host: HostPage
 var _area := Rect2()
@@ -38,6 +41,9 @@ var _clock := Clock.new()
 var _count := Count.new()
 ## Picture time of the clock's pulse.
 var _time_s := 0.0
+## What the cards over the boards last showed: the players, and each board's placed pieces (-1 before the first).
+var _shown := ShownParty.new()
+var _placed := PackedInt32Array()
 var _warming := false
 var _end := End.new()
 
@@ -155,6 +161,8 @@ func _show_match_first(game_match: Match) -> void:
 		var card := SideCard.new(side, two, _players_of(side).size())
 		add_child(card)
 		_sides.append(card)
+	_placed.resize(_sides.size())
+	_placed.fill(-1)
 	_clock.visible = true
 	_place_words()
 	if _host.party_host.shape.count_left_ms > 0:
@@ -183,12 +191,18 @@ func _players_of(side: int) -> Array[int]:
 
 func _show_words(delta_s: float) -> void:
 	var players := _host.party_host.party.players
+	var anew := _shown.changed(_host.party_host.party)
 	for side in _sides.size():
 		var board := _match.boards[side]
+		var placed := board.placed_count()
+		if not anew and placed == _placed[side]:
+			continue
+		_placed[side] = placed
 		var heads: Array[Texture2D] = []
 		for i in _players_of(side):
 			heads.append(Heads.for_look(players[i].look, not players[i].here))
-		_sides[side].show_side("%d/%d" % [board.placed_count(), board.lies.size()], heads)
+		_sides[side].show_side("%d/%d" % [placed, board.lies.size()], heads)
+		sides_written += 1
 	_time_s += delta_s
 	_clock.show_time(_match.time_left_s, _match.time_left_s < Constants.WARNING_S, _time_s)
 	var left := _host.party_host.shape.count_left_ms
