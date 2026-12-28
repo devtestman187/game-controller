@@ -38,7 +38,11 @@ var outlines: Array[MeshInstance3D] = []
 var wrong := MeshInstance3D.new()
 var crosses := MultiMeshInstance3D.new()
 var checks := MultiMeshInstance3D.new()
+## By piece: the outline it had when it last lay wrong. Worked out again only when it lies somewhere else.
+var wrong_parts: Dictionary[int, Models.Mesher] = {}
 
+## By piece: the place and angle its outline was worked out for.
+var _wrong_at: Dictionary[int, Array] = {}
 var _meshes := Meshes.new()
 var _flat: StandardMaterial3D
 var _wrong_from: Array = []
@@ -70,6 +74,9 @@ func steps(puzzle: Puzzle, twins: Array[Same] = []) -> Array[Step]:
 	shared.hint.resize(count)
 	for node in all:
 		node._meshes = shared
+		node.wrong_parts.clear()
+		node._wrong_at.clear()
+		node._wrong_from = []
 	var out: Array[Step] = [Step.new("badges", func() -> void: _build_badges(all, count))]
 	for i in count:
 		out.append(Step.new("signs%d" % i, func() -> void: _build_signs(puzzle, i)))
@@ -148,10 +155,20 @@ func _show_wrong(board: Board, covered: Array[Rect2]) -> void:
 	_wrong_from = from
 	var m := Models.Mesher.new()
 	for n in range(0, from.size(), 3):
-		var piece: int = from[n]
-		var corners := Marks.corners_of(board, piece, 1.0)
-		Shapes.outline(m, corners, Vector2(Marks.EDGE_WIDTH, lying), Shapes.WRONG)
+		m.add_shifted(_wrong_part(board, from[n], lying))
 	wrong.mesh = m.mesh(_flat) if m.triangles() > 0 else null
+
+
+## The outline of one wrong piece: the one it had, while it lies and is turned as it was.
+func _wrong_part(board: Board, piece: int, high: float) -> Models.Mesher:
+	var lie := board.lies[piece]
+	var at: Array = [lie.pos, lie.angle_deg]
+	if at != _wrong_at.get(piece):
+		_wrong_at[piece] = at
+		var part := Models.Mesher.new()
+		Shapes.outline(part, Marks.corners_of(board, piece, 1.0), Vector2(Marks.EDGE_WIDTH, high), Shapes.WRONG)
+		wrong_parts[piece] = part
+	return wrong_parts[piece]
 
 
 static func _set_badge(into: MultiMeshInstance3D, index: int, at: Vector2, height: float) -> void:
