@@ -11,6 +11,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const SideResult := preload("res://scripts/party/party_side_result.gd")
 const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const PlayerHeads := preload("res://scripts/party/screens/player_heads.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 800)]
 ## Twice the 1.5 ms one picture's share may take on this PC.
@@ -171,6 +172,23 @@ func test_the_card_shows_only_letters_made_ahead() -> void:
 		await settle()
 		_covered(page, texts, "card %s" % size)
 		unmount()
+
+
+func test_the_card_makes_the_results_heads_ahead() -> void:
+	await _hosted(4)
+	var area := Rect2(Vector2.ZERO, Vector2(SCREENS[0]))
+	var page := CardPage.new()
+	await _full(page, SCREENS[0])
+	page.lay_out(area)
+	HeadPicture.forget()
+	page.show_host(host)
+	for i in 400:
+		host.picture(1)
+	# Four players, a head each at its own size.
+	var before := HeadPicture.painted
+	for player in host.party_host.party.players:
+		PlayerHeads.for_look(player.look)
+	eq(HeadPicture.painted - before, 0, "heads the results would still paint")
 
 
 func test_the_results_of_two_sides_show_only_letters_made_ahead() -> void:

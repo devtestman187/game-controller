@@ -75,6 +75,13 @@ var _top := 0.0
 var _filled := 0
 
 
+## Queues what these results' first picture would otherwise make: the players' heads, then the words.
+static func ahead(into: PageAhead, party: Party, safe: Rect2, under: float) -> void:
+	for player in party.players:
+		into.add_head(player.look, false, 1)
+	into.add_later(ahead_texts.bind(party, safe, under))
+
+
 ## The words these results will show after the party's next game, in their sizes on this safe area; `under` as in
 ## lay_out. None before the party has its games. The names are the party's, the numbers any digits.
 static func ahead_texts(party: Party, safe: Rect2, under: float) -> Array[PageAhead.Text]:

@@ -96,7 +96,7 @@ func show_host(host: HostPage, town: TownGate) -> void:
 	corner.visible = finger
 	# The sides' page or the card comes next: its heads and words are made while this page stands.
 	TeamsPage.ahead(pages, host.party_host.party, _area)
-	pages.add_texts(CardPage.ahead_texts(host.party_host.party, _area))
+	pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
 	host.stepped.connect(refresh)
 	host.stepped.connect(_make_ahead)
 	refresh()

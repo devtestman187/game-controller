@@ -111,7 +111,7 @@ func show_host(host: HostPage) -> void:
 	corner.visible = finger
 	# Over a game the results stay below the finger's "Pause".
 	var under := Parts.corner_rect(_area).end.y if finger else 0.0
-	_pages.add_texts(ResultsPage.ahead_texts(host.party_host.party, _area, under))
+	ResultsPage.ahead(_pages, host.party_host.party, _area, under)
 	host.stepped.connect(refresh)
 	host.stepped.connect(_make_ahead)
 	refresh()

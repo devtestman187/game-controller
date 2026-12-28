@@ -40,6 +40,14 @@ func add_texts(texts: Array[Text]) -> void:
 			_jobs.append(_shape.bind(text.font, text.px, text.words.substr(at, LETTERS)))
 
 
+## Words that are worked out as a piece of their own: working out a page's sizes measures text too, which the page
+## that queues them is not to pay for in its first picture. `make` returns an Array[Text].
+func add_later(make: Callable) -> void:
+	_jobs.append(func() -> void:
+		var texts: Array[Text] = make.call()
+		add_texts(texts))
+
+
 ## The head of this look, `times` as large, gray for somebody away.
 func add_head(look: PlayerLook, away: bool, times: int) -> void:
 	_jobs.append(_queue_head.bind(look, away, times))

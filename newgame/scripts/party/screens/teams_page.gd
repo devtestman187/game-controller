@@ -100,7 +100,7 @@ static func ahead(into: PageAhead, party: Party, safe: Rect2) -> void:
 		return
 	for player in party.players:
 		into.add_head(player.look, not player.here, Head.TIMES)
-	into.add_texts(ahead_texts(party, safe))
+	into.add_later(ahead_texts.bind(party, safe))
 
 
 func _init() -> void:
@@ -134,7 +134,7 @@ func _init() -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	corner.visible = finger
-	_pages.add_texts(CardPage.ahead_texts(host.party_host.party, _area))
+	_pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
 	host.stepped.connect(_on_stepped)
 	_on_visibility()
 	start.grab_focus()
