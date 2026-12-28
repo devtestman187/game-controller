@@ -8,6 +8,9 @@ const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const Message := preload("res://scripts/join/message.gd")
 
+## Whole, such a picture takes up to 5 ms; in this many bands none takes more than 1.5.
+const OWN_PIECES := 6
+
 ## The head of somebody who is away.
 const AWAY_COLOR := Color("#a6a6a6")
 
@@ -16,6 +19,24 @@ const AWAY_COLOR := Color("#a6a6a6")
 static func for_look(look: PlayerLook, away := false, times := 1, happy := false) -> Texture2D:
 	var drawn := HeadLook.new(look.animal, look.face, look.hat)
 	return HeadPicture.paint(AWAY_COLOR if away else look.ink(), drawn, happy, times)
+
+
+## One of the OWN_PIECES pieces that paint for_look()'s head of a player who is here, at its own size, for who builds
+## ahead; nothing once it is painted.
+static func paint_piece(look: PlayerLook, happy: bool, piece: int) -> void:
+	var drawn := HeadLook.new(look.animal, look.face, look.hat)
+	var steps := HeadPicture.steps(look.ink(), drawn, happy, 1, OWN_PIECES)
+	if steps.is_empty():
+		return
+	steps[piece].run.call()
+	# The last band is small, so the picture is finished with it.
+	if piece == OWN_PIECES - 1:
+		steps[OWN_PIECES].run.call()
+
+
+## Drops what is half painted of such a head.
+static func drop_pieces(look: PlayerLook, happy: bool) -> void:
+	HeadPicture.abandon(look.ink(), HeadLook.new(look.animal, look.face, look.hat), happy)
 
 
 ## A phone's own look: what the host's last looks say, or the seat's until one has come.

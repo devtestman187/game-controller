@@ -305,6 +305,7 @@ func test_the_races_preparing_waits_for_the_town() -> void:
 	if not page.town.view.is_inside_tree():
 		check(false, "no town")
 		return
+	_long_after_the_join()
 	var left := page.ahead.left()
 	check(left > 0 and page.town.view.ahead.left() > 0, "both have pieces to do")
 	# Pictures by hand: the town's own are not run meanwhile.
@@ -323,9 +324,18 @@ func test_a_town_put_away_half_built_does_not_hold_up_the_race() -> void:
 	_button("Start").pressed.emit()
 	await settle()
 	check(page.setup != null, "setup is up")
+	_long_after_the_join()
 	var left := page.ahead.left()
 	page._process(0.0)
 	eq(page.ahead.left(), left - 1, "one race piece under setup")
+
+
+## The race's pieces wait a moment after a join, which here is long past.
+func _long_after_the_join() -> void:
+	var now_ms: Array[int] = [Time.get_ticks_msec()]
+	page.ahead.clock = func() -> int:
+		now_ms[0] += page.ahead.HOLD_MS
+		return now_ms[0]
 
 
 func _toy_height(index: int) -> float:

@@ -16,10 +16,11 @@ var _band: int
 var _bands: Array[Image] = []
 
 
-## The parts in points of `side`, painted `times` as large.
-func _init(parts: Array[Shape], side: int, times: int) -> void:
+## The parts in points of `side`, painted `times` as large. A head at its own size is cut into `own_bands`, for who
+## has less than a few ms to give.
+func _init(parts: Array[Shape], side: int, times: int, own_bands := OWN_SIZE_BANDS) -> void:
 	_side = side * times
-	_band = ceili(float(side) / OWN_SIZE_BANDS) if times == 1 else BAND
+	_band = ceili(float(side) / own_bands) if times == 1 else BAND
 	_bands.resize(ceili(float(_side) / _band))
 	for part in parts:
 		var large := Shape.new()

@@ -54,22 +54,33 @@ func _init(m: Models.Mesher, track: RallyTrack, edges: RallyEdges) -> void:
 
 
 static func add(m: Models.Mesher, track: RallyTrack) -> void:
-	for piece in pieces_of(m, track, 1):
+	for piece in pieces_of(m, track):
 		piece.call()
 
 
-## The same strip in `a_side` pieces for each side of the road, to be called in turn; none for a track without edges.
-static func pieces_of(m: Models.Mesher, track: RallyTrack, a_side: int) -> Array[Callable]:
+## The same strip in pieces to be called in turn, each with at most `most` road pieces' worth of earth (each side whole
+## without it); none for a track without edges.
+static func pieces_of(m: Models.Mesher, track: RallyTrack, most := 1 << 30) -> Array[Callable]:
 	var out: Array[Callable] = []
 	var edges := RallyEdges.of(track) as RallyEdges
 	if edges == null:
 		return out
 	var strip := new(m, track, edges)
 	var count := ceili(track.length() / PIECE_TILES)
+	var step := track.length() / count
 	for side: float in [-1.0, 1.0]:
-		for part in a_side:
-			var span := Vector2i(count * part / a_side, count * (part + 1) / a_side)
+		# A side is cut where it has earth, not by length: walls have none and would leave some pieces with little.
+		var earthy := PackedInt32Array()
+		for i in count:
+			if edges.kind(side, i * step + step / 2.0) != RallyEdges.Kind.WALL:
+				earthy.append(i)
+		var parts := maxi(1, ceili(float(earthy.size()) / most))
+		var from := 0
+		for part in parts:
+			var to := count if part == parts - 1 else earthy[earthy.size() * (part + 1) / parts]
+			var span := Vector2i(from, to)
 			out.append(func() -> void: strip._run(side, span, count))
+			from = to
 	return out
 
 

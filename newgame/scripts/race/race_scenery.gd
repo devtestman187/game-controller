@@ -27,10 +27,12 @@ const HOUSE_CLEAR_TILES := 2.2
 ## The same town every race.
 const TOWN_SEED := 14
 ## The town is built in pieces short enough to hide in a picture, on a TV too. The road, the worn earth along each
-## side of it and the hedge are the dear parts, each cut into this many.
-const ROAD_PIECES := 3
-const EARTH_PIECES_A_SIDE := 3
-const HEDGE_PIECES := 2
+## side of it and the hedge are the dear parts, cut into this many, the earth by this many road pieces of it at most.
+const ROAD_PIECES := 12
+const EARTH_A_PIECE := 22
+const HEDGE_PIECES := 9
+## The meshes of loop_b's repeated things, a few a piece.
+const REPEATED: Array[Array] = [["Houses0", "Houses1", "Houses2", "Houses3"], ["Trees", "Bushes"]]
 
 ## Times a town was begun.
 static var builds := 0
@@ -117,23 +119,31 @@ func _pieces_of_the_town() -> Array[Callable]:
 	out.append(func() -> void:
 		_start_line(m)
 		_pads(m))
-	# loop_b has worn earth and a hedge beside its road.
+	var meshes: Dictionary[String, ArrayMesh] = {}
+	# loop_b has worn earth and a hedge beside its road, and its repeated things are known ahead.
 	if _track.id == "loop_b":
-		out.append_array(LoopBTown.ground_pieces(m, _track, EARTH_PIECES_A_SIDE, HEDGE_PIECES))
-	out.append(func() -> void: _finish(m))
+		out.append_array(LoopBTown.ground_pieces(m, _track, EARTH_A_PIECE, HEDGE_PIECES))
+		for names: Array in REPEATED:
+			out.append(func() -> void:
+				for node_name: String in names:
+					meshes[node_name] = LoopBTown.mesh_of(_kit, node_name))
+		out.append(func() -> void: meshes["Standing"] = m.mesh(_kit.material))
+	out.append(func() -> void: meshes["Ramps"] = Ramps.new(_track).mesh(_kit.material))
+	out.append(func() -> void: _finish(m, meshes))
 	return out
 
 
-# The things that stand, then the meshes, packed. The node lives only within this piece.
-func _finish(m: Models.Mesher) -> void:
+# The things that stand and the meshes, packed. The node lives only within this piece.
+func _finish(m: Models.Mesher, meshes: Dictionary[String, ArrayMesh]) -> void:
 	var town := Node3D.new()
-	# loop_b's town is planned place by place; other loops get the random lots.
+	# loop_b's town is planned place by place; other loops get the random lots, which add to the standing mesh.
 	if _track.id == "loop_b":
-		spots = LoopBTown.build(_kit, _track, town)
+		spots = LoopBTown.build(_kit, _track, town, meshes)
 	else:
 		_town(m, town)
-	_kit.instance(m.mesh(_kit.material), "Standing", false, town)
-	_kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, town)
+		meshes["Standing"] = m.mesh(_kit.material)
+	_kit.instance(meshes["Standing"], "Standing", false, town)
+	_kit.instance(meshes["Ramps"], "Ramps", false, town)
 	for node in town.get_children():
 		node.owner = town
 	var packed := PackedScene.new()

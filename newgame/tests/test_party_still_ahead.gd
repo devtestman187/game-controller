@@ -12,14 +12,14 @@ const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const TownState := preload("res://tests/town_state.gd")
 
-## The town: the lawn, the road in 3, the start line and pads, the worn earth in 3 a side, the hedge in 2, and the
-## houses and trees with the meshes' packing.
-const TOWN := 1 + 3 + 1 + 6 + 2 + 1
-## A rally has one car of each of 4 colors: its driver built in 7 poses, each pose's outline, then the car's own.
-const DRIVERS := 4 * (7 + 7 + 1)
+## The town: the lawn, the road in 12, the start line and pads, the worn earth in 5 and 19 for its sides, the hedge in
+## 9, the houses' meshes, the plants', the standing mesh, the ramps' and the packing.
+const TOWN := 1 + 12 + 1 + 24 + 9 + 2 + 1 + 1 + 1
+## A rally has one car of each of 4 colors: its driver's head in 4 pieces, 7 poses built and 7 outlined.
+const DRIVERS := 4 * (4 + 7 + 7)
 const EARLY := TOWN + DRIVERS
-## The card also paints a plain and a happy face for each car.
-const CARD := EARLY + 8
+## The card also paints a plain and a happy face for each car, each in 6 pieces.
+const CARD := EARLY + 8 * 6
 ## A screen's picture at 60 a second, and the card's 3 s of them with room to spare.
 const SCREEN_MS := 16
 const CARD_PICTURES := 195
@@ -109,10 +109,14 @@ func test_a_party_that_waits_out_the_goal_has_the_race_up_after_the_card() -> vo
 	eq(party().phase, Party.Phase.GOAL, "the goal")
 	var whole: int = big.ahead.left()
 	check(whole > 0, "there is something to make")
+	# The players have just joined, which holds the pieces back for a moment of the pictures' own time.
+	var now_ms: Array[int] = [0]
+	big.ahead.clock = func() -> int: return now_ms[0]
 	big.set_process(true)
 	for i in GOAL_PICTURES:
 		if party().phase != Party.Phase.GOAL:
 			break
+		now_ms[0] += SCREEN_MS
 		big.host.picture(SCREEN_MS)
 		var before: int = big.ahead.left()
 		await tree.process_frame
@@ -140,8 +144,9 @@ func test_a_phone_s_start_at_once_leaves_the_rest_to_the_card() -> void:
 		big.host.picture(1)
 		joining(phone).phone.player.picture(1)
 	check(big.card != null, "the card is up")
-	# The phone's last message may have given the card a picture already.
-	check(big.card.ahead.left() >= CARD - HEARD_PICTURES, "nearly all is left to the card: %d" % big.card.ahead.left())
+	# The phone's last message may have given the card a picture already, and the lobby painted Mia's own plain face.
+	var left: int = big.card.ahead.left()
+	check(left >= CARD - 6 - HEARD_PICTURES, "nearly all is left to the card: %d" % left)
 	_to_race(big)
 	eq(Poses.builds, 4, "outlines")
 
@@ -171,6 +176,8 @@ func _to_the_moment() -> bool:
 	_forget()
 	big.ahead = RaceAhead.new(true)
 	big.ahead.follow(party().players)
+	# Long after they joined, so that only the moment holds the pieces back.
+	big.ahead.clock = func() -> int: return Time.get_ticks_msec() + RaceAhead.HOLD_MS
 	return party().phase == Party.Phase.REWARD
 
 

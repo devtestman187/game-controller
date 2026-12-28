@@ -87,16 +87,17 @@ const HEDGE_PIECE_TILES := 0.28
 
 
 ## The worn earth and the hedge, added to the standing mesh by calling these in turn.
-static func ground_pieces(m: Models.Mesher, track: RallyTrack, earth_a_side: int,
+static func ground_pieces(m: Models.Mesher, track: RallyTrack, earth_most: int,
 		hedge_parts: int) -> Array[Callable]:
-	var out := EdgeStrip.pieces_of(m, track, earth_a_side)
+	var out := EdgeStrip.pieces_of(m, track, earth_most)
 	for part in hedge_parts:
 		out.append(func() -> void: hedge(m, track, part, hedge_parts))
 	return out
 
 
-## Adds the repeated things to the parent; returns where they stand, in board tiles.
-static func build(kit: Kit, track: RallyTrack, parent: Node) -> Array[Vector2]:
+## Adds the repeated things to the parent; returns where they stand, in board tiles. `made` holds their meshes by
+## node name, from mesh_of().
+static func build(kit: Kit, track: RallyTrack, parent: Node, made: Dictionary[String, ArrayMesh]) -> Array[Vector2]:
 	var spots: Array[Vector2] = []
 	var all := places(track)
 	for node_name: String in all:
@@ -104,7 +105,7 @@ static func build(kit: Kit, track: RallyTrack, parent: Node) -> Array[Vector2]:
 		here.assign(all[node_name])
 		for at in here:
 			spots.append(Vector2(at.origin.x, at.origin.z) / Map.UNITS_PER_TILE + Vector2(track.board_tiles) * 0.5)
-		kit.multi(_mesh(kit, node_name), node_name, here, false, parent)
+		kit.multi(made[node_name], node_name, here, false, parent)
 	return spots
 
 
@@ -143,7 +144,7 @@ static func _standing(track: RallyTrack, place: Vector2, size: float, turn := 0.
 
 
 # The houses' mesh has its node's roof color; trees and bushes are the game's own.
-static func _mesh(kit: Kit, node_name: String) -> ArrayMesh:
+static func mesh_of(kit: Kit, node_name: String) -> ArrayMesh:
 	if node_name == "Trees":
 		return Town.tree_mesh(kit)
 	if node_name == "Bushes":

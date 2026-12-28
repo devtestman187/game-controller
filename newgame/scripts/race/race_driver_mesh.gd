@@ -49,6 +49,8 @@ const MOST_BYTES := 8600000
 static var _built := KeptFew.new(MOST_BYTES)
 ## Times a mesh was built.
 static var builds := 0
+## One hand round the origin.
+static var _hand := Models.Mesher.new()
 
 var _material: Material
 var _meshes: Dictionary[String, Array] = {}
@@ -108,17 +110,23 @@ static func _key(look: CarLook, slot: int) -> String:
 ## The mesh of car `id` in `pose`. `side` is race_driver_state.gd's and counts for a turn only; a turn that leans to
 ## neither side is plain.
 func mesh_of(id: String, pose: DriverState.Kind, side: int) -> ArrayMesh:
-	var slot: int = pose
+	return _meshes[id][slot_of(pose, side)]
+
+
+## Which of the SLOTS a pose's mesh is in.
+static func slot_of(pose: DriverState.Kind, side: int) -> int:
 	if pose == DriverState.Kind.TURN and side <= 0:
-		slot = LEFT_SLOT if side < 0 else DriverState.Kind.PLAIN
-	return _meshes[id][slot]
+		return LEFT_SLOT if side < 0 else DriverState.Kind.PLAIN
+	return pose
 
 
-## This look's head and wings, built ahead of its slots, which then only put them together.
-static func keep_head(look: CarLook) -> void:
-	DollHead.head(look)
-	if Faces.known(look.face) == "angel":
-		_wings_of(look)
+## This look's head and wings, built ahead of its slots, which then only put them together: in pieces to be called in
+## turn, none when they are kept already.
+static func head_pieces(look: CarLook) -> Array[Callable]:
+	var out := DollHead.head_pieces(look)
+	if not out.is_empty() and Faces.known(look.face) == "angel":
+		out.push_front(func() -> void: _wings_of(look))
+	return out
 
 
 func _build(look: CarLook, slot: int) -> ArrayMesh:
@@ -175,4 +183,7 @@ static func _add_arm(m: Models.Mesher, color: Color, to: Vector3) -> void:
 	var way := to - from
 	m.cylinder(from + way * 0.5, Vector3(ARM_RADII.x, ARM_RADII.y, way.length()), color.darkened(ARM_SHADE), 8,
 		Basis(Quaternion(Vector3.UP, way.normalized())))
-	m.ball(to, Vector3.ONE * HAND_RADIUS, Kit.WHITE, Vector2i(10, 6))
+	# Every hand is the same ball, only elsewhere: it is made once and set where it belongs.
+	if _hand.triangles() == 0:
+		_hand.ball(Vector3.ZERO, Vector3.ONE * HAND_RADIUS, Kit.WHITE, Vector2i(10, 6))
+	m.add_shifted(_hand, to)
