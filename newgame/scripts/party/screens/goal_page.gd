@@ -136,6 +136,7 @@ func _make_ahead() -> void:
 
 
 func _exit_tree() -> void:
+	pages.drop()
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host.stepped.disconnect(_make_ahead)

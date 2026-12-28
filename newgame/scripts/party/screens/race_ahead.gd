@@ -110,7 +110,8 @@ func _queue(players: Array[Player]) -> void:
 		var driven := look if _for_one else PartyView.look_of(look)
 		if not _has_driver(driven):
 			_queue_driver(driven)
-	# The winner's laugh is not seen before the race is over.
+	# The laughing faces come last: the race's overlay paints them as it starts (race_party_hud.gd), and the plain ones
+	# are seen first.
 	for look in faced:
 		_queue_face(look, true)
 	for key in waited:

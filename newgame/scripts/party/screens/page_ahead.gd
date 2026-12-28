@@ -32,6 +32,8 @@ class Text:
 static var _files: Dictionary[String, Font] = {}
 
 var _jobs: Array[Callable] = []
+## Drops, for each head begun here, what of it is half painted.
+var _begun: Array[Callable] = []
 
 
 func add_texts(texts: Array[Text]) -> void:
@@ -67,6 +69,14 @@ func step() -> void:
 			return
 
 
+## The page is going: what is queued is let go, and no head stays half painted. A finished head is kept.
+func drop() -> void:
+	_jobs.clear()
+	for abandon in _begun:
+		abandon.call()
+	_begun.clear()
+
+
 static func _shape(font: Font, px: int, letters: String) -> void:
 	var file := (font as FontVariation).base_font
 	_files[file.resource_path] = file
@@ -76,7 +86,10 @@ static func _shape(font: Font, px: int, letters: String) -> void:
 # The bands of the picture go to the front, ahead of what was queued after this head. None where it is kept already.
 func _queue_head(look: PlayerLook, away: bool, times: int) -> void:
 	# As player_heads.for_look paints it, so that the page finds this very picture.
-	var steps := HeadPicture.steps(Heads.AWAY_COLOR if away else look.ink(),
-		HeadLook.new(look.animal, look.face, look.hat), false, times)
+	var color := Heads.AWAY_COLOR if away else look.ink()
+	var drawn := HeadLook.new(look.animal, look.face, look.hat)
+	var steps := HeadPicture.steps(color, drawn, false, times)
+	if not steps.is_empty():
+		_begun.append(HeadPicture.abandon.bind(color, drawn, false, times))
 	for i in range(steps.size() - 1, -1, -1):
 		_jobs.push_front(steps[i].run)

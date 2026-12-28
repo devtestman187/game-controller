@@ -12,6 +12,10 @@ const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const SideResult := preload("res://scripts/party/party_side_result.gd")
 const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const PlayerHeads := preload("res://scripts/party/screens/player_heads.gd")
+const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const PartyRally := preload("res://scripts/party/party_rally.gd")
+const Options := preload("res://scripts/race/race_options.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 800)]
 ## Twice the 1.5 ms one picture's share may take on this PC.
@@ -189,6 +193,103 @@ func test_the_card_makes_the_results_heads_ahead() -> void:
 	for player in host.party_host.party.players:
 		PlayerHeads.for_look(player.look)
 	eq(HeadPicture.painted - before, 0, "heads the results would still paint")
+
+
+## The Rally's results have a row for each place and the winner's name at title size, which the two sides' do not.
+func test_the_results_of_a_rally_show_only_letters_made_ahead() -> void:
+	for size in SCREENS:
+		await _hosted(4)
+		var area := Rect2(Vector2.ZERO, Vector2(size))
+		var party := host.party_host.party
+		party.kinds = [RALLY, SHAPE] as Array[int]
+		var texts := ResultsPage.ahead_texts(party, area, 0.0)
+		var result := Result.new()
+		result.kind = Result.Game.RALLY
+		result.places = [1, 2, 3, 4] as Array[int]
+		party.last_result = result
+		party.gains = {1: 4, 2: 3, 3: 2, 4: 1}
+		party.games_played = 1
+		party.phase = Party.Phase.RESULTS
+		# The Rally's results read their cars from the race that was run.
+		check(PartyRally.new().start(host.party_host.race, Options.new(), 0, party.players), "a race")
+		var page := ResultsPage.new()
+		await _full(page, size)
+		page.lay_out(area, 0.0)
+		page.show_host(host)
+		await settle()
+		var shown := _shown_texts(page).map(func(text: PageAhead.Text) -> String: return text.words)
+		check(shown.has("4th") and shown.has("Abe wins!"), "the places and the winner show: %s" % str(shown))
+		_covered(page, texts, "rally results %s" % size)
+		unmount()
+
+
+## Passes pictures until a head is partly painted.
+func _until_half_painted() -> void:
+	for i in MOST_PICTURES:
+		if HeadPicture.half_painted() > 0:
+			break
+		host.picture(1)
+	check(HeadPicture.half_painted() > 0, "a head is half painted")
+
+
+func test_the_goal_going_abandons_its_half_painted_heads() -> void:
+	await _hosted(4)
+	HeadPicture.forget()
+	await _goal(SCREENS[0])
+	_until_half_painted()
+	var finished := HeadPicture.kept()
+	unmount()
+	eq(HeadPicture.half_painted(), 0, "half painted once the goal is gone")
+	eq(HeadPicture.kept(), finished, "finished heads stay")
+
+
+func test_the_card_going_abandons_its_half_painted_heads() -> void:
+	# A Shape Race's card: the Rally's would paint the faces for its race first.
+	await _hosted(4)
+	var page := CardPage.new()
+	await _full(page, SCREENS[0])
+	page.lay_out(Rect2(Vector2.ZERO, Vector2(SCREENS[0])))
+	HeadPicture.forget()
+	page.show_host(host)
+	_until_half_painted()
+	unmount()
+	eq(HeadPicture.half_painted(), 0, "half painted once the card is gone")
+
+
+## The bands painted of the one head half painted, read from the store itself: nothing else tells which they are.
+func _bands_painted(look: PlayerLook) -> Array[int]:
+	var key := HeadPicture._key(look.ink(), HeadLook.new(look.animal, look.face, look.hat), false, 1)
+	var out: Array[int] = []
+	var bands: Array[Image] = HeadPicture._jobs[key]._bands
+	for i in bands.size():
+		if bands[i] != null:
+			out.append(i)
+	return out
+
+
+## Reads the head's job (_bands_painted): which band comes first after a drop is what matters.
+func test_a_head_dropped_under_a_builder_in_pieces_starts_again_at_its_first_band() -> void:
+	var look := PlayerLook.of_seat(2)
+	HeadPicture.forget()
+	for piece in 3:
+		PlayerHeads.paint_piece(look, false, piece)
+	eq(_bands_painted(look), [0, 1, 2] as Array[int], "before the drop")
+	HeadPicture.abandon(look.ink(), HeadLook.new(look.animal, look.face, look.hat))
+	PlayerHeads.paint_piece(look, false, 3)
+	eq(_bands_painted(look), [0] as Array[int], "after the drop")
+
+
+func test_a_piece_finishes_a_head_begun_with_fewer_bands() -> void:
+	var look := PlayerLook.of_seat(3)
+	var drawn := HeadLook.new(look.animal, look.face, look.hat)
+	for asked: int in [PlayerHeads.OWN_PIECES - 1, 3]:
+		HeadPicture.forget()
+		# Another builder began it in two bands, so the job has three steps and none at place 3 or 5.
+		HeadPicture.steps(look.ink(), drawn, false, 1, 2)
+		for piece: int in [0, 1, asked, PlayerHeads.OWN_PIECES - 1]:
+			PlayerHeads.paint_piece(look, false, piece)
+		check(HeadPicture.has(look.ink(), drawn), "painted after piece %d" % asked)
+		eq(HeadPicture.half_painted(), 0, "nothing half painted after piece %d" % asked)
 
 
 func test_the_results_of_two_sides_show_only_letters_made_ahead() -> void:

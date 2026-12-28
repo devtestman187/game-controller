@@ -34,8 +34,12 @@ func bands() -> int:
 	return _bands.size()
 
 
+func is_painted(band: int) -> bool:
+	return _bands[band] != null
+
+
 func paint_band(band: int) -> void:
-	if _bands[band] != null:
+	if is_painted(band):
 		return
 	var top := band * _band
 	var image := Image.create_empty(_side, mini(_band, _side - top), false, Image.FORMAT_RGBA8)

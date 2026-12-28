@@ -22,16 +22,14 @@ static func for_look(look: PlayerLook, away := false, times := 1, happy := false
 
 
 ## One of the OWN_PIECES pieces that paint for_look()'s head of a player who is here, at its own size, for who builds
-## ahead; nothing once it is painted.
+## ahead; nothing once it is painted. Each paints the first band still missing, however many the head's job has; the
+## last does all that is left.
 static func paint_piece(look: PlayerLook, happy: bool, piece: int) -> void:
 	var drawn := HeadLook.new(look.animal, look.face, look.hat)
 	var steps := HeadPicture.steps(look.ink(), drawn, happy, 1, OWN_PIECES)
-	if steps.is_empty():
-		return
-	steps[piece].run.call()
 	# The last band is small, so the picture is finished with it.
-	if piece == OWN_PIECES - 1:
-		steps[OWN_PIECES].run.call()
+	for i in steps.size() if piece == OWN_PIECES - 1 else mini(1, steps.size()):
+		steps[i].run.call()
 
 
 ## Drops what is half painted of such a head.

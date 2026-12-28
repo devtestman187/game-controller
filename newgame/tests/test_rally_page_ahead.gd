@@ -19,12 +19,18 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 
 ## The longest a step may take on this PC with the stores warm, about twice what was measured.
 const MOST_STEP_MS := 6.0
 
 ## A screen's picture at 60 a second; the card's 3 s are about 190 of them.
 const SCREEN_MS := 16
+## A picture at 30 a second: the card's 3 s are about 90 of them.
+const SLOW_MS := 33
 const MOST_PICTURES := 400
 ## A view built in pieces has at least this many of them: board, field, each car's outline, effects and dirt.
 const LEAST_STEPS := 10
@@ -140,18 +146,29 @@ func test_a_view_shown_before_its_steps_are_done_is_whole() -> void:
 	eq(_picture_of(half), _picture_of(fresh), "the picture")
 
 
-# A big screen's party in its lobby with one player, the race's Start pressed: the party is on the goal.
-func _party_on_its_way() -> Page:
-	_run = Race.new()
-	_run.tree = tree
-	var page := await _run._lobby(Race.SCREENS[1])
-	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
-	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
+# A big screen's party in its lobby with `count` players, the race's Start pressed: the party is on the goal. With more
+# than one player only the Rally is offered, so that no sides' page comes first.
+func _party_on_its_way(count := 1) -> Page:
+	var page := await _start_pressed(count)
 	for i in MOST_PICTURES:
 		if page.card != null:
 			break
 		page.host.picture(SCREEN_MS)
 	check(page.card != null, "on the card")
+	return page
+
+
+# The same, stopped on the goal.
+func _start_pressed(count: int) -> Page:
+	_run = Race.new()
+	_run.tree = tree
+	var page := await _run._lobby(Race.SCREENS[1])
+	for seat in range(2, count + 1):
+		page.host.party_host.party.join(seat, seat)
+	if count > 1:
+		page.host.party_host.party.offered = [Result.Game.RALLY] as Array[int]
+	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
+	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	return page
 
 
@@ -338,6 +355,130 @@ func test_the_card_draws_the_dirt_unseen_one_shape_a_picture() -> void:
 	check(not seen, "unseen")
 	await settle()
 	check(page.find_child("DirtFirstDraw", true, false) == null, "gone")
+
+
+## Passes pictures on the way to the race until its overlay is being built on the card.
+func _until_building(page: Page) -> Ahead:
+	for i in MOST_PICTURES:
+		var building := _ahead_of(page)
+		if building != null and building.hud != null:
+			return building
+		page.host.picture(SCREEN_MS)
+	return null
+
+
+## Reads the gate's `ahead` (_ahead_of): nothing else tells whether it was dropped.
+func test_the_card_left_for_another_phase_drops_what_is_built() -> void:
+	var page := await _party_on_its_way()
+	var building := _until_building(page)
+	check(building != null, "building")
+	var view := building.view
+	var hud := building.hud
+	# "Skip game" takes the party from the card to the board.
+	check(page.host.party_host.ask(Asks.What.SKIP, page.host.party_host.party.turn), "skipped")
+	page.host.picture(SCREEN_MS)
+	await settle()
+	eq(page.host.party_host.party.phase, Party.Phase.BOARD, "phase")
+	eq(_ahead_of(page), null, "nothing is held")
+	check(not is_instance_valid(view), "the view is freed")
+	check(not is_instance_valid(hud), "the overlay is freed")
+
+
+## Reads the gate's `ahead` (_ahead_of) to know the race is being built when the player goes.
+func test_a_player_who_leaves_on_the_card_is_not_in_the_race_that_opens() -> void:
+	var page := await _party_on_its_way(3)
+	var building := _until_building(page)
+	check(building != null, "building")
+	var first := building.view
+	# No phone's way out takes a player off the card today, so the roster is changed directly.
+	page.host.party_host.party.players.remove_at(1)
+	for i in MOST_PICTURES:
+		if page.rally != null:
+			break
+		page.host.picture(SCREEN_MS)
+	await settle()
+	check(page.rally.view != first, "built anew")
+	var cars: Array = page.rally.view.cars.keys()
+	cars.sort()
+	# With more than one player the race has their cars only.
+	eq(cars, ["s1", "s3"], "the race's cars")
+	var rows: Array = page.rally.hud.ranking.rows.map(func(row: Object) -> String: return row.get("car"))
+	# A row without a car is not used.
+	rows = rows.filter(func(id: String) -> bool: return id != "")
+	rows.sort()
+	eq(rows, cars, "the ranking's cars")
+
+
+## The builds that are counted: drivers, towns, pose meshes, kept meshes and heads painted.
+func _builds() -> Array[int]:
+	return [DriverMesh.builds, Scenery.builds, Poses.builds, Kept.builds, HeadPicture.painted]
+
+
+## The shortest way to a first race, every store empty: all four join, Start is pressed at once, the goal stands its
+## 5 s and the card its 3 s, in pictures `picture_ms` long. No engine frame passes here, so the piece the shell makes a
+## picture while no game is on (party_page._process) is made by hand. Returns the pieces still to do when the race
+## opened (-1 where nothing was begun), and checks that the view built on the card opens whole; with `whole`, also that
+## the overlay is that one and that opening made nothing.
+func _left_when_the_race_opens(picture_ms: int, whole: bool) -> int:
+	Scenery.forget()
+	Poses.forget()
+	DriverMesh.forget()
+	HeadPicture.forget()
+	Kept.forget()
+	Ahead.warmed = false
+	var page := await _start_pressed(4)
+	var now: Array[int] = [0]
+	page.ahead.clock = func() -> int: return now[0]
+	var left := -1
+	var view: View = null
+	var hud: Node = null
+	var before := _builds()
+	# The goal and the card together are more pictures than one page's wait.
+	for i in MOST_PICTURES * 2:
+		if page.rally != null:
+			break
+		if page.card == null:
+			page.ahead.follow(page.host.party_host.party.players)
+			page.ahead.step()
+		var building := _ahead_of(page)
+		if building != null:
+			left = building.left()
+			view = building.view
+			hud = building.hud
+		before = _builds()
+		page.host.picture(picture_ms)
+		now[0] += picture_ms
+	check(page.rally != null, "the race page is up")
+	check(view != null and page.rally.view == view, "the view built on the card")
+	if whole:
+		check(hud != null and page.rally.hud == hud, "the overlay built on the card")
+		eq(_builds(), before, "drivers, towns, poses, meshes and heads made as the race opens")
+	_check_whole_race(page)
+	await settle()
+	return left
+
+
+# The race of four that has just opened: nothing left to build, and the ranking shows its cars.
+func _check_whole_race(page: Page) -> void:
+	eq(page.rally.view.left(), 0, "the view is whole")
+	eq(page.rally.view.cars.size(), 4, "cars")
+	check(page.rally.hud.visible and page.rally.hud.ranking.rows[0].visible, "the ranking shows")
+	var cars: Array = page.rally.view.cars.keys()
+	var rows: Array = page.rally.hud.ranking.rows.map(func(row: Object) -> String: return row.get("car"))
+	cars.sort()
+	rows.sort()
+	eq(rows, cars, "the ranking's cars")
+
+
+## Reads the gate's `ahead` (_ahead_of): the pieces left are known nowhere else.
+func test_the_race_is_built_within_the_cards_time_at_60_pictures_a_second() -> void:
+	eq(await _left_when_the_race_opens(SCREEN_MS, true), 0, "pieces left when the race opens")
+
+
+## Reads the gate's `ahead` (_ahead_of). A TV that manages 30 pictures a second has half as many pieces in the card, and
+## not all of them are done by its end: the race page makes the rest itself.
+func test_at_30_pictures_a_second_the_race_opens_whole() -> void:
+	check(await _left_when_the_race_opens(SLOW_MS, false) >= 0, "the race was being built on the card")
 
 
 func test_the_party_leaving_the_card_drops_what_is_built() -> void:

@@ -79,8 +79,10 @@ static func steps(color: Color, look: Look, happy := false, times := 1,
 	if not _jobs.has(key):
 		_jobs[key] = Job.new(shapes(color, look, happy), SIDE, times, own_bands)
 	var job := _jobs[key]
+	# Only what is missing: whoever takes one step at a time starts a head that was dropped at its first band again.
 	for band in job.bands():
-		out.append(Step.new("head band", job.paint_band.bind(band)))
+		if not job.is_painted(band):
+			out.append(Step.new("head band", job.paint_band.bind(band)))
 	out.append(Step.new("head picture", _finish.bind(key, job), true))
 	return out
 
