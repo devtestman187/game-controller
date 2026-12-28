@@ -25,12 +25,18 @@ const LIFT := 0.085
 ## How far a prize's front, at any turn, stays behind the room's front: as near to the edges as it gets, to be hidden
 ## least.
 const BEHIND_FRONT := 0.01
+## The corners HouseTurn measures in one step (about 1 ms on a PC), and the most a prize has: a cup and a car of 500
+## triangles each, or a statue or car alone. A prize with more is finished by the fit.
+const MEASURED_A_STEP := 800
+const CUP_CORNERS_MOST := 3000
+const CORNERS_MOST := 1500
 
 static var _raw: Dictionary[String, Array] = {}
 static var _boxes: Dictionary[String, AABB] = {}
 static var _turns: Dictionary[String, HouseTurn] = {}
 ## Where a raw prize goes, by the prize, its room and the camera's sight into it.
 static var _places: Dictionary[String, Transform3D] = {}
+static var _lefts: Dictionary[String, Vector2] = {}
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
@@ -43,27 +49,45 @@ static func raw(puzzle: String, stars: int, look: PlayerLook) -> Array:
 	return _raw[key]
 
 
-## What makes `each`'s raw prize ahead, each a step of its own; none once it is made.
+## What makes `each`'s raw prize ahead, each a step of its own; none once it is made and measured.
 static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 	var out: Array[Step] = []
-	if _raw.has(_key(each.puzzle, each.stars, look)):
+	var key := _key(each.puzzle, each.stars, look)
+	if _raw.has(key) and _turns[key].is_measured():
 		return out
-	if each.puzzle != "":
-		out.append(Step.new("model", HouseStatue.of.bind(each.puzzle, look.ink())))
-	else:
-		out.append(Step.new("car", HouseCups.car.bind(look)))
-		if each.stars > HouseFloor.STARS_LEAST:
-			var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
-			out.append(Step.new("cup", cup.bind(look.ink())))
-	out.append(Step.new("prize", raw.bind(each.puzzle, each.stars, look)))
+	if not _raw.has(key):
+		if each.puzzle != "":
+			out.append(Step.new("model", HouseStatue.read.bind(each.puzzle)))
+			out.append(Step.new("statue", HouseStatue.ahead.bind(each.puzzle, look.ink())))
+		else:
+			out.append(Step.new("car", HouseCups.car.bind(look)))
+			if each.stars > HouseFloor.STARS_LEAST:
+				var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
+				out.append(Step.new("cup", cup.bind(look.ink())))
+				out.append(Step.new("pair", HouseCups.of.bind(each.stars, look)))
+		out.append(Step.new("prize", raw.bind(each.puzzle, each.stars, look)))
+	var most := CUP_CORNERS_MOST if each.puzzle == "" and each.stars > HouseFloor.STARS_LEAST else CORNERS_MOST
+	for i in ceili(float(most) / MEASURED_A_STEP):
+		out.append(Step.new("measure", _measure.bind(key)))
 	return out
 
 
-## Works out ahead where floor_with_prize will put the prize of `each`'s floor: the longest part of that work, for a
-## step of its own.
+static func _measure(key: String) -> void:
+	if _raw.has(key):
+		_turns[key].measure(_raw[key][Mesh.ARRAY_VERTEX], MEASURED_A_STEP)
+
+
+## Works out ahead where floor_with_prize will put the prize of `each`'s floor, for a step of its own.
 static func fit_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
 	raw(each.puzzle, each.stars, look)
 	_fitted(_key(each.puzzle, each.stars, look), HouseMesh.inside(each, houses, 0.0),
+		HouseSight.slopes(each, houses, foot))
+
+
+## And how far that prize can sway and hop there, after fit_ahead() and in a step of its own.
+static func sway_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
+	raw(each.puzzle, each.stars, look)
+	_left(_key(each.puzzle, each.stars, look), HouseMesh.inside(each, houses, 0.0),
 		HouseSight.slopes(each, houses, foot))
 
 
@@ -72,6 +96,14 @@ static func _fitted(key: String, room: AABB, sight: Vector3) -> Transform3D:
 	if not _places.has(at):
 		_places[at] = _place(key, room, sight)
 	return _places[at]
+
+
+# HouseTurn.left() for the prize where _fitted() puts it.
+static func _left(key: String, room: AABB, sight: Vector3) -> Vector2:
+	var at := "%s %s %s" % [key, room, sight]
+	if not _lefts.has(at):
+		_lefts[at] = _turns[key].left(_raw[key][Mesh.ARRAY_VERTEX], _fitted(key, room, sight), room, sight)
+	return _lefts[at]
 
 
 ## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
@@ -83,10 +115,15 @@ static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: 
 ## says how the camera sees into it.
 static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, paint: Material,
 		foot := Sizes.BASE_HIGH) -> ArrayMesh:
+	return made_floor(each, look, houses, foot).mesh(paint)
+
+
+## The same, as the mesher it is made in.
+static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> HouseMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)
 	_put(made, each, look, HouseMesh.inside(each, houses, 0.0), Vector2(houses, foot))
-	return made.mesh(paint)
+	return made
 
 
 # `room` is where the prize goes in the mesh being made; `stands` is (houses in the row, the foot its floor will have
@@ -98,7 +135,7 @@ static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB
 	var key := _key(each.puzzle, each.stars, look)
 	var place := _fitted(key, room, sight)
 	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
-	var left := _turns[key].left(points, place, room, sight)
+	var left := _left(key, room, sight)
 	var marks := _marks(place * points, place.origin.y, left.x, id, _cup_corners(each.puzzle, each.stars, look))
 	made.add_corners(corners, place, marks, _turns[key].spins(place, left.y))
 

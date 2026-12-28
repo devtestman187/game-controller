@@ -7,6 +7,7 @@ const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const Finished := preload("res://scripts/shape/shape_finished_models.gd")
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
 const Fit := preload("res://scripts/town/town_fit.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 
 ## A window shines by itself in the toy's shader; the town's paint has no such light, so it is this much paler.
 const WINDOW_PALER := 0.15
@@ -14,6 +15,10 @@ const WINDOW_PALER := 0.15
 const WINDOW_GLOW := 0.9
 
 static var _data: Dictionary[String, ModelData] = {}
+## Statues made ahead, waiting for whoever asks next: about 60 kB each, so this holds some 8.
+const AHEAD_BYTES := 500000
+
+static var _ahead := KeptFew.new(AHEAD_BYTES)
 
 ## Mesh arrays (VERTEX, NORMAL, COLOR; three corners a triangle), in model units.
 var arrays: Array = []
@@ -22,14 +27,36 @@ var bounds := AABB()
 
 
 ## The statue of the puzzle with the accents in the player's color, or null when the puzzle has no finished model.
-## The first call for a puzzle reads its file.
+## The first call for a puzzle reads its file. One made ahead is handed over, once.
 static func of(puzzle: String, ink: Color) -> HouseStatue:
+	var key := _name(puzzle, ink)
+	if _ahead.has(key):
+		var waiting: HouseStatue = _ahead.take(key)
+		_ahead.drop(key)
+		return waiting
+	read(puzzle)
+	return _made(_data[puzzle], ink) if _data.has(puzzle) else null
+
+
+## Reads the puzzle's file, if it has a model: a step of its own.
+static func read(puzzle: String) -> void:
 	if not _data.has(puzzle):
 		var loaded := Finished.load_data(puzzle)
-		if loaded == null or loaded.tiny_arrays.size() != Mesh.ARRAY_MAX:
-			return null
-		_data[puzzle] = loaded
-	return _made(_data[puzzle], ink)
+		if loaded != null and loaded.tiny_arrays.size() == Mesh.ARRAY_MAX:
+			_data[puzzle] = loaded
+
+
+## Makes the statue for the next of(): a step of its own.
+static func ahead(puzzle: String, ink: Color) -> void:
+	var made := of(puzzle, ink)
+	if made != null:
+		var points: PackedVector3Array = made.arrays[Mesh.ARRAY_VERTEX]
+		# A position and a normal of 12 bytes each and a color of 16 a corner.
+		_ahead.put(_name(puzzle, ink), made, points.size() * 40)
+
+
+static func _name(puzzle: String, ink: Color) -> String:
+	return "%s %s" % [puzzle, ink.to_html()]
 
 
 static func _made(data: ModelData, ink: Color) -> HouseStatue:

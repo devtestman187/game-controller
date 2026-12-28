@@ -14,8 +14,20 @@ const EDGE_Z := 1.48
 const FLOORS_MOST := 8
 
 
+## Worked out once: a floor at one height looks the same in every house. At most 2 kinds of frame, 3 star counts,
+## 8 row sizes and about 40 heights: a few kilobytes.
+static var _kept: Dictionary[String, Vector3] = {}
+
+
 ## (down, up, sideways) for the floor standing at `foot` in a row of `houses`, each 0 or more.
 static func slopes(each: HouseFloor, houses: int, foot: float) -> Vector3:
+	var key := "%s %d %d %.3f" % [each.golden, each.stars, houses, foot]
+	if not _kept.has(key):
+		_kept[key] = _worked_out(each, houses, foot)
+	return _kept[key]
+
+
+static func _worked_out(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var low := maxf(foot, Sizes.BASE_HIGH)
 	var top := HouseMesh.floor_top(each, low)
 	var ceiling := top - (HouseMesh.HEADER if each.golden else 0.0)
