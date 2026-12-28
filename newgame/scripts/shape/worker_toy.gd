@@ -71,6 +71,8 @@ var ring := MeshInstance3D.new()
 var _stance := Stance.new()
 var _look := PlayerLook.new()
 var _away := false
+## The moment's face that the face's mesh shows; none while away.
+var _shown_face := -1
 ## Whether it has been posed since configure().
 var _posed := false
 var _stance_basis := Meshes.lean_back()
@@ -187,7 +189,11 @@ func _dress(away: bool) -> void:
 	_stance.tall = maxf(Stance.TALL, -seen.position.y)
 	_stance.half_wide = maxf(Stance.HALF_WIDE, maxf(-seen.position.x, seen.end.x))
 	ring.mesh = Meshes.ground(_look, away)
-	face.mesh = Faces.away(_look.animal) if away else Faces.moment(_look.animal, _look.face, moments.face)
+	_shown_face = -1
+	if away:
+		face.mesh = Faces.away(_look.animal)
+	else:
+		_wear_face()
 	var color := _look.ink()
 	var arms := color.darkened(0.2)
 	var feet := color.darkened(0.42)
@@ -197,6 +203,12 @@ func _dress(away: bool) -> void:
 		feet = _gray(feet)
 		gloves = _gray(gloves.darkened(0.15))
 	bits.paint(arms, feet, gloves)
+
+
+## Looked up only when the face changes: a look-up builds the whole animal head to learn its name.
+func _wear_face() -> void:
+	_shown_face = moments.face
+	face.mesh = Faces.moment(_look.animal, _look.face, _shown_face)
 
 
 static func _gray(color: Color) -> Color:
@@ -213,8 +225,8 @@ func _draw() -> void:
 		turn *= Basis(Vector3.UP, -_stance.side * TURN_TO_PIECE)
 	body.transform = Transform3D(turn * Basis.from_scale(Vector3(moments.squash.x, moments.squash.y,
 		moments.squash.x)), root)
-	if not _away:
-		face.mesh = Faces.moment(_look.animal, _look.face, moments.face)
+	if not _away and moments.face != _shown_face:
+		_wear_face()
 	ring.position = Vector3(feet.x, GROUND_HIGH, feet.y)
 	_draw_feet(root)
 	_draw_arms(feet, up)
