@@ -17,6 +17,13 @@ const SIDE_CLEAR := 0.005
 var _ends := PackedInt32Array()
 var _axes := PackedVector2Array()
 var _deeps := PackedFloat32Array()
+## Per corner, worked out from the stood corners by measure(): how far behind z = 0 it gets and how far from the
+## middle, within TURN_DEG to each side. Neither depends on the room or the camera.
+var _backs := PackedFloat64Array()
+var _swings := PackedFloat64Array()
+## The corners measured so far, and the piece the next one belongs to.
+var _done := 0
+var _piece := 0
 
 
 ## The pieces of these corners, the first `cup` of them one piece (0: all are one). Each axis is set back so far that
@@ -39,6 +46,25 @@ static func of(points: PackedVector3Array, cup: int) -> HouseTurn:
 	return out
 
 
+func is_measured() -> bool:
+	return not _ends.is_empty() and _done >= _ends[-1]
+
+
+## Measures up to `most` more of the stood corners, so that a large prize takes several pictures; reach() and left()
+## measure what is still missing.
+func measure(points: PackedVector3Array, most: int) -> void:
+	if _backs.is_empty():
+		_backs.resize(points.size())
+		_swings.resize(points.size())
+	var to := mini(points.size(), _done + most)
+	for i in range(_done, to):
+		while i >= _ends[_piece]:
+			_piece += 1
+		_backs[i] = _back(points[i], _piece)
+		_swings[i] = _swing(points[i], _piece)
+	_done = to
+
+
 ## The corners with each piece moved back to where its axis goes.
 func stood(points: PackedVector3Array) -> PackedVector3Array:
 	var out := points.duplicate()
@@ -56,15 +82,14 @@ func stood(points: PackedVector3Array) -> PackedVector3Array:
 ## its distance from the middle plus the same from the side, and how far back from z = 0 it comes. `sight` is
 ## HouseSight's slopes.
 func reach(points: PackedVector3Array, sight: Vector3) -> Vector3:
+	measure(points, points.size())
 	var out := Vector3.ZERO
-	var from := 0
-	for piece in _ends.size():
-		for i in range(from, _ends[piece]):
-			var back := _back(points[i], piece)
-			out.x = maxf(out.x, points[i].y + sight.x * back)
-			out.y = maxf(out.y, _swing(points[i], piece) + sight.z * back)
-		out.z = maxf(out.z, _deeps[piece] * 2.0)
-		from = _ends[piece]
+	for i in points.size():
+		var back := _backs[i]
+		out.x = maxf(out.x, points[i].y + sight.x * back)
+		out.y = maxf(out.y, _swings[i] + sight.z * back)
+	for deep in _deeps:
+		out.z = maxf(out.z, deep * 2.0)
 	return out
 
 
@@ -75,17 +100,15 @@ func left(points: PackedVector3Array, place: Transform3D, room: AABB, sight: Vec
 	var gap := HouseSight.EDGE_Z - place.origin.z
 	var most := Motion.SWAY_SLOPE
 	var lift := Motion.HOP_LIFT_MOST
-	var from := 0
-	for piece in _ends.size():
-		for i in range(from, _ends[piece]):
-			var high := points[i].y * size
-			var back := gap + size * _back(points[i], piece)
-			if high > 0.001:
-				var side := size * _swing(points[i], piece) + sight.z * back
-				most = minf(most, (room.size.x * 0.5 - SIDE_CLEAR - side) / high)
-			var seen := place.origin.y + high + sight.x * back
-			lift = minf(lift, room.end.y - CLEAR - seen + Motion.HOP_TUCK * high)
-		from = _ends[piece]
+	measure(points, points.size())
+	for i in points.size():
+		var high := points[i].y * size
+		var back := gap + size * _backs[i]
+		if high > 0.001:
+			var side := size * _swings[i] + sight.z * back
+			most = minf(most, (room.size.x * 0.5 - SIDE_CLEAR - side) / high)
+		var seen := place.origin.y + high + sight.x * back
+		lift = minf(lift, room.end.y - CLEAR - seen + Motion.HOP_TUCK * high)
 	return Vector2(maxf(0.0, most) / Motion.SWAY_SLOPE, maxf(0.0, lift))
 
 

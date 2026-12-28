@@ -8,6 +8,8 @@ const Writing := preload("res://scripts/house/house_writing.gd")
 const Names := preload("res://scripts/house/house_names.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const Step := preload("res://scripts/town/town_step.gd")
+const Style := preload("res://scripts/style.gd")
 
 ## Text sizes in px of a picture SCREEN_HIGH_PX high; players are as young as 6. TEXT_MOST_PX is what a name gets
 ## when it has room, TEXT_LEAST_PX the least it shrinks to and still stands centered under its house: 2.5% of the
@@ -38,6 +40,17 @@ var _foundation := 0.0
 
 func writing_of(index: int) -> Writing:
 	return get_node_or_null("Writing%d" % index) as Writing
+
+
+## make() as steps. Before the first writing of all, the fonts are read in a step of their own.
+func make_steps(index: int, lot: ViewLot) -> Array[Step]:
+	var out: Array[Step] = []
+	if get_child_count() == 0:
+		out.append(Step.new("fonts", func() -> void:
+			Style.title_font()
+			Style.number_font()))
+	out.append(Step.new("sign", make.bind(index, lot)))
+	return out
 
 
 ## Makes a lot's writing ahead, unseen until place() puts it somewhere, so that no one step makes them all.

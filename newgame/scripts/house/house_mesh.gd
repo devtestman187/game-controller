@@ -176,19 +176,24 @@ func add_corners(arrays: Array, place: Transform3D, marks := PackedVector2Array(
 
 ## The mesher's surface with the marks and the spins.
 func mesh(material: Material) -> ArrayMesh:
-	_marks.resize(_points.size())
-	_pad_spins(_points.size())
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _points
-	arrays[Mesh.ARRAY_NORMAL] = _normals
-	arrays[Mesh.ARRAY_COLOR] = _colors
-	arrays[Mesh.ARRAY_TEX_UV2] = _marks
-	arrays[Mesh.ARRAY_CUSTOM0] = _spins
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface(), [], {},
 		Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	out.surface_set_material(0, material)
+	return out
+
+
+## What mesh() is made of, in ArrayMesh's layout, for add_corners(): so no mesh is read back from the graphics card.
+func surface() -> Array:
+	_marks.resize(_points.size())
+	_pad_spins(_points.size())
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = _points
+	out[Mesh.ARRAY_NORMAL] = _normals
+	out[Mesh.ARRAY_COLOR] = _colors
+	out[Mesh.ARRAY_TEX_UV2] = _marks
+	out[Mesh.ARRAY_CUSTOM0] = _spins
 	return out
 
 

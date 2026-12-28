@@ -15,12 +15,12 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
 
-## How often a piece's mesh was read back, so a test can tell which steps do it.
-var reads := 0
+## How often a piece was made, so a test can tell which steps do it.
+var pieces_made := 0
 
 ## Pieces made so far, each with its foot at 0, filed under look, houses and what it is.
 var _parts: Dictionary[String, ArrayMesh] = {}
-## Each piece's arrays, read back in the step that made it: reading is the slow part of putting a house together.
+## Each piece's arrays as its mesher held them: its mesh is never read back, which takes long.
 var _arrays: Dictionary[String, Array] = {}
 ## The flag is golden: the house that won the party. Set before steps(); only the roof is made again.
 var gold_flag := false
@@ -104,6 +104,7 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 		out.append(Step.new("base", _base.bind(_look, houses)))
 	for key: String in new_floors:
 		out.append(Step.new("fit", HousePrizes.fit_ahead.bind(new_floors[key], _look, houses, new_feet[key])))
+		out.append(Step.new("sway", HousePrizes.sway_ahead.bind(new_floors[key], _look, houses, new_feet[key])))
 		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
 	if not _parts.has(_name(_look, houses, _roof_piece())):
 		out.append(Step.new("roof", _top.bind(_look, houses)))
@@ -173,14 +174,14 @@ func _base(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_base(look, houses)
-		_keep(key, made.mesh(HousePaint.material()))
+		_keep(key, made)
 	return _parts[key]
 
 
 func _floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> ArrayMesh:
 	var key := _floor_name(each, look, houses, foot)
 	if not _parts.has(key):
-		_keep(key, HousePrizes.floor_with_prize(each, look, houses, HousePaint.material(), foot))
+		_keep(key, HousePrizes.made_floor(each, look, houses, foot))
 	return _parts[key]
 
 
@@ -190,14 +191,14 @@ func _top(look: PlayerLook, houses: int) -> ArrayMesh:
 	if not _parts.has(key):
 		var made := HouseMesh.new()
 		made.add_roof(look, houses, 0.0, not flag_apart, gold_flag)
-		_keep(key, made.mesh(HousePaint.material()))
+		_keep(key, made)
 	return _parts[key]
 
 
-func _keep(key: String, piece: ArrayMesh) -> void:
-	_parts[key] = piece
-	reads += 1
-	_arrays[key] = piece.surface_get_arrays(0)
+func _keep(key: String, made: HouseMesh) -> void:
+	_parts[key] = made.mesh(HousePaint.material())
+	_arrays[key] = made.surface()
+	pieces_made += 1
 
 
 # The flag over the highest floor, when it is a piece of its own.

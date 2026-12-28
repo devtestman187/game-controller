@@ -44,6 +44,15 @@ const CROWN_HALO := Vector2(1.9, 1.9)
 const MOST_BYTES := 10000000
 
 static var _built := KeptFew.new(MOST_BYTES)
+## Bodies begun by their trunk's step and not yet finished: one is used up by the body's own step, so this holds no
+## more than a thrown-out list left (a few kB each).
+static var _trunks: Dictionary[String, Trunk] = {}
+## A body as far as its feet and torso; `from` is the corner where what is raised to the neck begins.
+class Trunk:
+	var mesher := Inked.new()
+	var from := 0
+
+
 ## One paint for every toy, the first one's: a mesh is shared while it is kept (kept_few.gd drops the longest unused),
 ## so each would else carry the paint of whoever made it first, and a screen's draws would depend on who had cheered
 ## where.
@@ -55,15 +64,17 @@ func _init(kit: Kit) -> void:
 		_paint = kit.material
 
 
-## The toy's meshes ahead of make(), in pieces: the head, the body, the arms. None for what is made.
+## The toy's meshes ahead of make(), in pieces: the head, the trunk, the body, the arms. None for what is made.
 func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 	if _built.has(_body_key(look, arms_up, away)):
 		return []
 	var out: Array[Step] = [Step.new("toy head", _head_ahead.bind(look, HALO)),
+		Step.new("toy trunk", _trunk_ahead.bind(look, arms_up, away, HALO)),
 		Step.new("toy body", _body_mesh.bind(look, arms_up, away))]
 	if _changes_under_crown(look):
 		var under := _under_crown(look)
 		out.append(Step.new("toy head", _head_ahead.bind(under, CROWN_HALO)))
+		out.append(Step.new("toy trunk", _trunk_ahead.bind(under, arms_up, away, CROWN_HALO)))
 		out.append(Step.new("toy body", _body_mesh.bind(under, arms_up, away, CROWN_HALO)))
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
@@ -171,7 +182,14 @@ static func _body_key(look: PlayerLook, arms_up: bool, away: bool, halo := HALO)
 
 
 func _body_mesh(look: PlayerLook, arms_up: bool, away: bool, halo := HALO) -> ArrayMesh:
-	return _kept(_body_key(look, arms_up, away, halo), away, _body.bind(look, arms_up, halo))
+	var key := _body_key(look, arms_up, away, halo)
+	return _kept(key, away, _body.bind(look, arms_up, halo, key))
+
+
+func _trunk_ahead(look: PlayerLook, arms_up: bool, away: bool, halo: Vector2) -> void:
+	var key := _body_key(look, arms_up, away, halo)
+	if not _built.has(key):
+		_trunks[key] = _trunk(look.ink())
 
 
 func _arm_mesh(look: PlayerLook, side: int, arms_up: bool, away: bool) -> ArrayMesh:
@@ -187,17 +205,26 @@ func _kept(key: String, away: bool, build: Callable) -> ArrayMesh:
 	return _built.take(key)
 
 
-func _body(look: PlayerLook, wins: bool, halo: Vector2) -> ArrayMesh:
-	var color := look.ink()
-	var m := Inked.new()
+func _trunk(color: Color) -> Trunk:
+	var out := Trunk.new()
+	var m := out.mesher
 	m.cylinder(Vector3(0, 0.62, 0), Vector3(0.78, 0.6, 0.95), color, 12)
 	m.cylinder(Vector3(0, 0.2, 0), Vector3(0.7, 0.78, 0.14), color.darkened(0.18), 12)
 	for x: float in [-0.36, 0.36]:
 		m.ball(Vector3(x, 0.17, 0.62), Vector3(0.34, 0.22, 0.42), color.darkened(0.42), Vector2i(8, 4))
-	var from := m.corners()
+	out.from = m.corners()
 	SpeedCars.add_torso(m, color)
+	return out
+
+
+func _body(look: PlayerLook, wins: bool, halo: Vector2, key: String) -> ArrayMesh:
+	var trunk: Trunk = _trunks.get(key)
+	_trunks.erase(key)
+	if trunk == null:
+		trunk = _trunk(look.ink())
+	var m := trunk.mesher
 	_head_code().call("add_to_toy", m, look, wins, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT), halo)
-	m.move(from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
+	m.move(trunk.from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
 	return m.mesh(_paint)
 
 

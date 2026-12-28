@@ -1,6 +1,5 @@
-## Reading a piece's mesh back from the renderer is the slow part of putting a house together (about 0.7 ms a piece on a
-## PC), so each piece is read in the step that makes it, and the step that shows the house reads nothing: with all read
-## there, 8 floors took a whole picture. Counted, not timed.
+## Making a piece's mesh is the slow part of putting a house together, so each piece is made in a step of its own, and
+## the step that shows the house makes none: with all made there, 8 floors took a whole picture. Counted, not timed.
 extends "res://tests/case.gd"
 
 const House := preload("res://scripts/house/house.gd")
@@ -16,13 +15,13 @@ func _floors(count: int) -> Array[HouseFloor]:
 	return out
 
 
-## The reads of each step, in order.
+## The pieces each step made, in order.
 func _run_counting(house: House, steps: Array[Step]) -> Array[int]:
 	var out: Array[int] = []
 	for step in steps:
-		var before := house.reads
+		var before := house.pieces_made
 		step.run.call()
-		out.append(house.reads - before)
+		out.append(house.pieces_made - before)
 	return out
 
 
@@ -32,19 +31,19 @@ func _house() -> House:
 	return house
 
 
-func test_no_step_reads_more_than_one_piece_and_the_showing_one_reads_none() -> void:
+func test_no_step_makes_more_than_one_piece_and_the_showing_one_makes_none() -> void:
 	var house := await _house()
-	var reads := _run_counting(house, house.steps(_floors(8), PlayerLook.new(1, "cap"), 1, true))
-	check(reads.max() <= 1, "at most one a step: %s" % [reads])
-	eq(reads[-1], 0, "the showing step")
+	var made := _run_counting(house, house.steps(_floors(8), PlayerLook.new(1, "cap"), 1, true))
+	check(made.max() <= 1, "at most one a step: %s" % [made])
+	eq(made[-1], 0, "the showing step")
 	# The foundation, 8 floors at 8 heights and the roof.
-	eq(reads.reduce(func(sum: int, each: int) -> int: return sum + each), 10, "every piece once")
+	eq(made.reduce(func(sum: int, each: int) -> int: return sum + each), 10, "every piece once")
 
 
-func test_a_floor_more_reads_only_the_new_piece() -> void:
+func test_a_floor_more_makes_only_the_new_piece() -> void:
 	var house := await _house()
 	house.build(_floors(3), PlayerLook.new(1, "cap"), 1, true)
-	var before := house.reads
-	var reads := _run_counting(house, house.add_steps(HouseFloor.of("", 2)))
-	eq(house.reads - before, 1, "the new floor alone: %s" % [reads])
-	eq(reads[-1], 0, "the showing step")
+	var before := house.pieces_made
+	var made := _run_counting(house, house.add_steps(HouseFloor.of("", 2)))
+	eq(house.pieces_made - before, 1, "the new floor alone: %s" % [made])
+	eq(made[-1], 0, "the showing step")
