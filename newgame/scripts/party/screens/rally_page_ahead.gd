@@ -16,6 +16,10 @@ const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const FirstDraw := preload("res://scripts/race/race_dirt_first_draw.gd")
+
+## Whether the dirt's first draw was made, once for all races: its shapes are kept, and so what the driver made for them.
+static var warmed := false
 
 ## Null until its step has run, and once handed over.
 var view: PartyView
@@ -102,7 +106,7 @@ func _begin(shell: Control, players: Array[Player], area: Rect2) -> void:
 	for player in players:
 		_seats.append(player.seat)
 	_steps = [_make_view, _make_stand_in.bind(players.duplicate()), _plan, _make_hud, _put_up.bind(shell),
-		_queue_lay_out.bind(area), _faces_up, _count_up, _fill]
+		_queue_lay_out.bind(area), _faces_up, _count_up, _fill, _draw_dirt_once]
 
 
 func _make_view() -> void:
@@ -162,3 +166,15 @@ func _fill() -> void:
 	if _stand_in != null:
 		hud.refresh(_stand_in, 0.0)
 	_stand_in = null
+
+
+# Under the holder, which shows on no screen; its own steps come next.
+func _draw_dirt_once() -> void:
+	if warmed:
+		return
+	var first := FirstDraw.new()
+	_holder.add_child(first)
+	var pieces := first.steps()
+	pieces.append(func() -> void: warmed = true)
+	pieces.append_array(_steps)
+	_steps = pieces

@@ -7,6 +7,8 @@ const Dirt := preload("res://scripts/race/race_dirt.gd")
 
 ## How far under the lawn: the largest piece, a clod, reaches about 1 unit up.
 const DEPTH_UNITS := 2.0
+## Clods, dust, wheel marks and the hedge's leaves.
+const SHAPES := 4
 
 var _drawn := false
 var _done := false

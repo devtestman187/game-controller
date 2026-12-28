@@ -280,6 +280,35 @@ func test_a_second_race_in_the_same_party_is_built_on_its_card_too() -> void:
 	await settle()
 
 
+## A first draw of the dirt's shapes waits for the graphics driver, so the card draws them in a small picture of its
+## own that nobody sees, one more in each picture, and drops it.
+func test_the_card_draws_the_dirt_unseen_one_shape_a_picture() -> void:
+	Ahead.warmed = false
+	var page := await _party_on_its_way()
+	var most := 0
+	var shown: Array[int] = []
+	var seen := false
+	for i in MOST_PICTURES:
+		if page.rally != null:
+			break
+		var warm := page.find_child("DirtFirstDraw", true, false) as SubViewport
+		if warm != null:
+			var pieces := warm.find_children("*", "MultiMeshInstance3D", true, false)
+			most = maxi(most, pieces.size())
+			shown.append(pieces.filter(func(p: Node) -> bool: return (p as Node3D).visible).size())
+			# The viewport hangs under a hidden page: no screen shows it.
+			seen = seen or (warm.get_parent() as CanvasItem).is_visible_in_tree()
+		page.host.picture(SCREEN_MS)
+	# Clods, dust, wheel marks and the hedge's leaves.
+	eq(most, 4, "shapes")
+	for i in range(1, shown.size()):
+		check(shown[i] - shown[i - 1] <= 1, "one more a picture: %s" % str(shown))
+	check(shown.has(4), "all four drawn: %s" % str(shown))
+	check(not seen, "unseen")
+	await settle()
+	check(page.find_child("DirtFirstDraw", true, false) == null, "gone")
+
+
 func test_the_party_leaving_the_card_drops_what_is_built() -> void:
 	var page := await _party_on_its_way()
 	for i in 20:
