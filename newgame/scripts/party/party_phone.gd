@@ -27,3 +27,5 @@ var told_looks := false
 var sent_who := ""
 ## When a message was last tried, taken or not.
 var tried_ms := 0
+## The party's news (party_phones.gd counts it) at which this phone had nothing left to be told; -1 for never.
+var settled := -1

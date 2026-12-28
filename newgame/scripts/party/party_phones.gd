@@ -11,6 +11,7 @@ const Entry := preload("res://scripts/party/party_entry.gd")
 const Moment := preload("res://scripts/house/house_moment.gd")
 const Phone := preload("res://scripts/party/party_phone.gd")
 const Told := preload("res://scripts/party/party_told.gd")
+const News := preload("res://scripts/party/party_news.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Checks := preload("res://scripts/join/party_checks.gd")
@@ -24,6 +25,9 @@ const GAP_MS := 100
 var made := 0
 ## How often a lot's text was built, so a test can tell that none is built in a picture that changed nothing.
 var lots_looked := 0
+## How often a phone's news was compared field by field, so a test can tell that a picture with nothing new compares
+## nothing.
+var compared := 0
 ## The player color set every phone is told: the big screen's "Colorblind mode".
 var colors := 0
 
@@ -33,6 +37,9 @@ var _send: Callable
 ## By player number.
 var _phones: Dictionary[int, Phone] = {}
 var _now_ms := 0
+var _news := News.new()
+## Goes up with every picture in which the party's news differed.
+var _version := 0
 ## The party's phase at the last picture.
 var _phase := Party.Phase.LOBBY
 
@@ -117,20 +124,27 @@ func step(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	var back_in_lobby := _party.phase == Party.Phase.LOBBY and _phase != Party.Phase.LOBBY
 	_phase = _party.phase
+	if _news.changed(_party, colors):
+		_version += 1
 	for number: int in _phones:
 		var phone := _phones[number]
 		if back_in_lobby:
 			phone.looks = null
+		# A phone that is owed looks is asked whatever the party's news says.
+		if phone.settled == _version and phone.looks != null:
+			continue
 		var player := _party.player(number)
 		if phone.connected and player != null and _now_ms - phone.tried_ms >= GAP_MS:
 			_tell_one(player, phone)
 
 
+# A phone is settled only by a picture in which there was nothing to try for it: what the link did not take, and what
+# waits behind the message that went now, is asked about again.
 func _tell_one(player: Player, phone: Phone) -> void:
 	if _party.phase == Party.Phase.REWARD and _tell_lot(player, phone):
 		return
-	if not _tell(player, phone) and not _tell_lot(player, phone):
-		_tell_looks(player, phone)
+	if not _tell(player, phone) and not _tell_lot(player, phone) and not _tell_looks(player, phone):
+		phone.settled = _version
 
 
 # False when the lot has not changed, so nothing was tried.
@@ -186,13 +200,14 @@ func _tell(player: Player, phone: Phone) -> bool:
 	return true
 
 
-func _tell_looks(player: Player, phone: Phone) -> void:
+# False when the looks are the ones it has, so nothing was tried.
+func _tell_looks(player: Player, phone: Phone) -> bool:
 	var last := phone.looks
 	if last != null and last.color == player.look.color and last.hat == player.look.hat \
 			and last.animal == player.look.animal and last.face == player.look.face \
 			and Looks.says(last.heads, _party.players) and Looks.says_toys(last.animals, last.faces, _party.players) \
 			and Looks.says_picks(last.picks, _party.players, _party.pick_of):
-		return
+		return false
 	made += 1
 	var message := Message.looks(player.look, Looks.heads(_party.players), Looks.picks(_party.players, _party.pick_of),
 			Looks.animals(_party.players), Looks.faces(_party.players))
@@ -200,12 +215,14 @@ func _tell_looks(player: Player, phone: Phone) -> void:
 	if _send.call(player.number, message):
 		phone.looks = message
 		phone.told_looks = true
+	return true
 
 
 # Field by field: this is asked in every picture, and a message is made only of what is to be sent.
 func _says_the_same(player: Player, phone: Phone) -> bool:
 	if phone.sent == null:
 		return false
+	compared += 1
 	for field: String in Codec.FIELDS[Message.PARTY]:
 		var sent: Variant = phone.sent_who if field == "who" else phone.sent.get(field)
 		if _value(field, player) != sent:
