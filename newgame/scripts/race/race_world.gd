@@ -57,7 +57,7 @@ var _mine: String
 ## car_scale is the car size picture setting: 1 is the model as drawn. `players` gives the player's look.
 func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID, players: Array[RacePlayer] = []) -> void:
 	_mine = player_id
-	_cars = Cars.new(_kit, car_scale, self, Cars.grid_looks(player_id, players))
+	_cars = Cars.new(_kit, car_scale * Cars.SMALLER, self, Cars.grid_looks(player_id, players))
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
@@ -93,7 +93,7 @@ func camera_tilt_deg() -> float:
 
 ## The car size picture setting, from the next update on.
 func set_car_scale(car_scale: float) -> void:
-	_cars.resize(car_scale)
+	_cars.resize(car_scale * Cars.SMALLER)
 
 
 ## Places everything as the session's race stands now, `step_s` after the last picture.

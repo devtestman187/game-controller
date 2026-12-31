@@ -130,17 +130,32 @@ const ITEM_PICKUP_RADIUS_TILES := 0.4
 ## Light catch-up: the back half picks up a shield from this far.
 const SHIELD_RADIUS_BACK_HALF_TILES := 0.8
 
-## Half the width of a car; cars closer than twice this overlap.
+## The body that bumps (rally_contact.gd): a capsule along the car's nose, nine tenths of the car drawn on the big
+## screen (0.61 x 1.33 tiles), so that what is seen to touch does.
+const CAR_CONTACT_HALF_WIDE_TILES := 0.2765
+const CAR_CONTACT_HALF_LONG_TILES := 0.5967
+## Sideways in each other: gone at once, at most this much a step. A car that runs into one ahead slides past it at this
+## speed (both together), to the freer side; one this near the other's line takes the side the road has more of.
+const CONTACT_MOST_PER_STEP_TILES := 0.35
+const SLIDE_PAST_TILES_PER_S := 2.6
+const CONTACT_IN_LINE_TILES := 0.1
+## A contact whose way apart is at least this much across the road counts as sideways, and parts at once.
+const CONTACT_SIDEWAYS_SHARE := 0.7
+## The hedge's face is 1.23 tiles from the middle and a wheel's outer face 0.39 from a car's: at a wall the middle
+## stops this far inside the road's edge, so that the car's side is held, not its middle.
+const EDGE_WALL_CAR_SIDE_TILES := 0.155
+## Half the width of a car; cars closer than twice this overlap. The soft push alone (bump off) and the drivers'
+## sight use it.
 const CAR_RADIUS_TILES := 0.15
 ## Share of an overlap removed each step, split between the two cars.
 const CONTACT_SEPARATION_SHARE := 0.5
 
 ## A touch closing faster than this is a bump; a slower, gentle one only gets the soft push.
-const BUMP_MIN_CLOSING_TILES_PER_S := 0.3
+const BUMP_MIN_CLOSING_TILES_PER_S := 0.4
 ## When the two cars' shares of the closing speed differ by no more than this, both are the bumper.
 const BUMP_BOTH_WITHIN_TILES_PER_S := 0.3
 ## How much farther apart a bump takes the pair (half each), and how long that takes: a short hop.
-const BUMP_APART_TILES := 0.25
+const BUMP_APART_TILES := 0.1
 const BUMP_SLIDE_S := 0.2
 ## The same pair bumps at most once in this long.
 const BUMP_PAUSE_S := 0.6

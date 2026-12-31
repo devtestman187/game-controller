@@ -1,6 +1,8 @@
-## The cars' contact of one step. Without the bump setting it is today's soft push alone. With it, a pair that touches at
-## more than a gentle closing speed hops apart, in place of the soft push while the hop runs. Only positions move:
-## headings and speeds are never touched. Keeps each pair's hop and pause between steps.
+## The cars' contact of one step. Without the bump setting it is today's soft push alone. With it, cars bump by the
+## shape of their bodies (rally_contact.gd): what overlaps sideways parts at once, a car that runs into one ahead slides
+## past it, and the one ahead is nudged on a little. A pair that touches at more than a gentle closing speed also hops
+## apart. Nobody is taken back along their way or pushed past the road's edge, and headings and speeds are never
+## touched. Keeps each pair's hop, pause and nudge between steps.
 extends RefCounted
 
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
@@ -17,6 +19,8 @@ const TIMER_SLACK_S := 1e-9
 ## Where a push stops, and how finely that is found: the same for the soft push and the hop.
 const INSIDE_MARGIN_TILES := PushEdge.INSIDE_MARGIN_TILES
 const HALVINGS := PushEdge.HALVINGS
+## What a car could not be moved is given to the other one from this much on.
+const LEFT_OVER_TILES := 1e-6
 
 
 ## One pair's bump: how long until it may bump again, what is left of its hop, and the whole way each car hops.
@@ -29,27 +33,28 @@ class Hop extends RefCounted:
 	var way_b: RallyVec
 
 
+## How a touching pair lies, told along the way they head: how far the second is to the right and ahead of the first.
+class Lie extends RefCounted:
+	var along: Vector2
+	var right: Vector2
+	var aside: float
+	var ahead: float
+
+
 var _track: RallyTrack
 var _settings: RallySettings
-## The computer cars' ids: no contact with one may take a player back.
-var _computers: Array[String]
-var _away: Dictionary[String, bool] = {}
 var _hops: Dictionary[String, Hop] = {}
 ## The hops whose cars were still moving when this step began: nearly always none.
 var _sliding: Array[Hop] = []
+## How far each pair's front car has been nudged on since the two were last apart.
+var _nudged: Dictionary[String, float] = {}
 ## The track's cells from which a ramp's side can be met (RallyTrack.cells_reaching); made at the first question.
 var _ramp_cells := PackedByteArray()
 
 
-func _init(track: RallyTrack, settings: RallySettings, computers: Array[String]) -> void:
+func _init(track: RallyTrack, settings: RallySettings) -> void:
 	_track = track
 	_settings = settings
-	_computers = computers
-
-
-## While a player is away the computer drives their car, so for the bump it is a computer car.
-func set_away(id: String, away: bool) -> void:
-	_away[id] = away
 
 
 ## Moves the running cars apart and returns a BUMP event for each bumper, pairs in seat order.
@@ -60,14 +65,14 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 		return events
 	_end_pauses(dt)
 	# A pair apart with no hop under way has nothing to do; most pairs in most steps.
-	var gap := 2.0 * Rules.CAR_RADIUS_TILES * _settings.car_size
+	var reach := 2.0 * Rules.CAR_CONTACT_HALF_LONG_TILES * _settings.car_size
 	for i in cars.size():
 		var a := cars[i]
 		for j in range(i + 1, cars.size()):
 			var b := cars[j]
 			var dx := b.x - a.x
 			var dy := b.y - a.y
-			if sqrt(dx * dx + dy * dy) < gap or (not _sliding.is_empty() and _slides(a.id, b.id)):
+			if sqrt(dx * dx + dy * dy) < reach or (not _sliding.is_empty() and _slides(a.id, b.id)):
 				events.append_array(_touch(dt, a, b))
 	return events
 
@@ -100,42 +105,42 @@ func _touch(dt: float, a: RallyCar, b: RallyCar) -> Array[RallySimEvent]:
 		if hop != null:
 			hop.slide_left_s = 0.0
 		return events
-	if hop == null:
-		events = _bump(a, b, key)
+	var touch := RallyContact.touch(a, b, _settings.car_size)
+	if hop == null and touch != null:
+		events = _bump(a, b, touch)
 		hop = _hops.get(key)
 	if hop != null and hop.slide_left_s > TIMER_SLACK_S:
 		var share := minf(dt, hop.slide_left_s) / Rules.BUMP_SLIDE_S
 		hop.slide_left_s -= dt
-		_move(a, b, hop.way_a.x * share, hop.way_a.y * share)
-		_move(b, a, hop.way_b.x * share, hop.way_b.y * share)
+		_move(a, Vector2(hop.way_a.x, hop.way_a.y) * share)
+		_move(b, Vector2(hop.way_b.x, hop.way_b.y) * share)
+		touch = RallyContact.touch(a, b, _settings.car_size)
+	if touch == null:
+		# Within the pair's pause a new touch is the same run-in: it gets no second nudge.
+		if hop == null:
+			_nudged.erase(key)
 	else:
-		_soft_push(a, b)
+		_part(dt, a, b, touch)
 	return events
 
 
-# Starts a hop when the two overlap and close fast enough.
-func _bump(a: RallyCar, b: RallyCar, key: String) -> Array[RallySimEvent]:
+# Starts a hop when the two close fast enough.
+func _bump(a: RallyCar, b: RallyCar, touch: RallyContact.Touch) -> Array[RallySimEvent]:
 	var events: Array[RallySimEvent] = []
-	var dx := b.x - a.x
-	var dy := b.y - a.y
-	var dist := sqrt(dx * dx + dy * dy)
-	if dist >= 2.0 * Rules.CAR_RADIUS_TILES * _settings.car_size:
-		return events
-	# On the very same spot the pair parts sideways, as the soft push does.
-	var same := dist < RallyContact.SAME_SPOT_TILES
-	var nx := -sin(a.heading) if same else dx / dist
-	var ny := cos(a.heading) if same else dy / dist
+	var n := touch.away
 	# Each car's share of the closing speed: how fast it moves toward the other.
-	var from_a := a.speed * (cos(a.heading) * nx + sin(a.heading) * ny)
-	var from_b := -b.speed * (cos(b.heading) * nx + sin(b.heading) * ny)
+	var from_a := a.speed * (cos(a.heading) * n.x + sin(a.heading) * n.y)
+	var from_b := -b.speed * (cos(b.heading) * n.x + sin(b.heading) * n.y)
 	if from_a + from_b <= Rules.BUMP_MIN_CLOSING_TILES_PER_S:
 		return events
+	var lie := _lie(a, b)
+	var way := lie.right * _side(a, b, lie) * Rules.BUMP_APART_TILES / 2.0
 	var hop := Hop.new()
 	hop.a_id = a.id
 	hop.b_id = b.id
-	hop.way_a = _way(a, -nx, -ny)
-	hop.way_b = _way(b, nx, ny)
-	_hops[key] = hop
+	hop.way_a = RallyVec.new(-way.x, -way.y)
+	hop.way_b = RallyVec.new(way.x, way.y)
+	_hops["%s|%s" % [a.id, b.id]] = hop
 	if from_a >= from_b - Rules.BUMP_BOTH_WITHIN_TILES_PER_S:
 		events.append(_event(a, b))
 	if from_b >= from_a - Rules.BUMP_BOTH_WITHIN_TILES_PER_S:
@@ -149,37 +154,73 @@ func _event(bumper: RallyCar, bumped: RallyCar) -> RallySimEvent:
 	return event
 
 
-# A car's whole hop, away from the other along (nx, ny): half the pair's way, its forward part capped.
-func _way(car: RallyCar, nx: float, ny: float) -> RallyVec:
-	var half := Rules.BUMP_APART_TILES / 2.0
-	var hx := cos(car.heading)
-	var hy := sin(car.heading)
-	var over := maxf(0.0, half * (nx * hx + ny * hy) - Rules.BUMP_MAX_GAIN_TILES)
-	return RallyVec.new(half * nx - over * hx, half * ny - over * hy)
+func _lie(a: RallyCar, b: RallyCar) -> Lie:
+	var lie := Lie.new()
+	var both := Vector2.from_angle(a.heading) + Vector2.from_angle(b.heading)
+	lie.along = both.normalized() if both.length() > 0.1 else Vector2.from_angle(a.heading)
+	lie.right = Vector2(-lie.along.y, lie.along.x)
+	var d := Vector2(b.x - a.x, b.y - a.y)
+	lie.aside = d.dot(lie.right)
+	lie.ahead = d.dot(lie.along)
+	return lie
 
 
-# Today's push for this pair alone, then held to the same limits as a hop.
-func _soft_push(a: RallyCar, b: RallyCar) -> void:
-	var a_was := RallyVec.new(a.x, a.y)
-	var b_was := RallyVec.new(b.x, b.y)
-	RallyContact.separate_cars([a, b] as Array[RallyCar], _settings.car_size)
-	var a_way := RallyVec.new(a.x - a_was.x, a.y - a_was.y)
-	var b_way := RallyVec.new(b.x - b_was.x, b.y - b_was.y)
-	a.x = a_was.x
-	a.y = a_was.y
-	b.x = b_was.x
-	b.y = b_was.y
-	_move(a, b, a_way.x, a_way.y)
-	_move(b, a, b_way.x, b_way.y)
+# 1 when the second car parts to the right of the first, -1 to the left. In line with each other, the one behind takes
+# the side on which the road has more room beside the one ahead.
+func _side(a: RallyCar, b: RallyCar, lie: Lie) -> float:
+	# Beside each other, each stays on its own side; only one behind the other may change over.
+	var beside := absf(lie.ahead) < Rules.CONTACT_IN_LINE_TILES and lie.aside != 0.0
+	if beside or absf(lie.aside) >= Rules.CONTACT_IN_LINE_TILES:
+		return signf(lie.aside)
+	var b_leads := lie.ahead >= 0.0
+	var front := b if b_leads else a
+	var front_right := signf(_track.lateral_offset(front.x, front.y))
+	if front_right == 0.0:
+		return 1.0
+	# The one behind goes the other way from the side the front car is on.
+	return front_right if b_leads else -front_right
 
 
-# Moves a car by (dx, dy) as far as it may go: a player is not taken back by a computer car, and nobody is put into the
-# wall margin or onto a ramp from its side.
-func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
-	if _computer_drives(other.id) and not _computer_drives(car.id):
-		var back := minf(0.0, dx * cos(car.heading) + dy * sin(car.heading))
-		dx -= back * cos(car.heading)
-		dy -= back * sin(car.heading)
+# Parts an overlapping pair: sideways, and for one behind the other also the front car on a little.
+func _part(dt: float, a: RallyCar, b: RallyCar, touch: RallyContact.Touch) -> void:
+	var radius := Rules.CAR_CONTACT_HALF_WIDE_TILES * _settings.car_size
+	var spine := 2.0 * (Rules.CAR_CONTACT_HALF_LONG_TILES * _settings.car_size - radius)
+	var lie := _lie(a, b)
+	# How far the ends are past each other: 0 for cars side by side.
+	var past := maxf(0.0, absf(lie.ahead) - spine)
+	var need := sqrt(maxf(0.0, 4.0 * radius * radius - past * past))
+	# Cars turned toward each other can be in each other from the side however far ahead one is: the way apart says.
+	var across := absf(touch.away.dot(lie.right))
+	var lack := maxf(need - absf(lie.aside), touch.depth / maxf(across, 0.5))
+	var sideways := past == 0.0 or across > Rules.CONTACT_SIDEWAYS_SHARE
+	var most := Rules.CONTACT_MOST_PER_STEP_TILES if sideways else Rules.SLIDE_PAST_TILES_PER_S * dt
+	_share(a, b, lie.right * _side(a, b, lie) * minf(lack, most))
+	if past == 0.0:
+		return
+	var key := "%s|%s" % [a.id, b.id]
+	var done: float = _nudged.get(key, 0.0)
+	var on := minf(touch.depth * Rules.CONTACT_SEPARATION_SHARE, Rules.BUMP_MAX_GAIN_TILES - done)
+	if on <= 0.0:
+		return
+	_nudged[key] = done + on
+	_move(b if lie.ahead >= 0.0 else a, lie.along * on)
+
+
+# Takes the two `apart` tiles from each other, half each; what one may not go, the other goes.
+func _share(a: RallyCar, b: RallyCar, apart: Vector2) -> void:
+	var rest := apart + _move(a, -apart / 2.0)
+	var short := rest - _move(b, rest)
+	if short.length() > LEFT_OVER_TILES:
+		_move(a, -short)
+
+
+# Moves a car by `by` as far as it may go, and returns how far it went: nobody is taken back along their way, put past
+# the road's edge or onto a ramp from its side.
+func _move(car: RallyCar, by: Vector2) -> Vector2:
+	var heading := Vector2.from_angle(car.heading)
+	var wanted := by - heading * minf(0.0, by.dot(heading))
+	var dx := wanted.x
+	var dy := wanted.y
 	var reached := 1.0
 	# The car's own distance, once: the halvings of a stopped move would search for it again and again.
 	var out := _track.distance_to_centerline(car.x, car.y)
@@ -200,10 +241,7 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 		_track.widen()
 	car.x += dx * reached
 	car.y += dy * reached
-
-
-func _computer_drives(id: String) -> bool:
-	return _computers.has(id) or _away.get(id, false)
+	return wanted * reached
 
 
 func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float, past: float) -> bool:

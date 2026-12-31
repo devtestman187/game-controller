@@ -66,6 +66,17 @@ func depth(side: float, progress: float) -> float:
 	return deep * _taper(minf(along, _open_tiles - along))
 
 
+## How far past the road's edge the rules let a car's middle go: depth(), less room for the car's side at the hedge.
+## Negative at the wall; the room comes in over the same road as the grass goes out.
+func hold_depth(side: float, progress: float) -> float:
+	if side > 0.0:
+		return depth(side, progress)
+	if kind(side, progress) == Kind.WALL:
+		return -Rules.EDGE_WALL_CAR_SIDE_TILES
+	var along := fposmod(progress - _open_from, _length)
+	return depth(side, progress) - Rules.EDGE_WALL_CAR_SIDE_TILES * (1.0 - _taper(minf(along, _open_tiles - along)))
+
+
 func _read(track: RallyTrack) -> void:
 	_length = track.length()
 	var open := Stored.numbers(Stored.OPEN)

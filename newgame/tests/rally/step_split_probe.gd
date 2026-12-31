@@ -19,11 +19,7 @@ var _search: Dictionary[String, int] = {"ranking": 0, "drive": 0, "takeoff": 0}
 
 func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, draw: Callable) -> void:
 	super(on_track, slots, rules, draw)
-	var computers: Array[String] = []
-	for slot in slots:
-		if slot.kind == RallySlot.Kind.CPU:
-			computers.append(slot.id)
-	_contact = TimedBump.new(track, settings, computers)
+	_contact = TimedBump.new(track, settings)
 	for id: String in cars:
 		cars[id].edges = TimedCarEdges.new()
 		car_items[id] = TimedCarItems.new(cars[id], world)

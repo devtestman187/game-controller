@@ -14,9 +14,18 @@ const INSIDE_MARGIN_TILES := 1e-6
 const HALVINGS := 18
 
 
-## The farthest from the middle a push may take a car that is on the road.
+## The farthest from the middle a push may take a car that is on the road; by a wall it is less (_road_edge_at).
 static func road_edge(track: RallyTrack) -> float:
 	return track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES - INSIDE_MARGIN_TILES
+
+
+# road_edge() at (x, y): where a wall stands, the car's side is held clear of it.
+static func _road_edge_at(track: RallyTrack, x: float, y: float) -> float:
+	var edges := RallyEdges.of(track) as RallyEdges
+	if edges == null:
+		return road_edge(track)
+	var side := signf(track.lateral_offset(x, y))
+	return road_edge(track) + minf(edges.hold_depth(side, track.nearest_progress(x, y)), 0.0)
 
 
 ## No allowed spot of a push of a car `car_out` from the middle is farther out than this.
@@ -37,7 +46,10 @@ static func past_limit(track: RallyTrack, car_out: float, x: float, y: float) ->
 ## True when a push may put a car, now `car_out` from the middle and `past` its limit, at (to_x, to_y).
 static func allows(track: RallyTrack, car_out: float, past: float, to_x: float, to_y: float) -> bool:
 	var out := track.distance_to_centerline(to_x, to_y)
-	if out <= road_edge(track):
+	var edge := road_edge(track)
+	if out <= edge - Rules.EDGE_WALL_CAR_SIDE_TILES:
+		return true
+	if out <= edge and out <= _road_edge_at(track, to_x, to_y):
 		return true
 	if not _on_soft_ground(track, car_out):
 		# A car already past the margin may always move inward or along.
@@ -52,7 +64,7 @@ static func allows(track: RallyTrack, car_out: float, past: float, to_x: float, 
 static func _limit(track: RallyTrack, x: float, y: float) -> float:
 	var edges := RallyEdges.of(track) as RallyEdges
 	var side := signf(track.lateral_offset(x, y))
-	return track.road_width / 2.0 + edges.depth(side, track.nearest_progress(x, y))
+	return track.road_width / 2.0 + edges.hold_depth(side, track.nearest_progress(x, y))
 
 
 ## Takes back the part of a push, made from (was_x, was_y), that the edges do not allow.

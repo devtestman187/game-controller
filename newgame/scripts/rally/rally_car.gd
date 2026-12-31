@@ -303,11 +303,8 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 
 # Light and Strong: ease the heading toward the road.
 func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
-	var margin := Rules.WALL_SCRAPE_MARGIN_TILES
-	if CarEdges.RallyEdges.of(track) != null:
-		margin = Rules.EDGE_HELP_MARGIN_TILES
 	var rate := 0.0
-	if bumped_last or track.distance_to_centerline(x, y) >= track.road_width / 2.0 - margin:
+	if bumped_last or _near_edge(track):
 		rate = Rules.WALL_TURN_RATE_RAD_PER_S
 		# On the grass it beats a held stick by that whole rate, so the car is soon along the road again.
 		if edges.on_grass() and steer != Steer.Kind.NONE:
@@ -324,6 +321,20 @@ func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: Steering
 		error -= TAU
 	var max_turn := rate * _turn_scale() * dt
 	heading += clampf(error, -max_turn, max_turn)
+
+
+# Where the help takes hold: by the road's edge, and by a wall as much farther in as the wall holds the car.
+func _near_edge(track: RallyTrack) -> bool:
+	var edges_here := CarEdges.RallyEdges.of(track) as CarEdges.RallyEdges
+	var half := track.road_width / 2.0
+	var out := track.distance_to_centerline(x, y)
+	if edges_here == null:
+		return out >= half - Rules.WALL_SCRAPE_MARGIN_TILES
+	if out < half - Rules.EDGE_HELP_MARGIN_TILES - Rules.EDGE_WALL_CAR_SIDE_TILES:
+		return false
+	var side := signf(track.lateral_offset(x, y))
+	var hold := edges_here.hold_depth(side, track.nearest_progress(x, y))
+	return out >= half + minf(hold, 0.0) - Rules.EDGE_HELP_MARGIN_TILES
 
 
 # Turn rates grow with the speed setting, so corners keep their shape (1 at the usual speed).

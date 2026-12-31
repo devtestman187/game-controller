@@ -56,7 +56,7 @@ func _to_wall(car: RallyCar, steer := Steer.Kind.NONE) -> bool:
 
 
 func test_the_wall_turns_the_nose_along_the_road_in_0_15_s() -> void:
-	var car := _car(-0.95, -90.0)
+	var car := _car(-0.8,-90.0)
 	check(_to_wall(car), "no wall hit")
 	_run(car, Steer.Kind.NONE, 0.0667)
 	check(_off_road_angle(car) > 0.3, "turned at once, %s rad left after 0.08 s" % _off_road_angle(car))
@@ -65,21 +65,22 @@ func test_the_wall_turns_the_nose_along_the_road_in_0_15_s() -> void:
 
 
 func test_the_wall_sets_the_car_0_15_back_smoothly() -> void:
-	var car := _car(-0.95, -45.0)
+	var car := _car(-0.8,-45.0)
 	check(_to_wall(car), "no wall hit")
-	near(_lateral(car), -1.0, 0.02, "at the wall")
+	# The hedge holds the car's side: its middle stops 0.155 inside the road's edge.
+	near(_lateral(car), -0.845, 0.02, "at the wall")
 	var last := _lateral(car)
 	var largest := 0.0
 	for i in 30:
 		car.step(DT, Steer.Kind.NONE, _b(), Help.Help.OFF)
 		largest = maxf(largest, absf(_lateral(car) - last))
 		last = _lateral(car)
-	near(_lateral(car), -0.85, 0.03, "set back")
+	near(_lateral(car), -0.695, 0.03, "set back")
 	check(largest < 0.03, "a jump of %s in one step" % largest)
 
 
 func test_the_wall_costs_a_tenth_of_the_speed_for_0_3_s() -> void:
-	var car := _car(-0.95, -45.0)
+	var car := _car(-0.8,-45.0)
 	check(_to_wall(car), "no wall hit")
 	near(car.speed, 1.26, 1e-6, "at the hit")
 	_run(car, Steer.Kind.NONE, 0.25)
@@ -99,27 +100,27 @@ func test_holding_into_the_wall_is_one_hit_and_slides_at_90_percent() -> void:
 
 
 func test_leaving_the_wall_and_coming_back_is_a_second_hit() -> void:
-	var car := _car(-0.95, -45.0)
+	var car := _car(-0.8,-45.0)
 	check(_to_wall(car), "no wall hit")
 	_run(car, Steer.Kind.NONE, 0.2)
 	_run(car, Steer.Kind.RIGHT, 0.25)
 	_run(car, Steer.Kind.LEFT, 0.25)
 	_run(car, Steer.Kind.NONE, 0.8)
-	check(_lateral(car) < -0.7 or car.edges.wall_hits > 1, "never came back: %s" % _lateral(car))
+	check(_lateral(car) < -0.545 or car.edges.wall_hits > 1, "never came back: %s" % _lateral(car))
 	_run(car, Steer.Kind.LEFT, 1.0)
 	eq(car.edges.wall_hits, 2, "hits")
 
 
 func test_the_wall_tells_the_look_where_it_was_touched() -> void:
-	var car := _car(-0.95, -90.0)
+	var car := _car(-0.8,-90.0)
 	check(_to_wall(car), "no wall hit")
 	eq(car.edges.wall_hit_side, LEFT, "side")
 	var touched := Vector2(car.edges.wall_hit_x, car.edges.wall_hit_y)
-	near(_b().lateral_offset(touched.x, touched.y), -1.0, 0.02, "touched at the road's edge")
+	near(_b().lateral_offset(touched.x, touched.y), -0.845, 0.02, "touched where the car's side meets the hedge")
 
 
 func test_a_wall_hit_ends_a_drift_but_not_a_boost() -> void:
-	var car := _car(-0.5, -20.0)
+	var car := _car(-0.3, -20.0)
 	# Held for 0.45 s the car drifts (0.3 s), then it is put at the wall.
 	_run(car, Steer.Kind.LEFT, 0.45)
 	check(car.drifting(), "no drift to end")
@@ -246,5 +247,5 @@ func test_an_airborne_car_is_held_at_the_edges_and_slows_on_landing_on_grass() -
 	var walled := _car(-1.2, 0.0)
 	walled.take_off(1.0, 0.0)
 	var events := walled.fly(DT, _b())
-	near(_lateral(walled), -1.0, 0.01, "held at the wall")
+	near(_lateral(walled), -0.845, 0.01, "held at the wall")
 	check(events.has(RallyCar.Event.WALL_BUMP), "no hit in the air: %s" % [events])

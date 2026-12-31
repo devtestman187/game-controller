@@ -33,7 +33,7 @@ func test_a_driver_alone_laps_at_most_3_percent_slower_than_before() -> void:
 		check(lap_s > 0.0 and lap_s <= most_s, "%s lap %.4f s, at most %.4f" % [track_id, lap_s, most_s])
 
 
-## Seeds 30, 31 and 32 are neighbors: left (-0.45), middle (0) and right (+0.45), each within 0.1 of it.
+## Seeds 30, 31 and 32 are neighbors: left (-0.6), middle (0) and right (+0.6), each within 0.05 of it.
 func test_neighbor_seats_keep_left_middle_and_right_lines_after_the_start() -> void:
 	var sim := _sim(true)
 	var car: RallyCar = sim.cars["c0"]
@@ -43,18 +43,18 @@ func test_neighbor_seats_keep_left_middle_and_right_lines_after_the_start() -> v
 		_near(line.home(sim, car), 0.2, 0.01, "seed %d holds its start lane" % (30 + i))
 		# Past the 5 tiles of the start.
 		_put(sim, "c0", 14.0, 0.2)
-		_near(line.home(sim, car), -0.45 + 0.45 * i, 0.101, "seed %d's own line" % (30 + i))
+		_near(line.home(sim, car), -0.6 + 0.6 * i, 0.051, "seed %d's own line" % (30 + i))
 
 
-## The car ahead is 0.6 tiles on; a body and a little air is 0.45 to its side.
+## The car ahead is 0.6 tiles on; a body and a little air is 0.65 to its side.
 func test_a_driver_goes_round_a_car_close_ahead_on_the_side_it_is_on() -> void:
 	var sim := _sim(true)
 	var car: RallyCar = sim.cars["c0"]
 	_put(sim, "c0", 8.0, 0.0)
 	_put(sim, "c1", 8.6, 0.0)
-	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.45, 0.01, "past a car in the middle")
+	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.65, 0.01, "past a car in the middle")
 	_put(sim, "c1", 8.6, 0.3)
-	_near(Line.new(1).around(sim, car, 8.0, 0.0), -0.15, 0.01, "past a car right of it: 0.3 - 0.45")
+	_near(Line.new(1).around(sim, car, 8.0, 0.0), -0.35, 0.01, "past a car right of it: 0.3 - 0.65")
 
 
 func test_a_car_far_ahead_or_well_to_the_side_changes_nothing() -> void:
@@ -63,8 +63,8 @@ func test_a_car_far_ahead_or_well_to_the_side_changes_nothing() -> void:
 	_put(sim, "c0", 8.0, 0.0)
 	_put(sim, "c1", 11.0, 0.0)
 	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.0, 0.001, "3 tiles ahead")
-	_put(sim, "c1", 8.6, 0.5)
-	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.0, 0.001, "0.5 to the side")
+	_put(sim, "c1", 8.6, 0.7)
+	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.0, 0.001, "0.7 to the side")
 
 
 func test_with_the_setting_off_the_driver_aims_as_today() -> void:

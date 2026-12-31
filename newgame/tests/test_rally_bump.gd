@@ -1,6 +1,6 @@
-## The bump: two cars that touch at more than a gentle closing speed hop apart. On a road so wide that no car meets a
-## wall, unless a test says otherwise. A car's gap is 0.3 tiles; a bump opens a pair by 0.25 tiles, half each, over
-## 0.2 s (12 steps of 1/60 s); the same pair bumps again 0.6 s (36 steps) later at the earliest.
+## The bump: two cars that touch at more than a gentle closing speed (0.4 tiles/s) hop apart. On a road so wide that
+## no car meets a wall, unless a test says otherwise. A body is 0.553 tiles wide; a bump opens a pair by 0.1 tiles
+## more, half each, over 0.2 s (12 steps of 1/60 s); the same pair bumps again 0.6 s (36 steps) later at the earliest.
 extends "res://tests/rally/rally_car_case.gd"
 
 const Bump := preload("res://scripts/rally/rally_bump.gd")
@@ -27,11 +27,11 @@ class AskedTrack extends "res://tests/rally/timed_track.gd":
 		return found
 
 
-func _bump(track: RallyTrack = null, computers: Array[String] = [], ramps := false) -> Bump:
+func _bump(track: RallyTrack = null, ramps := false) -> Bump:
 	var rules := RallySettings.new()
 	rules.bump = true
 	rules.ramps = ramps
-	return Bump.new(wide() if track == null else track, rules, computers)
+	return Bump.new(wide() if track == null else track, rules)
 
 
 # A car of the usual speed, 1.4 tiles/s.
@@ -60,28 +60,26 @@ func _converging(y := 2.0) -> Array[RallyCar]:
 	return [_car("a", 5.0, y, 0.2), _car("b", 5.0, y + 0.25, -0.2)]
 
 
-func test_a_bump_opens_the_pair_a_quarter_tile_in_0_2_s_and_turns_and_slows_nobody() -> void:
+func test_a_bump_parts_the_pair_at_once_and_a_tenth_of_a_tile_more_and_turns_and_slows_nobody() -> void:
 	var cars := _converging()
 	var bump := _bump()
-	_run(bump, cars, 6)
-	# Half the time, half the way: each has moved 0.0625.
-	near(cars[0].y, 1.9375, NEAR, "a after 0.1 s")
-	near(cars[1].y, 2.3125, NEAR, "b after 0.1 s")
-	_run(bump, cars, 6)
-	near(cars[0].y, 1.875, NEAR, "a after 0.2 s")
-	near(cars[1].y, 2.375, NEAR, "b after 0.2 s")
+	_run(bump, cars, 2)
+	check(cars[1].y - cars[0].y >= 0.553, "a body apart after two steps, not %s" % (cars[1].y - cars[0].y))
+	_run(bump, cars, 10)
+	var gap := cars[1].y - cars[0].y
+	check(gap >= 0.653, "and the hop's 0.1 by 0.2 s, not %s" % gap)
+	near(cars[0].y + cars[1].y, 4.25, 0.02, "half each")
 	_run(bump, cars, 12)
-	near(cars[1].y - cars[0].y, 0.5, NEAR, "apart, so no more")
+	near(cars[1].y - cars[0].y, gap, NEAR, "apart, so no more")
 	eq([cars[0].heading, cars[1].heading, cars[0].speed, cars[1].speed], [0.2, -0.2, 1.4, 1.4], "headings, speeds")
 
 
-func test_a_gentle_touch_only_gets_the_soft_push() -> void:
-	# 2 * 1.4 * sin(0.1) = 0.2795 tiles/s is gentle; 2 * 1.4 * sin(0.115) = 0.3213 is a bump.
-	var gentle: Array[RallyCar] = [_car("a", 5.0, 2.0, 0.1), _car("b", 5.0, 2.25, -0.1)]
-	eq(_who(_bump().step(DT, gentle)), [], "gentle")
-	# The soft push: a quarter of the 0.05 overlap each.
-	near(gentle[0].y, 1.9875, NEAR, "soft push")
-	var harder: Array[RallyCar] = [_car("a", 5.0, 2.0, 0.115), _car("b", 5.0, 2.25, -0.115)]
+func test_a_gentle_touch_parts_with_no_bump() -> void:
+	# 2 * 1.4 * sin(0.14) = 0.3907 tiles/s is gentle; 2 * 1.4 * sin(0.15) = 0.4184 is a bump.
+	var gentle: Array[RallyCar] = [_car("a", 5.0, 2.0, 0.14), _car("b", 5.0, 2.45, -0.14)]
+	eq(_who(_run(_bump(), gentle, 2)), [], "gentle")
+	check(gentle[1].y - gentle[0].y >= 0.553, "a body apart, not %s" % (gentle[1].y - gentle[0].y))
+	var harder: Array[RallyCar] = [_car("a", 5.0, 2.0, 0.15), _car("b", 5.0, 2.45, -0.15)]
 	eq(_bump().step(DT, harder).size(), 2, "past gentle")
 
 
@@ -91,7 +89,7 @@ func test_the_one_closing_in_is_the_bumper() -> void:
 	cars[1].speed = 2.8
 	eq(_who(_bump().step(DT, cars)), [["rear", "front"]], "from behind")
 	# Beside: only b turns in, 1.4 * sin(0.4) = 0.545.
-	var beside: Array[RallyCar] = [_car("a", 5.0, 2.0), _car("b", 5.0, 2.25, -0.4)]
+	var beside: Array[RallyCar] = [_car("a", 5.0, 2.0), _car("b", 5.0, 2.45, -0.4)]
 	eq(_who(_bump().step(DT, beside)), [["b", "a"]], "from the side")
 
 
@@ -118,24 +116,24 @@ func test_a_car_in_the_air_is_never_bumped_and_stops_sliding() -> void:
 	var later := _converging()
 	var bump := _bump()
 	_run(bump, later, 6)
+	var held := [later[0].x, later[0].y, later[1].x, later[1].y]
 	later[1].take_off(1.0, 0.0)
 	_run(bump, later, 6)
-	near(later[0].y, 1.9375, NEAR, "a stops when b takes off")
-	near(later[1].y, 2.3125, NEAR, "b stops in the air")
+	eq([later[0].x, later[0].y, later[1].x, later[1].y], held, "both stop when b takes off")
 
 
 func test_a_pair_apart_asks_the_track_nothing() -> void:
-	# Far apart, and exactly at the 0.3 tiles where they no longer touch.
-	for x: float in [9.0, 0.3]:
+	# Far apart, and nose to tail just past the 1.193 tiles where they no longer touch.
+	for x: float in [9.0, 1.2]:
 		var track := AskedTrack.new()
 		var cars: Array[RallyCar] = [_car("a", 0.0, 2.0), _car("b", x, 2.0)]
-		eq(_who(_run(_bump(track, [], true), cars, 12)), [], "no bump at %s apart" % x)
+		eq(_who(_run(_bump(track, true), cars, 12)), [], "no bump at %s apart" % x)
 		eq(track.asked, 0, "times the track is asked at %s apart" % x)
 		eq([cars[0].x, cars[0].y, cars[1].x, cars[1].y], [0.0, 2.0, x, 2.0], "places at %s apart" % x)
 
 
-# Halving a stopped move asks 18 spots a car, all within a step's slide of 0.01 tile: only the few segments that can be
-# closest along it are measured, where a cell of the grid lists three times as many.
+# Halving a stopped move asks 18 spots a car, all within a step's push: only the few segments that can be closest along
+# it are measured, where a cell of the grid lists three times as many.
 func test_a_slide_stopped_at_the_wall_measures_few_segments_a_question() -> void:
 	var track := AskedTrack.new()
 	var cars := _pair_on(track, 3.5, -0.9)
@@ -144,38 +142,25 @@ func test_a_slide_stopped_at_the_wall_measures_few_segments_a_question() -> void
 	check(track.looked <= 6 * track.asked, "%d segments for %d questions" % [track.looked, track.asked])
 
 
-func test_from_behind_the_front_car_gains_at_most_0_05_tiles() -> void:
-	var cars: Array[RallyCar] = [_car("rear", 5.0, 2.0), _car("front", 5.2, 2.0)]
+func test_from_behind_the_front_car_gains_at_most_0_05_tiles_and_the_rear_one_loses_nothing() -> void:
+	# 0.9 apart, nose into tail: the middles are past the 0.64 where the two would be side by side.
+	var cars: Array[RallyCar] = [_car("rear", 5.0, 2.0), _car("front", 5.9, 2.0)]
 	cars[0].speed = 2.8
-	_run(_bump(), cars, 12)
-	near(cars[1].x, 5.25, NEAR, "front")
-	# The rear car takes its own half, 0.125.
-	near(cars[0].x, 4.875, NEAR, "rear")
+	_run(_bump(), cars, 30)
+	near(cars[1].x, 5.95, NEAR, "front")
+	near(cars[0].x, 5.0, NEAR, "rear")
+	check(absf(cars[1].y - cars[0].y) >= 0.45,"and they part sideways: %s" % absf(cars[1].y - cars[0].y))
 
 
-func test_a_computer_car_never_moves_a_player_back() -> void:
-	# The player runs into a computer car: the computer car gains its 0.05, the player keeps their place.
-	var cars: Array[RallyCar] = [_car("p", 5.0, 2.0), _car("cpu", 5.2, 2.0)]
-	cars[0].speed = 2.8
-	_run(_bump(null, ["cpu"] as Array[String]), cars, 12)
-	near(cars[0].x, 5.0, NEAR, "player")
-	near(cars[1].x, 5.25, NEAR, "computer")
-	# A gentle touch too: the soft push may not take the player back either.
-	var soft: Array[RallyCar] = [_car("p", 5.0, 2.0), _car("cpu", 5.2, 2.0)]
-	_run(_bump(null, ["cpu"] as Array[String]), soft, 1)
-	near(soft[0].x, 5.0, NEAR, "player, gentle")
-	near(soft[1].x, 5.225, NEAR, "computer, gentle")
-
-
-func test_a_car_whose_player_is_away_counts_as_a_computer_car() -> void:
-	for away: bool in [true, false]:
-		var bump := _bump()
-		bump.set_away("x", away)
-		var cars: Array[RallyCar] = [_car("p", 5.0, 2.0), _car("x", 5.2, 2.0)]
-		cars[0].speed = 2.8
-		_run(bump, cars, 12)
-		# Away: the player keeps their place. Back at the controls: the two share the hop, 0.125 back.
-		near(cars[0].x, 5.0 if away else 4.875, NEAR, "player, other away %s" % away)
+func test_a_side_bump_between_turned_cars_takes_nobody_back() -> void:
+	var cars := _converging()
+	var from: Array[Vector2] = [Vector2(cars[0].x, cars[0].y), Vector2(cars[1].x, cars[1].y)]
+	var bump := _bump()
+	for i in 12:
+		bump.step(DT, cars)
+		for c in 2:
+			var moved := Vector2(cars[c].x, cars[c].y) - from[c]
+			check(moved.dot(Vector2.from_angle(cars[c].heading)) >= -NEAR, "car %d taken back at step %d" % [c, i])
 
 
 # A car `lateral` tiles right of the middle, its nose turned `turn` radians right of the road.
@@ -191,13 +176,13 @@ func _pair_on(track: RallyTrack, progress: float, left: float) -> Array[RallyCar
 
 
 # 3.5 tiles along loop_a is on its straight top; the road reaches 1.0 from the middle and the wall margin 0.95.
-func test_the_slide_stops_short_of_the_wall_margin() -> void:
+func test_the_slide_stops_short_of_the_wall_margin_and_the_other_car_goes_farther() -> void:
 	var cars := _pair_on(loop_a(), 3.5, -0.9)
-	var from := Vector2(cars[1].x, cars[1].y)
 	_run(_bump(loop_a()), cars, 12)
 	var out := loop_a().distance_to_centerline(cars[0].x, cars[0].y)
 	check(out > 0.9499 and out <= 0.95, "a stops at the margin, not %s out" % out)
-	near(from.distance_to(Vector2(cars[1].x, cars[1].y)), 0.125, NEAR, "b slides its own half")
+	var apart := loop_a().lateral_offset(cars[1].x, cars[1].y) - loop_a().lateral_offset(cars[0].x, cars[0].y)
+	check(apart >= 0.553, "b takes what a could not: %s apart" % apart)
 
 
 func test_a_car_beside_a_ramp_is_never_slid_onto_it() -> void:
@@ -206,28 +191,25 @@ func test_a_car_beside_a_ramp_is_never_slid_onto_it() -> void:
 	track.road_width = 100.0
 	track.ramps = [RampSpec.new(4.0, 1.0, 1.0)]
 	var cars := _pair_on(track, 3.5, -0.3)
-	_run(_bump(track, [], true), cars, 12)
+	_run(_bump(track, true), cars, 12)
 	var side := track.lateral_offset(cars[1].x, cars[1].y)
 	check(side <= 0.0 and side > -0.001, "b stops beside the ramp, not %s" % side)
 	# 1.7 before the lip is short of the ramp, so the same slide crosses the middle.
 	var clear := _pair_on(track, 2.3, -0.3)
-	_run(_bump(track, [], true), clear, 12)
-	near(track.lateral_offset(clear[1].x, clear[1].y), 0.075, 1e-3, "no ramp beside")
+	_run(_bump(track, true), clear, 12)
+	check(track.lateral_offset(clear[1].x, clear[1].y) > 0.075, "no ramp beside")
 
 
 func test_the_ramps_stretch_is_the_one_drawn() -> void:
 	eq(Bump.Rules.BUMP_RAMP_LONG_TILES, RampView.LONG_TILES, "length")
 
 
-func test_three_cars_in_a_row_bump_in_pairs_and_the_middle_one_stays() -> void:
+func test_three_cars_in_a_row_part_into_a_row() -> void:
 	var cars: Array[RallyCar] = [_car("a", 5.0, 2.0, 0.3), _car("b", 5.0, 2.25), _car("c", 5.0, 2.5, -0.3)]
-	eq(_who(_bump().step(DT, cars)), [["a", "b"], ["c", "b"]], "the outer two bump")
-	var bump := _bump()
-	cars = [_car("a", 5.0, 2.0, 0.3), _car("b", 5.0, 2.25), _car("c", 5.0, 2.5, -0.3)]
-	_run(bump, cars, 12)
-	near(cars[0].y, 1.875, NEAR, "a")
-	near(cars[1].y, 2.25, NEAR, "b")
-	near(cars[2].y, 2.625, NEAR, "c")
+	var events := _who(_run(_bump(), cars, 30))
+	check(events.has(["a", "b"]) and events.has(["c", "b"]), "the outer two bump: %s" % [events])
+	check(cars[1].y - cars[0].y >= 0.54 and cars[2].y - cars[1].y >= 0.54,
+			"a, b, c at %s, %s, %s" % [cars[0].y, cars[1].y, cars[2].y])
 
 
 func test_the_bare_rules_have_no_bump_and_the_race_has_it_on_both_loops() -> void:

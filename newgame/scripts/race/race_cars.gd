@@ -23,6 +23,8 @@ const Grounds := preload("res://scripts/race/race_grounds.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Limits := preload("res://scripts/limits.gd")
 
+## Both screens draw the cars this much under the size they were made for: a tenth smaller, so that they have room.
+const SMALLER := 0.9
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
 ## Nose up at takeoff and down at landing.

@@ -25,7 +25,7 @@ const Light := preload("res://scripts/race/race_party_light.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
-const CAR_SCALE := 1.15
+const CAR_SCALE := 1.15 * Cars.SMALLER
 const DRIVER_SCALE := 1.4
 ## The chin is a little up, so that the camera above still sees the face.
 const CHIN_UP_RAD := 0.35

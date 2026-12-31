@@ -148,7 +148,6 @@ func held_of(id: String) -> Steer.Kind:
 func set_away(id: String, away: bool) -> void:
 	if _away.has(id):
 		_away[id] = away
-		sim.set_away(id, away)
 
 
 ## Lets `delta_s` seconds pass with the first player holding `player_steer`, as run_for() does.

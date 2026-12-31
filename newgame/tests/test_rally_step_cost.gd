@@ -41,8 +41,7 @@ func _ramp_bump(track: RallyTrack) -> Bump:
 	var rules := RallySettings.new()
 	rules.bump = true
 	rules.ramps = true
-	var computers: Array[String] = []
-	return Bump.new(track, rules, computers)
+	return Bump.new(track, rules)
 
 
 ## A progress with every lip at least FAR_TILES ahead of it and at least FAR_TILES behind.
@@ -110,10 +109,11 @@ func test_a_push_off_the_road_from_past_the_wall_margin_is_refused_without_halvi
 		var at := track.point_beside(p, side * track.road_width / 2.0)
 		var out := track.point_beside(p, side * (track.road_width / 2.0 + 0.05))
 		var bump := _ramp_bump(track)
-		var car := RallyCar.new("a", at.x, at.y, 0.0)
-		var other := RallyCar.new("b", 0.0, 0.0, 0.0)
+		# Heading along the road: a push straight out is all sideways, so none of it counts as back.
+		var along := track.tangent_at(p)
+		var car := RallyCar.new("a", at.x, at.y, atan2(along.y, along.x))
 		track.asked = 0
-		bump._move(car, other, out.x - at.x, out.y - at.y)
+		bump._move(car, Vector2(out.x - at.x, out.y - at.y))
 		eq([car.x, car.y], [at.x, at.y], "side %s: the car stays" % side)
 		eq(track.asked, 2, "side %s: questions" % side)
 
