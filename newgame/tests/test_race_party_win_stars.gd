@@ -19,7 +19,7 @@ const SIZE := Vector2i(1920, 1080)
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_HALF := 0.95
 const FACE: Array[Vector3] = [Vector3(-0.34, 1.33, 0.9), Vector3(0.34, 1.33, 0.9), Vector3(0, 0.91, 0.87)]
-const HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 0.1)]
+const HANDS: Array[Vector3] = [Vector3(-1.8, 2.65, 0.1), Vector3(1.8, 2.65, 0.1)]
 const HAND_RADIUS := 0.42
 ## How far from the head's middle a star's may be, in head half widths: "about 2.2".
 const NEAR := 2.25

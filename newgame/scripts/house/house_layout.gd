@@ -14,7 +14,8 @@ const HOUSES_MOST := 8
 const APART_WIDE := 6.5
 const APART_NARROW := 4.75
 ## Over the roof: a toy with raised arms and the winner's crown; the highest is an angel's halo, 4.19 (measured,
-## town_toy.gd); the winner's flag stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
+## town_toy.gd); the winner's flag stays under it. An arm halfway up, as the toy cheers, reaches 2.41 to each side:
+## TOY_HALF leaves it room to spare.
 const TOY_HIGH := 4.2
 const TOY_HALF := 2.8
 ## A toy that only stands, arms down: as wide as an elephant's ears, as high as that halo (measured, town_toy.gd).

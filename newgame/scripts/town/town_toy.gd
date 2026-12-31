@@ -23,9 +23,10 @@ const TOY_FOR := "toy_for"
 ## The driver's neck sits this high over the ground.
 const NECK_HIGH := 0.85
 const SHOULDER := Vector3(0.5, 1.25, 0.05)
-## Where the hands are, the one on -X first: hanging, and thrown up with the left one higher, past the hat.
+## Where the hands are, the one on -X first: hanging, and thrown up, past the ears and hats. Each pose's two are
+## mirror images, so that the arms are one length and level (a child reads unlike arms as something wrong).
 const HANDS_DOWN: Array[Vector3] = [Vector3(-1.02, 0.72, 0.3), Vector3(1.02, 0.72, 0.3)]
-const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.8, 3.4, 0.15)]
+const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.65, 2.85, 0.15)]
 ## An arm's radius at the shoulder and at the hand, and the hand's: thrown up they are bigger, to read from far.
 const ARM_DOWN := Vector3(0.2, 0.17, 0.27)
 const ARM_UP := Vector3(0.24, 0.21, 0.4)

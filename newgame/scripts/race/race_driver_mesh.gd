@@ -23,17 +23,17 @@ const HAND_RADIUS := 0.42
 const ARM_RADII := Vector2(0.24, 0.21)
 ## Darker than the torso, so that an arm stands out against its own car.
 const ARM_SHADE := 0.3
-## Where the hands are, the driver's right one first. Turn is written for a bend to the right: both hands on a wheel
-## that is turned, the inner one low.
-const TURN_HANDS: Array[Vector3] = [Vector3(-1.35, 0.35, 0.75), Vector3(1.25, 1.45, 0.75)]
+## Where the hands are, the driver's right one first. In every pose the two arms are one length. Turn is written for
+## a bend to the right: both hands on a wheel that is turned, the inner one low.
+const TURN_HANDS: Array[Vector3] = [Vector3(-1.47, 0.34, 0.86), Vector3(1.17, 1.34, 0.67)]
 ## Thrown forward, to hold on.
 const BUMP_HANDS: Array[Vector3] = [Vector3(-0.85, 0.7, 1.55), Vector3(0.85, 0.7, 1.55)]
 ## Flung out, not level with each other.
-const BUMPED_HANDS: Array[Vector3] = [Vector3(-1.85, 1.3, 0.0), Vector3(1.75, 0.35, 0.0)]
+const BUMPED_HANDS: Array[Vector3] = [Vector3(-1.73, 1.22, 0.0), Vector3(1.95, 0.33, 0.0)]
 ## Well clear of the head and the hats, as the approved sketch has them: from above the arms show.
 const GAIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.65, 2.0, 0.1)]
-## The left one goes on up and out past the hat: from above it reads as one raised arm.
-const WIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 0.1)]
+## Both arms go on up past the gain's, level and as long as each other.
+const WIN_HANDS: Array[Vector3] = [Vector3(-1.8, 2.65, 0.1), Vector3(1.8, 2.65, 0.1)]
 ## How far the head looks into a bend, about its own upright middle: it keeps its place.
 const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.

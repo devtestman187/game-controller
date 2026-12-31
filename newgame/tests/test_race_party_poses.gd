@@ -266,15 +266,15 @@ func _depth(view: View, point: Vector3) -> float:
 func _hands(pose: Vector2i) -> Array[Vector3]:
 	match pose.x:
 		DriverState.Kind.TURN:
-			return [Vector3(-1.35 * pose.y, 0.35, 0.75), Vector3(1.25 * pose.y, 1.45, 0.75)]
+			return [Vector3(-1.47 * pose.y, 0.34, 0.86), Vector3(1.17 * pose.y, 1.34, 0.67)]
 		DriverState.Kind.BUMP:
 			return [Vector3(-0.85, 0.7, 1.55), Vector3(0.85, 0.7, 1.55)]
 		DriverState.Kind.BUMPED:
-			return [Vector3(-1.85, 1.3, 0.0), Vector3(1.75, 0.35, 0.0)]
+			return [Vector3(-1.73, 1.22, 0.0), Vector3(1.95, 0.33, 0.0)]
 		DriverState.Kind.GAIN:
 			return [Vector3(-1.65, 2.0, 0.1), Vector3(1.65, 2.0, 0.1)]
 		DriverState.Kind.WIN:
-			return [Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 0.1)]
+			return [Vector3(-1.8, 2.65, 0.1), Vector3(1.8, 2.65, 0.1)]
 		_:
 			return []
 
