@@ -1,0 +1,67 @@
+## Which piece plays on this device: the pages' piece, the winners', or the running game's chosen one, and while a
+## music row is chosen that row's game's, so that it is heard as it is picked. A device that joined somebody plays none.
+extends Node
+
+const MusicPlayer := preload("res://scripts/sound/music_player.gd")
+const MusicLoader := preload("res://scripts/sound/music_loader.gd")
+const MusicList := preload("res://scripts/sound/music_list.gd")
+const Choices := preload("res://scripts/sound/music_choices.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const MusicRow := preload("res://scripts/party/screens/music_row.gd")
+
+## The title, the lobby and the town; the winners' moment and the party's end.
+const PAGE_FILE := "dance-c.ogg"
+const WIN_FILE := "pop-a.ogg"
+
+## Tests replace it, so that none needs the music files.
+static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.new()
+
+var player := MusicPlayer.new()
+
+
+func _init() -> void:
+	name = "MusicGate"
+	player.loader = default_loader.call()
+	add_child(player)
+
+
+## Call every picture. `joined`: this device is somebody else's controller.
+func follow(host: HostPage, joined: bool) -> void:
+	var party: Party = null
+	if host != null and host.party_host != null:
+		party = host.party_host.party
+	var choices := Choices.current()
+	var list := MusicList.shared()
+	var piece: MusicList.Piece = null
+	if not joined:
+		var row := _chosen_row()
+		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
+	player.set_volume(choices.volume)
+	player.set_quiet(party != null and party.paused)
+	if piece == null:
+		player.want("")
+	else:
+		player.want(list.path_of(piece), piece.loop_at_s)
+
+
+## `party` is null before there is one.
+static func piece_of(party: Party, choices: Choices, list: MusicList) -> MusicList.Piece:
+	if party == null:
+		return list.by_file(PAGE_FILE)
+	match party.phase:
+		Party.Phase.GAME, Party.Phase.RESULTS:
+			var game := "shape" if party.kind() == Result.Game.SHAPE_RACE else "rally"
+			return choices.piece_for(game, list)
+		Party.Phase.REWARD, Party.Phase.END:
+			return list.by_file(WIN_FILE)
+	return list.by_file(PAGE_FILE)
+
+
+## The game of the music row that has the focus; "" for none, and for the loudness row.
+func _chosen_row() -> String:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus == null or not focus.has_meta(MusicRow.GAME_META):
+		return ""
+	return focus.get_meta(MusicRow.GAME_META)

@@ -40,6 +40,7 @@ const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
+const MusicGate := preload("res://scripts/party/screens/music_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -146,6 +147,7 @@ var _hosting: HostingGate = _gates[&"host"]
 var _game := RaceGate.new(self)
 var _points := PointsGate.new(self)
 var _pause := PauseGate.new(self)
+var _music := MusicGate.new()
 
 
 static func device_kind() -> Kind:
@@ -170,6 +172,8 @@ func _ready() -> void:
 	title.visibility_changed.connect(_layout)
 	asked.connect(_on_asked)
 	add_child(title)
+	# Internal: it is no page.
+	add_child(_music, false, Node.INTERNAL_MODE_BACK)
 	_connect_gates()
 	resized.connect(_layout)
 	_layout()
@@ -198,6 +202,7 @@ func _exit_tree() -> void:
 ## smoothly, and none during the title's show. The card sees to the rest.
 func _process(delta: float) -> void:
 	_street.step(delta)
+	_music.follow(host, joining.is_open())
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
 		pass_time(delta)
@@ -314,7 +319,7 @@ func _front() -> Control:
 	if _game.playing():
 		return null
 	for page: Control in [_game.teams, card, more, setup, ending, reward, goal, board, _hosting.question, lobby,
-			settings.namer, settings.page, joining.name_page(), _hosting.namer, title]:
+			settings.namer, settings.music, settings.page, joining.name_page(), _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null

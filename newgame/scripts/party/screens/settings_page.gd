@@ -1,10 +1,11 @@
 ## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Colorblind mode" and the picture
 ## switches this machine offers; on a big screen "Colorblind mode" and the switches. It writes the same files as the
-## trial pages, with their own code, and only when a value changes.
+## trial pages, with their own code, and only when a value changes. "Music" in the other corner leads to its own page.
 extends Control
 
 signal back_chosen
 signal name_chosen
+signal music_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -54,6 +55,7 @@ var _tuning: GraphicsFile
 var _names: NameFile
 var _title := Style.label("Settings", Style.title_font(), 16)
 var _back := Parts.button("Back", "Back")
+var music_button := Parts.button("Music", "Music")
 var _floating := Parts.button("FloatingStick", "")
 var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
@@ -81,6 +83,8 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	add_child(_title)
 	_back.pressed.connect(back_chosen.emit)
 	add_child(_back)
+	music_button.pressed.connect(music_chosen.emit)
+	add_child(music_button)
 	if phone:
 		_build_cards()
 	_colors.picked.connect(_pick_color)
@@ -113,6 +117,7 @@ func show_page() -> void:
 func lay_out(area: Rect2) -> void:
 	var corner := Parts.corner_rect(area)
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	Parts.place(music_button, corner, Parts.CORNER_TEXT, area)
 	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
 	Style.fit(_title)
 	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
@@ -301,7 +306,7 @@ func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
 
 ## The buttons line by line, top to bottom.
 func _lines() -> Array[Array]:
-	var out: Array[Array] = [[_back]]
+	var out: Array[Array] = [[_back, music_button]]
 	for i in range(0, _cards.size(), 2):
 		out.append(_cards[i].buttons + _cards[i + 1].buttons)
 	out.append(_colors.buttons)
@@ -325,7 +330,9 @@ func _link_focus() -> void:
 			var b: Button = line[c]
 			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
 			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
-			b.focus_neighbor_top = b.get_path_to(b if r == 0 else _nearest(b, lines[r - 1]))
+			# Up into the corners is always Back, as a child knows it; "Music" is one press right of it.
+			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
+			b.focus_neighbor_top = b.get_path_to(over)
 			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
 	for i in all.size():
 		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])

@@ -8,6 +8,7 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
 const SettingsPage := preload("res://scripts/party/screens/settings_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
+const MusicPage := preload("res://scripts/party/screens/music_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
@@ -20,6 +21,7 @@ static var default_graphics_path := "user://graphics.json"
 
 var page: SettingsPage
 var namer: NamePage
+var music: MusicPage
 
 var _shell: Control
 ## The page Settings covers, and what takes the focus back there; unset unless open.
@@ -47,11 +49,13 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	return _graphics
 
 
-## One step back: from the typed name to the list, from the name page to Settings, from Settings to the page under it.
-## False when Settings is not open.
+## One step back: from the typed name to the list, from the name page or "Music" to Settings, from Settings to the page
+## under it. False when Settings is not open.
 func go_back() -> bool:
 	if namer != null:
 		namer.go_back()
+	elif music != null:
+		_close_music()
 	elif page != null:
 		_close()
 	else:
@@ -67,6 +71,7 @@ func open_over(behind: Control, refocus: Callable) -> void:
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.back_chosen.connect(_close)
 	page.name_chosen.connect(_open_namer)
+	page.music_chosen.connect(_open_music)
 	_shell.add_child(page)
 	_lay_out()
 	page.show_page()
@@ -76,6 +81,8 @@ func open_over(behind: Control, refocus: Callable) -> void:
 func drop() -> void:
 	if namer != null:
 		_drop_namer()
+	if music != null:
+		_drop_music()
 	if page != null:
 		_drop_page()
 
@@ -126,8 +133,32 @@ func _close_namer() -> void:
 	page.show_page()
 
 
+func _open_music() -> void:
+	music = MusicPage.new()
+	music.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	music.back_chosen.connect(_close_music)
+	page.visible = false
+	_shell.add_child(music)
+	_lay_out()
+	music.show_page()
+
+
+func _close_music() -> void:
+	_drop_music()
+	page.visible = true
+	page.music_button.grab_focus()
+
+
+func _drop_music() -> void:
+	_shell.remove_child(music)
+	music.queue_free()
+	music = null
+
+
 func _lay_out() -> void:
 	var area := SafeArea.of(_shell.get_viewport(), _safe)
+	if music != null:
+		music.lay_out(area)
 	if page != null:
 		page.lay_out(area)
 	if namer != null:

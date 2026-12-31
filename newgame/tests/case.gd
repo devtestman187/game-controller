@@ -29,6 +29,8 @@ const NetColorHelp := preload("res://scripts/party/color_help.gd")
 const NetColorPictures := preload("res://scripts/party/screens/color_pictures.gd")
 const NetTitleGate := preload("res://scripts/party/screens/title_gate.gd")
 const NetTitleWorld := preload("res://scripts/title/title_world.gd")
+const NetMusicList := preload("res://scripts/sound/music_list.gd")
+const NetMusicChoices := preload("res://scripts/sound/music_choices.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 ## The most goes at a time measurement before its smallest counts as what the work costs.
@@ -60,6 +62,12 @@ func _init() -> void:
 	NetColorHelp.default_path = run_path("color_help.json")
 	NetSavedJson.remove(NetColorHelp.default_path)
 	NetColorHelp.follow_own()
+	# No test reads the music files or the player's choice of music, or what an earlier test read of either.
+	NetMusicList.default_folder = run_path("no_music")
+	NetMusicList._shared = null
+	NetMusicChoices.default_path = run_path("music.json")
+	NetSavedJson.remove(NetMusicChoices.default_path)
+	NetMusicChoices._current = null
 	NetSettings.default_tuning_path = run_path("any_tuning.json")
 	DirAccess.remove_absolute(NetSettings.default_tuning_path)
 	NetSettings.default_graphics_path = run_path("any_graphics.json")

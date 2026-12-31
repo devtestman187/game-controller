@@ -19,6 +19,8 @@ const Player := preload("res://scripts/party/party_player.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Message := preload("res://scripts/join/message.gd")
 const StickLatch := preload("res://scripts/stick_latch.gd")
+const MusicRow := preload("res://scripts/party/screens/music_row.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 
 const PAUSE := "Pause"
 const PAUSED_BY := "%s paused"
@@ -41,6 +43,12 @@ const SIDE_HIGH := 0.13
 const SIDE_TEXT := 0.06
 ## How far the face and title move down on a phone that only sees who paused, so that they stand mid-screen.
 const ALONE_DROP := 0.17
+## While a game runs, its music row stands over the second buttons, and the face and title make room for it.
+const ROW_FACE_TOP := 0.02
+const ROW_FACE_HIGH := 0.13
+const ROW_TITLE_TOP := 0.16
+const ROW_TOP := 0.28
+const ROW_WIDE := 0.56
 
 var refreshes := 0
 ## Changes made to what is on screen.
@@ -53,6 +61,8 @@ var skip := Parts.button("Skip", "Skip this game")
 var end := Parts.button("End", "End party")
 var yes := Parts.button("Yes", "Yes")
 var no := Parts.main_button("No", "No")
+## The running game's music; null over any other page, and on a joined phone.
+var music: MusicRow
 
 var _shade := ColorRect.new()
 var _host: HostPage
@@ -104,8 +114,23 @@ func _input(event: InputEvent) -> void:
 func show_host(host: HostPage) -> void:
 	_host = host
 	host.stepped.connect(refresh)
+	_add_music(host.party_host.party)
 	refresh()
 	keep.grab_focus()
+
+
+func _add_music(party: Party) -> void:
+	# Only while a game runs: the results' card has no room for it, nor has the pause the party made itself, whose
+	# away heads stand over the card.
+	if party.phase != Party.Phase.GAME or party.paused_by == Party.NOBODY:
+		return
+	music = MusicRow.new("shape" if party.kind() == Result.Game.SHAPE_RACE else "rally")
+	add_child(music)
+	_relink = true
+	# Laid out again, now with the row.
+	var area := _area
+	_area = Rect2()
+	lay_out(area)
 
 
 ## A phone's page from the party's last message. `may_go_on`: this phone leads or paused. `head` is the pauser's, or null
@@ -149,8 +174,6 @@ func lay_out(area: Rect2) -> void:
 	_area = area
 	var high := area.size.y
 	card.add_theme_stylebox_override("panel", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	var side := high * FACE_HIGH
-	face.size = Vector2(side, side)
 	Parts.place(keep, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(no, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 	Parts.place(skip, _side_rect(area, UPPER_TOP), SIDE_TEXT, area)
@@ -210,6 +233,8 @@ func _show() -> void:
 	_set_shown(keep, not _asking and _may_keep)
 	_set_shown(yes, _asking)
 	_set_shown(no, _asking)
+	if music != null:
+		_set_shown(music, not _asking)
 	if _relink:
 		_relink = false
 		_link_focus()
@@ -228,12 +253,21 @@ func _fit_card() -> void:
 			drop = LOWER_TOP - UPPER_TOP
 		else:
 			drop = LOWER_TOP - TITLE_TOP if keep.visible else ALONE_DROP
-	face.position = Vector2(_area.get_center().x - face.size.x / 2.0, _area.position.y + high * (FACE_TOP + drop))
+	var row := music != null and not _asking
+	var side := high * (ROW_FACE_HIGH if row else FACE_HIGH)
+	face.size = Vector2(side, side)
+	var face_top := ROW_FACE_TOP if row else FACE_TOP
+	face.position = Vector2(_area.get_center().x - side / 2.0, _area.position.y + high * (face_top + drop))
+	var title_top := ROW_TITLE_TOP if row else TITLE_TOP
 	var wide := _area.size.x * CARD_WIDE
 	# The longest name of wide letters has to fit inside the card.
 	var longest := PAUSED_BY % "W".repeat(PartyNames.MAX_CHARS)
 	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide))
-	Parts.place_line(title, _area, TITLE_TOP + drop, px, CARD_WIDE)
+	Parts.place_line(title, _area, title_top + drop, px, CARD_WIDE)
+	if row:
+		var row_wide := _area.size.x * ROW_WIDE
+		var at := Vector2(_area.get_center().x - row_wide / 2.0, _area.position.y + high * (ROW_TOP + drop))
+		music.lay_out(Rect2(at, Vector2(row_wide, _side_rect(_area, UPPER_TOP).size.y)), _area)
 	var first := face.position.y if face.visible else title.position.y
 	var top := first - high * CARD_PAD
 	card.position = Vector2(_area.get_center().x - wide / 2.0, top)
@@ -257,8 +291,9 @@ func _set_shown(node: Control, shown: bool) -> void:
 ## Up and down go through the shown buttons and stop at the ends; Tab goes round them.
 func _link_focus() -> void:
 	var shown: Array[Button] = []
-	for b: Button in [yes, skip, end, keep, no]:
-		if b.visible:
+	var row: Button = null if music == null or not music.visible else music.value
+	for b: Button in [yes, row, skip, end, keep, no]:
+		if b != null and b.visible:
 			shown.append(b)
 	for i in shown.size():
 		var b := shown[i]
