@@ -4,6 +4,7 @@ extends RefCounted
 
 const Lot := preload("res://scripts/town/town_lot.gd")
 const End := preload("res://scripts/town/town_end.gd")
+const Sizes := preload("res://scripts/town/town_sizes.gd")
 
 const LOTS_MOST := 8
 ## Up to this many lots are wide, with the older rewards beside the newest: letters and toys can be large then.
@@ -12,11 +13,7 @@ const APART_WIDE := 12.4
 const APART_NARROW := 6.5
 ## The lawn lies a little over the ground, so that the two never flicker.
 const LAWN_Y := 0.06
-## How far a lot reaches back from its front edge at z 0.
-const DEEP := 8.4
-## The far and near edges (z) of the pavement and of the street in front of the lots.
-const PAVEMENT_Z := Vector2(0.5, 1.7)
-const STREET_Z := Vector2(1.9, 5.7)
+const DEEP := Sizes.DEEP
 ## A long lens from well above, so that the far lots look about as large as the near ones.
 const FOV_DEG := 26.0
 const PITCH_DEG := 33.0

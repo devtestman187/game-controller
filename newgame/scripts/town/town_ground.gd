@@ -4,7 +4,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const Layout := preload("res://scripts/town/town_layout.gd")
+const Sizes := preload("res://scripts/town/town_sizes.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
 
 const LAWN := Color("#9ad58c")
@@ -31,8 +31,8 @@ static func grass(kit: Kit) -> ArrayMesh:
 
 static func street(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	var pave := Layout.PAVEMENT_Z
-	var road := Layout.STREET_Z
+	var pave := Sizes.PAVEMENT_Z
+	var road := Sizes.STREET_Z
 	_patch(m, Vector3(0, 0.03, (pave.x + pave.y) * 0.5), Vector2(WAY, pave.y - pave.x), PAVING)
 	_patch(m, Vector3(0, 0.04, (road.x + road.y) * 0.5), Vector2(WAY, road.y - road.x), Kit.ROAD)
 	for edge: float in [road.x - 0.1, road.y + 0.1]:
@@ -48,7 +48,7 @@ static func street(kit: Kit) -> ArrayMesh:
 ## The square before the street at the end of the party, so that no empty lawn lies under the champions.
 static func square(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	var from := Layout.STREET_Z.y + 0.2
+	var from := Sizes.STREET_Z.y + 0.2
 	_patch(m, Vector3(0, 0.035, (from + SQUARE_TO) * 0.5), Vector2(WAY, SQUARE_TO - from), PAVING)
 	var rows := int((SQUARE_TO - from) / SQUARE_STONE)
 	for k in rows:
@@ -74,7 +74,7 @@ static func pond(kit: Kit) -> ArrayMesh:
 static func lawn(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	var front := 0.5
-	var band := (Layout.DEEP + 0.3) / 7.0
+	var band := (Sizes.DEEP + 0.3) / 7.0
 	for k in 7:
 		_patch(m, Vector3(0, 0.05, front - band * (k + 0.5)), Vector2(1.0, band),
 			LAWN if k % 2 == 0 else LAWN.lightened(0.07))
