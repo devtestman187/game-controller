@@ -63,7 +63,7 @@ func test_four_cars_stand_on_the_grid_where_the_rules_put_them() -> void:
 	_near(world.cars["cpu3"].position, _at(1.3, 5.0), "cpu3")
 	_near(world.cars["you"].position, _at(2.1, 5.0), "you")
 	# The nose is -Z, and up the board is -z.
-	_near(-world.cars["you"].basis.z, Vector3(0, 0, -1), "nose")
+	_near(-world.cars["you"].basis.z.normalized(), Vector3(0, 0, -1), "nose")
 	for id: String in world.cars:
 		check(world.cars[id].get_node_or_null("Driver") is MeshInstance3D, "driver on " + id)
 	eq(world.wheels.multimesh.instance_count, 16, "wheels")
@@ -88,7 +88,8 @@ func test_a_freed_world_leaves_no_node_behind() -> void:
 func test_the_car_size_setting_scales_the_model_and_nothing_else() -> void:
 	var world := await _world(0.8)
 	world.update(_session())
-	check(is_equal_approx(world.cars["you"].basis.get_scale().x, 0.8), "scale %s" % world.cars["you"].basis.get_scale())
+	# Drawn a tenth under the setting: 0.8 x 0.9 = 0.72.
+	check(is_equal_approx(world.cars["you"].basis.get_scale().x, 0.72), "scale %s" % world.cars["you"].basis.get_scale())
 	_near(world.cars["you"].position, _at(2.1, 5.0), "place")
 
 

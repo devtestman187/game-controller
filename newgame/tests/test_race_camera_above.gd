@@ -213,9 +213,11 @@ func test_the_pointer_leans_back_to_face_the_view_from_above() -> void:
 		var crown := Vector3(0, 3.14, 0.25)
 		var up := Vector3(0, 0.642788, -0.766044)
 		var toward := Vector3(0, 0.766044, 0.642788)
-		_close(marker.global_position, _at(2.1, 5.0) + (crown + up * 1.235 + toward) * size, "place at %s" % size)
+		# Cars are drawn a tenth under the setting, and the pointer with its car.
+		var drawn := 0.9 * size
+		_close(marker.global_position, _at(2.1, 5.0) + (crown + up * 1.235 + toward) * drawn, "place at %s" % size)
 		var lean := marker.global_basis
-		check(lean.is_equal_approx(Basis(Vector3.RIGHT, deg_to_rad(-50.0)).scaled_local(Vector3.ONE * 1.25 * size)),
+		check(lean.is_equal_approx(Basis(Vector3.RIGHT, deg_to_rad(-50.0)).scaled_local(Vector3.ONE * 1.25 * drawn)),
 			"lean at %s: %s" % [size, lean])
 		unmount()
 

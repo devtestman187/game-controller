@@ -162,9 +162,10 @@ func test_the_saved_car_size_sizes_the_cars_and_not_the_rules() -> void:
 	if not await _to_race_alone():
 		return
 	_drive()
+	# Drawn a tenth under the setting: 0.7 x 0.9 = 0.63.
 	for body: Node3D in page.rally.world.cars.values():
 		var scale := body.basis.get_scale()
-		check(scale.is_equal_approx(Vector3.ONE * 0.7), "car scale %s, want 0.7" % scale)
+		check(scale.is_equal_approx(Vector3.ONE * 0.63), "car scale %s, want 0.63" % scale)
 	eq(page.host.party_host.race.session.sim.settings.car_size, 1.0, "the rules' car size")
 
 

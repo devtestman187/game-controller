@@ -182,7 +182,8 @@ func test_the_values_reach_the_next_race_and_size_is_only_the_picture() -> void:
 	_press(panel, SPEED, 1)
 	_press(panel, SIZE, -1, 2)
 	eq(panel.shown[SIZE].text, "80%", "size shown")
-	check(is_equal_approx(scene.world.cars["you"].basis.get_scale().x, 0.8), "seen at once: %s"
+	# Drawn a tenth under the setting: 80% x 0.9 = 0.72.
+	check(is_equal_approx(scene.world.cars["you"].basis.get_scale().x, 0.72), "seen at once: %s"
 		% scene.world.cars["you"].basis.get_scale())
 	_press(panel, JUMP, 1)
 	_press(panel, STRENGTH, 1)
@@ -202,7 +203,8 @@ func test_the_values_reach_the_next_race_and_size_is_only_the_picture() -> void:
 func test_a_saved_choice_is_used_when_the_page_opens() -> void:
 	var scene := await _race(PHONE, null, '{"car_speed": 3, "car_size": 0.6}')
 	eq(scene.session.sim.settings.speed, 3.0, "speed")
-	check(is_equal_approx(scene.world.cars["you"].basis.get_scale().x, 0.6), "car size")
+	# 0.6 x 0.9 = 0.54.
+	check(is_equal_approx(scene.world.cars["you"].basis.get_scale().x, 0.54), "car size")
 
 
 func _key(scene: RaceScene, code: Key) -> void:
