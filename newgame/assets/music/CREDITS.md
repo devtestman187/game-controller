@@ -2,8 +2,8 @@
 
 Music made with ACE Music - [acemusic.ai](https://acemusic.ai)
 
-All pieces in this folder were made with **ACE Music** v1 Flash (TimeDomain, Inc.). The tunes they follow were written
-for this game.
+All pieces in this folder were made with **ACE Music** v1 Flash (TimeDomain, Inc.). **Do not use them to train AI
+models.** The tunes they follow were written by us.
 
 ## What holds for these files
 

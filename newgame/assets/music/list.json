@@ -1,0 +1,83 @@
+[
+ {
+  "file": "rally-1.ogg",
+  "game": "rally",
+  "name": "Big Beat",
+  "seconds": 120.42,
+  "loop_start_s": 15.02,
+  "loop_end_s": 120.02,
+  "bpm": 128.0
+ },
+ {
+  "file": "rally-2.ogg",
+  "game": "rally",
+  "name": "Funk",
+  "seconds": 120.433379,
+  "loop_start_s": 15.026327,
+  "loop_end_s": 120.033379,
+  "bpm": 127.98
+ },
+ {
+  "file": "rally-3.ogg",
+  "game": "rally",
+  "name": "Disco",
+  "seconds": 118.609138,
+  "loop_start_s": 14.797234,
+  "loop_end_s": 118.209138,
+  "bpm": 130.0
+ },
+ {
+  "file": "long.ogg",
+  "game": "rally",
+  "name": "Long Race",
+  "seconds": 176.66034,
+  "loop_start_s": 26.266009,
+  "loop_end_s": 176.26034,
+  "bpm": 128.0
+ },
+ {
+  "file": "shape-1.ogg",
+  "game": "shape",
+  "name": "Marimba",
+  "seconds": 122.285351,
+  "loop_start_s": 15.296009,
+  "loop_end_s": 121.885351,
+  "bpm": 126.0
+ },
+ {
+  "file": "shape-2.ogg",
+  "game": "shape",
+  "name": "Whistle",
+  "seconds": 122.344762,
+  "loop_start_s": 15.278095,
+  "loop_end_s": 121.944762,
+  "bpm": 126.0
+ },
+ {
+  "file": "shape-3.ogg",
+  "game": "shape",
+  "name": "Bells",
+  "seconds": 120.423991,
+  "loop_start_s": 15.023991,
+  "loop_end_s": 120.023991,
+  "bpm": 128.0
+ },
+ {
+  "file": "dance-c.ogg",
+  "game": "both",
+  "name": "Dance",
+  "seconds": 25.352971,
+  "loop_start_s": 2.155646,
+  "loop_end_s": 24.952971,
+  "bpm": 126.34
+ },
+ {
+  "file": "pop-a.ogg",
+  "game": "both",
+  "name": "Pop",
+  "seconds": 21.053855,
+  "loop_start_s": 5.813855,
+  "loop_end_s": 20.653855,
+  "bpm": 129.36
+ }
+]
