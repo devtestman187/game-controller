@@ -4,7 +4,6 @@
 ## sees all of it at any turn (house_sight.gd, house_turn.gd), into the house's one mesh.
 extends RefCounted
 
-const Models := preload("res://scripts/models.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
@@ -15,7 +14,7 @@ const HouseTurn := preload("res://scripts/house/house_turn.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
-const Stand := preload("res://scripts/town/town_stand.gd")
+const GIFT := "res://scripts/house/house_gift.gd"
 
 ## How much of its room's width and depth a prize takes at most.
 const FILL_WIDE := 0.93
@@ -25,7 +24,7 @@ const LIFT := 0.085
 ## How far a prize's front, at any turn, stays behind the room's front: as near to the edges as it gets, to be hidden
 ## least.
 const BEHIND_FRONT := 0.01
-## The depth of the golden floor's room before its frame: more than any pressed prize takes.
+## More than any pressed prize is deep.
 const BEFORE_DEEP := 1.6
 ## The corners HouseTurn measures in one step (about 1 ms on a PC), and the most a prize has: a cup and a car of 500
 ## triangles each, or a statue or car alone. A prize with more is finished by the fit.
@@ -42,18 +41,17 @@ static var _lefts: Dictionary[String, Vector2] = {}
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
-## must not change it. `tall` is for the last game's tall floor, whose cup has its car small at its foot.
+## must not change it. `tall` is for the last game's tall floor.
 static func raw(puzzle: String, stars: int, look: PlayerLook, tall := false) -> Array:
 	var key := _key(puzzle, stars, look, tall)
 	if not _raw.has(key):
 		var source := HouseCups.of(stars, look, tall).arrays if puzzle == "" else _statue(puzzle, look)
-		# The tall floor's car stands before its cup: turned about two axes they would pass through each other.
+		# One axis for the tall floor's cup and car: about two they would pass through each other.
 		_keep(key, source, 0 if tall else _cup_corners(puzzle, stars, look))
 	return _raw[key]
 
 
-## Where the prize of a floor standing at `foot` goes. A plain floor's is inside its frame. The golden floor's stands
-## before it, over the stars, as wide as the roof and as high as the floor, so that it is the one big prize.
+## Where a floor's prize goes. A golden floor's stands before the frame, over the stars and as wide as the roof.
 static func prize_room(each: HouseFloor, houses: int, foot: float) -> AABB:
 	if not each.golden:
 		return HouseMesh.inside(each, houses, foot)
@@ -94,14 +92,14 @@ static func _measure(key: String) -> void:
 ## Works out ahead where floor_with_prize will put the prize of `each`'s floor, for a step of its own.
 static func fit_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
 	raw(each.puzzle, each.stars, look, each.golden)
-	_fitted(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses,0.0),
+	_fitted(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses, 0.0),
 		HouseSight.slopes(each, houses, foot))
 
 
 ## And how far that prize can sway and hop there, after fit_ahead() and in a step of its own.
 static func sway_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
 	raw(each.puzzle, each.stars, look, each.golden)
-	_left(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses,0.0),
+	_left(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses, 0.0),
 		HouseSight.slopes(each, houses, foot))
 
 
@@ -117,7 +115,7 @@ static func _fitted(key: String, room: AABB, sight: Vector3) -> Transform3D:
 static func _left(key: String, room: AABB, sight: Vector3) -> Vector2:
 	var at := "%s %s %s" % [key, room, sight]
 	if not _lefts.has(at):
-		# Nothing hides a prize before the frame from the side, and nothing is behind it.
+		# Before the frame nothing hides it.
 		var hides := Vector3.ZERO if room.position.z >= HouseSight.STAR_Z else sight
 		_lefts[at] = _turns[key].left(_raw[key][Mesh.ARRAY_VERTEX], _fitted(key, room, sight), room, hides)
 	return _lefts[at]
@@ -125,7 +123,7 @@ static func _left(key: String, room: AABB, sight: Vector3) -> Vector2:
 
 ## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
 static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	_put(made, each, look, prize_room(each, houses,foot), Vector2(houses, foot))
+	_put(made, each, look, prize_room(each, houses, foot), Vector2(houses, foot))
 
 
 ## One floor with its prize as a mesh of its own, its foot at 0; `foot` is where it will stand in its house, which
@@ -139,7 +137,7 @@ static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, pa
 static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> HouseMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)
-	_put(made, each, look, prize_room(each, houses,0.0), Vector2(houses, foot))
+	_put(made, each, look, prize_room(each, houses, 0.0), Vector2(houses, foot))
 	return made
 
 
@@ -202,16 +200,14 @@ static func _place(key: String, room: AABB, sight: Vector3) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3.ONE * size), at)
 
 
-# Where a raw prize goes before the golden floor's frame: its back just before the stars' faces, as large as the roof's
-# width and the floor's height allow, its foot so high that no camera sees it over a star, its top under the floor's.
+# _place() before the frame: the back just before the stars, lifted so that no camera sees it over one.
 static func _place_before(key: String, room: AABB, sight: Vector3) -> Transform3D:
 	var box := _boxes[key]
 	var points: PackedVector3Array = _raw[key][Mesh.ARRAY_VERTEX]
 	var need := _turns[key].reach(points, Vector3.ZERO)
 	var back := room.position.z + BEHIND_FRONT
-	var drop := sight.x * (back - HouseSight.STAR_Z)
-	var rise := sight.y * (back - HouseSight.EDGE_Z)
-	var high := room.size.y - HouseTurn.CLEAR - LIFT - drop - rise
+	var high := room.size.y - HouseTurn.CLEAR - LIFT - sight.x * (back - HouseSight.STAR_Z)
+	high -= sight.y * (back - HouseSight.EDGE_Z)
 	var size := high / (need.x + (sight.x + sight.y) * need.z)
 	size = minf(size, (room.size.x * FILL_WIDE * 0.5 - HouseTurn.CLEAR) / need.y)
 	size = minf(size, room.size.x * FILL_WIDE / box.size.x)
@@ -260,22 +256,6 @@ static func _box(points: PackedVector3Array) -> AABB:
 
 static func _statue(puzzle: String, look: PlayerLook) -> Array:
 	var statue := HouseStatue.of(puzzle, look.ink())
-	return _gift(look) if statue == null else statue.arrays
-
-
-# For a puzzle this build has no model of: a wrapped present on a stand.
-static func _gift(look: PlayerLook) -> Array:
-	var m := Models.Mesher.new()
-	var gold := HouseCups.GOLD[HouseCups.Tone.BODY]
-	Stand.add(m, look.ink(), Stand.GRASS)
-	m.box(Vector3(0, 17.0, 0), Vector3(24.0, 24.0, 24.0), gold)
-	m.box(Vector3(0, 17.0, 0), Vector3(25.0, 25.0, 6.0), look.ink())
-	m.box(Vector3(0, 17.0, 0), Vector3(6.0, 25.0, 25.0), look.ink())
-	for side: float in [-1.0, 1.0]:
-		m.ball(Vector3(side * 5.0, 32.0, 0), Vector3(5.5, 3.5, 4.0), look.ink(), Vector2i(8, 4))
-	var from := m.mesh(null).surface_get_arrays(0)
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
-		out[slot] = from[slot]
-	return out
+	if statue != null:
+		return statue.arrays
+	return (load(GIFT) as GDScript).call("of", look)

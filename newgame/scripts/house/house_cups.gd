@@ -30,8 +30,7 @@ const HEAD_AT := Vector3(0, 2.6, 0.3)
 const HEAD_SIZE := 1.36
 ## Between the cup and the car, in cup units.
 const GAP := 4.0
-## At the foot of the tall floor's one big cup the car is this much smaller, on the dish (FOOT_AT y, its grass top),
-## right of the stem (x), and in front of it: its back is FOOT_AT z from the stem's middle.
+## The tall floor's car: its size, and on the dish, right of the stem, its back this far before it.
 const FOOT_CAR := 0.55
 const FOOT_AT := Vector3(11.0, 3.5, 8.0)
 

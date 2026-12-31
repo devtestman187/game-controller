@@ -47,8 +47,7 @@ const STAR_EDGE := 0.49
 const STAR_FILL := 0.37
 const STAR_APART := 0.93
 const STAR_UP := 0.37
-## A golden floor's stars at their largest against a plain floor's (larger ones take height from the prize), and what
-## their row leaves of the roof's width.
+## A golden floor's stars at their largest against a plain floor's, and what their row leaves of the roof's width.
 const STAR_GOLD_MOST := 1.4
 const STAR_ROOM_LEFT := 0.1
 ## The inner corners of a star against its outer ones.

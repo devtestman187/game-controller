@@ -1,8 +1,6 @@
 ## How the trophy house's cameras see into a floor, as three slopes: how far a line of sight moves down, up or
 ## sideways for each unit it goes back from the front edges. A prize fitted by them is behind no ledge, beam, roof or
-## pillar. The golden floor's prize stands before the frame instead: its slopes say how far a line of sight moves down
-## or up for each unit the prize comes forward of the stars and the roof's edge, so that it covers neither.
-## The cameras are house_layout.gd's: each slope is the steepest of the nearest and the farthest of them.
+## pillar. The cameras are house_layout.gd's: each slope is the steepest of the nearest and the farthest of them.
 extends RefCounted
 
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
@@ -42,10 +40,9 @@ static func _worked_out(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var half := HouseMesh.inside(each, houses, low).size.x * 0.5
 	var out := Vector3.ZERO
 	for eye in Layout.row_eyes(houses, [own, tallest]):
-		var seen := _from(eye, top, low + HouseMesh.ledge(each, houses))
-		seen.z = maxf(0.0, across - half) / (eye.z - EDGE_Z)
-		if each.golden:
-			seen = _before(eye, top, low + HouseMesh.star_top(each, houses))
+		var seen := _from(each, houses, low, eye)
+		if not each.golden:
+			seen.z = maxf(0.0, across - half) / (eye.z - EDGE_Z)
 		out = out.max(seen)
 	# A closer view and a phone stand right in front of the house: from this floor up to its own roof, to the
 	# tallest one's, or (the phone) three floors of 3 stars on.
@@ -55,30 +52,20 @@ static func _worked_out(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var three := Layout.PHONE_FLOORS * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST)
 	near.append_array(Layout.phone_eyes(low, minf(low + Sizes.PART * three + Sizes.ROOF_HIGH, tallest)))
 	if each.golden:
-		near.append_array(_phone_from_below(low, own))
+		# A phone glides up past the floor under this one: halfway it looks from that much lower.
+		var under := maxf(0.0, low - Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST))
+		for eye in Layout.phone_eyes(under, own):
+			near.append_array([eye, eye - Vector3(0, under * 0.5, 0)])
 	for eye in near:
-		if each.golden:
-			out = out.max(_before(eye, top, low + HouseMesh.star_top(each, houses)))
-		else:
-			out = out.max(_from(eye, top, low + HouseMesh.ledge(each, houses)))
+		out = out.max(_from(each, houses, low, eye))
 	return out
 
 
-# A phone shows the floor under the golden one too, and glides up from the foot: halfway it looks up from that much
-# lower, where the golden floor is seen already.
-static func _phone_from_below(low: float, high: float) -> Array[Vector3]:
-	var under := maxf(0.0, low - Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST))
-	var out := Layout.phone_eyes(under, high)
-	for eye in Layout.phone_eyes(under, high):
-		out.append(eye - Vector3(0, under * 0.5, 0))
-	return out
-
-
-# (down, up, 0) for a prize before the frame: down to the stars' top at `stars`, up to the floor's top edge.
-static func _before(eye: Vector3, top: float, stars: float) -> Vector3:
-	return Vector3(maxf(0.0, eye.y - stars) / (eye.z - STAR_Z), maxf(0.0, top - eye.y) / (eye.z - EDGE_Z), 0)
-
-
-# (down, up, 0) as seen from `eye`, under the edge at height `ceiling` and over the one at `ledge`.
-static func _from(eye: Vector3, ceiling: float, ledge: float) -> Vector3:
-	return Vector3(maxf(0.0, eye.y - ceiling), maxf(0.0, ledge - eye.y), 0) / (eye.z - EDGE_Z)
+# (down, up, 0) as seen from `eye`. A golden floor's prize stands before the frame: over its stars, under its top.
+static func _from(each: HouseFloor, houses: int, low: float, eye: Vector3) -> Vector3:
+	var top := HouseMesh.floor_top(each, low)
+	var up := maxf(0.0, top - eye.y) / (eye.z - EDGE_Z)
+	if each.golden:
+		return Vector3(maxf(0.0, eye.y - low - HouseMesh.star_top(each, houses)) / (eye.z - STAR_Z), up, 0)
+	var ledge := low + HouseMesh.ledge(each, houses)
+	return Vector3(maxf(0.0, eye.y - top), maxf(0.0, ledge - eye.y), 0) / (eye.z - EDGE_Z)

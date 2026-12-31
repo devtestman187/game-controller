@@ -48,10 +48,10 @@ func test_a_written_entry_is_read_back() -> void:
 		eq([read.puzzle, read.stars, read.double], cases[text], text)
 
 
-func test_an_entry_is_one_floor_and_a_double_one_two_golden_floors() -> void:
+func test_an_entry_is_one_floor_and_a_double_one_golden_floor_that_counts_two() -> void:
 	var floors := Entry.floors([Entry.of("fish", 1), Entry.of("", 3, true)] as Array[Entry])
-	var seen := floors.map(func(f: HouseFloor) -> Array: return [f.puzzle, f.stars, f.golden])
-	eq(seen, [["fish", 1, false], ["", 3, true], ["", 3, true]], "oldest first")
+	var seen := floors.map(func(f: HouseFloor) -> Array: return [f.puzzle, f.stars, f.golden, f.counts()])
+	eq(seen, [["fish", 1, false, 1], ["", 3, true, 2]], "oldest first")
 	eq(Entry.floors([] as Array[Entry]).size(), 0, "no entries, no floors")
 
 
@@ -194,7 +194,10 @@ func _sums_broken(party: Party, played: int) -> String:
 			floors += LAST_TIMES if entry.double else 1
 		if sum != player.points:
 			return "player %d has %d points, entries say %d" % [player.number, player.points, sum]
-		if Entry.floors(player.entries).size() != floors:
+		var counted := 0
+		for floor_made in Entry.floors(player.entries):
+			counted += floor_made.counts()
+		if counted != floors:
 			return "player %d's floors" % player.number
 	return ""
 
