@@ -93,7 +93,8 @@ func _hidden(each: HouseFloor, houses: int, floors: int, level: int) -> Vector2i
 				if each.golden:
 					var covers := point.z < STAR_Z or _crossing(from, point, STAR_Z).y < star_top - GRAZE
 					covers = covers or _crossing(from, point, ROOF_Z).y > ceiling + GRAZE
-					out += Vector2i(int(covers), 1)					continue
+					out += Vector2i(int(covers), 1)
+					continue
 				var low_at := _crossing(from, point, FRONT_Z)
 				var high_at := _crossing(from, point, ROOF_Z if roofed else FRONT_Z)
 				var behind := point.z < FRONT_Z and (low_at.y < foot + HouseMesh.ledge(each, houses) - GRAZE or absf(low_at.x) > half + GRAZE)
