@@ -9,7 +9,7 @@
 extends Node3D
 
 signal finished
-## The Back button of the end panel was pressed.
+## The Back button was pressed.
 signal back_requested
 
 const Flags := preload("res://scripts/flags.gd")
@@ -60,6 +60,7 @@ var _fleet := Cars.new(_kit)
 var _log: SpeedLog
 var _last_usec := 0
 var _time_is_up := false
+var _way_back: Button
 
 
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
 	set_time(0.0)
+	_way_back = _add_back(SafeArea.of(get_viewport(), safe))
 	if flags.rules == "rally":
 		rules = RulesLoad.new()
 	if not stand_in.open():
@@ -219,7 +221,8 @@ func _show_final() -> void:
 		results.add(result)
 	var area := SafeArea.of(get_viewport(), safe)
 	hud.add_child(SpeedLog.panel(result.shown_rows(), get_viewport().get_visible_rect().size, area))
-	_add_back(area)
+	# Over the end panel, for a finger.
+	hud.move_child(_way_back, -1)
 
 
 ## The run with what tells it apart from another one.
@@ -234,9 +237,10 @@ func _result(rows: Array[String]) -> SpeedResult:
 	return result
 
 
-## The way back by touch, at the top right of the end panel.
-func _add_back(area: Rect2) -> void:
+## The way back by touch, at the top right, while the test runs and on the end panel.
+func _add_back(area: Rect2) -> Button:
 	var back := SpeedLog.corner_button("Back", area, 0)
 	back.name = "Back_touch"
 	back.pressed.connect(back_requested.emit)
 	hud.add_child(back)
+	return back

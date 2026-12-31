@@ -159,7 +159,8 @@ func test_keys_reach_both_toggles_in_order() -> void:
 	var page := await _page(FakeGpu.new())
 	for step: Array in [[KEY_DOWN, "Pick_join"], [KEY_DOWN, "Pick_race"], [KEY_DOWN, "Motion"],
 			[KEY_RIGHT, "Upscale"], [KEY_UP, "Pick_race"], [KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"],
-			[KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"], [KEY_TAB, "Pick_speed"]]:
+			[KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"], [KEY_TAB, "BackToTitle"],
+			[KEY_TAB, "Pick_speed"]]:
 		await _key(page, step[0])
 		eq(_focused(page), step[1], "after " + OS.get_keycode_string(step[0]))
 

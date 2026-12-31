@@ -82,7 +82,7 @@ func test_arrows_walk_the_grid_in_order() -> void:
 	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shape"], [KEY_LEFT, "Pick_join"],
 			[KEY_DOWN, "Pick_race"], [KEY_DOWN, "Motion"], [KEY_DOWN, "Motion"], [KEY_UP, "Pick_race"],
 			[KEY_UP, "Pick_join"], [KEY_UP, "Pick_speed"],
-			[KEY_UP, "Pick_speed"], [KEY_LEFT, "Pick_speed"]]:
+			[KEY_UP, "BackToTitle"], [KEY_UP, "BackToTitle"], [KEY_DOWN, "Pick_speed"], [KEY_LEFT, "Pick_speed"]]:
 		await _key(page, step[0])
 		eq(_focused(page), step[1], "after " + OS.get_keycode_string(step[0]))
 
@@ -90,7 +90,8 @@ func test_arrows_walk_the_grid_in_order() -> void:
 func test_tab_visits_every_target_once() -> void:
 	var page := await _start()
 	var seen: Array[String] = [_focused(page)]
-	for i in 5:
+	for i in 6:
 		await _key(page, KEY_TAB)
 		seen.append(_focused(page))
-	eq(seen, ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shape", "Pick_race", "Motion"] as Array[String], "order")
+	eq(seen, ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shape", "Pick_race", "Motion",
+		"BackToTitle"] as Array[String], "order")
