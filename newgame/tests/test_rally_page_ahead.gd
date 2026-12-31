@@ -347,11 +347,11 @@ func test_the_card_draws_the_dirt_unseen_one_shape_a_picture() -> void:
 			# The viewport hangs under a hidden page: no screen shows it.
 			seen = seen or (warm.get_parent() as CanvasItem).is_visible_in_tree()
 		page.host.picture(SCREEN_MS)
-	# Clods, dust, wheel marks and the hedge's leaves.
-	eq(most, 4, "shapes")
+	# Clods, dust, wheel marks, the hedge's leaves, skid marks, smoke, blue and orange sparks and the flame.
+	eq(most, 9, "shapes")
 	for i in range(1, shown.size()):
 		check(shown[i] - shown[i - 1] <= 1, "one more a picture: %s" % str(shown))
-	check(shown.has(4), "all four drawn: %s" % str(shown))
+	check(shown.has(9), "all nine drawn: %s" % str(shown))
 	check(not seen, "unseen")
 	await settle()
 	check(page.find_child("DirtFirstDraw", true, false) == null, "gone")

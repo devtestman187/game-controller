@@ -104,6 +104,14 @@ static func outline(mesh: Mesh) -> PackedVector3Array:
 	return furthest(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 
 
+## How far the farthest point lies from the origin.
+static func longest(points: PackedVector3Array) -> float:
+	var out := 0.0
+	for p in points:
+		out = maxf(out, p.length())
+	return out
+
+
 ## Each point once, in the order it first comes in. A mesh repeats a corner for every triangle that has it, about five
 ## times, and a look at all of them in every direction is what takes long.
 static func unique(points: PackedVector3Array) -> PackedVector3Array:

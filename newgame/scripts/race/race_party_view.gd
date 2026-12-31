@@ -17,6 +17,7 @@ const Grounds := preload("res://scripts/race/race_grounds.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
+const Drift := preload("res://scripts/race/race_drift.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
@@ -53,6 +54,7 @@ var speed: RaceTimers
 
 var _effects: Effects
 var _dirt: Dirt
+var _drift: Drift
 var _warm_up := DirtWarmUp.new()
 var _session: RaceSession
 var _kit := Kit.new()
@@ -177,6 +179,7 @@ func update(step_s := FRAME_S) -> void:
 		# Last, round the drivers as this picture has them.
 		_effects.update(step_s, _poses, camera, keep_off)
 		_dirt.update(_session, step_s)
+		_drift.update(_session, step_s)
 		_warm_up.picture(_session.countdown_left_s() > 0.0, camera.transform)
 		if speed != null:
 			speed.done(RaceTimers.Part.EFFECTS)
@@ -356,7 +359,7 @@ func _outline_car(id: String) -> void:
 	_outlines[id] = [own, Frame.outline(_grounds.mesh_of(id))]
 	# The driver turns about their own place, so they reach no further than that place and their length.
 	var sat := driver.position.length() + _poses.longest(id) * DRIVER_SCALE
-	_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][1])) * CAR_SCALE
+	_reach[id] = Vector2(maxf(Frame.longest(own), sat), Frame.longest(_outlines[id][1])) * CAR_SCALE
 
 
 func _new_effects() -> void:
@@ -365,14 +368,8 @@ func _new_effects() -> void:
 
 func _new_dirt() -> void:
 	_dirt = Dirt.new(_kit, _thrown_up, cars)
-	_warm_up.make(_dirt)
-
-
-static func _longest(points: PackedVector3Array) -> float:
-	var out := 0.0
-	for p in points:
-		out = maxf(out, p.length())
-	return out
+	_drift = Drift.new(_kit, _thrown_up, cars)
+	_warm_up.make(_dirt.pools() + _drift.pools())
 
 
 # The furthest points of the car, the head and hat and the ground, where they are drawn now.
