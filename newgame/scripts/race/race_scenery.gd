@@ -115,8 +115,9 @@ func keep_piece() -> void:
 func _pieces_of_the_town() -> Array[Callable]:
 	var m := Models.Mesher.new()
 	var out: Array[Callable] = [func() -> void: Town.ground(m)]
-	# Where the curb has its blocks, a piece a side, before the road pieces that draw it.
+	# Where the curb has its blocks, before the road pieces that draw it: the road's curvature, then a piece a side.
 	var curbs := Curbs.new(_track)
+	out.append(curbs.look_at_the_bends)
 	for side: float in [-1.0, 1.0]:
 		out.append(func() -> void: curbs.layout(side))
 	for part in ROAD_PIECES:

@@ -18,7 +18,7 @@ const BLUE := Color("#2f6fd0")
 const HIGH_UNITS := 0.05
 ## The curb reaches this far over the road's edge, so that no ground shows between them.
 const LAP_TILES := 0.006
-## The road's shape is looked at every this much of its length, and its curvature over this far each way.
+## The road's shape and the curb's length are looked at every this much of the road, the curvature over this far each way.
 const SAMPLE_TILES := 0.1
 const TURN_HALF_TILES := 0.3
 ## A bend turns at least this much a tile.
@@ -101,7 +101,7 @@ func _quad(m: Models.Mesher, corners: Array[Vector3], side: float, color: Color)
 
 
 func _work_out(side: float) -> Layout:
-	_look_at_the_bends()
+	look_at_the_bends()
 	var count := _turns.size()
 	var step := _track.length() / count
 	var lateral := side * (_track.road_width / 2.0 + CURB_TILES / 2.0)
@@ -127,7 +127,8 @@ func _work_out(side: float) -> Layout:
 	return out
 
 
-func _look_at_the_bends() -> void:
+## The road's curvature, asked once: a piece of its own when the curb is built ahead.
+func look_at_the_bends() -> void:
 	if not _turns.is_empty():
 		return
 	var count := roundi(_track.length() / SAMPLE_TILES)
