@@ -172,7 +172,8 @@ func _ready() -> void:
 	title.visibility_changed.connect(_layout)
 	asked.connect(_on_asked)
 	add_child(title)
-	add_child(_music)
+	# Internal: it is no page.
+	add_child(_music, false, Node.INTERNAL_MODE_BACK)
 	_connect_gates()
 	resized.connect(_layout)
 	_layout()

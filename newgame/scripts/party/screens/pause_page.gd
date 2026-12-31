@@ -120,7 +120,9 @@ func show_host(host: HostPage) -> void:
 
 
 func _add_music(party: Party) -> void:
-	if party.phase != Party.Phase.GAME and party.phase != Party.Phase.RESULTS:
+	# Only while a game runs: the results' card has no room for it, nor has the pause the party made itself, whose
+	# away heads stand over the card.
+	if party.phase != Party.Phase.GAME or party.paused_by == Party.NOBODY:
 		return
 	music = MusicRow.new("shape" if party.kind() == Result.Game.SHAPE_RACE else "rally")
 	add_child(music)

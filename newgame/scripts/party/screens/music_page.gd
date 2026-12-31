@@ -1,4 +1,5 @@
-## Settings' "Music": the loudness and each game's piece, on a page of its own, as Settings is full on a phone.
+## Settings' "Music": the loudness and each game's piece, on a page of its own, as Settings is full on a phone. The room
+## under the last row is left for one line: the music maker's credit, once its words are approved.
 extends Control
 
 signal back_chosen

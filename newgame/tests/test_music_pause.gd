@@ -69,14 +69,23 @@ func test_the_pause_of_a_shape_race_has_the_shape_music_row() -> void:
 	check(_seen("music_rally") == null, "not the race's")
 
 
-## Without "Skip this game" the face, title and row move down; nothing may lie over "End party".
-func test_the_row_keeps_clear_of_the_buttons_at_the_results() -> void:
+## At the results no game runs any more, and the card without "Skip this game" has no room between its title and buttons.
+func test_a_pause_at_the_results_has_no_music_row() -> void:
 	await _to_card()
 	await _to_phase(Party.Phase.RESULTS)
 	if not await _paused_by(Party.SCREEN):
 		return
-	check(_seen("Skip") == null, "nothing to skip")
-	_no_overlap("results")
+	check(_seen("music_rally") == null, "no row")
+
+
+## With everybody away the party pauses itself, and the away heads need the card's room.
+func test_a_pause_the_party_made_itself_has_no_music_row() -> void:
+	await _to_card()
+	await _to_phase(Party.Phase.GAME)
+	_party().pause(Party.NOBODY)
+	await _pictures(1)
+	check(page.pause != null, "paused by itself")
+	check(_seen("music_rally") == null, "no row")
 
 
 func test_a_pause_over_the_get_ready_card_has_no_music_row() -> void:

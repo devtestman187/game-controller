@@ -40,6 +40,15 @@ func test_the_music_page_has_the_three_rows_with_their_words() -> void:
 	eq([_words("volume"), _words("rally"), _words("shape")], ["60%", "1 Big Beat", "1 Marimba"], "choices")
 
 
+func test_the_arrows_reach_music_from_back() -> void:
+	await _open_page(Page.Kind.BIG)
+	await _tap("Settings")
+	await _key(KEY_UP)
+	eq(_focus_name(), "Back", "up")
+	await _key(KEY_RIGHT)
+	eq(_focus_name(), "Music", "right of it")
+
+
 func test_a_step_with_the_remote_plays_that_piece_and_leaving_brings_the_page_s_back() -> void:
 	await _open_music()
 	eq(_focus_name(), "music_volume_value", "at first")

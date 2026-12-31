@@ -330,7 +330,9 @@ func _link_focus() -> void:
 			var b: Button = line[c]
 			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
 			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
-			b.focus_neighbor_top = b.get_path_to(b if r == 0 else _nearest(b, lines[r - 1]))
+			# Up into the corners is always Back, as a child knows it; "Music" is one press right of it.
+			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
+			b.focus_neighbor_top = b.get_path_to(over)
 			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
 	for i in all.size():
 		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
