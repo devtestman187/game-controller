@@ -102,7 +102,8 @@ func test_back_shows_in_the_race_only() -> void:
 	scene.sliders.back.pressed.emit()
 	await _running(page, 1)
 	check(scene.back.is_visible_in_tree(), "in the countdown")
-	eq(scene.back.text, "Back", "word")
+	# An arrow in a circle instead of the word; its name stays for tests.
+	eq([scene.back.text, String(scene.back.name)], ["", "BackFromRace"], "no word, same name")
 	var options := Options.new()
 	options.laps = 1
 	options.car_speed = 3.0
@@ -257,6 +258,7 @@ func test_back_is_readable_big_and_clear_of_the_hud_at_every_size() -> void:
 				_check_place_of_back(scene, size, safe)
 				var report := Readability.check(scene, Vector2(size))
 				eq(report.faults, [] as Array[String], "faults at %s in %s" % [size, safe])
-				# Place, lap, bolts, the countdown or the last call, and Back.
-				eq(report.seen, 5, "texts at %s" % size)
+				# The place (number and suffix), the lap (number and "of 10"), the bolts; then the countdown, or the last
+				# call's words and number. The round Back has no word.
+				eq(report.seen, 6 if countdown_s > 0.0 else 7, "texts at %s" % size)
 			unmount()

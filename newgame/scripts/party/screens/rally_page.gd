@@ -187,6 +187,9 @@ func _place_away() -> void:
 
 func _place_corner() -> void:
 	_picture.place_corner(corner, _area, _host.party_host.race.session, finger)
+	# The race for one has its round button, which needs no more room and no frame.
+	if _picture is AlonePicture:
+		return
 	# "Pause" needs more room than a wide board's corner gives: it grows to the left, and the ranking stays clear.
 	var right := corner.position.x + corner.size.x
 	corner.size.x = maxf(corner.size.x, _area.size.y * PAUSE_WIDE)

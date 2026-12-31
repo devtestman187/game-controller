@@ -25,9 +25,12 @@ const LOOP_B_RATIO := 1.5
 ## and 862x419 (16:9 or wider: half the width less 0.58 of the height, 375 - 214.02 and 431 - 243.02), then 1186x779 and
 ## 1826x1059 (narrower than 16:9: 0.2 of the width).
 const LOOP_B_WIDE_PX: Array[float] = [160.98, 187.98, 237.2, 365.2]
-## The player's dot is as wide as its place number asks (one digit size as radius), and the digit is 0.027 of the safe
-## height: at 1280x800 that is 0.027 * 779 = 21.0, so 21 px. The road is 2 tiles of the longer side, as before.
-const PLAYER_DOT_PX := 21.0
+## The own head is 1.35 times the others', which are 0.055 of the safe height and at least 4% of the screen's: at
+## 1280x800 that is ceil(max(32, 0.055 * 779 = 42.8)) = 43, the own one round(58.05) = 58, its half 29. The road is 2
+## tiles of the longer side, as before.
+const PLAYER_DOT_PX := 29.0
+## The room past the map's box a head may take, as a share of the safe height: the margin round it.
+const PAST_SHARE := 0.02
 const ROAD_TILES := 2.0
 const LOOP_B_LONGER_TILES := 18.0
 ## Pixel slack for float sums; a point on the board's edge sits exactly on the box's edge.
@@ -118,14 +121,14 @@ func test_every_loop_point_lies_inside_the_loop_b_box() -> void:
 	unmount()
 
 
-## The card is drawn past the map's box by its margin; the player's dot, the largest, lies whole on it wherever a car can
+## The map has no card; the player's head, the largest, stays within the box and the margin round it wherever a car can
 ## be round the loop: on the middle line, and as far to either side as a car's middle gets, the road's half width and the
 ## deepest grass (rally_rules.gd). Sampled four times as finely as the loop is drawn.
-func test_every_dot_lies_whole_on_the_card_round_both_loops() -> void:
+func test_every_head_lies_whole_in_the_box_and_its_margin_round_both_loops() -> void:
 	for track_id: String in ["loop_a", "loop_b"]:
 		for screen in SCREENS:
 			var hud: Hud = await _full_hud(track_id, screen)
-			var past := (hud.map.get_theme_stylebox("panel") as StyleBoxFlat).expand_margin_left
+			var past := floorf(_safe(screen).size.y * PAST_SHARE)
 			var card := Rect2(Vector2.ZERO, hud.map.size).grow(past + SLACK_PX)
 			var race := _race(track_id)
 			var track: RallyTrack = race.sim.track
@@ -141,11 +144,11 @@ func test_every_dot_lies_whole_on_the_card_round_both_loops() -> void:
 					hud.map.show_cars(race)
 					var dot := Rect2(hud.map.dot_at("you"), Vector2.ZERO).grow(hud.map.dot_radius("you"))
 					outside += 0 if card.encloses(dot) else 1
-			eq(outside, 0, "places where the dot leaves the card, %s at %s" % [track_id, screen])
+			eq(outside, 0, "places where the head leaves the box and its margin, %s at %s" % [track_id, screen])
 			unmount()
 
 
-func test_the_dots_are_sized_for_their_digit_and_the_road_for_the_map() -> void:
+func test_the_heads_are_sized_for_their_screen_and_the_road_for_the_map() -> void:
 	var hud: Hud = await _full_hud("loop_b", SCREENS[2])
 	var high := LOOP_B_WIDE_PX[2] / LOOP_B_RATIO
 	_near(hud.map.dot_radius("you"), PLAYER_DOT_PX, "player dot")

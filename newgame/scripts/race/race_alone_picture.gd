@@ -5,6 +5,7 @@ extends "res://scripts/race/race_picture.gd"
 const Options := preload("res://scripts/race/race_options.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
+const RaceCorner := preload("res://scripts/race/race_corner.gd")
 
 ## The two parts; null unless open, the world until a race is shown.
 var world: RaceWorld
@@ -60,7 +61,4 @@ func cover_count(on: bool) -> void:
 
 
 func place_corner(corner: Button, safe: Rect2, _session: RaceSession, _finger: bool) -> void:
-	var rect := hud.back_rect()
-	corner.add_theme_font_size_override("font_size", roundi(safe.size.y * RaceHud.TEXT_HIGH))
-	corner.position = rect.position
-	corner.size = rect.size
+	RaceCorner.make_round(corner, RaceCorner.rect(safe), RaceCorner.Kind.PAUSE)

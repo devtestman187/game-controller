@@ -49,6 +49,10 @@ func _full_hud(screen: Vector2i, countdown_s := 3.0) -> Hud:
 ## Every visible control that draws something, but not the full-screen holders.
 static func _drawn(root: Node, out: Array[Control]) -> Array[Control]:
 	for child in root.get_children():
+		# The marks are drawn into a picture of their own, where they keep their places on the screen.
+		if child is SubViewport:
+			_drawn(child, out)
+			continue
 		var control := child as Control
 		if control == null or not control.visible:
 			continue
@@ -75,8 +79,9 @@ func test_the_hud_reads_at_every_size_and_stays_in_the_safe_area() -> void:
 	for screen in SCREENS:
 		for countdown_s: float in [3.0, 0.0]:
 			var hud: Hud = await _full_hud(screen, countdown_s)
-			# Place, lap, bolts, the countdown or the last call.
-			_readable(hud, screen, 4)
+			# The place's number and suffix, the lap's number and "of 10", the bolts; then the countdown, or the last
+			# call's words and number.
+			_readable(hud, screen, 6 if countdown_s > 0.0 else 7)
 			_inside_safe(hud, screen)
 			unmount()
 
@@ -129,15 +134,15 @@ func test_the_hud_shows_place_lap_and_bolts_of_the_session() -> void:
 	var hud := Hud.new()
 	await mount(hud, SCREENS[0])
 	hud.refresh(race, Steer.Kind.NONE, 0.1)
-	eq(hud.place_chip.label.text, "2nd of 4", "place")
-	eq(hud.lap_chip.label.text, "Lap 2 of 5", "lap")
-	eq(hud.bolts_chip.label.text, "Bolts: 7", "bolts")
-	for place: Array in [[0, "1st of 4"], [2, "3rd of 4"], [3, "4th of 4"]]:
+	eq(hud.place_chip.says(), "2nd", "place")
+	eq(hud.lap_chip.says(), "2 of 5", "lap")
+	eq(hud.bolts_chip.says(), "7", "bolts")
+	for place: Array in [[0, "1st"], [2, "3rd"], [3, "4th"]]:
 		var order: Array[String] = ["cpu1", "cpu2", "cpu3"]
 		order.insert(place[0], "you")
 		race.order = order
 		hud.refresh(race, Steer.Kind.NONE, 0.1)
-		eq(hud.place_chip.label.text, place[1], "place")
+		eq(hud.place_chip.says(), place[1], "place")
 	unmount()
 
 
@@ -168,9 +173,9 @@ func test_a_real_race_starts_at_3_in_first_place() -> void:
 	hud.refresh(race, Steer.Kind.NONE, 0.0)
 	# loop_b starts one car a row, players before computer cars, so a lone player is in front; the countdown is 3 s.
 	eq(hud.count_chip.label.text, "3", "countdown")
-	eq(hud.place_chip.label.text, "1st of 4", "place")
-	eq(hud.lap_chip.label.text, "Lap 1 of 5", "lap")
-	eq(hud.bolts_chip.label.text, "Bolts: 0", "bolts")
+	eq(hud.place_chip.says(), "1st", "place")
+	eq(hud.lap_chip.says(), "1 of 5", "lap")
+	eq(hud.bolts_chip.says(), "0", "bolts")
 	check(not hud.call_chip.visible, "no last call")
 	unmount()
 
@@ -184,7 +189,7 @@ func test_the_last_call_shows_its_seconds() -> void:
 	race.last_call_s = 6.4
 	hud.refresh(race, Steer.Kind.NONE, 0.1)
 	check(hud.call_chip.visible, "shown")
-	eq(hud.call_chip.label.text, "Last call! 7", "seconds round up")
+	eq(hud.call_chip.says(), "Last call! 7", "seconds round up")
 	unmount()
 
 
@@ -219,9 +224,9 @@ func test_the_map_of_loop_a_has_a_dot_for_every_car_where_it_is() -> void:
 	check(side > 0.0 and is_equal_approx(side, hud.map.size.y), "a square map: %s" % hud.map.size)
 	for id in places:
 		var at := hud.map.dot_at(id)
-		# The board keeps 10 px off each side of the box: the player's dot, a 14 px radius here, less the 4 px the card
-		# is drawn past the box.
-		var want := Vector2.ONE * 10.0 + shares[id] * (side - 20.0)
+		# The board keeps 12 px off each side of the box: half the own head (38 px, 1.35 times the 28 px floor), 19 px,
+		# less the margin of 7 px round the box (2% of the 369 px safe height).
+		var want := Vector2.ONE * 12.0 + shares[id] * (side - 24.0)
 		check(at.distance_to(want) < 0.01, "%s dot at %s, side %s" % [id, at, side])
 	# The kit's first four colors: the player blue, then orange, purple and teal.
 	eq(hud.map.dot_color("you"), Color("#3494f3"), "player color")
@@ -374,7 +379,7 @@ func test_finishing_shows_the_place_under_the_chips_for_2_s() -> void:
 		hud.refresh(race, Steer.Kind.NONE, 0.2)
 		check(not hud.count_chip.visible, "gone after 2.1 s")
 		check(hud.call_chip.visible, "Last call stays")
-		eq(hud.call_chip.label.text, "Last call! 10", "Last call's words")
+		eq(hud.call_chip.says(), "Last call! 10", "Last call's words")
 		check(not hud.arrows.visible, "no arrows afterwards")
 		unmount()
 
@@ -404,8 +409,8 @@ func test_the_finish_place_reads_at_every_size() -> void:
 		hud.refresh(race, Steer.Kind.NONE, 0.1)
 		await settle()
 		eq(hud.count_chip.label.text, "2nd!", "the place at %s" % screen)
-		# Place, lap, bolts, the finish place; the last call waits.
-		_readable(hud, screen, 4)
+		# The place (2 texts), the lap (2), the bolts and the finish place; the last call waits.
+		_readable(hud, screen, 6)
 		_inside_safe(hud, screen)
 		check(not hud.call_chip.visible, "Last call with the place at %s" % screen)
 		unmount()
