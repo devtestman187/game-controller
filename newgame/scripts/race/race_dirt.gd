@@ -74,6 +74,11 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	clear()
 
 
+## Its draws, for the first draw in the count.
+func pools() -> Array[MultiMeshInstance3D]:
+	return [clods, dust, marks, leaves.many]
+
+
 ## A new race: nothing is out.
 func clear() -> void:
 	for pool in _pools:

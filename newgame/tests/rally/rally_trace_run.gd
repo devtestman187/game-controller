@@ -107,6 +107,9 @@ func _step(step: int) -> void:
 		if _trace.dropped_at(seat) == step:
 			sim.mark_dropped(seat)
 		inputs[seat] = _trace.steer(seat, step) as Steer.Kind
+	# The recorded game turned every drifting car at 0.4, the wide drift a computer-driven car keeps.
+	for car: RallyCar in sim.cars.values():
+		car.computer_steered = true
 	var before := Marks.snapshot(sim)
 	var last_call := sim.last_call_remaining_s() > 0.0
 	var events: Array[String] = []

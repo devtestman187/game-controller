@@ -34,6 +34,8 @@ var has_shield := false
 var laps_completed := 0
 ## True once the car has run all the laps of the race.
 var finished := false
+## True when the computer drives this step: its driver says so each step, and a player's steer says nothing.
+var computer_steered := false
 ## True when the last step pushed the car back onto the road.
 var bumped := false
 ## Jumps this car has taken.
@@ -202,6 +204,7 @@ func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 	_apply_steering(dt, steer)
 	_note_drift_tiers(tier_before)
 	_advance(dt, track, steer)
+	computer_steered = false
 	return _events.duplicate()
 
 
@@ -290,7 +293,9 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 	if steer == Steer.Kind.NONE:
 		return
 	var factor := steer_factor(steer)
-	var drift := Rules.DRIFT_TURN_RATE_FACTOR if drifting() else 1.0
+	var drift := 1.0
+	if drifting():
+		drift = Rules.COMPUTER_DRIFT_TURN_RATE_FACTOR if computer_steered else Rules.DRIFT_TURN_RATE_FACTOR
 	heading += Steer.sign_of(steer) * Rules.STEER_RATE_RAD_PER_S * _turn_scale() * factor * drift * dt
 	if drifting():
 		_drift_s += dt * _turn_scale() * drift_charge_factor

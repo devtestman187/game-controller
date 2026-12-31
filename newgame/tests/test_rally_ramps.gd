@@ -183,6 +183,8 @@ func test_a_drift_held_at_takeoff_ends_with_no_boost() -> void:
 	var car: RallyCar = sim.cars["a"]
 	# 0.6 tiles before the lip a right hold of 0.3 s starts a drift; 0.4 s more reaches level 1.
 	put(car, sim.track, LIP - 0.9, -0.9)
+	# Turned 0.6 rad left of the road, so that the hold and its drift bring the nose round onto the ramp.
+	car.heading -= 0.6
 	var seen := _until(sim, RallyCar.Event.TAKEOFF, Steer.Kind.RIGHT)
 	check(seen.has(RallyCar.Event.DRIFT_TIER_1), "was drifting at level 1: %s" % [seen])
 	seen = _until(sim, RallyCar.Event.LANDING, Steer.Kind.NONE)

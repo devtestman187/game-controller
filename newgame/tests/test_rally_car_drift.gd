@@ -33,11 +33,12 @@ func test_a_car_at_60_percent_of_cruise_does_not_drift() -> void:
 	check(car.drifting(), "drifting at 70%")
 
 
-func test_a_drift_turns_tighter_and_points_the_nose_25_degrees_in() -> void:
+func test_a_drift_turns_almost_as_tight_as_grip_and_points_the_nose_25_degrees_in() -> void:
 	var car := drifting_car()
 	var before := car.heading
 	car.step(DT, Steer.Kind.RIGHT, wide())
-	near(car.heading - before, 2.0 * 0.4 * DT, 1e-9, "turn per step")
+	# Full steer is 2 rad/s; a drift keeps 0.85 of it.
+	near(car.heading - before, 2.0 * 0.85 * DT, 1e-9, "turn per step")
 	near(car.drift_nose_offset_rad(), 25.0 * PI / 180.0, 1e-9, "nose right")
 	near(drifting_car(Steer.Kind.LEFT).drift_nose_offset_rad(), -25.0 * PI / 180.0, 1e-9, "nose left")
 	near(new_car().drift_nose_offset_rad(), 0.0, 0.0, "nose without a drift")

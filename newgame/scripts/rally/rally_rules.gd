@@ -14,8 +14,11 @@ const STEER_RAMP_S := 0.3
 ## Full turn rate of a car at the usual speed.
 const STEER_RATE_RAD_PER_S := 2.0
 
-## A drifting car turns wider than a gripping one, so level 2 comes before a 90-degree corner's exit.
-const DRIFT_TURN_RATE_FACTOR := 0.4
+## A player's drifting car turns almost as tight as a gripping one (at 0.4 it ran wide into the gravel and players did
+## not see why), and still a little wider, so level 2 stays within reach of a held bend.
+const DRIFT_TURN_RATE_FACTOR := 0.85
+## A computer-driven car keeps the wide drift its driving lines and release angles are made for.
+const COMPUTER_DRIFT_TURN_RATE_FACTOR := 0.4
 ## Steer held this long starts a drift (the Normal drift setting).
 const DRIFT_HOLD_S := 0.3
 ## Only a car faster than this share of its cruise speed drifts.

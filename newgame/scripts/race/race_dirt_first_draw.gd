@@ -5,6 +5,7 @@ extends SubViewport
 
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
+const Drift := preload("res://scripts/race/race_drift.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 
@@ -43,7 +44,7 @@ func steps() -> Array[Callable]:
 func _make() -> void:
 	var holder := Node3D.new()
 	var none: Dictionary[String, Node3D] = {}
-	_shapes.make(Dirt.new(Kept.kit(), holder, none))
+	_shapes.make(Dirt.new(Kept.kit(), holder, none).pools() + Drift.new(Kept.kit(), holder, none).pools())
 	holder.free()
 	for shape: Node3D in _shapes.get_children():
 		shape.visible = false

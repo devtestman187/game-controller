@@ -3,24 +3,23 @@
 ## start, it is not made again.
 extends Node3D
 
-const Dirt := preload("res://scripts/race/race_dirt.gd")
-
-## How far under the lawn: the largest piece, a clod, reaches about 1 unit up.
+## How far under the lawn: the largest piece, a clod or a flame, reaches about 1 unit up.
 const DEPTH_UNITS := 2.0
-## Clods, dust, wheel marks and the hedge's leaves.
-const SHAPES := 4
+## The dirt's four (clods, dust, wheel marks, the hedge's leaves) and the drift's five (skid marks, smoke, blue and
+## orange sparks, flame).
+const SHAPES := 9
 
 var _drawn := false
 var _done := false
 
 
-## The pieces for this dirt, in place of any before; none for a track without dirt. They show with the next picture.
-func make(dirt: Dirt) -> void:
+## The pieces for these draws, in place of any before. They show with the next picture.
+func make(pools: Array[MultiMeshInstance3D]) -> void:
 	_clear()
-	if _done or dirt == null:
+	if _done:
 		return
 	visible = false
-	for pool: MultiMeshInstance3D in [dirt.clods, dirt.dust, dirt.marks, dirt.leaves.many]:
+	for pool in pools:
 		add_child(_piece(pool))
 
 
@@ -46,7 +45,8 @@ func _piece(pool: MultiMeshInstance3D) -> MultiMeshInstance3D:
 	many.use_colors = pool.multimesh.use_colors
 	many.mesh = pool.multimesh.mesh
 	many.instance_count = 1
-	many.set_instance_color(0, Color.WHITE)
+	if many.use_colors:
+		many.set_instance_color(0, Color.WHITE)
 	var out := MultiMeshInstance3D.new()
 	out.multimesh = many
 	out.cast_shadow = pool.cast_shadow
