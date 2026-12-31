@@ -11,6 +11,9 @@ const DISABLED_INK := Color("666666")
 ## A corner button's text as a share of the safe height: the floor on large screens.
 const CORNER_TEXT := 0.045
 
+## The font files read so far. Held, or the next text after a moment without any would read them again.
+static var _files: Dictionary[String, Font] = {}
+
 
 static func title_font() -> Font:
 	return _font("res://assets/fonts/fredoka/Fredoka-Variable.ttf", 600)
@@ -65,7 +68,9 @@ static func _box(filled: bool, border: Color, width: int, fill: Color = CARD) ->
 
 
 static func _font(path: String, weight: int) -> Font:
+	if not _files.has(path):
+		_files[path] = load(path)
 	var f := FontVariation.new()
-	f.base_font = load(path)
+	f.base_font = _files[path]
 	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
 	return f
