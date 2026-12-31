@@ -43,9 +43,10 @@ func test_a_landing_is_drawn_between_the_air_and_the_ground() -> void:
 	world.update(session)
 	var height := world.cars["you"].position.y
 	check(absf(height - 1.5) < 0.02, "height got %.3f, want 1.5" % height)
-	# The shadow is 1 - 3.0 * 0.1 = 0.7 of its size up there and whole on the ground: 0.85 between.
+	# The shadow is 1 - 3.0 * 0.1 = 0.7 of its size up there and whole on the ground: 0.85 between, of a car drawn at
+	# 0.9.
 	var size := world.shadows["you"].basis.get_scale().x
-	check(absf(size - 0.85) < 0.01, "shadow size got %.3f, want 0.85" % size)
+	check(absf(size - 0.765) < 0.01, "shadow size got %.3f, want 0.765" % size)
 
 
 # A race for one run on until a car has been drawn with its nose turned into a corner.

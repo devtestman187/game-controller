@@ -26,6 +26,8 @@ const AHEAD_TILES := 1.75
 const ROAD_SEEN_TILES := 2.5
 ## And stays this many units inside the bottom edge.
 const ROAD_IN := 1.0
+## A car this near the followed place of the road is on it: half the road, and what a picture stands behind.
+const ON_ROAD_TILES := 1.5
 const EASE_S := 0.45
 ## The car stays in view before the look ahead: looking farther down the screen (+z) than this would push the car and
 ## its pointer off the top edge.
@@ -55,6 +57,8 @@ var _offset := Vector3.ZERO
 var _by_ramp := 0.0
 ## Where the road ROAD_SEEN_TILES ahead lies down the screen.
 var _road_z := 0.0
+## The followed place of the road.
+var _here := Vector2.ZERO
 var _time_s := INF
 
 
@@ -70,6 +74,8 @@ func follow(track: RallyTrack, progress: float, time_s: float) -> void:
 	var ramp_want := 1.0 if _ramp_near(track, progress) else 0.0
 	var seen: RallyVec = track.point_at(progress + ROAD_SEEN_TILES)
 	_road_z = Map.to_world(track, seen.x, seen.y).z
+	var at := Map.to_world(track, here.x, here.y)
+	_here = Vector2(at.x, at.z)
 	var passed := time_s - _time_s
 	if passed < 0.0:
 		_offset = want
@@ -108,7 +114,12 @@ func stand(camera: Camera3D, car_at: Vector3) -> void:
 	var top := far * sin(half) / sin(tilt - half)
 	# By what the room above falls short; 0 at the steeper tilts and in Far.
 	var short := maxf(AIR_HIGH / tan(tilt - half) - top, 0.0)
-	var for_road := minf(_offset.z, _road_z - car_at.z - bottom + ROAD_IN)
+	# For the road ahead it may look as far down as it ever does, though the eased look ahead is not there yet: a car
+	# in an outer lane has the road farther from it. Only a car by the followed road has one ahead to keep in view.
+	var most := _offset.z
+	if Vector2(car_at.x, car_at.z).distance_to(_here) <= ON_ROAD_TILES * Map.UNITS_PER_TILE:
+		most = AHEAD_MOST_DOWN_TILES * Map.UNITS_PER_TILE
+	var for_road := minf(most, _road_z - car_at.z - bottom + ROAD_IN)
 	var z := maxf(maxf(_offset.z - short * _by_ramp, for_road), CAR_REACH_DOWN - bottom)
 	var aim := Vector3(car_at.x, 0.0, car_at.z) + Vector3(_offset.x, _offset.y, z)
 	camera.fov = FOV_DEG

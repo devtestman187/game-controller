@@ -75,11 +75,7 @@ func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, 
 		var id := _slots[slot].id
 		cars[id] = _spawn(id, slot)
 		car_items[id] = RallyCarItems.new(cars[id], world)
-	var computers: Array[String] = []
-	for slot in _slots:
-		if slot.kind == RallySlot.Kind.CPU:
-			computers.append(slot.id)
-	_contact = RallyBump.new(track, settings, computers)
+	_contact = RallyBump.new(track, settings)
 
 
 ## The draw of a race in play: a generator seeded with `from_seed`, giving 0..1 on each call.
@@ -254,11 +250,6 @@ func restart_countdown() -> void:
 ## Seconds of the last call left; 0 when it has not started or has ended.
 func last_call_remaining_s() -> float:
 	return _last_call_left_s
-
-
-## Says whether the computer is driving a player's car for now.
-func set_away(id: String, away: bool) -> void:
-	_contact.set_away(id, away)
 
 
 ## A dropped phone: its car drives on with no steering under Strong help, still races and still gets a place.

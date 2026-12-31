@@ -180,8 +180,16 @@ func test_a_full_pool_does_not_grow() -> void:
 	var room := PackedInt32Array()
 	for many in _draws(view._dirt):
 		room.append(many.multimesh.instance_count)
-	# A car three times as fast as the grass allows overfills the marks' pool too.
+	# A car three times as fast as the grass allows overfills the marks' pool too. Every 100 pictures the cars are put
+	# back where they started (too far a jump to leave a mark): at the screen's edge their pictures would be held still.
+	var starts: Dictionary[String, Vector2] = {}
+	for id: String in view._session.sim.cars:
+		starts[id] = Vector2(view._session.sim.cars[id].x, view._session.sim.cars[id].y)
 	for i in 600:
+		if i % 100 == 0:
+			for id: String in starts:
+				view._session.sim.cars[id].x = starts[id].x
+				view._session.sim.cars[id].y = starts[id].y
 		for car: RallyCar in view._session.sim.cars.values():
 			_tell(car, true, true)
 			_tell(car, true, true)

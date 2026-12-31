@@ -126,7 +126,7 @@ func test_a_heading_is_drawn_the_short_way_round() -> void:
 	var car: RallyCar = session.sim.cars["you"]
 	car.heading = PI - 0.1
 	_half_way(world, session, func(c: RallyCar) -> void: c.heading = 0.1 - PI)
-	var nose := -world.cars["you"].basis.z
+	var nose := -world.cars["you"].basis.z.normalized()
 	check(nose.distance_to(Vector3(-1, 0, 0)) < 0.01, "nose got %s, want (-1, 0, 0)" % nose)
 
 

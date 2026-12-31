@@ -82,7 +82,11 @@ func after_move(pose: Pose, dt: float, steer: Steer.Kind, track: RallyTrack, air
 	var into := Steer.sign_of(steer) * _against > 0.0
 	_held_into = false
 	grass_side = 0.0
-	if over <= -Rules.EDGE_CLEAR_TILES and not into:
+	# Clear of a wall is that much farther in than clear of the road's edge, as the wall holds the car farther in.
+	var clear := Rules.EDGE_CLEAR_TILES
+	if _against != 0.0 and _against_kind == RallyEdges.Kind.WALL:
+		clear += Rules.EDGE_WALL_CAR_SIDE_TILES
+	if over <= -clear and not into:
 		_release()
 	if over <= -Rules.EDGE_CLEAR_TILES and _against == 0.0:
 		return false
@@ -93,7 +97,7 @@ func after_move(pose: Pose, dt: float, steer: Steer.Kind, track: RallyTrack, air
 	if _against != 0.0 and (side != _against or kind != _against_kind):
 		_release()
 		into = false
-	var limit := edges.depth(side, progress)
+	var limit := edges.hold_depth(side, progress)
 	var stopped := over > limit + SLACK_TILES
 	if stopped:
 		_clamp(pose, track, half + limit)
@@ -156,7 +160,7 @@ func _release() -> void:
 # The wall's limit draws back from the road's edge over EDGE_SET_BACK_S, holding the car while its nose turns.
 func _set_back(pose: Pose, dt: float, track: RallyTrack) -> void:
 	_back_left_tiles = maxf(0.0, _back_left_tiles - Rules.EDGE_SET_BACK_TILES * dt / Rules.EDGE_SET_BACK_S)
-	var limit := track.road_width / 2.0 - (Rules.EDGE_SET_BACK_TILES - _back_left_tiles)
+	var limit := track.road_width / 2.0 - Rules.EDGE_WALL_CAR_SIDE_TILES - (Rules.EDGE_SET_BACK_TILES - _back_left_tiles)
 	if track.distance_to_centerline(pose.x, pose.y) > limit:
 		_clamp(pose, track, limit)
 

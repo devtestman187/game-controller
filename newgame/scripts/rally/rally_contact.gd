@@ -10,6 +10,39 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const SAME_SPOT_TILES := 1e-9
 
 
+## Where two cars' bodies are in each other: how deep, in tiles, and the way from the first to the second.
+class Touch extends RefCounted:
+	var depth: float
+	var away: Vector2
+
+
+## The bodies are capsules along the noses (rally_rules.gd), shrunk by `car_size`. Null when they are apart.
+static func touch(a: RallyCar, b: RallyCar, car_size: float) -> Touch:
+	var radius := Rules.CAR_CONTACT_HALF_WIDE_TILES * car_size
+	var half := Rules.CAR_CONTACT_HALF_LONG_TILES * car_size - radius
+	var a_axis := Vector2.from_angle(a.heading) * half
+	var b_axis := Vector2.from_angle(b.heading) * half
+	var at_a := Vector2(a.x, a.y)
+	var at_b := Vector2(b.x, b.y)
+	var on := Geometry2D.get_closest_points_between_segments(at_a - a_axis, at_a + a_axis, at_b - b_axis,
+			at_b + b_axis)
+	var apart := on[0].distance_to(on[1])
+	if apart >= 2.0 * radius:
+		return null
+	var out := Touch.new()
+	out.depth = 2.0 * radius - apart
+	# Spines that lie on each other or cross give no way apart: from middle to middle then, and on the very same
+	# spot the first car's right.
+	var middles := at_b - at_a
+	if apart > SAME_SPOT_TILES:
+		out.away = (on[1] - on[0]) / apart
+	elif middles.length() > SAME_SPOT_TILES:
+		out.away = middles.normalized()
+	else:
+		out.away = Vector2.from_angle(a.heading + PI / 2.0)
+	return out
+
+
 ## Pairs are taken in seat order, each seeing the pushes before it. `car_size` (1 to 0.5) shrinks the gap. A car in the
 ## air neither pushes nor is pushed. With a `track`, a push stops at its road's edge (rally_push_edge.gd) where it has
 ## soft edges; loop_a keeps today's push.

@@ -7,18 +7,19 @@ const RallySim := preload("res://scripts/rally/rally_sim.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
-## The three lines a driver can keep, in tiles right of the middle: left, middle and right of the road.
-const LINES_TILES: Array[float] = [-0.45, 0.0, 0.45]
+## The three lines a driver can keep, in tiles right of the middle: left, middle and right of the road. A body and a
+## little air apart.
+const LINES_TILES: Array[float] = [-0.6, 0.0, 0.6]
 ## Each driver is off its line by up to this, so that two on the same line are not one behind the other exactly.
-const SPREAD_TILES := 0.1
+const SPREAD_TILES := 0.05
 ## The farthest from the middle a driver goes, so that it does not scrape the wall.
-const LIMIT_TILES := 0.6
+const LIMIT_TILES := 0.7
 ## A car this far ahead along the road or nearer is gone round.
-const AHEAD_TILES := 1.8
+const AHEAD_TILES := 2.4
 ## A car this far behind still counts: it is alongside until the bodies are clear of each other.
-const ALONGSIDE_TILES := 0.35
+const ALONGSIDE_TILES := 1.2
 ## How far to the side of another car the driver passes: a body's width and a little air.
-const CLEAR_TILES := 0.45
+const CLEAR_TILES := 0.65
 
 ## Off the start a driver stays in the lane it stands in for this long a way: cars crossing to their lines from the
 ## grid run into each other.

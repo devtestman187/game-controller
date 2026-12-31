@@ -25,16 +25,20 @@ func _grass_end(forward: bool) -> float:
 	return _b().nearest_progress(spot.x + 1.55, spot.y + 1.8)
 
 
-# A car on the outer side, `short` tiles of road before that end of the grass and `over` past the road's edge (1 from
-# the middle), with its nose toward the hedge.
+## Just inside where the hedge holds a car's middle (0.845, 0.155 inside the road's edge).
+const WALL_MIDDLE := 0.838
+
+
+# A car on the outer side, `short` tiles of road before that end of the grass and `over` past where the hedge would hold
+# it, with its nose toward the hedge.
 func _car(id: String, forward: bool, short: float, over: float) -> RallyCar:
 	var wanted := _grass_end(forward) + (-short if forward else short)
 	# Out on a bend the nearest place of the road is not quite the one the spot was taken from: aim again.
 	var progress := wanted
 	for i in 8:
-		var spot := _b().point_beside(progress, -(1.0 + over))
+		var spot := _b().point_beside(progress, -(WALL_MIDDLE + over))
 		progress += wanted - _b().nearest_progress(spot.x, spot.y)
-	var at := _b().point_beside(progress, -(1.0 + over))
+	var at := _b().point_beside(progress, -(WALL_MIDDLE + over))
 	near(_b().nearest_progress(at.x, at.y), wanted, 0.001, "where car %s stands" % id)
 	var t := _b().tangent_at(progress)
 	var car := RallyCar.new(id, at.x, at.y, atan2(t.y, t.x) + (0.0 if forward else PI))
@@ -48,8 +52,7 @@ func _car(id: String, forward: bool, short: float, over: float) -> RallyCar:
 func _pushed(bump_on: bool, forward: bool) -> void:
 	var rules := RallySettings.new()
 	rules.bump = bump_on
-	var computers: Array[String] = []
-	var bump := Bump.new(_b(), rules, computers)
+	var bump := Bump.new(_b(), rules)
 	var a := _car("a", forward, 0.02, 0.005)
 	var b := _car("b", forward, 0.06, 0.007)
 	# Closing at 1.4 - 0.7 = 0.7 tiles a second: enough to hop.
@@ -98,10 +101,9 @@ func test_a_car_past_the_taper_can_still_be_pushed_back_toward_the_road() -> voi
 	for bump_on: bool in [false, true]:
 		var rules := RallySettings.new()
 		rules.bump = bump_on
-		var computers: Array[String] = []
 		var a := _car("a", true, 0.5, 0.3)
 		var b := _car("b", true, 0.5, 0.34)
 		var cars: Array[RallyCar] = [a, b]
-		Bump.new(_b(), rules, computers).step(DT, cars)
+		Bump.new(_b(), rules).step(DT, cars)
 		var out := _b().distance_to_centerline(a.x, a.y)
-		check(out < 1.25, "bump %s: still %s from the middle" % [bump_on, out])
+		check(out < 1.1, "bump %s: still %s from the middle" % [bump_on, out])

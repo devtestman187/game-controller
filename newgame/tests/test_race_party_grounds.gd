@@ -158,7 +158,7 @@ func test_each_players_disc_has_its_seats_color_and_a_white_rim() -> void:
 
 
 # Discs that overlap would flicker at one height. A car's shadow lies 0.11 over the road; a disc's color lies 0.006
-# over its rim and each car's 0.012 over the one before, in units before the car scale of 1.15.
+# over its rim and each car's 0.012 over the one before, in units before the car scale of 1.035 (1.15, a tenth less).
 func test_the_discs_keep_their_heights() -> void:
 	var view := await _view([0, 1, 2, 3], 14.0)
 	var grounds := _grounds(view)
@@ -166,5 +166,5 @@ func test_the_discs_keep_their_heights() -> void:
 		var car := view.cars["s%d" % i]
 		var mine := _under(grounds, car)
 		var high := mine[0].at.y - car.position.y if mine.size() == 1 else -1.0
-		var want := 0.11 + (0.012 * i + 0.006) * 1.15
+		var want := 0.11 + (0.012 * i + 0.006) * 1.035
 		check(absf(high - want) < 0.001, "s%d's disc is %.4f up, want %.4f" % [i, high, want])

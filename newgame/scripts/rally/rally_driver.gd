@@ -10,6 +10,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Plan := preload("res://scripts/rally/rally_driver_plan.gd")
 const Line := preload("res://scripts/rally/rally_driver_line.gd")
+const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 
 ## How far ahead the driver aims, at strength 0 and 1.
 const LOOK_WEAK_TILES := 0.75
@@ -39,6 +40,11 @@ const DRIFT_RELEASE_RAD := 0.1
 const DRIFT_EXIT_TILES := 1.6
 ## It also lets go this close to the road edge, and after this long at the usual speed.
 const DRIFT_WALL_MARGIN_TILES := 0.2
+## On soft edges, where the hedge holds a car's side, a driver with a line ends a drift this far in instead. It also
+## steers off a side once it is SIDE_SHY_TILES from the middle and not yet turned SIDE_TURNED_IN_RAD back in.
+const SOFT_DRIFT_WALL_MARGIN_TILES := 0.5
+const SIDE_SHY_TILES := 0.65
+const SIDE_TURNED_IN_RAD := -0.15
 const DRIFT_MAX_S := 2.0
 ## Without this much gain for this long (both at the usual speed) the driver drops all its habits and just gets out.
 const STUCK_GAIN_TILES := 0.3
@@ -113,6 +119,8 @@ func steer(sim: RallySim) -> Steer.Kind:
 	var wanted := _drift_steer(sim, car, progress, pace)
 	if wanted == Steer.Kind.NONE:
 		wanted = _line_steer(sim, car, progress)
+	if wanted == Steer.Kind.NONE and _minds_the_side(sim):
+		wanted = _off_the_side(sim, car, progress)
 	_out = _delayed(_lapsed(wanted, step_s, pace), pace)
 	return _out if _drift_corner != null else _without_drift(car, _out)
 
@@ -129,6 +137,22 @@ func _turn_back(sim: RallySim, car: RallyCar, progress: float) -> Steer.Kind:
 		var on_right := sim.track.lateral_offset(car.x, car.y) >= 0.0
 		_back_turn = Steer.Kind.RIGHT if on_right else Steer.Kind.LEFT
 	return _back_turn
+
+
+# True on a track whose edges hold a car's side, for a driver that keeps a line.
+func _minds_the_side(sim: RallySim) -> bool:
+	return sim.settings.driver_lines and RallyEdges.of(sim.track) != null
+
+
+# A car far to one side and not yet turned back steers in before the hedge or the grass gets it.
+func _off_the_side(sim: RallySim, car: RallyCar, progress: float) -> Steer.Kind:
+	var lateral := sim.track.lateral_offset(car.x, car.y)
+	var along := sim.track.tangent_at(progress)
+	# How far the nose points toward that side.
+	var out_rad := wrapf(car.heading - atan2(along.y, along.x), -PI, PI) * signf(lateral)
+	if absf(lateral) <= SIDE_SHY_TILES or out_rad <= SIDE_TURNED_IN_RAD:
+		return Steer.Kind.NONE
+	return Steer.Kind.LEFT if lateral > 0.0 else Steer.Kind.RIGHT
 
 
 # A player ends a drift they did not want by letting go for a moment.
@@ -167,7 +191,8 @@ func _toward(car: RallyCar, target: RallyVec, off_rad: float) -> Steer.Kind:
 func _drift_steer(sim: RallySim, car: RallyCar, progress: float, pace: float) -> Steer.Kind:
 	if _drift_corner != null:
 		var held := _corner_steer(_drift_corner)
-		var edge := sim.track.road_width / 2.0 - DRIFT_WALL_MARGIN_TILES
+		var margin := SOFT_DRIFT_WALL_MARGIN_TILES if _minds_the_side(sim) else DRIFT_WALL_MARGIN_TILES
+		var edge := sim.track.road_width / 2.0 - margin
 		var near_wall := sim.track.distance_to_centerline(car.x, car.y) >= edge
 		var to_go := _exit_error(sim, car, _drift_corner) * Steer.sign_of(held)
 		if to_go > DRIFT_RELEASE_RAD and not near_wall and sim.time_s - _drift_start_s < DRIFT_MAX_S / pace:

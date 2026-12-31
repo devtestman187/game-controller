@@ -37,8 +37,7 @@ func _lateral(car: RallyCar) -> float:
 func _push(bump_on: bool, a: RallyCar, b: RallyCar, steps := 1) -> void:
 	var rules := RallySettings.new()
 	rules.bump = bump_on
-	var computers: Array[String] = []
-	var bump := Bump.new(_b(), rules, computers)
+	var bump := Bump.new(_b(), rules)
 	var cars: Array[RallyCar] = [a, b]
 	for i in steps:
 		bump.step(DT, cars)
@@ -52,16 +51,17 @@ func test_a_soft_push_toward_the_grass_stops_at_the_roads_edge() -> void:
 		# 0.94 + 0.065 = 1.005 unheld.
 		near(_lateral(a), 0.95, 0.011, "pushed car, bump %s" % bump_on)
 		check(_lateral(a) <= 0.9501, "bump %s: past the edge, at %s" % [bump_on, _lateral(a)])
-		near(_lateral(b), 0.835, 0.002, "the other car, bump %s" % bump_on)
+		# With the bump, b takes what a may not: the whole overlap goes in the step, b a body's 0.553 from a's 0.95.
+		near(_lateral(b), 0.397 if bump_on else 0.835, 0.003, "the other car, bump %s" % bump_on)
 
 
 func test_a_soft_push_toward_the_hedge_stops_at_the_roads_edge() -> void:
 	for bump_on: bool in [false, true]:
-		var a := _car("a", -0.94)
-		var b := _car("b", -0.9)
+		var a := _car("a", -0.79)
+		var b := _car("b", -0.75)
 		_push(bump_on, a, b)
-		check(_lateral(a) >= -0.9501, "bump %s: past the edge, at %s" % [bump_on, _lateral(a)])
-		check(_lateral(a) <= -0.939, "bump %s: moved inward, at %s" % [bump_on, _lateral(a)])
+		check(_lateral(a) >= -0.7951, "bump %s: its side into the hedge, at %s" % [bump_on, _lateral(a)])
+		check(_lateral(a) <= -0.789, "bump %s: moved inward, at %s" % [bump_on, _lateral(a)])
 
 
 func test_a_hop_toward_the_grass_stops_at_the_roads_edge() -> void:
@@ -104,9 +104,9 @@ func _drifting(lateral: float) -> RallyCar:
 
 func test_a_push_to_the_hedge_is_no_wall_hit_and_ends_no_drift() -> void:
 	for bump_on: bool in [false, true]:
-		var a := _drifting(-0.94)
+		var a := _drifting(-0.79)
 		check(a.drifting(), "not drifting to begin with")
-		_push(bump_on, a, _car("b", -0.9))
+		_push(bump_on, a, _car("b", -0.75))
 		var events := a.step(DT, Steer.Kind.RIGHT, _b(), Help.Help.OFF)
 		check(not events.has(RallyCar.Event.WALL_BUMP), "bump %s: a wall hit" % bump_on)
 		eq(a.edges.wall_hits, 0, "wall hits, bump %s" % bump_on)
