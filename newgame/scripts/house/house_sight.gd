@@ -39,7 +39,7 @@ static func _worked_out(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var half := HouseMesh.inside(each, houses, low).size.x * 0.5
 	var out := Vector3.ZERO
 	for eye in Layout.row_eyes(houses, [own, tallest]):
-		var seen := _from(eye, ceiling, low + Sizes.LEDGE)
+		var seen := _from(eye, ceiling, low + HouseMesh.ledge(each, houses))
 		seen.z = maxf(0.0, across - half) / (eye.z - EDGE_Z)
 		out = out.max(seen)
 	# A closer view and a phone stand right in front of the house: from this floor up to its own roof, to the
@@ -50,7 +50,7 @@ static func _worked_out(each: HouseFloor, houses: int, foot: float) -> Vector3:
 	var three := Layout.PHONE_FLOORS * (HouseFloor.PARTS_BARE + HouseFloor.STARS_MOST)
 	near.append_array(Layout.phone_eyes(low, minf(low + Sizes.PART * three + Sizes.ROOF_HIGH, tallest)))
 	for eye in near:
-		out = out.max(_from(eye, ceiling, low + Sizes.LEDGE))
+		out = out.max(_from(eye, ceiling, low + HouseMesh.ledge(each, houses)))
 	return out
 
 

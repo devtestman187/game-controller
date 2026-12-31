@@ -157,43 +157,25 @@ func test_the_sign_is_large_gold_with_a_dark_edge_and_beside_the_house() -> void
 	check(box.position.x >= right or box.end.x <= left, "beside the floor %s..%s: %s" % [left, right, box])
 
 
-## The "+" beside a double entry's lower floor.
-func _under_sign() -> Label:
-	return _lot().get_node_or_null("PlusSignUnder") as Label
-
-
-# The only game of a party is its last one: it counts twice, two golden floors of 3 stars.
-func test_the_last_game_puts_a_plus_beside_each_golden_floor() -> void:
+# The only game of a party is its last one: it counts twice, one tall golden floor of 3 stars.
+func test_the_last_game_puts_one_plus_beside_its_tall_floor() -> void:
 	await _to_reward(1, true, Result.Game.RALLY, 1)
 	check(_lot().shown_lot().entries[-1].double, "a double entry")
 	_lot().advance(6.0)
-	var upper := _sign()
-	var lower := _under_sign()
-	check(upper != null and upper.visible and lower != null and lower.visible, "two signs")
-	if upper == null or lower == null:
+	var plus := _sign()
+	check(plus != null and plus.visible, "a sign")
+	if plus == null:
 		return
-	eq(upper.text, "+3", "the upper")
-	eq(lower.text, "+3", "the lower")
-	var camera := _lot().view.camera
-	# Two floors of 5 parts on the foundation at 1.19: their middles are 2.5 and 7.5 parts of 0.656 above it.
-	var low := camera.unproject_position(Vector3(0, 2.83, 1.5)).y
-	var high := camera.unproject_position(Vector3(0, 6.11, 1.5)).y
-	for pair: Array in [[lower, low], [upper, high]]:
-		var plus: Label = pair[0]
-		var middle: float = pair[1]
-		var box := plus.get_rect()
-		check(box.position.y < middle and box.end.y > middle, "beside its floor at %s: %s" % [middle, box])
-		check(Rect2(Vector2.ZERO, _lot().size).encloses(box), "on the screen: %s" % box)
-		check(not plus.get_global_rect().intersects(_seen("GoOn").get_global_rect()), "clear of Go on")
-	check(not upper.get_rect().intersects(lower.get_rect()), "apart: %s %s" % [upper.get_rect(), lower.get_rect()])
+	eq(plus.text, "+6", "3 stars counted twice")
+	check(_lot().get_node_or_null("PlusSignUnder") == null, "no second sign")
+	# A floor of 10 parts on the foundation at 1.19: its middle is 5 parts of 0.656 above it.
+	var middle := _lot().view.camera.unproject_position(Vector3(0, 4.47, 1.5)).y
+	var box := plus.get_rect()
+	check(box.position.y < middle and box.end.y > middle, "beside its floor at %s: %s" % [middle, box])
+	check(Rect2(Vector2.ZERO, _lot().size).encloses(box), "on the screen: %s" % box)
+	check(not plus.get_global_rect().intersects(_seen("GoOn").get_global_rect()), "clear of Go on")
 	_lot().end_fall()
-	check(not upper.visible and not lower.visible, "both go")
-
-
-func test_a_single_floor_has_one_plus() -> void:
-	await _to_reward(1)
-	_lot().advance(6.0)
-	check(_under_sign() == null or not _under_sign().visible, "no second sign")
+	check(not plus.visible, "it goes")
 
 
 func test_a_still_lot_after_the_fall_draws_nothing_new() -> void:

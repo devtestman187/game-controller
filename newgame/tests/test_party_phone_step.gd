@@ -8,9 +8,7 @@ const Moment := preload("res://scripts/house/house_moment.gd")
 
 ## The big screen's houses of these newest stars: the floor of house `i` leaves at `start` and not before.
 func _starts_together(stars: Array[int], i: int, group: int) -> void:
-	var doubles: Array[bool] = []
-	doubles.resize(stars.size())
-	var moment := Moment.new(stars, doubles)
+	var moment := Moment.new(stars)
 	var start := Fall.new(stars[i], false, group).start_s()
 	eq(moment.arrived(i, 0, start), 0.0, "%s house %d: not before %s" % [stars, i, start])
 	check(moment.arrived(i, 0, start + 0.02) > 0.0, "%s house %d: moving just after %s" % [stars, i, start])

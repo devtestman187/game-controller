@@ -175,11 +175,17 @@ static func phone_eyes(low: float, high: float) -> Array[Vector3]:
 	return out
 
 
-## The height at which the newest `newest` floors start: 0, the ground, when there are no older ones.
+## The height at which the newest `newest` floors start, the golden one counting as two: 0, the ground, when there are
+## no older ones.
 static func shown_from(floors: Array[HouseFloor], newest: int) -> float:
-	if floors.size() <= newest:
+	var older := floors.size()
+	var counted := 0
+	while older > 0 and counted < newest:
+		older -= 1
+		counted += floors[older].counts()
+	if older == 0:
 		return 0.0
-	return HouseSizes.BASE_HIGH + HouseSizes.PART * HouseFloor.parts_of(floors.slice(0, floors.size() - newest))
+	return HouseSizes.BASE_HIGH + HouseSizes.PART * HouseFloor.parts_of(floors.slice(0, older))
 
 
 ## Closer, for the moment after a game: the houses at `feet` (one or two of places()) from height `low` to their

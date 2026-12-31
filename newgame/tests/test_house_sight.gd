@@ -20,7 +20,6 @@ const BASE := 1.19
 const PART := 0.656
 const MOST_HIGH := 3.28
 const ROOF := 0.656
-const LEDGE := 0.615
 ## The front of ledges and pillars, and of the roof's awning, which stands out further.
 const FRONT_Z := 1.42
 const ROOF_Z := 1.48
@@ -40,6 +39,16 @@ func test_no_prize_is_hidden_at_the_nearest_or_farthest_camera() -> void:
 			for i in kinds.size():
 				# Lowest, middle and top floor in turn, so that each prize meets each of them in some row.
 				var level: int = [0, floors / 2, floors - 1][(i + houses) % 3]
+				# A golden floor is only ever a house's one newest: it is looked at as the only floor.
+				if kinds[i].golden:
+					if floors != FLOORS_OF[0]:
+						continue
+					var alone := _hidden(kinds[i], houses, 1, 0)
+					hidden += alone.x
+					seen += alone.y
+					if alone.x > 0 and first == "":
+						first = "%s alone, %d houses" % [kinds[i].key(), houses]
+					continue
 				var got := _hidden(kinds[i], houses, floors, level)
 				hidden += got.x
 				seen += got.y
@@ -75,7 +84,7 @@ func _hidden(each: HouseFloor, houses: int, floors: int, level: int) -> Vector2i
 			for point in points:
 				var low_at := _crossing(from, point, FRONT_Z)
 				var high_at := _crossing(from, point, ROOF_Z if roofed else FRONT_Z)
-				var behind := point.z < FRONT_Z and (low_at.y < foot + LEDGE - GRAZE or absf(low_at.x) > half + GRAZE)
+				var behind := point.z < FRONT_Z and (low_at.y < foot + HouseMesh.ledge(each, houses) - GRAZE or absf(low_at.x) > half + GRAZE)
 				behind = behind or high_at.y > ceiling + GRAZE and point.z < high_at.z
 				out += Vector2i(int(behind), 1)
 	return out

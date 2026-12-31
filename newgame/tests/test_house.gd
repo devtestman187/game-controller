@@ -42,8 +42,9 @@ func test_the_toy_and_the_flag_follow_the_height() -> void:
 	_stands_at(_eight().slice(0, 1), 5.126, "1 floor")
 	# Stars 3, 2, 1, 3: parts 5 + 4 + 3 + 5 = 17, 1.846 + 11.152.
 	_stands_at(_eight().slice(0, 4), 12.998, "4 floors")
-	# Stars 3, 2, 1, 3, 2, 1, 3, 3: 16 + 18 = 34 parts, 1.846 + 22.304.
-	_stands_at(_eight(), 24.15, "8 floors")
+	# Stars 3, 2, 1, 3, 2, 1, 3, 3: 16 + 18 = 34 parts, and the golden seventh is twice as high: 5 more, 39 parts,
+	# 1.846 + 25.584.
+	_stands_at(_eight(), 27.43, "8 floors")
 
 
 func test_adding_a_floor_gives_the_same_house_as_building_at_once() -> void:

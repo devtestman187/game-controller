@@ -36,12 +36,15 @@ static var _built := KeptFew.new(2500000)
 
 
 ## The prize of a floor won with this many stars: 3 the gold cup and the car, 2 the silver cup and the car, 1 the car.
-static func of(stars: int, look: PlayerLook) -> HouseStatue:
+## In the tall floor (`tall`) the cup is held over the car instead of beside it: side by side the floor's width would
+## hold them to a plain floor's size.
+static func of(stars: int, look: PlayerLook, tall := false) -> HouseStatue:
 	if stars <= 1:
 		return car(look)
-	var key := "floor %d %s %s" % [stars, look.paint_key(), look.hat]
+	var key := "floor %d %s %s %s" % [stars, look.paint_key(), look.hat, tall]
 	if not _built.has(key):
-		_keep(key, _side_by_side(gold(look.ink()) if stars >= 3 else silver(look.ink()), car(look)))
+		var cup := gold(look.ink()) if stars >= 3 else silver(look.ink())
+		_keep(key, _stacked(cup, car(look)) if tall else _side_by_side(cup, car(look)))
 	return _built.take(key)
 
 
@@ -231,6 +234,17 @@ static func _standing(prize: HouseStatue) -> HouseStatue:
 	var middle := box.get_center()
 	var out := _empty()
 	_append(out, prize, Transform3D(Basis.IDENTITY, Vector3(-middle.x, -box.position.y, -middle.z)))
+	out.bounds = _box(_points_of(out))
+	return out
+
+
+# The cup over the car's middle, GAP over its highest point; the car where it was.
+static func _stacked(cup: HouseStatue, toy_car: HouseStatue) -> HouseStatue:
+	var out := _empty()
+	var over := toy_car.bounds.get_center() - cup.bounds.get_center()
+	over.y = toy_car.bounds.end.y + GAP - cup.bounds.position.y
+	_append(out, cup, Transform3D(Basis.IDENTITY, over))
+	_append(out, toy_car, Transform3D.IDENTITY)
 	out.bounds = _box(_points_of(out))
 	return out
 

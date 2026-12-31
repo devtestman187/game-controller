@@ -56,12 +56,12 @@ func test_the_number_changes_when_the_floor_lands() -> void:
 	eq(_number(town, 1), "9", "after it")
 
 
-# A double entry is two floors, at 0.6 to 0.95 s and 1.1 to 1.45 s, 2 stars each.
-func test_each_floor_of_a_double_entry_counts_as_it_lands() -> void:
+# A double entry is one floor, in at 1.3 s, whose 2 stars count twice.
+func test_the_tall_floor_counts_twice_when_it_lands() -> void:
 	var lots := _lots(["-2x"], 9)
 	var town := await _town(lots, Vector2i(1920, 1080))
 	var show := Show.new(town, lots)
-	for case: Array in [[0.0, "5"], [1.0, "7"], [1.5, "9"]]:
+	for case: Array in [[0.0, "5"], [1.2, "5"], [1.5, "9"]]:
 		show.pose(case[0])
 		eq(_number(town, 0), case[1], "at %s s" % case[0])
 	show.finish()
@@ -192,8 +192,7 @@ func test_each_plus_is_large_beside_its_floor_and_on_no_star_or_prize() -> void:
 				var at := str(sign.name).trim_prefix("Plus").split("_")
 				var house := int(at[0])
 				var text: String = newest[house]
-				var floor := "Under" if int(at[1]) == 0 and text.ends_with("x") else "Newest"
-				var drawn := _drawn(town, house, floor, int(text[1]), newest.size())
+				var drawn := _drawn(town, house, "Newest", int(text[1]), newest.size())
 				var own := drawn[0].merge(drawn[1])
 				check(sign.get_theme_font_size("font_size") >= floori(screen.y * 0.05), "%s: size" % what)
 				check(rect.position.x >= own.end.x, "%s: %s is not beside its floor" % [what, sign.name])

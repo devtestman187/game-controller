@@ -40,11 +40,11 @@ static var _lefts: Dictionary[String, Vector2] = {}
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
-## must not change it.
-static func raw(puzzle: String, stars: int, look: PlayerLook) -> Array:
-	var key := _key(puzzle, stars, look)
+## must not change it. `tall` is for the last game's tall floor, whose cup stands over its car.
+static func raw(puzzle: String, stars: int, look: PlayerLook, tall := false) -> Array:
+	var key := _key(puzzle, stars, look, tall)
 	if not _raw.has(key):
-		var source := _rally(stars, look) if puzzle == "" else _statue(puzzle, look)
+		var source := HouseCups.of(stars, look, tall).arrays if puzzle == "" else _statue(puzzle, look)
 		_keep(key, source, _cup_corners(puzzle, stars, look))
 	return _raw[key]
 
@@ -52,7 +52,7 @@ static func raw(puzzle: String, stars: int, look: PlayerLook) -> Array:
 ## What makes `each`'s raw prize ahead, each a step of its own; none once it is made and measured.
 static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 	var out: Array[Step] = []
-	var key := _key(each.puzzle, each.stars, look)
+	var key := _key(each.puzzle, each.stars, look, each.golden)
 	if _raw.has(key) and _turns[key].is_measured():
 		return out
 	if not _raw.has(key):
@@ -64,8 +64,8 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 			if each.stars > HouseFloor.STARS_LEAST:
 				var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
 				out.append(Step.new("cup", cup.bind(look.ink())))
-				out.append(Step.new("pair", HouseCups.of.bind(each.stars, look)))
-		out.append(Step.new("prize", raw.bind(each.puzzle, each.stars, look)))
+				out.append(Step.new("pair", HouseCups.of.bind(each.stars, look, each.golden)))
+		out.append(Step.new("prize", raw.bind(each.puzzle, each.stars, look, each.golden)))
 	var most := CUP_CORNERS_MOST if each.puzzle == "" and each.stars > HouseFloor.STARS_LEAST else CORNERS_MOST
 	for i in ceili(float(most) / MEASURED_A_STEP):
 		out.append(Step.new("measure", _measure.bind(key)))
@@ -79,15 +79,15 @@ static func _measure(key: String) -> void:
 
 ## Works out ahead where floor_with_prize will put the prize of `each`'s floor, for a step of its own.
 static func fit_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	raw(each.puzzle, each.stars, look)
-	_fitted(_key(each.puzzle, each.stars, look), HouseMesh.inside(each, houses, 0.0),
+	raw(each.puzzle, each.stars, look, each.golden)
+	_fitted(_key(each.puzzle, each.stars, look, each.golden), HouseMesh.inside(each, houses, 0.0),
 		HouseSight.slopes(each, houses, foot))
 
 
 ## And how far that prize can sway and hop there, after fit_ahead() and in a step of its own.
 static func sway_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	raw(each.puzzle, each.stars, look)
-	_left(_key(each.puzzle, each.stars, look), HouseMesh.inside(each, houses, 0.0),
+	raw(each.puzzle, each.stars, look, each.golden)
+	_left(_key(each.puzzle, each.stars, look, each.golden), HouseMesh.inside(each, houses, 0.0),
 		HouseSight.slopes(each, houses, foot))
 
 
@@ -131,8 +131,8 @@ static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: fl
 static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, room: AABB, stands: Vector2) -> void:
 	var sight := HouseSight.slopes(each, int(stands.x), stands.y)
 	var id := HouseMotion.prize_id(look.color, stands.y)
-	var corners := raw(each.puzzle, each.stars, look)
-	var key := _key(each.puzzle, each.stars, look)
+	var corners := raw(each.puzzle, each.stars, look, each.golden)
+	var key := _key(each.puzzle, each.stars, look, each.golden)
 	var place := _fitted(key, room, sight)
 	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
 	var left := _left(key, room, sight)
@@ -186,9 +186,9 @@ static func _place(key: String, room: AABB, sight: Vector3) -> Transform3D:
 
 
 # A statue looks the same for every number of stars, only larger, and wears no hat.
-static func _key(puzzle: String, stars: int, look: PlayerLook) -> String:
+static func _key(puzzle: String, stars: int, look: PlayerLook, tall := false) -> String:
 	if puzzle == "":
-		return "rally %d %s %s" % [stars, look.paint_key(), look.hat]
+		return "rally %d %s %s %s" % [stars, look.paint_key(), look.hat, tall and stars > HouseFloor.STARS_LEAST]
 	return "statue %s %s" % [puzzle, look.paint_key()]
 
 
@@ -220,10 +220,6 @@ static func _box(points: PackedVector3Array) -> AABB:
 	for point in points:
 		box = box.expand(point)
 	return box
-
-
-static func _rally(stars: int, look: PlayerLook) -> Array:
-	return HouseCups.of(stars, look).arrays
 
 
 static func _statue(puzzle: String, look: PlayerLook) -> Array:

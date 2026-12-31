@@ -82,27 +82,25 @@ func test_words_cheer_and_plus_wait_for_the_floor_to_land() -> void:
 	check((_toy().get_node("Body") as MeshInstance3D).mesh != up_mesh, "the cheering face only now")
 
 
-func test_with_two_floors_each_plus_comes_at_its_landing_and_the_words_at_the_last() -> void:
+func test_the_tall_floors_plus_and_words_come_when_it_has_landed() -> void:
 	await _to_reward(1)
-	_to(0.25)
-	check(not _signed("PlusSignUnder"), "none before the lower lands at 0.35 s")
+	# One floor over the whole second: it lands at 0.7 s.
 	_to(0.6)
-	check(_signed("PlusSignUnder") and not _signed("PlusSign"), "the lower's only at 0.6 s")
-	eq(_words("RewardWords"), "", "no words between the two")
+	check(not _signed("PlusSign"), "none while it flies")
+	eq(_words("RewardWords"), "", "no words yet")
 	_to(1.2)
-	check(_signed("PlusSign"), "the upper's")
+	check(_signed("PlusSign"), "its sign")
 	eq(_words("RewardWords"), "You won a trophy!", "words")
 
 
-func test_both_plus_of_the_last_game_are_whole_inside_the_safe_area() -> void:
+func test_the_plus_of_the_last_game_is_whole_inside_the_safe_area() -> void:
 	for screen: Array in PHONES:
 		await _to_reward(1, screen)
 		_lot().advance(8.0)
 		var safe: Rect2 = screen[1]
-		for name: String in ["PlusSign", "PlusSignUnder"]:
-			var plus := _lot().get_node(name) as Label
-			check(plus.visible, "%s shown on %s" % [name, screen[0]])
-			check(safe.encloses(plus.get_global_rect()), "%s inside %s: %s" % [name, safe, plus.get_global_rect()])
+		var plus := _lot().get_node("PlusSign") as Label
+		check(plus.visible, "shown on %s" % [screen[0]])
+		check(safe.encloses(plus.get_global_rect()), "inside %s: %s" % [safe, plus.get_global_rect()])
 		unmount()
 
 

@@ -83,6 +83,11 @@ static func stand_in(holder: Node3D, lot: ViewLot, houses: int, out: Array[Step]
 	return last
 
 
+## One of these floors' height: a golden one is the last game's tall one.
+static func high_of(golden: bool) -> float:
+	return HIGH * (HouseFloor.GOLDEN_COUNTS if golden else 1)
+
+
 static func _prize(at: int, look: PlayerLook) -> HouseStatue:
 	match at % PRIZES:
 		0:
@@ -95,7 +100,7 @@ static func _prize(at: int, look: PlayerLook) -> HouseStatue:
 # One floor with its prize, marked for the shader, as mesh arrays into its place in `into`.
 func _floor(into: Array[Array], at: int, golden: bool, look: PlayerLook, houses: int) -> void:
 	var made := HouseMesh.new()
-	var foot := at * HIGH
+	var foot := at * high_of(golden)
 	made.add_pale_floor(houses, foot, look.ink(), golden)
 	var room := HouseMesh.inside(HouseFloor.of("", HouseFloor.STARS_LEAST, golden), houses, foot)
 	_put(made, _prize(at, look), room)

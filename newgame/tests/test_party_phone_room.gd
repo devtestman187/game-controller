@@ -79,10 +79,10 @@ func test_the_fall_keeps_toy_and_new_floor_clear_of_the_signs() -> void:
 		await _at(screen, "reward", Stage.OLDER + "-3", true, 1)
 
 
-## A double entry has two "+3", one over the other.
-func test_the_two_signs_of_a_double_entry_keep_clear() -> void:
+## A double entry has one "+6" beside its tall floor.
+func test_a_double_entry_has_one_sign() -> void:
 	for screen: Array in Stage.SCREENS:
-		# The tallest and the lowest floors: the low ones put the two signs closest.
+		# The tallest and the lowest floors.
 		for stars: String in ["-3x", "-1x"]:
 			await _at(screen, "reward", Stage.OLDER + stars, true, 1)
 			await _stage(screen)
@@ -93,9 +93,7 @@ func test_the_two_signs_of_a_double_entry_keep_clear() -> void:
 			for named: String in covers:
 				if named.contains("PlusSign"):
 					signs.append(covers[named])
-			eq(signs.size(), 2, "two signs at %s" % screen[0])
-			check(signs.size() == 2 and not signs[0].intersects(signs[1]),
-				"%s %s: the signs cover each other %s" % [screen[0], stars, signs])
+			eq(signs.size(), 1, "%s %s: one sign" % [screen[0], stars])
 			unmount()
 
 

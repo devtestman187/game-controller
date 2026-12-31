@@ -48,8 +48,6 @@ var _sky := ColorRect.new()
 var _lawn := ColorRect.new()
 var _shown_picture := TextureRect.new()
 var _plus := Fall.new_sign()
-## The "+" of a double entry's lower floor.
-var _plus_under := Fall.new_sign()
 ## The new floor's coming, from the reward's message until the page moves on; null else.
 var _fall: Fall
 ## Whether the floor of that fall has been seen to land.
@@ -88,8 +86,6 @@ func _init() -> void:
 	_sky.anchor_bottom = HORIZON
 	_lawn.anchor_top = HORIZON
 	add_child(_plus)
-	_plus_under.name = "PlusSignUnder"
-	add_child(_plus_under)
 	view.ahead.done.connect(_stands)
 	resized.connect(_start)
 
@@ -182,7 +178,6 @@ func end_fall() -> void:
 	_fall = null
 	celebrate.emit()
 	_plus.visible = false
-	_plus_under.visible = false
 	HousePaint.release(FALL_HOLD)
 	if is_standing() and picture.get_parent() == self:
 		_draw_once()
@@ -277,8 +272,6 @@ func _pose() -> void:
 			area = area.intersection(safe_area)
 		_fall.buttons = Rect2(buttons_wide.x, buttons_top, buttons_wide.y - buttons_wide.x, size.y - buttons_top)
 		_fall.place_sign(_plus, view.camera, view.floors, area)
-		_fall.place_sign(_plus_under, view.camera, view.floors, area, 1)
-
 
 func _fall_calm() -> void:
 	if _fall != null:
