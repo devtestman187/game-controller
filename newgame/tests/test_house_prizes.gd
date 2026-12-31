@@ -19,6 +19,8 @@ const FILLS := 0.82
 const CLEAR := 0.005
 ## The least a prize is lifted over its ledge, so that the stars in front hide little of it; twice that would float.
 const STAR_CLEAR := 0.08
+## The most the golden floor's prize stands over its stars' points: a quarter of a plain star's height.
+const BEFORE_LIFT := 0.3
 ## house_cups.gd's gold: body, rims and shaded parts.
 const GOLDS: Array[Color] = [Color("#ffc21a"), Color("#ffda55"), Color("#e39a12")]
 ## CIELAB lightness (0 to 100) between silver and gold, at least: seen apart without any color.
@@ -197,14 +199,18 @@ func _placed(each: HouseFloor, houses: int) -> AABB:
 
 
 func _stands_and_fills(each: HouseFloor, houses: int) -> void:
-	var room := HouseMesh.inside(each, houses, 0.0)
+	# The golden floor's room is before its frame (test_house_tall_floor.gd), its foot over the stars.
+	var room := HousePrizes.prize_room(each, houses, 0.0)
 	var box := _placed(each, houses)
 	var what := "%s, %d stars, %d houses, golden %s" % [each.puzzle, each.stars, houses, each.golden]
 	check(room.grow(-CLEAR).encloses(box), "%s: %s not inside %s" % [what, box, room])
 	# The stars end 0.245 over the ledge, 1.9 in front of a prize's middle; a look down of 6 degrees drops 0.2 on
 	# that way, and the lift makes up the rest and more.
 	var lift := box.position.y - room.position.y
-	check(lift >= STAR_CLEAR and lift <= STAR_CLEAR * 2.0, "%s: %.3f over the ledge" % [what, lift])
+	# Before the frame the golden prize comes further forward of the stars, and a near camera looking down needs a
+	# little more to see it over them.
+	var most := BEFORE_LIFT if each.golden else STAR_CLEAR * 2.0
+	check(lift >= STAR_CLEAR and lift <= most, "%s: %.3f over the ledge" % [what, lift])
 	var fill := maxf(box.size.y / room.size.y, box.size.x / room.size.x)
 	check(fill >= FILLS, "%s: fills %.2f" % [what, fill])
 

@@ -47,8 +47,9 @@ const STAR_EDGE := 0.49
 const STAR_FILL := 0.37
 const STAR_APART := 0.93
 const STAR_UP := 0.37
-## A golden floor's stars at their largest against a plain floor's, and what their row leaves of the roof's width.
-const STAR_GOLD_MOST := 1.6
+## A golden floor's stars at their largest against a plain floor's (larger ones take height from the prize), and what
+## their row leaves of the roof's width.
+const STAR_GOLD_MOST := 1.4
 const STAR_ROOM_LEFT := 0.1
 ## The inner corners of a star against its outer ones.
 const STAR_WAIST := 0.5
@@ -101,6 +102,11 @@ static func star_size(each: HouseFloor, houses: int) -> float:
 		return 1.0
 	var row := (each.stars - 1) * STAR_APART + 2.0 * STAR_EDGE
 	return minf(STAR_GOLD_MOST, (Sizes.width(houses) + Sizes.ROOF_MORE - STAR_ROOM_LEFT) / row)
+
+
+## How far over the floor's foot the points of its stars reach.
+static func star_top(each: HouseFloor, houses: int) -> float:
+	return STAR_UP + STAR_EDGE * (2.0 * star_size(each, houses) - 1.0)
 
 
 ## The height of the ledge under a floor's room, which carries its stars: larger stars have a higher one, so that

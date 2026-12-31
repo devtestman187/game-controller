@@ -6,6 +6,7 @@ extends "res://tests/case.gd"
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Last := preload("res://scripts/house/house_last.gd")
 const Goal := preload("res://scripts/house/house_goal.gd")
@@ -57,11 +58,38 @@ func test_its_stars_are_drawn_large() -> void:
 
 
 func test_its_prize_is_larger_than_the_two_it_replaces() -> void:
-	for case: Array in [["", 1, 1.6], ["", 2, 1.5], ["", 3, 1.15], ["castle", 1, 1.6], ["rocket", 3, 1.2]]:
+	# About twice (owner): a little less where the taller stars take from the floor's height.
+	for case: Array in [["", 1, 1.8], ["", 2, 2.0], ["", 3, 2.0], ["castle", 1, 1.6], ["rocket", 3, 1.8]]:
 		var tall := _prize_high(HouseFloor.of(case[0], case[1], true))
 		# Today's golden floor was half as high: a plain one's prize is the nearest the code still draws.
 		var plain := _prize_high(HouseFloor.of(case[0], case[1]))
 		check(tall >= plain * float(case[2]), "%s %d stars: %s against %s" % [case[0], case[1], tall, plain])
+
+
+func test_its_prize_stands_before_the_frame_and_uses_the_roofs_width() -> void:
+	# Between the golden pillars there are 3.95 (2.48 with more than 4 houses); the roof is 5.25 (3.78) wide.
+	for case: Array in [[4, 4.6, 5.25], [8, 3.3, 3.78]]:
+		var box := _prize_box(HouseFloor.of("", 3, true), case[0])
+		check(box.size.x >= float(case[1]) and box.size.x <= float(case[2]), "%d houses: %s wide" % [case[0],
+			box.size.x])
+		# The stars' faces lie at 1.49.
+		check(box.position.z >= 1.49, "%d houses: from z %s" % [case[0], box.position.z])
+
+
+func test_the_car_stands_small_at_the_foot_of_its_one_big_cup() -> void:
+	var look := PlayerLook.of_color(0)
+	var alone := HouseCups.car(look).bounds
+	var cup := HouseCups.gold(look.ink())
+	var cup_points: PackedVector3Array = cup.arrays[Mesh.ARRAY_VERTEX]
+	var points: PackedVector3Array = HouseCups.of(3, look, true).arrays[Mesh.ARRAY_VERTEX]
+	var car := _box(points, cup_points.size())
+	var whole := _box(points, 0)
+	check(car.size.y <= 0.65 * alone.size.y, "the car is small: %s of %s" % [car.size.y, alone.size.y])
+	# The cup's dish is 3.5 high and 17 in radius.
+	check(car.position.y >= 0.0 and car.position.y <= 5.0, "on the cup's foot: %s" % car.position.y)
+	check(car.get_center().x > 0.0 and car.get_center().x <= 17.0, "beside the stem: %s" % car.get_center().x)
+	check(car.end.y <= 0.6 * whole.end.y, "under the bowl: %s of %s" % [car.end.y, whole.end.y])
+	near(whole.size.y, cup.bounds.size.y, "nothing stands higher than the cup")
 
 
 func test_the_floor_to_come_is_one_tall_floor_that_rises_over_two_turns() -> void:
@@ -91,14 +119,21 @@ static func _star_high(each: HouseFloor, houses: int) -> float:
 	return high - low
 
 
-# The prize is what a floor with it has more than the floor without: its corners come after the floor's.
 static func _prize_high(each: HouseFloor) -> float:
+	return _prize_box(each, 4).size.y
+
+
+# The prize is what a floor with it has more than the floor without: its corners come after the floor's.
+static func _prize_box(each: HouseFloor, houses: int) -> AABB:
 	var look := PlayerLook.of_color(0)
-	var bare := HouseMesh.one_floor(each, look, 4, StandardMaterial3D.new())
-	var full := HousePrizes.floor_with_prize(each, look, 4, StandardMaterial3D.new())
+	var bare := HouseMesh.one_floor(each, look, houses, StandardMaterial3D.new())
+	var full := HousePrizes.floor_with_prize(each, look, houses, StandardMaterial3D.new())
 	var from: PackedVector3Array = bare.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var points: PackedVector3Array = full.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var box := AABB(points[from.size()], Vector3.ZERO)
-	for i in range(from.size(), points.size()):
+	return _box(full.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], from.size())
+
+
+static func _box(points: PackedVector3Array, first: int) -> AABB:
+	var box := AABB(points[first], Vector3.ZERO)
+	for i in range(first, points.size()):
 		box = box.expand(points[i])
-	return box.size.y
+	return box

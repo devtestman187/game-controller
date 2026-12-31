@@ -30,13 +30,17 @@ const HEAD_AT := Vector3(0, 2.6, 0.3)
 const HEAD_SIZE := 1.36
 ## Between the cup and the car, in cup units.
 const GAP := 4.0
+## At the foot of the tall floor's one big cup the car is this much smaller, on the dish (FOOT_AT y, its grass top),
+## right of the stem (x), and in front of it: its back is FOOT_AT z from the stem's middle.
+const FOOT_CAR := 0.55
+const FOOT_AT := Vector3(11.0, 3.5, 8.0)
 
 ## Gold and silver cups of eight colors and eight cars are 2 MB; a floor's prize put together is taken at once.
 static var _built := KeptFew.new(2500000)
 
 
 ## The prize of a floor won with this many stars: 3 the gold cup and the car, 2 the silver cup and the car, 1 the car.
-## In the tall floor (`tall`) the cup is held over the car instead of beside it: side by side the floor's width would
+## In the tall floor (`tall`) it is one big cup with the car small at its foot: side by side the floor's width would
 ## hold them to a plain floor's size.
 static func of(stars: int, look: PlayerLook, tall := false) -> HouseStatue:
 	if stars <= 1:
@@ -44,7 +48,7 @@ static func of(stars: int, look: PlayerLook, tall := false) -> HouseStatue:
 	var key := "floor %d %s %s %s" % [stars, look.paint_key(), look.hat, tall]
 	if not _built.has(key):
 		var cup := gold(look.ink()) if stars >= 3 else silver(look.ink())
-		_keep(key, _stacked(cup, car(look)) if tall else _side_by_side(cup, car(look)))
+		_keep(key, _at_foot(cup, car(look)) if tall else _side_by_side(cup, car(look)))
 	return _built.take(key)
 
 
@@ -238,13 +242,13 @@ static func _standing(prize: HouseStatue) -> HouseStatue:
 	return out
 
 
-# The cup over the car's middle, GAP over its highest point; the car where it was.
-static func _stacked(cup: HouseStatue, toy_car: HouseStatue) -> HouseStatue:
+# The cup where it was, and the small car on its foot; both stand with their foot at 0.
+static func _at_foot(cup: HouseStatue, toy_car: HouseStatue) -> HouseStatue:
 	var out := _empty()
-	var over := toy_car.bounds.get_center() - cup.bounds.get_center()
-	over.y = toy_car.bounds.end.y + GAP - cup.bounds.position.y
-	_append(out, cup, Transform3D(Basis.IDENTITY, over))
-	_append(out, toy_car, Transform3D.IDENTITY)
+	var at := FOOT_AT
+	at.z += toy_car.bounds.size.z * FOOT_CAR * 0.5
+	_append(out, cup, Transform3D.IDENTITY)
+	_append(out, toy_car, Transform3D(Basis.from_scale(Vector3.ONE * FOOT_CAR), at))
 	out.bounds = _box(_points_of(out))
 	return out
 
