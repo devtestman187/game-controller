@@ -1,4 +1,4 @@
-## "Go on with your party?" on the big screen, asked when it opens with a saved party: Go on, the main button, New
+## "Continue your party?" on the big screen, asked when it opens with a saved party: Continue, the main button, New
 ## party above it and Back in the corner. It only says what was pressed; the gate acts.
 extends Control
 
@@ -15,8 +15,8 @@ const TITLE_WIDE := 0.9
 const GAP := 0.06
 
 var _area := Rect2()
-var _title := Parts.line("GoOnTitle", "Go on with your party?")
-var _go_on := Parts.main_button("GoOn", "Go on")
+var _title := Parts.line("GoOnTitle", "Continue your party?")
+var _go_on := Parts.main_button("GoOn", Parts.GO_ON)
 var _new := Parts.button("NewParty", "New party")
 var _back := Parts.button("Back", "Back")
 
@@ -32,7 +32,7 @@ func _init() -> void:
 	add_child(_back)
 
 
-## Once, in the tree. Go on has the focus.
+## Once, in the tree. Continue has the focus.
 func focus_start() -> void:
 	_link_focus()
 	_go_on.grab_focus()
@@ -52,7 +52,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 
 
-## Up goes from Go on to New party to Back and down the same way back; every other edge stops.
+## Up goes from Continue to New party to Back and down the same way back; every other edge stops.
 func _link_focus() -> void:
 	var order: Array[Button] = [_back, _new, _go_on]
 	for i in order.size():

@@ -107,7 +107,7 @@ func test_entry_and_join_form_are_readable_at_four_sizes() -> void:
 		await open_page(size)
 		var entry: Dictionary = Readability.check(page, Vector2(size))
 		eq(entry.faults, [] as Array[String], "entry faults at %s" % size)
-		eq(entry.seen, 3, "entry texts: title and two buttons")
+		eq(entry.seen, 4, "entry texts: title, two buttons and Back")
 		page.join_button.pressed.emit()
 		await settle()
 		page.player.found_view.type_button.pressed.emit()

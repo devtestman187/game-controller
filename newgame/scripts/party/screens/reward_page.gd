@@ -1,5 +1,5 @@
 ## The big screen's page after a game: the houses play the moment after it (house_moment_show.gd) from the party's reward
-## time, so that Pause holds it, with who won at the top left and "Go on" under them. While the houses are not built,
+## time, so that Pause holds it, with who won at the top left and "Continue" under them. While the houses are not built,
 ## plain lawn lies over them under the same words. It asks for nothing itself: the shell hears go_chosen and pause.
 extends Control
 
@@ -33,7 +33,7 @@ var shows_town: bool:
 var town_seen: bool:
 	get:
 		return _lawn.revealed
-var go_on := Parts.main_button("GoOn", "Go on")
+var go_on := Parts.main_button("GoOn", Parts.GO_ON)
 var corner := Parts.button("PauseReward", "Pause")
 ## Set while Pause is over the page: the page asks for nothing new.
 var covered := false:
@@ -73,7 +73,7 @@ func _init() -> void:
 	add_child(corner)
 
 
-## Once, in the tree and laid out. "Go on" has the focus.
+## Once, in the tree and laid out. "Continue" has the focus.
 func show_host(host: HostPage, town: TownGate, ahead: RewardAhead) -> void:
 	_host = host
 	_town = town

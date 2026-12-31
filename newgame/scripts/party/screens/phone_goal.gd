@@ -1,5 +1,5 @@
 ## The phone's goal page at the start of a party, over this player's own lot: what to play for, large at the top, and
-## "Go on" for the leader. It shows the party's message and asks through the client.
+## "Continue" for the leader. It shows the party's message and asks through the client.
 extends Control
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -10,7 +10,6 @@ const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
 const Limits := preload("res://scripts/limits.gd")
 
 const GOAL_WORDS := "Build the tallest trophy tower!"
-const GO_ON_WORDS := "Go on"
 ## Shares of the safe height: where the words start, and their size (the largest words of the page, one line on a phone).
 const WORDS_TOP := 0.04
 const WORDS_TEXT := 0.1
@@ -20,7 +19,7 @@ var client: JoinClient
 var words := Parts.line("GoalWords", GOAL_WORDS)
 
 var _turn := 0
-var _go_on := Parts.main_button("GoOn", GO_ON_WORDS)
+var _go_on := Parts.main_button("GoOn", Parts.GO_ON)
 var _card := TextCard.new(words)
 
 

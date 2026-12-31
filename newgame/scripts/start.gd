@@ -68,6 +68,7 @@ var _args := PackedStringArray()
 var _title_behind := false
 ## The games' effects have not been drawn yet: a title in front of the game puts it off to the first page change.
 var _effects_due := false
+var _leave_button := StartRows.back_button()
 
 
 func _ready() -> void:
@@ -296,6 +297,8 @@ func _build() -> void:
 		b.pressed.connect(open.bind(entry.name))
 		add_child(b)
 		buttons.append(b)
+	_leave_button.pressed.connect(go_back)
+	add_child(_leave_button)
 	_build_motion()
 	_build_upscale()
 	_last = Style.button("Last results")
@@ -354,7 +357,7 @@ func _layout() -> void:
 	_title.add_theme_font_size_override("font_size", int(high * 0.1))
 	_title.position = area.position + Vector2(0, high * 0.1)
 	_title.size = Vector2(area.size.x, 0)
-	StartRows.lay(_rows(), area)
+	StartRows.lay(_rows(), area, _leave_button)
 	_hint.add_theme_font_size_override("font_size", int(high * 0.045))
 	_hint.position = area.position + Vector2(0, high * 0.85)
 	_hint.size = Vector2(area.size.x, 0)
@@ -383,7 +386,7 @@ func _rows() -> Array[Array]:
 
 
 func _show_page(shown: bool) -> void:
-	for node: Control in [_back, _title, _hint] + buttons:
+	for node: Control in [_back, _title, _hint, _leave_button] + buttons:
 		node.visible = shown
 	motion.visible = shown and graphics.offers_high()
 	# The party's Settings changes the same choices.

@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Limits := preload("res://scripts/limits.gd")
+const Style := preload("res://scripts/style.gd")
 ## Rows of buttons, as shares of the safe height: from under the title to above the hint.
 const ROWS_TOP := 0.26
 const ROWS_SPACE := 0.6
@@ -17,8 +18,22 @@ const TEXT_HIGH := 0.07
 const WIDE_PER_TEXT := 13.0
 
 
-## Places these rows of buttons in the safe area and links their focus.
-static func lay(rows: Array[Array], area: Rect2) -> void:
+## The page's own "Back": its least height (a finger's), and its width, top and left as shares of the safe area. It
+## stands left of the title and above the rows.
+const BACK_LEAST_PX := 56.0
+const BACK_HIGH := 0.12
+const BACK_WIDE := 0.18
+const BACK_EDGE := 0.02
+
+
+static func back_button() -> Button:
+	var b := Style.button("Back")
+	b.name = "BackToTitle"
+	return b
+
+
+## Places these rows of buttons in the safe area, `back` above them, and links their focus.
+static func lay(rows: Array[Array], area: Rect2, back: Button) -> void:
 	var pitch := minf(ROW_PITCH, ROWS_SPACE / rows.size())
 	var high := area.size.y
 	var wide := area.size.x * COLUMN_WIDE
@@ -35,6 +50,31 @@ static func lay(rows: Array[Array], area: Rect2) -> void:
 			b.position = area.position + Vector2(left + (wide + area.size.x * COLUMN_GAP) * c,
 				high * (ROWS_TOP + pitch * r))
 	_link_focus(rows)
+	_place_back(back, area, text_size)
+	_link_back(back, rows)
+
+
+static func _place_back(back: Button, area: Rect2, text_size: int) -> void:
+	back.add_theme_font_size_override("font_size", text_size)
+	back.size = Vector2(area.size.x * BACK_WIDE, maxf(area.size.y * BACK_HIGH, BACK_LEAST_PX))
+	# On whole px, or the height can come out a hair under the least.
+	back.position = (area.position + area.size * BACK_EDGE).ceil()
+
+
+# Up from the first row, and Shift-Tab from the first button, reach Back; it leads down to the first button.
+static func _link_back(back: Button, rows: Array[Array]) -> void:
+	var first: Button = rows[0][0]
+	var last: Button = rows[-1][-1]
+	for b: Button in rows[0]:
+		b.focus_neighbor_top = b.get_path_to(back)
+	first.focus_previous = first.get_path_to(back)
+	last.focus_next = last.get_path_to(back)
+	back.focus_neighbor_left = NodePath(".")
+	back.focus_neighbor_right = NodePath(".")
+	back.focus_neighbor_top = NodePath(".")
+	back.focus_neighbor_bottom = back.get_path_to(first)
+	back.focus_next = back.get_path_to(first)
+	back.focus_previous = back.get_path_to(last)
 
 
 # Arrows move by row and column and stop at the edges; Tab goes through them all in reading order.

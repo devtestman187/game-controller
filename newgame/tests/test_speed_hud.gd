@@ -25,7 +25,7 @@ func test_hud_and_final_numbers_are_readable_at_all_sizes() -> void:
 		scene.set_time(12.0)
 		var racing: Dictionary = Readability.check(scene, Vector2(size))
 		eq(racing.faults, [] as Array[String], "HUD at %s" % size)
-		eq(racing.seen, 2, "HUD texts at %s" % size)
+		eq(racing.seen, 3, "HUD texts and Back at %s" % size)
 		scene.advance(9.0)
 		await settle()
 		var done: Dictionary = Readability.check(scene, Vector2(size))

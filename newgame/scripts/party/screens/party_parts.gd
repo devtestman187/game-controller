@@ -36,7 +36,7 @@ const CHOSEN_FILL := Color("ffe08a")
 const MAIN_META := &"main"
 ## The words of the button that leads on from a game: after the last one there is no next game.
 const NEXT_GAME := "Next game"
-const GO_ON := "Go on"
+const GO_ON := "Continue"
 
 
 ## The words for the button after a game; `last` when it was the party's last.

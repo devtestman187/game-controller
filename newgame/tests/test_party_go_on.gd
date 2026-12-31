@@ -12,7 +12,7 @@ const JoinClient := preload("res://scripts/join/join_client.gd")
 const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 const Readability := preload("res://tests/readability.gd")
 
-const QUESTION := "Go on with your party?"
+const QUESTION := "Continue your party?"
 const PHONE := Vector2i(844, 390)
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
@@ -140,7 +140,7 @@ func _asked() -> bool:
 	check(shown, "the question shows: got '%s'" % _words("GoOnTitle"))
 	if not shown:
 		return false
-	eq(_words("GoOn"), "Go on", "main button")
+	eq(_words("GoOn"), "Continue", "main button")
 	eq(_words("NewParty"), "New party", "other button")
 	eq(_focused(), "GoOn", "focus")
 	eq(page.lobby, null, "no lobby yet")

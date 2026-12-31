@@ -270,7 +270,7 @@ func test_the_last_games_results_say_go_on_and_the_button_leads_to_the_end() -> 
 	_party().length = 1
 	if not await _finish([1, 0, 0, 0]):
 		return
-	eq(page.results_page.next.text, "Go on", "the last game")
+	eq(page.results_page.next.text, "Continue", "the last game")
 	# The only game counts double: 3 * 2.
 	eq(_rows("Gain"), ["+6", "", "", ""] as Array[String], "doubled")
 	await _click(page.results_page.next.get_global_rect().get_center())

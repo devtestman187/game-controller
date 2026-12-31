@@ -72,7 +72,6 @@ func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for node: Control in [_paper, _title, host_button, join_button, back_button]:
 		add_child(node)
-	back_button.visible = false
 	host_button.pressed.connect(_open_host)
 	join_button.pressed.connect(_open_join)
 	back_button.pressed.connect(_on_back)

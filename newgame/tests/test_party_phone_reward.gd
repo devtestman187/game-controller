@@ -69,7 +69,7 @@ func test_the_winners_phone_says_you_won_a_trophy() -> void:
 	# The words wait for the floor to land (test_party_phone_moment.gd): put the fall away.
 	_lot().end_fall()
 	eq(_words("RewardWords"), "You won a trophy!", "words")
-	eq(_words("GoOn"), "Go on", "the leader's button")
+	eq(_words("GoOn"), "Continue", "the leader's button")
 	check(_seen("WinnerHead") == null, "no head beside the winner's own lot")
 	check(_lot_shown(), "the lot")
 	eq(_lot().shown_lot().entries.size(), 1, "the new floor")

@@ -71,7 +71,7 @@ func test_the_final_numbers_and_back_keep_inside_the_safe_area() -> void:
 	var page := await _start(["--scene=speed", "--seconds=2"])
 	var scene := page.current
 	scene.set_process(false)
-	check(scene.find_child("Back_touch", true, false) == null, "no Back button while running")
+	check(scene.find_child("Back_touch", true, false) != null, "a Back button while running")
 	scene.call("advance", 2.1)
 	await settle()
 	var panel := scene.find_child("SpeedPanel", true, false)
