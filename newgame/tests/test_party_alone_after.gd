@@ -150,7 +150,7 @@ func test_the_moment_is_in_the_town_for_8_s_with_go_on() -> void:
 	check(page.reward != null, "its page")
 	if page.reward == null:
 		return
-	check(page.reward.go_on.is_visible_in_tree() and page.reward.go_on.text == "Go on", "Go on")
+	check(page.reward.go_on.is_visible_in_tree() and page.reward.go_on.text == "Continue", "Continue")
 	check(_town_on_screen() and not _paper_shows(), "the town, no paper")
 	await _stand()
 	# 8 s in all, a picture of which has passed: at 7.9 s still the moment, at 8.1 s the board.

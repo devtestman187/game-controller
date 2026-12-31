@@ -152,7 +152,7 @@ func restart_big() -> void:
 	big = await _page(Page.Kind.BIG, BIG_SIZE)
 	await push(big.title.main, "Host")
 	HostPage.default_port = usual
-	says(big, "Go on with your party?", "after the restart")
+	says(big, "Continue your party?", "after the restart")
 	await press(big, "GoOn")
 	big.host.set_process(false)
 	big.host.party_host.options.laps = 1

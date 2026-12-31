@@ -1,5 +1,5 @@
 ## The phone's reward page, over this player's own lot: who won a trophy or a statue, with the winner's toy when that
-## is someone else, and "Go on" for the leader. It shows the party's message and asks through the client.
+## is someone else, and "Continue" for the leader. It shows the party's message and asks through the client.
 extends Control
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -14,7 +14,6 @@ const YOU_TROPHY_WORDS := "You won a trophy!"
 const YOU_STATUE_WORDS := "You won a statue!"
 const TROPHY_WORDS := "%s won a trophy!"
 const STATUE_WORDS := "%s won a statue!"
-const GO_ON_WORDS := "Go on"
 ## Shares of the safe area: the words at the top, and the winner's head under them at the left, clear of the lot.
 const WORDS_TOP := 0.04
 const WORDS_TEXT := 0.08
@@ -30,7 +29,7 @@ var head := TextureRect.new()
 var waiting := false
 
 var _turn := 0
-var _go_on := Parts.main_button("GoOn", GO_ON_WORDS)
+var _go_on := Parts.main_button("GoOn", Parts.GO_ON)
 var _card := TextCard.new(words)
 
 

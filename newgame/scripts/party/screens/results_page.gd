@@ -1,5 +1,5 @@
 ## A game's results over the standing race picture: who won (no line when a computer car did), the drivers in the
-## order of their places with what each gained, and "Next game" ("Go on" after the last one). Teams have their halves
+## order of their places with what each gained, and "Next game" ("Continue" after the last one). Teams have their halves
 ## (results_sides.gd) in place of the order. Who has which place is party_told's rule, so the big screen and the phones
 ## agree. It asks for nothing itself: the shell hears next_chosen.
 extends Control

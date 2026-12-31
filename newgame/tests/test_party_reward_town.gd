@@ -60,7 +60,7 @@ func test_during_results_the_houses_are_built_where_nothing_is_drawn() -> void:
 func test_the_page_shows_the_houses_with_who_won_at_the_top_and_go_on_focused() -> void:
 	if not await _to_reward():
 		return
-	eq(page.reward.go_on.text, "Go on", "the button")
+	eq(page.reward.go_on.text, "Continue", "the button")
 	eq(page.get_viewport().gui_get_focus_owner(), page.reward.go_on, "focus")
 	eq(_lawn_alpha(page.reward), 0.0, "the town is seen at once")
 	check(not (page.get_node("Paper") as ColorRect).visible, "no paper over it")

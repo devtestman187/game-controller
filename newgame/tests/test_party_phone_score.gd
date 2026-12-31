@@ -91,7 +91,7 @@ func test_results_tell_the_others_to_look_at_the_big_screen() -> void:
 func test_the_last_games_results_say_go_on_and_show_the_doubled_gain() -> void:
 	await _to_results(SCREENS[0], true, 1)
 	# The only game is the last: 3 * 2 = 6.
-	eq(_shown(), ["Place=1st", "Gain=+6", "Points=6", "Next=Go on"] as Array[String], "last results")
+	eq(_shown(), ["Place=1st", "Gain=+6", "Points=6", "Next=Continue"] as Array[String], "last results")
 	await _press("Next")
 	eq(hosting.party.phase, Party.Phase.REWARD, "Go on leads on")
 

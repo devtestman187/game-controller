@@ -72,7 +72,7 @@ func test_the_words_in_the_flat_button_have_air() -> void:
 				button = (page as BoardPage).next
 			elif page is RewardPage:
 				button = (page as RewardPage).go_on
-				words = "Go on"
+				words = "Continue"
 			else:
 				button = (page as EndPage).again
 				words = "Play again"

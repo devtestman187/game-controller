@@ -69,7 +69,7 @@ var _outcome := Parts.line("Outcome", "")
 var _gain: StarNumber
 var _points: StarNumber
 var _look := Parts.line("LookUp", LOOK_WORDS)
-## "Next game" ("Go on" after the last one), or "Play again" at the end.
+## "Next game" ("Continue" after the last one), or "Play again" at the end.
 var _main: Button
 var _fresh := Parts.button("Fresh", FRESH_WORDS)
 ## On the board only, before the last game.

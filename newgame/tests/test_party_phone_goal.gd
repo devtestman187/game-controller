@@ -69,7 +69,7 @@ func _goal_at(screen: Array, leads: bool) -> void:
 	var go_on := _seen("GoOn")
 	eq(go_on != null, leads, "the button is the leader's " + at)
 	if go_on != null:
-		eq(go_on.get("text"), "Go on", "its words")
+		eq(go_on.get("text"), "Continue", "its words")
 		var button := go_on.get_global_rect()
 		check(not button.intersects(toy), "%s: the button %s covers the toy %s" % [at, button, toy])
 

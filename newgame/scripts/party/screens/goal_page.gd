@@ -1,5 +1,5 @@
 ## The big screen's page before the first game: what the party is played for, on a plate over the town with the crown
-## in its sky, "Go on" in the corner and "Pause". The party counts its time. It asks for nothing itself: the shell
+## in its sky, "Continue" in the corner and "Pause". The party counts its time. It asks for nothing itself: the shell
 ## hears go_chosen and pause.
 ## The town plays the page's picture by the party's time (house_goal.gd) and is left as it was found.
 extends Control
@@ -39,7 +39,7 @@ var finger := false
 var shows_town: bool:
 	get:
 		return _lawn.shows
-var go_on := Parts.main_button("GoOn", "Go on")
+var go_on := Parts.main_button("GoOn", Parts.GO_ON)
 var corner := Parts.button("PauseGoal", "Pause")
 ## What the pages after this one are made of, made while it stands.
 var pages := PageAhead.new()
@@ -83,7 +83,7 @@ func _init() -> void:
 	add_child(corner)
 
 
-## Once, in the tree and laid out. "Go on" has the focus.
+## Once, in the tree and laid out. "Continue" has the focus.
 func show_host(host: HostPage, town: TownGate) -> void:
 	_host = host
 	_town = town
