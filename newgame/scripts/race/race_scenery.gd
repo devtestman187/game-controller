@@ -171,10 +171,14 @@ func _road(m: Models.Mesher, curbs: Curbs, part: int) -> void:
 	var half := _track.road_width / 2.0
 	var pieces := ceili(_track.length() / PIECE_TILES)
 	var step := _track.length() / pieces
-	for i in range(pieces * part / ROAD_PIECES, pieces * (part + 1) / ROAD_PIECES):
-		var span := Vector2(i * step, (i + 1) * step)
+	var mine := Vector2i(pieces * part / ROAD_PIECES, pieces * (part + 1) / ROAD_PIECES)
+	var cuts := curbs.cuts(mine, step)
+	for k in cuts.size() - 1:
+		var span := Vector2(cuts[k], cuts[k + 1])
 		Map.strip(m, _track, span, Vector3(-half, half, 0.04), Kit.ROAD)
 		curbs.draw(m, span)
+	for i in range(mine.x, mine.y):
+		var span := Vector2(i * step, (i + 1) * step)
 		# A dash is three pieces; a dash that reaches into the starting grid is left out whole.
 		if i % 6 < 3 and not Grid.covers(_track, Vector2(i - i % 6, i - i % 6 + 3) * step):
 			Map.strip(m, _track, span, Vector3(-0.035, 0.035, 0.06), Kit.WHITE)

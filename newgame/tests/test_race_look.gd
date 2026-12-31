@@ -14,7 +14,6 @@ const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(1280, 800)]
 ## where the rules lift no car.
 const HIGH := 1.6
 const LONG := 3.0
-const LEAN := 0.7
 const BEVEL := 0.55
 ## Loop A's ramps as the rules have them: lip progress in tiles, and the half (1 is right of the heading).
 const LIPS: Array[Vector2] = [Vector2(32.8, -1.0), Vector2(2.9, 1.0)]
@@ -84,7 +83,7 @@ func test_the_wedge_starts_and_ends_where_the_rules_ramp_does() -> void:
 			# 3 units are 0.9375 tiles before the lip.
 			var foot := _at(ramp.x - 0.9375, ramp.y * across, 0.05)
 			check(_has(points, foot), "ramp %.1f: no foot corner %s" % [ramp.x, foot])
-		for lateral: float in [ramp.y * BEVEL / 3.2, ramp.y]:
+		for lateral: float in [ramp.y * BEVEL / 3.2, ramp.y * (1.0 - BEVEL / 3.2)]:
 			var lip := _at(ramp.x, lateral, HIGH)
 			check(_has(points, lip), "ramp %.1f: no lip corner %s" % [ramp.x, lip])
 
@@ -92,8 +91,8 @@ func test_the_wedge_starts_and_ends_where_the_rules_ramp_does() -> void:
 func test_both_side_walls_slope_so_that_they_show_from_above() -> void:
 	var points := _ramp_points(await _world())
 	for ramp in LIPS:
-		# Out past the road's edge (1 tile), and down to the middle of the road from the beveled edge.
-		for lateral: float in [ramp.y * (1.0 + LEAN / 3.2), 0.0]:
+		# Down to the road's edge (1 tile) and to its middle, from the beveled edges.
+		for lateral: float in [ramp.y, 0.0]:
 			var want := _at(ramp.x, lateral, 0.0)
 			check(_has(points, want), "ramp %.1f: no wall foot %s" % [ramp.x, want])
 

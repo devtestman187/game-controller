@@ -99,8 +99,8 @@ func test_each_ramp_reaches_its_height_at_the_lip_on_its_own_half() -> void:
 	var track := _track()
 	# Lip progress and side from the rules' track: the right of the heading is 1.
 	for ramp: Vector2 in [Vector2(32.8, -1.0), Vector2(2.9, 1.0)]:
-		# The inner edge is beveled 0.55 units (0.17 tiles) in from the middle; the outer one is the road's edge.
-		for across: float in [0.17, 1.0]:
+		# Both edges of the top are beveled 0.55 units (0.17 tiles) in: from the middle, and from the road's edge.
+		for across: float in [0.17, 0.83]:
 			var p := track.point_beside(ramp.x, ramp.y * across)
 			var want := _at(p.x, p.y, 1.6)
 			var found := false

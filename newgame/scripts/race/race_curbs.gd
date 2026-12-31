@@ -31,6 +31,10 @@ const AHEAD_TILES := 0.7
 const STRAIGHT_RAD_PER_TILE := 0.3
 ## No run of blocks and no gap between runs is shorter than this.
 const LEAST_BLOCKS := 4
+## Where the road turns at most FLAT_RAD_PER_TILE it is cut only this far apart: the chord then leaves the road's shape
+## by under 0.04 tile, and the curb lies on the same chord as the road, so nothing shows between them.
+const LONGEST_TILES := 1.5
+const FLAT_RAD_PER_TILE := 0.12
 
 
 ## One side's blocks: `edges` is each block's start and the last one's end, in progress; `bent` which blocks are red
@@ -58,7 +62,27 @@ func layout(side: float) -> Layout:
 	return _layouts[side]
 
 
-## The curb of both sides beside the road piece span.x to span.y.
+## Where the road pieces pieces.x to pieces.y (each `step` long) are cut: at every piece where the road turns, and on
+## the straights only every LONGEST_TILES, which saves triangles that show nothing.
+func cuts(pieces: Vector2i, step: float) -> PackedFloat64Array:
+	look_at_the_bends()
+	var out := PackedFloat64Array([pieces.x * step])
+	for i in range(pieces.x + 1, pieces.y + 1):
+		var from := out[-1]
+		if i == pieces.y or (i + 1) * step - from > LONGEST_TILES or not _straight(from, (i + 1) * step):
+			out.append(i * step)
+	return out
+
+
+func _straight(from: float, to: float) -> bool:
+	var sample := _track.length() / _turns.size()
+	for k in range(floori(from / sample), ceili(to / sample) + 1):
+		if absf(_turns[posmod(k, _turns.size())]) > FLAT_RAD_PER_TILE:
+			return false
+	return true
+
+
+## The curb of both sides beside the road segment span.x to span.y.
 func draw(m: Models.Mesher, span: Vector2) -> void:
 	for side: float in [-1.0, 1.0]:
 		_draw_side(m, span, side)
@@ -74,6 +98,9 @@ func _draw_side(m: Models.Mesher, span: Vector2, side: float) -> void:
 	var far := Map.on_road(_track, from, side * (half + CURB_TILES), HIGH_UNITS)
 	var k := plan.edges.bsearch(from, false) - 1
 	while from < span.y:
+		# A white line and blue band run on unbroken over the blocks: only red and white blocks are cut apart.
+		while k + 1 < plan.blocks and not plan.bent[k] and not plan.bent[k + 1] and plan.edges[k + 1] < span.y:
+			k += 1
 		var to := minf(span.y, plan.edges[k + 1]) if k + 1 < plan.blocks else float(span.y)
 		# The inner edge follows the road piece's straight side, the outer one the bend.
 		var next_near := in_from.lerp(in_to, (to - span.x) / (span.y - span.x))
