@@ -1,4 +1,4 @@
-## The ramps as they are seen: a purple wedge with side walls that lean out, white edges, two arrows and a shadow, and
+## The ramps as they are seen: a purple wedge with side walls that lean in, white edges, two arrows and a shadow, and
 ## the slope that the cars on it ride. Where a ramp is comes from the rules' track; only its shape is made here.
 extends RefCounted
 
@@ -16,10 +16,9 @@ const LONG_TILES := LONG_UNITS / Map.UNITS_PER_TILE
 const HEIGHT := 1.6
 ## The foot's edge stands this far over the ground, clear of the road.
 const FOOT_HEIGHT := 0.05
-## The side walls slope so that the camera above sees them and not only their edges. At the lip the outer wall leans
-## this far out over the curb, and the wall on the road's middle is beveled this far in: nothing of it may stand on
-## the other half, where cars drive past on the ground.
-const LEAN_UNITS := 0.7
+## The side walls slope so that the camera above sees them and not only their edges: at the lip each stands this far in
+## from its foot. The outer one's foot is on the road's edge and the inner one's on the road's middle, so that nothing
+## reaches past the road or onto the half where cars drive past on the ground.
 const BEVEL_UNITS := 0.55
 ## Pieces along the ramp: it follows the bend, and each is a shade lighter than the one below.
 const PIECES := 6
@@ -91,25 +90,29 @@ func _add(ramp: RampSpec) -> void:
 	for i in PIECES:
 		var span := Vector2(i, i + 1) / PIECES
 		_slab(start, span, half, LOW_COLOR.lerp(HIGH_COLOR, float(i) / (PIECES - 1)))
-		# The bevel on the road's middle, then the outer wall.
+		# The wall on the road's middle, then the outer wall on its edge.
 		_wall(start, span, Vector2(_bevel(span.x, half), _bevel(span.y, half)), Vector2.ZERO, -signf(half))
-		var lean := signf(half) * LEAN_UNITS / Map.UNITS_PER_TILE
-		_wall(start, span, Vector2(half, half), Vector2(half, half) + span * lean, signf(half))
+		_wall(start, span, Vector2(_outer(span.x, half), _outer(span.y, half)), Vector2(half, half), signf(half))
 	_slab(start, Vector2(1.0 - LIP_UNITS / LONG_UNITS, 1.0), half, Color.WHITE, LIP_OVER)
 	_back(ramp.lip_progress, half)
-	_arrows(start, (half + _bevel(0.5, half)) * 0.5)
+	_arrows(start, half * 0.5)
 	_shade(start, ramp.lip_progress, half)
 
 
-# Where the top's inner edge lies, a share u of the way up: tiles right of the middle.
+# How far the top's edges stand in from their walls' feet, a share u of the way up: tiles toward the ramp's side.
 func _bevel(u: float, half: float) -> float:
 	return signf(half) * u * BEVEL_UNITS / Map.UNITS_PER_TILE
 
 
-# A piece of the slope, from the beveled edge to the road's edge. span is (from, to) as shares of the way up.
+# The top's outer edge, a share u of the way up: tiles right of the middle.
+func _outer(u: float, half: float) -> float:
+	return half - _bevel(u, half)
+
+
+# A piece of the slope between the two walls' tops. span is (from, to) as shares of the way up.
 func _slab(start: float, span: Vector2, half: float, color: Color, over := 0.0) -> void:
-	_m.quad([_on_slope(start, span.x, _bevel(span.x, half), over), _on_slope(start, span.x, half, over),
-		_on_slope(start, span.y, half, over), _on_slope(start, span.y, _bevel(span.y, half), over)], color)
+	_m.quad([_on_slope(start, span.x, _bevel(span.x, half), over), _on_slope(start, span.x, _outer(span.x, half), over),
+		_on_slope(start, span.y, _outer(span.y, half), over), _on_slope(start, span.y, _bevel(span.y, half), over)], color)
 
 
 # A side wall from the top's edge down to the ground, facing the way `way` points (1 right, -1 left). top and foot are
@@ -124,8 +127,7 @@ func _wall(start: float, span: Vector2, top: Vector2, foot: Vector2, way: float)
 # The high end, which faces the way the cars fly.
 func _back(lip: float, half: float) -> void:
 	var tangent: RallyVec = _track.tangent_at(lip)
-	var lean := signf(half) * LEAN_UNITS / Map.UNITS_PER_TILE
-	_m.quad([_point(lip, _bevel(1.0, half), HEIGHT), _point(lip, half, HEIGHT), _point(lip, half + lean, 0.0),
+	_m.quad([_point(lip, _bevel(1.0, half), HEIGHT), _point(lip, _outer(1.0, half), HEIGHT), _point(lip, half, 0.0),
 		_point(lip, 0.0, 0.0)], BACK_COLOR, Vector3(tangent.x, 0, tangent.y))
 
 
