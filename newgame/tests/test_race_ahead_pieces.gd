@@ -23,20 +23,22 @@ const HOLD_MS := 1500
 const GOAL_MS := 5000
 const CARD_MS := 3000
 
-## Color, hat, animal, face; then as made before the pieces were cut (398ddb30b): the md5 of the seven drivers'
-## corners, normals and colors, of their outlines with the car's own, and of the happy face's picture.
+## Color, hat, animal, face; then as made before the pieces were cut (398ddb30b; the drivers again
+## since their arms are one length, 33c96c91a): the md5 of the seven drivers' corners,
+## normals and colors, of their outlines with the car's own, and of the happy face's picture.
 const RECORDED := [
-	[0, "party", "bear", "smile", "8190bac613d9eebad3ce197e12a41dae", "c0c15045d2ba1def0bbda3dfabd49c93",
+	[0, "party", "bear", "smile", "e6cd9c9974b9bb571666eff95175d827", "6b12dc3828d96bbc3428f4b1fe04c211",
 		"48fe88f015d9e8bbaf7b777de3d495d9"],
-	[1, "antenna", "elephant", "angel", "c7a24746559ab6b917fc6f9f7710b1a4", "5cb96bc8e783d8046bee3fbcf75abd58",
+	[1, "antenna", "elephant", "angel", "86147dcca4395f6d79a93dc737089086", "2048bd1119ed6ba5203d2983c0c36283",
 		"1c02d6b38748b4a53c4342dbe194286b"],
-	[2, "cap", "dino", "teeth", "3a59f0608839ae9e2f352abdf22ddf48", "7637caeae0bc6fd8c0b92e448d80b65e",
+	[2, "cap", "dino", "teeth", "640783c0ee50c6b0e26f126a0759c959", "b4426b650853ecfa6a7d2ec498bf2378",
 		"2eff2a430b9b243b40843f6cc104c8e8"],
-	[3, "bow", "frog", "tongue", "5fe59970b167dbb03043f37ed3d4721d", "d4f5d07b655a2d2ed76ed9a58990e67f",
+	[3, "bow", "frog", "tongue", "35fcd41d8bb63ede0baca146b965e19c", "620e8185c5a6ca0dc4ea1f1f55f505b0",
 		"078d60f6365b4767db14ea8c1d680a36"],
 ]
-## loop_b's town as made whole (398ddb30b): each node's name, arrays' md5 and instances, then the md5 of that.
-const RECORDED_TOWN := "eec3b62a659482a4c3cbf577821134e6"
+## loop_b's town as made whole (398ddb30b, again since its pads are flat squares): each node's name,
+## arrays' md5 and instances, then the md5 of that.
+const RECORDED_TOWN := "b0d5a751370f009f628bb1b4880e167e"
 
 var _now_ms := 0
 

@@ -6,9 +6,8 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const ToyPaint := preload("res://scripts/toy_paint.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
-const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Map := preload("res://scripts/race/race_map.gd")
+const Pads := preload("res://scripts/race/race_pads.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const LoopBTown := preload("res://scripts/race/race_town_loop_b.gd")
 
@@ -118,7 +117,7 @@ func _pieces_of_the_town() -> Array[Callable]:
 		out.append(func() -> void: _road(m, part))
 	out.append(func() -> void:
 		_start_line(m)
-		_pads(m))
+		Pads.add_all(m, _track))
 	var meshes: Dictionary[String, ArrayMesh] = {}
 	# loop_b has worn earth and a hedge beside its road, and its repeated things are known ahead.
 	if _track.id == "loop_b":
@@ -182,23 +181,6 @@ func _start_line(m: Models.Mesher) -> void:
 			var left := -_track.road_width / 2.0 + i * square
 			Map.strip(m, _track, Vector2((row - 1) * square, row * square), Vector3(left, left + square, 0.09),
 				Kit.INK if (i + row) % 2 == 0 else Kit.WHITE)
-
-
-# A pad is as big as the rules' reach for it, with two arrows pointing on.
-func _pads(m: Models.Mesher) -> void:
-	var reach := Rules.ITEM_PICKUP_RADIUS_TILES
-	for item: ItemSpec in _track.items:
-		if item.kind != ItemSpec.Kind.PAD:
-			continue
-		Map.strip(m, _track, Vector2(item.progress - reach, item.progress + reach),
-			Vector3(item.lateral - reach, item.lateral + reach, 0.07), Color("#f08a24"))
-		for k in 2:
-			var from := item.progress - reach + 0.08 + k * 0.36
-			for wing: float in [-0.3, 0.3]:
-				m.quad([Map.on_road(_track, from + 0.28, item.lateral, 0.1),
-					Map.on_road(_track, from + 0.1, item.lateral + wing, 0.1),
-					Map.on_road(_track, from, item.lateral + wing, 0.1),
-					Map.on_road(_track, from + 0.16, item.lateral, 0.1)], Kit.WHITE)
 
 
 func _town(m: Models.Mesher, parent: Node) -> void:
