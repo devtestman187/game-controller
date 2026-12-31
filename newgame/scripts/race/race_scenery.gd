@@ -11,6 +11,7 @@ const Pads := preload("res://scripts/race/race_pads.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const LoopBTown := preload("res://scripts/race/race_town_loop_b.gd")
 const Curbs := preload("res://scripts/race/race_curbs.gd")
+const Grid := preload("res://scripts/race/race_grid.gd")
 
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
@@ -122,6 +123,7 @@ func _pieces_of_the_town() -> Array[Callable]:
 		out.append(func() -> void: _road(m, curbs, part))
 	out.append(func() -> void:
 		_start_line(m)
+		Grid.add(m, _track)
 		Pads.add_all(m, _track))
 	var meshes: Dictionary[String, ArrayMesh] = {}
 	# loop_b has worn earth and a hedge beside its road, and its repeated things are known ahead.
@@ -172,7 +174,8 @@ func _road(m: Models.Mesher, curbs: Curbs, part: int) -> void:
 		var span := Vector2(i * step, (i + 1) * step)
 		Map.strip(m, _track, span, Vector3(-half, half, 0.04), Kit.ROAD)
 		curbs.draw(m, span)
-		if i % 6 < 3:
+		# A dash is three pieces; a dash that reaches into the starting grid is left out whole.
+		if i % 6 < 3 and not Grid.covers(_track, Vector2(i - i % 6, i - i % 6 + 3) * step):
 			Map.strip(m, _track, span, Vector3(-0.035, 0.035, 0.06), Kit.WHITE)
 
 

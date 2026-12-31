@@ -19,6 +19,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const RallyOrder := preload("res://scripts/rally/rally_order.gd")
+const RallyGrid := preload("res://scripts/rally/rally_grid.gd")
 
 enum Phase { COUNTDOWN, RACING, FINISHED }
 
@@ -87,19 +88,11 @@ static func seeded_draw(from_seed: int) -> Callable:
 
 
 func _spawn(id: String, slot: int) -> RallyCar:
-	var start_row := _slots[slot].start_row
-	var paired := start_row == RallySlot.IN_PAIRS
-	var row := slot >> 1 if paired else start_row
-	# Left and right in turn: within a row of a pair, or row by row where each car has its own.
-	var lane := -1.0 if (slot if paired else start_row) % 2 == 0 else 1.0
-	var first := Rules.GRID_FIRST_ROW_TILES if paired else Rules.ONE_PER_ROW_FIRST_ROW_TILES
-	var apart := Rules.GRID_ROW_SPACING_TILES if paired else Rules.ONE_PER_ROW_SPACING_TILES
-	var progress := -(first + row * apart)
-	var p := track.point_at(progress)
-	var t := track.tangent_at(progress)
+	var spot := RallyGrid.spot(slot, _slots[slot].start_row)
+	var p := track.point_at(spot.progress)
+	var t := track.tangent_at(spot.progress)
 	# The right of the heading is (-ty, tx).
-	var lateral := lane * (Rules.GRID_LANE_OFFSET_TILES if paired else Rules.ONE_PER_ROW_LANE_OFFSET_TILES)
-	return RallyCar.new(id, p.x - t.y * lateral, p.y + t.x * lateral, atan2(t.y, t.x), settings.speed)
+	return RallyCar.new(id, p.x - t.y * spot.lateral, p.y + t.x * spot.lateral, atan2(t.y, t.x), settings.speed)
 
 
 ## Steps every car and returns what happened, in seat order. A seat missing from `inputs` steers straight. In the

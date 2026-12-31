@@ -32,14 +32,14 @@ func _behind(race: RaceSession, id: String) -> float:
 	return snappedf(-(race.sim.cars[id] as RallyCar).race_distance(race.sim.track), 0.001)
 
 
-# Rows 0.55 behind the line and 1.2 apart (0.55, 1.75, 2.95, 4.15); lanes 0.45 each side of the middle.
+# Rows 1.02 behind the line and 1.07 apart (1.02, 2.09, 3.16, 4.23); lanes 0.55 each side of the middle.
 func test_loop_b_starts_one_car_a_row_left_and_right_in_turn() -> void:
 	var race := _race(FOUR, {"a": 4.0, "b": 3.0, "c": 2.0, "d": 1.0})
-	var want: Array[Vector2] = [Vector2(-0.45, 0.55), Vector2(0.45, 1.75), Vector2(-0.45, 2.95), Vector2(0.45, 4.15)]
+	var want: Array[Vector2] = [Vector2(-0.55, 1.02), Vector2(0.55, 2.09), Vector2(-0.55, 3.16), Vector2(0.55, 4.23)]
 	for i in 4:
 		var got := _from_line(race, FOUR[i])
-		# The last row is at the end of the straight, where the road's spline already leans by a thousandth of a tile.
-		check(got.distance_to(want[i]) < 0.002, "car %s: got %s, want %s" % [FOUR[i], got, want[i]])
+		# The last row is at the end of the straight, where the road's spline already leans by under a hundredth of a tile.
+		check(got.distance_to(want[i]) < 0.01, "car %s: got %s, want %s" % [FOUR[i], got, want[i]])
 
 
 func test_a_higher_score_starts_further_forward() -> void:
@@ -60,7 +60,7 @@ func test_computer_cars_start_behind_the_player_whatever_the_scores() -> void:
 func test_a_player_alone_starts_in_front() -> void:
 	var race := _race(["s2"])
 	var got := _from_line(race, "s2")
-	check(got.distance_to(Vector2(-0.45, 0.55)) < 0.001, "got %s, want the first row (-0.45, 0.55)" % got)
+	check(got.distance_to(Vector2(-0.55, 1.02)) < 0.001, "got %s, want the first row (-0.55, 1.02)" % got)
 	eq(race.place(), 1, "place")
 
 
