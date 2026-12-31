@@ -10,11 +10,12 @@ const Map := preload("res://scripts/race/race_map.gd")
 const Pads := preload("res://scripts/race/race_pads.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const LoopBTown := preload("res://scripts/race/race_town_loop_b.gd")
+const Curbs := preload("res://scripts/race/race_curbs.gd")
 
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
-## The red and white curb, outside the road on both sides; the big screen's framing keeps it in view.
-const CURB_TILES := 0.15
+## The curb (race_curbs.gd), outside the road on both sides; the big screen's framing keeps it in view.
+const CURB_TILES := Curbs.CURB_TILES
 ## Grid of places for the town, over the board and a rim around it; far enough apart that houses don't touch.
 const LOT_TILES := 1.7
 ## How far the lots reach past each edge of the board.
@@ -113,8 +114,12 @@ func keep_piece() -> void:
 func _pieces_of_the_town() -> Array[Callable]:
 	var m := Models.Mesher.new()
 	var out: Array[Callable] = [func() -> void: Town.ground(m)]
+	# Where the curb has its blocks, a piece a side, before the road pieces that draw it.
+	var curbs := Curbs.new(_track)
+	for side: float in [-1.0, 1.0]:
+		out.append(func() -> void: curbs.layout(side))
 	for part in ROAD_PIECES:
-		out.append(func() -> void: _road(m, part))
+		out.append(func() -> void: _road(m, curbs, part))
 	out.append(func() -> void:
 		_start_line(m)
 		Pads.add_all(m, _track))
@@ -159,17 +164,14 @@ func _wear(node: Node) -> void:
 
 
 # One of the ROAD_PIECES parts of the road, `part` counting from 0.
-func _road(m: Models.Mesher, part: int) -> void:
+func _road(m: Models.Mesher, curbs: Curbs, part: int) -> void:
 	var half := _track.road_width / 2.0
 	var pieces := ceili(_track.length() / PIECE_TILES)
 	var step := _track.length() / pieces
-	var red := Color("#d63031")
 	for i in range(pieces * part / ROAD_PIECES, pieces * (part + 1) / ROAD_PIECES):
 		var span := Vector2(i * step, (i + 1) * step)
 		Map.strip(m, _track, span, Vector3(-half, half, 0.04), Kit.ROAD)
-		var curb := red if i % 4 < 2 else Kit.WHITE
-		Map.strip(m, _track, span, Vector3(-half - CURB_TILES, -half, 0.05), curb)
-		Map.strip(m, _track, span, Vector3(half, half + CURB_TILES, 0.05), curb)
+		curbs.draw(m, span)
 		if i % 6 < 3:
 			Map.strip(m, _track, span, Vector3(-0.035, 0.035, 0.06), Kit.WHITE)
 
