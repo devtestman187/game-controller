@@ -82,6 +82,19 @@ func test_the_car_behind_slides_past_to_the_freer_side_and_never_loses_way() -> 
 		check(got[3] * signf(lateral) <= -0.45,"rear went %s from the front car at %s" % [got[3], lateral])
 
 
+# The middle car is pushed by both neighbors, one pair after the other: parting one pair must not leave it in the other.
+func test_three_cars_squeezed_side_by_side_are_all_apart_within_two_steps() -> void:
+	# 0.45 apart, 0.553 wide: the middle car is 0.103 in each neighbor.
+	var cars: Array[RallyCar] = [RallyCar.new("a", 5.0, 2.0, 0.0), RallyCar.new("b", 5.0, 2.45, 0.0),
+		RallyCar.new("c", 5.0, 2.9, 0.0)]
+	var bump := _bump(wide())
+	bump.step(DT, cars)
+	bump.step(DT, cars)
+	for pair: Vector2i in [Vector2i(0, 1), Vector2i(1, 2)]:
+		var deep := Field.depth(cars[pair.x], cars[pair.y])
+		check(deep <= 0.005, "cars %d and %d still %s deep" % [pair.x, pair.y, deep])
+
+
 func test_between_a_car_and_the_hedge_the_other_car_takes_the_push() -> void:
 	var at := _left_straight()
 	var cars: Array[RallyCar] = [_on(_b(), "a", at, -0.82), _on(_b(), "b", at, -0.55)]

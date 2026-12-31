@@ -55,7 +55,8 @@ static func depth(a: RallyCar, b: RallyCar) -> float:
 	return 2.0 * HALF_WIDE - on[0].distance_to(on[1])
 
 
-static func run(races: int, first_seed := 100) -> Result:
+## `with_pace` also drives every car alone, for worst_pace and mean_pace; without it they stay unset.
+static func run(races: int, first_seed := 100, with_pace := true) -> Result:
 	var out := Result.new()
 	var paces := 0
 	for race in races:
@@ -63,12 +64,13 @@ static func run(races: int, first_seed := 100) -> Result:
 		var want := _Slow.new()
 		var bumps := _race(session, want, out)
 		out.bumps_most = maxi(out.bumps_most, bumps)
-		for id: String in session.sim.cars:
+		var ids: Array = session.sim.cars.keys() if with_pace else []
+		for id: String in ids:
 			var share := _pace(session.sim, id) / _pace(_solo(first_seed + race, id), id)
 			out.worst_pace = minf(out.worst_pace, share)
 			out.mean_pace += share
 			paces += 1
-	out.mean_pace /= paces
+	out.mean_pace /= maxi(1, paces)
 	return out
 
 

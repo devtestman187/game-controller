@@ -138,6 +138,8 @@ const CAR_CONTACT_HALF_LONG_TILES := 0.5967
 ## speed (both together), to the freer side; one this near the other's line takes the side the road has more of.
 const CONTACT_MOST_PER_STEP_TILES := 0.35
 const SLIDE_PAST_TILES_PER_S := 2.6
+## Times the pairs are parted again in a step, so that a car between two is out of both.
+const CONTACT_MORE_PASSES := 2
 const CONTACT_IN_LINE_TILES := 0.1
 ## A contact whose way apart is at least this much across the road counts as sideways, and parts at once.
 const CONTACT_SIDEWAYS_SHARE := 0.7
@@ -157,8 +159,9 @@ const BUMP_BOTH_WITHIN_TILES_PER_S := 0.3
 ## How much farther apart a bump takes the pair (half each), and how long that takes: a short hop.
 const BUMP_APART_TILES := 0.1
 const BUMP_SLIDE_S := 0.2
-## The same pair bumps at most once in this long.
-const BUMP_PAUSE_S := 0.6
+## The same pair bumps at most once in this long, and again only after being apart this long.
+const BUMP_PAUSE_S := 0.9
+const BUMP_APART_AGAIN_S := 0.15
 ## The most a bump moves a car forward along its own heading, so running into someone is no way to send them ahead.
 const BUMP_MAX_GAIN_TILES := 0.05
 ## A ramp's length before its lip, as it is drawn: no contact may move a car onto it from the side.

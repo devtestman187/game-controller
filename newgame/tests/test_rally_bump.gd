@@ -1,6 +1,6 @@
 ## The bump: two cars that touch at more than a gentle closing speed (0.4 tiles/s) hop apart. On a road so wide that
 ## no car meets a wall, unless a test says otherwise. A body is 0.553 tiles wide; a bump opens a pair by 0.1 tiles
-## more, half each, over 0.2 s (12 steps of 1/60 s); the same pair bumps again 0.6 s (36 steps) later at the earliest.
+## more, half each, over 0.2 s (12 steps of 1/60 s); the same pair bumps again 0.9 s (54 steps) later at the earliest, and only once it has been apart for 0.15 s.
 extends "res://tests/rally/rally_car_case.gd"
 
 const Bump := preload("res://scripts/rally/rally_bump.gd")
@@ -97,14 +97,25 @@ func test_cars_closing_near_equally_both_bump() -> void:
 	eq(_who(_bump().step(DT, _converging())), [["a", "b"], ["b", "a"]], "both")
 
 
-func test_a_pair_bumps_at_most_once_in_0_6_s() -> void:
+func test_a_pair_bumps_at_most_once_in_0_9_s() -> void:
 	var bump := _bump()
 	var at_steps: Array[int] = []
-	for i in 80:
+	var apart: Array[RallyCar] = [_car("a", 5.0, 2.0), _car("b", 5.0, 4.0)]
+	for i in 130:
+		# Into the same touch every 20 steps, and well apart in between.
+		if not bump.step(DT, _converging() if i % 20 == 0 else apart).is_empty():
+			at_steps.append(i)
+	eq(at_steps, [0, 60, 120] as Array[int], "steps with a bump")
+
+
+func test_a_pair_that_stays_in_each_others_way_bumps_once() -> void:
+	var bump := _bump()
+	var at_steps: Array[int] = []
+	for i in 120:
 		# Put back into the same touch before every step.
 		if not bump.step(DT, _converging()).is_empty():
 			at_steps.append(i)
-	eq(at_steps, [0, 36, 72] as Array[int], "steps with a bump")
+	eq(at_steps, [0] as Array[int], "steps with a bump")
 
 
 func test_a_car_in_the_air_is_never_bumped_and_stops_sliding() -> void:

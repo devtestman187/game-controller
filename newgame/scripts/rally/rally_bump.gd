@@ -74,7 +74,22 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 			var dy := b.y - a.y
 			if sqrt(dx * dx + dy * dy) < reach or (not _sliding.is_empty() and _slides(a.id, b.id)):
 				events.append_array(_touch(dt, a, b))
+	_settle(dt, cars, reach)
 	return events
+
+
+# Parting one pair can push a car into a third: what that leaves is parted again, with no new hop or event.
+func _settle(dt: float, cars: Array[RallyCar], reach: float) -> void:
+	for again in Rules.CONTACT_MORE_PASSES:
+		for i in cars.size():
+			var a := cars[i]
+			for j in range(i + 1, cars.size()):
+				var b := cars[j]
+				if a.airborne() or b.airborne() or Vector2(b.x - a.x, b.y - a.y).length() >= reach:
+					continue
+				var touch := RallyContact.touch(a, b, _settings.car_size)
+				if touch != null:
+					_part(dt, a, b, touch)
 
 
 func _end_pauses(dt: float) -> void:
@@ -120,6 +135,9 @@ func _touch(dt: float, a: RallyCar, b: RallyCar) -> Array[RallySimEvent]:
 		if hop == null:
 			_nudged.erase(key)
 	else:
+		# Cars that stay against each other bump once: the pair's next bump waits until they have been apart.
+		if hop != null:
+			hop.pause_left_s = maxf(hop.pause_left_s, Rules.BUMP_APART_AGAIN_S)
 		_part(dt, a, b, touch)
 	return events
 
