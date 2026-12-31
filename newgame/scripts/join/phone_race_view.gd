@@ -1,5 +1,5 @@
-## The phone's page during a party race: two halves to steer, place, lap and bolts along the top, the seat's color all
-## over, so a child knows which car is theirs. A card in place of them says the place when the race is done, and "Next
+## The phone's page during a party race: two halves to steer, place, lap and bolts along the top as the race for one
+## shows them, the seat's color all over, so a child knows which car is theirs. A card in place of them says the place when the race is done, and "Next
 ## race!" to a phone a race runs without. It shows what the host says and tells which way the fingers hold; it decides
 ## nothing.
 extends Control
@@ -7,13 +7,16 @@ extends Control
 const Message := preload("res://scripts/join/message.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Chip := preload("res://scripts/race/race_chip.gd")
+const Mark := preload("res://scripts/race/race_mark.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Half := preload("res://scripts/join/phone_race_half.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
 
-## The chips' text and places, as shares of the area's height. A child must read them: at least 5%.
+## The marks' text and places, as shares of the area's height. A child must read them: at least 5%.
 const CHIP_FONT_SHARE := 0.07
+## The place's number against that text: the one big thing in the row.
+const PLACE_NUMBER := 2.1
 const CHIP_TOP_SHARE := 0.03
 const CHIP_GAP_SHARE := 0.03
 ## The card's text as shares of the area's height: the place is the one big thing on the page, and the longer "Next
@@ -32,10 +35,10 @@ var covers: Control
 var _paper := ColorRect.new()
 var _left := Half.new(-1)
 var _right := Half.new(1)
-var _place := Chip.new()
-var _lap := Chip.new()
-var _bolts := Chip.new()
-var _row: Array[Chip] = [_place, _lap, _bolts]
+var _place := Mark.new(Mark.Icon.NONE, true)
+var _lap := Mark.new(Mark.Icon.FLAG)
+var _bolts := Mark.new(Mark.Icon.BOLT)
+var _row: Array[Mark] = [_place, _lap, _bolts]
 var _area := Rect2()
 var _card := Chip.new()
 var _card_share := PLACE_FONT_SHARE
@@ -67,9 +70,9 @@ func take(message: Message) -> void:
 	_taken = message
 	match message.phase:
 		Message.PHASE_COUNT, Message.PHASE_RACE:
-			_place.show_text("%s of %d" % [Words.ordinal(message.place), message.of])
-			_lap.show_text("Lap %d of %d" % [message.lap, message.laps])
-			_bolts.show_text("Bolts: %d" % message.bolts)
+			_place.show_parts("", str(message.place), Words.ordinal(message.place).trim_prefix(str(message.place)))
+			_lap.show_parts("", str(message.lap), " of %d" % message.laps)
+			_bolts.show_parts("", str(message.bolts))
 			_place_chips()
 			_open(PlayerLook.of_color(message.color).ink(), true)
 		Message.PHASE_DONE:
@@ -146,7 +149,7 @@ func color_shown() -> Color:
 func chip_texts() -> Array[String]:
 	var out: Array[String] = []
 	for chip in _row:
-		out.append(chip.label.text)
+		out.append(chip.says())
 	return out
 
 
@@ -234,8 +237,11 @@ func _place_chips() -> void:
 
 # The chips' width together at a font size, which they keep.
 func _row_wide(px: int) -> float:
+	var place := roundi(px * PLACE_NUMBER)
+	_place.set_sizes(place, roundi(place * RaceHud.SUFFIX))
+	_lap.set_sizes(roundi(px * RaceHud.BIG_NUMBER), px)
+	_bolts.set_sizes(roundi(px * RaceHud.BOLT_NUMBER), px)
 	var wide := 0.0
-	for chip in _row:
-		chip.set_font_px(px)
-		wide += chip.size.x
+	for mark in _row:
+		wide += mark.size.x
 	return wide

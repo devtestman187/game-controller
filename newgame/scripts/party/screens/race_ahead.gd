@@ -4,7 +4,7 @@
 ## that makes one stays short; what was made before is taken as it is.
 ## Made with `before_card`, it is for the pictures with no game on the screen: of the faces only the players' own.
 ## Made with `for_one`, it is for the card before the race for one: its cars' drivers in each pose, hats as that race
-## wears them, and their outlines.
+## wears them, their outlines and, for its map, their plain faces.
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -99,10 +99,9 @@ func _queue(players: Array[Player]) -> void:
 	var waited := _faces_waiting
 	_faces_waiting = {}
 	var looks := _looks_of(players)
-	# The card paints every head; before it, only the players' own, which come first.
-	var faced: Array[CarLook] = []
-	if not _for_one:
-		faced = looks.slice(0, players.size()) if _before_card else looks
+	# The card paints every head, and so does the card of the race for one, whose map shows them; before a card, only
+	# the players' own, which come first.
+	var faced: Array[CarLook] = looks.slice(0, players.size()) if _before_card and not _for_one else looks
 	for i in looks.size():
 		var look := looks[i]
 		if i < faced.size():
@@ -112,8 +111,9 @@ func _queue(players: Array[Player]) -> void:
 			_queue_driver(driven)
 	# The laughing faces come last: the race's overlay paints them as it starts (race_party_hud.gd), and the plain ones
 	# are seen first.
-	for look in faced:
-		_queue_face(look, true)
+	if not _for_one:
+		for look in faced:
+			_queue_face(look, true)
 	for key in waited:
 		if not _faces_waiting.has(key):
 			waited[key].call()

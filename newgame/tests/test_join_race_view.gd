@@ -193,7 +193,7 @@ func test_the_page_wears_the_seats_color() -> void:
 func test_chips_say_what_the_host_said() -> void:
 	await _seated()
 	await _sends(_race(), true)
-	eq(joiner.race.chip_texts(), ["2nd of 3", "Lap 2 of 3", "Bolts: 7"] as Array[String], "chips")
+	eq(joiner.race.chip_texts(), ["2nd", "2 of 3", "7"] as Array[String], "chips")
 
 
 ## Chips are at least 5% of the screen height; 4.5:1, 2 lines and clipping are the readability walk's.
@@ -212,7 +212,7 @@ func test_readable_at_every_size_and_color() -> void:
 func _check_readable(size: Vector2i, where: String) -> void:
 	var found := Readability.check(joiner.race, Vector2(size))
 	eq(found.faults, [] as Array[String], "readable %s" % where)
-	eq(found.seen, 3, "three texts %s" % where)
+	eq(found.seen, 5, "the place's number and suffix, the lap's number and \"of 3\", the bolts %s" % where)
 	var back := scene.back_button.get_global_rect()
 	var chips := joiner.race.chip_rects()
 	for i in chips.size():

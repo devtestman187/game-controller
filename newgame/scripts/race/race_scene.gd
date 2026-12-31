@@ -22,6 +22,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceInput := preload("res://scripts/race/race_input.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const Hud := preload("res://scripts/race/race_hud.gd")
+const Corner := preload("res://scripts/race/race_corner.gd")
 const StartCard := preload("res://scripts/race/race_start_card.gd")
 const PlacesCard := preload("res://scripts/race/race_places_card.gd")
 const Options := preload("res://scripts/race/race_options.gd")
@@ -259,10 +260,7 @@ func _show(next: Phase) -> void:
 func _layout() -> void:
 	var area := SafeArea.of(get_viewport(), safe)
 	hud.lay_out(area)
-	var corner := hud.back_rect()
-	back.add_theme_font_size_override("font_size", roundi(area.size.y * Hud.TEXT_HIGH))
-	back.position = corner.position
-	back.size = corner.size
+	Corner.make_round(back, hud.back_rect(), Corner.Kind.BACK)
 	start_card.lay_out(area)
 	places_card.lay_out(area)
 	sliders.lay_out(area)

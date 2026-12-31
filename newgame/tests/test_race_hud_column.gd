@@ -18,6 +18,13 @@ const NOTCHES: Array[Vector4] = [Vector4(47, 0, 47, 21), Vector4(47, 0, 47, 21),
 ## the height (83.8, 73.8, 153.6, 216), on the tablet 0.11 of the width (112.6).
 const TEXT_PX: Array[int] = [25, 22, 30, 65]
 const PLACE_PX: Array[int] = [84, 74, 113, 216]
+## The numbers beside the marks' pictures: the lap's and the last call's are 1.45 times the text, the bolts' 1.3 times,
+## the place's suffix 0.45 of the place; each rounded from the text's or place's whole pixels.
+const BIG_PX: Array[int] = [36, 32, 44, 94]
+const BOLT_PX: Array[int] = [33, 29, 39, 85]
+const SUFFIX_PX: Array[int] = [38, 33, 51, 97]
+## The least the last call's words may shrink to: 14 px, or 2.5% of the screen's height.
+const LEAST_WORD_PX: Array[int] = [14, 14, 20, 27]
 ## The map's width by hand. Beside the car's band: half the safe width less 0.58 of the safe height (431 - 243.0,
 ## 375 - 214.0, 960 - 626.4); on the tablet 0.2 of the width (204.8).
 const MAP_PX: Array[float] = [187.98, 160.98, 204.8, 333.6]
@@ -118,8 +125,20 @@ func test_the_map_leaves_the_car_its_band() -> void:
 func test_the_texts_follow_the_width_only_on_a_narrow_screen() -> void:
 	for i in SCREENS.size():
 		var hud: Hud = await _hud(i, _race())
-		for chip: Hud.Chip in [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.call_chip]:
-			eq(chip.label.get_theme_font_size("font_size"), TEXT_PX[i], "text at %s" % SCREENS[i])
+		var at := "at %s" % SCREENS[i]
+		eq(hud.place_chip.label.get_theme_font_size("font_size"), PLACE_PX[i], "the place number " + at)
+		eq(hud.place_chip.tail.get_theme_font_size("font_size"), SUFFIX_PX[i], "the suffix " + at)
+		eq(hud.lap_chip.label.get_theme_font_size("font_size"), BIG_PX[i], "the lap " + at)
+		eq(hud.lap_chip.tail.get_theme_font_size("font_size"), TEXT_PX[i], "of 10 " + at)
+		eq(hud.bolts_chip.label.get_theme_font_size("font_size"), BOLT_PX[i], "the bolts " + at)
+		# The last call shows once the count has left.
+		var called := _race()
+		called.last_call_s = 10.0
+		await _end_count(hud, called)
+		eq(hud.call_chip.label.get_theme_font_size("font_size"), BIG_PX[i], "the call's seconds " + at)
+		var words := hud.call_chip.lead.get_theme_font_size("font_size")
+		check(hud.call_chip.lead.visible and words <= TEXT_PX[i] and words >= LEAST_WORD_PX[i],
+			"the call's words are %d px %s" % [words, at])
 		var done := _race()
 		done.sim.cars[RaceSession.PLAYER_ID].finished = true
 		hud.refresh(done, Steer.Kind.NONE, 0.0)

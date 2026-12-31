@@ -119,7 +119,10 @@ static func _worst_contrast(c: Control, box: Rect2, state: Dictionary) -> float:
 		var style: StyleBoxFlat = null
 		if s[1] != "":
 			style = c.get_theme_stylebox(s[1]) as StyleBoxFlat
-		if style != null and style.draw_center:
+		if _outlined(c):
+			# A thick opaque outline is the letters' own background, over 3D too.
+			bg = c.get_theme_color("font_outline_color")
+		elif style != null and style.draw_center:
 			bg = under.blend(_tinted(c, style.bg_color))
 		elif not found and state.three_d:
 			return -1.0
@@ -128,6 +131,15 @@ static func _worst_contrast(c: Control, box: Rect2, state: Dictionary) -> float:
 		var b := _lum(bg)
 		worst = minf(worst, (maxf(a, b) + 0.05) / (minf(a, b) + 0.05))
 	return worst
+
+
+## True for a label whose outline is opaque and at least a tenth of the font size (and 3 px).
+static func _outlined(c: Control) -> bool:
+	if not c is Label:
+		return false
+	var px := c.get_theme_font_size("font_size")
+	return c.get_theme_color("font_outline_color").a >= 1.0 \
+		and c.get_theme_constant("outline_size") >= maxi(3, int(px * 0.1))
 
 
 ## The color as drawn, after the node's and its parents' modulate.

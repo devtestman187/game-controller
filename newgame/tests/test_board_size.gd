@@ -85,19 +85,20 @@ func test_a_place_on_the_road_is_put_on_its_tracks_board() -> void:
 
 
 func test_the_small_map_fits_the_longer_side_and_centers_the_shorter() -> void:
-	# A map not yet laid for a screen has 14 px digits and no card margin, so the board keeps the player's dot, 14 px,
-	# off every side: 172 px of the 200. For 20 tiles that is 8.6 px a tile; the 10 tiles the other way, 86 px, start
-	# 57 px in. The car is at (4, 2): (14 + 4 * 8.6, 57 + 2 * 8.6).
+	# A map not yet laid for a screen has the phone's 28 px heads, the own one 1.35 times that, 37.8 px, and no margin
+	# round its box, so the board keeps half the own head, 18.9 px, off every side: 162.2 px of the 200. For 20 tiles
+	# that is 8.11 px a tile; the 10 tiles the other way, 81.1 px, start 59.45 px in. The car is at (4, 2):
+	# (18.9 + 4 * 8.11, 59.45 + 2 * 8.11).
 	var wide := _map_with_car(_track(false), 4.0, 2.0)
-	_spot(wide.dot_at("you"), Vector2(48.4, 74.2), "20 by 10")
+	_spot(wide.dot_at("you"), Vector2(51.34, 75.67), "20 by 10")
 	wide.free()
-	# (57 + 4 * 8.6, 14 + 2 * 8.6).
+	# (59.45 + 4 * 8.11, 18.9 + 2 * 8.11).
 	var tall := _map_with_car(_track(true), 4.0, 2.0)
-	_spot(tall.dot_at("you"), Vector2(91.4, 31.2), "10 by 20")
+	_spot(tall.dot_at("you"), Vector2(91.89, 35.12), "10 by 20")
 	tall.free()
-	# loop_a: (3.5, 7) of 14 is a quarter and a half of the 172 px: (14 + 43, 14 + 86).
+	# loop_a: (3.5, 7) of 14 is a quarter and a half of the 162.2 px: (18.9 + 40.55, 18.9 + 81.1).
 	var today := _map_with_car(_loop_a(), 3.5, 7.0)
-	_spot(today.dot_at("you"), Vector2(57.0, 100.0), "loop_a")
+	_spot(today.dot_at("you"), Vector2(59.45, 100.0), "loop_a")
 	today.free()
 
 

@@ -1,12 +1,14 @@
-## The small map: the loop and every car as a dot with its place number, so that no car is told apart by color alone:
-## a dark digit on a light middle in a thick ring of the car's color. The loop is drawn by this panel, once for each
-## size; the dots by a layer of their own over it, when a car has moved or a place has changed.
-extends Panel
+## The small map, with no card: the loop as a white road with a dark outline, slightly see-through, its start line, and
+## every car as its player's animal head in the car's color, so that no car is told apart by color alone. The own head is
+## larger, has a white ring and lies on top. The road is drawn by this control, once for each size; the heads by a layer
+## of their own over it, when a car has moved or a place has changed.
+extends Control
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceCars := preload("res://scripts/race/race_cars.gd")
-const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -15,24 +17,25 @@ const Style := preload("res://scripts/style.gd")
 
 ## Enough points that the loop's bends look round at the map's size.
 const LOOP_POINTS := 64
-## The digit's size as a share of the safe height, and the least it may be: it then meets the readability floor on a
-## phone (14 px) and on a tablet and TV (2.5% of the height, with a notch and a home bar taken off the safe height).
-const DIGIT_HIGH := 0.027
-const DIGIT_LEAST_PX := 14
-## The dot's radii as shares of the digit's size. The light middle holds the digit's corners (0.46 of the size from its
-## center); the player's own car is found at a glance by its wider ring of color.
-const MIDDLE_DOT := 0.5
-const OTHER_DOT := 0.8
-const PLAYER_DOT := 1.0
-## The dark edge that parts a dot from the road and from its neighbors, as a share of the digit's size.
-const DOT_EDGE := 0.08
-## How far under the dot's center the digit's baseline lies: half the height of the digit's ink, as a share of its size.
-const BASELINE_DOWN := 0.36
-## How far the card is drawn past the map's box, as a share of the digit's size: a dot on a road near the edge then
-## still lies on the card. Under the margin the box keeps to Back and the screen's edge.
-const CARD_PAST := 0.35
-## The disc every dot is drawn with: its side, a few times the largest dot, and how far out it is solid before its
-## edge fades.
+## A head's picture as a share of the safe height, and the least it may be (docs/kid-readability.md's face floors): px on
+## a phone, a share of the screen's height on a larger screen.
+const HEAD_HIGH := 0.055
+const LEAST_PHONE_PX := 28.0
+const LEAST_HIGH := 0.04
+const PHONE_UNDER_PX := 600.0
+## The own head's size against the others', and the radius of its white ring as a share of its side.
+const OWN_LARGER := 1.35
+const OWN_RING := 0.52
+## How far a head may reach past the map's box, as a share of the safe height: the margin round the box.
+const PAST := 0.02
+## The road's dark outline is this many roads wide, and both let a little of the race through.
+const OUTLINE_WIDE := 1.75
+const INK_ALPHA := 0.85
+const ROAD_ALPHA := 0.92
+## The start line: this many roads long across the road, in this many squares, two rows of them.
+const START_LONG := 1.6
+const START_SQUARES := 4
+## The disc under the own head: its side and how far out it is solid before its edge fades.
 const DISC_PX := 128
 const DISC_SOLID := 0.95
 
@@ -40,20 +43,23 @@ const DISC_SOLID := 0.95
 var player_id := RaceSession.PLAYER_ID
 ## Car places in tiles, by id, as last shown.
 var _cars: Dictionary[String, Vector2] = {}
-## The race whose colors are shown, and each of its cars' color.
+## The race whose looks are shown, and each of its cars' color and head.
 var _session: RaceSession
 var _colors: Dictionary[String, int] = {}
-## The loop in tiles, closed; the track never changes during a race.
+var _heads: Dictionary[String, Texture2D] = {}
+## The loop in tiles, closed, and the start line's middle and way; the track never changes during a race.
 var _loop := PackedVector2Array()
+var _start_at := Vector2.ZERO
+var _start_way := Vector2.RIGHT
 ## The traced track's board, width and height in tiles.
 var _board: Vector2i = Data.LOOP_A_BOARD_TILES
 var _dots := Control.new()
-## The size of the dots' digit; set by lay_digits() from the screen.
-var digit_px := DIGIT_LEAST_PX
+## The heads' picture sides and the room past the box, set by lay_heads() from the screen.
+var _other_px := LEAST_PHONE_PX
+var _own_px := LEAST_PHONE_PX * OWN_LARGER
+var _past_px := 0.0
 ## Car ids from first place to last, as the standings were last shown.
 var _places: Array[String] = []
-var _font := Style.number_font()
-var _card := StyleBoxFlat.new()
 var _disc := _make_disc()
 
 
@@ -65,23 +71,23 @@ static func box_for(board: Vector2i, high_px: float) -> Vector2:
 func _init() -> void:
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dots.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dots.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_dots.draw.connect(_draw_dots)
 	add_child(_dots)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.bg_color = Style.CARD
-	_card.set_corner_radius_all(12)
-	add_theme_stylebox_override("panel", _card)
 
 
-## safe_high: the height of the screen's safe area, which sizes the digits and so the dots.
-func lay_digits(safe_high: float) -> void:
-	digit_px = maxi(DIGIT_LEAST_PX, roundi(safe_high * DIGIT_HIGH))
-	_card.set_expand_margin_all(floorf(digit_px * CARD_PAST))
+## safe_high and screen_high size the heads.
+func lay_heads(safe_high: float, screen_high: float) -> void:
+	var least := LEAST_PHONE_PX if screen_high < PHONE_UNDER_PX else screen_high * LEAST_HIGH
+	_other_px = ceilf(maxf(least, safe_high * HEAD_HIGH))
+	_own_px = roundf(_other_px * OWN_LARGER)
+	_past_px = floorf(safe_high * PAST)
 	queue_redraw()
 	_dots.queue_redraw()
 
 
-## order: car ids from first place to last, the same list the place chip and the ranking are written from.
+## order: car ids from first place to last, the same list the place mark and the ranking are written from.
 func show_places(order: Array[String]) -> void:
 	if order != _places:
 		_places.assign(order)
@@ -94,7 +100,7 @@ func show_cars(session: RaceSession) -> void:
 		queue_redraw()
 	var moved := false
 	if session != _session:
-		_take_colors(session)
+		_take_looks(session)
 		moved = true
 	for id: String in session.sim.cars:
 		var car: RallyCar = session.sim.cars[id]
@@ -107,25 +113,20 @@ func show_cars(session: RaceSession) -> void:
 
 
 func dot_at(id: String) -> Vector2:
-	return _on_map(_cars.get(id, Vector2.ZERO))
+	return on_map(_cars.get(id, Vector2.ZERO))
 
 
+## Half the side of the car's head picture.
 func dot_radius(id: String) -> float:
-	return digit_px * (PLAYER_DOT if id == player_id else OTHER_DOT)
+	return (_own_px if id == player_id else _other_px) / 2.0
 
 
-## The radius of the light middle the digit stands on.
-func light_radius(_id: String) -> float:
-	return digit_px * MIDDLE_DOT
+func head_of(id: String) -> Texture2D:
+	return _heads.get(id)
 
 
-## The number on the car's dot: its place from 1, or 0 before any standings were shown.
-func number_of(id: String) -> int:
-	return _places.find(id) + 1
-
-
-## The order the dots are drawn in, from the bottom up: a better place lies over a worse one, and the player's own car
-## over them all, so that no dot hides the number of one that leads it, nor the player's.
+## The order the heads are drawn in, from the bottom up: a better place lies over a worse one, and the player's own car
+## over them all.
 func draw_order() -> Array[String]:
 	var order := _places.duplicate()
 	order.reverse()
@@ -142,13 +143,25 @@ func dot_color(id: String) -> Color:
 	return PlayerLook.of_color(_colors.get(id, usual)).ink()
 
 
-func _take_colors(session: RaceSession) -> void:
+## The two ends of the start line in the map's pixels; none before a race shows.
+func start_line() -> PackedVector2Array:
+	if _loop.is_empty():
+		return PackedVector2Array()
+	var middle := on_map(_start_at)
+	var across := _start_way.orthogonal() * road_px() * START_LONG / 2.0
+	return PackedVector2Array([middle - across, middle + across])
+
+
+## The heads are painted before the race where the page builds ahead (race_ahead.gd); here they are then only taken.
+func _take_looks(session: RaceSession) -> void:
 	_session = session
 	_colors.clear()
+	_heads.clear()
 	var ids: Array[String] = []
 	ids.assign(session.sim.cars.keys())
 	for look in RaceCars.looks_for(ids, session.players):
 		_colors[look.id] = look.color
+		_heads[look.id] = HeadPicture.paint(look.ink(), HeadLook.new(look.animal, look.face, look.hat))
 
 
 func _draw() -> void:
@@ -156,11 +169,25 @@ func _draw() -> void:
 		return
 	var line := PackedVector2Array()
 	for tile in _loop:
-		line.append(_on_map(tile))
-	draw_polyline(line, Kit.ROAD.darkened(0.2), road_px(), true)
+		line.append(on_map(tile))
+	draw_polyline(line, Color(Style.INK, INK_ALPHA), road_px() * OUTLINE_WIDE, true)
+	draw_polyline(line, Color(Style.CARD, ROAD_ALPHA), road_px(), true)
+	_draw_start()
 
 
-## How wide the loop's line is drawn: the same pixels as a square map of this height, on any board.
+# Two rows of dark and white squares across the road.
+func _draw_start() -> void:
+	var ends := start_line()
+	var side := ends[0].distance_to(ends[1]) / START_SQUARES
+	# Rectangles turned with the line: they are drawn in one call, which shapes are not.
+	draw_set_transform(ends[0], (ends[1] - ends[0]).angle())
+	for i in START_SQUARES:
+		for row in 2:
+			draw_rect(Rect2(side * i, side * (row - 1), side, side), Style.INK if (i + row) % 2 == 0 else Style.CARD)
+	draw_set_transform(Vector2.ZERO)
+
+
+## How wide the road is drawn: the same pixels as a square map of this height, on any board.
 func road_px() -> float:
 	return size.y * Data.ROAD_WIDTH_TILES / _longer_side() * 0.5
 
@@ -168,22 +195,15 @@ func road_px() -> float:
 func _draw_dots() -> void:
 	for id in draw_order():
 		if _cars.has(id):
-			_draw_dot(id)
+			_draw_head(id)
 
 
-func _draw_dot(id: String) -> void:
+func _draw_head(id: String) -> void:
 	var at := dot_at(id)
-	var radius := dot_radius(id)
-	_draw_disc(at, radius, Style.INK)
-	_draw_disc(at, radius - digit_px * DOT_EDGE, dot_color(id))
-	_draw_disc(at, light_radius(id), Style.CARD)
-	_dots.draw_string(_font, at + Vector2(-radius, digit_px * BASELINE_DOWN), str(number_of(id)),
-		HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, digit_px, Style.INK)
-
-
-## One tinted texture, not a circle shape: a car's three discs then cost one draw call, where shapes cost one each.
-func _draw_disc(at: Vector2, radius: float, color: Color) -> void:
-	_dots.draw_texture_rect(_disc, Rect2(at, Vector2.ZERO).grow(radius), false, color)
+	var side := dot_radius(id) * 2.0
+	if id == player_id:
+		_dots.draw_texture_rect(_disc, Rect2(at, Vector2.ZERO).grow(side * OWN_RING), false, Style.CARD)
+	_dots.draw_texture_rect(_heads[id], Rect2(at, Vector2.ZERO).grow(side / 2.0), false)
 
 
 static func _make_disc() -> GradientTexture2D:
@@ -201,10 +221,10 @@ static func _make_disc() -> GradientTexture2D:
 
 
 ## The board fills the box, less the inset, in the direction that runs out first, at one scale both ways; the spare room
-## is split evenly. The inset is what the largest dot's radius has over the card's margin, so that a car anywhere on the
-## board, also out on the grass, has its whole dot on the card.
-func _on_map(tile: Vector2) -> Vector2:
-	var inset := maxf(digit_px * PLAYER_DOT - _card.expand_margin_left, 0.0)
+## is split evenly. The inset is what the own head's half has over the room past the box, so that a car anywhere on the
+## board, also out on the grass, has its whole head within the margin round the box.
+func on_map(tile: Vector2) -> Vector2:
+	var inset := maxf(_own_px / 2.0 - _past_px, 0.0)
 	var room := size - Vector2.ONE * inset * 2.0
 	var scale_px := minf(room.x / _board.x, room.y / _board.y)
 	return (size - Vector2(_board) * scale_px) * 0.5 + tile * scale_px
@@ -219,3 +239,7 @@ func _trace(track: RallyTrack) -> void:
 	for i in LOOP_POINTS + 1:
 		var at: RallyVec = track.point_at(track.length() * i / LOOP_POINTS)
 		_loop.append(Vector2(at.x, at.y))
+	var start: RallyVec = track.point_at(0.0)
+	var way: RallyVec = track.tangent_at(0.0)
+	_start_at = Vector2(start.x, start.y)
+	_start_way = Vector2(way.x, way.y)

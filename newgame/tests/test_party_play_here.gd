@@ -226,8 +226,8 @@ func test_the_lap_places_and_map_are_the_player_s() -> void:
 	var session := page.host.party_host.race.session
 	var hud: RaceHud = page.rally.race_hud
 	var mine := session.players[0].id
-	eq(hud.lap_chip.label.text, "Lap 1 of 1", "lap")
-	eq(hud.place_chip.label.text.right(5), " of 4", "place")
+	eq(hud.lap_chip.says(), "1 of 1", "lap")
+	check(["1st", "2nd", "3rd", "4th"].has(hud.place_chip.says()), "place: " + hud.place_chip.says())
 	check(hud.place_chip.is_visible_in_tree() and hud.map.is_visible_in_tree(), "place and map shown")
 	eq(hud.map.dot_color(mine), PlayerColors.of(0), "the player's dot is seat 1's blue")
 	check(hud.map.dot_radius(mine) > hud.map.dot_radius("cpu1"), "and larger than a computer's")

@@ -323,5 +323,5 @@ func test_the_last_call_waits_while_the_finish_place_shows() -> void:
 		hud.refresh(race, Steer.Kind.NONE, 2.1)
 		check(not hud.count_chip.visible, "%s: the place stays" % SCREENS[i])
 		check(hud.call_chip.visible, "%s: the last call never comes back" % SCREENS[i])
-		eq(hud.call_chip.label.text, "Last call! 10", "the last call at %s" % SCREENS[i])
+		eq(hud.call_chip.says(), "Last call! 10", "the last call at %s" % SCREENS[i])
 		unmount()

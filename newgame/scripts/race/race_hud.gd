@@ -3,7 +3,9 @@
 extends Control
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
-const Chip := preload("res://scripts/race/race_chip.gd")
+const Mark := preload("res://scripts/race/race_mark.gd")
+const MarksPicture := preload("res://scripts/race/race_marks_picture.gd")
+const Corner := preload("res://scripts/race/race_corner.gd")
 const HudMap := preload("res://scripts/race/race_hud_map.gd")
 const Arrows := preload("res://scripts/race/race_arrows.gd")
 const Words := preload("res://scripts/race/race_words.gd")
@@ -21,6 +23,23 @@ const RANK_EVERY_S := 0.1
 const TIMER_SLACK_S := 1e-9
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
+## The numbers beside the marks' pictures, as shares of the text's size: the lap's and the last call's lead, the bolts'
+## follow. The place's suffix, as a share of the place's size.
+const BIG_NUMBER := 1.45
+const BOLT_NUMBER := 1.3
+const SUFFIX := 0.45
+## The least a child's text may be: px on a phone, and a share of the screen's height on a larger screen
+## (docs/kid-readability.md).
+const LEAST_TEXT_PX := 14
+const LEAST_TEXT_HIGH := 0.025
+## The most of the safe width the left column's marks take before the last call's words give way.
+const COLUMN_WIDE := 0.3
+## What the column's picture covers, as shares of the safe area: the marks, their pop and their shadows.
+const PICTURE_WIDE := 0.4
+const PICTURE_HIGH := 0.75
+## A gained place's number grows and settles in this time, by this share of its size.
+const POP_S := 0.3
+const POP_GROW := 0.35
 ## The player's place at their finish.
 const PLACE_HIGH := 0.2
 const MARGIN := 0.02
@@ -43,11 +62,13 @@ const BACK_TALL := 0.13
 ## The least a child's finger hits, for a low screen.
 const BACK_MIN_PX := 48.0
 
-var place_chip := Chip.new()
-var lap_chip := Chip.new()
-var bolts_chip := Chip.new()
+var place_chip := Mark.new(Mark.Icon.NONE, true)
+var lap_chip := Mark.new(Mark.Icon.FLAG)
+var bolts_chip := Mark.new(Mark.Icon.BOLT)
 var count_chip := RaceCount.new()
-var call_chip := Chip.new()
+var call_chip := Mark.new(Mark.Icon.CLOCK)
+## The four marks as one picture.
+var marks_picture := MarksPicture.new()
 var map := HudMap.new()
 var arrows := Arrows.new()
 ## A TV has no finger for the arrows.
@@ -68,14 +89,18 @@ var _lap := 0
 var _bolts := -1
 var _count := 0
 var _call := 0
-# The chips at the left edge, top to bottom.
-var _column: Array[Chip] = [place_chip, lap_chip, bolts_chip, call_chip]
+# What is left of the place number's pop.
+var _pop_left_s := 0.0
+# The marks at the left edge, top to bottom.
+var _column: Array[Mark] = [place_chip, lap_chip, bolts_chip, call_chip]
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for mark in _column:
+		marks_picture.take(mark)
 	# The count last: in the middle it stands over everything else.
-	for part: Control in [place_chip, lap_chip, bolts_chip, call_chip, map, arrows, count_chip]:
+	for part: Control in [marks_picture, map, arrows, count_chip]:
 		add_child(part)
 	count_chip.hide()
 	call_chip.hide()
@@ -83,12 +108,24 @@ func _init() -> void:
 
 func lay_out(safe: Rect2) -> void:
 	_safe = safe
-	for chip in _column:
-		chip.set_font_px(roundi(_fitted(TEXT_HIGH, TEXT_WIDE)))
+	_size_marks()
 	count_chip.lay_out_count(get_viewport_rect().size, safe, roundi(_fitted(PLACE_HIGH, PLACE_WIDE)))
 	_place_map()
 	arrows.lay_out(safe, _fitted(Arrows.RADIUS * 2.0, ARROW_WIDE))
 	_arrange()
+	marks_picture.cover(safe.position + safe.size * Vector2(PICTURE_WIDE, PICTURE_HIGH))
+
+
+func _size_marks() -> void:
+	var text := roundi(_fitted(TEXT_HIGH, TEXT_WIDE))
+	var high := get_viewport_rect().size.y
+	var least := maxi(LEAST_TEXT_PX, ceili(high * LEAST_TEXT_HIGH))
+	var wide := _safe.size.x * COLUMN_WIDE - _safe.size.y * MARGIN
+	var place := roundi(_fitted(PLACE_HIGH, PLACE_WIDE))
+	place_chip.set_sizes(place, roundi(place * SUFFIX))
+	lap_chip.set_sizes(roundi(text * BIG_NUMBER), text)
+	bolts_chip.set_sizes(roundi(text * BOLT_NUMBER), text)
+	call_chip.set_sizes(roundi(text * BIG_NUMBER), text, wide, least)
 
 
 # A size in pixels: a share of the safe height, and on a narrow screen no more than a share of the safe width.
@@ -109,16 +146,14 @@ func _place_map() -> void:
 	var wide := minf(HudMap.box_for(_board, _safe.size.y * MAP_SIDE).x, most)
 	map.size = Vector2(wide, wide * _board.y / _board.x)
 	var corner := back_rect()
-	map.lay_digits(_safe.size.y)
+	map.lay_heads(_safe.size.y, get_viewport_rect().size.y)
 	map.position = Vector2(_safe.end.x - map.size.x - _safe.size.y * MARGIN, corner.end.y + _safe.size.y * MARGIN)
 
 
-## Where the page puts its Back: the top right corner, no wider than the map may be under it. The HUD itself takes no
-## touch, so the button is not one of its parts.
+## Where the page puts its round Pause or Back: the top right corner, over the map. The HUD itself takes no touch, so
+## the button is not one of its parts.
 func back_rect() -> Rect2:
-	var corner := corner_rect(_safe)
-	var wide := _fitted(MAP_SIDE, MAP_WIDE)
-	return Rect2(corner.end.x - wide, corner.position.y, wide, corner.size.y)
+	return Corner.rect(_safe)
 
 
 ## The same corner for the party race's two pages, which have no map.
@@ -148,10 +183,21 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 	call_chip.visible = call_s > 0.0 and not count_chip.visible
 	if call_chip.visible and ceili(call_s) != _call:
 		_call = ceili(call_s)
-		call_chip.show_text("Last call! %d" % _call)
+		call_chip.show_parts("Last call!", str(_call))
 	map.show_cars(session)
 	arrows.show_held(held)
 	_arrange()
+	_pop(delta_s)
+
+
+## The place's number grows and settles, from the picture that shows the gain.
+func _pop(delta_s: float) -> void:
+	if _pop_left_s <= 0.0:
+		return
+	_pop_left_s = maxf(0.0, _pop_left_s - delta_s)
+	var grown := 0.0 if _pop_left_s <= TIMER_SLACK_S else sin(PI * (1.0 - _pop_left_s / POP_S))
+	place_chip.scale = Vector2.ONE * (1.0 + POP_GROW * grown)
+	marks_picture.redraw()
 
 
 func _start_over(session: RaceSession) -> void:
@@ -167,6 +213,8 @@ func _start_over(session: RaceSession) -> void:
 	_bolts = -1
 	_count = 0
 	_call = 0
+	_pop_left_s = 0.0
+	place_chip.scale = Vector2.ONE
 
 
 ## delta_s 0 asks for the standings now.
@@ -179,17 +227,22 @@ func _show_place(session: RaceSession, delta_s: float) -> void:
 	map.show_places(places)
 	var place := places.find(session.players[0].id) + 1
 	if place != _place:
+		# Only a gain pops; the first place of a race and a loss just change.
+		var gained := _place != 0 and place < _place
+		_pop_left_s = POP_S if gained else 0.0
+		if not gained:
+			place_chip.scale = Vector2.ONE
 		_place = place
-		place_chip.show_text("%s of %d" % [Words.ordinal(place), RaceSession.GRID.size()])
+		place_chip.show_parts("", str(place), Words.ordinal(place).trim_prefix(str(place)))
 
 
 func _show_lap_and_bolts(session: RaceSession) -> void:
 	if session.lap() != _lap:
 		_lap = session.lap()
-		lap_chip.show_text("Lap %d of %d" % [_lap, session.sim.settings.laps])
+		lap_chip.show_parts("", str(_lap), " of %d" % session.sim.settings.laps)
 	if session.bolts() != _bolts:
 		_bolts = session.bolts()
-		bolts_chip.show_text("Bolts: %d" % _bolts)
+		bolts_chip.show_parts("", str(_bolts))
 
 
 func _show_countdown(left_s: float, delta_s: float) -> void:
@@ -219,15 +272,15 @@ func _show_finish(place: int, delta_s: float) -> void:
 	count_chip.visible = _finish_left_s > 0.0
 
 
-## The chips stand in a column at the left edge, the finish place under it: the camera keeps the player's car and the
+## The marks stand in a column at the left edge, the finish place under it: the camera keeps the player's car and the
 ## road ahead in a band around the middle of the screen's width. Placed again after every change, as the last call comes
 ## and goes.
 func _arrange() -> void:
 	var margin := _safe.size.y * MARGIN
 	var at := _safe.position + Vector2(margin, margin)
-	for chip in _column:
-		if chip.visible:
-			chip.position = at
-			at.y += chip.size.y + margin
+	for mark in _column:
+		if mark.visible:
+			mark.position = at
+			at.y += mark.size.y + margin
 	if count_chip.beside:
 		count_chip.position = at

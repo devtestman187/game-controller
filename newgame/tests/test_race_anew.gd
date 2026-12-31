@@ -44,15 +44,15 @@ func test_the_standings_are_asked_for_at_most_10_times_a_second() -> void:
 	for i in 60:
 		hud.refresh(race, Steer.Kind.NONE, PICTURE_S)
 	check(race.rankings >= 9 and race.rankings <= 10, "askings in 1 s: %d" % race.rankings)
-	eq(hud.place_chip.label.text, "4th of 4", "place")
+	eq(hud.place_chip.says(), "4th", "place")
 	race.order = ["you", "cpu1", "cpu2", "cpu3"]
 	# 7 pictures are 0.117 s: the new place is up by then.
 	for i in 7:
 		hud.refresh(race, Steer.Kind.NONE, PICTURE_S)
-	eq(hud.place_chip.label.text, "1st of 4", "place a moment later")
+	eq(hud.place_chip.says(), "1st", "place a moment later")
 	var next := CountedRace.new(Options.new(), 2)
 	hud.refresh(next, Steer.Kind.NONE, PICTURE_S)
-	eq(hud.place_chip.label.text, "4th of 4", "a new race shows its place at once")
+	eq(hud.place_chip.says(), "4th", "a new race shows its place at once")
 	unmount()
 
 
@@ -71,10 +71,10 @@ func test_the_maps_line_is_drawn_once_per_size() -> void:
 		hud.refresh(race, Steer.Kind.NONE, PICTURE_S)
 		await settle()
 	eq(drawn[0], 0, "the line drawn again while the cars move")
-	# The dot still follows: the board is 18 by 12 tiles, the map 0.3 of 390 = 117 px tall and 175.5 wide. It keeps 10 px
-	# off each side (the player's 14 px dot less the card's 4 px margin), so 97 px hold the 12 tiles and the 18 tiles,
-	# 145.5 px, start (175.5 - 145.5) / 2 = 15 px in.
-	var want := Vector2(15.0, 10.0) + Vector2(car.x, car.y) / 12.0 * 97.0
+	# The head still follows: the board is 18 by 12 tiles, the map 0.3 of 390 = 117 px tall and 175.5 wide. It keeps
+	# 12 px off each side (half the own 38 px head less the 7 px margin), so 93 px hold the 12 tiles and the 18 tiles,
+	# 139.5 px, start (175.5 - 139.5) / 2 = 18 px in.
+	var want := Vector2(18.0, 12.0) + Vector2(car.x, car.y) / 12.0 * 93.0
 	check(hud.map.dot_at("you").distance_to(want) < 0.01, "dot at %s, want %s" % [hud.map.dot_at("you"), want])
 	hud.lay_out(Rect2(0, 0, 1280, 800))
 	await settle()
