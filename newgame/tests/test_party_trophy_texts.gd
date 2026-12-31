@@ -42,7 +42,7 @@ func test_the_goal_and_the_last_board_are_read_on_every_screen() -> void:
 			_measure(page.goal, row[1], screen)
 			unmount()
 		await _to_board(2, 4, 5, screen)
-		_measure(page.board, "Last game! Two floors!", screen)
+		_measure(page.board, "Last game! Golden floor!", screen)
 		unmount()
 
 

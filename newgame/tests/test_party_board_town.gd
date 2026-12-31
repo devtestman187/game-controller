@@ -171,7 +171,7 @@ func test_the_next_games_words_are_on_a_card_over_the_town_with_next_game_under_
 	var line := _named("Next") as Label
 	check(line.is_visible_in_tree() and card.get_global_rect().grow(0.5).encloses(line.get_global_rect()),
 		"the words are on the card")
-	eq(line.text, "Last game! Two floors!", "the warning")
+	eq(line.text, "Last game! Golden floor!", "the warning")
 	eq(page.board.next.text, "Next game", "button")
 	check(page.board.next.get_global_rect().position.y > card.get_global_rect().end.y, "under the words")
 
