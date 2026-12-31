@@ -20,7 +20,7 @@ const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 
 const GAME_OF := "Game %d of %d"
-const LAST_GAME := "Last game! Two floors!"
+const LAST_GAME := "Last game! Golden floor!"
 ## Tops and heights as shares of the safe height, then the text sizes.
 const GAME_TOP := 0.04
 const KIND_TOP := 0.16

@@ -441,8 +441,9 @@ func _stays_in(each: HouseFloor, houses: int, foot: float, look := PlayerLook.ne
 	var points: PackedVector3Array = _arrays(mesh)[Mesh.ARRAY_VERTEX]
 	var marks := _marks(mesh)
 	var spins := _spins(mesh)
-	var room := HouseMesh.inside(each, houses, 0.0)
-	var sight := HouseSight.slopes(each, houses, foot)
+	# The golden floor's prize stands before the frame, where nothing hides it from the side.
+	var room := HousePrizes.prize_room(each, houses, 0.0)
+	var sight := Vector3.ZERO if each.golden else HouseSight.slopes(each, houses, foot)
 	# A point that several triangles share moves once.
 	var moving: Dictionary[Vector3, int] = {}
 	for i in marks.size():

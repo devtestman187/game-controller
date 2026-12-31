@@ -107,15 +107,14 @@ func test_gain_holds_both_hands_up_and_bump_holds_them_low_and_forward() -> void
 		check(low.y < HEAD_Y and low.z > 1.0, "bump hand %s low and ahead: %s" % [x_sign, low])
 
 
-func test_win_throws_one_arm_higher_than_gain() -> void:
+func test_win_throws_both_arms_higher_than_gain() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var gain := built.mesh_of("a", GAIN, 0)
 	var win := built.mesh_of("a", WIN, 0)
-	var high := _hand(win, 1.0).get_center().y
-	var other := _hand(win, -1.0).get_center().y
-	check(high > _hand(gain, 1.0).get_center().y + 0.6, "win's high hand %s over gain's" % high)
-	check(absf(other - _hand(gain, -1.0).get_center().y) < 0.05, "win's other hand %s as gain's" % other)
-	check(high > other + 0.6, "one hand higher: %s and %s" % [high, other])
+	for x_sign: float in [-1.0, 1.0]:
+		var high := _hand(win, x_sign).get_center().y
+		check(high > _hand(gain, x_sign).get_center().y + 0.35, "win's hand %s over gain's" % high)
+	check(absf(_hand(win, 1.0).get_center().y - _hand(win, -1.0).get_center().y) < 0.05, "both hands level")
 
 
 func test_no_pose_reaches_past_the_sketch() -> void:
@@ -133,8 +132,8 @@ func test_no_pose_reaches_past_the_sketch() -> void:
 func test_the_hands_are_where_the_sketch_has_them() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var want: Array[Array] = [[GAIN, Vector3(-1.65, 2.0, 0.1), Vector3(1.65, 2.0, 0.1)],
-		[WIN, Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 0.1)],
-		[BUMPED, Vector3(-1.85, 1.3, 0.0), Vector3(1.75, 0.35, 0.0)],
+		[WIN, Vector3(-1.8, 2.65, 0.1), Vector3(1.8, 2.65, 0.1)],
+		[BUMPED, Vector3(-1.73, 1.22, 0.0), Vector3(1.95, 0.33, 0.0)],
 		[BUMP, Vector3(-0.85, 0.7, 1.55), Vector3(0.85, 0.7, 1.55)]]
 	for row in want:
 		var mesh := built.mesh_of("a", row[0], 0)

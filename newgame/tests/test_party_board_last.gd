@@ -1,6 +1,6 @@
-## The board before the last game, through the real shell: two golden floors to come rise once over every house with the
-## toy on top, a shine runs up them now and then, and the page after it finds nothing of them. Times are sums by hand:
-## a picture is 0.1 s, the floors begin 0.4 s after the town is seen and take 0.7 s each; a floor is 1.968 high.
+## The board before the last game, through the real shell: the tall golden floor to come rises once over every house
+## with the toy on top, a shine runs up it now and then, and the page after it finds nothing of it. Times are sums by
+## hand: a picture is 0.1 s, the floor begins 0.4 s after the town is seen and takes 1.4 s; it is 3.936 high.
 extends "res://tests/join_net_case.gd"
 
 const Page := preload("res://scripts/party/screens/party_page.gd")
@@ -17,7 +17,9 @@ const STEP_MOST_MS := 8.0
 const TV: Array = [Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)]
 const PHONE: Array = [Vector2i(956, 440), Rect2(62, 0, 832, 419)]
 const FRAME_MS := 100
+## One plain floor's height, where the shine is halfway up, and the tall floor's.
 const HIGH := 1.968
+const TALL := 3.936
 const NEAR := 0.01
 
 var page: Page
@@ -34,10 +36,10 @@ func unmount() -> void:
 	server = null
 
 
-func test_every_house_gets_two_golden_floors_and_a_free_lot_none() -> void:
+func test_every_house_gets_the_tall_golden_floor_and_a_free_lot_none() -> void:
 	if not await _to_board(3):
 		return
-	var want: Array = [[2, true], [2, true], [2, true], [0, false]]
+	var want: Array = [[1, true], [1, true], [1, true], [0, false]]
 	eq(BoardPage.lots_of(_party()).map(_pale_said), want, "the board's lots")
 	var ahead := RewardAhead.new()
 	ahead.follow(page.town, _party(), TV[1])
@@ -55,16 +57,16 @@ func test_before_another_game_no_house_gets_floors() -> void:
 	_toys_over_roofs(2, 0.0)
 
 
-func test_the_floors_rise_one_after_the_other_once_with_the_toy_on_top() -> void:
+func test_the_tall_floor_rises_slowly_once_with_the_toy_on_top() -> void:
 	if not await _to_board(2):
 		return
 	# Seconds after the town is seen, floors standing.
 	var told := 0
-	for row: Array in [[4, 0.0], [11, 1.0], [18, 2.0], [40, 2.0], [90, 2.0]]:
+	for row: Array in [[4, 0.0], [11, 0.5], [18, 1.0], [40, 1.0], [90, 1.0]]:
 		_pictures(row[0] - told)
 		told = row[0]
 		_grown_is(2, row[1], "after %d pictures" % told)
-		_toys_over_roofs(2, row[1] * HIGH)
+		_toys_over_roofs(2, row[1] * TALL)
 
 
 func test_they_wait_until_the_town_is_seen() -> void:
@@ -77,7 +79,7 @@ func test_they_wait_until_the_town_is_seen() -> void:
 	_pictures(4)
 	_grown_is(2, 0.0, "not begun under the lawn")
 	_pictures(7)
-	_grown_is(2, 1.0, "the first one")
+	_grown_is(2, 0.5, "half way up")
 
 
 func test_then_a_shine_runs_up_them_now_and_then() -> void:
@@ -103,18 +105,18 @@ func test_under_pause_they_stand_still() -> void:
 	_party().pause(Party.SCREEN)
 	await _picture()
 	_pictures(20)
-	_grown_is(1, 1.0, "as they were")
+	_grown_is(1, 0.5, "as they were")
 	_party().go_on()
 	await _picture()
 	_pictures(7)
-	_grown_is(1, 2.0, "going on")
+	_grown_is(1, 1.0, "going on")
 
 
 func test_the_next_page_finds_nothing_of_them() -> void:
 	if not await _to_board(2):
 		return
 	_pictures(29)
-	_grown_is(2, 2.0, "up")
+	_grown_is(2, 1.0, "up")
 	page.board.next.pressed.emit()
 	await settle()
 	eq(_party().phase, Party.Phase.CARD, "get ready")
@@ -134,7 +136,7 @@ func test_no_step_of_the_golden_floors_takes_long() -> void:
 	var best := await smallest(_golden_ms.bind(KeptState.new(), kinds), STEP_MOST_MS)
 	for i in best.size():
 		check(best[i] < STEP_MOST_MS, "%s took %.1f ms" % [kinds[i], best[i]])
-	eq(kinds.count("pale floor"), 16, "two floors on each of eight")
+	eq(kinds.count("pale floor"), 8, "one floor on each of eight")
 
 
 # One go: a new board over an unbuilt town, all its steps run from the stores as they were; the times in ms of those of

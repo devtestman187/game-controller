@@ -32,7 +32,7 @@ const GLIDE_PHASES: Array[String] = ["board", "end"]
 const LOBBY_LEFT := 0.4
 const LOBBY_TOP := 0.15
 const ROOM_TOP := 0.02
-const ROOM_GAP := 0.01
+const ROOM_GAP := 0.014
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()

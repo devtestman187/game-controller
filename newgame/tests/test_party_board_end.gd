@@ -211,7 +211,7 @@ func test_before_the_last_game_the_board_says_two_floors() -> void:
 	# Four of five games played: the next one is the last. The card after the board names the game.
 	_party().games_played = 4
 	await _picture()
-	eq(_words(page.board, "Next"), "Last game! Two floors!", "warned in the title's place")
+	eq(_words(page.board, "Next"), "Last game! Golden floor!", "warned in the title's place")
 	check(page.board.find_child("Last", true, false) == null, "one line")
 
 

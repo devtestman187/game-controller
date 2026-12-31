@@ -41,15 +41,15 @@ func build(count: int, high: int, kit: Kit) -> void:
 		drop(i, 1.0, 1.0)
 
 
-## The floors of house `i`, oldest first: the prizes go round through all houses, and the last two floors, the last
-## game counted twice, show one prize and are golden.
+## The floors of house `i`, oldest first, counting `high`: the prizes go round through all houses, and the last floor,
+## the last game counted twice, is golden and counts as two.
 static func floors_of(i: int, high: int) -> Array[HouseFloor]:
 	var out: Array[HouseFloor] = []
-	for level in high:
-		var last := level >= high - 2
-		var at := (i * high + (high - 2 if last else level)) % PRIZES.size()
+	for level in high - 1:
+		var last := level == high - 2
+		var at := (i * high + level) % PRIZES.size()
 		# The three Rally places in the list are 3, 2 and 1 stars; a statue's stars go round.
-		var stars := 3 - at if at < 3 else 1 + (i + mini(level, high - 2)) % 3
+		var stars := 3 - at if at < 3 else 1 + (i + level) % 3
 		out.append(HouseFloor.of(PRIZES[at], stars, last))
 	return out
 

@@ -27,7 +27,7 @@ func test_the_taller_house_has_more_stars_and_equal_stars_stand_level() -> void:
 func test_a_star_more_is_a_part_more() -> void:
 	eq(HouseFloor.of("", 1).parts(), 3, "one star")
 	eq(HouseFloor.of("castle", 2).parts(), 4, "two stars")
-	eq(HouseFloor.of("", 3, true).parts(), 5, "three stars, golden")
+	eq(HouseFloor.of("", 3, true).parts(), 10, "three stars, golden: as high as two")
 	eq(HouseFloor.of("", 9).stars, 3, "no more than three")
 	eq(HouseFloor.of("", 0).stars, 1, "never an empty floor")
 
@@ -37,13 +37,12 @@ func _house(games: int, rng: RandomNumberGenerator) -> Array[HouseFloor]:
 	for game in games:
 		var last := game == games - 1
 		var won := rng.randi_range(1, 3)
-		for twice in 2 if last else 1:
-			floors.append(HouseFloor.of("castle" if rng.randf() < 0.5 else "", won, last))
+		floors.append(HouseFloor.of("castle" if rng.randf() < 0.5 else "", won, last))
 	return floors
 
 
 func _stars(floors: Array[HouseFloor]) -> int:
 	var sum := 0
 	for each in floors:
-		sum += each.stars
+		sum += each.stars * (2 if each.golden else 1)
 	return sum

@@ -14,7 +14,8 @@ const HOUSES_MOST := 8
 const APART_WIDE := 6.5
 const APART_NARROW := 4.75
 ## Over the roof: a toy with raised arms and the winner's crown; the highest is an angel's halo, 4.19 (measured,
-## town_toy.gd); the winner's flag stays under it. An arm halfway up, as the toy cheers, reaches 2.79 to each side.
+## town_toy.gd); the winner's flag stays under it. An arm halfway up, as the toy cheers, reaches 2.41 to each side:
+## TOY_HALF leaves it room to spare.
 const TOY_HIGH := 4.2
 const TOY_HALF := 2.8
 ## A toy that only stands, arms down: as wide as an elephant's ears, as high as that halo (measured, town_toy.gd).
@@ -174,11 +175,17 @@ static func phone_eyes(low: float, high: float) -> Array[Vector3]:
 	return out
 
 
-## The height at which the newest `newest` floors start: 0, the ground, when there are no older ones.
+## The height at which the newest `newest` floors start, the golden one counting as two: 0, the ground, when there are
+## no older ones.
 static func shown_from(floors: Array[HouseFloor], newest: int) -> float:
-	if floors.size() <= newest:
+	var older := floors.size()
+	var counted := 0
+	while older > 0 and counted < newest:
+		older -= 1
+		counted += floors[older].counts()
+	if older == 0:
 		return 0.0
-	return HouseSizes.BASE_HIGH + HouseSizes.PART * HouseFloor.parts_of(floors.slice(0, floors.size() - newest))
+	return HouseSizes.BASE_HIGH + HouseSizes.PART * HouseFloor.parts_of(floors.slice(0, older))
 
 
 ## Closer, for the moment after a game: the houses at `feet` (one or two of places()) from height `low` to their

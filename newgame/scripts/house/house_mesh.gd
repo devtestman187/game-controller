@@ -47,6 +47,9 @@ const STAR_EDGE := 0.49
 const STAR_FILL := 0.37
 const STAR_APART := 0.93
 const STAR_UP := 0.37
+## A golden floor's stars at their largest against a plain floor's, and what their row leaves of the roof's width.
+const STAR_GOLD_MOST := 1.4
+const STAR_ROOM_LEFT := 0.1
 ## The inner corners of a star against its outer ones.
 const STAR_WAIST := 0.5
 ## The pale floors: how much of their frame, wall and sparkles one sees. Over a blue sky a yellow mixes to olive
@@ -91,10 +94,30 @@ static func floor_top(each: HouseFloor, foot: float) -> float:
 	return foot + Sizes.PART * each.parts()
 
 
+## How much larger than a plain floor's a floor's stars are drawn: a golden floor's as large as its roof's width
+## lets them be, up to STAR_GOLD_MOST.
+static func star_size(each: HouseFloor, houses: int) -> float:
+	if not each.golden:
+		return 1.0
+	var row := (each.stars - 1) * STAR_APART + 2.0 * STAR_EDGE
+	return minf(STAR_GOLD_MOST, (Sizes.width(houses) + Sizes.ROOF_MORE - STAR_ROOM_LEFT) / row)
+
+
+## How far over the floor's foot the points of its stars reach.
+static func star_top(each: HouseFloor, houses: int) -> float:
+	return STAR_UP + STAR_EDGE * (2.0 * star_size(each, houses) - 1.0)
+
+
+## The height of the ledge under a floor's room, which carries its stars: larger stars have a higher one, so that
+## they stand as far over it as a plain floor's do.
+static func ledge(each: HouseFloor, houses: int) -> float:
+	return Sizes.LEDGE + 2.0 * STAR_EDGE * (star_size(each, houses) - 1.0)
+
+
 ## The room for a prize in a floor standing at `foot`: nothing of the frame is in it.
 static func inside(each: HouseFloor, houses: int, foot: float) -> AABB:
 	var half := Sizes.width(houses) * 0.5 - (PILLAR_GOLD if each.golden else PILLAR)
-	var low := foot + Sizes.LEDGE
+	var low := foot + ledge(each, houses)
 	var high := floor_top(each, foot) - (HEADER if each.golden else 0.0)
 	return AABB(Vector3(-half, low, WALL + 0.02), Vector3(half * 2.0, high - low, FRONT - WALL - 0.04))
 
@@ -140,12 +163,12 @@ func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> 
 		_shine(Rect2(room.position.x, room.position.y, room.size.x, room.size.y))
 	else:
 		_wall(Rect2(-half, room.position.y, half * 2.0, top - room.position.y), color.lerp(WARM, WALL_LIFT), WARM)
-	_frame(Rect2(-half, foot, half * 2.0, top - foot), color, each.golden)
+	_frame(Rect2(-half, foot, half * 2.0, top - foot), color, each.golden, ledge(each, houses))
 	if not each.golden:
 		for side: float in [-1.0, 1.0]:
 			_diamond(Vector3(side * (half - PILLAR * 0.5), top - 0.14, FRONT + 0.01),
 				Vector2(PILLAR, PILLAR * 1.2) * 0.48, BEAD)
-	_stars(each, foot)
+	_stars(each, foot, star_size(each, houses))
 	return top
 
 
@@ -225,15 +248,17 @@ func add_flag(look: PlayerLook, houses: int, foot: float, gold_flag := false) ->
 ## A floor to come, standing at `foot`: see-through, without stars, its frame in the player's ink or, if golden, gold.
 func add_pale_floor(houses: int, foot: float, ink: Color, golden: bool) -> void:
 	var half := Sizes.width(houses) * 0.5
-	var high := Sizes.PART * (HouseFloor.PARTS_BARE + HouseFloor.STARS_LEAST)
+	# As the floor that will come there: the golden one is the last game's tall one.
+	var each := HouseFloor.of("", HouseFloor.STARS_LEAST, golden)
+	var high := floor_top(each, 0.0)
+	var under := ledge(each, houses)
 	var light := CREAM if golden else ink.lerp(WARM, WALL_LIFT)
-	_wall(Rect2(-half, foot + Sizes.LEDGE, half * 2.0, high - Sizes.LEDGE), Color(light, PALE_WALL),
-		Color(WARM, PALE_WALL))
+	_wall(Rect2(-half, foot + under, half * 2.0, high - under), Color(light, PALE_WALL), Color(WARM, PALE_WALL))
 	var frame := Color(PALE_GOLD, PALE_FRAME) if golden else Color(ink, PALE_INK_FRAME)
-	_frame(Rect2(-half, foot, half * 2.0, high), frame, golden)
+	_frame(Rect2(-half, foot, half * 2.0, high), frame, golden, under)
 	if golden:
 		for side: float in [-0.5, 0.5]:
-			var spot := Vector3(side * half, foot + (Sizes.LEDGE + high) * 0.5 + side * 0.3, WALL + 0.02)
+			var spot := Vector3(side * half, foot + (under + high) * 0.5 + side * 0.3, WALL + 0.02)
 			_sparkle(spot, Color(Color.WHITE, PALE_SPARK))
 
 
@@ -243,10 +268,10 @@ func mark(value: Vector2) -> void:
 	_marks.fill(value)
 
 
-# Ledge and pillars of the floor that fills `area` of the front; a golden one has a beam on top.
-func _frame(area: Rect2, color: Color, golden: bool) -> void:
+# Ledge, `under` high, and pillars of the floor that fills `area` of the front; a golden one has a beam on top.
+func _frame(area: Rect2, color: Color, golden: bool, under: float) -> void:
 	var half := area.size.x * 0.5
-	var low := area.position.y + Sizes.LEDGE
+	var low := area.position.y + under
 	var high := area.end.y - low
 	var thick := PILLAR_GOLD if golden else PILLAR
 	# A solid golden floor's fronts shine.
@@ -254,7 +279,7 @@ func _frame(area: Rect2, color: Color, golden: bool) -> void:
 	for side: float in [-1.0, 1.0]:
 		var x := side * (half - thick * 0.5)
 		_block(AABB(Vector3(x - thick * 0.5, low, WALL), Vector3(thick, high, thick)), color.darkened(0.15), false)
-	_block(AABB(Vector3(-half, area.position.y, WALL - 0.03), Vector3(area.size.x, Sizes.LEDGE, FRONT - WALL + 0.03)),
+	_block(AABB(Vector3(-half, area.position.y, WALL - 0.03), Vector3(area.size.x, under, FRONT - WALL + 0.03)),
 		color, true, shine)
 	var trim := Color.WHITE if golden else CREAM
 	if color.a < 1.0:
@@ -352,11 +377,13 @@ func _diamond(at: Vector3, radius: Vector2, color: Color) -> void:
 		at - Vector3(radius.x, 0, 0)], color, Vector3.BACK)
 
 
-func _stars(each: HouseFloor, foot: float) -> void:
+func _stars(each: HouseFloor, foot: float, size: float) -> void:
+	# A larger star's middle is higher by what its radius is larger, so that its foot stays where it was.
+	var up := STAR_UP + STAR_EDGE * (size - 1.0)
 	for n in each.stars:
-		var at := Vector3((n - (each.stars - 1) * 0.5) * STAR_APART, foot + STAR_UP, STAR_EDGE_Z)
-		_star(at, STAR_EDGE, INK)
-		_star(Vector3(at.x, at.y, STAR_Z), STAR_FILL, STAR_ON_GOLD if each.golden else STAR)
+		var at := Vector3((n - (each.stars - 1) * 0.5) * STAR_APART * size, foot + up, STAR_EDGE_Z)
+		_star(at, STAR_EDGE * size, INK)
+		_star(Vector3(at.x, at.y, STAR_Z), STAR_FILL * size, STAR_ON_GOLD if each.golden else STAR)
 
 
 # Five points and the pentagon between them: eight triangles.

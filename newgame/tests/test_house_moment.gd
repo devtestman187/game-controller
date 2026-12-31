@@ -8,13 +8,10 @@ const STEP_S := 0.05
 const NEAR := 0.06
 
 
-static func _moment(stars: Array, doubles: Array = []) -> Moment:
+static func _moment(stars: Array) -> Moment:
 	var own: Array[int] = []
 	own.assign(stars)
-	var twice: Array[bool] = []
-	for i in own.size():
-		twice.append(i < doubles.size() and doubles[i])
-	return Moment.new(own, twice)
+	return Moment.new(own)
 
 
 # The first sampled time a floor is on its way, and the first it is all the way in; 99 when never.
@@ -61,23 +58,13 @@ func test_each_floor_gets_its_plus() -> void:
 
 
 func test_at_eight_seconds_all_is_as_without_a_moment() -> void:
-	var moment := _moment([1, 2, 3], [true, true, true])
+	var moment := _moment([1, 2, 3])
 	for time_s: float in [8.0, 100.0]:
 		for house in 3:
-			eq([moment.opened(house, time_s), moment.arrived(house, 0, time_s), moment.arrived(house, 1, time_s)],
-				[1.0, 1.0, 1.0], "house %d in at %s" % [house, time_s])
-			eq([moment.plus_shown(house, 0, time_s), moment.plus_shown(house, 1, time_s)], [0.0, 0.0], "no signs")
+			eq([moment.opened(house, time_s), moment.arrived(house, 0, time_s)], [1.0, 1.0],
+				"house %d in at %s" % [house, time_s])
+			eq(moment.plus_shown(house, 0, time_s), 0.0, "no signs")
 		eq([moment.nearness(time_s), moment.writing_shown(time_s)], [0.0, 1.0], "camera back, writing shown")
-
-
-func test_a_double_entry_drops_two_floors_one_after_the_other() -> void:
-	var moment := _moment([2, 3], [true, true])
-	eq([moment.floors_of(0), moment.floors_of(1)], [2, 2], "floors")
-	check(_first(moment, 0, 1) >= _first(moment, 0, 0, 1.0) - NEAR, "the second starts when the first is in")
-	check(_first(moment, 0, 1, 1.0) <= _first(moment, 0, 0) + 1.0 + NEAR, "both inside their group's second")
-	check(_first(moment, 1, 0) >= _first(moment, 0, 1, 1.0) - NEAR, "3 stars after the pair of 2 stars")
-	var late := _first(moment, 0, 1, 1.0) + 0.3
-	eq([moment.plus_shown(0, 0, late), moment.plus_shown(0, 1, late)], [1.0, 1.0], "a sign each")
 
 
 func test_one_winner_gets_the_camera_and_cheers() -> void:

@@ -8,13 +8,13 @@ const Flags := preload("res://scripts/flags.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
 
 
-func test_the_streets_hold_every_prize_and_end_in_two_golden_floors() -> void:
+func test_the_streets_hold_every_prize_and_end_in_a_golden_floor() -> void:
 	var seen: Dictionary[String, bool] = {}
 	for i in 8:
 		var floors := Street.floors_of(i, 8)
-		eq(floors.size(), 8, "floors of house %d" % i)
-		eq([floors[5].golden, floors[6].golden, floors[7].golden], [false, true, true], "golden in house %d" % i)
-		eq(floors[7].puzzle, floors[6].puzzle, "the last game's prize twice, house %d" % i)
+		# Eight counted: six plain ones and the golden one, which counts two.
+		eq(floors.size(), 7, "floors of house %d" % i)
+		eq([floors[5].golden, floors[6].golden], [false, true], "golden in house %d" % i)
 		for each in floors:
 			seen["%s%d" % [each.puzzle, each.stars] if each.puzzle == "" else each.puzzle] = true
 	# Rally with 1, 2 and 3 stars and the 18 statues.

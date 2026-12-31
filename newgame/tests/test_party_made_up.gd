@@ -4,6 +4,7 @@ extends "res://tests/party_host_case.gd"
 
 const Kinds := preload("res://scripts/party/party_kinds.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const MadeUp := preload("res://tests/made_up_game.gd")
 
@@ -100,12 +101,15 @@ func _move_on(to: Party.Phase) -> bool:
 	return _party().phase != Party.Phase.RESULTS
 
 
-## The second game's floor of both towers, prize and stars. Each tower has 4 floors: one a game and two for the last.
+## The second game's floor of both towers, prize and stars. Each tower has 3 floors that count 4: one a game, and the
+## last game's golden one counts two.
 func _middle_floors() -> Array:
 	var out: Array = []
 	for number: int in [1, 2]:
 		var player := _party().player(number)
-		eq(Entry.floors(player.entries).size(), 4, "floors of %d" % number)
+		var floors := Entry.floors(player.entries)
+		eq([floors.size(), floors.reduce(func(sum: int, each: HouseFloor) -> int: return sum + each.counts(), 0)],
+			[3, 4], "floors of %d, and what they count" % number)
 		var entry := player.entries[1]
 		out.append("%s %d" % [entry.puzzle, entry.stars])
 	return out

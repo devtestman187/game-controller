@@ -1,7 +1,6 @@
 ## One player's trophy house as a node the town can build. Settled, all of it is one mesh and one draw ("Body"). With
 ## the newest floor apart, so that it can fall in, there are three: the body (foundation and older floors), "Newest"
-## (that floor at its foot) and "Roof" (roof and flag), so that the moment after a game can move the last two. The two
-## golden floors of a double entry are both apart: "Under" is the lower one.
+## (that floor at its foot) and "Roof" (roof and flag), so that the moment after a game can move the last two.
 ## Each foundation, floor and roof is made once, alone, and kept; a house is those pieces put together.
 extends Node3D
 
@@ -35,7 +34,6 @@ var _shown_houses := 1
 var _shown_key := ""
 var _shown_asked := 0
 var _body: MeshInstance3D
-var _under: MeshInstance3D
 var _newest: MeshInstance3D
 var _roof: MeshInstance3D
 ## Set before steps(): the flag is a piece of its own, so that show_flag() can take it away.
@@ -48,8 +46,6 @@ func _init() -> void:
 	# A paused tree would leave a prize in mid air: a house goes on, and a hold brings it to rest.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_body = TownMesh.node(self, "Body", null)
-	_under = TownMesh.node(self, "Under", null)
-	_under.visible = false
 	_newest = TownMesh.node(self, "Newest", null)
 	_roof = TownMesh.node(self, "Roof", null)
 	_flag = TownMesh.node(self, "Flag", null)
@@ -229,26 +225,22 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	if asked < _shown_asked:
 		return
 	_shown_asked = asked
-	var alone := _apart_count(floors) if apart else 0
+	var alone := apart and not floors.is_empty()
 	var made := HouseMesh.new()
 	_base(look, houses)
 	_put(made, _name(look, houses, "base"), 0.0)
 	var foot := Sizes.BASE_HIGH
-	for i in floors.size() - alone:
+	for i in floors.size() - int(alone):
 		_floor(floors[i], look, houses, foot)
 		_put(made, _floor_name(floors[i], look, houses, foot), foot)
 		foot = HouseMesh.floor_top(floors[i], foot)
-	_show(_under, null, 0.0)
 	_show(_newest, null, 0.0)
-	if alone == 0:
+	if not alone:
 		_top(look, houses)
 		_put(made, _name(look, houses, _roof_piece()), foot)
 		_show(_roof, null, 0.0)
 	else:
-		if alone == 2:
-			_show(_under, _floor(floors[-2], look, houses, foot), foot)
-			foot = HouseMesh.floor_top(floors[-2], foot)
-		_show(_newest, _floor(floors[-1], look, houses, foot), foot)
+		_show(_newest,_floor(floors[-1], look, houses, foot), foot)
 		_show(_roof, _top(look, houses), HouseMesh.floor_top(floors[-1], foot))
 	_show(_body, made.mesh(HousePaint.material()), 0.0)
 	_place_flag(floors, look, houses)
@@ -256,13 +248,6 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	_shown_houses = houses
 	_shown_key = _key(floors, look, houses, apart)
 	_keep_standing(floors, look, houses)
-
-
-# The newest floor, or both golden ones of the last game's double entry.
-static func _apart_count(floors: Array[HouseFloor]) -> int:
-	if floors.size() > 1 and floors[-1].golden and floors[-2].golden:
-		return 2
-	return mini(floors.size(), 1)
 
 
 func _put(made: HouseMesh, key: String, foot: float) -> void:

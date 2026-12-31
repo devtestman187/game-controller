@@ -75,17 +75,12 @@ static func _plus(town: HouseTown) -> Array[Label]:
 	return out
 
 
-func test_a_double_entry_stands_as_two_floors_apart() -> void:
+func test_a_double_entry_stands_as_one_tall_floor_apart() -> void:
 	var town := await _town(_lots(["-2x", "-2"], 2))
-	var under := _part(town, 0, "Under")
-	eq(under != null and under.visible, true, "the lower golden floor is apart")
-	if under == null:
-		return
-	# An older 3-star floor is 5 parts: 1.19 + 3.28 = 4.47; a 2-star floor 4 parts: 7.094, then 9.718.
-	check(absf(under.position.y - 4.47) < NEAR, "lower at %s" % under.position.y)
-	check(absf(_part(town, 0, "Newest").position.y - 7.094) < NEAR, "upper")
+	check(_part(town, 0, "Under") == null, "no second floor apart")
+	# An older 3-star floor is 5 parts: 1.19 + 3.28 = 4.47; the golden 2-star floor is 8 parts: 9.718.
+	check(absf(_part(town, 0, "Newest").position.y - 4.47) < NEAR, "the tall floor")
 	check(absf(_part(town, 0, "Roof").position.y - 9.718) < NEAR, "roof")
-	eq(_part(town, 1, "Under").visible, false, "a single entry has one floor apart")
 
 
 func test_the_start_has_no_new_floor_and_a_lower_roof() -> void:
@@ -95,10 +90,8 @@ func test_the_start_has_no_new_floor_and_a_lower_roof() -> void:
 	var toy := town.toy_of(0).position.y
 	var two := _part(town, 1, "Roof").position.y
 	show.pose(0.0)
-	eq([_part(town, 0, "Newest").visible, _part(town, 1, "Under") != null and _part(town, 1, "Under").visible,
-		_part(town, 1, "Newest").visible],
-		[false, false, false], "new floors seen")
-	# 5 parts are 3.28; two 1-star floors are 6 parts, 3.936.
+	eq([_part(town, 0, "Newest").visible, _part(town, 1, "Newest").visible], [false, false], "new floors seen")
+	# 5 parts are 3.28; a golden 1-star floor is 6 parts, 3.936.
 	check(absf(roof - _part(town, 0, "Roof").position.y - 3.28) < NEAR, "roof on the old floors")
 	check(absf(toy - town.toy_of(0).position.y - 3.28) < NEAR, "toy on it")
 	check(absf(two - _part(town, 1, "Roof").position.y - 3.936) < NEAR, "roof under a double")
@@ -254,7 +247,7 @@ func test_the_plus_signs_are_gold_large_and_made_once() -> void:
 	var signs := _plus(town)
 	var texts := signs.map(func(label: Label) -> String: return label.text)
 	texts.sort()
-	eq(texts, ["+1", "+1", "+2"], "one a floor")
+	eq(texts, ["+2", "+2"], "one a floor; the golden one counts its star twice")
 	var ids := signs.map(func(label: Label) -> int: return label.get_instance_id())
 	for label in signs:
 		check(label.visible and label.modulate.a > 0.9, "%s is seen" % label.name)

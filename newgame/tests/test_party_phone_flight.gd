@@ -49,5 +49,5 @@ func test_the_face_is_seen_over_one_flying_floor() -> void:
 	await _face_stays_seen("castle2," + Entry.of("", 3).text(), [0.65, 0.8, 0.95, 1.1, 1.25] as Array[float])
 
 
-func test_the_face_is_seen_over_the_second_golden_floor() -> void:
-	await _face_stays_seen("castle2," + Entry.of("", 3, true).text(), [1.15, 1.25, 1.35, 1.42] as Array[float])
+func test_the_face_is_seen_over_the_tall_golden_floor() -> void:
+	await _face_stays_seen("castle2," + Entry.of("", 3, true).text(), [0.65, 0.8, 0.95, 1.1, 1.25] as Array[float])

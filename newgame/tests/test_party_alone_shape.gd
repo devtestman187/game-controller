@@ -495,4 +495,4 @@ func test_the_board_says_rally_before_a_rally() -> void:
 func test_before_a_last_shape_race_the_board_says_two_floors() -> void:
 	var shape_first: Array[int] = [Result.Game.SHAPE_RACE, Result.Game.RALLY]
 	if await _to_board(shape_first, SCREENS[1], 3):
-		eq(_line("Next").text, "Last game! Two floors!", "warned; the card names the game")
+		eq(_line("Next").text, "Last game! Golden floor!", "warned; the card names the game")

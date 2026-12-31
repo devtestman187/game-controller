@@ -107,7 +107,9 @@ func test_a_back_wall_is_lit_as_bright_as_its_paint() -> void:
 func test_a_golden_ledge_shines_over_a_yellow_one() -> void:
 	var yellow := PlayerLook.of_color(5)
 	var plain := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2), yellow, 4, StandardMaterial3D.new()))
-	var golden := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2, true), yellow, 4, StandardMaterial3D.new()))
+	# The golden floor's ledge is higher: 0.615 + 0.98 * 0.6 = 1.203.
+	var golden := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2, true), yellow, 4, StandardMaterial3D.new()),
+		1.204)
 	check(golden >= plain + 0.12, "golden %s, yellow %s" % [golden, plain])
 
 
@@ -146,8 +148,8 @@ func test_the_pale_floors_ledge_is_light_gold_on_the_phone_too() -> void:
 	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 	var looked := 0
 	for i in points.size():
-		# The ledge's front, z = 1.42, under its top at 0.615.
-		if absf(points[i].z - 1.42) < NEAR and points[i].y < 0.616 and normals[i].z > 0.5:
+		# The ledge's front, z = 1.42, under its top: the golden floor's is 0.615 + 0.98 * 0.6 = 1.203.
+		if absf(points[i].z - 1.42) < NEAR and points[i].y < 1.204 and normals[i].z > 0.5:
 			var over := sky.srgb_to_linear().lerp(Color(colors[i], 1.0).srgb_to_linear(), colors[i].a)
 			var seen := over.linear_to_srgb()
 			looked += 1
@@ -157,7 +159,7 @@ func test_the_pale_floors_ledge_is_light_gold_on_the_phone_too() -> void:
 	check(looked >= 6, "corners of the ledge: %d" % looked)
 
 
-func test_the_pale_floor_is_see_through_and_as_high_as_a_one_star_floor() -> void:
+func test_the_pale_floor_is_see_through_and_as_high_as_two_floors() -> void:
 	for houses: int in [1, 8]:
 		var mesh := _golden_to_come(houses)
 		# The wall lets most of the sky through; the frame may be firmer, so that its gold does not turn to sand.
@@ -165,7 +167,7 @@ func test_the_pale_floor_is_see_through_and_as_high_as_a_one_star_floor() -> voi
 			if color.a > 0.86:
 				check(false, "a corner is not see-through: %s" % color)
 				return
-		near(mesh.get_aabb().end.y, 1.968, "3 parts high")
+		near(mesh.get_aabb().end.y, 3.936, "6 parts high")
 		near(mesh.get_aabb().size.x, 4.55 if houses == 1 else 3.08, "as wide as its house")
 
 
@@ -212,14 +214,14 @@ func _light_on(normal: Vector3) -> float:
 
 # How light the front of a floor's ledge is seen, on average over its corners (the faces at the front, z = 1.42,
 # below the ledge's top at 0.615; the cream trim is apart, at 1.425).
-func _ledge_light(mesh: ArrayMesh) -> float:
+func _ledge_light(mesh: ArrayMesh, top := 0.616) -> float:
 	var points := _points(mesh)
 	var colors := _colors(mesh)
 	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 	var sum := 0.0
 	var count := 0
 	for i in points.size():
-		if absf(points[i].z - 1.42) < NEAR and points[i].y < 0.616 and absf(normals[i].y) < 0.9 \
+		if absf(points[i].z - 1.42) < NEAR and points[i].y < top and absf(normals[i].y) < 0.9 \
 				and absf(normals[i].x) < 0.5:
 			sum += colors[i].get_luminance() * _light_on(normals[i])
 			count += 1

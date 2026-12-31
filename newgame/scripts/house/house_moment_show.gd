@@ -46,12 +46,10 @@ func _init(town: HouseTown, lots: Array[ViewLot], below_px := 0.0) -> void:
 	_town = town
 	_below_px = below_px
 	var stars: Array[int] = []
-	var doubles: Array[bool] = []
 	for lot in lots:
 		var newest: Entry = null if lot.free or lot.entries.is_empty() else lot.entries[-1]
 		stars.append(0 if newest == null else newest.stars)
-		doubles.append(newest != null and newest.double)
-	times = Moment.new(stars, doubles)
+	times = Moment.new(stars)
 	var crown := town.get_node_or_null("Built/Surroundings/Crown") as Node3D
 	if crown != null and crown.visible:
 		_crown = crown

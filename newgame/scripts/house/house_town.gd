@@ -207,7 +207,7 @@ func tallest() -> float:
 	var out := maxf(Sizes.height([] as Array[HouseFloor]), height_held)
 	for lot in _lots:
 		if not lot.free:
-			out = maxf(out, Sizes.height(Entry.floors(lot.entries)) + lot.pale * HousePale.HIGH)
+			out = maxf(out, Sizes.height(Entry.floors(lot.entries)) + lot.pale * HousePale.high_of(lot.pale_golden))
 	return out
 
 

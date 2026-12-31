@@ -34,10 +34,9 @@ static func of_text(written: String) -> Entry:
 	return of("" if name == Message.NO_PUZZLE else name, body.right(1).to_int(), body != written)
 
 
-## One floor an entry and two golden ones for a double entry, oldest first.
+## One floor an entry, oldest first; a double entry's is the golden one, twice as high.
 static func floors(entries: Array[Entry]) -> Array[HouseFloor]:
 	var out: Array[HouseFloor] = []
 	for entry in entries:
-		for i in (2 if entry.double else 1):
-			out.append(HouseFloor.of(entry.puzzle, entry.stars, entry.double))
+		out.append(HouseFloor.of(entry.puzzle, entry.stars, entry.double))
 	return out

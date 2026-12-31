@@ -138,7 +138,7 @@ func _check_last_board(screen: Array, leads: bool) -> void:
 	var size: Vector2i = screen[0]
 	var at := "%dx%d, leads %s" % [size.x, size.y, leads]
 	var words := _seen("LastGame") as Label
-	eq(_words("LastGame"), "Last game! Two floors!", "words " + at)
+	eq(_words("LastGame"), "Last game! Golden floor!", "words " + at)
 	var toy := lot.view.get_node_or_null("Built/Lot0/Toy/Body") as MeshInstance3D
 	check(toy != null, "a toy " + at)
 	if words == null or toy == null:

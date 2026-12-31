@@ -151,7 +151,7 @@ func _end_shows(part: String, players: int) -> void:
 		return
 	var lots := trial.stage.lots
 	eq(lots.size(), players, "players")
-	eq(lots.map(func(lot: ViewLot) -> int: return Entry.floors(lot.entries).size()).count(8), players, "8 floors each")
+	eq(lots.map(func(lot: ViewLot) -> int: return Entry.floors(lot.entries).size()).count(7), players, "8 games counted each, the last floor two of them")
 	eq(lots.filter(func(lot: ViewLot) -> bool: return lot.champion).size(), 1, "one winner")
 	var view := trial.stage.view
 	var toy := view.toy_of(1)

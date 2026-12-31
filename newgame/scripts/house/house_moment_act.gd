@@ -34,6 +34,9 @@ var _floors: Array[MeshInstance3D] = []
 var _rest: Array[Vector3] = []
 var _highs: Array[float] = []
 var _rise := 0.0
+## How far over its place the floor starts: by a plain floor's height, also for the tall one, which would else fly
+## into the words over the picture.
+var _drop := 0.0
 var _roof: Node3D
 var _roof_at := Vector3.ZERO
 var _toy_at := Vector3.ZERO
@@ -62,16 +65,17 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 	_plus = Plus.new(index, _house, times)
 	var floors := Entry.floors(lot.entries)
 	var count := times.floors_of(index)
-	var names: Array[String] = ["Under", "Newest"]
 	for k in count:
-		var node := _house.get_node(names[2 - count + k]) as MeshInstance3D
-		var each := floors[floors.size() - count + k]
+		var node := _house.get_node("Newest") as MeshInstance3D
+		var each := floors[-1]
 		_floors.append(node)
 		_rest.append(node.position)
 		_highs.append(Sizes.PART * each.parts())
+		_drop = _highs[k] * DROP_SHARE / each.counts()
 		_rise += _highs[k]
-		_stars.append(each.stars)
-		_plus.add(node, _highs[k], each.stars, signs)
+		# What it counts: the golden floor's stars are drawn once and count twice.
+		_stars.append(each.stars * each.counts())
+		_plus.add(node, _highs[k], _stars[k], signs)
 	_roof = _house.get_node("Roof") as Node3D
 	_roof_at = _roof.position
 	_toy_at = _toy.position
@@ -158,7 +162,7 @@ func _pose_floor(k: int, time_s: float, eye: Vector3) -> void:
 	var come := _times.arrived(_index, k, time_s)
 	node.visible = come > 0.0
 	var middle := _house.global_position + _rest[k] + Vector3(0, _highs[k] * 0.5, 0)
-	var off := (eye - middle) * NEAR_SHARE + Vector3(0, _highs[k] * DROP_SHARE, 0)
+	var off := (eye - middle) * NEAR_SHARE + Vector3(0, _drop, 0)
 	node.position = _rest[k] + off * (1.0 - come)
 
 
