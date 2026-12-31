@@ -9,6 +9,8 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
 const RallySlot := preload("res://scripts/rally/rally_slot.gd")
+const RallyDriver := preload("res://scripts/rally/rally_driver.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
 
 ## Today's numbers, recorded with this measure before any driver changed (commit c7b386740): the share of the first lap
 ## with two bodies touching, and the mean lap of a car alone in seconds.
@@ -65,6 +67,25 @@ func test_a_car_far_ahead_or_well_to_the_side_changes_nothing() -> void:
 	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.0, 0.001, "3 tiles ahead")
 	_put(sim, "c1", 8.6, 0.7)
 	_near(Line.new(1).around(sim, car, 8.0, 0.0), 0.0, 0.001, "0.7 to the side")
+
+
+## Seed 30 keeps to the left and holds the lane it starts in, so only the hedge makes it steer off: a car's side is
+## 0.845 from the middle there. On a straight of loop_b with the hedge on the left.
+func test_a_car_heading_along_close_by_the_hedge_steers_off_it() -> void:
+	var rules := RallySettings.new()
+	rules.driver_lines = true
+	var slots: Array[RallySlot] = [RallySlot.new("c0", RallySlot.Kind.CPU)]
+	var sim := RallySim.new(RallyTrack.by_id("loop_b"), slots, rules, RallySim.seeded_draw(1))
+	while sim.phase != RallySim.Phase.RACING:
+		sim.step(1.0 / 60.0, {} as Dictionary[String, Steer.Kind])
+	var car: RallyCar = sim.cars["c0"]
+	var progress := sim.track.nearest_progress(1.55, 6.0)
+	_put(sim, "c0", progress, -0.75)
+	var along := sim.track.tangent_at(progress)
+	car.heading = atan2(along.y, along.x)
+	eq(RallyDriver.new("c0", 1.0, 30).steer(sim), Steer.Kind.RIGHT, "along the hedge")
+	car.heading += 0.3
+	eq(RallyDriver.new("c0", 1.0, 30).steer(sim), Steer.Kind.LEFT, "turned well away from it: back to its lane")
 
 
 func test_with_the_setting_off_the_driver_aims_as_today() -> void:

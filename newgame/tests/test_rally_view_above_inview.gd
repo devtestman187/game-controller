@@ -37,7 +37,8 @@ func _check_lap(speed: float) -> void:
 	var options := Options.new()
 	options.car_speed = speed
 	var session := RaceSession.new(options, 1)
-	var script := RallyDriver.new("you", 1.0, 99)
+	# A seed whose lap takes a ramp at speeds 1 and 2: among cars that are passed with room, not every one does.
+	var script := RallyDriver.new("you", 1.0, 102)
 	var you: RallyCar = session.sim.cars["you"]
 	var faults := {}
 	var steps := 0
