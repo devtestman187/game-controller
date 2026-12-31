@@ -318,7 +318,7 @@ func _front() -> Control:
 	if _game.playing():
 		return null
 	for page: Control in [_game.teams, card, more, setup, ending, reward, goal, board, _hosting.question, lobby,
-			settings.namer, settings.page, joining.name_page(), _hosting.namer, title]:
+			settings.namer, settings.music, settings.page, joining.name_page(), _hosting.namer, title]:
 		if page != null and page.is_visible_in_tree():
 			return page
 	return null
