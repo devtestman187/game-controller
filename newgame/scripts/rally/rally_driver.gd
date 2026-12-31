@@ -91,6 +91,7 @@ func wait(sim: RallySim) -> void:
 ## What this driver holds for the coming step of `sim`.
 func steer(sim: RallySim) -> Steer.Kind:
 	var car: RallyCar = sim.cars[car_id]
+	car.computer_steered = true
 	# The clock moves on every call, also while there is nothing to hold, so that the first step after "Go" or a
 	# landing does not count the whole wait toward a lapse.
 	var step_s := sim.time_s - _time_s
