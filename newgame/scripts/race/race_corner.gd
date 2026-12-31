@@ -19,10 +19,14 @@ const DROP := 0.08
 const NAME := "RoundMark"
 
 
+## The least a corner button may be on a safe area this high, round or not.
+static func least_px(safe_high_px: float) -> float:
+	return LOW_LEAST_PX if safe_high_px < LOW_PX else LEAST_PX
+
+
 ## Where the button stands: the top right corner of the safe area.
 static func rect(safe: Rect2) -> Rect2:
-	var least := LOW_LEAST_PX if safe.size.y < LOW_PX else LEAST_PX
-	var side := ceilf(maxf(least, safe.size.y * SIDE))
+	var side := ceilf(maxf(least_px(safe.size.y), safe.size.y * SIDE))
 	var margin := safe.size.y * MARGIN
 	return Rect2(safe.end.x - side - margin, safe.position.y + margin, side, side)
 

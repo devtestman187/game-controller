@@ -182,6 +182,33 @@ func test_the_place_pops_when_a_place_is_gained_and_only_then() -> void:
 	unmount()
 
 
+func test_a_race_started_over_in_the_middle_of_the_pop_draws_the_small_number() -> void:
+	var race := _race()
+	race.order = ["cpu1", "you", "cpu2", "cpu3"]
+	var hud: Hud = await _hud(SCREENS[0], race)
+	race.order = ["you", "cpu1", "cpu2", "cpu3"]
+	hud.refresh(race, Steer.Kind.NONE, 0.15)
+	check(hud.place_chip.scale.x > 1.15, "large in the middle of the pop: %s" % hud.place_chip.scale)
+	await settle()
+	# The next race says the same on every mark, so only the number's size differs from the picture drawn.
+	var next := _race()
+	next.order = race.order.duplicate()
+	var before := hud.marks_picture.redraws
+	hud.refresh(next, Steer.Kind.NONE, 0.0)
+	eq(hud.place_chip.scale, Vector2.ONE, "the number's size in the new race")
+	check(hud.marks_picture.redraws > before, "the picture still shows the large number")
+	unmount()
+
+
+func test_the_corner_of_the_party_pages_is_56_px_from_a_safe_height_of_400() -> void:
+	# By hand: 0.13 of the height, at least 48 under a height of 400 and 56 from there:
+	# 360 -> 46.8, so 48; 399 -> 51.87; 400 -> 52, so 56; 430 -> 55.9, so 56; 466 -> 60.58.
+	for want: Array in [[360.0, 48.0], [399.0, 51.87], [400.0, 56.0], [430.0, 56.0], [466.0, 60.58]]:
+		var safe := Rect2(0, 0, 900, float(want[0]))
+		var tall := Hud.corner_rect(safe).size.y
+		check(absf(tall - float(want[1])) < 0.001, "%s px tall at a height of %s, want %s" % [tall, want[0], want[1]])
+
+
 func test_the_corner_button_is_round_top_right_and_large_enough() -> void:
 	var least: Array[float] = [48.0, 56.0, 56.0, 56.0]
 	for i in SCREENS.size():

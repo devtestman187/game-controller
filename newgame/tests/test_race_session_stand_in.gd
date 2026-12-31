@@ -10,6 +10,7 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 
 const FRAME_S := 1.0 / 60.0
 ## Pictures the computer drives, and then the player: 3 s and 1 s.
@@ -164,6 +165,28 @@ func test_taking_over_from_a_player_in_a_drift_drives_on() -> void:
 	check(until <= session.sim.time_s, "a lapse from the first step, until %.2f s" % until)
 	var gained := _gain(session)
 	check(gained >= AWAY_GAIN_TILES, "drove on %.2f tiles" % gained)
+
+
+# How far the player's drifting car turns in one step, with whoever holds the wheel as the session has it.
+func _drift_turn(away: bool) -> float:
+	var session := _race_under_way()
+	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
+	car._drift_dir = Steer.Kind.RIGHT
+	car._held = Steer.Kind.RIGHT
+	session.set_away(RaceSession.PLAYER_ID, away)
+	session._step_inputs()
+	var before := car.heading
+	car.step(FRAME_S, Steer.Kind.RIGHT, session.sim.track, SteeringHelp.Help.OFF)
+	return car.heading - before
+
+
+func test_a_stand_in_drifts_as_a_computer_car_and_a_player_as_a_player() -> void:
+	# The rules: a player's drifting car turns at 0.85 of the full rate, a computer car's at 0.4.
+	var player := _drift_turn(false)
+	var stand_in := _drift_turn(true)
+	check(player > 0.0, "the player's car did not turn")
+	check(absf(stand_in / player - 0.4 / 0.85) < 1e-6, "the stand-in turns %s of the player's %s" % [
+		stand_in / player, player])
 
 
 func test_what_the_stand_in_was_in_the_middle_of_is_dropped_while_the_player_is_there() -> void:

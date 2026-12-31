@@ -34,6 +34,9 @@ const LEAST_TEXT_PX := 14
 const LEAST_TEXT_HIGH := 0.025
 ## The most of the safe width the left column's marks take before the last call's words give way.
 const COLUMN_WIDE := 0.3
+## The same on a narrow screen: there the car's band reaches further left. Over a lap the car came to 0.207 of a 4:3
+## screen's width, beside the last call.
+const NARROW_COLUMN_WIDE := 0.2
 ## What the column's picture covers, as shares of the safe area: the marks, their pop and their shadows.
 const PICTURE_WIDE := 0.4
 const PICTURE_HIGH := 0.75
@@ -57,10 +60,8 @@ const ARROW_WIDE := 0.13
 const CAR_BAND := 0.56
 ## but is never narrower than this share of the safe width, for its dots to stay readable.
 const MAP_LEAST_WIDE := 0.16
-## The race's Back takes the top right corner, over the map.
+## The party pages' corner button, wider than tall; its least height is the round one's (race_corner.gd).
 const BACK_TALL := 0.13
-## The least a child's finger hits, for a low screen.
-const BACK_MIN_PX := 48.0
 
 var place_chip := Mark.new(Mark.Icon.NONE, true)
 var lap_chip := Mark.new(Mark.Icon.FLAG)
@@ -120,7 +121,7 @@ func _size_marks() -> void:
 	var text := roundi(_fitted(TEXT_HIGH, TEXT_WIDE))
 	var high := get_viewport_rect().size.y
 	var least := maxi(LEAST_TEXT_PX, ceili(high * LEAST_TEXT_HIGH))
-	var wide := _safe.size.x * COLUMN_WIDE - _safe.size.y * MARGIN
+	var wide := _safe.size.x * (NARROW_COLUMN_WIDE if _narrow() else COLUMN_WIDE) - _safe.size.y * MARGIN
 	var place := roundi(_fitted(PLACE_HIGH, PLACE_WIDE))
 	place_chip.set_sizes(place, roundi(place * SUFFIX))
 	lap_chip.set_sizes(roundi(text * BIG_NUMBER), text)
@@ -131,16 +132,20 @@ func _size_marks() -> void:
 # A size in pixels: a share of the safe height, and on a narrow screen no more than a share of the safe width.
 func _fitted(high_share: float, wide_share: float) -> float:
 	var px := _safe.size.y * high_share
-	if _safe.size.x < _safe.size.y * WIDE_ASPECT:
+	if _narrow():
 		px = minf(px, _safe.size.x * wide_share)
 	return px
+
+
+func _narrow() -> bool:
+	return _safe.size.x < _safe.size.y * WIDE_ASPECT
 
 
 ## The map has its board's shape, in the top right under the Back: as tall as MAP_SIDE, or smaller where the screen's
 ## width asks.
 func _place_map() -> void:
 	var most := _safe.size.x * MAP_WIDE
-	if _safe.size.x >= _safe.size.y * WIDE_ASPECT:
+	if not _narrow():
 		var beside := _safe.size.x * 0.5 - _safe.size.y * (CAR_BAND + MARGIN)
 		most = maxf(_safe.size.x * MAP_LEAST_WIDE, beside)
 	var wide := minf(HudMap.box_for(_board, _safe.size.y * MAP_SIDE).x, most)
@@ -160,7 +165,7 @@ func back_rect() -> Rect2:
 static func corner_rect(safe: Rect2) -> Rect2:
 	var margin := safe.size.y * MARGIN
 	var wide := safe.size.y * MAP_SIDE
-	var tall := maxf(BACK_MIN_PX, safe.size.y * BACK_TALL)
+	var tall := maxf(Corner.least_px(safe.size.y), safe.size.y * BACK_TALL)
 	return Rect2(safe.end.x - wide - margin, safe.position.y + margin, wide, tall)
 
 
@@ -214,7 +219,10 @@ func _start_over(session: RaceSession) -> void:
 	_count = 0
 	_call = 0
 	_pop_left_s = 0.0
-	place_chip.scale = Vector2.ONE
+	# A size set back is no change the picture hears of, and the new race may say the same on every mark.
+	if place_chip.scale != Vector2.ONE:
+		place_chip.scale = Vector2.ONE
+		marks_picture.redraw()
 
 
 ## delta_s 0 asks for the standings now.

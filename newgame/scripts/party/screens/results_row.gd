@@ -36,6 +36,8 @@ func _init(at: String, placed := true) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_place = _text("Place" + at)
+	# A side's row is never told a place, and an empty line still takes a line's height, over the next row's.
+	_place.visible = placed
 	_face.name = "Face" + at
 	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
