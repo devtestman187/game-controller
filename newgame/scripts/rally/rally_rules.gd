@@ -134,7 +134,7 @@ const SHIELD_RADIUS_BACK_HALF_TILES := 0.8
 ## screen (0.61 x 1.33 tiles), so that what is seen to touch does.
 const CAR_CONTACT_HALF_WIDE_TILES := 0.2765
 const CAR_CONTACT_HALF_LONG_TILES := 0.5967
-## Sideways in each other: gone at once, at most this much a step. A car that runs into one ahead slides past it at this
+## Sideways in each other: gone at once, at most this much each time a step parts them. A car that runs into one ahead slides past it at this
 ## speed (both together), to the freer side; one this near the other's line takes the side the road has more of.
 const CONTACT_MOST_PER_STEP_TILES := 0.35
 const SLIDE_PAST_TILES_PER_S := 2.6

@@ -51,8 +51,8 @@ func test_a_soft_push_toward_the_grass_stops_at_the_roads_edge() -> void:
 		# 0.94 + 0.065 = 1.005 unheld.
 		near(_lateral(a), 0.95, 0.011, "pushed car, bump %s" % bump_on)
 		check(_lateral(a) <= 0.9501, "bump %s: past the edge, at %s" % [bump_on, _lateral(a)])
-		# With the bump, b takes what a may not: the two part by 0.35 in the step, a by 0.01 of it.
-		near(_lateral(b), 0.56 if bump_on else 0.835, 0.003, "the other car, bump %s" % bump_on)
+		# With the bump, b takes what a may not: the whole overlap goes in the step, b a body's 0.553 from a's 0.95.
+		near(_lateral(b), 0.397 if bump_on else 0.835, 0.003, "the other car, bump %s" % bump_on)
 
 
 func test_a_soft_push_toward_the_hedge_stops_at_the_roads_edge() -> void:
