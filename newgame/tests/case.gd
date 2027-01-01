@@ -40,6 +40,9 @@ const NetAskAhead := preload("res://scripts/sound/ask_ahead.gd")
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 ## The most goes at a time measurement before its smallest counts as what the work costs.
 const TIMING_TRIES := 12
+## After the first few goes each next one waits this long: a neighbor's busy second would spoil all of them at once.
+const TIMING_QUICK := 3
+const TIMING_REST_MS := 200
 
 var tree: SceneTree
 var checks := 0
@@ -124,6 +127,8 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 func smallest(measure: Callable, limit: float) -> Array[float]:
 	var best: Array[float] = []
 	for attempt in TIMING_TRIES:
+		if attempt >= TIMING_QUICK:
+			OS.delay_msec(TIMING_REST_MS)
 		var took: Array[float] = await measure.call()
 		if best.is_empty():
 			best = took.duplicate()

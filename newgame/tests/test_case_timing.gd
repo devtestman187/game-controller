@@ -1,6 +1,9 @@
 ## The time measurement of the tests' shared case: it goes again until the limit is met, and keeps the smallest.
 extends "res://tests/case.gd"
 
+## Another test beside this one keeps the PC busy about so long.
+const BUSY_MS := 1000
+
 ## What each go costs, in turn; the last stands for every go after it.
 var _given: Array[Array] = []
 var _asked := 0
@@ -36,3 +39,9 @@ func test_each_part_keeps_its_own_smallest() -> void:
 	_given = [[9.0, 5.0], [6.0, 11.0]]
 	eq(await smallest(_next, 8.0), [6.0, 5.0] as Array[float], "each part's smallest")
 	eq(_asked, 2, "goes")
+
+
+func test_a_busy_second_does_not_spoil_every_go() -> void:
+	var from := Time.get_ticks_msec()
+	var busy := func() -> Array[float]: return [9.0 if Time.get_ticks_msec() - from < BUSY_MS else 1.0] as Array[float]
+	eq(await smallest(busy, 2.0), [1.0] as Array[float], "the smallest, with the PC busy for the first second")
