@@ -3,7 +3,8 @@
 ## tests in tests/fixtures/ instead. --only=<prefixes> runs only the files whose name starts with one of the
 ## prefixes (comma-separated; a whole file name is one too); --skip=<prefixes> leaves those files out; both together
 ## apply --only first. A filter prints one FILTER line. After each file's tests one line "TIME <file> <whole ms>" says
-## how long the file took. --limit-ms=<ms> replaces the run's time limit.
+## how long the file took. --limit-ms=<ms> replaces the run's time limit. --seed=<n> gives every party host another
+## draw than the usual 1 and prints one SEED line, so that a party that fails with it can be run again.
 ## A test that says it could not look (Case.skip) is counted in one line "SKIPPED <n>", never as a pass.
 ## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
@@ -33,6 +34,8 @@ var _passed := 0
 var _failed := 0
 var _skipped := 0
 var _limit_ms := LIMIT_MS
+## What every party host draws with.
+var _seed := 1
 var _began_ms := Time.get_ticks_msec()
 ## The test that runs now, or the last one.
 var _running := "no test"
@@ -48,11 +51,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## A party host draws its chance anew on every start, as players want it. In a test the same party is the same every
-## time, and so is the length of its races.
+## A party host draws its chance anew on every start, as players want it. In a run with the same seed the same party is
+## the same every time, and so is the length of its races.
 func _on_node_added(node: Node) -> void:
 	if node is Case.NetHostPage:
-		(node as Case.NetHostPage).rng.seed = 1
+		(node as Case.NetHostPage).rng.seed = _seed
 
 
 ## Asked in every picture, for a test that waits for ever, and after every test, for one that gave no picture.
@@ -80,6 +83,9 @@ func _run() -> void:
 			skip = a.substr(7)
 		elif a.begins_with("--limit-ms="):
 			_limit_ms = a.get_slice("=", 1).to_int()
+		elif a.begins_with("--seed="):
+			_seed = a.get_slice("=", 1).to_int()
+			print("SEED %d" % _seed)
 	var parts: Array[String] = []
 	if only != "":
 		parts.append("only=" + only)
