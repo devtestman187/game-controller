@@ -5,14 +5,14 @@ extends RefCounted
 const List := preload("res://scripts/sound/engine_list.gd")
 const EffectsList := preload("res://scripts/sound/effects_list.gd")
 const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
-const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const Racer := preload("res://scripts/sound/engine_racer.gd")
 
 ## A loop weighted less than this is not heard, and not run.
 const LEAST_WEIGHT := 0.001
 
 var players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
-## The car whose engine this is; null for none.
-var car: RallyCar
+## Whose engine this is; null for none.
+var racer: Racer
 ## Where among the steps it sounds, and where it is going.
 var place := 0.0
 var target := 0.0
@@ -30,9 +30,9 @@ var _seat_pitch := 1.0
 var _steps: Array[int] = [-1, -1]
 
 
-func take(of_car: RallyCar, type: String, loops: Array, seat_pitch: float) -> void:
+func take(of: Racer, type: String, loops: Array, seat_pitch: float) -> void:
 	drop()
-	car = of_car
+	racer = of
 	_loops = loops
 	_revs.assign(List.REVS[type])
 	_trims.clear()
@@ -43,7 +43,7 @@ func take(of_car: RallyCar, type: String, loops: Array, seat_pitch: float) -> vo
 
 func drop() -> void:
 	silence()
-	car = null
+	racer = null
 	fade = 0.0
 
 

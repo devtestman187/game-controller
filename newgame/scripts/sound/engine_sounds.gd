@@ -1,5 +1,5 @@
-## Every racer's engine on the "Effects" bus: it is shown the race each picture and only reads it. The loops load ahead
-## on a thread, and one that is not there yet is left out.
+## Every racer's engine on the "Effects" bus: it is told of the racers each picture and knows nothing of the game. The
+## loops load ahead on a thread, and one that is not there yet is left out.
 extends "res://scripts/sound/sound_player.gd"
 
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
@@ -8,7 +8,7 @@ const EffectsList := preload("res://scripts/sound/effects_list.gd")
 const List := preload("res://scripts/sound/engine_list.gd")
 const EngineCar := preload("res://scripts/sound/engine_car.gd")
 const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
-const RaceSession := preload("res://scripts/race/race_session.gd")
+const Racer := preload("res://scripts/sound/engine_racer.gd")
 const Limits := preload("res://scripts/limits.gd")
 const SoundFiles := preload("res://scripts/sound/sound_files.gd")
 
@@ -30,7 +30,8 @@ var _cars: Array[EngineCar] = []
 var _loops: Dictionary[String, Array] = {}
 ## By path, the loops being made into raw samples.
 var _making: Dictionary[String, EngineLoop] = {}
-var _session: RaceSession
+## The race being heard; an empty list of its own while there is none.
+var _racers: Array[Racer] = []
 var _volume := 0
 var _paused := false
 var _leaving := false
@@ -77,23 +78,20 @@ func making() -> int:
 	return _making.size()
 
 
-## One picture of a race; any number of times in one is the same. `for_one`: the screen shows one player's own car.
-## `resume_left_ms`: what is left of the count that holds the race after a pause.
-func follow(session: RaceSession, for_one: bool, resume_left_ms: int, paused: bool) -> void:
-	var fresh := session != _session
+## One picture of a race; any number of times in one is the same. `racers`: the same list for as long as the race is the
+## same one. `standing`: a count holds the race.
+func follow(racers: Array[Racer], standing: bool, paused: bool) -> void:
+	var fresh := not is_same(racers, _racers)
 	if fresh:
-		_take_up(session)
+		_take_up(racers)
 	_leaving = false
 	_paused = paused
-	var standing := resume_left_ms > 0 or session.countdown_left_s() > 0.0
-	for i in _cars.size():
-		var engine := _cars[i]
-		if engine.car == null:
+	for engine in _cars:
+		if engine.racer == null:
 			continue
-		var others := for_one and i > 0
-		engine.target = 0.0 if standing else List.place_of(engine.car.speed / engine.car.cruise)
-		engine.done = others or engine.car.finished or session.race_over()
-		if others:
+		engine.target = 0.0 if standing else List.place_of(engine.racer.share)
+		engine.done = engine.racer.elsewhere or engine.racer.done
+		if engine.racer.elsewhere:
 			engine.fade = 0.0
 		if fresh:
 			engine.place = engine.target
@@ -107,12 +105,12 @@ func follow(session: RaceSession, for_one: bool, resume_left_ms: int, paused: bo
 
 ## No race is on the screen: the engines fade.
 func leave() -> void:
-	_session = null
+	_racers = []
 	_leaving = true
 
 
 func stop_all() -> void:
-	_session = null
+	_racers = []
 	for engine in _cars:
 		engine.drop()
 
@@ -138,7 +136,7 @@ func set_away(away: bool) -> void:
 
 func sounding(car_id: String) -> Array[AudioStreamPlayer]:
 	for engine in _cars:
-		if engine.car != null and engine.car.id == car_id:
+		if engine.racer != null and engine.racer.id == car_id:
 			return engine.sounding()
 	return []
 
@@ -150,7 +148,7 @@ func step(delta_s: float) -> void:
 	var nearer := 1.0 - exp(-delta_s / List.EASE_S)
 	var engines := 0.0
 	for engine in _cars:
-		if engine.car == null:
+		if engine.racer == null:
 			continue
 		engine.place += (engine.target - engine.place) * nearer
 		var going := engine.done or _leaving
@@ -160,25 +158,24 @@ func step(delta_s: float) -> void:
 	var each := db_to_linear(db) * pow(maxf(engines, 1.0), CROWD_POWER)
 	var may_start := List.STARTS_A_PICTURE
 	for engine in _cars:
-		if engine.car == null or engine.fade <= SLACK or _paused or _volume == 0:
+		if engine.racer == null or engine.fade <= SLACK or _paused or _volume == 0:
 			engine.silence()
 		else:
 			may_start -= engine.sound(each * engine.fade, may_start)
 
 
-func _take_up(session: RaceSession) -> void:
-	_session = session
+func _take_up(racers: Array[Racer]) -> void:
+	_racers = racers
 	var seen: Dictionary[String, int] = {}
 	for i in _cars.size():
-		if i >= session.players.size():
+		if i >= racers.size():
 			_cars[i].drop()
 			continue
-		var player := session.players[i]
-		var earlier: int = seen.get(player.animal, 0)
-		seen[player.animal] = earlier + 1
-		var type := List.type_of(player.animal)
-		var car := session.sim.cars[player.id]
-		_cars[i].take(car, type, _loops[type], List.SEAT_PITCH[earlier])
+		var racer := racers[i]
+		var earlier: int = seen.get(racer.animal, 0)
+		seen[racer.animal] = earlier + 1
+		var type := List.type_of(racer.animal)
+		_cars[i].take(racer, type, _loops[type], List.SEAT_PITCH[earlier])
 
 
 func _silence() -> void:

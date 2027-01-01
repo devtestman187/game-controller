@@ -4,7 +4,8 @@ extends "res://tests/music_case.gd"
 
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
-const EngineTest := preload("res://tests/test_engines.gd")
+const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
+const EngineTest :=preload("res://tests/test_engines.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceOptions := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
@@ -225,6 +226,7 @@ func _run(engines: Engines, loops_seen: Array[int]) -> Array[Vector3]:
 		people.append(RacePlayer.new("p%d" % i, i))
 	var session := RaceSession.new(options, 5, people)
 	var out: Array[Vector3] = []
+	var reader := RaceEngines.new(engines)
 	for i in 4:
 		session.set_away("p%d" % i, true)
 	for picture in 30 * 120:
@@ -232,7 +234,7 @@ func _run(engines: Engines, loops_seen: Array[int]) -> Array[Vector3]:
 			break
 		session.run_for(1.0 / 30.0)
 		if engines != null:
-			engines.follow(session, false, 0, false)
+			reader.follow(session, false, 0, false)
 			engines.step(1.0 / 30.0)
 			loops_seen.append(engines.sounding("p0").size() + engines.sounding("p3").size())
 		if picture % 30 == 0:

@@ -13,6 +13,7 @@ const Told := preload("res://scripts/party/party_told.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
+const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
@@ -32,6 +33,7 @@ var _loading := false
 var _loudness := -1
 var _sample_due := false
 var _race := RaceSounds.new(player)
+var _race_engines := RaceEngines.new(engines)
 ## The host whose race is listened to, and whether this screen plays any of it.
 var _heard: HostPage
 var _listening := false
@@ -73,7 +75,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 		_race.leave()
 		player.stop_all()
 		player.pause_short(false)
-		engines.stop_all()
+		_race_engines.stop_all()
 	_sample(joined, volume)
 	if not _listening:
 		return
@@ -93,7 +95,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	else:
 		player.hold(party.paused)
 		_race.leave()
-		engines.leave()
+		_race_engines.leave()
 	_follow_winners(host, party)
 	_follow_moment(party, pages)
 	_follow_end(party, pages)
@@ -147,7 +149,7 @@ func _hear_race() -> void:
 	player.pause_short(party.paused)
 	var for_one := _heard.draws_race_for_one(_finger)
 	_race.picture(race.session, for_one, _heard.party_host.resume_left_ms)
-	engines.follow(race.session, for_one, _heard.party_host.resume_left_ms, party.paused)
+	_race_engines.follow(race.session, for_one, _heard.party_host.resume_left_ms, party.paused)
 
 
 # Before this picture's sounds start, so that only the page left behind loses its own.

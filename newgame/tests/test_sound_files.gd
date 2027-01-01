@@ -96,6 +96,17 @@ func test_every_animal_a_player_can_pick_has_an_engine() -> void:
 	eq(with_engine, animals, "animals with an engine")
 
 
+# A dog's car and a frog's boat have 6 loops each: they are the first 12, and nothing is asked for twice.
+func test_the_engines_of_who_plays_are_asked_for_first() -> void:
+	var engines := Engines.new()
+	var fake := SlowLoader.new()
+	engines.loader = fake
+	engines.load_ahead(["dog", "frog", "dog"] as Array[String])
+	eq(fake.asked.slice(0, 12), EngineList.paths("car") + EngineList.paths("boat"), "the first 12")
+	eq(fake.asked.size(), 48, "and the rest after them")
+	engines.free()
+
+
 # A list that lags behind the game's animals costs that animal its own engine, not everybody theirs.
 func test_an_animal_the_engines_do_not_know_has_the_car_s_and_all_still_load() -> void:
 	var engines := Engines.new()
