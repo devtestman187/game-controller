@@ -1,4 +1,4 @@
-## Shows the Rally's ending over the party's race page. Everything is built ahead while the count runs
+## Shows the Rally's ending over the party's race page. Everything is built ahead of it, on the card or in the race
 ## (race_podium_ahead.gd); while the host's ending clock runs it takes the camera to the whale and back, brings the
 ## evening and the show light, hides the race's cars and overlay and takes the skipping press. Afterwards the race's
 ## picture is as before. It only reads the clock.
@@ -17,7 +17,9 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
-const FOV := 30.0
+const FOV := Ahead.FOV
+## The last part of the count: nothing is drawn for the first time in it, so that "Go" does not stutter.
+const QUIET_S := 0.5
 ## The pond's camera: how far down it looks, how far off it stands and what it looks at, in the fountain's units.
 const TILT_RAD := deg_to_rad(8.0)
 const AWAY := 25.6
@@ -50,16 +52,34 @@ var _race_camera: Camera3D
 var _hidden: Array[Node] = []
 var _session: RaceSession
 var _burst_sent := false
+## What the get-ready card built of the ending, until the first picture takes it up.
+var _given: Ahead
+## The page came from a card that built the race: what that card had no room for waits until after "Go".
+var _from_card := false
 
 
-func _init(page: RallyPage) -> void:
+func _init(page: RallyPage, given: Ahead = null, from_card := false) -> void:
 	name = "PodiumView"
 	_page = page
+	_given = given
+	_from_card = from_card
+
+
+## The pieces of the ending still to be built or first drawn; 0 before any.
+func pieces_left() -> int:
+	return 0 if _ahead == null else _ahead.left()
+
+
+## The things of the ending drawn for the first time so far.
+func drawn() -> int:
+	return 0 if _ahead == null else _ahead.drawn
 
 
 ## Asked in every stepped picture of the host, after the page has drawn the race.
 func follow() -> void:
 	var race := _page.race_now()
+	if _given != null and race != null:
+		_take_up(race)
 	if race == null or race != _session:
 		_end()
 		_drop()
@@ -79,9 +99,21 @@ func follow() -> void:
 		_build_ahead()
 
 
+func _take_up(race: RaceSession) -> void:
+	if _given.adopt(self, race):
+		_ahead = _given
+		_session = race
+	else:
+		_given.drop()
+	_given = null
+
+
 func _exit_tree() -> void:
 	_end()
 	_drop()
+	if _given != null:
+		_given.drop()
+		_given = null
 
 
 func _scene() -> Node3D:
@@ -102,7 +134,10 @@ func _build_ahead() -> void:
 		return
 	if _ahead == null:
 		_ahead = Ahead.new(self, scene, _session, FOV)
-	_ahead.step()
+	var count_s := _session.countdown_left_s()
+	if count_s > 0.0 and _from_card and _ahead.building():
+		return
+	_ahead.step(count_s <= 0.0 or count_s > QUIET_S)
 
 
 func _begin() -> void:

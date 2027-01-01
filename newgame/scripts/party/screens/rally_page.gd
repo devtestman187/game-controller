@@ -28,6 +28,7 @@ const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 const Ahead := preload("res://scripts/party/screens/rally_page_ahead.gd")
 const PodiumView := preload("res://scripts/race/race_podium_view.gd")
 const PodiumClock := preload("res://scripts/race/race_podium_clock.gd")
+const PodiumAhead := preload("res://scripts/race/race_podium_ahead.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
@@ -38,6 +39,8 @@ var graphics: Graphics
 var finger := false
 ## Set before show_host: what was built for this page on the get-ready card; null when nothing was.
 var ahead: Ahead
+## Set before show_host: the page follows a get-ready card, on which its ending is built.
+var after_card := false
 
 ## The whole track and its overlay; null on a screen that shows the race for one.
 var view: PartyView:
@@ -102,9 +105,11 @@ func show_host(host: HostPage) -> void:
 	_host = host
 	graphics.apply(get_viewport())
 	_picture = _picture_for(host)
+	var ending_built: PodiumAhead = null
 	if ahead != null:
 		# Built for the whole track; a screen that shows the race for one has no use for it.
 		if _picture is PartyPicture:
+			ending_built = ahead.take_podium()
 			ahead.hand_over(_picture as PartyPicture)
 		else:
 			ahead.drop()
@@ -121,7 +126,7 @@ func show_host(host: HostPage) -> void:
 	_place_away()
 	host.stepped.connect(_draw_picture)
 	# After the page's own: the ending hides what the page has just drawn.
-	var ending := PodiumView.new(self)
+	var ending := PodiumView.new(self, ending_built, after_card and _picture is PartyPicture)
 	add_child(ending)
 	host.stepped.connect(ending.follow)
 

@@ -83,6 +83,7 @@ func follow_race(host: HostPage) -> void:
 	rally.graphics = graphics
 	rally.finger = finger
 	rally.ahead = ahead
+	rally.after_card = true
 	ahead = null
 	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rally.pause.connect(pause.emit)

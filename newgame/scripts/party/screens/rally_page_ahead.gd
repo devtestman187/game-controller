@@ -17,10 +17,13 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const FirstDraw := preload("res://scripts/race/race_dirt_first_draw.gd")
+const PodiumAhead := preload("res://scripts/race/race_podium_ahead.gd")
 
 ## Whether the dirt's first draw was made, once for all races: its shapes are kept, and so what the driver made for them.
 static var warmed := false
 
+## The Rally's ending, built after the race; null until its step has run, and once taken over.
+var podium: PodiumAhead
 ## Null until its step has run, and once handed over.
 var view: PartyView
 var hud: Hud
@@ -28,7 +31,7 @@ var hud: Hud
 ## The overlay is laid out in the tree, unseen, under the shell.
 var _holder: Control
 var _steps: Array[Callable] = []
-## Null until its step has run; let go once nothing needs it.
+## Null until its step has run; the ending is built for it too.
 var _stand_in: RaceSession
 ## The players last taken up, as party_looks.gd tells them, their seats and the color set.
 var _heads := ""
@@ -54,6 +57,23 @@ func step() -> void:
 	elif not _steps.is_empty():
 		var next: Callable = _steps.pop_front()
 		next.call()
+	else:
+		_step_podium()
+
+
+## The ending comes after the race, so that the race never waits for it: left() does not count it.
+func _step_podium() -> void:
+	if podium != null:
+		podium.step()
+	elif view != null and _stand_in != null:
+		podium = PodiumAhead.new(null, view, _stand_in, PodiumAhead.FOV)
+
+
+## The ending as far as it is built, now the caller's to free.
+func take_podium() -> PodiumAhead:
+	var out := podium
+	podium = null
+	return out
 
 
 ## The steps still to run, as far as they are known.
@@ -76,6 +96,9 @@ func drop() -> void:
 	_steps.clear()
 	_stand_in = null
 	_set = -1
+	if podium != null:
+		podium.drop()
+	podium = null
 	# Never in the tree: nothing else would free it.
 	if is_instance_valid(view):
 		view.free()
@@ -165,7 +188,6 @@ func _count_up() -> void:
 func _fill() -> void:
 	if _stand_in != null:
 		hud.refresh(_stand_in, 0.0)
-	_stand_in = null
 
 
 # Under the holder, which shows on no screen; its own steps come next.
