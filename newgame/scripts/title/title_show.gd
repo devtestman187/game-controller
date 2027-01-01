@@ -5,6 +5,7 @@ extends Node3D
 const Kit := preload("res://scripts/speed_kit.gd")
 const Models := preload("res://scripts/models.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
+const Limits := preload("res://scripts/limits.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TitleActs := preload("res://scripts/title/title_acts.gd")
@@ -23,6 +24,8 @@ var _puzzle := ""
 var _ink := Color.WHITE
 var _flyer := Node3D.new()
 var _sparks: MultiMeshInstance3D
+## Some spark had a size when they were last placed.
+var _sparkling := false
 var _confetti: MultiMeshInstance3D
 var _bits: Array[Vector3] = []
 var _speeds := PackedFloat32Array()
@@ -73,6 +76,11 @@ func _pose_flyer(acts: TitleActs, goal: Vector3, high: float) -> void:
 # The first TRAIL sparks follow the prize; the rest open in a ring where it lands.
 func _pose_sparks(acts: TitleActs, time_s: float, goal: Vector3) -> void:
 	var ring := acts.cheer_s / 0.55
+	var seen := acts.fly >= 0.0 or (acts.cheer_s >= 0.0 and ring < 1.0)
+	# They stay in the picture, without a size, so that their shader is there when the prize comes.
+	if not seen and not _sparkling:
+		return
+	_sparkling = seen
 	for i in SPARKS:
 		var at := Vector3.ZERO
 		var size := 0.0
@@ -91,9 +99,11 @@ func _pose_sparks(acts: TitleActs, time_s: float, goal: Vector3) -> void:
 
 func _pose_confetti(acts: TitleActs, head: Vector3) -> void:
 	var age := acts.cheer_s
-	var from := head + Vector3(0, 2.8, 0.6)
-	var flight := (1.0 - exp(-maxf(age, 0.0) * 1.7)) / 1.7
 	_confetti.visible = age >= 0.0 and age < CONFETTI_S
+	if not _confetti.visible:
+		return
+	var from := head + Vector3(0, 2.8, 0.6)
+	var flight := (1.0 - exp(-age * 1.7)) / 1.7
 	for i in CONFETTI:
 		var way_out := _bits[i]
 		var at := from + way_out * _speeds[i] * flight + Vector3(0, -0.8 * age * age, 0)
@@ -134,7 +144,7 @@ func _build_specks() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	for i in CONFETTI:
-		_confetti.multimesh.set_instance_color(i, PlayerColors.of(i % 8))
+		_confetti.multimesh.set_instance_color(i, PlayerColors.of(i % Limits.PLAYER_COLORS))
 		_bits.append(Vector3(random.randf_range(-1.2, 1.2), random.randf_range(0.1, 0.8), random.randf_range(-0.3, 0.3)))
 		_speeds.append(random.randf_range(4.0, 7.0))
 	_confetti.visible = false

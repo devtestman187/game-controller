@@ -95,6 +95,9 @@ func repaint() -> void:
 ## How it stands `time_s` after the title came up; INF for the finished name.
 func pose(time_s: float) -> void:
 	_time_s = time_s
+	# The one picture is up and stays.
+	if _still.visible and time_s >= JOINED_S:
+		return
 	var landed := 0
 	for i in _places.size():
 		_pose_piece(i)

@@ -70,6 +70,8 @@ var _driver_meshes: Dictionary[int, ArrayMesh] = {}
 ## The two MultiMeshes' numbers, written in place: nothing is made anew for a picture.
 var _wheel_data := PackedFloat32Array()
 var _dust_data := PackedFloat32Array()
+## Whether the pack was seen when it was last placed.
+var _racing := false
 
 
 ## What is left to build, one small piece each, in any order.
@@ -88,6 +90,10 @@ func steps() -> Array[Step]:
 ## `race_s` seconds since the pack set off; before that and past LASTS_S none of the pack is seen.
 func pose(race_s: float) -> void:
 	var racing := race_s >= 0.0 and race_s <= LASTS_S
+	# Every part of the pack is built unseen.
+	if not racing and not _racing:
+		return
+	_racing = racing
 	for i in COLORS.size():
 		var car := get_node_or_null("Car%d" % i) as MeshInstance3D
 		if car != null:

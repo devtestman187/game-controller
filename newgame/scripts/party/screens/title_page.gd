@@ -114,6 +114,7 @@ func show_buttons(on: bool) -> void:
 ## The button that was pressed before the game was in stays down and fills up to `share`; &"" for none.
 func fill(choice: StringName, share: float) -> void:
 	var b := _button_of(choice)
+	var goes_on := b != null and b == _filled and _fill != null and _fill.visible
 	if _filled != null and _filled != b:
 		_filled.button_pressed = false
 		_filled.toggle_mode = false
@@ -125,7 +126,10 @@ func fill(choice: StringName, share: float) -> void:
 	# Held down; set again at each call, as another press on it would let it up.
 	b.toggle_mode = true
 	b.set_pressed_no_signal(true)
-	_place_fill()
+	if goes_on:
+		_widen_fill()
+	else:
+		_place_fill()
 
 
 ## As a press on that button; nothing for a choice this device's title has not.
@@ -203,7 +207,6 @@ func _place_fill() -> void:
 	var inner := _filled.size - inset * 2.0
 	_fill.visible = true
 	_fill.position = inset
-	_fill.size = Vector2(inner.x * _share, inner.y)
 	var box := Parts.box(Style.ACCENT, Style.INK, Parts.edge_px(_area.size.y), _area.size.y)
 	_fill_back.add_theme_stylebox_override("panel", box)
 	_fill_back.size = inner
@@ -211,6 +214,12 @@ func _place_fill() -> void:
 	_fill_words.add_theme_font_size_override("font_size", _filled.get_theme_font_size("font_size"))
 	_fill_words.position = -inset
 	_fill_words.size = _filled.size
+	_widen_fill()
+
+
+## The one thing that changes while a press waits.
+func _widen_fill() -> void:
+	_fill.size = Vector2(_fill_back.size.x * _share, _fill_back.size.y)
 
 
 func _make_fill() -> void:

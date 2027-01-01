@@ -196,7 +196,7 @@ func _frame() -> void:
 	for i in TitleActs.TOWERS:
 		var x := TitleStreet.tower_x(i)
 		var top := _street.top_of(i)
-		high.append(Vector3(x, top + (CHEER_HIGH if i == winner else TOY_HIGH), 0.4))
+		high.append(Vector3(x, top + (CHEER_HIGH if i == winner else TOY_HIGH), TitleStreet.TOY_Z))
 		for side: float in [-TOWER_HALF, TOWER_HALF]:
 			high.append(Vector3(x + side, top, Sizes.DEEP * 0.5))
 			low.append(Vector3(x + side, 0, Sizes.DEEP * 0.5))

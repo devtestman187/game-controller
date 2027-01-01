@@ -16,6 +16,8 @@ const Scenery := preload("res://scripts/title/title_scenery.gd")
 
 ## Between the middles of two towers.
 const APART := 8.0
+## How far in front of its tower's middle a toy stands on the roof.
+const TOY_Z := 0.4
 ## The new floor settles with a small bounce.
 const BOUNCE_S := 0.3
 const BOUNCE_HIGH := 0.22
@@ -29,6 +31,9 @@ const CLOUD_DRIFT_PER_S := 0.07
 var _kit := Kit.new()
 var _winner := 0
 var _floors: Array[Array] = []
+## Worked out from the floors once: each roof's top, and how high the winner's new floor is.
+var _tops: Array[float] = []
+var _new_floor_high := 0.0
 var _looks: Array[PlayerLook] = []
 var _houses: Array[House] = []
 var _crown: Node3D
@@ -42,10 +47,14 @@ func configure(winner: int, floors: Array[Array], looks: Array[PlayerLook]) -> v
 	_winner = winner
 	_floors = floors
 	_looks = looks
+	_tops.clear()
+	for i in floors.size():
+		_tops.append(Sizes.height(floors_of(i)))
+	_new_floor_high = Sizes.PART * floors_of(winner)[-1].parts()
 
 
 static func tower_x(i: int) -> float:
-	return (i - 1.5) * APART
+	return (i - (TitleActs.TOWERS - 1) / 2.0) * APART
 
 
 func steps() -> Array[Step]:
@@ -72,7 +81,7 @@ func floors_of(i: int) -> Array[HouseFloor]:
 
 ## The height of a tower's roof top once every floor is in.
 func top_of(i: int) -> float:
-	return Sizes.height(floors_of(i))
+	return _tops[i]
 
 
 ## Where the toy of a tower stands now: on the roof, which the new floor lifts.
@@ -81,18 +90,16 @@ func toy_spot(i: int) -> Vector3:
 	if i == _winner and not _houses.is_empty():
 		var roof := _houses[i].get_node("Roof") as Node3D
 		high = roof.position.y + Sizes.ROOF_HIGH
-	return Vector3(tower_x(i), high, 0.4)
+	return Vector3(tower_x(i), high, TOY_Z)
 
 
 ## The middle of the front of the winner's new floor, and its height.
 func new_floor() -> Vector3:
-	var own := floors_of(_winner)
-	var high := Sizes.PART * own[-1].parts()
-	return Vector3(tower_x(_winner), top_of(_winner) - Sizes.ROOF_HIGH - high * 0.5, 1.2)
+	return Vector3(tower_x(_winner), top_of(_winner) - Sizes.ROOF_HIGH - _new_floor_high * 0.5, 1.2)
 
 
 func new_floor_high() -> float:
-	return Sizes.PART * floors_of(_winner)[-1].parts()
+	return _new_floor_high
 
 
 ## Puts the winner's new floor where `acts` says it is, and the clouds and the crown where the clock does.
