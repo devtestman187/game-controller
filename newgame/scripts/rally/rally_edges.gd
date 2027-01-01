@@ -4,13 +4,10 @@
 ## (rally_edges_loop_b.gd) and are read between the samples.
 extends RefCounted
 
-const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Stored := preload("res://scripts/rally/rally_edges_loop_b.gd")
 
 enum Kind { WALL, GRASS }
-
-static var _made: Dictionary[int, RefCounted] = {}
 
 # The outer side's grass: from this progress onwards, for this long.
 var _open_from := 0.0
@@ -21,16 +18,14 @@ var _outer := PackedFloat64Array()
 var _inner := PackedFloat64Array()
 
 
-## The edges of `track`, or null where it has none (loop_a keeps today's rule). The same object each time.
-static func of(track: RallyTrack) -> RefCounted:
-	if track.id != "loop_b":
-		return null
-	var key := track.get_instance_id()
-	if not _made.has(key):
-		var edges := new()
-		edges._read(track)
-		_made[key] = edges
-	return _made[key]
+## For loop_b, `loop_tiles` long.
+func _init(loop_tiles: float) -> void:
+	_length = loop_tiles
+	var open := Stored.numbers(Stored.OPEN)
+	_open_from = open[0]
+	_open_tiles = open[1]
+	_outer = Stored.numbers(Stored.OUTER)
+	_inner = Stored.numbers(Stored.INNER)
 
 
 ## The depth of grass with `free_tiles` of ground up to the next road, `inner` from 0 (straight) to 1 (inside a corner)
@@ -75,12 +70,3 @@ func hold_depth(side: float, progress: float) -> float:
 		return -Rules.EDGE_WALL_CAR_SIDE_TILES
 	var along := fposmod(progress - _open_from, _length)
 	return depth(side, progress) - Rules.EDGE_WALL_CAR_SIDE_TILES * (1.0 - _taper(minf(along, _open_tiles - along)))
-
-
-func _read(track: RallyTrack) -> void:
-	_length = track.length()
-	var open := Stored.numbers(Stored.OPEN)
-	_open_from = open[0]
-	_open_tiles = open[1]
-	_outer = Stored.numbers(Stored.OUTER)
-	_inner = Stored.numbers(Stored.INNER)

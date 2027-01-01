@@ -9,7 +9,6 @@ const RallyRabbit := preload("res://scripts/rally/rally_rabbit.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const View := preload("res://scripts/speed_view.gd")
@@ -80,7 +79,7 @@ func _init(kit: Kit, track: RallyTrack, parent: Node, alone := false) -> void:
 		bolt.position = Map.on_road(track, item.progress, item.lateral, 0.0)
 		bolts[i] = bolt
 	rabbit = kit.instance(Props.rabbit_mesh(kit), "Rabbit", false, parent)
-	var board := _sign_mesh(kit) if RallyEdges.of(track) == null else _leaned_sign_mesh(kit)
+	var board := _sign_mesh(kit) if track.edges == null else _leaned_sign_mesh(kit)
 	sign_post = kit.instance(board, "RabbitSign", false, parent)
 	rabbit.visible = false
 	sign_post.visible = false
@@ -126,7 +125,7 @@ func _place_sign(sim: RallySim, at: float, way: float) -> void:
 	var tangent := sim.track.tangent_at(at)
 	var turn := Basis.looking_at(Vector3(tangent.x, 0, tangent.y))
 	# Across from where the rabbit starts, or behind the outer side's hedge.
-	if RallyEdges.of(sim.track) == null:
+	if sim.track.edges == null:
 		sign_post.transform = Transform3D(turn, Map.on_road(sim.track, at - SIGN_BEFORE_TILES, -way * WAIT_TILES, 0.0))
 		return
 	# Its board is turned in the mesh, so the post stands as built.

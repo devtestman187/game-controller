@@ -221,7 +221,7 @@ func _start_step(dt: float) -> void:
 
 # Moves along the heading and takes the edges: loop_b's grass and walls, else today's wall.
 func _advance(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
-	if CarEdges.RallyEdges.of(track) != null:
+	if track.edges != null:
 		_advance_between_edges(dt, track, steer)
 		return
 	x += cos(heading) * speed * dt
@@ -330,15 +330,14 @@ func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: Steering
 
 # Where the help takes hold: by the road's edge, and by a wall as much farther in as the wall holds the car.
 func _near_edge(track: RallyTrack) -> bool:
-	var edges_here := CarEdges.RallyEdges.of(track) as CarEdges.RallyEdges
 	var half := track.road_width / 2.0
 	var out := track.distance_to_centerline(x, y)
-	if edges_here == null:
+	if track.edges == null:
 		return out >= half - Rules.WALL_SCRAPE_MARGIN_TILES
 	if out < half - Rules.EDGE_HELP_MARGIN_TILES - Rules.EDGE_WALL_CAR_SIDE_TILES:
 		return false
 	var side := signf(track.lateral_offset(x, y))
-	var hold := edges_here.hold_depth(side, track.nearest_progress(x, y))
+	var hold := track.edges.hold_depth(side, track.nearest_progress(x, y))
 	return out >= half + minf(hold, 0.0) - Rules.EDGE_HELP_MARGIN_TILES
 
 
@@ -360,11 +359,9 @@ func _update_speed() -> void:
 func _handle_walls(track: RallyTrack) -> void:
 	if track.is_on_road(x, y):
 		return
-	var c := track.point_at(track.nearest_progress(x, y))
-	var dist := sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y))
-	if dist <= 0.0:
+	var edge := track.at_distance(x, y, track.road_width / 2.0)
+	if edge == null:
 		return
-	var edge := track.road_width / 2.0
-	x = c.x + (x - c.x) / dist * edge
-	y = c.y + (y - c.y) / dist * edge
+	x = edge.x
+	y = edge.y
 	bumped = true

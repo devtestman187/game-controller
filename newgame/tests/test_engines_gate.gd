@@ -4,12 +4,15 @@ extends "res://tests/music_case.gd"
 
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
+const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
 const EngineTest := preload("res://tests/test_engines.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceOptions := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
+const EngineList := preload("res://scripts/sound/engine_list.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
 
 
 func _init() -> void:
@@ -68,6 +71,24 @@ func test_the_loops_are_asked_for_with_the_lobby_and_not_on_the_title() -> void:
 	page.title.main.pressed.emit()
 	await settle()
 	eq(loader.asked.size(), 48, "with the lobby")
+
+
+# A phone's party has its owner in it from its first picture: their animal's 6 loops come first.
+func test_the_engine_of_who_is_there_as_the_party_opens_is_asked_for_first() -> void:
+	NameFile.new().keep("Mia")
+	_save = HostPage.default_save_path
+	HostPage.default_save_path = run_path("engines_first.json")
+	# Another animal than the first of the list, whose engine comes first when nobody is there.
+	eq(JoinParty.new().wish(5, "none", Callable(), "dino"), OK, "the look kept")
+	await _open_page(Page.Kind.PHONE, SCREENS[0])
+	await _press(page.title, "Play")
+	await _press(page, "Done")
+	await settle()
+	eq(_party().players.size(), 1, "in the party")
+	eq(_party().players[0].look.animal, "dino", "the animal")
+	var loader := _engines().loader as EngineTest.NamedLoader
+	eq(loader.asked.slice(0, 6), EngineList.paths("jet"), "asked for first")
+	eq(loader.asked.size(), 48, "and the rest after them")
 
 
 func test_each_person_s_car_has_its_engine_from_the_count_on() -> void:
@@ -205,6 +226,7 @@ func _run(engines: Engines, loops_seen: Array[int]) -> Array[Vector3]:
 		people.append(RacePlayer.new("p%d" % i, i))
 	var session := RaceSession.new(options, 5, people)
 	var out: Array[Vector3] = []
+	var reader := RaceEngines.new(engines)
 	for i in 4:
 		session.set_away("p%d" % i, true)
 	for picture in 30 * 120:
@@ -212,7 +234,7 @@ func _run(engines: Engines, loops_seen: Array[int]) -> Array[Vector3]:
 			break
 		session.run_for(1.0 / 30.0)
 		if engines != null:
-			engines.follow(session, false, 0, false)
+			reader.follow(session, false, 0, false)
 			engines.step(1.0 / 30.0)
 			loops_seen.append(engines.sounding("p0").size() + engines.sounding("p3").size())
 		if picture % 30 == 0:

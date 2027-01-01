@@ -71,7 +71,7 @@ static func steps(parent: Node3D, kit: Kit) -> Array[Step]:
 		Step.new("more clouds", func() -> void:
 			_add_clouds(clouds, half, CLOUDS.size())
 			made["clouds"] = clouds.mesh(_unshaded())),
-		Step.new("sky", func() -> void: made["sky"] = _sky()),
+		Step.new("sky", func() -> void: made["sky"] = Surround.wall(SKY_ROWS, SKY_HALF, SKY_Z, _unshaded())),
 		Step.new("backdrop", func() -> void: _stand(parent, made), true),
 	]
 
@@ -135,29 +135,6 @@ static func _add_clouds(m: Models.Mesher, from: int, to: int) -> void:
 			var radius := puff.z * cloud.z
 			m.ball(Vector3(cloud.x + puff.x * cloud.z, cloud.y + puff.y * cloud.z, CLOUD_Z),
 				Vector3(radius, radius * 0.72, radius * 0.6), Color.WHITE, Vector2i(8, 5))
-
-
-# The wall of sky, pale low down and blue above.
-static func _sky() -> ArrayMesh:
-	var points := PackedVector3Array()
-	var colors := PackedColorArray()
-	for i in SKY_ROWS.size() - 1:
-		var low := SKY_ROWS[i]
-		var high := SKY_ROWS[i + 1]
-		# Two triangles, clockwise as seen from the front.
-		for corner: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1),
-				Vector2(1, 1)]:
-			var row := high if corner.y > 0.0 else low
-			points.append(Vector3(corner.x * SKY_HALF, row.x, SKY_Z))
-			colors.append(Surround.SKY_LOW.lerp(Surround.SKY, row.y))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(0, _unshaded())
-	return out
 
 
 static func _unshaded() -> StandardMaterial3D:

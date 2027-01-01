@@ -55,7 +55,7 @@ class OldMesher extends "res://scripts/models.gd".Mesher:
 
 
 static func add(m: Models.Mesher, track: RallyTrack) -> void:
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var pieces := ceili(track.length() / PIECE_TILES)

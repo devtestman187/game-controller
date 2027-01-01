@@ -1,7 +1,5 @@
-## The four rally cars that race across the title, each the vehicle of its color's animal, their drivers and the road they drive on. The road lies below the
-## lawn, so that no driver covers a trophy floor: the lawn in front of the towers ends at z = ROAD.x, where this mesh's
-## grass bank takes over and carries everything from there toward the camera. All of it is worked out from the seconds
-## since the pack set off.
+## The four rally cars that race across the title, each the vehicle of its color's animal, their drivers, and the road
+## they drive on (title_road.gd). All of it is worked out from the seconds since the pack set off.
 extends Node3D
 
 const Step := preload("res://scripts/town/town_step.gd")
@@ -10,29 +8,13 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-
+const TitleRoad := preload("res://scripts/title/title_road.gd")
 ## The drivers' code is read by it, on a thread: it brings in the animals' heads.
 const TitleAhead := preload("res://scripts/title/title_ahead.gd")
 ## How long the race takes: by then even the last car has left the widest picture.
 const LASTS_S := 3.5
-## What the road's mesh covers in depth: from the lawn's edge, where the bank begins, to the near edge of the near curb.
-const ROAD := Vector2(3.6, 11.0)
-## How high the road lies; the lawn is at 0.
-const ROAD_Y := -2.0
-## Where the bank meets the road's level, and the asphalt between its two curbs.
-const BANK_END_Z := 5.4
-const ASPHALT := Vector2(5.8, 10.8)
+## The depth of the two lanes on the road.
 const LANES: Array[float] = [7.2, 9.4]
-## Past every picture, so that the road never shows an end; curbs and flowers stop sooner, out of sight.
-const HALF_X := 90.0
-const CURB_HALF_X := 32.0
-## The white dashes along the middle of the road, three units apart, as far as the curbs.
-const DASHES := 22
-## The lawn in front of the road reaches under the camera, so no screen's corner shows sky below it.
-const VERGE_Z := 60.0
-## Where bushes stand in that lawn, each with blossoms at its foot: beside and between the buttons.
-const FRONT: Array[Vector2] = [Vector2(-21, 15), Vector2(-15.5, 19), Vector2(-9.5, 14.4), Vector2(-3, 20.5),
-	Vector2(3.5, 14.6), Vector2(9.5, 20), Vector2(14.5, 15), Vector2(19.5, 18.5)]
 
 ## Each car from the one in front: its color, its lane and where it is as the pack sets off.
 const COLORS: Array[int] = [5, 6, 7, 4]
@@ -53,12 +35,6 @@ const WAVES := 0
 const SHOULDER := Vector3(-0.55, 0.45, 0.05)
 const PUFFS_A_CAR := 6
 const DUST := Color(0.93, 0.8, 0.56, 0.95)
-## Red and cream curbs, the earth beside the asphalt and the two greens of bank and verge.
-const CURB_RED := Color("#e8574a")
-const EARTH := Color("#d9bd86")
-const BANK := Color("#77bb60")
-const VERGE := Color("#9ad07f")
-const BLOSSOMS: Array[Color] = [Color("#ffffff"), Color("#ffd447"), Color("#ff9ec4")]
 
 var _kit := Kit.new()
 var _parts := SpeedCars.new(_kit)
@@ -70,6 +46,8 @@ var _driver_meshes: Dictionary[int, ArrayMesh] = {}
 ## The two MultiMeshes' numbers, written in place: nothing is made anew for a picture.
 var _wheel_data := PackedFloat32Array()
 var _dust_data := PackedFloat32Array()
+## Whether the pack was seen when it was last placed.
+var _racing := false
 
 
 ## What is left to build, one small piece each, in any order.
@@ -88,6 +66,10 @@ func steps() -> Array[Step]:
 ## `race_s` seconds since the pack set off; before that and past LASTS_S none of the pack is seen.
 func pose(race_s: float) -> void:
 	var racing := race_s >= 0.0 and race_s <= LASTS_S
+	# Every part of the pack is built unseen.
+	if not racing and not _racing:
+		return
+	_racing = racing
 	for i in COLORS.size():
 		var car := get_node_or_null("Car%d" % i) as MeshInstance3D
 		if car != null:
@@ -108,7 +90,7 @@ func pose(race_s: float) -> void:
 
 ## The highest point of a driver, in this node's height.
 func top_y() -> float:
-	return ROAD_Y + CAR_SIZE * TALLEST + BOB
+	return TitleRoad.Y + CAR_SIZE * TALLEST + BOB
 
 
 func _car_x(i: int, race_s: float) -> float:
@@ -123,7 +105,7 @@ func _heading(i: int, race_s: float) -> Basis:
 
 func _pose_car(car: MeshInstance3D, i: int, race_s: float) -> void:
 	var bump := race_s * 11.0 + i * 1.9
-	var at := Vector3(_car_x(i, race_s), ROAD_Y + BOB * absf(sin(bump)), LANES[LANE_OF[i]])
+	var at := Vector3(_car_x(i, race_s), TitleRoad.Y + BOB * absf(sin(bump)), LANES[LANE_OF[i]])
 	car.transform = Transform3D(_heading(i, race_s) * Basis(Vector3.RIGHT, sin(bump) * 0.025), at)
 	var arm := car.get_node_or_null("Arm") as MeshInstance3D
 	if arm != null:
@@ -134,7 +116,7 @@ func _pose_car(car: MeshInstance3D, i: int, race_s: float) -> void:
 func _pose_wheels(many: MultiMesh, race_s: float) -> void:
 	var number := 0
 	for i in COLORS.size():
-		var ground := Transform3D(_heading(i, race_s), Vector3(_car_x(i, race_s), ROAD_Y, LANES[LANE_OF[i]]))
+		var ground := Transform3D(_heading(i, race_s), Vector3(_car_x(i, race_s), TitleRoad.Y, LANES[LANE_OF[i]]))
 		for at: Transform3D in _wheels_of[i]:
 			var radius := CarParts.WHEEL_RADIUS * at.basis.y.y
 			var spin := Basis(Vector3.RIGHT, -fposmod(race_s * SPEED / radius, TAU))
@@ -149,7 +131,7 @@ func _pose_dust(many: MultiMesh, race_s: float) -> void:
 		var x := _car_x(i, race_s)
 		for k in PUFFS_A_CAR:
 			var age := fposmod(race_s * 3.0 + k / float(PUFFS_A_CAR) + i * 0.37, 1.0)
-			var at := Vector3(x - 1.5 - age * 3.2, ROAD_Y + 0.3 + age * 0.8 + 0.2 * sin(k * 2.4),
+			var at := Vector3(x - 1.5 - age * 3.2, TitleRoad.Y + 0.3 + age * 0.8 + 0.2 * sin(k * 2.4),
 				LANES[LANE_OF[i]] + sin(k * 4.1) * 0.6)
 			var size := (0.2 + age * 0.4) * (1.0 - smoothstep(0.7, 1.0, age))
 			var number := i * PUFFS_A_CAR + k
@@ -280,98 +262,6 @@ func _soft_round() -> GradientTexture2D:
 	return out
 
 
-## The bank down from the lawn, the rally road with its curbs, and the flowering verge in front, all one mesh.
 func _add_road() -> void:
-	if has_node("Road"):
-		return
-	var m := Models.Mesher.new()
-	# The bank, with a light lip where it leaves the lawn.
-	_band(m, Vector2(ROAD.x, ROAD.x + 0.22), Vector2(0.0, -0.12), VERGE.lightened(0.12))
-	_band(m, Vector2(ROAD.x + 0.22, BANK_END_Z), Vector2(-0.12, ROAD_Y), BANK)
-	_band(m, Vector2(BANK_END_Z, ASPHALT.x), Vector2(ROAD_Y, ROAD_Y), EARTH)
-	_band(m, ASPHALT, Vector2(ROAD_Y, ROAD_Y), Kit.ROAD)
-	_band(m, Vector2(ASPHALT.y, VERGE_Z), Vector2(ROAD_Y, ROAD_Y), VERGE)
-	_add_curbs(m)
-	var middle := (ASPHALT.x + ASPHALT.y) * 0.5
-	for i in DASHES:
-		var x := -CURB_HALF_X + i * 3.0
-		m.quad([Vector3(x, ROAD_Y + 0.02, middle - 0.09), Vector3(x + 1.5, ROAD_Y + 0.02, middle - 0.09),
-			Vector3(x + 1.5, ROAD_Y + 0.02, middle + 0.09), Vector3(x, ROAD_Y + 0.02, middle + 0.09)], Kit.WHITE)
-	_add_green(m)
-	_kit.instance(m.mesh(_kit.material), "Road", false, self)
-
-
-## A strip across the whole width: z.x at height y.x to z.y at height y.y.
-func _band(m: Models.Mesher, z: Vector2, y: Vector2, color: Color) -> void:
-	m.quad([Vector3(-HALF_X, y.x, z.x), Vector3(HALF_X, y.x, z.x), Vector3(HALF_X, y.y, z.y),
-		Vector3(-HALF_X, y.y, z.y)], color)
-
-
-## Red and cream in turn, a top and the face toward us. One pair is worked out and then only copied along.
-func _add_curbs(m: Models.Mesher) -> void:
-	var high := ROAD_Y + 0.12
-	var pair := Models.Mesher.new()
-	for i in 2:
-		var color := CURB_RED if i == 0 else Kit.WHITE
-		for z: float in [ASPHALT.x, ASPHALT.y]:
-			pair.quad([Vector3(i, high, z - 0.2), Vector3(i + 1, high, z - 0.2), Vector3(i + 1, high, z + 0.2),
-				Vector3(i, high, z + 0.2)], color)
-			pair.quad([Vector3(i, high, z + 0.2), Vector3(i + 1, high, z + 0.2), Vector3(i + 1, ROAD_Y, z + 0.2),
-				Vector3(i, ROAD_Y, z + 0.2)], color.darkened(0.2), Vector3.BACK)
-	var copy := pair.mesh(null)
-	for i in int(CURB_HALF_X):
-		m.add_mesh(copy, Transform3D(Basis.IDENTITY, Vector3(-CURB_HALF_X + i * 2.0, 0, 0)))
-
-
-## Five pointed petals round a middle, standing up to face the camera.
-func _flower(color: Color) -> ArrayMesh:
-	var m := Models.Mesher.new()
-	var heart := Color("#f2913d") if color != BLOSSOMS[2] else Color("#ffd447")
-	for i in 5:
-		var a := TAU * i / 5.0
-		var tip := Vector3(sin(a), cos(a), 0) * 0.3
-		var left := Vector3(sin(a - 0.62), cos(a - 0.62), 0) * 0.19
-		var right := Vector3(sin(a + 0.62), cos(a + 0.62), 0) * 0.19
-		m.flat(Vector3.ZERO, left, tip, color, Vector3.BACK)
-		m.flat(Vector3.ZERO, tip, right, color, Vector3.BACK)
-		var next := Vector3(sin(a + TAU / 5.0), cos(a + TAU / 5.0), 0) * 0.09
-		var here := Vector3(sin(a), cos(a), 0) * 0.09
-		m.flat(Vector3(0, 0, 0.02), here + Vector3(0, 0, 0.02), next + Vector3(0, 0, 0.02), heart, Vector3.BACK)
-	return m.mesh(null)
-
-
-## Two balls of leaves, the large and the small one with these corners round and rings.
-func _bush(large: Vector2i, small: Vector2i) -> ArrayMesh:
-	var bush := Models.Mesher.new()
-	bush.ball(Vector3.ZERO, Vector3(0.75, 0.55, 0.5), Kit.LEAVES, large)
-	bush.ball(Vector3(0.6, -0.15, 0.2), Vector3(0.45, 0.36, 0.35), Kit.LEAVES.lightened(0.12), small)
-	return bush.mesh(null)
-
-
-## Bushes and blossoms on the bank, and blossoms in the verge: spread by the golden ratio, the same every time. The
-## bank's bushes are far off, behind the road, and coarser than the ones in front.
-func _add_green(m: Models.Mesher) -> void:
-	var far_clump := _bush(Vector2i(6, 3), Vector2i(5, 3))
-	var clump := _bush(Vector2i(7, 4), Vector2i(6, 3))
-	var blossoms: Array[ArrayMesh] = []
-	for color in BLOSSOMS:
-		blossoms.append(_flower(color))
-	for i in 12:
-		var share := fposmod(i * 0.618, 1.0)
-		var at := Vector3(-27.0 + i * 4.8 + share, -0.95 - share * 0.35, 4.55 + share * 0.3)
-		m.add_mesh(far_clump, Transform3D(Basis.IDENTITY, at))
-	for i in 24:
-		var share := fposmod(i * 0.618, 1.0)
-		var down := 0.15 + 0.75 * fposmod(i * 0.381, 1.0)
-		var at := Vector3(-27.0 + i * 2.3 + share, ROAD_Y * down, lerpf(ROAD.x + 0.22, BANK_END_Z, down) + 0.1)
-		m.add_mesh(blossoms[i % 3], Transform3D(Basis.IDENTITY, at))
-	for i in 14:
-		var share := fposmod(i * 0.618, 1.0)
-		var at := Vector3(-26.0 + i * 4.0 + share * 2.0, ROAD_Y + 0.18, 11.9 + share * 1.6)
-		m.add_mesh(blossoms[(i + 1) % 3], Transform3D(Basis.IDENTITY, at))
-	for i in FRONT.size():
-		var foot := Vector3(FRONT[i].x, ROAD_Y, FRONT[i].y)
-		m.add_mesh(clump, Transform3D(Basis.from_scale(Vector3.ONE * (1.5 + 0.2 * (i % 3))), foot))
-		for k in 2:
-			var by := foot + Vector3(1.9 - k * 3.3, 0.35, 0.6 + k * 0.3)
-			m.add_mesh(blossoms[(i + k) % 3], Transform3D(Basis.from_scale(Vector3.ONE * 1.5), by))
+	if not has_node("Road"):
+		_kit.instance(TitleRoad.mesh(_kit), "Road", false, self)

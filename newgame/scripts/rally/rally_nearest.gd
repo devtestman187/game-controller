@@ -185,11 +185,6 @@ func in_cells(cells: PackedByteArray, x: float, y: float) -> bool:
 	return cells[mini(int((y - from_y) / CELL_TILES), rows - 1) * columns + column] != 0
 
 
-## Segments listed by all cells together.
-func listed() -> int:
-	return _list.size() - _ax.size()
-
-
 func _on_grid(x: float, y: float) -> bool:
 	return x >= from_x and x < to_x and y >= from_y and y < to_y
 

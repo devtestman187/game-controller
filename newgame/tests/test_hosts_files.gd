@@ -3,7 +3,7 @@ extends "res://tests/case.gd"
 
 const Takes := preload("res://scripts/sound/hosts_takes.gd")
 const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
-const Shape := preload("res://scripts/sound/hosts_shape.gd")
+const Shape := preload("res://scripts/party/screens/hosts_shape_words.gd")
 
 const PUZZLES := "res://data/shape/index.json"
 ## Who made the voices: the one file beside the recordings.

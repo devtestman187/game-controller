@@ -2,6 +2,7 @@
 extends "res://tests/case.gd"
 
 const TitleCars := preload("res://scripts/title/title_cars.gd")
+const TitleRoad := preload("res://scripts/title/title_road.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const Table := preload("res://scripts/vehicles/vehicle_table.gd")
@@ -318,7 +319,7 @@ func test_no_driver_covers_the_lowest_floor() -> void:
 
 func test_the_road_lies_below_the_lawn_behind_a_bank() -> void:
 	var pack := _built()
-	check(TitleCars.ROAD.x > 3.0 and TitleCars.ROAD.y > TitleCars.ROAD.x, "road %s" % TitleCars.ROAD)
+	check(TitleRoad.SPAN.x > 3.0 and TitleRoad.SPAN.y > TitleRoad.SPAN.x, "road %s" % TitleRoad.SPAN)
 	var road := _part(pack, "Road") as MeshInstance3D
 	if road == null:
 		return
@@ -328,11 +329,11 @@ func test_the_road_lies_below_the_lawn_behind_a_bank() -> void:
 	var on_asphalt_z := 0
 	for p in points:
 		far = minf(far, p.z)
-		if p.z < TitleCars.ROAD.x + 0.001:
+		if p.z < TitleRoad.SPAN.x + 0.001:
 			far_y = maxf(far_y, p.y)
 		if p.y > -1.9 and p.z > 6.5 and p.z < 9.5:
 			on_asphalt_z += 1
-	check(absf(far - TitleCars.ROAD.x) < 0.001, "the mesh begins at z %.2f" % far)
+	check(absf(far - TitleRoad.SPAN.x) < 0.001, "the mesh begins at z %.2f" % far)
 	check(absf(far_y) < 0.001, "it meets the lawn at y %.2f" % far_y)
 	eq(on_asphalt_z, 0, "corners standing up out of the road between the lanes' edges")
 

@@ -15,7 +15,7 @@ func _b() -> RallyTrack:
 
 
 func _edges() -> RallyEdges:
-	return RallyEdges.of(_b()) as RallyEdges
+	return _b().edges
 
 
 func _at(x: float, y: float) -> float:
@@ -97,4 +97,4 @@ func test_the_grass_tapers_into_the_hedge_at_both_its_ends() -> void:
 
 
 func test_loop_a_has_no_soft_edges() -> void:
-	check(RallyEdges.of(RallyTrack.by_id("loop_a")) == null, "loop_a keeps today's rule")
+	check(RallyTrack.by_id("loop_a").edges == null, "loop_a keeps today's rule")

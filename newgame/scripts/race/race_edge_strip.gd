@@ -62,7 +62,7 @@ static func add(m: Models.Mesher, track: RallyTrack) -> void:
 ## without it); none for a track without edges.
 static func pieces_of(m: Models.Mesher, track: RallyTrack, most := 1 << 30) -> Array[Callable]:
 	var out: Array[Callable] = []
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	if edges == null:
 		return out
 	var strip := new(m, track, edges)

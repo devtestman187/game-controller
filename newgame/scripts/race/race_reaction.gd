@@ -6,7 +6,6 @@ const RallySim := preload("res://scripts/rally/rally_sim.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const RoadBend := preload("res://scripts/race/race_road_bend.gd")
 
 ## How long each passing reaction shows: a knock taken reads longer than a knock given.
@@ -55,7 +54,7 @@ func update(delta_s: float, events: Array[RallySimEvent], places: Array[String])
 			_offer(event.id, DriverState.Kind.BUMP)
 			_offer(event.other_id, DriverState.Kind.BUMPED)
 		# Only a track with edges tells a wall once a hit; loop_a says it every step a car scrapes along.
-		elif event.kind == RallyCar.Event.WALL_BUMP and RallyEdges.of(_sim.track) != null:
+		elif event.kind == RallyCar.Event.WALL_BUMP and _sim.track.edges != null:
 			_offer(event.id, DriverState.Kind.BUMPED)
 	for i in places.size():
 		_watch_place(places[i], i + 1, delta_s)

@@ -14,6 +14,7 @@ const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
 const RaceEar := preload("res://scripts/party/screens/race_ear.gd")
+const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
@@ -34,6 +35,7 @@ var _loudness := -1
 var _sample_due := false
 var _race := RaceSounds.new(player)
 var _ear := RaceEar.new(_race.hear, _hear_race)
+var _race_engines := RaceEngines.new(engines)
 ## Whether this screen plays anything of the party.
 var _listening := false
 var _finger := false
@@ -74,12 +76,17 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 		_race.leave()
 		player.stop_all()
 		player.pause_short(false)
-		engines.stop_all()
+		_race_engines.stop_all()
 	_sample(joined, volume)
 	if not _listening:
 		return
-	if volume > 0:
-		_load()
+	if volume > 0 and not _loading:
+		# The engines of who is here come first. A big screen's party starts empty, but all are asked for within its
+		# first half second, before anybody can join.
+		var animals: Array[String] = []
+		for one in party.players:
+			animals.append(one.look.animal)
+		_load(animals)
 	_finger = finger
 	if not host.podium_burst.is_connected(_hear_burst):
 		host.podium_burst.connect(_hear_burst)
@@ -90,17 +97,17 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	else:
 		player.hold(party.paused)
 		_race.leave()
-		engines.leave()
+		_race_engines.leave()
 	_follow_winners(host, party)
 	_follow_moment(party, pages)
 	_follow_end(party, pages)
 
 
-func _load() -> void:
+func _load(animals: Array[String] = []) -> void:
 	if not _loading:
 		_loading = true
 		player.load_ahead()
-		engines.load_ahead()
+		engines.load_ahead(animals)
 
 
 # One short sound at each new loudness, so that it is heard as it is picked; it waits for its file.
@@ -128,7 +135,7 @@ func _hear_race(host: HostPage) -> void:
 	player.pause_short(party.paused)
 	var for_one := host.draws_race_for_one(_finger)
 	_race.picture(race.session, for_one, host.party_host.resume_left_ms)
-	engines.follow(race.session, for_one, host.party_host.resume_left_ms, party.paused)
+	_race_engines.follow(race.session, for_one, host.party_host.resume_left_ms, party.paused)
 
 
 # Before this picture's sounds start, so that only the page left behind loses its own.

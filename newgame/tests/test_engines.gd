@@ -6,6 +6,7 @@ const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const EngineList := preload("res://scripts/sound/engine_list.gd")
 const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
+const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceOptions := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
@@ -14,6 +15,8 @@ const RallySim := preload("res://scripts/rally/rally_sim.gd")
 
 ## -9 dB as a factor: 10 ^ (-9 / 20).
 const ONE_ENGINE := 0.354813
+
+var _reader: RaceEngines
 
 
 class NamedLoader extends MusicLoader:
@@ -86,10 +89,17 @@ func _heard(engines: Engines, car_id: String) -> Array[String]:
 	return out
 
 
+## One picture of a race, read for the engines as the game reads it.
+func _follow(engines: Engines, session: RaceSession, for_one: bool, resume_left_ms: int, paused: bool) -> void:
+	if _reader == null or _reader.engines != engines:
+		_reader = RaceEngines.new(engines)
+	_reader.follow(session, for_one, resume_left_ms, paused)
+
+
 ## One car at `share` of its cruise speed, long enough for the easing to be over.
 func _at(engines: Engines, session: RaceSession, share: float) -> Array[String]:
 	_car(session).speed = share * _car(session).cruise
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(5.0)
 	return _heard(engines, "p0")
 
@@ -140,7 +150,7 @@ func test_the_speed_is_eased_over_120_ms() -> void:
 	var session := _race(["dog"])
 	_at(engines, session, 0.0)
 	_car(session).speed = _car(session).cruise
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.12)
 	eq(_heard(engines, "p0"), ["engine-car-2 0.162 1.357", "engine-car-3 0.987 0.965"] as Array[String], "after 0.12 s")
 	_end(engines)
@@ -154,7 +164,7 @@ func test_a_car_never_has_more_than_two_loops_through_every_speed() -> void:
 	for picture in 400:
 		for i in 4:
 			_car(session, i).speed = _car(session, i).cruise * absf(sin(picture * 0.02 + i)) * 1.6
-		engines.follow(session, false, 0, false)
+		_follow(engines,session, false, 0, false)
 		engines.step(1.0 / 60.0)
 		for i in 4:
 			most = maxi(most, engines.sounding("p%d" % i).size())
@@ -171,11 +181,11 @@ func test_a_car_never_has_more_than_two_loops_through_every_speed() -> void:
 func test_the_cars_stand_in_the_start_count_and_in_the_count_after_a_pause() -> void:
 	var engines := _engines()
 	var counting := _race(["dog"], true)
-	engines.follow(counting, false, 0, false)
+	_follow(engines,counting, false, 0, false)
 	engines.step(0.1)
 	eq(_heard(engines, "p0"), ["engine-car-1 1.000 1.000"] as Array[String], "the start count")
 	var session := _race(["dog"])
-	engines.follow(session, false, 3000, false)
+	_follow(engines,session, false, 3000, false)
 	engines.step(5.0)
 	eq(_heard(engines, "p0"), ["engine-car-1 1.000 1.000"] as Array[String], "the count after a pause")
 	_end(engines)
@@ -184,7 +194,7 @@ func test_the_cars_stand_in_the_start_count_and_in_the_count_after_a_pause() -> 
 # The later seat 6% higher, the third 6% lower, the fourth 12% higher.
 func test_the_same_animal_again_is_a_little_higher_or_lower() -> void:
 	var engines := _engines()
-	engines.follow(_race(["dog", "cat", "dog", "dog"], true), false, 0, false)
+	_follow(engines,_race(["dog", "cat", "dog", "dog"], true), false, 0, false)
 	# Two loops start a picture.
 	engines.step(0.0)
 	engines.step(0.0)
@@ -192,7 +202,7 @@ func test_the_same_animal_again_is_a_little_higher_or_lower() -> void:
 	for i in 4:
 		pitches.append("%.3f" % engines.sounding("p%d" % i)[0].pitch_scale)
 	eq(pitches, ["1.000", "1.000", "1.060", "0.940"] as Array[String], "a cat between the dogs has its own first")
-	engines.follow(_race(["dog", "dog", "dog", "dog"], true), false, 0, false)
+	_follow(engines,_race(["dog", "dog", "dog", "dog"], true), false, 0, false)
 	engines.step(0.0)
 	engines.step(0.0)
 	pitches.clear()
@@ -208,7 +218,7 @@ func test_more_engines_are_each_lower() -> void:
 	for count in wanted:
 		var engines := _engines()
 		var animals: Array = ["bear", "cat", "bunny", "dog"].slice(0, count)
-		engines.follow(_race(animals, true), false, 0, false)
+		_follow(engines,_race(animals, true), false, 0, false)
 		engines.step(0.0)
 		var node := engines.sounding("p0")[0]
 		check(absf(node.volume_linear / ONE_ENGINE - wanted[count]) < 0.001, "%d engines: %f" % [count,
@@ -220,14 +230,14 @@ func test_whose_engines_the_shared_picture_and_the_race_for_one_have() -> void:
 	var engines := _engines()
 	var session := _race(["bear", "cat"])
 	session.set_away("p1", true)
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.1)
 	eq([engines.sounding("p0").size() > 0, engines.sounding("p1").size() > 0], [true, true], "every person's car")
-	engines.follow(session, true, 0, false)
+	_follow(engines,session, true, 0, false)
 	engines.step(0.5)
 	eq([engines.sounding("p0").size() > 0, engines.sounding("p1").size()], [true, 0], "the own car only")
 	var lone := _race(["frog"])
-	engines.follow(lone, false, 0, false)
+	_follow(engines,lone, false, 0, false)
 	engines.step(0.1)
 	check(engines.sounding("p0").size() > 0, "the person's")
 	for id: String in lone.drivers:
@@ -238,10 +248,10 @@ func test_whose_engines_the_shared_picture_and_the_race_for_one_have() -> void:
 func test_a_finished_car_fades_out_in_400_ms_and_the_others_go_on() -> void:
 	var engines := _engines()
 	var session := _race(["bear", "cat"])
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(1.0)
 	_car(session).finished = true
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.2)
 	check(not engines.sounding("p0").is_empty(), "half way")
 	var loudest := 0.0
@@ -257,15 +267,15 @@ func test_a_finished_car_fades_out_in_400_ms_and_the_others_go_on() -> void:
 func test_a_race_that_is_over_has_no_engine() -> void:
 	var engines := _engines()
 	var session := _race(["bear", "cat"])
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(1.0)
 	check(not engines.sounding("p0").is_empty(), "heard while it runs")
 	session.sim.phase = RallySim.Phase.FINISHED
 	check(session.race_over(), "over")
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.41)
 	eq(engines.sounding("p0").size() + engines.sounding("p1").size(), 0, "silent")
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(1.0)
 	eq(engines.sounding("p0").size(), 0, "stays silent")
 	_end(engines)
@@ -274,14 +284,14 @@ func test_a_race_that_is_over_has_no_engine() -> void:
 func test_leaving_the_race_fades_and_stop_all_is_at_once() -> void:
 	var engines := _engines()
 	var session := _race(["bear"])
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(1.0)
 	engines.leave()
 	engines.step(0.2)
 	check(not engines.sounding("p0").is_empty(), "fading")
 	engines.step(0.21)
 	eq(engines.sounding("p0").size(), 0, "left")
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.1)
 	check(not engines.sounding("p0").is_empty(), "back")
 	engines.stop_all()
@@ -294,13 +304,13 @@ func test_leaving_the_race_fades_and_stop_all_is_at_once() -> void:
 func test_a_pause_the_background_and_volume_nothing_are_silent() -> void:
 	var engines := _engines()
 	var session := _race(["bear"])
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(1.0)
-	engines.follow(session, false, 0, true)
+	_follow(engines,session, false, 0, true)
 	eq(engines.sounding("p0").size(), 0, "paused")
 	engines.step(1.0)
 	eq(engines.sounding("p0").size(), 0, "still paused")
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.1)
 	check(not engines.sounding("p0").is_empty(), "going on")
 	engines.set_away(true)
@@ -317,9 +327,9 @@ func test_a_pause_the_background_and_volume_nothing_are_silent() -> void:
 
 func test_a_new_race_has_nothing_of_the_old_one() -> void:
 	var engines := _engines()
-	engines.follow(_race(["bear", "cat"]), false, 0, false)
+	_follow(engines,_race(["bear", "cat"]), false, 0, false)
 	engines.step(1.0)
-	engines.follow(_race(["frog"], true), false, 0, false)
+	_follow(engines,_race(["frog"], true), false, 0, false)
 	engines.step(0.0)
 	eq(_heard(engines, "p0"), ["engine-boat-1 1.000 1.000"] as Array[String], "the new animal")
 	eq(engines.sounding("p1").size(), 0, "no second player now")
@@ -333,11 +343,11 @@ func test_loops_asked_for_in_the_middle_of_a_race_are_heard() -> void:
 	tree.root.add_child(engines)
 	engines.set_process(false)
 	var session := _race(["bear"])
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.1)
 	engines.set_volume(60)
 	engines.load_ahead()
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	engines.step(0.1)
 	check(not engines.sounding("p0").is_empty(), "heard")
 	_end(engines)
@@ -346,7 +356,7 @@ func test_loops_asked_for_in_the_middle_of_a_race_are_heard() -> void:
 func test_all_48_loops_load_ahead_and_missing_ones_are_no_error_stop() -> void:
 	var engines := _engines(false)
 	eq((engines.loader as NamedLoader).asked.size(), 48, "asked for")
-	engines.follow(_race(["bear"]), false, 0, false)
+	_follow(engines,_race(["bear"]), false, 0, false)
 	engines.step(1.0)
 	eq(engines.sounding("p0").size(), 0, "silent, and still running")
 	_end(engines)
@@ -362,7 +372,7 @@ func test_the_raw_loops_are_made_beside_the_pictures() -> void:
 	engines.load_ahead()
 	engines.step(0.0)
 	eq(engines.making(), 48, "in the making after one picture")
-	engines.follow(_race(["bear"]), false, 0, false)
+	_follow(engines,_race(["bear"]), false, 0, false)
 	for picture in 600:
 		if engines.making() == 0:
 			break
@@ -399,7 +409,7 @@ func test_a_loop_that_comes_in_starts_where_the_running_one_is_in_its_cycle() ->
 		AudioServer.lock()
 		running.seek(at_s)
 		_car(session).speed = to * _car(session).cruise
-		engines.follow(session, false, 0, false)
+		_follow(engines,session, false, 0, false)
 		engines.step(5.0)
 		var at: Array[float] = [-1.0, -1.0]
 		for node in engines.sounding("p0"):
@@ -444,7 +454,7 @@ func test_at_most_two_loops_start_in_one_picture() -> void:
 	var session := _race(["lion", "cat", "bear", "dog"])
 	for i in 4:
 		_car(session, i).speed = 0.5 * _car(session, i).cruise
-	engines.follow(session, false, 0, false)
+	_follow(engines,session, false, 0, false)
 	var playing: Array[int] = []
 	for picture in 5:
 		engines.step(0.0)

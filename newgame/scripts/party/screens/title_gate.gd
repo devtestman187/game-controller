@@ -104,7 +104,9 @@ func _bring_in_line() -> void:
 	if world != null:
 		world.resting = not front
 		world.visible = front
-	if not front:
+	if front:
+		_title.name_sign.repaint()
+	else:
 		_idle_s = 0.0
 		_doze(false)
 	if _sky != null:

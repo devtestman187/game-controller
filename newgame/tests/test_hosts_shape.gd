@@ -2,7 +2,8 @@
 ## set by hand (hosts_boards.gd): color numbers 3 (teal) on the left and 2 (purple) on the right.
 extends "res://tests/case.gd"
 
-const HostsShape := preload("res://scripts/sound/hosts_shape.gd")
+const HostsShape := preload("res://scripts/party/screens/hosts_shape.gd")
+const Long := preload("res://scripts/party/screens/hosts_shape_long.gd")
 const Ear := preload("res://tests/hosts_ear.gd")
 const Boards := preload("res://tests/hosts_boards.gd")
 const Moment := preload("res://scripts/sound/hosts_moment.gd")
@@ -28,6 +29,16 @@ const RIGHT_LEADS := "man-right-takes-the-lead"
 const HALF := "woman-half-the-picture-is-done"
 const ONE_LEFT := "woman-just-one-piece-to-go"
 const TEN := "man-ten-more-seconds"
+
+
+## Counts how often a fit is looked up.
+class CountingTwins extends "res://scripts/shape/shape_twins.gd":
+	var asked := 0
+
+	func angle(piece: int, slot: int) -> float:
+		asked += 1
+		return super(piece, slot)
+
 
 var _ear: Ear
 var _reader: HostsShape
@@ -98,12 +109,12 @@ func test_a_round_come_upon_in_its_middle_has_no_ready() -> void:
 func test_only_a_bar_three_times_as_long_as_wide_is_long() -> void:
 	var rect := func(w: float, h: float) -> Outline:
 		return Outline.new(Outline.Kind.RECT, Outline.rect_corners(w, h))
-	check(HostsShape.is_long_bar(rect.call(9.0, 3.0)), "9 by 3")
-	check(HostsShape.is_long_bar(rect.call(3.0, 22.0)), "3 by 22, standing")
-	check(not HostsShape.is_long_bar(rect.call(8.9, 3.0)), "8.9 by 3")
-	check(not HostsShape.is_long_bar(rect.call(5.0, 5.0)), "a square")
+	check(Long.is_long_bar(rect.call(9.0, 3.0)), "9 by 3")
+	check(Long.is_long_bar(rect.call(3.0, 22.0)), "3 by 22, standing")
+	check(not Long.is_long_bar(rect.call(8.9, 3.0)), "8.9 by 3")
+	check(not Long.is_long_bar(rect.call(5.0, 5.0)), "a square")
 	var hull := Loader.new().load_puzzle("boat").pieces[Boards.HULL].outline
-	check(not HostsShape.is_long_bar(hull), "the trapezoid hull is no rectangle")
+	check(not Long.is_long_bar(hull), "the trapezoid hull is no rectangle")
 
 
 func test_a_long_piece_held_4_s_and_not_turned_right_is_asked_about_once() -> void:
@@ -128,6 +139,25 @@ func test_a_long_piece_turned_right_and_other_shapes_are_not_asked_about() -> vo
 	Boards.hold(_match.boards[1], 0, Boards.HULL, 6.0, 90.0)
 	_run(1.0)
 	eq(_ear.leads(), [] as Array[String], "told")
+
+
+# Held still, the piece's fit is looked up in the first picture only; turned, or with a piece placed, it is again.
+func test_a_long_piece_held_still_is_not_looked_up_in_every_picture() -> void:
+	_make()
+	var board := _match.boards[0]
+	var twins := CountingTwins.new(board.puzzle)
+	board.twins = twins
+	Boards.hold(board, 0, Boards.MAST, 6.0, 0.0)
+	_run(STEP_S)
+	check(twins.asked > 0, "looked up")
+	twins.asked = 0
+	_run(1.0)
+	eq(twins.asked, 0, "in 10 more pictures")
+	_place(0)
+	check(twins.asked > 0, "a piece was placed")
+	board.lies[Boards.MAST].angle_deg = 90.0
+	_run(STEP_S)
+	eq(_only([LONG_TEAL]), [LONG_TEAL] as Array[String], "turned away: asked about")
 
 
 func test_each_player_is_asked_about_at_most_once_a_round() -> void:

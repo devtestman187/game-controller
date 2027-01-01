@@ -11,7 +11,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
 const RaceEar := preload("res://scripts/party/screens/race_ear.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-const Shape := preload("res://scripts/sound/hosts_shape.gd")
+const Shape := preload("res://scripts/party/screens/hosts_shape.gd")
 const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 

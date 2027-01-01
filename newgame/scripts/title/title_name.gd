@@ -86,9 +86,18 @@ func _ready() -> void:
 		_bake()
 
 
+## Made anew if the color set in use is another than the one it was made in; to be asked in any picture.
+func repaint() -> void:
+	if _wanted != Vector3i.ZERO and _wanted.z != PlayerColors.active() and is_inside_tree():
+		_bake()
+
+
 ## How it stands `time_s` after the title came up; INF for the finished name.
 func pose(time_s: float) -> void:
 	_time_s = time_s
+	# The one picture is up and stays.
+	if _still.visible and time_s >= JOINED_S:
+		return
 	var landed := 0
 	for i in _places.size():
 		_pose_piece(i)

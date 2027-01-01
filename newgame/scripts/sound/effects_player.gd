@@ -1,6 +1,6 @@
 ## Plays the sound effects on the "Effects" bus. It is told what to play and which cars drift; it knows nothing of the
 ## game. The files load ahead on a thread, and a sound that is not there yet is left out.
-extends Node
+extends "res://scripts/sound/sound_player.gd"
 
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const List := preload("res://scripts/sound/effects_list.gd")
@@ -47,19 +47,8 @@ var _away := false
 var _crowded := false
 
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		set_away(true)
-	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
-		set_away(false)
-
-
 func _ready() -> void:
 	_set_bus()
-
-
-func _process(delta: float) -> void:
-	step(delta)
 
 
 ## Asks for every file; step() collects them as they come.
@@ -216,23 +205,33 @@ func step(delta_s: float) -> void:
 	if _away:
 		return
 	_limit.pass_time(delta_s)
-	var loud := _voices.any(func(v: Voice) -> bool: return List.dips_music(v.kind))
+	var loud := false
+	for voice in _voices:
+		loud = loud or List.dips_music(voice.kind)
 	_dip = 1.0 if loud else maxf(0.0, _dip - delta_s / DIP_BACK_S)
-	for voice: Voice in _voices.duplicate():
-		_advance(voice, delta_s)
+	# One that starts on the way is put at the end, and has its first picture in the next.
+	var at := 0
+	var count := _voices.size()
+	while at < count:
+		if _advance(_voices[at], delta_s):
+			at += 1
+		else:
+			count -= 1
 
 
-func _advance(voice: Voice, delta_s: float) -> void:
+## False when its sound is over and it is let go.
+func _advance(voice: Voice, delta_s: float) -> bool:
 	voice.age_s += delta_s
 	voice.share = clampf(voice.share + voice.change * delta_s, 0.0, 1.0)
 	var length := voice.node.stream.get_length()
 	var over := voice.kind != List.GRAVEL and voice.age_s >= length - SLACK
 	if over or (voice.change < 0.0 and voice.share <= SLACK):
 		_drop(voice)
-		return
+		return false
 	_show(voice)
 	if voice.car != "" and voice.age_s >= length - TIRE_FADE_S:
 		_cross(voice)
+	return true
 
 
 # A long drift goes on with another sound, over the end of this one.
@@ -291,28 +290,31 @@ func _start(kind: StringName) -> Voice:
 
 
 func _may_start_short(kind: StringName) -> bool:
-	var in_all := _voices.filter(func(v: Voice) -> bool: return v.kind in List.SHORT).size()
-	return not _short_held and _limit.allows(kind, sounding(kind).size(), in_all, _crowded)
+	if _short_held:
+		return false
+	var of_kind := 0
+	var in_all := 0
+	for voice in _voices:
+		of_kind += int(voice.kind == kind)
+		in_all += int(voice.kind in List.SHORT)
+	return _limit.allows(kind, of_kind, in_all, _crowded)
 
 
+## The engine is told of a volume only when it is a new one.
 func _show(voice: Voice) -> void:
 	var db := voice.level_db + List.voices_db(voice.kind, _voices_on, _talk)
-	voice.node.volume_linear = voice.share * db_to_linear(db)
+	var volume := voice.share * db_to_linear(db)
+	if volume != voice.shown:
+		voice.shown = volume
+		voice.node.volume_linear = volume
 
 
 func _drop(voice: Voice) -> void:
 	_voices.erase(voice)
-	voice.node.stop()
-	remove_child(voice.node)
-	voice.node.queue_free()
+	free_voice(voice.node)
 
 
 func _set_bus() -> void:
-	var bus := AudioServer.get_bus_index(BUS)
-	if bus < 0:
-		AudioServer.add_bus()
-		bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, BUS)
-		AudioServer.set_bus_send(bus, "Master")
+	var bus := bus_of(BUS)
 	AudioServer.set_bus_volume_linear(bus, _volume / 100.0)
 	AudioServer.set_bus_mute(bus, _away)

@@ -2,7 +2,8 @@
 ## match with and without them.
 extends "res://tests/case.gd"
 
-const HostsShape := preload("res://scripts/sound/hosts_shape.gd")
+const HostsShape := preload("res://scripts/party/screens/hosts_shape.gd")
+const Words := preload("res://scripts/party/screens/hosts_shape_words.gd")
 const Talk := preload("res://scripts/sound/hosts_talk.gd")
 const Moment := preload("res://scripts/sound/hosts_moment.gd")
 const Line := preload("res://scripts/sound/hosts_line.gd")
@@ -71,8 +72,8 @@ func test_a_finished_picture_of_two_teams_is_named_and_the_winner_too() -> void:
 
 
 func test_the_sun_has_the_and_every_other_picture_a() -> void:
-	eq(HostsShape.name_line("sun"), "woman-its-the-sun", "sun")
-	eq(HostsShape.name_line("tractor"), "woman-its-a-tractor", "tractor")
+	eq(Words.name_line("sun"), "woman-its-the-sun", "sun")
+	eq(Words.name_line("tractor"), "woman-its-a-tractor", "tractor")
 
 
 func test_one_team_s_picture_has_no_winner() -> void:

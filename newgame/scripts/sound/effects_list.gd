@@ -90,6 +90,10 @@ static func paths(kind: StringName) -> Array[String]:
 	return out
 
 
+static func engine_trim_db(type: String, step: int) -> float:
+	return ENGINE_TRIM_DB[type][step] if ENGINE_TRIM_DB.has(type) else 0.0
+
+
 ## Fireworks and crowds: the music makes room for them.
 static func dips_music(kind: StringName) -> bool:
 	return kind in [FIREWORK, SHOW, CROWN, TROPHY, FINISH, OPENING]

@@ -66,7 +66,7 @@ class Best extends RefCounted:
 
 ## The corners of loop_b with grass on their inside.
 static func bends(track: RallyTrack) -> Array[Bend]:
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var out: Array[Bend] = []
 	for corner: Vector3 in LoopB.CORNERS:
 		var bend := Bend.new()

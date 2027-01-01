@@ -4,7 +4,6 @@ extends RefCounted
 
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 ## A car stopped at the wall margin stays this far inside it, so that loop_a's help does not take it for scraping.
@@ -21,7 +20,7 @@ static func road_edge(track: RallyTrack) -> float:
 
 # road_edge() at (x, y): where a wall stands, the car's side is held clear of it.
 static func _road_edge_at(track: RallyTrack, x: float, y: float) -> float:
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	if edges == null:
 		return road_edge(track)
 	var side := signf(track.lateral_offset(x, y))
@@ -62,9 +61,8 @@ static func allows(track: RallyTrack, car_out: float, past: float, to_x: float, 
 
 # The farthest from the middle a car's own driving may have it on soft ground at (x, y).
 static func _limit(track: RallyTrack, x: float, y: float) -> float:
-	var edges := RallyEdges.of(track) as RallyEdges
 	var side := signf(track.lateral_offset(x, y))
-	return track.road_width / 2.0 + edges.hold_depth(side, track.nearest_progress(x, y))
+	return track.road_width / 2.0 + track.edges.hold_depth(side, track.nearest_progress(x, y))
 
 
 ## Takes back the part of a push, made from (was_x, was_y), that the edges do not allow.
@@ -90,4 +88,4 @@ static func hold(track: RallyTrack, car: RallyCar, was_x: float, was_y: float) -
 
 
 static func _on_soft_ground(track: RallyTrack, car_out: float) -> bool:
-	return car_out > track.road_width / 2.0 and RallyEdges.of(track) != null
+	return car_out > track.road_width / 2.0 and track.edges != null

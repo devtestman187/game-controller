@@ -19,7 +19,6 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const Drift := preload("res://scripts/race/race_drift.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -185,7 +184,7 @@ func _build_board(track: RallyTrack) -> void:
 	_whale = Whale.for_track(_kit, track, _board)
 	# Only a track with soft edges and walls can throw dirt or leaves; another is not made to carry their pools, nor the
 	# drift's.
-	var soft := RallyEdges.of(track) != null
+	var soft := track.edges != null
 	_dirt = Dirt.new(_kit, _board, cars) if soft else null
 	_drift = Drift.new(_kit, _board, cars) if soft else null
 	var shapes: Array[MultiMeshInstance3D] = []

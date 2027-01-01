@@ -177,8 +177,6 @@ const JUMP_TILES_MAX := 2.0
 
 ## Laps of a normal race.
 const LAPS_NORMAL := 5
-## Laps of a kids race.
-const LAPS_KIDS := 3
 ## Cars stay frozen this long at the start.
 const COUNTDOWN_S := 3
 ## Time the others get after the first car finishes.

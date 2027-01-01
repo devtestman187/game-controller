@@ -14,17 +14,23 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const HeadPicture := preload("res://scripts/toys/head_picture.gd")
+const TitleName := preload("res://scripts/title/title_name.gd")
 
 const SAFE := Rect2(62, 0, 832, 419)
 ## A town is built a piece a picture; far more pictures than it takes.
 const TOWN_PICTURES := 900
+## The name is made in about 20 pictures.
+const NAME_PICTURES := 40
 
 var page: Page
 var made: Array[FakeWorld] = []
+## Put back after each test, also one that stops in its middle.
+var _real_grab := TitleName.grab
 
 
 func unmount() -> void:
 	page = null
+	TitleName.grab = _real_grab
 	super()
 
 
@@ -217,6 +223,36 @@ func test_a_new_color_set_builds_the_toys_again() -> void:
 	await _pictures(5)
 	eq(made.size(), 2, "made again in the new colors")
 	eq(made[1].turn, 0, "the same turn")
+
+
+## The name's picture here is one color, the set's first at the moment it is read back: the picture shown tells its set.
+func test_a_new_color_set_makes_the_name_again() -> void:
+	_make_streets()
+	# What the tests before left half made, with nothing to read back here, is done by then and is not to be used: the
+	# game never forgets a name's picture, so its store is emptied from here.
+	await _pictures(NAME_PICTURES)
+	TitleName._kept.clear()
+	TitleName.grab = func(view: SubViewport) -> Image:
+		var image := Image.create_empty(view.size.x, view.size.y, false, Image.FORMAT_RGBA8)
+		image.fill(PlayerColors.of(0))
+		return image
+	await _open()
+	await _pictures(NAME_PICTURES)
+	eq(_name_color(), PlayerColors.of_set(0, 0).to_html(false), "the name in everyone's colors")
+	page.title.settings.pressed.emit()
+	PlayerColors.use(1)
+	page.go_back()
+	await _pictures(NAME_PICTURES)
+	eq(_name_color(), PlayerColors.of_set(1, 0).to_html(false), "the name in the new colors")
+
+
+## The color of the finished name's picture on the title; "" while there is none.
+func _name_color() -> String:
+	for child: Node in page.title.name_sign.get_children():
+		var still := child as TextureRect
+		if still != null and still.texture != null:
+			return still.texture.get_image().get_pixel(0, 0).to_html(false)
+	return ""
 
 
 func test_a_phones_remembered_toy_is_the_one_that_waves() -> void:

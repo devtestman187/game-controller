@@ -3,7 +3,9 @@
 ## along that polyline, in tiles; a cumulative length table turns progress into a position.
 extends RefCounted
 
+const Same := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 ## Not named "Corner": the engine has a global enum of that name.
@@ -29,6 +31,8 @@ var ramps: Array[RampSpec] = []
 ## The board's width and height in tiles; the road lies on it, from (0, 0).
 var board_tiles: Vector2i = Data.LOOP_A_BOARD_TILES
 var road_width: float = Data.ROAD_WIDTH_TILES
+## Where a wall and where grass lies beside the road; null on loop_a, which keeps its one wall.
+var edges: RallyEdges = null
 
 # The polyline: _px/_py are the sample points (the loop closes from the last back to the first), _cum[i] is the arc
 # length at sample i and _cum[n] the full length, _hx/_hy the unit heading at each sample.
@@ -42,12 +46,12 @@ var _search: Nearest
 ## Milliseconds the search grid took to build, for the speed log.
 var grid_ms: float = 0.0
 
-static var _loop_a: RefCounted = null
-static var _loop_b: RefCounted = null
+static var _loop_a: Same = null
+static var _loop_b: Same = null
 
 
 ## The track with this id, or null. The same object each time.
-static func by_id(track_id: String) -> RefCounted:
+static func by_id(track_id: String) -> Same:
 	if track_id == "loop_b":
 		if _loop_b == null:
 			_loop_b = _build_loop_b()
@@ -57,12 +61,12 @@ static func by_id(track_id: String) -> RefCounted:
 	if _loop_a == null:
 		_loop_a = new(track_id, Data.loop_a_waypoints(), Data.loop_a_items(), Data.loop_a_corners(),
 				Data.LOOP_A_RABBIT_PROGRESS_TILES)
-		_loop_a.set(&"ramps", Data.loop_a_ramps())
+		_loop_a.ramps = Data.loop_a_ramps()
 	return _loop_a
 
 
 # Loop B's things are authored as spots on the board, so they are placed once the loop can say how far along each is.
-static func _build_loop_b() -> RefCounted:
+static func _build_loop_b() -> Same:
 	var no_items: Array[ItemSpec] = []
 	var no_corners: Array[CornerSpec] = []
 	var track := new("loop_b", LoopB.waypoints(), no_items, no_corners, 0.0)
@@ -85,6 +89,8 @@ func _init(track_id: String, points: Array[RallyVec], on_road: Array[ItemSpec], 
 	_sample()
 	_measure()
 	_head()
+	if id == "loop_b":
+		edges = RallyEdges.new(_cum[_px.size()])
 	var started := Time.get_ticks_usec()
 	_search = Nearest.new(_px, _py)
 	grid_ms = (Time.get_ticks_usec() - started) / 1000.0
@@ -142,6 +148,15 @@ func _tangent_on(i: int, f: float) -> RallyVec:
 	var dy := _hy[i] + (_hy[j] - _hy[i]) * f
 	var l := sqrt(dx * dx + dy * dy)
 	return RallyVec.new(dx / l, dy / l)
+
+
+## The point `away` tiles from the road's middle, straight out through (x, y); null for the middle itself.
+func at_distance(x: float, y: float, away: float) -> RallyVec:
+	var c := point_at(nearest_progress(x, y))
+	var dist := sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y))
+	if dist <= 0.0:
+		return null
+	return RallyVec.new(c.x + (x - c.x) / dist * away, c.y + (y - c.y) / dist * away)
 
 
 ## Until widen(), the questions are about points of the straight move from (x0, y0) to (x1, y1) only, and each is
