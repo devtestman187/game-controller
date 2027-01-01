@@ -17,6 +17,7 @@ const Grounds := preload("res://scripts/race/race_grounds.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
+const Sparks := preload("res://scripts/race/race_sparks.gd")
 const Drift := preload("res://scripts/race/race_drift.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
@@ -51,6 +52,7 @@ var keep_off := Rect2()
 var speed: RaceTimers
 
 var _effects: Effects
+var _sparks: Sparks
 var _dirt: Dirt
 var _drift: Drift
 var _warm_up := DirtWarmUp.new()
@@ -155,6 +157,7 @@ func show_session(session: RaceSession) -> void:
 	_move_whale(0.0)
 	# The first picture has nothing to slide from: bunched cars stand apart in it at once.
 	_draw(INF)
+	_sparks.update(_poses.hits(), cars, camera)
 
 
 ## Places everything as the race stands now, `step_s` after the last picture.
@@ -169,6 +172,7 @@ func update(step_s := FRAME_S) -> void:
 			speed.done(RaceTimers.Part.CARS)
 		# Last, round the drivers as this picture has them.
 		_effects.update(step_s, _poses, camera, keep_off)
+		_sparks.update(_poses.hits(), cars, camera)
 		_dirt.update(_session, step_s)
 		_drift.update(_session, step_s)
 		_warm_up.picture(_session.countdown_left_s() > 0.0, camera.transform)
@@ -193,8 +197,9 @@ func _draw(max_aside_step: float) -> void:
 	var moves := _screen.moves(max_aside_step)
 	for id in moves:
 		_cars.shift(id, moves[id])
-	_cars.write()
 	_screen.box_cars()
+	_cars.press(_poses.hits())
+	_cars.write()
 	var alone := _session.players.size() == 1
 	_pieces.place(_session.sim, _session.players[0].id if alone else "",
 		_session.blend.time_s(_session.sim, _session.draw_share()))
@@ -274,6 +279,7 @@ func _new_poses(session: RaceSession, looks: Array[CarLook]) -> void:
 
 func _new_effects() -> void:
 	_effects = Effects.new(_kit, _field, cars, _drivers)
+	_sparks = Sparks.new(_kit, _field)
 
 
 func _new_dirt() -> void:

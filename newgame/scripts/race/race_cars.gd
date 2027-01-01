@@ -2,7 +2,6 @@
 ## meshes are the speed scene's.
 extends RefCounted
 
-const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const CarWheel := preload("res://scripts/car_wheel.gd")
@@ -26,7 +25,8 @@ const Limits := preload("res://scripts/limits.gd")
 const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
-const EffectMeshes := preload("res://scripts/race/race_effect_meshes.gd")
+const Pointer := preload("res://scripts/race/race_car_pointer.gd")
+const HitLook := preload("res://scripts/race/race_hit_look.gd")
 
 ## Both screens draw the cars this much under the size they were made for: a tenth smaller, so that they have room.
 const SMALLER := 0.9
@@ -36,16 +36,6 @@ const JUMP_RISE := 2.2
 const JUMP_PITCH_RAD := 0.3
 ## Smaller than in the speed scene, which looks from far off: from close behind, a big head hides the road ahead.
 const DRIVER_SCALE := 0.95
-## The pointer over the player's car: the crown of their driver's head, and how far over it the pointer's middle is.
-## Its point hangs 0.16 over the crown: higher up it looks like a thing on the road ahead. The crown is this high at
-## least; long ears or a hat that reach higher where the pointer hangs raise it (crown_of()).
-const MARKER_CROWN := Vector3(0, 3.14, CarParts.DRIVER_AT.z)
-const CROWN_META := "crown"
-## How far from the head's upright middle something counts as under the pointer, in car units: a bunny's ears do, a
-## bear's do not. And how much of it, an ink line's worth, may reach up without moving the pointer.
-const CROWN_REACH := 0.47
-const CROWN_SLACK := 0.1
-const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Table.KEY_AT
 const KEY_TURN_RAD_PER_S := 4.0
@@ -68,8 +58,7 @@ var _first_wheel := PackedInt32Array()
 ## The wheels' and keys' buffers as rows of four numbers, three rows a place: kept and written over each picture.
 var _wheel_rows := PackedVector4Array()
 var _key_rows := PackedVector4Array()
-var _marker: MeshInstance3D
-var _marker_crown := MARKER_CROWN
+var _pointer: Pointer
 var _scale: float
 var _eases: Dictionary[String, RampEase] = {}
 var _noses: Dictionary[String, NoseEase] = {}
@@ -111,13 +100,13 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 		bodies[look.id] = body
 		body.set_meta(Vehicle.META, vehicle)
 		if look.marked:
-			body.set_meta(CROWN_META, Vector3(0, _crown_high(driver.mesh), MARKER_CROWN.z))
+			Pointer.set_crown(body, driver.mesh, DRIVER_SCALE)
 		_eases[look.id] = RampEase.new()
 		_noses[look.id] = NoseEase.new()
 		if _grounds == null:
 			shadows[look.id] = kit.instance(Grounds.shade_mesh(), look.id + "Shadow", false, parent)
 		if look.marked:
-			_mark(kit, body)
+			_pointer = Pointer.new(kit, body)
 
 
 ## Every car's wheel and wind-up key: kept (race_kept_meshes.gd), as the bodies are (vehicle_meshes.gd).
@@ -205,6 +194,15 @@ func shift(id: String, by: Vector3) -> void:
 	_shift_rows(_key_rows, i, by)
 
 
+## Leans and presses each hit car in its own body, as the hit look says for this picture, after place() and shift(). The
+## wheels and shadows stay where they are; the wind-up key is stored again from the pressed body. No looks, nothing done.
+func press(hits: HitLook) -> void:
+	for id: String in hits.looks:
+		if _index.has(id):
+			bodies[id].transform = bodies[id].transform * Transform3D(hits.basis_of(id), Vector3.ZERO)
+			_store_key(_index[id], bodies[id].transform)
+
+
 ## Hands what place() and shift() have worked out to the renderer, once a picture: each draw's whole buffer.
 func write() -> void:
 	wheels.multimesh.buffer = _wheel_rows.to_byte_array().to_float32_array()
@@ -259,36 +257,6 @@ static func _shift_rows(rows: PackedVector4Array, index: int, by: Vector3) -> vo
 		rows[index * 3 + row].w += by[row]
 
 
-# A pointer over the player's car.
-func _mark(kit: Kit, body: Node3D) -> void:
-	var m := Models.Mesher.new()
-	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.38, 0.65), EffectMeshes.GOLD, 8)
-	m.cylinder(Vector3(0, 0.355, 0), Vector3(0.38, 0.38, 0.06), Kit.WHITE, 8)
-	_marker = kit.instance(m.mesh(kit.material), "Marker", false, body)
-	_marker_crown = crown_of(body)
-	_stand_marker(0.0)
-
-
-static func _crown_high(driver: Mesh) -> float:
-	var points: PackedVector3Array = driver.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var top := 0.0
-	for p in points:
-		if Vector2(p.x, p.z).length() * DRIVER_SCALE < CROWN_REACH:
-			top = maxf(top, p.y)
-	return maxf(MARKER_CROWN.y, CarParts.DRIVER_AT.y + top * DRIVER_SCALE - CROWN_SLACK)
-
-
-## The crown of this car's driver, in the car's space.
-static func crown_of(car: Node3D) -> Vector3:
-	return car.get_meta(CROWN_META, MARKER_CROWN)
-
-
-# Upright over the head however far the car's nose is up: tipped back, it shows only its cap and looks like a hat.
-func _stand_marker(pitch: float) -> void:
-	var upright := Basis(Vector3.RIGHT, -pitch)
-	_marker.transform = Transform3D(upright, _marker_crown + upright * Vector3(0, MARKER_OVER, 0))
-
-
 func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:
 	var id := _looks[i].id
 	_nose_rad = _noses[id].offset(lerpf(from.nose, to.nose, share), _time_s, lerp_angle(from.heading, to.heading, share))
@@ -303,7 +271,7 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	var body := bodies[id]
 	body.transform = Transform3D(turned.scaled_local(Vector3.ONE * _scale), where)
 	if _looks[i].marked:
-		_stand_marker(ride.y)
+		_pointer.stand_marker(ride.y)
 	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
 	# Off a jump it is turned as the body is and keeps its size.
 	var under := flat * Basis(Vector3.RIGHT, ride.w) if jumping else turned
@@ -319,8 +287,13 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	if not jumping and ride.x > 0.0 and not is_nan(vehicle.middle_z):
 		sag = _sag(track, at, yaw, ride, vehicle)
 	_store_wheels(i, whole, lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE, sag)
+	_store_key(i, whole)
+
+
+# Car i's wind-up key, turning with the time, on its body as `whole` stands.
+func _store_key(i: int, whole: Transform3D) -> void:
 	var wind := Basis(Vector3.BACK, fposmod(_time_s * KEY_TURN_RAD_PER_S + i, TAU))
-	_store(_key_rows, i, whole * Transform3D(wind, vehicle.key_at))
+	_store(_key_rows, i, whole * Transform3D(wind, _vehicles[i].key_at))
 
 
 func _yaw(from: Pose, to: Pose, share: float) -> float:

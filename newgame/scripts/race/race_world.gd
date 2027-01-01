@@ -19,6 +19,7 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const Drift := preload("res://scripts/race/race_drift.gd")
+const Sparks := preload("res://scripts/race/race_sparks.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -39,6 +40,7 @@ var _scenery: Scenery
 var _cars: Cars
 var _dirt: Dirt
 var _drift: Drift
+var _sparks: Sparks
 var _warm_up := DirtWarmUp.new()
 var _pieces: Pieces
 var _whale: Whale
@@ -69,6 +71,7 @@ func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID, players: Array[
 	_camera = RaceCamera.new(self)
 	camera = _camera.camera
 	_light()
+	_sparks = Sparks.new(_kit, self)
 
 
 func _ready() -> void:
@@ -104,7 +107,6 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	if _whale != null:
 		_whale.update(step_s, session, _cars.car_looks())
 	_cars.place(session)
-	_cars.write()
 	_marker_stood = _marker().transform
 	if session != _session:
 		_above.restart()
@@ -115,6 +117,9 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 		_dirt.update(session, step_s)
 		_drift.update(session, step_s)
 	_pose_drivers(session, step_s)
+	# After the drivers take the race's events, so the picture that shows a hit shows its look.
+	_cars.press(_poses.hits())
+	_cars.write()
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
 	_pieces.place(session.sim, _mine, time_s)
@@ -144,6 +149,8 @@ func _stand_camera() -> void:
 	else:
 		_above.stand(camera, car.position)
 		CameraAbove.lean(_marker(), car, camera.transform.basis)
+	if _poses != null:
+		_sparks.update(_poses.hits(), cars, camera)
 
 
 ## Where the things of the town stand, in tiles.

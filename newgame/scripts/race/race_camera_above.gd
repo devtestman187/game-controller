@@ -6,7 +6,7 @@ extends RefCounted
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Map := preload("res://scripts/race/race_map.gd")
-const Cars := preload("res://scripts/race/race_cars.gd")
+const Pointer := preload("res://scripts/race/race_car_pointer.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 ## BEHIND is race_camera.gd's view; this file only stands the camera for the other two.
@@ -130,7 +130,7 @@ func stand(camera: Camera3D, car_at: Vector3) -> void:
 ## the driver's head. `car` and `marker`, its child, keep the car's size.
 static func lean(marker: Node3D, car: Node3D, facing: Basis) -> void:
 	var size := car.transform.basis.get_scale().x
-	var lift := facing.y * (Cars.MARKER_OVER + POINTER_UP) + facing.z * POINTER_TOWARD
-	var at := car.transform * Cars.crown_of(car) + lift * size
+	var lift := facing.y * (Pointer.MARKER_OVER + POINTER_UP) + facing.z * POINTER_TOWARD
+	var at := car.transform * Pointer.crown_of(car) + lift * size
 	var wanted := Transform3D(facing.scaled_local(Vector3.ONE * POINTER_SCALE * size), at)
 	marker.transform = car.transform.affine_inverse() * wanted

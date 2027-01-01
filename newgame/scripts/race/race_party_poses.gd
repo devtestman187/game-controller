@@ -9,6 +9,7 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Motion := preload("res://scripts/race/race_driver_motion.gd")
 const Reaction := preload("res://scripts/race/race_reaction.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const HitLook := preload("res://scripts/race/race_hit_look.gd")
 
 ## Every pose as (kind, side): a turn has two.
 const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(DriverState.Kind.TURN, -1),
@@ -20,6 +21,8 @@ static var builds := 0
 
 var _meshes: DriverMesh
 var _reaction: Reaction
+## The hit cars' lean and press: one per race, so a new race starts with none.
+var _hits: HitLook
 var _nodes: Dictionary[String, MeshInstance3D]
 var _motions: Dictionary[Node3D, Motion] = {}
 ## By car id, in the mesh's units: the furthest points of the driver without arms, turned as far as a head turns, and
@@ -54,6 +57,7 @@ func _init(meshes: DriverMesh, session: RaceSession, nodes: Dictionary[String, M
 ## Another race for the same drivers: all plain and at rest again, with nothing built.
 func restart(session: RaceSession) -> void:
 	_reaction = Reaction.new(session.sim)
+	_hits = HitLook.new()
 	for id in _nodes:
 		_motions[_nodes[id]] = Motion.new()
 	_worn.clear()
@@ -62,7 +66,9 @@ func restart(session: RaceSession) -> void:
 
 ## One picture, `step_s` after the last one. It takes the session's events, so only one of these may serve a session.
 func update(step_s: float, session: RaceSession) -> void:
-	_reaction.update(step_s, session.take_events(), session.places())
+	var events := session.take_events()
+	_reaction.update(step_s, events, session.places())
+	_hits.update(session.sim, events, session.blend.time_s(session.sim, session.draw_share()))
 	dress()
 	move(step_s)
 
@@ -90,6 +96,10 @@ func dress() -> void:
 		var mesh := mesh_of(id, state.kind, state.side)
 		_nodes[id].mesh = mesh
 		_shown[id] = _kept_on(mesh, OUTLINE)[1]
+
+
+func hits() -> HitLook:
+	return _hits
 
 
 func of(id: String) -> DriverState:

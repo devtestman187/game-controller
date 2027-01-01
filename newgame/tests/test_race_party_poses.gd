@@ -8,6 +8,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const NoHitLook := preload("res://tests/no_hit_look.gd")
 
 const STEP_S := 1.0 / 60.0
 const MINUTE_STEPS := 3600
@@ -283,6 +284,8 @@ func test_a_driven_minute_keeps_every_pose_in_reach_on_the_screen_and_off_the_ne
 	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(956, 440)]:
 		var session := _session()
 		var view := await _view(session, size)
+		# The hit look is off: a driven race's bumps would lean cars here (no_hit_look.gd); the hit has its own test.
+		view._poses._hits = NoHitLook.new()
 		var points := _all_points(view)
 		var bare := _bare_points(view)
 		var ids: Array[String] = view.cars.keys()
