@@ -5,6 +5,7 @@ extends Node3D
 const Models := preload("res://scripts/models.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const ToyPaint := preload("res://scripts/toy_paint.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 ## The bursts stand this far ahead of the camera, in the fireworks' own stage of 31 units from middle to top.
 const AHEAD := 52.0
@@ -73,14 +74,9 @@ func build_confetti() -> void:
 	var m := Models.Mesher.new()
 	m.quad(PackedVector3Array([Vector3(-0.5, -0.32, 0), Vector3(0.5, -0.32, 0), Vector3(0.5, 0.32, 0),
 		Vector3(-0.5, 0.32, 0)]), Color.WHITE, Vector3.BACK)
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_confetti.transform_format = MultiMesh.TRANSFORM_3D
 	_confetti.use_colors = true
-	_confetti.mesh = m.mesh(paint)
+	_confetti.mesh = m.mesh(Flat.paint())
 	_confetti.instance_count = CONFETTI
 	var random := RandomNumberGenerator.new()
 	random.seed = 11

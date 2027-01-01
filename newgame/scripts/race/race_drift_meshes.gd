@@ -5,6 +5,7 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 const MARK := Color("#2c2a33")
 ## A cool gray: white is lost on the pale road.
@@ -16,7 +17,7 @@ const FLAME_INNER := Color("#ffe34d")
 
 
 static func kept_mark() -> ArrayMesh:
-	return Kept.mesh(&"skid_mark", mark)
+	return Kept.mesh(&"skid_mark", Flat.mark.bind(MARK))
 
 
 static func kept_smoke() -> ArrayMesh:
@@ -33,18 +34,6 @@ static func kept_orange() -> ArrayMesh:
 
 static func kept_flame() -> ArrayMesh:
 	return Kept.mesh(&"boost_flame", flame)
-
-
-## 1 wide along x and 1 long along z, flat.
-static func mark() -> ArrayMesh:
-	var m := Models.Mesher.new()
-	var a := Vector3(-0.5, 0.0, -0.5)
-	var b := Vector3(0.5, 0.0, -0.5)
-	var c := Vector3(0.5, 0.0, 0.5)
-	var d := Vector3(-0.5, 0.0, 0.5)
-	m.flat(a, b, c, MARK, Vector3.UP)
-	m.flat(a, c, d, MARK, Vector3.UP)
-	return m.mesh(_unlit(true))
 
 
 ## A disc of six sides, 1 in radius.
@@ -78,7 +67,7 @@ static func flame() -> ArrayMesh:
 	var back := Basis(Vector3.RIGHT, PI / 2.0)
 	m.cylinder(Vector3(0, 0, 0.95), Vector3(0.65, 0.0, 1.9), FLAME_OUTER, 4, back)
 	m.cylinder(Vector3(0, 0.34, 0.6), Vector3(0.42, 0.0, 1.2), FLAME_INNER, 4, back)
-	return m.mesh(_unlit(false))
+	return m.mesh(Flat.paint())
 
 
 static func _diamond(m: Models.Mesher, half: Vector2, color: Color) -> void:
@@ -89,18 +78,7 @@ static func _diamond(m: Models.Mesher, half: Vector2, color: Color) -> void:
 
 
 static func _turned_to_camera(fades: bool) -> StandardMaterial3D:
-	var out := _unlit(fades)
+	var out := Flat.paint(fades)
 	out.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	out.billboard_keep_scale = true
-	return out
-
-
-static func _unlit(fades: bool) -> StandardMaterial3D:
-	var out := StandardMaterial3D.new()
-	out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	out.vertex_color_use_as_albedo = true
-	out.vertex_color_is_srgb = true
-	out.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if fades:
-		out.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return out

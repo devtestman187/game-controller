@@ -5,6 +5,7 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 const GOLD := Color("#ffd23f")
 const GREEN := Color("#2f9e44")
@@ -45,14 +46,14 @@ static func star() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	_star_layer(m, 1.0, 0.0, Kit.INK)
 	_star_layer(m, STAR_FILL, LAYER_LIFT, GOLD)
-	return m.mesh(_unlit())
+	return m.mesh(Flat.paint())
 
 
 static func arrow() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	_arrow_layer(m, ARROW_RIM, 0.0, Kit.WHITE)
 	_arrow_layer(m, 0.0, LAYER_LIFT, GREEN)
-	return m.mesh(_unlit())
+	return m.mesh(Flat.paint())
 
 
 ## A flat cloud about 1 in radius, unlit, so that it keeps its color in sun and shade.
@@ -62,16 +63,7 @@ static func puff() -> ArrayMesh:
 		var at := Vector3(ball.x, ball.y, 0.0)
 		m.ball(at + PUFF_UNDER, PUFF_FLAT * ball.z, PUFF_SHADE, PUFF_DETAIL)
 		m.ball(at, PUFF_FLAT * ball.z, PUFF_LIGHT, PUFF_DETAIL)
-	return m.mesh(_unlit())
-
-
-static func _unlit() -> StandardMaterial3D:
-	var out := StandardMaterial3D.new()
-	out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	out.vertex_color_use_as_albedo = true
-	out.vertex_color_is_srgb = true
-	out.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return out
+	return m.mesh(Flat.paint())
 
 
 static func _star_layer(m: Models.Mesher, size: float, lift: float, color: Color) -> void:

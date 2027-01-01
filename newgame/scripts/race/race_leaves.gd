@@ -13,6 +13,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceMap := preload("res://scripts/race/race_map.gd")
 const Town := preload("res://scripts/race/race_town_loop_b.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 const LEAVES_A_BURST := 22
 ## Room for two bursts of a car: a second hit can come before the first has gone.
@@ -106,12 +107,7 @@ static func _leaf() -> ArrayMesh:
 		var near_tip := Vector3(0.12, 0.0, 0.27 * side)
 		m.flat(stem, near_stem, near_tip, color, Vector3.UP)
 		m.flat(stem, near_tip, tip, color, Vector3.UP)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m.mesh(material)
+	return m.mesh(Flat.paint())
 
 
 static func _kind() -> Pool.Kind:
