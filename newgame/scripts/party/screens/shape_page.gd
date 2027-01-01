@@ -1,8 +1,12 @@
 ## The party's Shape Race on the big screen: the boards of the match, the 3-2-1 in the middle, the clock, a card over
 ## each board and a finger's "Pause". It draws the match and never steps or changes it; while the game gets ready it
 ## shows the empty boards and shelves. It holds no rules.
-extends "res://scripts/party/screens/shape_place.gd"
+extends "res://scripts/party/screens/hosted_page.gd"
 
+## The corner button. Back asks for it without the page.
+signal pause
+
+const Graphics := preload("res://scripts/graphics.gd")
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
@@ -22,15 +26,18 @@ const Limits := preload("res://scripts/limits.gd")
 ## The corner button's room at each side of its word, in text sizes.
 const PAUSE_PAD := 0.45
 
+## Set before show_host: the picture choices.
+var graphics: Graphics
 ## What builds the picture. A shell may hand over one that built ahead, before show_host.
 var ahead := Ahead.new()
+## The results' card stays below it.
+var corner := Parts.pause_corner("PauseShape")
 
 ## How often the words were placed, for the tests.
 var places_made := 0
 ## How often a board's count and heads were written, for the tests.
 var sides_written := 0
 
-var _host: HostPage
 var _area := Rect2()
 ## The layout the words were last placed by.
 var _placed_by: Big
@@ -51,9 +58,6 @@ var _end := End.new()
 func _init() -> void:
 	name = "ShapePage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner = Parts.button("PauseShape", "Pause")
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	_clock.name = "Clock"
 	_clock.label.name = "Time"
@@ -64,15 +68,14 @@ func _init() -> void:
 
 ## Once, in the tree and laid out, while the party has a Shape Race.
 func show_host(host: HostPage) -> void:
-	_host = host
+	_listen_to(host)
 	if graphics != null:
 		graphics.apply(get_viewport())
 	add_child(_clock)
 	add_child(corner)
 	add_child(_count)
 	corner.visible = finger
-	host.stepped.connect(_draw_picture)
-	_draw_picture()
+	refresh()
 
 
 func lay_out(area: Rect2) -> void:
@@ -92,22 +95,19 @@ func ready_for_match() -> bool:
 func _cover() -> void:
 	corner.visible = finger and not covered
 	_count.visible = not covered and _count.label.text != ""
-	_draw_picture()
+	refresh()
 
 
 func _exit_tree() -> void:
 	# Also a builder handed over to a page that was never shown frees what it made.
 	ahead.drop()
-	if _host == null:
-		return
-	_host.stepped.disconnect(_draw_picture)
-	_host = null
-	if graphics != null:
+	if _host != null and graphics != null:
 		graphics.restore()
+	super()
 
 
-func _draw_picture() -> void:
-	# The step that closes the page still reaches it: the signal's list was taken before it left.
+## Draws the match as it is now.
+func refresh() -> void:
 	if _host == null or covered:
 		return
 	var shape := _host.party_host.shape

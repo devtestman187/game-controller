@@ -61,7 +61,7 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 	if not shown:
 		close()
 	elif host.party_host.shape != null:
-		_open_place(host, graphics, finger, safe)
+		_open_place(host, graphics, finger)
 	elif host is AloneHost:
 		_open_scene(host as AloneHost, graphics, finger, safe)
 	else:
@@ -113,7 +113,7 @@ func _drop_ahead() -> void:
 	ahead = null
 
 
-func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
+func _open_place(host: HostPage, graphics: Graphics, finger: bool) -> void:
 	place = ShapePage.new()
 	if ahead != null:
 		place.ahead = ahead
@@ -121,7 +121,6 @@ func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant
 	place.name = "ShapePlace"
 	place.finger = finger
 	place.graphics = graphics
-	place.safe = safe
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.pause.connect(pause.emit)

@@ -89,6 +89,21 @@ static func make_main(b: Button) -> void:
 		b.add_theme_color_override(state, Style.CARD)
 
 
+## The corner's "Pause": a finger's button only, so that a key's OK never pauses by chance.
+static func pause_corner(node_name: String) -> Button:
+	var b := button(node_name, "Pause")
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+## Every arrow and step leaves the focus on this button, the only one of its page that takes it.
+static func keep_focus(b: Button) -> void:
+	for side: String in ["left", "right", "top", "bottom"]:
+		b.set("focus_neighbor_" + side, NodePath("."))
+	b.focus_next = NodePath(".")
+	b.focus_previous = NodePath(".")
+
+
 ## Greys a button out or brings it back. It can keep the focus while grey, so its focus frame turns grey too.
 static func set_off(b: Button, off: bool) -> void:
 	b.disabled = off

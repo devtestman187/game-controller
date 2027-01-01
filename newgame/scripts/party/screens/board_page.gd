@@ -3,7 +3,7 @@
 ## "Next game". It asks for nothing itself: the shell hears next_chosen and pause. A hidden board is not refreshed, and only
 ## what changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
 ## (town_backdrop.gd).
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal next_chosen(turn: int)
@@ -14,7 +14,6 @@ signal town_changed
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
@@ -33,8 +32,6 @@ const CARD_PAD_HIGH := 0.008
 const CARD_PAD_WIDE := 0.04
 const NEXT_TEXT := 0.09
 
-## Set before show_host: whether a finger can press this screen. A TV has no finger.
-var finger := false
 var refreshes := 0
 ## Times the page was worked out: only when what it shows changed.
 var builds := 0
@@ -45,15 +42,8 @@ var shows_town: bool:
 	get:
 		return _lawn.shows
 var next := Parts.main_button("Next", "Next game")
-var corner := Parts.button("PauseBoard", "Pause")
-## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			refresh()
+var corner := Parts.pause_corner("PauseBoard")
 
-var _host: HostPage
 var _town: TownGate
 ## How long the town has been seen on this page before the last game, for the floors to come.
 var _seen_s := 0.0
@@ -104,12 +94,7 @@ func _init() -> void:
 	_card.add_child(_next_line)
 	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
 	add_child(next)
-	for side: String in ["left", "right", "top", "bottom"]:
-		next.set("focus_neighbor_" + side, NodePath("."))
-	next.focus_next = NodePath(".")
-	next.focus_previous = NodePath(".")
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
+	Parts.keep_focus(next)
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
 	visibility_changed.connect(_on_visibility)
@@ -117,11 +102,10 @@ func _init() -> void:
 
 ## Once, in the tree and laid out. "Next game" has the focus.
 func show_host(host: HostPage, town: TownGate) -> void:
-	_host = host
+	_listen_to(host)
 	_town = town
 	_lawn.attach(town)
 	corner.visible = finger
-	host.stepped.connect(_on_stepped)
 	_on_visibility()
 	next.grab_focus()
 
@@ -143,7 +127,7 @@ func refresh() -> void:
 	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	# The step that leaves the board still reaches the page before the shell closes it.
+	# Once the board is over, what the page shows stays until it goes.
 	if party.phase != Party.Phase.BOARD:
 		return
 	refreshes += 1
@@ -156,10 +140,7 @@ func refresh() -> void:
 
 
 # The floors to come move only while the town is seen and the party is not paused.
-func _on_stepped() -> void:
-	# The step that closed this page still reaches it.
-	if _host == null:
-		return
+func _on_step() -> void:
 	refresh()
 	var party: Party = _host.party_host.party
 	if covered or party.paused or not is_visible_in_tree() or not _is_last_next(party):
@@ -221,12 +202,10 @@ func _lay_out_card() -> void:
 
 
 func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(_on_stepped)
-		_host = null
 	# The town is every page's: the next one finds nothing of the floors to come.
 	if _town != null:
 		_town.view.show_pale(0.0, 1.0)
 		_town.view.lift_toys(0.0)
 		_town.view.shine_pale(HouseLast.NO_SHINE)
 		_town = null
+	super()

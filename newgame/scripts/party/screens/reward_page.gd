@@ -1,7 +1,7 @@
 ## The big screen's page after a game: the houses play the moment after it (house_moment_show.gd) from the party's reward
 ## time, so that Pause holds it, with who won at the top left and "Continue" under them. While the houses are not built,
 ## plain lawn lies over them under the same words. It asks for nothing itself: the shell hears go_chosen and pause.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal go_chosen(turn: int)
@@ -12,7 +12,6 @@ signal town_changed
 
 const RewardHeadline := preload("res://scripts/party/screens/reward_headline.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
@@ -28,8 +27,6 @@ const SAME_S := 0.001
 ## A winner's new floor, with its prize, was seen coming and has landed on the house, for its sound. Never for a town
 ## that stands only after that.
 var prize_landed := false
-## Set before show_host: whether a finger can press this screen.
-var finger := false
 ## Whether the town is on the screen behind this page.
 var shows_town: bool:
 	get:
@@ -40,15 +37,8 @@ var town_seen: bool:
 	get:
 		return _lawn.revealed
 var go_on := Parts.main_button("GoOn", Parts.GO_ON)
-var corner := Parts.button("PauseReward", "Pause")
-## Set while Pause is over the page: the page asks for nothing new.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			refresh()
+var corner := Parts.pause_corner("PauseReward")
 
-var _host: HostPage
 var _town: TownGate
 var _ahead: RewardAhead
 var _turn := 0
@@ -71,25 +61,19 @@ func _init() -> void:
 	add_child(_card)
 	go_on.pressed.connect(func() -> void: go_chosen.emit(_turn))
 	add_child(go_on)
-	for side: String in ["left", "right", "top", "bottom"]:
-		go_on.set("focus_neighbor_" + side, NodePath("."))
-	go_on.focus_next = NodePath(".")
-	go_on.focus_previous = NodePath(".")
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
+	Parts.keep_focus(go_on)
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
 
 
 ## Once, in the tree and laid out. "Continue" has the focus.
 func show_host(host: HostPage, town: TownGate, ahead: RewardAhead) -> void:
-	_host = host
+	_listen_to(host)
 	_town = town
 	_ahead = ahead
 	_lawn.attach(town)
 	_lawn.show_over(true)
 	corner.visible = finger
-	host.stepped.connect(refresh)
 	if town != null:
 		town.stood.connect(_play)
 	refresh()
@@ -118,7 +102,7 @@ func refresh() -> void:
 	if _host == null or covered:
 		return
 	var party: Party = _host.party_host.party
-	# The step that leaves the reward still reaches the page before the shell closes it.
+	# Once the reward is over, what the page shows stays until it goes.
 	if party.phase != Party.Phase.REWARD:
 		return
 	_turn = party.turn
@@ -137,11 +121,9 @@ func refresh() -> void:
 
 func _exit_tree() -> void:
 	end_moment()
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		if _town != null:
-			_town.stood.disconnect(_play)
-		_host = null
+	if _host != null and _town != null:
+		_town.stood.disconnect(_play)
+	super()
 
 
 # The moment at the reward time reached, once the town stands: a town that stands late joins there, and one that never

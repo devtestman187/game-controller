@@ -1,14 +1,13 @@
 ## The get-ready card before a game, on the big screen and small on a phone: which game of how many, the game with its
 ## picture, how to steer, and "Get ready!". The party counts its seconds; the page only shows. Its one button is the
 ## big screen's finger "Pause".
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## The corner button, or Back.
 signal pause
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const CardArt := preload("res://scripts/party/screens/card_art.gd")
 const Result := preload("res://scripts/party/party_result.gd")
@@ -35,21 +34,13 @@ const GAME_WIDE := 0.52
 ## Half the width of the words and pictures in the middle, as a share of the safe height; who is away stays left of it.
 const MIDDLE_HALF := 0.329
 
-## Set before show_host: whether a finger can press this screen. A TV has no finger.
-var finger := false
 ## Changes made to what is on screen.
 var writes := 0
 ## What the race after this card will need, made while it stands; null before any other game.
 var ahead: RaceAhead
 ## Times the page's words were worked out: only when what they say changed.
 var builds := 0
-var corner := Parts.button("PauseCard", "Pause")
-## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			refresh()
+var corner := Parts.pause_corner("PauseCard")
 
 var _game := _line("Game")
 var _kind := _line("Kind")
@@ -62,7 +53,6 @@ var _away := AwayHeads.new()
 var _pages := PageAhead.new()
 ## Nobody is here: nothing gets ready, and who is away stands where "Get ready!" does.
 var _nobody := false
-var _host: HostPage
 var _area := Rect2()
 ## The game and the length the words were last worked out for.
 var _number := 0
@@ -96,8 +86,6 @@ func _init() -> void:
 	add_child(_cars)
 	add_child(_controls)
 	add_child(_pieces)
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
 	add_child(_away)
@@ -105,15 +93,13 @@ func _init() -> void:
 
 ## Once, in the tree and laid out.
 func show_host(host: HostPage) -> void:
-	_host = host
+	_listen_to(host)
 	if host.party_host.party.kind() == Result.Game.RALLY:
 		_start_race_ahead()
 	corner.visible = finger
 	# Over a game the results stay below the finger's "Pause".
 	var under := Parts.corner_rect(_area).end.y if finger else 0.0
 	ResultsPage.ahead(_pages, host.party_host.party, _area, under)
-	host.stepped.connect(refresh)
-	host.stepped.connect(_make_ahead)
 	refresh()
 
 
@@ -195,11 +181,15 @@ func show_game(number: int, length: int) -> void:
 		writes += 1
 
 
+func _on_step() -> void:
+	refresh()
+	_make_ahead()
+
+
 ## One piece a picture of what the race will need, then of what the results will; nothing while the party waits, and
 ## a puzzle needs nothing of the race.
 func _make_ahead() -> void:
-	# The step that closes the page still reaches it.
-	if _host == null or covered:
+	if covered:
 		return
 	if _host.party_host.party.kind() == Result.Game.RALLY:
 		if ahead == null:
@@ -217,10 +207,7 @@ func _start_race_ahead() -> void:
 
 func _exit_tree() -> void:
 	_pages.drop()
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host.stepped.disconnect(_make_ahead)
-		_host = null
+	super()
 
 
 func _line(node_name: String) -> Label:

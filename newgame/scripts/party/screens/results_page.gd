@@ -2,14 +2,13 @@
 ## order of their places with what each gained, and "Next game" ("Continue" after the last one). Teams have their halves
 ## (results_sides.gd) in place of the order. Who has which place is party_told's rule, so the big screen and the phones
 ## agree. It asks for nothing itself: the shell hears next_chosen.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal next_chosen(turn: int)
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Row := preload("res://scripts/party/screens/results_row.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -48,19 +47,8 @@ var writes: int:
 ## Times the rows were worked out: only when what they show changed.
 var builds := 0
 var next := Parts.main_button("Next", Parts.onward_words(false))
-## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			if covered:
-				for row in _rows:
-					row.settle()
-				_sides.settle()
-			refresh()
 
 var _writes := 0
-var _host: HostPage
 var _turn := 0
 var _shown := ShownParty.new()
 var _card := Panel.new()
@@ -156,15 +144,12 @@ func _init() -> void:
 	_card.add_child(_sides)
 	next.pressed.connect(func() -> void: next_chosen.emit(_turn))
 	add_child(next)
-	for side: String in ["left", "right", "top", "bottom"]:
-		next.set("focus_neighbor_" + side, NodePath("."))
-	next.focus_next = NodePath(".")
-	next.focus_previous = NodePath(".")
+	Parts.keep_focus(next)
 
 
 ## Once, in the tree and laid out, over a game that is judged. "Next game" has the focus.
 func show_host(host: HostPage) -> void:
-	_host = host
+	_listen_to(host)
 	# A Shape Race has no race session, and so no cars.
 	var session := host.party_host.race.session
 	if session != null:
@@ -172,7 +157,6 @@ func show_host(host: HostPage) -> void:
 		ids.assign(session.sim.cars.keys())
 		for look in Cars.looks_for(ids, session.players):
 			_faces[look.id] = Heads.for_look(look)
-	host.stepped.connect(refresh)
 	refresh()
 	next.grab_focus()
 
@@ -213,7 +197,7 @@ func refresh() -> void:
 	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	# The step that leaves the results still reaches the page before the shell closes it.
+	# Once the results are over, what the page shows stays until it goes.
 	if party.phase != Party.Phase.RESULTS:
 		return
 	var result := party.last_result
@@ -256,10 +240,13 @@ func _show_puzzle(result: Result, party: Party) -> void:
 	_fill(1)
 
 
-func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host = null
+## Under Pause nothing moves: what was on its way stands at its end.
+func _cover() -> void:
+	if covered:
+		for row in _rows:
+			row.settle()
+		_sides.settle()
+	refresh()
 
 
 func _show_row(at: int, place: String, number: int, car: String, party: Party) -> void:

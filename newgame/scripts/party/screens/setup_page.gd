@@ -1,7 +1,7 @@
 ## "How many games?": three lengths, each with as many dots, the party's one marked; Start, Back at the top left and
 ## More at the top right. It shows what the host's party says and changes nothing itself: the shell hears what was
 ## pressed. A hidden page is not refreshed, and only what changed is written.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal start_chosen(turn: int)
@@ -14,7 +14,6 @@ signal toy_chosen
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Focus := preload("res://scripts/party/screens/party_focus.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -41,7 +40,6 @@ var refreshes := 0
 ## Changes made to what is on screen.
 var writes := 0
 
-var _host: HostPage
 var _turn := 0
 var _length := 0
 var _area := Rect2()
@@ -71,17 +69,9 @@ func _init() -> void:
 	PageStick.new(self)
 
 
-## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
-func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host = null
-
-
 ## Once, in the tree. The card of the party's length has the focus.
 func show_host(host: HostPage) -> void:
-	_host = host
-	host.stepped.connect(refresh)
+	_listen_to(host)
 	refresh()
 	_link_focus()
 	_chosen().grab_focus()

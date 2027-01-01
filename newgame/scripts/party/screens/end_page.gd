@@ -3,7 +3,7 @@
 ## for nothing itself: the shell hears again_chosen and fresh_chosen. A hidden page is not refreshed, and only what
 ## changed is written. The town is the one it is shown with; while it builds, plain lawn color lies over it
 ## (town_backdrop.gd).
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal again_chosen(turn: int)
@@ -13,7 +13,6 @@ signal town_changed
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
@@ -57,7 +56,6 @@ var fireworks_seen: bool:
 var again := Parts.main_button("Again", "Play again")
 var new_party := Parts.button("NewParty", "New party")
 
-var _host: HostPage
 var _turn := 0
 var _shown := ShownParty.new()
 var _area := Rect2()
@@ -99,11 +97,10 @@ func _init() -> void:
 
 ## Once, in the tree and laid out. "Play again" has the focus, greyed or not; only an arrow reaches "New party".
 func show_host(host: HostPage, town: TownGate) -> void:
-	_host = host
+	_listen_to(host)
 	_town = town
 	_lawn.attach(town)
 	_link_focus()
-	host.stepped.connect(refresh)
 	_on_visibility()
 	again.grab_focus()
 
@@ -142,7 +139,7 @@ func refresh() -> void:
 	if _host == null or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	# The step that leaves the end still reaches the page before the shell closes it.
+	# Once the end is over, what the page shows stays until it goes.
 	if party.phase != Party.Phase.END:
 		return
 	refreshes += 1
@@ -164,13 +161,11 @@ func _on_visibility() -> void:
 
 
 func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host = null
 	if _show != null:
 		_show.leave()
 		_show.queue_free()
 		_show = null
+	super()
 
 
 ## No title before the crown sits, and none for a party that everybody has left.
