@@ -245,4 +245,28 @@ else
   failed=1
 fi
 
+# The Android and the iPhone preset take the same filters and encryption settings, which decide the files in a pack.
+# Texture options are not compared: the two packs held the same files with different texture options (D1, Jan 1).
+same="$PWD/newgame/tools/pack-same.sh"
+got="$(bash "$same" 2>&1)"
+rc=$?
+if [ "$rc" = 0 ] && [ "$got" = "ok pack-same: the Android and iOS presets pack the same files" ]; then
+  echo "PASS the Android and the iPhone preset take the same pack settings"
+else
+  echo "FAIL the Android and the iPhone preset take the same pack settings: exit $rc '$got'"
+  failed=1
+fi
+
+# A changed include filter of the iPhone preset only, in a copy of the settings file, is named.
+sed '/^name="iOS"/,/^\[preset\.1\.options\]/ s/^include_filter="/include_filter="extra\/*,/' \
+  newgame/export_presets.cfg >"$tmp/changed.cfg"
+got="$(bash "$same" "$tmp/changed.cfg" 2>&1)"
+rc=$?
+if [ "$rc" = 1 ] && [ "$got" = "FAIL pack-same: include_filter differs between the Android and iOS presets" ]; then
+  echo "PASS a changed include filter in one preset is named"
+else
+  echo "FAIL a changed include filter in one preset is named: exit $rc '$got'"
+  failed=1
+fi
+
 exit $failed
