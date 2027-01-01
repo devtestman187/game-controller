@@ -12,13 +12,12 @@ const Seats := preload("res://scripts/join/seats.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 const Peer := preload("res://scripts/join/host_peer.gd")
 const Names := preload("res://scripts/party/party_names.gd")
+const Limits := preload("res://scripts/limits.gd")
 
-## A connection that sends nothing for longer than this is gone.
-const SILENCE_MS := 4000
 ## How long a connection may stay open without joining: time to type the code.
 const JOIN_MS := 300000
 ## Connections that have not joined yet, one for each seat; more would only be someone filling the host up.
-const MAX_WAITING := 8
+const MAX_WAITING := Codec.SEATS
 ## Of those, the most one address may hold: a second page on one phone, and no more.
 const MAX_WAITING_PER_ADDRESS := 2
 ## A connection over those limits may still join, since a returning player must get in: its join comes with its first
@@ -174,7 +173,7 @@ func step(delta_ms: int) -> Array[HostEvent]:
 		var open_ms := _now_ms - peer.opened_ms
 		if peer.seat == 0 and peer.visiting and open_ms > VISIT_MS:
 			events.append_array(_turn_away(connection, Message.FULL))
-		elif (peer.seat == 0 and open_ms > JOIN_MS) or _now_ms - peer.heard_ms > SILENCE_MS:
+		elif (peer.seat == 0 and open_ms > JOIN_MS) or _now_ms - peer.heard_ms > Limits.SILENCE_MS:
 			events.append_array(_end(connection))
 	return events
 

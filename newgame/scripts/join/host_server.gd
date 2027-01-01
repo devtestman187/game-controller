@@ -14,10 +14,10 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 ## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
 const DEFAULT_PORT := 47810
 ## Connections still in their handshake; a phone on the same network needs well under a second.
-const MAX_PENDING := 8
+const MAX_PENDING := Codec.SEATS
 const HANDSHAKE_MS := 3000
-## All connections together: 8 seats, 8 waiting to join, 8 in handshake and 8 on their way out.
-const MAX_LINKS := 32
+## All connections together: as many as seats in each of seated, waiting to join, in handshake and on their way out.
+const MAX_LINKS := 4 * Codec.SEATS
 const MAX_ACCEPTS_PER_STEP := 8
 ## A phone sends one input a frame; more than this waits, so one sender cannot hold up the others.
 const MAX_PACKETS_PER_STEP := 8

@@ -15,7 +15,7 @@ enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILE
 
 ## problem() once a lost host is given up; every other problem is one of the host's Message.REASONS or BYE_REASONS.
 const LOST := "lost"
-const MAX_PORT := 65535
+const MAX_PORT := preload("res://scripts/join/found_host.gd").MAX_PORT
 ## After one of these the host still waits for a code; any other refusal is final.
 const ASK_AGAIN: Array[String] = [
 	Message.WRONG_CODE, Message.TOO_MANY_ATTEMPTS, Message.UNKNOWN_SECRET, Message.WAIT,

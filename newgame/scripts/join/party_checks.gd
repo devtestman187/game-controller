@@ -13,9 +13,9 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 ## These share field names with other types (phase, place, reason, color) but are checked here.
 const TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE, Message.LOOK, Message.LOOKS,
 	Message.LOT]
-## Party limits. Games: the longest party is 7. Points: three digits, far above 7 games with the last one double.
+## Party limits. Points: three digits, far above 7 games with the last one double.
 ## Gain: what one game gave, two digits. A turn takes 0 to MAX_COUNT, as it jumps by 1000 on every restored save.
-const PARTY_MAX_GAMES := 7
+const PARTY_MAX_GAMES := Limits.MOST_GAMES
 const PARTY_MAX_POINTS := 999
 const PARTY_MAX_GAIN := 99
 ## A player has at most one reward a game, and a phone is told the newest four of them.
