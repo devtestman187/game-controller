@@ -21,7 +21,7 @@ const WIDEN := 0.12
 ## The sparks last this long, in seconds.
 const SPARK_S := 0.3
 ## Most burst pairs at once; the oldest goes first.
-const MAX_BURSTS := 6
+const MAX_BURSTS := 4
 ## Float slack, in seconds, when an age is compared with a limit.
 const AGE_SLACK_S := 1e-9
 

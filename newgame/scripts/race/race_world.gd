@@ -19,6 +19,7 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
 const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const Drift := preload("res://scripts/race/race_drift.gd")
+const Sparks := preload("res://scripts/race/race_sparks.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -39,6 +40,7 @@ var _scenery: Scenery
 var _cars: Cars
 var _dirt: Dirt
 var _drift: Drift
+var _sparks: Sparks
 var _warm_up := DirtWarmUp.new()
 var _pieces: Pieces
 var _whale: Whale
@@ -69,6 +71,7 @@ func _init(car_scale := 1.0, player_id := RaceSession.PLAYER_ID, players: Array[
 	_camera = RaceCamera.new(self)
 	camera = _camera.camera
 	_light()
+	_sparks = Sparks.new(_kit, self)
 
 
 func _ready() -> void:
@@ -146,6 +149,8 @@ func _stand_camera() -> void:
 	else:
 		_above.stand(camera, car.position)
 		CameraAbove.lean(_marker(), car, camera.transform.basis)
+	if _poses != null:
+		_sparks.update(_poses.hits(), cars, camera)
 
 
 ## Where the things of the town stand, in tiles.
