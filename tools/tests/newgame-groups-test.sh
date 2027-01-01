@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Tests the runner groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): every test file is in
-# exactly one group, the groups run six at a time, and each group's failure, silence or zero-test answer fails the
-# check. This file has the first two of those, the three join groups and the third race party group; the other fifty-two
-# groups are in newgame-groups2- to 10-test.sh, so each script stays inside its 120 s limit.
+# Tests the groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): every test file is in exactly
+# one group and none is overfull, the groups run six at a time and the timed ones alone at the end, each group's
+# failure, silence or zero-test answer fails the check, and what it says at the end about skipped tests and slow groups.
 # The shared setup (the stub, the copy, group_cases) is in newgame-check-lib.sh. The other newgame cases are in
 # newgame-check-test.sh.
 #
@@ -11,61 +10,92 @@ set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-# The runner is run 56 times (test_party_ in thirty-one groups, test_race_ in four and its party files in three,
-# test_join_, test_rally_ and test_shape_ in three each, test_house_ in two, test_town_ in one and every other file in
-# six).
-group_cases join join2 join3 party3
+# The made-up files' groups, worked out by hand in newgame-check-lib.sh.
+(cd "$repo" && bash tools/newgame-tests.sh --groups) > "$out" 2>&1
+want="group 1|test_a.gd,test_d.gd
+group 2|test_b.gd,test_c.gd
+group 3|test_new.gd
+timed group 1|test_t.gd"
+[ "$(cat "$out")" = "$want" ] && r=0 || r=1
+report "the longest files first, each into the first group with room; an unknown file counts, a deleted one does not" "$r"
 
-# Every test file is in exactly one group: the filters of one run of all groups, applied to each real file name, and to
-# a made-up new one in each family, the way tests/run.gd applies them (--only first, then --skip, both by the start of
-# the name).
-export STUB_FILTERS="$tmp/filters.txt"
-: > "$STUB_FILTERS"
-run --no-cache newgame
-# Each prefix list is kept as one pattern (a|b|c), so that a name is matched without a new process: some 14000 matches.
-shopt -s extglob
-onlys=()
-skips=()
-while read -r -a words; do
-  only="" skip=""
-  for word in "${words[@]}"; do
-    case "$word" in
-      --only=*) only="${word#--only=}" ;;
-      --skip=*) skip="${word#--skip=}" ;;
-    esac
-  done
-  onlys+=("${only//,/|}")
-  skips+=("${skip//,/|}")
-done < "$STUB_FILTERS"
-names=(test_zz_new.gd test_join_zz_new.gd test_party_zz_new.gd test_rally_zz_new.gd test_shape_zz_new.gd
-  test_race_zz_new.gd test_race_party_zz_new.gd test_house_zz_new.gd test_town_zz_new.gd test_model_zz_new.gd)
-for path in "$src"/newgame/tests/test_*.gd; do names+=("${path##*/}"); done
-wrong=""
-for name in "${names[@]}"; do
-  count=0
-  for i in "${!onlys[@]}"; do
-    [ -n "${onlys[i]}" ] && [[ $name != @(${onlys[i]})* ]] && continue
-    [ -n "${skips[i]}" ] && [[ $name == @(${skips[i]})* ]] && continue
-    count=$((count + 1))
-  done
-  [ "$count" = 1 ] || wrong="$wrong $name:$count"
+group_cases $GROUP_NAMES
+
+# The real files: each in exactly one group, the ones that hold a cost to a limit in the timed groups, and no group
+# over 70 s of the recorded times (5 s for a file with none) unless it is one long file. A new file needs no list.
+(cd "$src" && bash tools/newgame-tests.sh --groups) > "$out" 2>&1
+wrong="$(cd "$src/newgame/tests" && awk -F'|' '
+  FILENAME == ARGV[1] { split($0, part, " "); ms[part[2]] = part[1]; next }
+  {
+    sum = 0
+    count = split($2, files, ",")
+    for (i = 1; i <= count; i++) {
+      print "file " files[i] ($1 ~ /^timed/ ? " timed" : "")
+      sum += (files[i] in ms) ? ms[files[i]] : 5000
+    }
+    if (count > 1 && sum > 70000) print "overfull " $1 " " sum
+  }' file_times.txt "$out" | LC_ALL=C sort |
+  diff - <(for f in test_*.gd; do
+    if grep -q 'smallest(' "$f"; then echo "file $f timed"; else echo "file $f"; fi
+  done | LC_ALL=C sort))"
+files="$(ls "$src"/newgame/tests/test_*.gd | wc -l)"
+if [ "$files" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
+[ "$r" = 0 ] || printf '%s files; < is in the groups, > is in the folder:\n%s\n' "$files" "$wrong" >> "$out"
+report "every real test file is in exactly one group, the timed ones apart, and no group is overfull" "$r"
+
+# A whole run's output gives the times anew, for the files that are there, in order of name.
+cp "$repo/newgame/tests/file_times.txt" "$tmp/times.txt"
+printf 'TIME test_b.gd 7\r\nPASS test_b.gd test_x\nTIME test_zz_gone.gd 5\nTIME test_a.gd 1234\n' > "$tmp/log.txt"
+(cd "$repo" && bash tools/newgame-tests.sh --times "$tmp/log.txt" && cat newgame/tests/file_times.txt) > "$out" 2>&1
+[ "$(cat "$out")" = "1234 test_a.gd
+7 test_b.gd" ] && r=0 || r=1
+report "--times writes the recorded times from a log" "$r"
+echo "no times here" > "$tmp/log.txt"
+rc=0
+(cd "$repo" && bash tools/newgame-tests.sh --times "$tmp/log.txt") > "$out" 2>&1 || rc=$?
+if [ "$rc" = 1 ] && [ "$(wc -l < "$repo/newgame/tests/file_times.txt")" = 2 ]; then r=0; else r=1; fi
+report "a log with no times fails and leaves the recorded ones" "$r"
+cp "$tmp/times.txt" "$repo/newgame/tests/file_times.txt"
+
+# What a pass says at the end: the skipped tests of all groups together, and a group over the limit, here 1 s.
+cat > "$tmp/end-godot" << 'EOF'
+#!/bin/bash
+case " $* " in
+  *" --import "*) exit 0 ;;
+  *"test_new.gd"*) sleep 3; printf 'SKIPPED 2\r\n' ;;
+  *"test_t.gd"*) printf 'SKIPPED 1\r\n' ;;
+esac
+printf 'RESULT: PASS 3\r\n'
+EOF
+chmod +x "$tmp/end-godot"
+sed 's/^SLOW_S=100$/SLOW_S=1/' "$src/tools/newgame-tests.sh" > "$repo/tools/newgame-tests.sh"
+rc=0
+(cd "$repo" && GODOT="$tmp/end-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
+if [ "$rc" = 0 ] && grep -q '^newgame: SKIPPED 3 tests that could not look$' "$out" &&
+  grep -qE '^WARNING newgame: the group 3 took [0-9]+ s, ' "$out" &&
+  [ "$(tail -n 1 "$out")" = "+12: All tests passed!" ]; then r=0; else r=1; fi
+report "the skipped tests are counted, never as passed, and a slow group is named" "$r"
+cp "$src/tools/newgame-tests.sh" "$repo/tools/newgame-tests.sh"
+
+# Eleven long files more, two of them timed: 12 groups side by side and 3 timed ones. The stub's first run sleeps 8 s
+# and every other run 1 s: while the slow one runs, the other five places keep starting groups, and never more than
+# six runs are on together. Runs that wait for one another in batches start only six before the slow one ends. The
+# timed groups start when nothing else runs.
+for n in 1 2 3 4 5 6 7 8 9 t1 t2; do
+  case "$n" in t*) text="await smallest(x)" ;; *) text="check(true)" ;; esac
+  echo "$text" > "$repo/newgame/tests/test_long_$n.gd"
+  echo "70000 test_long_$n.gd" >> "$repo/newgame/tests/file_times.txt"
 done
-if [ "${#onlys[@]}" = 56 ] && [ "${#names[@]}" -gt 300 ] && [ -z "$wrong" ]; then r=0; else r=1; fi
-[ "$r" = 0 ] || echo "groups ${#onlys[@]}, names ${#names[@]}, not in exactly one:$wrong" >> "$out"
-report "every test file, and a new one of each family, is in exactly one of the 56 groups" "$r"
-unset STUB_FILTERS
-
-# The 56 groups run six at a time, and a free slot is filled at once. The stub's first run sleeps 8 s and every
-# other run 1 s: while the slow one runs, the other five slots keep starting groups, and never more than six runs are
-# on together. Runs that wait for one another in batches start only six before the slow one ends.
 cat > "$tmp/pool-godot" << 'EOF'
 #!/usr/bin/env bash
 case " $* " in
   *" --import "*) echo import >> "${STUB_LOG:?}"; exit 0 ;;
+  *"test_long_t"* | *"test_t.gd"*) start=timed-start ;;
+  *) start=start ;;
 esac
 pause=1 last=end
 mkdir "${STUB_LOG:?}.slow" 2> /dev/null && pause=8 last=slow-end
-echo start >> "$STUB_LOG"
+echo "$start" >> "$STUB_LOG"
 sleep "$pause"
 echo "$last" >> "$STUB_LOG"
 echo "RESULT: PASS 3"
@@ -74,22 +104,28 @@ chmod +x "$tmp/pool-godot"
 : > "$STUB_LOG"
 rc=0
 (cd "$repo" && GODOT="$tmp/pool-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
-running=0 most=0 starts=0 before_slow_end=0
+running=0 most=0 starts=0 before_slow_end=0 timed=0 together=0
 while read -r line; do
   case "$line" in
     start) running=$((running + 1)) starts=$((starts + 1)) ;;
+    timed-start)
+      [ "$running" = 0 ] || together=$((together + 1))
+      running=$((running + 1)) timed=$((timed + 1))
+      ;;
     end) running=$((running - 1)) ;;
     slow-end) running=$((running - 1)) before_slow_end=$starts ;;
   esac
   [ "$running" -gt "$most" ] && most=$running
 done < "$STUB_LOG"
-if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 56 ] && [ "$most" = 6 ] &&
+if [ "$rc" = 0 ] && [ "$(head -n 1 "$STUB_LOG")" = import ] && [ "$starts" = 12 ] && [ "$most" = 6 ] &&
   [ "$before_slow_end" -ge 8 ]; then r=0; else r=1; fi
 [ "$r" = 0 ] || echo "starts $starts, most at once $most, started before the slow run ended $before_slow_end" >> "$out"
-report "the 56 groups run six at a time, and a free slot is filled without waiting for a slow group" "$r"
-timed="$(grep -cE '^newgame: the .+ took [0-9]+ s$' "$out")"
-[ "$timed" = 56 ] && r=0 || r=1
-report "each of the 56 groups says how long it took" "$r"
+report "the groups run six at a time, and a free slot is filled without waiting for a slow group" "$r"
+if [ "$timed" = 3 ] && [ "$together" = 0 ]; then r=0; else r=1; fi
+[ "$r" = 0 ] || echo "timed $timed, of them beside another run $together" >> "$out"
+report "each timed group runs alone, after all the others" "$r"
+[ "$(grep -cE '^newgame: the .+ took [0-9]+ s$' "$out")" = 15 ] && r=0 || r=1
+report "each group says how long it took" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
