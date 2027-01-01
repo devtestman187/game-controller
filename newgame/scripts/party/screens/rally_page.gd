@@ -23,6 +23,9 @@ const RaceHud := preload("res://scripts/race/race_hud.gd")
 const RaceCount := preload("res://scripts/race/race_count.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
 const Ahead := preload("res://scripts/party/screens/rally_page_ahead.gd")
+const PodiumView := preload("res://scripts/race/race_podium_view.gd")
+const PodiumClock := preload("res://scripts/race/race_podium_clock.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
 
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
@@ -114,6 +117,23 @@ func show_host(host: HostPage) -> void:
 	add_child(away)
 	_place_away()
 	host.stepped.connect(_draw_picture)
+	# After the page's own: the ending hides what the page has just drawn.
+	var ending := PodiumView.new(self)
+	add_child(ending)
+	host.stepped.connect(ending.follow)
+
+
+## For the ending (race_podium_view.gd): the race, its ending's clock and whether the party waits.
+func race_now() -> RaceSession:
+	return null if _host == null else _host.party_host.race.session
+
+
+func clock_now() -> PodiumClock:
+	return null if _host == null else _host.party_host.podium
+
+
+func paused_now() -> bool:
+	return _host == null or _host.party_host.party.paused
 
 
 func lay_out(area: Rect2) -> void:

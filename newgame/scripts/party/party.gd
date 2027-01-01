@@ -64,8 +64,7 @@ var players: Array[Player] = []
 var one_team := false
 ## The party's chance that outlives a restart: drawn at Start, and the deal of the sides follows from it.
 var party_seed := 0
-## Who stands where in the game with teams that is coming or on: in player order, 0 Left, 1 Right. Empty for a game
-## without teams.
+## Who stands where in the coming or running team game, in player order: 0 Left, 1 Right; else empty.
 var sides: PackedInt32Array:
 	get:
 		return _sides.in_order
@@ -91,8 +90,9 @@ var gains: Dictionary[int, int] = {}
 ## The latest game's result, for its places; null when the latest game gave none. Not saved: a restored party opens on
 ## the board, which shows points only.
 var last_result: Result
-## The first moment of the reward, of the goal and of the sides' page, in which a press does nothing: its time runs
-## only while the party is not paused.
+## A finished game's result while its ending still shows; else null.
+var ending: Result
+## The first moment of the reward, goal and sides' page takes no press; its time stands while paused.
 var _page_fresh := FreshRule.new()
 var _sides := Sides.new()
 var _rng: RandomNumberGenerator
@@ -216,7 +216,7 @@ func step(delta_ms: int) -> void:
 			candidate.away_ms += delta_ms
 	# A game with nobody here pauses itself. Judged here and not as each phone goes: a phone that rejoins over its open
 	# connection is gone and back within one step of the host.
-	if phase == Phase.GAME and not paused and not anyone_here():
+	if phase == Phase.GAME and not paused and not anyone_here() and not count_ending():
 		pause(NOBODY)
 	if phase == Phase.LOBBY:
 		_remove_away(LOBBY_AWAY_MS)
@@ -256,6 +256,7 @@ func pick(number: int, side: int) -> void:
 func game_done(result: Result) -> bool:
 	if phase != Phase.GAME or paused:
 		return false
+	ending = null
 	gains = Points.award(players, result, games_played == length - 1)
 	rewarded = Rewards.give(players, result)
 	last_result = result
@@ -263,6 +264,12 @@ func game_done(result: Result) -> bool:
 	_enter(Phase.RESULTS)
 	save_due.emit()
 	return true
+
+
+## Gives a finished game its points before the party leaves it, also while paused. False when there is none.
+func count_ending() -> bool:
+	paused = paused and ending == null
+	return ending != null and game_done(ending)
 
 
 ## The game is over for the party: it counts as played and gives nothing.
