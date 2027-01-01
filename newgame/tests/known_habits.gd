@@ -171,7 +171,6 @@ const FULL: Dictionary[String, int] = {
 	"res://scripts/party/party_host.gd": 382,
 	"res://scripts/party/screens/party_page.gd": 380,
 	"res://scripts/party/screens/settings_page.gd": 380,
-	"res://scripts/race/race_cars.gd": 386,
 	"res://scripts/race/race_whale.gd": 391,
 	"res://scripts/shape/shape_scene.gd": 393,
 	"res://scripts/start.gd": 396,
