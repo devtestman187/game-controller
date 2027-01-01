@@ -1,4 +1,4 @@
-## What party_phones keeps of one player's phone. Data only.
+## What party_phones keeps of one player's phone.
 extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
@@ -29,3 +29,14 @@ var sent_who := ""
 var tried_ms := 0
 ## The party's news (party_phones.gd counts it) at which this phone had nothing left to be told; -1 for never.
 var settled := -1
+
+
+## A new connection knows nothing, so it is owed everything.
+func welcome(at_seat: int) -> void:
+	seat = at_seat
+	connected = true
+	sent = null
+	looks = null
+	lot_text = ""
+	lot_seen = NOT_SEEN
+	told_looks = false
