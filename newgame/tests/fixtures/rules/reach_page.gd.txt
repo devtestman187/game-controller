@@ -1,0 +1,25 @@
+## Planted: the page a scene opens. It names res://scripts/alone.gd in this comment only.
+extends "res://scripts/base.gd"
+
+const Used := preload("res://scripts/used.gd")
+## A script read when it is needed counts too: its path stands in a string.
+const LATER := "res://scripts/later.gd"
+
+
+func _ready() -> void:
+	Used.named()
+	draw.connect(_on_draw)
+	call("by_its_name")
+
+
+func _on_draw() -> void:
+	pass
+
+
+func by_its_name() -> void:
+	pass
+
+
+## Only the tests call it: as in only_tests() here.
+func only_tests() -> int:
+	return 1

@@ -4,10 +4,14 @@ extends RefCounted
 const Rules := preload("res://tests/code_rules.gd")
 ## A probe of whoever runs this project; git does not know it.
 const PROBE := "test_zz"
+const PLANTED := "res://tests/fixtures/rules/"
+## The game has about 650 scripts.
+const GAME_LEAST := 500
 const STRING := "\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'"
 
 static var _comment := RegEx.create_from_string("(" + STRING + ")|#[^\\n]*")
 static var _string := RegEx.create_from_string(STRING)
+static var _game: Dictionary[String, String] = {}
 
 
 ## Path and text of every script under the folder, as it stands in the file.
@@ -17,6 +21,25 @@ static func read(folder: String) -> Dictionary[String, String]:
 		if not path.get_file().begins_with(PROBE):
 			out[path] = FileAccess.get_file_as_string(path).replace("\r", "")
 	return out
+
+
+## The game's own scripts without comments, read once a run. A test that finds none there has nothing to check.
+static func game() -> Dictionary[String, String]:
+	if _game.is_empty():
+		_game = read("res://scripts")
+		for path in _game:
+			_game[path] = without_comments(_game[path])
+		if _game.size() < GAME_LEAST:
+			push_error("only %d scripts read" % _game.size())
+	return _game
+
+
+## A planted script without comments. The files end in .gd.txt, so that Godot does not load them.
+static func planted(file: String) -> String:
+	var text := FileAccess.get_file_as_string(PLANTED + file)
+	if text == "":
+		push_error("nothing planted in " + file)
+	return without_comments(text.replace("\r", ""))
 
 
 ## The lines keep their numbers; what strings hold stays, a "#" in one too.

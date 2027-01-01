@@ -1,0 +1,16 @@
+## Planted: a script the page uses.
+extends RefCounted
+
+const Deeper := preload("res://scripts/deeper.gd")
+
+
+static func named() -> void:
+	pass
+
+
+static func of_a_tool() -> void:
+	pass
+
+
+static func nobody() -> void:
+	pass

@@ -5,25 +5,6 @@ extends "res://tests/case.gd"
 const Habits := preload("res://tests/code_habits.gd")
 const CodeText := preload("res://tests/code_text.gd")
 const Known := preload("res://tests/known_habits.gd")
-const PLANTED := "res://tests/fixtures/rules/"
-
-## Read once for all tests of this file: path and text without comments.
-static var _game: Dictionary[String, String] = {}
-
-
-func _scripts() -> Dictionary[String, String]:
-	if _game.is_empty():
-		_game = CodeText.read("res://scripts")
-		for path in _game:
-			_game[path] = CodeText.without_comments(_game[path])
-	check(_game.size() > 500, "scripts read: %d" % _game.size())
-	return _game
-
-
-func _planted(fixture: String) -> String:
-	var text := FileAccess.get_file_as_string(PLANTED + fixture).replace("\r", "")
-	check(text != "", "planted file read: " + fixture)
-	return CodeText.without_comments(text)
 
 
 func test_comments_go_and_strings_and_line_numbers_stay() -> void:
@@ -34,7 +15,7 @@ func test_comments_go_and_strings_and_line_numbers_stay() -> void:
 
 func test_a_file_is_written_by_text_file_only() -> void:
 	var faults: Array[String] = []
-	var code := _scripts()
+	var code := CodeText.game()
 	for path in code:
 		faults.append_array(Habits.saving(path, code[path]))
 	eq(faults, [] as Array[String], "scripts that save in their own way")
@@ -43,12 +24,12 @@ func test_a_file_is_written_by_text_file_only() -> void:
 
 
 func test_writing_and_an_unknown_way_to_open_are_reported() -> void:
-	eq(Habits.saving("bad.gd", _planted("saving_bad.gd.txt")),
+	eq(Habits.saving("bad.gd", CodeText.planted("saving_bad.gd.txt")),
 		["bad.gd:5", "bad.gd:10", "bad.gd:15", "bad.gd:19"] as Array[String], "bad")
 
 
 func test_reading_is_no_saving() -> void:
-	eq(Habits.saving("good.gd", _planted("saving_good.gd.txt")), [] as Array[String], "good")
+	eq(Habits.saving("good.gd", CodeText.planted("saving_good.gd.txt")), [] as Array[String], "good")
 
 
 func test_a_list_tells_what_is_new_and_what_is_gone() -> void:
@@ -62,7 +43,7 @@ func test_a_list_tells_what_is_new_and_what_is_gone() -> void:
 ## Who lets it go is written down for each: tests/kept_state.gd empties it, or the list says why nobody need.
 func test_every_store_is_emptied_or_says_why_not() -> void:
 	var found: Array[String] = []
-	var code := _scripts()
+	var code := CodeText.game()
 	for path in code:
 		found.append_array(Habits.stores(path, code[path]))
 	check(found.size() > 50, "stores found: %d" % found.size())
@@ -78,24 +59,24 @@ func test_every_store_is_emptied_or_says_why_not() -> void:
 
 
 func test_what_holds_objects_or_grows_is_a_store() -> void:
-	eq(Habits.stores("s.gd", _planted("stores.gd.txt")), ["s.gd by_name", "s.gd row", "s.gd mesh", "s.gd few",
+	eq(Habits.stores("s.gd", CodeText.planted("stores.gd.txt")), ["s.gd by_name", "s.gd row", "s.gd mesh", "s.gd few",
 		"s.gd listed", "s.gd packed", "s.gd found"] as Array[String], "stores")
 
 
 func test_a_store_is_emptied_when_its_own_script_is_named() -> void:
-	eq(Habits.emptied(_planted("kept_state.gd.txt")),
+	eq(Habits.emptied(CodeText.planted("kept_state.gd.txt")),
 		["res://scripts/cups.gd _built", "res://scripts/toys.gd _built"] as Array[String], "named")
 
 
 func test_no_script_has_a_copy_of_anothers_function() -> void:
-	eq(Known.changes(Habits.copies(_scripts()), Known.COPIES), [] as Array[String], "copied functions")
+	eq(Known.changes(Habits.copies(CodeText.game()), Known.COPIES), [] as Array[String], "copied functions")
 
 
 ## The same lines under another name or in a class are a copy. Five lines, other words in a string or the same lines
 ## twice in one script are none.
 func test_six_same_lines_in_two_scripts_are_a_copy() -> void:
 	var planted: Dictionary[String, String] = {
-		"one.gd": _planted("copies_one.gd.txt"), "other.gd": _planted("copies_other.gd.txt")}
+		"one.gd": CodeText.planted("copies_one.gd.txt"), "other.gd": CodeText.planted("copies_other.gd.txt")}
 	eq(Habits.copies(planted), ["one.gd middle = other.gd center"] as Array[String], "copies")
 	planted["third.gd"] = planted["one.gd"]
 	eq(Habits.copies(planted).has("one.gd middle = other.gd center = third.gd middle"), true, "three of them")
