@@ -127,6 +127,11 @@ func new_game() -> void:
 	_ended_s = _clock_s - QUIET_S
 
 
+## Whether a pause holds it: what is told now is forgotten.
+func is_held() -> bool:
+	return _held
+
+
 func talking() -> bool:
 	return _voice != null
 
