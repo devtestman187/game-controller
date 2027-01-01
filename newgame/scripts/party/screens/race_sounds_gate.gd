@@ -29,8 +29,13 @@ var _opened := false
 var _finished := false
 ## Events heard of and not yet sounded.
 var _events: Array[RallySimEvent] = []
-## Each player's bolts as last seen, by car id.
-var _bolts: Dictionary[String, int] = {}
+## The players' cars in their order, and every car of the race.
+var _driven: Array[RallyCar] = []
+var _all: Array[RallyCar] = []
+## By player: their bolts as last seen, and 1 while their car was last told to drift.
+var _bolts := PackedInt32Array()
+var _skidding := PackedByteArray()
+var _on_gravel := false
 ## The number of the count last seen, 0 for none, and whether a start count runs, which ends with "Go!".
 var _number := 0
 var _counting := false
@@ -51,6 +56,7 @@ func leave() -> void:
 	if _session == null:
 		return
 	_session = null
+	_let_cars_go()
 	_player.crowd(false)
 	_player.rest()
 	_player.fade_out(List.OPENING, OPENING_FADE_S)
@@ -90,9 +96,21 @@ func _take_up(session: RaceSession) -> void:
 	_finished = not session.sim.finish_ticks.is_empty()
 	_number = 0
 	_counting = false
-	_bolts.clear()
+	_let_cars_go()
 	for player in session.players:
-		_bolts[player.id] = session.bolts_of(player.id)
+		_driven.append(session.sim.cars[player.id])
+		_bolts.append(session.bolts_of(player.id))
+	_all.assign(session.sim.cars.values())
+	# What still sounds of another race is ended in the first picture.
+	_skidding.resize(_driven.size())
+	_skidding.fill(1)
+	_on_gravel = true
+
+
+func _let_cars_go() -> void:
+	_driven.clear()
+	_all.clear()
+	_bolts.clear()
 
 
 # The numbers the page shows, and "Go!" as the start count ends. After a pause the count starts again, and so here.
@@ -116,30 +134,38 @@ func _follow_count(session: RaceSession, resume_left_ms: int) -> void:
 # Drifts are heard from the cars a person here watches. Not while the computer drives one: it ends a drift it did not
 # want after one step, which would stutter. Gravel is heard from every car in sight, which in the race for one is taken
 # to be its own.
+# What lasts is told in every picture, its end once, and nothing while the cars only drive.
 func _follow_cars(session: RaceSession, for_one: bool) -> void:
-	var gravel := false
-	for i in session.players.size():
-		if i == 0 or not for_one:
-			var id := session.players[i].id
-			_player.drift(id, not session.is_away(id) and Drift.skids(session.sim.cars[id]))
-	for id: String in session.sim.cars:
-		if for_one and id != session.players[0].id:
-			continue
-		var car: RallyCar = session.sim.cars[id]
-		var rolls := car.speed >= car.cruise * GRAVEL_SPEED_SHARE
-		gravel = gravel or (car.edges.on_grass() and not car.airborne() and rolls)
-	_player.gravel(gravel)
+	for i in 1 if for_one else _driven.size():
+		var skids := Drift.skids(_driven[i]) and not session.is_away(session.players[i].id)
+		if skids or _skidding[i] == 1:
+			_skidding[i] = int(skids)
+			_player.drift(session.players[i].id, skids)
+	var gravel := _crunches(_driven[0])
+	if not for_one:
+		for car in _all:
+			gravel = gravel or _crunches(car)
+	if gravel or _on_gravel:
+		_on_gravel = gravel
+		_player.gravel(gravel)
+
+
+static func _crunches(car: RallyCar) -> bool:
+	return car.edges.on_grass() and not car.airborne() and car.speed >= car.cruise * GRAVEL_SPEED_SHARE
 
 
 # The rules tell of no bolt, nor of the boost that a few of them earn, so the players' counts are watched.
 func _follow_bolts(session: RaceSession, for_one: bool) -> void:
-	for player in session.players:
-		var bolts := session.bolts_of(player.id)
-		if bolts > _bolts[player.id] and _watches(session, for_one, player.id):
+	for i in _driven.size():
+		var bolts := _driven[i].bolts
+		var had := _bolts[i]
+		if bolts == had:
+			continue
+		_bolts[i] = bolts
+		if bolts > had and _watches(session, for_one, session.players[i].id):
 			_player.play(List.BOLT)
-			if _boosts_of(bolts) > _boosts_of(_bolts[player.id]):
+			if _boosts_of(bolts) > _boosts_of(had):
 				_player.play(List.BOOST)
-		_bolts[player.id] = bolts
 
 
 static func _boosts_of(bolts: int) -> int:
