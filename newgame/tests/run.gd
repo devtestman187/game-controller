@@ -1,13 +1,17 @@
 ## Test runner: godot --headless --path newgame --script res://tests/run.gd
 ## Runs every test_* function of tests/test_*.gd. After "--", --fixtures (or --fixtures=<folder>) runs the planted
 ## tests in tests/fixtures/ instead. --only=<prefixes> runs only the files whose name starts with one of the
-## prefixes (comma-separated); --skip=<prefixes> leaves those files out; both together apply --only first. A filter
-## prints one FILTER line. After each file's tests one line "TIME <file> <whole ms>" says how long the file took.
+## prefixes (comma-separated; a whole file name is one too); --skip=<prefixes> leaves those files out; both together
+## apply --only first. A filter prints one FILTER line. After each file's tests one line "TIME <file> <whole ms>" says
+## how long the file took. --limit-ms=<ms> replaces the run's time limit.
+## A test that says it could not look (Case.skip) is counted in one line "SKIPPED <n>", never as a pass.
 ## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
 
-const LIMIT_SECONDS := 100.0
+## Real time, so that a test that holds the pictures up counts in full.
+const LIMIT_MS := 100_000
 const Case := preload("res://tests/case.gd")
+const FileFilter := preload("res://tests/file_filter.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 
 
@@ -27,19 +31,38 @@ class Catcher extends Logger:
 var _catcher := Catcher.new()
 var _passed := 0
 var _failed := 0
+var _skipped := 0
+var _limit_ms := LIMIT_MS
+var _began_ms := Time.get_ticks_msec()
+## The test that runs now, or the last one.
+var _running := "no test"
+var _stopped := false
+var _root_size := Vector2i.ZERO
 
 
 func _initialize() -> void:
 	OS.add_logger(_catcher)
-	create_timer(LIMIT_SECONDS).timeout.connect(_on_limit)
+	_root_size = root.size
+	node_added.connect(_on_node_added)
+	process_frame.connect(_stop_when_late)
 	_run.call_deferred()
 
 
-func _on_limit() -> void:
-	print("FAIL runner: over %d s" % int(LIMIT_SECONDS))
-	print("RESULT: FAIL %d of %d" % [_failed + 1, _passed + _failed + 1])
-	RunFolder.remove(RunFolder.path)
-	quit(1)
+## A party host draws its chance anew on every start, as players want it. In a test the same party is the same every
+## time, and so is the length of its races.
+func _on_node_added(node: Node) -> void:
+	if node is Case.NetHostPage:
+		(node as Case.NetHostPage).rng.seed = 1
+
+
+## Asked in every picture, for a test that waits for ever, and after every test, for one that gave no picture.
+func _stop_when_late() -> void:
+	if _stopped or Time.get_ticks_msec() - _began_ms <= _limit_ms:
+		return
+	_stopped = true
+	_failed += 1
+	print("FAIL runner: over %d ms, in %s" % [_limit_ms, _running])
+	_finish()
 
 
 func _run() -> void:
@@ -55,6 +78,8 @@ func _run() -> void:
 			only = a.substr(7)
 		elif a.begins_with("--skip="):
 			skip = a.substr(7)
+		elif a.begins_with("--limit-ms="):
+			_limit_ms = a.get_slice("=", 1).to_int()
 	var parts: Array[String] = []
 	if only != "":
 		parts.append("only=" + only)
@@ -62,16 +87,17 @@ func _run() -> void:
 		parts.append("skip=" + skip)
 	if not parts.is_empty():
 		print("FILTER " + " ".join(parts))
-	var files: Array[String] = []
-	var only_prefixes := only.split(",", false)
-	var skip_prefixes := skip.split(",", false)
-	for f in DirAccess.get_files_at(dir):
-		if f.begins_with("test_") and f.ends_with(".gd") and _wanted(f, only_prefixes, skip_prefixes):
-			files.append(f)
-	files.sort()
-	for f in files:
+	for f in FileFilter.test_files(DirAccess.get_files_at(dir), only, skip):
 		await _time_file(dir.path_join(f))
+		if _stopped:
+			return
+	_finish()
+
+
+func _finish() -> void:
 	var total := _passed + _failed
+	if _skipped > 0:
+		print("SKIPPED %d" % _skipped)
 	if total == 0:
 		print("RESULT: FAIL 0 of 0")
 	elif _failed > 0:
@@ -81,20 +107,6 @@ func _run() -> void:
 	OS.remove_logger(_catcher)
 	RunFolder.remove(RunFolder.path)
 	quit(0 if _failed == 0 and total > 0 else 1)
-
-
-## True when a file name passes the --only and --skip prefixes (an empty list filters nothing).
-func _wanted(file: String, only: PackedStringArray, skip: PackedStringArray) -> bool:
-	if not only.is_empty() and not _starts_with_any(file, only):
-		return false
-	return not _starts_with_any(file, skip)
-
-
-func _starts_with_any(file: String, prefixes: PackedStringArray) -> bool:
-	for prefix in prefixes:
-		if file.begins_with(prefix):
-			return true
-	return false
 
 
 func _time_file(path: String) -> void:
@@ -117,16 +129,40 @@ func _run_file(path: String) -> void:
 		_report(file, ["no tests in file"])
 		return
 	for n in names:
-		var case: Case = script.new()
-		case.tree = self
-		_catcher.errors.clear()
-		await case.call(n)
-		var faults: Array = case.failures.duplicate()
-		faults.append_array(_catcher.errors)
-		if case.checks == 0:
-			faults.append("no checks ran")
-		case.unmount()
-		_report("%s %s" % [file, n], faults)
+		_running = "%s %s" % [file, n]
+		await _run_test(script, n)
+		_stop_when_late()
+		if _stopped:
+			return
+
+
+func _run_test(script: GDScript, test: String) -> void:
+	var case: Case = script.new()
+	case.tree = self
+	_catcher.errors.clear()
+	await case.call(test)
+	case.unmount()
+	_put_back()
+	# What the test mounted is freed at the end of this picture, and an error in that is this test's own.
+	process_frame.disconnect(_stop_when_late)
+	await process_frame
+	process_frame.connect(_stop_when_late)
+	var faults: Array = case.failures.duplicate()
+	faults.append_array(_catcher.errors)
+	if case.checks == 0 and case.skipped.is_empty():
+		faults.append("no checks ran")
+	if faults.is_empty() and not case.skipped.is_empty():
+		_skipped += 1
+		print("SKIP %s: %s" % [_running, "; ".join(case.skipped)])
+	else:
+		_report(_running, faults)
+
+
+## What a test changed of the engine's own state is not the next one's.
+func _put_back() -> void:
+	root.size = _root_size
+	Engine.time_scale = 1.0
+	InputMap.load_from_project_settings()
 
 
 func _report(name: String, faults: Array) -> void:

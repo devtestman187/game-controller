@@ -12,15 +12,14 @@ static var _runs := {}
 ## Each part of parts (name -> Rect2i, as the script prints them) is at most MOST_STEPS apart in the two renderers.
 func compare_renderers(script: String, parts: Dictionary) -> void:
 	if OS.get_name() == "Linux" and OS.get_environment("DISPLAY") + OS.get_environment("WAYLAND_DISPLAY") == "":
-		print("SKIP %s: no screen, the two renderers were not compared" % script)
-		check(true, "no screen")
+		skip("no screen, the two renderers were not compared in %s" % script)
 		return
 	var compat := _measure(script, "gl_compatibility")
 	var mobile := _measure(script, "mobile")
 	if compat.is_empty() or mobile.is_empty():
 		return
 	if mobile["renderer"] != "mobile":
-		print("SKIP %s: no mobile renderer here, the two renderers were not compared" % script)
+		skip("no mobile renderer here, the two renderers were not compared in %s" % script)
 		return
 	compare_parts(parts, compat, mobile)
 

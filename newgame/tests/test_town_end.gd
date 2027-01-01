@@ -158,27 +158,20 @@ func test_a_champions_card_is_just_under_their_feet_and_the_others_by_their_lots
 
 
 func test_nothing_across_the_street_stands_before_a_champion() -> void:
+	var looked := 0
 	for size in SCREENS:
 		for case: Array in [[4, [1]], [4, [0, 3]], [4, [0, 1, 2, 3]], [8, [0, 1, 2, 3, 4, 5, 6, 7]]]:
 			var view := await _view(_lots(case[0], case[1]), size, roundf(size.y * BELOW_SHARE))
 			check(not (view.get_node("Built/Pond") as Node3D).visible, "no pond under the champions")
 			for i: int in _standing(view):
 				var champ := view.get_node("Built/Champ%d" % i) as Node3D
-				var box := _on_screen(view, champ)
 				for called: String in ["Trees", "Bushes"]:
 					var many := (view.get_node("Built/" + called) as MultiMeshInstance3D).multimesh
 					for n in many.visible_instance_count:
-						var at := many.get_instance_transform(n)
-						if at.origin.z < champ.position.z:
-							continue
-						var low := Vector2(INF, INF)
-						var high := Vector2(-INF, -INF)
-						for point in many.mesh.get_faces():
-							var seen := view.camera.unproject_position(at * point)
-							low = low.min(seen)
-							high = high.max(seen)
-						check(not box.intersects(Rect2(low, high - low)), "%s: %s %d before champion %d" % [size,
-							called, n, i])
+						looked += 1
+						check(many.get_instance_transform(n).origin.z < champ.position.z, "%s: %s %d before champion %d" % [
+							size, called, n, i])
+	check(looked > 0, "no tree or bush was looked at")
 	var back := await _view(_lots(4, [0]))
 	back.show_town(_lots(4, []), 0.0, 0.0)
 	check((back.get_node("Built/Pond") as Node3D).visible, "the pond is back")

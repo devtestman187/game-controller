@@ -1,12 +1,12 @@
+## The runner itself, each run a Godot start of its own on planted tests. Which files --only and --skip leave is
+## test_file_filter.gd's.
 extends "res://tests/case.gd"
 
 
-## Every run the tests below ask for. A run is a Godot start of its own, so they go AT_ONCE at a time and not one by one.
+## Every run the tests below ask for. They go AT_ONCE at a time and not one by one.
 const RUNS: Array[Array] = [["--fixtures"], ["--fixtures=none"], ["--fixtures=filter"],
-	["--fixtures=filter", "--only=test_alpha_"], ["--fixtures=filter", "--skip=test_alpha_"],
-	["--fixtures=filter", "--only=test_", "--skip=test_beta_"], ["--fixtures=filter", "--only=test_alpha_,test_beta_"],
-	["--fixtures=filter", "--skip=test_alpha_,test_beta_"], ["--fixtures=filter", "--skip=test_nothing_,test_alpha_"],
-	["--fixtures=filter", "--only=test_alpha_,"], ["--fixtures=filter", "--only=test_nothing_"]]
+	["--fixtures=filter", "--only=test_", "--skip=test_beta_"], ["--fixtures=leaves"],
+	["--fixtures=slow", "--limit-ms=500"], ["--fixtures=hung", "--limit-ms=500"]]
 const AT_ONCE := 4
 
 ## By flags: a run's exit code and what it printed.
@@ -40,101 +40,43 @@ func _start_runner(flags: Array) -> Array:
 	return [code, "\n".join(PackedStringArray(out)).replace("\r", "")]
 
 
-func test_planted_failures_end_with_1() -> void:
-	var r := _runner(["--fixtures"])
-	eq(r[0], 1, "exit code")
+## Checks the run's exit code and that each of `lines` is in its output. Returns the output.
+func _says(flags: Array, code: int, lines: Array[String]) -> String:
+	var r := _runner(flags)
+	eq(r[0], code, "exit code")
 	var text: String = r[1]
-	for line: String in ["PASS test_planted.gd test_that_passes", "FAIL test_planted.gd test_that_fails",
-			"FAIL test_planted.gd test_that_hits_an_error", "FAIL test_planted.gd test_that_checks_nothing",
-			"FAIL test_planted_broken.gd: script failed to load", "FAIL test_planted_empty.gd: no tests in file",
-			"RESULT: FAIL 5 of 6"]:
+	for line in lines:
 		check(text.contains(line), "missing line: " + line)
+	return text
+
+
+func test_planted_failures_end_with_1() -> void:
+	_says(["--fixtures"], 1, ["PASS test_planted.gd test_that_passes", "FAIL test_planted.gd test_that_fails",
+		"FAIL test_planted.gd test_that_hits_an_error", "FAIL test_planted.gd test_that_checks_nothing",
+		"FAIL test_planted_broken.gd: script failed to load", "FAIL test_planted_empty.gd: no tests in file",
+		"RESULT: FAIL 5 of 6"])
 
 
 func test_a_run_with_no_tests_fails() -> void:
-	var r := _runner(["--fixtures=none"])
-	eq(r[0], 1, "exit code")
-	var text: String = r[1]
-	check(text.contains("RESULT: FAIL 0 of 0"), "missing RESULT line")
+	_says(["--fixtures=none"], 1, ["RESULT: FAIL 0 of 0"])
 
 
 func test_no_filter_runs_every_file() -> void:
-	var r := _runner(["--fixtures=filter"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
-	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
-	check(text.contains("RESULT: PASS 2"), "missing RESULT line")
+	var text := _says(["--fixtures=filter"], 0, ["PASS test_alpha_one.gd test_passes",
+		"PASS test_beta_two.gd test_passes", "RESULT: PASS 2"])
 	check(not text.contains("FILTER"), "a FILTER line printed with no filter")
+	check(not text.contains("SKIPPED"), "a SKIPPED line with nothing skipped")
 
 
-func test_only_runs_the_named_group() -> void:
-	var r := _runner(["--fixtures=filter", "--only=test_alpha_"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
-	check(not text.contains("test_beta_two.gd"), "beta ran under --only=test_alpha_")
-	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
-	check(text.contains("FILTER only=test_alpha_"), "missing FILTER line")
-
-
-func test_skip_leaves_the_group_out() -> void:
-	var r := _runner(["--fixtures=filter", "--skip=test_alpha_"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
-	check(not text.contains("test_alpha_one.gd"), "alpha ran under --skip=test_alpha_")
-	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
-	check(text.contains("FILTER skip=test_alpha_"), "missing FILTER line")
-
-
-func test_only_then_skip_work_together() -> void:
-	var r := _runner(["--fixtures=filter", "--only=test_", "--skip=test_beta_"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
+func test_the_flags_reach_the_filter_and_are_said() -> void:
+	var text := _says(["--fixtures=filter", "--only=test_", "--skip=test_beta_"], 0,
+		["PASS test_alpha_one.gd test_passes", "RESULT: PASS 1", "FILTER only=test_ skip=test_beta_"])
 	check(not text.contains("test_beta_two.gd"), "beta ran under --skip=test_beta_")
-	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
-
-
-func test_only_takes_a_list_of_prefixes() -> void:
-	var r := _runner(["--fixtures=filter", "--only=test_alpha_,test_beta_"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
-	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
-	check(text.contains("RESULT: PASS 2"), "missing RESULT line")
-	check(text.contains("FILTER only=test_alpha_,test_beta_"), "missing FILTER line")
-
-
-func test_skip_takes_a_list_of_prefixes() -> void:
-	var r := _runner(["--fixtures=filter", "--skip=test_alpha_,test_beta_"])
-	eq(r[0], 1, "exit code")
-	var text: String = r[1]
-	check(text.contains("RESULT: FAIL 0 of 0"), "a file of the skip list still ran")
-
-
-func test_every_prefix_of_a_list_counts() -> void:
-	var r := _runner(["--fixtures=filter", "--skip=test_nothing_,test_alpha_"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
-	check(not text.contains("test_alpha_one.gd"), "the second prefix of --skip was ignored")
-
-
-## An empty entry must not match every file.
-func test_a_trailing_comma_adds_no_prefix() -> void:
-	var r := _runner(["--fixtures=filter", "--only=test_alpha_,"])
-	eq(r[0], 0, "exit code")
-	var text: String = r[1]
-	check(text.contains("RESULT: PASS 1"), "want only the alpha file")
-	check(not text.contains("test_beta_two.gd"), "beta ran under --only=test_alpha_,")
 
 
 ## tools/newgame-tests.sh reads these lines for its list of the slowest files.
 func test_each_file_prints_its_time_once_in_whole_ms() -> void:
-	var r := _runner(["--fixtures=filter"])
-	var text: String = r[1]
+	var text: String = _runner(["--fixtures=filter"])[1]
 	var line := RegEx.create_from_string("(?m)^TIME (\\S+) \\d+$")
 	var files: Array[String] = []
 	for found in line.search_all(text):
@@ -142,8 +84,29 @@ func test_each_file_prints_its_time_once_in_whole_ms() -> void:
 	eq(files, ["test_alpha_one.gd", "test_beta_two.gd"] as Array[String], "one TIME line per file")
 
 
-func test_a_prefix_matching_nothing_fails() -> void:
-	var r := _runner(["--fixtures=filter", "--only=test_nothing_"])
-	eq(r[0], 1, "exit code")
-	var text: String = r[1]
-	check(text.contains("RESULT: FAIL 0 of 0"), "missing RESULT line")
+func test_a_test_past_the_limit_ends_the_run_and_is_named() -> void:
+	var text := _says(["--fixtures=slow", "--limit-ms=500"], 1,
+		["FAIL runner: over 500 ms, in test_slow.gd test_that_blocks", "RESULT: FAIL 1 of 2"])
+	check(not text.contains("test_that_comes_after"), "no test after the limit")
+
+
+func test_a_test_that_waits_for_ever_is_ended_and_named() -> void:
+	_says(["--fixtures=hung", "--limit-ms=500"], 1,
+		["FAIL runner: over 500 ms, in test_hung.gd test_that_waits_for_ever", "RESULT: FAIL 1 of 1"])
+
+
+func test_what_a_test_changed_of_the_engine_is_put_back() -> void:
+	_says(["--fixtures=leaves"], 1, ["PASS test_leaves.gd test_1_changes_the_engine",
+		"PASS test_leaves.gd test_2_finds_it_as_it_was"])
+
+
+func test_an_error_while_a_tests_scene_goes_is_that_tests_own() -> void:
+	_says(["--fixtures=leaves"], 1, ["FAIL test_leaves.gd test_3_fails_at_the_exit: ",
+		"PASS test_leaves.gd test_4_is_not_blamed", "FAIL test_leaves.gd test_5_fails_at_the_end: ",
+		"PASS test_leaves.gd test_6_is_not_blamed_either"])
+
+
+## Three fail: 3, 5 and 8. Of eight, the one that could not look is in neither count.
+func test_a_test_that_could_not_look_is_counted_as_skipped_and_hides_no_fault() -> void:
+	_says(["--fixtures=leaves"], 1, ["SKIP test_leaves.gd test_7_cannot_look: planted",
+		"FAIL test_leaves.gd test_8_fails_before_it_cannot_look: planted fault", "SKIPPED 1\n", "RESULT: FAIL 3 of 7"])
