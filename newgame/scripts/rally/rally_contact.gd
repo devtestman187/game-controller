@@ -48,7 +48,7 @@ static func touch(a: RallyCar, b: RallyCar, car_size: float) -> Touch:
 ## soft edges; loop_a keeps today's push.
 static func separate_cars(cars: Array[RallyCar], car_size := 1.0, track: RallyTrack = null) -> void:
 	var min_gap := 2.0 * Rules.CAR_RADIUS_TILES * car_size
-	var held := track != null and PushEdge.RallyEdges.of(track) != null
+	var held := track != null and track.edges != null
 	for i in cars.size():
 		for j in range(i + 1, cars.size()):
 			if cars[i].airborne() or cars[j].airborne():

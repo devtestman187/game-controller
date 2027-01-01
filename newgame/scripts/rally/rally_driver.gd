@@ -10,7 +10,6 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Plan := preload("res://scripts/rally/rally_driver_plan.gd")
 const Line := preload("res://scripts/rally/rally_driver_line.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 
 ## How far ahead the driver aims, at strength 0 and 1.
 const LOOK_WEAK_TILES := 0.75
@@ -141,7 +140,7 @@ func _turn_back(sim: RallySim, car: RallyCar, progress: float) -> Steer.Kind:
 
 # True on a track whose edges hold a car's side, for a driver that keeps a line.
 func _minds_the_side(sim: RallySim) -> bool:
-	return sim.settings.driver_lines and RallyEdges.of(sim.track) != null
+	return sim.settings.driver_lines and sim.track.edges != null
 
 
 # A car far to one side and not yet turned back steers in before the hedge or the grass gets it.

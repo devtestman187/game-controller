@@ -24,7 +24,7 @@ const RallyGrid := preload("res://scripts/rally/rally_grid.gd")
 enum Phase { COUNTDOWN, RACING, FINISHED }
 
 ## Float slack when a countdown or a timer is meant to hit exactly zero.
-const TIMER_SLACK_S := 1e-9
+const TIMER_SLACK_S := RallyBump.TIMER_SLACK_S
 
 var track: RallyTrack
 var settings: RallySettings
@@ -198,8 +198,10 @@ func _let_rabbit_back() -> void:
 		return
 	# The rabbit's spot as a car from behind the line meets it, plus the reach of its hit.
 	var clear := track.rabbit_progress - track.length() + Rules.RABBIT_HIT_HALF_LENGTH_TILES * settings.car_size
-	if cars.values().all(func(c: RallyCar) -> bool: return c.race_distance(track) >= clear):
-		world.rabbit.come_back(time_s)
+	for id in cars:
+		if cars[id].race_distance(track) < clear:
+			return
+	world.rabbit.come_back(time_s)
 
 
 func _finish(car: RallyCar) -> void:
@@ -215,7 +217,9 @@ func _finish(car: RallyCar) -> void:
 
 # Every car (computer cars too) finished ends the race on this tick; else the last call or the hard stop does.
 func _check_end() -> void:
-	var all_finished := not cars.is_empty() and cars.values().all(func(c: RallyCar) -> bool: return c.finished)
+	var all_finished := not cars.is_empty()
+	for id in cars:
+		all_finished = all_finished and cars[id].finished
 	var called := _last_call_on and _last_call_left_s <= TIMER_SLACK_S
 	var limit_s := Rules.hard_stop_s(settings.laps, track.length()) * settings.timer_scale
 	var stopped := race_time_s >= limit_s - TIMER_SLACK_S

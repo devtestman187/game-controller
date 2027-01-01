@@ -92,7 +92,7 @@ func after_move(pose: Pose, dt: float, steer: Steer.Kind, track: RallyTrack, air
 		return false
 	var progress := track.nearest_progress(pose.x, pose.y)
 	var side := signf(track.lateral_offset(pose.x, pose.y))
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var kind := edges.kind(side, progress)
 	if _against != 0.0 and (side != _against or kind != _against_kind):
 		_release()
@@ -167,12 +167,11 @@ func _set_back(pose: Pose, dt: float, track: RallyTrack) -> void:
 
 # Puts the car `away` tiles from the road's middle, on the side it is on.
 func _clamp(pose: Pose, track: RallyTrack, away: float) -> void:
-	var c := track.point_at(track.nearest_progress(pose.x, pose.y))
-	var dist := sqrt((pose.x - c.x) * (pose.x - c.x) + (pose.y - c.y) * (pose.y - c.y))
-	if dist <= 0.0:
+	var to := track.at_distance(pose.x, pose.y, away)
+	if to == null:
 		return
-	pose.x = c.x + (pose.x - c.x) / dist * away
-	pose.y = c.y + (pose.y - c.y) / dist * away
+	pose.x = to.x
+	pose.y = to.y
 
 
 # How much of the nose points away from the road on `side` (the right of the way is (-ty, tx)).

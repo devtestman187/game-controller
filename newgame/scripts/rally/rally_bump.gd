@@ -3,6 +3,9 @@
 ## past it, and the one ahead is nudged on a little. A pair that touches at more than a gentle closing speed also hops
 ## apart. Nobody is taken back along their way or pushed past the road's edge, and headings and speeds are never
 ## touched. Keeps each pair's hop, pause and nudge between steps.
+## Places are 64-bit, as all the rules' are. The pushes here and in rally_contact.gd are worked out in the engine's
+## 32-bit Vector2 and then added to them, and a pair's reach is asked once in each. One device runs a race, so that is
+## safe; but every recorded race holds these exact numbers, so neither side is to be turned into the other.
 extends RefCounted
 
 const RallyCar := preload("res://scripts/rally/rally_car.gd")

@@ -1,7 +1,8 @@
 ## The rabbit's crossing schedule: one crossing every period, the first one at a time the race's first draw picks.
 extends RefCounted
 
-const Rules := preload("res://scripts/rally/rally_rules.gd")
+const Same := preload("res://scripts/rally/rally_rabbit.gd")
+const Rules :=preload("res://scripts/rally/rally_rules.gd")
 
 ## When crossing 0 begins.
 var first_start_s: float
@@ -16,12 +17,12 @@ func _init(first_start: float) -> void:
 
 ## The schedule for a draw in 0..1. The first crossing is never sooner than the warning time, so every crossing is
 ## warned in full. A replay hands in the recorded draw.
-static func from_draw(draw: float) -> RefCounted:
+static func from_draw(draw: float) -> Same:
 	return new(Rules.RABBIT_WARN_S + draw * Rules.RABBIT_PERIOD_S)
 
 
 ## Takes one draw from the race's seeded generator.
-static func from_rng(rng: RandomNumberGenerator) -> RefCounted:
+static func from_rng(rng: RandomNumberGenerator) -> Same:
 	return from_draw(rng.randf())
 
 
