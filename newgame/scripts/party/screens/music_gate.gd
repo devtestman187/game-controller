@@ -61,7 +61,9 @@ static func piece_of(party: Party, choices: Choices, list: MusicList) -> MusicLi
 		return list.by_file(PAGE_FILE)
 	match party.phase:
 		Party.Phase.GAME, Party.Phase.RESULTS:
-			var game := "shape" if party.kind() == Result.Game.SHAPE_RACE else "rally"
+			# At the results the party's kind is the next game's already.
+			var kind := party.last_result.kind if party.phase == Party.Phase.RESULTS else party.kind()
+			var game := "shape" if kind == Result.Game.SHAPE_RACE else "rally"
 			return choices.piece_for(game, list)
 		Party.Phase.REWARD, Party.Phase.END:
 			return list.by_file(WIN_FILE)

@@ -18,14 +18,18 @@ func test_each_phase_has_its_piece() -> void:
 		party.phase = phase
 		var piece := MusicGate.piece_of(party, choices, list)
 		eq("" if piece == null else piece.file, "pop-a.ogg", "phase %d" % phase)
-	for phase: Party.Phase in [Party.Phase.GAME, Party.Phase.RESULTS]:
-		party.phase = phase
-		party.games_played = 0
-		var piece := MusicGate.piece_of(party, choices, list)
-		eq("" if piece == null else piece.file, "rally-1.ogg", "rally, phase %d" % phase)
-		party.games_played = 1
-		piece = MusicGate.piece_of(party, choices, list)
-		eq("" if piece == null else piece.file, "shape-1.ogg", "shape, phase %d" % phase)
+	party.phase = Party.Phase.GAME
+	eq(MusicGate.piece_of(party, choices, list).file, "rally-1.ogg", "in a Rally")
+	party.games_played = 1
+	eq(MusicGate.piece_of(party, choices, list).file, "shape-1.ogg", "in a Shape Race")
+	# At the results the game has been counted, so the party's kind is the next one's already.
+	party.phase = Party.Phase.RESULTS
+	party.last_result = Result.new()
+	party.last_result.kind = Result.Game.RALLY
+	eq(MusicGate.piece_of(party, choices, list).file, "rally-1.ogg", "a Rally's results, a Shape Race next")
+	party.games_played = 2
+	party.last_result.kind = Result.Game.SHAPE_RACE
+	eq(MusicGate.piece_of(party, choices, list).file, "shape-1.ogg", "a Shape Race's results, a Rally next")
 	choices.shape = Choices.OFF
 	check(MusicGate.piece_of(party, choices, list) == null, "Off: nothing")
 
