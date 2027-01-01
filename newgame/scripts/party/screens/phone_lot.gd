@@ -34,7 +34,10 @@ var view := View.new()
 var picture := SubViewport.new()
 ## The part of this page, in its own coordinates, that the house and its toy must keep to, clear of the card and the
 ## buttons; empty for all right of the card's share.
-var room := Rect2()
+var room := Rect2():
+	set(value):
+		room = value
+		_compare_due = true
 ## The screen's safe area, in this page's coordinates: the "+" stays whole inside it. Empty while no page says.
 var safe_area := Rect2()
 ## Where the page's buttons start, in its own coordinates: the "+" stays above them. 0 while no page says.
@@ -56,6 +59,9 @@ var _lot: ViewLot
 ## What the house was last asked for, and what stands, as plain values that can be compared.
 var _wanted: Array = []
 var _standing: Array = []
+## Whether those two are the same, and that one of them, the picture's size or the room was set since they were compared.
+var _same := false
+var _compare_due := true
 ## Time into the glide; from GLIDE_S on there is none.
 var _glide_s := GLIDE_S
 ## How long the street has been held still.
@@ -121,6 +127,7 @@ func show_lot(lot: ViewLot, drop := false, group := 0, down := false) -> void:
 	# The paint key holds the color set too: the same lot is another picture in another set.
 	_wanted = [lot.look.paint_key(), lot.look.hat, lot.cheers, lot.champion,
 		lot.entries.map(func(entry: Entry) -> String: return entry.text())]
+	_compare_due = true
 	_start()
 	_look_for_landing()
 
@@ -219,9 +226,12 @@ func advance(delta_s: float) -> void:
 		_draw_once()
 
 
-## Whether the house stands as it was last asked for.
+## Whether the house stands as it was last asked for. Asked at every picture, so it compares only after a change.
 func is_standing() -> bool:
-	return not _standing.is_empty() and _standing == _asked()
+	if _compare_due:
+		_compare_due = false
+		_same = not _standing.is_empty() and _standing == _asked()
+	return _same
 
 
 func _process(delta: float) -> void:
@@ -260,10 +270,9 @@ func _hold_fall() -> void:
 
 # Puts the house, as far as it is built, where the fall has it.
 func _pose() -> void:
-	var toy := view.get_node_or_null("Built/Lot0/Toy") as Node3D
-	if toy == null or view.floors.is_empty():
+	if view.toy == null or view.floors.is_empty():
 		return
-	_fall.pose(view.get_node("Built/Lot0/House") as View.House, toy, view.floors, view.camera.position)
+	_fall.pose(view.house, view.toy, view.floors, view.camera.position)
 	# A picture put away has no screen to place the "+" on.
 	if picture.is_inside_tree():
 		var wide := room.end.x if room.has_area() else size.x
@@ -288,6 +297,7 @@ func _start() -> void:
 		return
 	if picture.size != Vector2i(size):
 		picture.size = Vector2i(size)
+		_compare_due = true
 	if is_standing():
 		return
 	var steps := view.steps(_lot)
@@ -296,12 +306,16 @@ func _start() -> void:
 	var asked := _asked()
 	steps.append(Step.new("stands", func() -> void:
 		_standing = asked
+		_compare_due = true
+		if _fall != null:
+			_fall.measure_anew()
 		_aim()))
 	# What stood stays seen while it is built again: nothing is drawn before the last piece.
 	picture.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.ahead.build(steps)
 	# What stood is changed a piece at a time from here: asked for again before the new lot stands, it is built again.
 	_standing = []
+	_compare_due = true
 
 
 func _aim() -> void:
