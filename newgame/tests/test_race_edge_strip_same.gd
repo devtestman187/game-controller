@@ -17,9 +17,9 @@ class CountingMesher extends "res://scripts/models.gd".Mesher:
 		worked_out += 1
 		super(a, b, c, color, out)
 
-	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array, at := Vector3i(0, 1, 2)) -> void:
+	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
 		worked_out += 1
-		super(p, color, n, at)
+		super(p, color, n)
 
 
 func test_the_strip_is_the_same_as_made_the_old_way() -> void:
