@@ -8,7 +8,8 @@ const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const Goal := preload("res://scripts/house/house_goal.gd")
-const PlayerLook := preload("res://scripts/player_look.gd")
+const HouseLast := preload("res://scripts/house/house_last.gd")
+const PlayerLook :=preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HousePale := preload("res://scripts/house/house_pale.gd")
@@ -34,6 +35,7 @@ func _init() -> void:
 	_material.shader = SHADER
 	material_override = _material
 	show_pale(0.0, 1.0)
+	shine(HouseLast.NO_SHINE)
 
 
 ## What builds these floors, piece by piece; only the last step changes what is seen. None if they stand already.
@@ -44,7 +46,7 @@ func steps(count: int, golden: bool, look: PlayerLook, houses: int) -> Array[Ste
 		return out
 	var own := look.copy()
 	for at in mini(count, PRIZES):
-		out.append(Step.new("pale prize", _prize.bind(at, own)))
+		out.append(Step.new("pale prize", _prize_ahead.bind(at, own)))
 	var floors: Array[Array] = []
 	floors.resize(count)
 	for at in count:
@@ -97,6 +99,14 @@ static func _prize(at: int, look: PlayerLook) -> HouseStatue:
 	return HouseStatue.of(STATUE, look.ink())
 
 
+# Makes the prize for the floor's step: a cup and a car are kept anyway, a statue waits for who asks next.
+static func _prize_ahead(at: int, look: PlayerLook) -> void:
+	if at % PRIZES == PRIZES - 1:
+		HouseStatue.ahead(STATUE, look.ink())
+	else:
+		_prize(at, look)
+
+
 # One floor with its prize, marked for the shader, as mesh arrays into its place in `into`.
 func _floor(into: Array[Array], at: int, golden: bool, look: PlayerLook, houses: int) -> void:
 	var made := HouseMesh.new()
@@ -105,7 +115,7 @@ func _floor(into: Array[Array], at: int, golden: bool, look: PlayerLook, houses:
 	var room := HouseMesh.inside(HouseFloor.of("", HouseFloor.STARS_LEAST, golden), houses, foot)
 	_put(made, _prize(at, look), room)
 	made.mark(Vector2(at, foot))
-	into[at] = made.mesh(_material).surface_get_arrays(0)
+	into[at] = made.surface()
 
 
 # Stands the prize on the room's floor just behind the front pillars, as large as PRIZE_ROOM lets it be.
@@ -117,9 +127,7 @@ static func _put(made: HouseMesh, prize: HouseStatue, room: AABB) -> void:
 	for i in colors.size():
 		colors[i] = Color(colors[i], PRIZE_ALPHA)
 	corners[Mesh.ARRAY_COLOR] = colors
-	var box := AABB(points[0], Vector3.ZERO)
-	for point in points:
-		box = box.expand(point)
+	var box := HouseStatue.box_of(points)
 	var fit := room.size * PRIZE_ROOM / box.size
 	var size := minf(fit.x, minf(fit.y, fit.z))
 	var stands := Vector3(box.get_center().x, box.position.y, box.get_center().z)
