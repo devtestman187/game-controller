@@ -9,6 +9,8 @@ const PARTY_ALLOWED: Array[String] = [
 	"res://scripts/party/screens/title_page.gd", "res://scripts/party/screens/party_parts.gd",
 	"res://scripts/party/screens/player_heads.gd", "res://scripts/party/color_help.gd",
 	"res://scripts/party/saved_json.gd", "res://scripts/party/party_names.gd",
+	# The title's own way from button to button, which every menu shares: 1 KB.
+	"res://scripts/party/screens/party_focus.gd",
 	# Two small records that a toy's place names.
 	"res://scripts/party/party_reward.gd", "res://scripts/party/party_entry.gd",
 ]
