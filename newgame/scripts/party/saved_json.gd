@@ -39,7 +39,7 @@ static func read(path: String, version: int) -> Dictionary:
 
 ## What the two files hold, in the order they count in, for a reader that knows several versions.
 static func read_both(path: String) -> Array[Dictionary]:
-	return [_read_one(path + TextFile.SECOND_SUFFIX),_read_one(path)]
+	return [_read_one(path + SECOND_SUFFIX), _read_one(path)]
 
 
 ## As read(), of what read_both() gave.

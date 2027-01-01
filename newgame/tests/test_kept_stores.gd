@@ -9,6 +9,9 @@ const PartyReward := preload("res://scripts/party/party_reward.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const HouseStatue := preload("res://scripts/house/house_statue.gd")
+const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
+const Heads := preload("res://scripts/toys/heads.gd")
 const KeptState := preload("res://tests/kept_state.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
@@ -36,7 +39,7 @@ var _kit := Kit.new()
 
 
 func _forget() -> void:
-	Toy._built.clear()
+	Toy.forget()
 	Cup._cars_built.clear()
 	Cup._parts.clear()
 	Reward._built.clear()
@@ -143,6 +146,30 @@ func test_a_prize_not_measured_is_so_again_when_the_stores_are_put_back() -> voi
 	eq(HousePrizes.ready_steps(each, look).size(), 0, "steps once it is measured")
 	stores.restore()
 	eq(HousePrizes.ready_steps(each, look).size(), 2, "steps after the stores are put back")
+
+
+## The same for what a toy's and a statue's own steps leave for the next one: begun bodies, heads, hats, statues.
+func test_what_a_step_leaves_for_the_next_is_gone_when_the_stores_are_put_back() -> void:
+	_forget()
+	Heads._kept.clear()
+	HeadMesh._tops.clear()
+	HouseStatue._ahead.clear()
+	var stores := KeptState.new()
+	var look := _look(0)
+	# The head and the trunk, without the body that uses the trunk up.
+	var toy := Toy.new(_kit)
+	var steps := toy.ready_steps(look, false, false)
+	steps[0].run.call()
+	steps[1].run.call()
+	HeadMesh.hat_top(Heads.of(look.animal), look.ink(), "cap")
+	HouseStatue.ahead("castle", look.ink())
+	eq(_left_for_the_next(), [1, 1, 1, 1] as Array[int], "trunks, heads, hats and statues after the steps")
+	stores.restore()
+	eq(_left_for_the_next(), [0, 0, 0, 0] as Array[int], "after the stores are put back")
+
+
+func _left_for_the_next() -> Array[int]:
+	return [Toy._trunks.size(), Heads._kept.size(), HeadMesh._tops.size(), HouseStatue._ahead.size()]
 
 
 func test_a_dropped_look_still_shows_what_holds_it_and_is_built_anew() -> void:
