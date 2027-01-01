@@ -53,6 +53,19 @@ func read(session: RaceSession, players: Array[Player]) -> Result:
 	return _result
 
 
+## The car of each entry of a result's places: a player's own, and for each computer the next computer car in race
+## order.
+static func cars_of(race: HostRace, places: Array[int]) -> Array[String]:
+	var computers: Array[String] = race.session.places()
+	for number in places:
+		if number != Player.COMPUTER:
+			computers.erase(race.car_of(number))
+	var out: Array[String] = []
+	for number in places:
+		out.append(computers.pop_front() if number == Player.COMPUTER else race.car_of(number))
+	return out
+
+
 func _forget() -> void:
 	_numbers.clear()
 	_away.clear()

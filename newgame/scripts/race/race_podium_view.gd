@@ -112,7 +112,7 @@ func _begin() -> void:
 	if _ahead == null:
 		_build_ahead()
 	_ahead.finish()
-	var ids := Cast.who(_session.places(), _humans())
+	var ids := Cast.who(_page.standing_now(), _humans())
 	stage.arrange(ids)
 	stage.visible = true
 	var inks: Array[Color] = []
@@ -211,7 +211,7 @@ func _drop() -> void:
 
 ## A press on the host's screen skips, as in the Shape Race's ending. Not under Pause, and the corner's is its own.
 func _input(event: InputEvent) -> void:
-	if not showing or _page.covered or _page.paused_now() or not _is_press(event):
+	if not showing or not _page.in_game() or _page.covered or _page.paused_now() or not _is_press(event):
 		return
 	var at: Variant = event.get("position")
 	if at != null and _page.corner.visible and _page.corner.get_global_rect().has_point(at):

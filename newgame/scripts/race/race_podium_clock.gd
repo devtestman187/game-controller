@@ -24,6 +24,11 @@ func over() -> bool:
 	return at_ms >= length_ms
 
 
+## Nobody is there to watch it any more: it is over.
+func finish() -> void:
+	at_ms = length_ms
+
+
 ## A press on the big screen: ends it from SKIP_AFTER_MS on. True when it did.
 func press() -> bool:
 	if over() or at_ms < SKIP_AFTER_MS:
