@@ -163,16 +163,19 @@ func test_an_animal_toy_is_four_draws_and_keeps_its_faces_and_wings() -> void:
 
 
 func test_each_face_is_built_in_at_most_8_ms() -> void:
-	var worst := 0.0
-	for animal in ANIMALS:
-		for face in EIGHT:
-			var best := INF
-			for run in 3:
-				Faces.forget()
-				var started := Time.get_ticks_usec()
-				Faces.mesh(animal, face)
-				best = minf(best, (Time.get_ticks_usec() - started) / 1000.0)
-			worst = maxf(worst, best)
-			check(_points(Faces.mesh(animal, face)).size() > 0, "%s %s is built" % [animal, face])
+	var worst: float = (await smallest(_faces_ms, STEP_MS)).max()
 	# A body is built in several steps; test_toy_animals times each.
 	check(worst <= STEP_MS, "worst step %.1f ms" % worst)
+
+
+# One go: each face's time in ms, built from nothing.
+func _faces_ms() -> Array[float]:
+	var took: Array[float] = []
+	for animal in ANIMALS:
+		for face in EIGHT:
+			Faces.forget()
+			var started := Time.get_ticks_usec()
+			var mesh := Faces.mesh(animal, face)
+			took.append((Time.get_ticks_usec() - started) / 1000.0)
+			check(_points(mesh).size() > 0, "%s %s is built" % [animal, face])
+	return took

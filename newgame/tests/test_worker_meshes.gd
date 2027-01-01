@@ -109,22 +109,26 @@ func test_away_is_all_gray() -> void:
 
 
 func test_a_toy_is_built_in_steps_of_at_most_8_ms() -> void:
-	var worst: Dictionary[String, float] = {}
-	# The lion with a party hat and the angel's face, the most to build; the best of three runs, so that another
-	# program's load does not count.
+	# The lion with a party hat and the angel's face, the most to build.
 	var look := PlayerLook.new(6, "party", "lion", "angel")
-	for run in 3:
-		Meshes.forget()
-		ToyMeshes.forget()
-		Faces.forget()
-		var steps := ToyMeshes.ready_steps(look)
-		check(steps.size() >= 20, "ball, rings, body pieces and the faces each a step: %d" % steps.size())
-		for i in steps.size():
-			var started := Time.get_ticks_usec()
-			steps[i].run.call()
-			var ms := (Time.get_ticks_usec() - started) / 1000.0
-			var key := "%d %s" % [i, steps[i].kind]
-			worst[key] = minf(worst.get(key, INF), ms)
-	for key: String in worst:
-		check(worst[key] <= STEP_MS, "step %s took %.1f ms" % [key, worst[key]])
+	var kinds: Array[String] = []
+	var best := await smallest(_toy_ms.bind(look, kinds), STEP_MS)
+	check(best.size() >= 20, "ball, rings, body pieces and the faces each a step: %d" % best.size())
+	for i in best.size():
+		check(best[i] <= STEP_MS, "step %d %s took %.1f ms" % [i, kinds[i], best[i]])
 	check(ToyMeshes.ready_steps(look).is_empty(), "nothing left to build")
+
+
+# One go: each step's time in ms of a toy built from nothing.
+func _toy_ms(look: PlayerLook, kinds: Array[String]) -> Array[float]:
+	Meshes.forget()
+	ToyMeshes.forget()
+	Faces.forget()
+	kinds.clear()
+	var took: Array[float] = []
+	for step in ToyMeshes.ready_steps(look):
+		var started := Time.get_ticks_usec()
+		step.run.call()
+		took.append((Time.get_ticks_usec() - started) / 1000.0)
+		kinds.append(step.kind)
+	return took

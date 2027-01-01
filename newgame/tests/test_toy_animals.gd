@@ -212,21 +212,8 @@ func test_every_heads_parts_add_at_most_900_triangles() -> void:
 func test_a_toy_body_is_built_in_small_steps_each_within_8_ms() -> void:
 	var look := PlayerLook.new(1, "party")
 	for animal in ALL:
-		var best: Array[float] = []
 		var shares: Array[int] = []
-		for run in 3:
-			ToyMeshes.forget()
-			var steps := ToyMeshes.steps(look, animal, "angel", false)
-			for i in steps.size():
-				var before := ToyMeshes.corners_built()
-				var started := Time.get_ticks_usec()
-				steps[i].run.call()
-				var took := (Time.get_ticks_usec() - started) / 1000.0
-				if run == 0:
-					best.append(took)
-					shares.append(ToyMeshes.corners_built() - before)
-				else:
-					best[i] = minf(best[i], took)
+		var best := await smallest(_body_ms.bind(look, animal, shares), STEP_MS)
 		var body := ToyMeshes.body(look, animal, "angel", false)
 		var corners := _points(body).size()
 		check(best.size() >= 4, "%s: %d steps" % [animal, best.size()])
@@ -234,3 +221,17 @@ func test_a_toy_body_is_built_in_small_steps_each_within_8_ms() -> void:
 			check(best[i] <= STEP_MS, "%s step %d took %.1f ms" % [animal, i, best[i]])
 			check(shares[i] * 2 <= corners, "%s step %d: %d of %d corners" % [animal, i, shares[i], corners])
 		check(corners > 0 and ToyMeshes.body(look, animal, "angel", false) == body, animal + " built once")
+
+
+# One go: each step's time in ms of a body built from nothing, and in `shares` the corners each step made.
+func _body_ms(look: PlayerLook, animal: String, shares: Array[int]) -> Array[float]:
+	ToyMeshes.forget()
+	shares.clear()
+	var took: Array[float] = []
+	for step in ToyMeshes.steps(look, animal, "angel", false):
+		var before := ToyMeshes.corners_built()
+		var started := Time.get_ticks_usec()
+		step.run.call()
+		took.append((Time.get_ticks_usec() - started) / 1000.0)
+		shares.append(ToyMeshes.corners_built() - before)
+	return took
