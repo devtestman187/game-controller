@@ -123,10 +123,8 @@ func _add_music(party: Party) -> void:
 	music = MusicRow.new("shape" if party.kind() == Result.Game.SHAPE_RACE else "rally")
 	add_child(music)
 	_relink = true
-	# Laid out again, now with the row.
-	var area := _area
-	_area = Rect2()
-	lay_out(area)
+	# The card again, now with the row.
+	_fit_card()
 
 
 ## A phone's page from the party's last message. `may_go_on`: this phone leads or paused. `head` is the pauser's, or null
