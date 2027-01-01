@@ -36,6 +36,7 @@ const BOOST_DB := -10.0
 const BOLT_DB := -14.0 # many in a lap
 const COUNT_DB := -10.0
 const GO_DB := -8.0
+const ENGINE_DB := -9.0 # one engine alone; more are each lower (engine_sounds.gd)
 ## For the hosts: while their voices are on, the count's beeps are this much lower; while somebody talks, crowds and
 ## the other effects go down this far.
 const BEEPS_UNDER_VOICES_DB := -4.0
