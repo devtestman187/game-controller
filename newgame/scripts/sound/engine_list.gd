@@ -29,6 +29,8 @@ const PLACE_MOST := 2.0
 ## How long a change of speed takes to be heard, and an engine to go.
 const EASE_S := 0.12
 const FADE_S := 0.4
+## Loops that may start in one picture, over all cars; the rest start in the next.
+const STARTS_A_PICTURE := 2
 
 
 static func type_of(animal: String) -> String:
