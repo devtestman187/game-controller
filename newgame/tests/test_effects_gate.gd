@@ -4,6 +4,7 @@ extends "res://tests/music_case.gd"
 
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
 const RaceOptions := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
@@ -85,10 +86,10 @@ func test_nothing_is_loaded_on_the_title_and_everything_with_the_lobby() -> void
 	eq(loader.asked.size(), 0, "on the title")
 	page.title.main.pressed.emit()
 	await settle()
-	# 3 fireworks, 3 tires, 2 gravels and 4 + 6 + 4 + 4 crowds.
-	eq(loader.asked.size(), 26, "with the lobby")
+	# 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds and the race's 11 short ones.
+	eq(loader.asked.size(), 37, "with the lobby")
 	await settle()
-	eq(loader.asked.size(), 26, "asked once")
+	eq(loader.asked.size(), 37, "asked once")
 
 
 func test_the_race_s_start_plays_the_opening_crowd_once_and_it_is_gone_after_go() -> void:
@@ -197,13 +198,14 @@ func test_the_race_for_one_hears_its_own_car() -> void:
 	var gate := _gate_alone()
 	_told.clear()
 	gate.player.started.connect(func(kind: StringName, _path: String) -> void: _told.append(String(kind)))
+	var race := RaceSounds.new(gate.player)
 	var other: RallyCar = session.sim.cars[session.drivers.keys()[0]]
 	other.edges.grass_side = 1.0
-	gate.follow_race(session, true)
+	race.picture(session, true, 0)
 	eq(_times("gravel"), 0, "another car")
 	var mine: RallyCar = session.sim.cars[session.players[0].id]
 	mine.edges.grass_side = 1.0
-	gate.follow_race(session, true)
+	race.picture(session, true, 0)
 	eq(_times("gravel"), 1, "its own")
 	tree.root.remove_child(gate)
 	gate.free()
@@ -320,12 +322,13 @@ func _run(gate: EffectsGate) -> Array[Vector3]:
 	var session := _lone_session()
 	session.set_away("you", true)
 	var out: Array[Vector3] = []
+	var race: RaceSounds = null if gate == null else RaceSounds.new(gate.player)
 	for picture in 30 * 120:
 		if session.race_over():
 			break
 		session.run_for(1.0 / 30.0)
 		if gate != null:
-			gate.follow_race(session, false)
+			race.picture(session, false, 0)
 			gate.player.step(1.0 / 30.0)
 		if picture % 30 == 0:
 			for id: String in session.sim.cars:

@@ -12,12 +12,8 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Told := preload("res://scripts/party/party_told.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
-const RaceSession := preload("res://scripts/race/race_session.gd")
-const RallyCar := preload("res://scripts/rally/rally_car.gd")
-const Drift := preload("res://scripts/race/race_drift.gd")
+const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
 
-## How long the crowd of the start takes to go once the cars are off.
-const OPENING_FADE_S := 0.3
 ## How long a moment's sound takes to go once its page is left.
 const MOMENT_FADE_S := 0.3
 ## The sounds that belong to what is on the screen.
@@ -29,10 +25,11 @@ static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.
 var player := Player.new()
 
 var _loading := false
-## The race being heard, and which of its two crowds it has had.
-var _session: RaceSession
-var _opened := false
-var _finished := false
+var _race := RaceSounds.new(player)
+## The host whose race is listened to, and whether this screen plays any of it.
+var _heard: HostPage
+var _listening := false
+var _finger := false
 ## The part of the party on the screen: its phase, a game's results counting as the game.
 var _scene := Party.Phase.LOBBY
 ## What has had its sound: a Shape Race's match, a Rally's result, a moment's result and a party's end.
@@ -58,26 +55,51 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
-	if joined or party == null:
-		_session = null
+	_listening = not joined and party != null
+	if not _listening:
+		_race.leave()
 		player.stop_all()
 		return
 	if not _loading and volume > 0:
 		_loading = true
 		player.load_ahead()
-	var race := host.party_host.race
-	var raced := race.session != null and party.kind() == Result.Game.RALLY \
-		and (party.phase == Party.Phase.GAME or party.phase == Party.Phase.RESULTS)
-	player.hold(party.paused or (raced and race.paused))
+	_finger = finger
+	_listen_to(host)
+	player.pause_short(party.paused)
 	_leave_scene(party.phase)
-	if raced:
-		follow_race(race.session, host.draws_race_for_one(finger))
+	if _raced(host):
+		_hear_race()
 	else:
-		player.rest()
-		player.fade_out(List.OPENING, OPENING_FADE_S)
+		player.hold(party.paused)
+		_race.leave()
 	_follow_winners(host, party)
 	_follow_moment(party, pages)
 	_follow_end(party, pages)
+
+
+# The race is heard again right after each of the host's pictures, so that a count sounds with the number it shows.
+func _listen_to(host: HostPage) -> void:
+	if host == _heard:
+		return
+	_heard = host
+	host.party_host.race.happened.connect(_race.hear)
+	host.stepped.connect(_hear_race)
+
+
+func _raced(host: HostPage) -> bool:
+	var party := host.party_host.party
+	return host.party_host.race.session != null and party.kind() == Result.Game.RALLY \
+		and (party.phase == Party.Phase.GAME or party.phase == Party.Phase.RESULTS)
+
+
+func _hear_race() -> void:
+	if not _listening or not is_instance_valid(_heard) or not _raced(_heard):
+		return
+	var party := _heard.party_host.party
+	var race := _heard.party_host.race
+	player.hold(party.paused or race.paused)
+	player.pause_short(party.paused)
+	_race.picture(race.session, _heard.draws_race_for_one(_finger), _heard.party_host.resume_left_ms)
 
 
 # Before this picture's sounds start, so that only the page left behind loses its own.
@@ -104,8 +126,8 @@ func _follow_winners(host: HostPage, party: Party) -> void:
 		_cheered_match = game_match
 		player.play(List.FIREWORK)
 	var result := party.last_result
-	if party.phase == Party.Phase.RESULTS and host.party_host.race.session != null and result != _cheered_result \
-			and result.kind == Result.Game.RALLY and _names_a_winner(party, result):
+	if party.phase == Party.Phase.RESULTS and host.party_host.race.session != null and result != null \
+			and result != _cheered_result and result.kind == Result.Game.RALLY and _names_a_winner(party, result):
 		_cheered_result = result
 		player.play(List.FIREWORK)
 
@@ -142,44 +164,6 @@ func _follow_end(party: Party, pages: PointsGate) -> void:
 		player.play(List.SHOW)
 
 
-## One picture of the race. `for_one`: the screen shows one player's own car, not the whole track.
-func follow_race(session: RaceSession, for_one: bool) -> void:
-	if session != _session:
-		_session = session
-		_opened = false
-		# A race come upon with a car already home has had its cheer.
-		_finished = not session.sim.finish_ticks.is_empty()
-	if session.countdown_left_s() <= 0.0:
-		player.fade_out(List.OPENING, OPENING_FADE_S)
-	elif not _opened and not player.held():
-		_opened = true
-		player.play(List.OPENING)
-	if not _finished and not session.sim.finish_ticks.is_empty():
-		_finished = true
-		player.play(List.FINISH)
-	if session.race_over():
-		player.rest()
-	else:
-		_follow_cars(session, for_one)
-
-
 ## One sound of `kind` (effects_list.gd), for the moments away from the race. Nothing where effects are off.
 func play(kind: StringName) -> void:
 	player.play(kind)
-
-
-# Drifts are heard from the cars a person here watches: the players', or in the race for one its own. Not while the
-# computer drives one: it ends a drift it did not want after one step, which would stutter. Gravel is heard from every
-# car in sight, which in the race for one is taken to be its own.
-func _follow_cars(session: RaceSession, for_one: bool) -> void:
-	var gravel := false
-	for i in session.players.size():
-		if i == 0 or not for_one:
-			var id := session.players[i].id
-			player.drift(id, not session.is_away(id) and Drift.skids(session.sim.cars[id]))
-	for id: String in session.sim.cars:
-		if for_one and id != session.players[0].id:
-			continue
-		var car: RallyCar = session.sim.cars[id]
-		gravel = gravel or (car.edges.on_grass() and not car.airborne())
-	player.gravel(gravel)

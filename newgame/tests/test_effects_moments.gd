@@ -237,3 +237,34 @@ func test_a_phone_that_joined_and_music_at_nothing_hear_no_moment() -> void:
 	Choices.current().volume = 60
 	await _pictures(3)
 	eq(_times("firework"), 0, "off then, and nothing late")
+
+
+func test_results_without_a_result_are_no_crash() -> void:
+	await _rally_over()
+	# Nothing in the game gets here; the pages ask for the result in every picture, so it is taken away by hand.
+	_party().last_result = null
+	_effects().follow(page.host, false, true, 60)
+	var piece := MusicGate.piece_of(_party(), Choices.current(), MusicList.shared())
+	check(piece != null, "a piece still plays")
+
+
+## Won while the sounds are held: the firework comes after the pause, once, with the finished match still on the screen.
+func test_a_shape_race_won_in_a_pause_is_heard_after_it() -> void:
+	await _in_game(2, [Result.Game.SHAPE_RACE] as Array[int])
+	var game_match: Match = page.host.party_host.shape.game_match
+	# No picture is drawn between the winning step and the pause, as when both land in one.
+	for i in MOST_PICTURES:
+		if game_match.phase == Match.Phase.OVER:
+			break
+		page.host.picture(FRAME_MS)
+	eq(game_match.phase, Match.Phase.OVER, "over")
+	game_match.winner = 0
+	if not await _paused_by(Party.SCREEN):
+		return
+	await _pictures(3)
+	eq(_times("firework"), 0, "held")
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.GO_ON, _party().turn), "going on")
+	await _pictures(2)
+	eq(_times("firework"), 1, "after the pause")
+	await _to_phase(Party.Phase.RESULTS)
+	eq(_times("firework"), 1, "once")

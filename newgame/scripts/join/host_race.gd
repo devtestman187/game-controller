@@ -3,6 +3,10 @@
 ## time of each picture. It must hear of every phone from the start of hosting, race or not.
 extends RefCounted
 
+## What happened in a picture's rule steps, for whoever listens; the session's own list stays for its taker.
+signal happened(events: Array[RallySimEvent])
+
+const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
@@ -152,7 +156,9 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 			phone.away = false
 	if session != null and not paused:
 		_hand_inputs()
-		session.run_for(seconds_of(delta_ms, exact_s))
+		var events := session.run_for(seconds_of(delta_ms, exact_s))
+		if not events.is_empty():
+			happened.emit(events)
 	for phone: Phone in _phones.values():
 		if phone.connected:
 			_tell(phone)
