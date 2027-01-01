@@ -4,7 +4,6 @@ extends "res://tests/rally/rally_case.gd"
 
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
-const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const LoopB := preload("res://scripts/rally/rally_track_loop_b.gd")
 const Measure := preload("res://tests/rally/edges_measure.gd")
 
@@ -34,7 +33,7 @@ class CountingTrack extends "res://scripts/rally/rally_track.gd":
 
 func test_the_stored_edges_are_the_measured_ones_to_the_last_bit() -> void:
 	var track := RallyTrack.by_id("loop_b") as RallyTrack
-	var stored := RallyEdges.of(track) as RallyEdges
+	var stored := track.edges
 	var measured := Measure.measure(track)
 	check(measured.outer.size() > 0, "something was measured")
 	eq(stored.get(&"_open_from"), measured.open_from, "open_from; " + STALE)
@@ -55,5 +54,5 @@ func test_the_first_ask_of_a_track_searches_nothing() -> void:
 	var no_items: Array[RallyTrack.ItemSpec] = []
 	var no_corners: Array[RallyTrack.CornerSpec] = []
 	var track := CountingTrack.new("loop_b", LoopB.waypoints(), no_items, no_corners, 0.0)
-	check(RallyEdges.of(track) != null, "loop_b has edges")
+	check(track.edges != null, "loop_b has edges")
 	eq(track.searches, 0, "searches of the road on the first ask")

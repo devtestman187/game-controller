@@ -142,7 +142,7 @@ func _things() -> Array[Thing]:
 # The car boxes at full depth: (middle x, middle y, along x, along y), every STEP_TILES on each side.
 func _cars() -> Array[Vector4]:
 	var track := _track()
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var out: Array[Vector4] = []
 	for step in ceili(track.length() / STEP_TILES):
 		var progress := step * STEP_TILES
@@ -182,7 +182,7 @@ func _inside_the_hedge(thing: Thing) -> float:
 	var track := _track()
 	var progress := track.nearest_progress(thing.middle.x, thing.middle.y)
 	var side := signf(track.lateral_offset(thing.middle.x, thing.middle.y))
-	if (RallyEdges.of(track) as RallyEdges).kind(side, progress) != RallyEdges.Kind.WALL:
+	if track.edges.kind(side, progress) != RallyEdges.Kind.WALL:
 		return 1.0
 	var nearest := INF
 	for spot in thing.spots:

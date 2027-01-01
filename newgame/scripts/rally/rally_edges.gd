@@ -4,8 +4,6 @@
 ## (rally_edges_loop_b.gd) and are read between the samples.
 extends RefCounted
 
-const Same := preload("res://scripts/rally/rally_edges.gd")
-const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Stored := preload("res://scripts/rally/rally_edges_loop_b.gd")
 
@@ -28,11 +26,6 @@ func _init(loop_tiles: float) -> void:
 	_open_tiles = open[1]
 	_outer = Stored.numbers(Stored.OUTER)
 	_inner = Stored.numbers(Stored.INNER)
-
-
-## The edges of `track`, or null where it has none (loop_a keeps today's rule). The same object each time.
-static func of(track: RallyTrack) -> Same:
-	return track.edges
 
 
 ## The depth of grass with `free_tiles` of ground up to the next road, `inner` from 0 (straight) to 1 (inside a corner)

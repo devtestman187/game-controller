@@ -65,7 +65,7 @@ func _covered(strip: PackedVector2Array, progress: float, lateral: float) -> boo
 # its earth may lie there.
 func _reached_elsewhere(progress: float, lateral: float) -> bool:
 	var track := _track()
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var spot := track.point_beside(progress, lateral)
 	var q := Vector2(spot.x, spot.y)
 	for i in floori(track.length() / 0.1):
@@ -127,7 +127,7 @@ func test_there_is_no_earth_at_a_wall() -> void:
 func test_the_earth_follows_the_rule_round_the_track() -> void:
 	var strip := _strip()
 	var track := _track()
-	var edges := RallyEdges.of(track) as RallyEdges
+	var edges := track.edges
 	var walked := 0
 	for step in floori(track.length() / 0.4):
 		var progress := step * 0.4
