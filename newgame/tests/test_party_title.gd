@@ -275,7 +275,7 @@ func test_back_on_the_title_leaves_the_app() -> void:
 
 
 func test_back_on_the_title_stays_inside_the_phone_app() -> void:
-	var app := await _app(["--feed-port=0", "--feed-token=trial"])
+	var app := await _app(["--embedded"])
 	var quits := [0]
 	app.quit_app = func() -> void: quits[0] += 1
 	app.go_back()

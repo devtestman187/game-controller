@@ -14,8 +14,9 @@ import 'src/host/host_overrides.dart';
 import 'src/host/hosting.dart';
 import 'src/host/phone_godot.dart';
 import 'src/host/phone_host_setup.dart';
+import 'src/new_game/first_page.dart';
+import 'src/new_game/map_home_off.dart';
 import 'src/providers.dart';
-import 'src/trial/speed_trial.dart';
 import 'src/ui/controller_screen.dart';
 
 Future<void> main() async {
@@ -65,10 +66,9 @@ Future<void> main() async {
         launchConsentAskProvider.overrideWithValue(true),
         ...phoneHostOverrides(directories: const PhoneHostDirectories()),
         ...godotRun,
-        // This branch's trial: the iOS build carries the speed test where the 3D map's file is.
-        ...speedTrialOverrides,
+        mapHomeOffOverride,
       ],
-      child: const ControllerApp(),
+      child: const FirstPage(oldGame: ControllerApp()),
     ),
   );
 }

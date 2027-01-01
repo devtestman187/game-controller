@@ -10,7 +10,6 @@ import '../host/host_launch.dart';
 import '../host/host_start_sheet.dart';
 import '../host/hosting.dart';
 import '../providers.dart';
-import '../trial/speed_trial.dart';
 import '../ui/connect_screen.dart';
 import '../ui/settings_screen.dart';
 import 'coach_marks.dart';
@@ -170,13 +169,6 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> with SingleTi
     unawaited(launchHosting(context, ref, choice));
   }
 
-  /// A failed start says so in a short message; the next tap tries again.
-  Future<void> _openSpeedTest() async {
-    final started = await ref.read(speedTrialProvider).open();
-    if (started || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(HomeText.speedTrialNotStarted)));
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(clientStateProvider, (previous, next) {
@@ -228,7 +220,6 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> with SingleTi
                 onSettings: _openSettings,
                 onEditName: _openSettings,
                 onSearchAgain: () => unawaited(ref.read(discoveryProvider).restart()),
-                onSpeedTest: ref.watch(isIOSProvider) && !ref.watch(isTabletProvider) ? _openSpeedTest : null,
               ),
             ),
             if (_marksShow(context)) Positioned.fill(child: _marks()),

@@ -35,6 +35,28 @@ func test_the_loading_screen_has_its_faces_where_the_start_picture_has_them() ->
 				"face %d at %s: %s, want %s" % [seat, screen, got, want])
 
 
+# The iPhone app's cover before the engine is the same picture as a square over the safe height, in the middle of the
+# safe width (GodotCoverView.swift). Each phone with its safe area: the sides are the same whichever way it is held.
+func test_the_phone_apps_cover_has_its_faces_where_the_loading_screen_has_them() -> void:
+	var phones: Array[Array] = [
+		[Vector2i(667, 375), Rect2(0, 0, 667, 375)],
+		[Vector2i(812, 375), Rect2(44, 0, 724, 354)],
+		[Vector2i(844, 390), Rect2(47, 0, 750, 369)],
+		[Vector2i(874, 402), Rect2(62, 0, 750, 381)],
+		[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
+	]
+	for phone in phones:
+		var safe: Rect2 = phone[1]
+		var page := await _loading(phone[0], safe)
+		var square := Rect2(safe.get_center().x - safe.size.y / 2.0, safe.position.y, safe.size.y, safe.size.y)
+		for seat in 4:
+			var want := _face(square.size, seat)
+			want.position += square.position
+			var got := (page.find_child("Face%d" % seat, true, false) as Control).get_global_rect()
+			check(got.position.distance_to(want.position) < 0.5 and absf(got.size.x - want.size.x) < 0.5,
+				"face %d on %s: %s, want %s" % [seat, phone[0], got, want])
+
+
 # The ring of the player's color at the head's foot, in the face's middle column (no ear or hat lies there on any
 # animal), and paper in the face's lower left corner, which no head and no shadow reaches.
 func test_the_start_picture_has_the_four_faces_at_those_places() -> void:
@@ -80,8 +102,9 @@ static func _face(screen: Vector2, seat: int) -> Rect2:
 	return Rect2(left, screen.y * TOP, side, side)
 
 
-func _loading(size: Vector2i) -> Loading:
+func _loading(size: Vector2i, safe: Variant = null) -> Loading:
 	var page := Loading.new()
+	page.safe = safe
 	var vp := SubViewport.new()
 	vp.size = size
 	vp.add_child(page)
