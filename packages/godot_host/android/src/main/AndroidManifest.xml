@@ -18,5 +18,15 @@
             android:screenOrientation="sensorLandscape"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode|fontScale|locale|layoutDirection" />
+        <!-- The new game: in the app's own process. One instance that the icon brings back to the front, and no
+             change of the device builds it anew (navigation: a game pad or keyboard joins or leaves). The app that
+             starts it from its icon adds the launcher entry. -->
+        <activity
+            android:name="com.thumbparty.godothost.GameActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|touchscreen|screenSize|smallestScreenSize|screenLayout|density|uiMode|colorMode|fontScale|fontWeightAdjustment|grammaticalGender|locale|layoutDirection|mcc|mnc" />
     </application>
 </manifest>

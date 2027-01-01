@@ -1,5 +1,4 @@
-// The Godot test module. Only part of a build made with the Gradle property
-// godotTest=true (see settings.gradle.kts); a normal build never reads this file.
+// The Godot module: the game activity with its pack, and the activities of the test builds (godotTest=true).
 plugins {
     id("com.android.library")
 }
@@ -15,11 +14,12 @@ android {
 
     defaultConfig {
         minSdk = 31
+        consumerProguardFiles("consumer-rules.pro")
     }
 
 }
 
-// The Godot test pack is copied here at build time and never committed. A static
+// The pack is copied here at build time and never committed a second time. A static
 // directory carries no task dependency, so preBuild (below) runs the copy first.
 androidComponents {
     onVariants { variant ->
@@ -37,25 +37,32 @@ dependencies {
     api("androidx.fragment:fragment:1.8.6")
 }
 
-// Copies the pack named by the environment variable GODOT_TEST_PCK into the
-// module's generated assets, as godot-test.pck, before assets are merged.
-val godotPackPath = providers.environmentVariable("GODOT_TEST_PCK")
-// Its own task, so it runs even when the Copy below has no real source (variable unset).
+// One pack goes into the module's generated assets before they are merged. A test build (the same switch as in
+// the apps' settings.gradle.kts) takes the pack named by the environment variable GODOT_TEST_PCK, as
+// godot-test.pck. Every other build takes the pack the iPhone app starts, as game.pck.
+val testBuild = providers.gradleProperty("godotTest").orNull == "true" ||
+    providers.environmentVariable("GODOT_TEST").orNull == "true"
+val testPackPath = providers.environmentVariable("GODOT_TEST_PCK").orNull
+val gamePack = layout.projectDirectory.file("../../../controller_app/ios/GodotMap/Runner.pck").asFile
+val packSource = if (testBuild) testPackPath?.takeIf { it.isNotBlank() }?.let { file(it) } else gamePack
+val packName = if (testBuild) "godot-test.pck" else "game.pck"
+val packMissing = if (testBuild) {
+    "godotTest=true needs the environment variable GODOT_TEST_PCK to name an existing .pck file" +
+        " (got: ${testPackPath ?: "unset"})."
+} else {
+    "The game pack is missing: this build needs the file controller_app/ios/GodotMap/Runner.pck."
+}
+// Its own task, so it runs even when the copy below has no source.
 val checkGodotPack by tasks.registering {
     doLast {
-        val path = godotPackPath.orNull
-        if (path.isNullOrBlank() || !file(path).isFile) {
-            throw GradleException(
-                "godotTest=true needs the environment variable GODOT_TEST_PCK to name an existing .pck file" +
-                    " (got: ${path ?: "unset"}).",
-            )
-        }
+        if (packSource?.isFile != true) throw GradleException(packMissing)
     }
 }
-val copyGodotPack by tasks.registering(Copy::class) {
+// Sync, not Copy: the other kind of build's pack must not stay behind in the assets.
+val copyGodotPack by tasks.registering(Sync::class) {
     dependsOn(checkGodotPack)
-    from(godotPackPath.map { file(it) }.orElse(layout.buildDirectory.file("missing-godot-test.pck").map { it.asFile }))
-    rename { "godot-test.pck" }
+    packSource?.let { from(it) }
+    rename { packName }
     into(layout.buildDirectory.dir("generated/godotAssets"))
 }
 tasks.named("preBuild") { dependsOn(copyGodotPack) }
