@@ -22,9 +22,9 @@ const TEXT_HIGH := 0.05
 ## The clock has no room above and under its words: it stands in the lap line's own height, over the rows.
 const CALL_PAD := Vector2(Chip.PAD_WIDE, 0.0)
 ## A wide board's Back, as shares of the safe height: its width, and how far in from the right edge it ends, which is
-## left of the ranking's widest row (a lap time with its split).
+## left of the ranking's widest row (a lap time with a split of ten seconds and more).
 const WIDE_BACK_WIDE := 0.17
-const WIDE_BACK_IN := 0.4
+const WIDE_BACK_IN := 0.44
 
 signal again_pressed
 signal back_pressed
