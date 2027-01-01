@@ -39,12 +39,13 @@ func follow(host: HostPage, joined: bool, finger := false) -> void:
 	var choices := Choices.current()
 	var list := MusicList.shared()
 	var piece: MusicList.Piece = null
+	var row := _chosen_row()
 	if not joined:
-		var row := _chosen_row()
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
 	effects.follow(host, joined, finger, choices.volume)
 	player.set_volume(choices.volume)
-	player.set_quiet(party != null and party.paused)
+	# Quieter in a pause, but not while a piece is being picked there.
+	player.set_quiet(party != null and party.paused and row == "")
 	player.set_duck(effects.player.duck_db())
 	if piece == null:
 		player.want("")
