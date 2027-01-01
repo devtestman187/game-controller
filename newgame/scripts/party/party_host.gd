@@ -118,10 +118,12 @@ func _exit_tree() -> void:
 	_games.close()
 
 
-# The big screen's app left the front: nobody can see a game, so it waits.
+# The big screen's app left the front: nobody can see a game, so it waits. The system may close it there, so a game
+# that is over and still showing its ending gets its points, and is saved, first.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_APPLICATION_PAUSED or party == null:
 		return
+	party.count_ending()
 	var under_way := party.phase != Party.Phase.LOBBY and party.phase != Party.Phase.END
 	if under_way and not party.paused:
 		party.pause(Party.NOBODY)
