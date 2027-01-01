@@ -1,6 +1,10 @@
 ## The file that keeps the race's slider choices on this device. race_sliders.gd reads what is in it; tests put a
-## fake in its place.
+## fake in its place. It is written so that a cut leaves the choices before it whole, as party/saved_json.gd does: to a
+## second file first, which is then renamed over the first.
 extends RefCounted
+
+## Added to the path for the second file.
+const SECOND_SUFFIX := ".new"
 
 var path: String
 
@@ -17,8 +21,20 @@ func read() -> String:
 
 
 func write(text: String) -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var failed := _replace(text)
+	if failed != OK:
+		push_error("cannot save the race sliders: " + error_string(failed))
+
+
+func _replace(text: String) -> Error:
+	var file := FileAccess.open(path + SECOND_SUFFIX, FileAccess.WRITE)
 	if file == null:
-		push_error("cannot save the race sliders: " + error_string(FileAccess.get_open_error()))
-		return
+		return FileAccess.get_open_error()
+	var stored := _fill(file, text)
+	file.close()
+	return stored if stored != OK else DirAccess.rename_absolute(path + SECOND_SUFFIX, path)
+
+
+func _fill(file: FileAccess, text: String) -> Error:
 	file.store_string(text)
+	return file.get_error()
