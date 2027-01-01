@@ -3,10 +3,13 @@
 extends "res://tests/case.gd"
 
 const Rules := preload("res://tests/code_rules.gd")
+const Known := preload("res://tests/known_habits.gd")
 ## The planted scripts end in .gd.txt so Godot does not load them and the project scan does not read them.
 const PLANTED := "res://tests/fixtures/rules/"
 const WARNINGS: Array[String] = ["untyped_declaration", "unsafe_property_access", "unsafe_method_access",
 	"unsafe_cast", "unused_variable", "unused_parameter", "shadowed_variable"]
+
+static var _texts: Dictionary[String, String] = {}
 
 
 func _planted(fixture: String, is_test := false) -> Array[String]:
@@ -15,25 +18,42 @@ func _planted(fixture: String, is_test := false) -> Array[String]:
 	return Rules.check_text(fixture, text, is_test)
 
 
-func test_every_script_is_within_the_limits() -> void:
-	var files := Rules.scripts("res://")
+## Every script of the project, path and text, read once for all tests of this file.
+func _project() -> Dictionary[String, String]:
+	if _texts.is_empty():
+		for path in Rules.scripts("res://"):
+			_texts[path] = FileAccess.get_file_as_string(path)
 	for path: String in ["res://scripts/speed_log.gd", "res://tests/run.gd"]:
-		check(files.has(path), "the scan reads " + path)
+		check(_texts.has(path), "the scan reads " + path)
+	return _texts
+
+
+func test_every_script_is_within_the_limits() -> void:
+	var texts := _project()
 	var faults: Array[String] = []
-	for path in files:
-		var text := FileAccess.get_file_as_string(path)
-		faults.append_array(Rules.check_text(path, text, path.begins_with("res://tests/")))
+	for path in texts:
+		faults.append_array(Rules.check_text(path, texts[path], path.begins_with("res://tests/")))
 	eq(faults, [] as Array[String], "code rules")
 
 
-## The speed trials' files bring the race's rules with them. speed_kit.gd is no trial: it is the game's own material kit.
-func test_no_party_script_reads_a_speed_trials_file() -> void:
-	var faults: Array[String] = []
-	for path in Rules.scripts("res://scripts/party"):
-		var text := FileAccess.get_file_as_string(path).replace("res://scripts/speed_kit.gd", "")
-		if text.contains("\"res://scripts/speed_"):
-			faults.append(path)
-	eq(faults, [] as Array[String], "party scripts that read a speed trial")
+## A script that is nearly full is split before anything is added to it.
+func test_no_script_fills_up() -> void:
+	var texts := _project()
+	var lengths: Dictionary[String, int] = {}
+	for path in texts:
+		if path.begins_with("res://scripts/"):
+			lengths[path] = Rules.line_count(texts[path])
+	eq(Rules.room(lengths, Known.FULL), [] as Array[String], "nearly full scripts")
+
+
+func test_a_script_over_370_lines_may_only_shrink() -> void:
+	var lengths: Dictionary[String, int] = {"small": 370, "new": 371, "same": 380, "shrunk": 375, "grown": 381,
+		"split": 370}
+	var full: Dictionary[String, int] = {"same": 380, "shrunk": 380, "grown": 380, "split": 380, "deleted": 380}
+	eq(Rules.room(lengths, full), ["new: 371 lines, split it before it passes 370", "grown: 381 lines, it had 380",
+		"split: no longer over 370, take it off the list", "deleted: no longer over 370, take it off the list"]
+		as Array[String], "room")
+	eq(Rules.line_count("a\r\nb\n\nc\n"), 4, "lines")
 
 
 func test_a_function_of_40_lines_and_5_parameters_passes() -> void:

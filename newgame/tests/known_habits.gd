@@ -171,6 +171,20 @@ const USING_TRIALS: Array[String] = [
 	"res://scripts/toys/toy_meshes.gd -> res://scripts/speed_cars.gd",
 	"res://scripts/vehicles/vehicle_meshes.gd -> res://scripts/speed_cars.gd",
 ]
+## Scripts of more than 370 lines and how many each has.
+const FULL: Dictionary[String, int] = {
+	"res://scripts/house/house_town.gd": 379,
+	"res://scripts/join/join_client.gd": 395,
+	"res://scripts/join/player_page.gd": 399,
+	"res://scripts/party/party.gd": 400,
+	"res://scripts/party/party_host.gd": 382,
+	"res://scripts/party/screens/party_page.gd": 380,
+	"res://scripts/party/screens/settings_page.gd": 380,
+	"res://scripts/race/race_cars.gd": 386,
+	"res://scripts/race/race_whale.gd": 391,
+	"res://scripts/shape/shape_scene.gd": 393,
+	"res://scripts/start.gd": 396,
+}
 ## Waits for a fixed time without a reason, how many a file.
 const BARE_WAITS: Dictionary[String, int] = {
 	"res://tests/ahead_times.gd": 1,
