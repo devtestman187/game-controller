@@ -110,14 +110,14 @@ func _init() -> void:
 	NetClient.default_secret_file = func() -> NetSecretFile: return NetFakeSecretFile.new()
 
 
-## No effect loads a real file, and the hosts find no recording; test_hosts_gate.gd gives them its own. What is loaded
-## is asked for in one picture; test_hosts_ahead.gd has the real limit.
 static func _no_street() -> void:
 	NetTitleGate.default_world = func() -> NetTitleWorld: return null
 	# The saved look again, whatever the test before put in its place.
 	NetTitleGate.default_look = NetJoinParty.saved_look
 
 
+## No effect loads a real file, and the hosts find no recording; test_hosts_gate.gd gives them its own. What is loaded
+## is asked for in one picture; test_hosts_ahead.gd has the real limit.
 static func _no_sounds() -> void:
 	NetAskAhead.picture_us = 60_000_000
 	NetEffectsGate.default_loader = func() -> NetMusicLoader: return NetFakeMusicLoader.new()
