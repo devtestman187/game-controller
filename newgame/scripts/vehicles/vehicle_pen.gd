@@ -41,30 +41,41 @@ func _drop_unseen() -> void:
 			continue
 		if (_points[i + 1] - _points[i]).cross(_points[i + 2] - _points[i]).length_squared() < NO_AREA:
 			continue
-		for c in 3:
-			_points[kept] = _points[i + c]
-			_normals[kept] = _normals[i + c]
-			_colors[kept] = _colors[i + c]
-			if not _uvs.is_empty():
-				_uvs[kept] = _uvs[i + c]
-			kept += 1
-	_points.resize(kept)
-	_normals.resize(kept)
-	_colors.resize(kept)
+		if kept != i:
+			_move(i, kept)
+		kept += 3
+	_end_at(kept)
+
+
+# Puts the triangle whose first corner is `from` where the one at `to` was.
+func _move(from: int, to: int) -> void:
+	for c in 3:
+		_points[to + c] = _points[from + c]
+		_normals[to + c] = _normals[from + c]
+		_colors[to + c] = _colors[from + c]
+		if not _uvs.is_empty():
+			_uvs[to + c] = _uvs[from + c]
+
+
+func _end_at(corners: int) -> void:
+	_points.resize(corners)
+	_normals.resize(corners)
+	_colors.resize(corners)
 	if not _uvs.is_empty():
-		_uvs.resize(kept)
+		_uvs.resize(corners)
 
 
 ## Takes out the flat end facing `way` among the triangles added since there were `from`: an end that lies inside
 ## another part. Only for parts added before any lit one.
 func drop_end(from: int, way: Vector3) -> void:
-	for i in range(_points.size() - 3, from * 3 - 1, -3):
-		if minf(minf(_normals[i].dot(way), _normals[i + 1].dot(way)), _normals[i + 2].dot(way)) < UNDER:
+	var kept := from * 3
+	for i in range(from * 3, _points.size(), 3):
+		if minf(minf(_normals[i].dot(way), _normals[i + 1].dot(way)), _normals[i + 2].dot(way)) > UNDER:
 			continue
-		for c in 3:
-			_points.remove_at(i)
-			_normals.remove_at(i)
-			_colors.remove_at(i)
+		if kept != i:
+			_move(i, kept)
+		kept += 3
+	_end_at(kept)
 
 
 ## The Mesher's one surface; one with lit parts wears a copy of the material that reads their light.
