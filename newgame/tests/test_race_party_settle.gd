@@ -4,6 +4,7 @@
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
+const ScreenRoom := preload("res://scripts/race/race_screen_room.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const OldSpread := preload("res://tests/old_spread.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
@@ -47,7 +48,7 @@ func _view(session: RaceSession, old: bool) -> View:
 	var view := View.new()
 	await mount(view, FULL)
 	if old:
-		view._spread = OldSpread.new()
+		view._screen.spread = OldSpread.new()
 	view.show_session(session)
 	return view
 
@@ -91,7 +92,7 @@ func test_no_picture_of_whole_races_is_a_pixel_from_the_old_one_and_few_are_half
 			var apart := _differ(now, was)
 			most = maxf(most, apart)
 			over += 1 if apart > HALF_PX else 0
-			bunched += 0 if now._spread.rests(now._heads, now._room) else 1
+			bunched += 0 if now._screen.spread.rests(now._screen.heads, now._screen.rooms) else 1
 		check(sessions[0].race_over(), "seed %d: the race is over after %d pictures" % [race_seed, pictures])
 		check(bunched > 100, "seed %d: cars were bunched in %d pictures, want over 100" % [race_seed, bunched])
 		check(most < WHOLE_PX, "seed %d: a car is %.3f px from its old place, want under %.2f" % [race_seed, most,
@@ -112,7 +113,7 @@ func test_a_settling_pack_takes_fewer_rounds_than_before() -> void:
 	for picture in SETTLE:
 		for i in 2:
 			views[i].update()
-			rounds[i] += views[i]._spread.rounds_run
+			rounds[i] += views[i]._screen.spread.rounds_run
 	check(rounds[0] < rounds[1], "rounds over %d pictures: got %d, want under the old %d" % [SETTLE, rounds[0],
 		rounds[1]])
 	print("rounds: %d now, %d before" % rounds)
@@ -124,15 +125,15 @@ func test_the_pushing_is_told_what_a_quarter_pixel_is_at_full_size() -> void:
 	var view := await _view(session, false)
 	_put_all(session, 9.0)
 	view.update()
-	var width := View.HEAD_UNITS * View.CAR_SCALE * View.DRIVER_SCALE
+	var width := ScreenRoom.HEAD_UNITS * View.CAR_SCALE * View.DRIVER_SCALE
 	var most_px := 0.0
 	for id: String in view.cars:
 		var head := view.cars[id].transform * (view.cars[id].get_node("Driver") as Node3D).transform \
-			* View.HEAD_MIDDLE
+			* ScreenRoom.HEAD_MIDDLE
 		var side := head + view.camera.basis.x * width
 		most_px = maxf(most_px, view.camera.unproject_position(head).distance_to(
 			view.camera.unproject_position(side)))
-	var told_px := view._spread.still_widths * most_px
+	var told_px := view._screen.spread.still_widths * most_px
 	check(absf(told_px - STILL_PX) < 0.01, "a step of %.4f px ends the pushing, want %.2f" % [told_px, STILL_PX])
 
 
@@ -148,7 +149,8 @@ func test_standing_cars_do_not_tremble_in_a_pack_or_at_an_edge() -> void:
 		for picture in SETTLE:
 			view.update()
 		for id: String in view.cars:
-			if view._room[id].size.x < 2.0 * Spread.MOST - 0.001 or view._room[id].size.y < 2.0 * Spread.MOST - 0.001:
+			var room := view._screen.rooms[id].size
+			if room.x < 2.0 * Spread.MOST - 0.001 or room.y < 2.0 * Spread.MOST - 0.001:
 				held += 1
 		var before: Dictionary[String, Vector2] = {}
 		for id: String in view.cars:

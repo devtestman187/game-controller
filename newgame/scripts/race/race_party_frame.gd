@@ -177,22 +177,22 @@ static func fittings(car: Vehicle) -> PackedVector3Array:
 
 ## True when a car that lies within `reach` of `at` (in the world) has all of `most` to move in, every way.
 ## It asks less than room() does and never says more: false only means the outline has to be worked through.
-static func clear(eye: Transform3D, size: Vector2, at: Vector3, reach: float, most: float) -> bool:
-	var edges := _edges(size)
-	var top := edges.x
-	var bottom := edges.y
-	var side := edges.z
-	var cot := edges.w
-	var q := eye.affine_inverse() * at
+## `from_eye` brings the world into the camera's space, `screen` is the screen's edges().
+static func clear(from_eye: Transform3D, screen: Vector4, at: Vector3, reach: float, most: float) -> bool:
+	var top := screen.x
+	var bottom := screen.y
+	var side := screen.z
+	var cot := screen.w
+	var q := from_eye * at
 	var up := (top * -q.z - q.y - reach * sqrt(top * top + 1.0)) / (1.0 - top * cot)
 	var down := (bottom * -q.z - q.y + reach * sqrt(bottom * bottom + 1.0)) / (1.0 - bottom * cot)
 	var wide := side * (-q.z - most * cot) - absf(q.x) - reach * sqrt(side * side + 1.0)
 	return up >= most and down <= -most and wide >= most
 
 
-# The screen's top, bottom and side edges as slopes from the camera (each with its spare), and how much further from the
-# camera a picture is for each unit it is moved up. `free` is a share of the screen that every edge keeps at least.
-static func _edges(size: Vector2, free := 0.0) -> Vector4:
+## The screen's top, bottom and side edges as slopes from the camera (each with its spare), and how much further from the
+## camera a picture is for each unit it is moved up. `free` is a share of the screen that every edge keeps at least.
+static func edges(size: Vector2, free := 0.0) -> Vector4:
 	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
 	var aspect := size.x / size.y
 	return Vector4(tan_v * (1.0 - 2.0 * maxf(TOP_SHARE + SPARE_SHARE, free)),
@@ -202,18 +202,17 @@ static func _edges(size: Vector2, free := 0.0) -> Vector4:
 
 ## How far a car drawn as `points` (in the world) may be moved along the ground and stay wholly on the screen, measured
 ## on the screen's plane (x to the right, y up), in units. It never offers more than `most` but to get the car back on.
-## `free` is a share of the screen that every edge keeps at least.
-static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, most: float, free := 0.0) -> Rect2:
-	var edges := _edges(size, free)
-	var top := edges.x
-	var bottom := edges.y
-	var side := edges.z
-	var cot := edges.w
+## `from_eye` and `screen` are as in clear().
+static func room(from_eye: Transform3D, screen: Vector4, points: PackedVector3Array, most: float) -> Rect2:
+	var top := screen.x
+	var bottom := screen.y
+	var side := screen.z
+	var cot := screen.w
 	# One pass over the points: the sides' room depends on how near the picture may come, which only shifts both sides.
 	# Every bound is kept as a lowest value, so that two vectors hold all five: the upper ones with their sign turned.
 	var one := Vector3(INF, INF, INF)
 	var other := Vector2(INF, INF)
-	for q in eye.affine_inverse() * points:
+	for q in from_eye * points:
 		var deep := -q.z
 		one = one.min(Vector3(top * deep - q.y, q.y - bottom * deep, side * deep - q.x))
 		other = other.min(Vector2(side * deep + q.x, deep - absf(q.x) / side))

@@ -7,6 +7,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
+const ScreenRoom := preload("res://scripts/race/race_screen_room.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -42,9 +43,9 @@ class AllRounds extends Spread:
 
 
 ## The view as it was: every car's room from its whole outline.
-class Outlined extends PartyView:
-	func _room_of(id: String, size: Vector2, most: float) -> Rect2:
-		return _outlined_room(id, size, most)
+class Outlined extends ScreenRoom:
+	func room_of(id: String, most: float) -> Rect2:
+		return _outlined_room(id, most)
 
 
 func test_heads_that_are_apart_take_one_round() -> void:
@@ -62,17 +63,19 @@ func test_heads_at_one_point_are_still_pushed_apart() -> void:
 
 func test_a_car_in_the_middle_is_clear_and_one_off_the_screen_is_not() -> void:
 	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	var eye := Frame.camera_at(track, Vector2(SIZE))
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, 6.8), 4.0, 3.0), true, "a car inside the loop")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 40.0, 6.8), 4.0, 3.0), false, "a car far to the right")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, 40.0), 4.0, 3.0), false, "a car far below")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, -30.0), 4.0, 3.0), false, "a car far above")
+	var eye := Frame.camera_at(track, Vector2(SIZE)).affine_inverse()
+	var screen := Frame.edges(Vector2(SIZE))
+	eq(Frame.clear(eye, screen, Map.to_world(track, 5.8, 6.8), 4.0, 3.0), true, "a car inside the loop")
+	eq(Frame.clear(eye, screen, Map.to_world(track, 40.0, 6.8), 4.0, 3.0), false, "a car far to the right")
+	eq(Frame.clear(eye, screen, Map.to_world(track, 5.8, 40.0), 4.0, 3.0), false, "a car far below")
+	eq(Frame.clear(eye, screen, Map.to_world(track, 5.8, -30.0), 4.0, 3.0), false, "a car far above")
 
 
 # Wherever a car is called clear, the room worked out from points all over its reach is the whole room.
 func test_a_clear_car_has_all_the_room() -> void:
 	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	var eye := Frame.camera_at(track, Vector2(SIZE))
+	var eye := Frame.camera_at(track, Vector2(SIZE)).affine_inverse()
+	var screen := Frame.edges(Vector2(SIZE))
 	var reach := 4.0
 	var most := 3.0
 	var clear := 0
@@ -80,13 +83,13 @@ func test_a_clear_car_has_all_the_room() -> void:
 	for x in range(-80, 200):
 		for y in range(-80, 200):
 			var at := Map.to_world(track, x * 0.1, y * 0.1)
-			if not Frame.clear(eye, Vector2(SIZE), at, reach, most):
+			if not Frame.clear(eye, screen, at, reach, most):
 				continue
 			clear += 1
 			var points := PackedVector3Array()
 			for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
 				points.append(at + way * reach)
-			if Frame.room(eye, Vector2(SIZE), points, most) != Rect2(-most, -most, 2.0 * most, 2.0 * most):
+			if Frame.room(eye, screen, points, most) != Rect2(-most, -most, 2.0 * most, 2.0 * most):
 				short += 1
 	check(clear > 1000, "places called clear: %d" % clear)
 	eq(short, 0, "clear places with less than all the room")
@@ -153,13 +156,14 @@ static func _stance_as_it_was(track: RallyTrack, at: Vector2, yaw: float, half_b
 func test_a_driven_minute_is_drawn_as_it_was() -> void:
 	var session := _race()
 	var view := PartyView.new()
-	var old := Outlined.new()
+	var old := PartyView.new()
+	old._screen = Outlined.new(PartyView.CAR_SCALE, PartyView.DRIVER_SCALE)
 	await mount(view, SIZE)
 	await mount(old, SIZE)
-	old._spread = AllRounds.new()
+	old._screen.spread = AllRounds.new()
 	# The test is about the outline saving: the pushing ends as it did before, and test_race_party_settle bounds the
 	# early end of today's.
-	view._spread = OldSpread.new()
+	view._screen.spread = OldSpread.new()
 	view.show_session(session)
 	# A view takes its session's events, so the second view needs its own, alike, to get the bumps too.
 	var twin := _race()

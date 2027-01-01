@@ -35,7 +35,7 @@ func stretches() -> Dictionary:
 		var view := PartyView.new()
 		await mount(view, size)
 		# The fixture predates the early stop; test_race_party_settle bounds its difference at half a pixel.
-		view._spread = OldSpread.new()
+		view._screen.spread = OldSpread.new()
 		view.show_session(session)
 		for i in PICTURES:
 			session.run_for(STEP_S)
