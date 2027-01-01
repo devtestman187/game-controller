@@ -66,9 +66,26 @@ final class NewGameRound {
   List<Rec> get each => asRecs(round['each']);
 }
 
+/// The host's device map, or null when the host has none (or it is damaged).
+Rec? hostDevice(Rec rec) => asMap(asMap(rec['host'])?['device']);
+
+/// The host device's model, or null.
+String? hostModel(Rec rec) => asLabel(hostDevice(rec)?['model']);
+
+/// The host's app version, or null.
+String? hostApp(Rec rec) => asLabel(asMap(rec['host'])?['app']);
+
+/// A player's device kind: its own device's, or the host device's for a local
+/// player with no device of its own. Null when neither says.
+String? playerKind(Rec rec, Rec player) {
+  final own = asMap(player['device']);
+  if (own != null) return asLabel(own['kind']);
+  return player['local'] == true ? asLabel(hostDevice(rec)?['kind']) : null;
+}
+
 /// Every schema 2 record, as parties and rounds. Schema 1 records are left out.
 final class NewGameData {
-  NewGameData._(this.parties, this.rounds);
+  NewGameData._(this.parties, this.rounds, this.records);
 
   factory NewGameData.from(List<Map<String, Object?>> records) {
     final schema2 = [
@@ -83,11 +100,14 @@ final class NewGameData {
         rounds.add(NewGameRound(round, bump));
       }
     }
-    return NewGameData._(parties, rounds);
+    return NewGameData._(parties, rounds, schema2);
   }
 
   final List<NewGameParty> parties;
   final List<NewGameRound> rounds;
+
+  /// The schema 2 records themselves, for the tables that read their other keys.
+  final List<Rec> records;
 
   List<NewGameRound> roundsOf(String game) => [
     for (final r in rounds)

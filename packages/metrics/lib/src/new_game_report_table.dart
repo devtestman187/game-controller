@@ -34,6 +34,13 @@ String fmt(double? v) {
   return v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 }
 
+/// The sum of [values], or null when there are none.
+double? sumOf(Iterable<double> values) {
+  final list = values.toList();
+  if (list.isEmpty) return null;
+  return list.reduce((a, b) => a + b);
+}
+
 /// The mean of [values], or null when there are none.
 double? meanOf(Iterable<double> values) {
   final list = values.toList();

@@ -4,10 +4,19 @@
 /// built by its own section file, listed in [newGameSections] in print order.
 library;
 
+import 'new_game_report_controls.dart';
 import 'new_game_report_data.dart';
+import 'new_game_report_errors.dart';
+import 'new_game_report_fun.dart';
+import 'new_game_report_join.dart';
+import 'new_game_report_looks.dart';
+import 'new_game_report_pages.dart';
 import 'new_game_report_parties.dart';
+import 'new_game_report_pictures.dart';
 import 'new_game_report_rally.dart';
+import 'new_game_report_scenes.dart';
 import 'new_game_report_shape.dart';
+import 'new_game_report_start.dart';
 
 export 'new_game_report_data.dart' show NewGameData, NewGameParty, NewGameRound;
 
@@ -20,8 +29,15 @@ final List<NewGameSection> newGameSections = [
   partiesSection,
   rallySection,
   shapeSection,
-  // The second half adds its sections here (looks, controls, pictures, fun,
-  // pages, scenes, start, joining, errors), one line each.
+  looksSection,
+  controlsSection,
+  picturesSection,
+  funSection,
+  pagesSection,
+  scenesSection,
+  startSection,
+  joinSection,
+  errorsSection,
 ];
 
 /// The report of the schema 2 [records] as text, tables separated by blank lines.
