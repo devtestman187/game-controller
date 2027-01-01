@@ -1,8 +1,7 @@
 // swift-tools-version:5.9
-// NOT COMPILED: written on a PC with no Swift or Xcode. Check it with a real iOS build before relying on it.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
-// The iOS side of the Godot map home. The three engine zips under Engine/ are added by a later commit, not this one:
-// until then SwiftPM cannot resolve the binary targets below.
+// The iOS side of the Godot map home. The binary targets below are the three engine zips under Engine/.
 import PackageDescription
 
 let package = Package(

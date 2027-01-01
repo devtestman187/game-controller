@@ -1,4 +1,4 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode. Check it with a real iOS build before relying on it.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // The logic of the Godot map home on iOS. It never imports Flutter: a few lines of glue in the app (which does import
 // Flutter) make the method channel and call `GodotHostController.handle`. Answers match the Android side

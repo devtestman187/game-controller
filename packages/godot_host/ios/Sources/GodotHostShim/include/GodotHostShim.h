@@ -1,4 +1,4 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // Plain C entry points to the Godot engine inside the app. No Godot headers, only Foundation types.
 // Every function down to godot_shim_started must be called on the main thread; called from another thread, each returns at once and does nothing

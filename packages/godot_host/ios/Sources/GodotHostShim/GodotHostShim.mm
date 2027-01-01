@@ -1,5 +1,5 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode. Every class and selector name below comes from a read of the
-// engine source (4.8-stable) and was never checked against a real build.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check. Every class and selector name
+// below comes from a read of the engine source (4.8-stable).
 //
 // Glue between the app and the Godot engine library. The engine ships no headers, so the three classes we use are
 // declared here by hand.

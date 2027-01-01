@@ -1,4 +1,4 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode. Check it with a real iOS build before relying on it.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // The display link's rate for the Godot view: the game asks through the process environment, this sets the rate and
 // writes back what it set. The controller owns the one instance. Every method runs on the main thread.

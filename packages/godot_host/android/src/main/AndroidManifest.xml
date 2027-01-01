@@ -10,7 +10,7 @@
             android:screenOrientation="sensorLandscape"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode|fontScale|locale|layoutDirection" />
-        <!-- Step 0 keep-alive probe: same process, kept alive while Flutter swaps in. -->
+        <!-- The 3D map of the phone and TV apps: same process, kept alive while Flutter is in front. -->
         <activity
             android:name="com.thumbparty.godothost.HostGodotActivity"
             android:exported="false"
