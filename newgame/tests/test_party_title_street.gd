@@ -9,6 +9,7 @@ const World := preload("res://scripts/title/title_world.gd")
 const FakeWorld := preload("res://tests/title_fake_world.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
+const Message := preload("res://scripts/join/message.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
@@ -229,6 +230,27 @@ func test_a_phones_remembered_toy_is_the_one_that_waves() -> void:
 		else:
 			eq(look, null, "only a phone has its own")
 		unmount()
+
+
+## The title stands for as long as nobody presses, and the look only changes on pages over it.
+func test_a_standing_title_reads_the_look_s_file_no_more() -> void:
+	_make_streets()
+	var reads: Array[int] = [0]
+	Gate.default_look = func() -> Message:
+		reads[0] += 1
+		return JoinParty.saved_look()
+	await _open(Page.Kind.PHONE)
+	await _pictures(5)
+	reads[0] = 0
+	await _pictures(60)
+	eq(reads[0], 0, "reads in 60 pictures")
+	page.title.settings.pressed.emit()
+	eq(JoinParty.new().wish(5, "bow", Callable()), OK, "another look picked meanwhile")
+	page.go_back()
+	await _pictures(3)
+	eq(reads[0], 1, "read again as the title comes back")
+	check(made[1].own_look.color == 5 and made[1].own_look.hat == "bow", "and the street is built anew with it")
+	Gate.default_look = JoinParty.saved_look
 
 
 func test_without_a_remembered_look_no_toy_is_the_own_one() -> void:
