@@ -72,7 +72,7 @@ var _rest_s := 0.0
 func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
 	if sent_to.is_finite():
 		_follow(sent_to, delta_s)
-		gloves = _gloves(PackedVector2Array(), feet - Vector2(side * STAND_EMPTY, UNDER), feet.y)
+		gloves = _resting_gloves()
 		return
 	var box := _box(held)
 	var middle := pointer if held.is_empty() else box.get_center()
@@ -94,6 +94,13 @@ func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
 		_start_hop()
 	gloves = _gloves(held, middle, foot_y)
 	_follow(Vector2(_foot_x(held, middle, foot_y, side), foot_y), delta_s)
+
+
+## Takes the gloves off the piece without a step: the feet stay where they are.
+func let_go() -> void:
+	if _holding:
+		_holding = false
+		gloves = _resting_gloves()
 
 
 func hopping() -> bool:
@@ -213,6 +220,11 @@ func _gloves(held: PackedVector2Array, middle: Vector2, foot_y: float) -> Packed
 	var rows := _rows(held, foot_y)
 	return PackedVector2Array([Vector2(_edge_x(held, rows.x, side), rows.x),
 		Vector2(_edge_x(held, rows.y, side), rows.y)])
+
+
+## Where the gloves are of a toy that reaches for no pointer and no piece.
+func _resting_gloves() -> PackedVector2Array:
+	return _gloves(PackedVector2Array(), feet - Vector2(side * STAND_EMPTY, UNDER), feet.y)
 
 
 ## The outline's farthest point to this side along the line at height y.

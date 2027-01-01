@@ -188,6 +188,46 @@ func test_a_hand_that_goes_away_with_a_piece_leaves_it_down() -> void:
 		view.hands[0].toy.body.mesh, PlayerColors.of(0)), "no color of its own")
 
 
+## A player who left is still on the board when it is full: nothing may stand in front of the winners' model.
+func test_an_away_players_toy_also_goes_into_the_emptied_shelf() -> void:
+	var set_up := _match()
+	var game: Match = set_up[0]
+	var view: BigView = set_up[1]
+	game.hand_of(0).pointer = game.boards[0].frames.board_frame.get_center()
+	_run(view, game, 0.3)
+	game.leave(0)
+	_run(view, game, 0.3)
+	var toy := view.hands[0].toy
+	var tray := game.boards[0].frames.tray_frame
+	check(not tray.has_point(toy.spot()), "on the board before: %s" % toy.spot())
+	game.phase = Match.Phase.OVER
+	view.end(0)
+	for piece in view.boards[0].pieces:
+		piece.visible = false
+	_run(view, game, 0.5)
+	check(tray.has_point(toy.spot()), "in the shelf: %s in %s" % [toy.spot(), tray])
+	check(tray.has_point(flat_xz(toy.ring.position)), "and drawn there: %s" % toy.ring.position)
+	check(tray.has_point(flat_xz(view.rings[0].multimesh.get_instance_transform(0).origin)), "its ring too")
+
+
+## Leaving puts the piece down, and the toy's gloves come off it: both at its own belly, 5.5 or less from its feet.
+func test_a_player_who_leaves_takes_the_gloves_off_the_piece() -> void:
+	var set_up := _match()
+	var game: Match = set_up[0]
+	var view: BigView = set_up[1]
+	give(game, 0, 0)
+	_run(view, game, 0.6)
+	var toy := view.hands[0].toy
+	var feet := toy.spot()
+	game.leave(0)
+	_run(view, game, 0.2)
+	eq(toy.spot(), feet, "it stays where it was")
+	for glove: int in [2, 3]:
+		# An empty hand's gloves are 7 - 1.5 beside the feet and 3 up, 1.2 above and below that.
+		var off := flat_xz(toy.bits.places[glove].origin) - feet
+		check(absf(absf(off.x) - 5.5) < NEAR and absf(absf(off.y + 3.0) - 1.2) < NEAR, "glove %d at %s" % [glove, off])
+
+
 func test_an_empty_hand_has_a_dot_in_its_color_at_the_pointer() -> void:
 	var set_up := _match()
 	var game: Match = set_up[0]

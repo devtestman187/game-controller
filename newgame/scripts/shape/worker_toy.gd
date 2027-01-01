@@ -106,17 +106,22 @@ func configure(look: PlayerLook) -> void:
 
 
 ## hand is the player's (pointer, weight, turning, what happened, away); held is the held piece's outline on the
-## board, empty when the hand is.
+## board, empty when the hand is. Away it stands still, but goes where it is sent.
 func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
 	visible = true
 	if hand.away:
-		if not _away:
+		var going := not _away
+		if going:
 			_dress(true)
-			# Gone before its first picture: it still needs a place.
-			if not _posed:
-				_stance.step(hand.pointer, held, delta_s)
-				_posed = true
 			moments.rest()
+		# Gone before its first picture: it still needs a place.
+		if not _posed or _stance.sent_to.is_finite():
+			_stance.step(hand.pointer, held, delta_s)
+			_posed = true
+			_draw()
+		elif going:
+			if held.is_empty():
+				_stance.let_go()
 			_draw()
 		return
 	if _away:
