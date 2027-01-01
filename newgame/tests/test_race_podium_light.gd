@@ -12,6 +12,7 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 ## The largest difference from the day's color, in CIE Lab units (about 2 is just seen, blue to purple is over 30).
 const SAME := 6.0
 const COLORS := 8
+const FRONT := Vector3(0, 0, 1)
 
 
 # CIE Lab under D65, worked here and not by the code under test.
@@ -31,28 +32,37 @@ static func _apart(a: Color, b: Color) -> float:
 	return _lab(a).distance_to(_lab(b))
 
 
+# What the screen shows of this color on a face looking along `normal`, at full evening and full strength: the sum of
+# race_podium_show.gdshader, which no test without a screen can run.
+static func _shown(ink: Color, normal: Vector3) -> Color:
+	var facing := smoothstep(-0.2, 0.6, normal.normalized().dot(Look.LIGHT_WAY.normalized()))
+	var light := lerpf(Look.SIDE_SHADE, 1.0, facing)
+	var day := ink.srgb_to_linear()
+	return Color(day.r * light * Look.TINT.x, day.g * light * Look.TINT.y, day.b * light * Look.TINT.z).linear_to_srgb()
+
+
 func test_every_players_color_is_its_day_color_under_the_show_light_in_all_sets() -> void:
 	for set_number in 3:
 		PlayerColors.use(set_number)
 		for i in COLORS:
 			var ink := PlayerColors.of_set(set_number, i)
 			# What faces the camera and what faces up.
-			for normal: Vector3 in [Look.FRONT, Vector3.UP]:
-				var off := _apart(Look.shown(ink, normal), ink)
+			for normal: Vector3 in [FRONT, Vector3.UP]:
+				var off := _apart(_shown(ink, normal), ink)
 				check(off <= SAME, "set %d color %d facing %s: %.1f off" % [set_number, i, normal, off])
 
 
 func test_a_side_is_darker_but_keeps_its_color() -> void:
 	var ink := Color("#3494f3")
-	var side := Look.shown(ink, Vector3.LEFT)
-	check(side.get_luminance() < Look.shown(ink, Look.FRONT).get_luminance(), "darker at the side")
+	var side := _shown(ink, Vector3.LEFT)
+	check(side.get_luminance() < _shown(ink, FRONT).get_luminance(), "darker at the side")
 	check(side.b > side.g and side.g > side.r, "still blue: %s" % side)
 
 
 func test_the_steps_read_gold_silver_and_bronze() -> void:
-	var gold := Look.shown(Cast.BLOCKS[0], Look.FRONT)
-	var silver := Look.shown(Cast.BLOCKS[1], Look.FRONT)
-	var bronze := Look.shown(Cast.BLOCKS[2], Look.FRONT)
+	var gold := _shown(Cast.BLOCKS[0], FRONT)
+	var silver := _shown(Cast.BLOCKS[1], FRONT)
+	var bronze := _shown(Cast.BLOCKS[2], FRONT)
 	check(gold.r > 0.9 and gold.g > 0.7 and gold.b < 0.35, "gold: %s" % gold)
 	# Silver is a light gray: hardly any color of its own.
 	check(silver.s < 0.12 and silver.v > 0.75, "silver: %s" % silver)

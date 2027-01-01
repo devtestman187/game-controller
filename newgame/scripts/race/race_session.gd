@@ -290,14 +290,6 @@ func places() -> Array[String]:
 	return _order.ids(sim.cars, sim.track, sim.finish_ticks, sim.tie_winner)
 
 
-## Jumps taken so far, by car id.
-func jumps() -> Dictionary[String, int]:
-	var out: Dictionary[String, int] = {}
-	for car: RallyCar in sim.cars.values():
-		out[car.id] = car.jumps
-	return out
-
-
 ## The log line of this race's start, with every setting; the caller prints it.
 func start_line() -> String:
 	var rules := sim.settings

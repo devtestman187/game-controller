@@ -73,21 +73,6 @@ static func road(track: RallyTrack, beside: float) -> PackedVector3Array:
 	return out
 
 
-## The box on a screen of that size that holds the loop out to `beside` tiles from its middle.
-static func screen_box(track: RallyTrack, size: Vector2, beside: float) -> Rect2:
-	var eye := camera_at(track, size).affine_inverse()
-	var points := road(track, beside)
-	var box := Rect2(_projected(eye, size, points[0]), Vector2.ZERO)
-	for p in points:
-		box = box.expand(_projected(eye, size, p))
-	return box
-
-
-static func _projected(eye: Transform3D, size: Vector2, at: Vector3) -> Vector2:
-	var q := eye * at
-	return size * 0.5 + Vector2(q.x, -q.y) / -q.z / tan(deg_to_rad(View.FOV) * 0.5) * size.y * 0.5
-
-
 ## The box on a screen of that size round points given in the camera's own space, all of them in front of it. It shows
 ## what the camera's own projection would, without a call to the camera for each point.
 static func box_seen(size: Vector2, seen: PackedVector3Array) -> Rect2:

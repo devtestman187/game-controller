@@ -288,7 +288,8 @@ func _check_row(screen: Array, grid: Array[Rect2], at: String) -> void:
 	var safe: Rect2 = screen[1]
 	var chips := _chips(page.rally)
 	var track: RallyTrack = RallyTrack.by_id("loop_b")
-	var loop := Frame.screen_box(track, Vector2(screen[0]), track.road_width / 2.0)
+	var eye := Frame.camera_at(track, Vector2(screen[0])).affine_inverse()
+	var loop := Frame.box_seen(Vector2(screen[0]), eye * Frame.road(track, track.road_width / 2.0))
 	var taken: Array[Rect2] = [loop, page.rally.hud.ranking.covered(), page.rally.corner.get_global_rect(),
 		page.rally.hud.ranking.lap.get_global_rect(), page.rally.hud.count_chip.get_global_rect()]
 	taken.append_array(grid)
