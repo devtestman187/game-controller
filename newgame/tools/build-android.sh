@@ -14,7 +14,8 @@ fail() { echo "FAIL step0 apk: $1"; exit 1; }
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 app="$repo/tv_test_app"
 out="$repo/newgame/build/step0"
-max_bytes=$((150 * 1000 * 1000))
+# 145 MB before the music and the hosts' voices, 152 to 154 with them; the TV has about 680 MB free.
+max_mb=175
 
 . "$repo/newgame/tools/pack-lib.sh"
 
@@ -50,7 +51,7 @@ check_apk() { # <apk> <abi>
     END { done_element() }')"
   [ -n "$exported" ] || { echo "test activity not startable from outside"; bad=1; }
   size="$(wc -c <"$apk" | tr -d ' ')"
-  [ "$size" -lt "$max_bytes" ] || { echo "over 150 MB: $size"; bad=1; }
+  [ "$size" -lt $((max_mb * 1000 * 1000)) ] || { echo "over $max_mb MB: $size"; bad=1; }
   [ "$bad" = 0 ] || fail "check failed: $apk"
   echo "id $pkg"
   echo "libraries:"

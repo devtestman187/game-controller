@@ -4,7 +4,7 @@ extends "res://tests/party_pause_case.gd"
 
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const FrontWatch := preload("res://scripts/party/screens/front_watch.gd")
-const Result :=preload("res://scripts/party/party_result.gd")
+const Result := preload("res://scripts/party/party_result.gd")
 ## Past a page's 0.5 s and a swallowed press's own quiet, and not yet the 1.5 s of the end and the moment.
 const SHORT_S := 1.0
 
