@@ -18,8 +18,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const SAVED := '{"msaa": 4, "scale": 0.75}'
 const SCREEN := Vector2i(1280, 800)
 const FRAME_MS := 100
-## Far past the end of a one-lap race.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 
 
 ## Counts the writes that change the watched screen's smoothing: each makes its buffers anew.
@@ -54,8 +53,7 @@ func test_every_page_of_a_party_has_the_saved_smoothing_and_one_change_makes_it(
 	page.title.main.pressed.emit()
 	page.host.set_process(false)
 	_party().join(1, 1)
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	page.lobby.refresh()
 	await settle()
 	var seen: Array = [["lobby", vp.msaa_3d]]

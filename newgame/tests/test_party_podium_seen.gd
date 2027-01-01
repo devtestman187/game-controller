@@ -16,7 +16,7 @@ const Told := preload("res://scripts/party/party_told.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 
 const SIZE := Vector2i(1280, 720)
-const MOST_PICTURES := 900
+const MOST_PICTURES := RACE_MOST_PICTURES
 const NAMES: Array[String] = ["Ada", "Ben", "Cyd", "Dee"]
 
 var _view: SubViewport

@@ -14,8 +14,7 @@ const PICTURES := 60
 ## Sixty of these are far short of the card's 3 s.
 const SHORT_MS := 1
 const FRAME_MS := 100
-## Far past the end of a one-lap race.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 
 var page: Page
 var _port := 0
@@ -47,8 +46,7 @@ func _to_card() -> void:
 	page.host.set_process(false)
 	_party().join(1, 1)
 	_party().player(1).name = "Leo"
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
