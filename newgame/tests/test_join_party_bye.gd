@@ -76,6 +76,9 @@ func _read_while(phones: Array[Client], closing: Callable) -> void:
 		for turn in MAX_TICKS:
 			for phone in phones:
 				phone.poll()
+			# A poll that finds the line closed has read all that came before the close.
+			if phones.all(func(phone: Client) -> bool: return phone.state() == WebSocketPeer.STATE_CLOSED):
+				return
 			OS.delay_msec(TICK_MS))
 	closing.call()
 	reader.wait_to_finish()
