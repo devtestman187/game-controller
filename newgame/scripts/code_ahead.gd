@@ -67,9 +67,7 @@ func poll() -> bool:
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return false
 		ResourceLoader.THREAD_LOAD_LOADED:
-			held.append(ResourceLoader.load_threaded_get(path))
-			_next += 1
-			_asked = false
+			_take(path)
 			return poll()
 		_:
 			_pass_over(path)
@@ -80,9 +78,15 @@ func poll() -> bool:
 ## reading with nothing left over.
 func stop() -> void:
 	if _asked:
-		held.append(ResourceLoader.load_threaded_get(_paths[_next]))
-		_next += 1
-		_asked = false
+		_take(_paths[_next])
+
+
+func _take(path: String) -> void:
+	var read := ResourceLoader.load_threaded_get(path)
+	if not held.has(read):
+		held.append(read)
+	_next += 1
+	_asked = false
 
 
 ## How much is in, 0 to 1.

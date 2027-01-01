@@ -83,7 +83,11 @@ func test_the_materials_drawn_are_held_so_that_their_shaders_stay() -> void:
 	for entry in Effects.entries():
 		var piece: Node3D = entry.make.call()
 		Effects.keep(piece)
+		Effects.keep(piece)
 		piece.free()
+	check(not Effects.kept.has(null), "a surface with no material leaves nothing")
+	for material in Effects.kept:
+		eq(Effects.kept.count(material), 1, "held once, however often it is drawn")
 	var held: Dictionary[String, bool] = {}
 	for material in Effects.kept:
 		held[_kind_of(material)] = true
