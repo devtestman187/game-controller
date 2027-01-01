@@ -7,6 +7,7 @@ const Line := preload("res://scripts/sound/hosts_line.gd")
 const Words := preload("res://scripts/party/screens/hosts_rally_words.gd")
 const Said := preload("res://scripts/party/screens/hosts_rally_said.gd")
 const View := preload("res://scripts/party/screens/hosts_rally_view.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const BESIDE_S := 0.15
 const BESIDE_FOR_S := 1.0
@@ -48,9 +49,18 @@ func _follow_beside(lane: bool) -> void:
 	var gap_s := _view.second_gap_s()
 	var every := BESIDE_NEAR_EVERY_S if gap_s >= 0.0 and gap_s <= View.CLOSE_MOST_S else BESIDE_EVERY_S
 	var now := _view.now()
-	for i in range(1, _view.order.size()):
+	var track := _view.session.sim.track
+	var ahead: RallyCar = null
+	var ahead_at := 0.0
+	for i in _view.order.size():
 		var behind := _view.order[i]
-		if not _beside(i):
+		# Each car is measured once, for the pair it ends and the pair it begins.
+		var car := _view.car(behind)
+		var at := car.race_distance(track)
+		var beside := ahead != null and _is_beside(ahead, car, ahead_at - at)
+		ahead = car
+		ahead_at = at
+		if not beside:
 			_beside_since.erase(behind)
 			continue
 		var since: float = _beside_since.get_or_add(behind, now)
@@ -71,11 +81,15 @@ func _beside_moment(behind: String) -> Moment:
 
 # Whether the car in that place (from 0) is beside the one ahead of it.
 func _beside(place: int) -> bool:
-	var behind := _view.car(_view.order[place])
-	if behind.finished or _view.car(_view.order[place - 1]).finished:
+	var ahead := _view.order[place - 1]
+	var behind := _view.order[place]
+	return _is_beside(_view.car(ahead), _view.car(behind), _view.distance(ahead) - _view.distance(behind))
+
+
+static func _is_beside(ahead: RallyCar, behind: RallyCar, apart_tiles: float) -> bool:
+	if behind.finished or ahead.finished:
 		return false
-	var apart := absf(_view.distance(_view.order[place - 1]) - _view.distance(_view.order[place]))
-	return apart / maxf(behind.speed, View.LEAST_SPEED) <= BESIDE_S
+	return absf(apart_tiles) / maxf(behind.speed, View.LEAST_SPEED) <= BESIDE_S
 
 
 func _follow_behind(lane: bool) -> void:

@@ -12,8 +12,9 @@ var _made: AudioStream
 var _task: int
 
 
-func _init(stream: AudioStream) -> void:
-	_task = WorkerThreadPool.add_task(func() -> void: _made = raw(stream))
+## `looped` off: a sound that plays once, such as a race's effects (effect_files.gd).
+func _init(stream: AudioStream, looped := true) -> void:
+	_task = WorkerThreadPool.add_task(func() -> void: _made = raw(stream, looped))
 
 
 ## How long a loop is before it comes round again; a raw loop's data is one frame longer.
@@ -32,27 +33,44 @@ func take() -> AudioStream:
 	return _made
 
 
-## A loop from a file comes back as samples; one that is samples already stays.
-static func raw(stream: AudioStream) -> AudioStream:
+## A file comes back as samples; one that is samples already stays.
+static func raw(stream: AudioStream, looped := true) -> AudioStream:
 	var packed := stream as AudioStreamOggVorbis
 	if packed == null:
 		return stream
-	packed.loop = true
+	packed.loop = looped
 	var playback := packed.instantiate_playback()
 	var frames := roundi(packed.get_length() * RATE_HZ)
 	playback.start()
 	# At this rate scale, one frame out is one frame of the file.
 	var mixed := playback.mix_audio(AudioServer.get_mix_rate() / RATE_HZ, frames + LEAD_FRAMES)
-	var bytes := PackedByteArray()
-	bytes.resize(frames * 2)
-	for i in frames:
-		bytes.encode_s16(i * 2, roundi(clampf(mixed[i + LEAD_FRAMES].x, -1.0, 1.0) * 32767.0))
-	# The mixer reads one frame past the loop's end at the seam: the first frame stands there once more, or it clicks.
-	bytes.append_array(bytes.slice(0, 2))
+	# What plays once ends within the lead: its last frames are silent.
+	mixed.resize(frames + LEAD_FRAMES)
 	var out := AudioStreamWAV.new()
 	out.format = AudioStreamWAV.FORMAT_16_BITS
 	out.mix_rate = RATE_HZ
+	# A file of one channel comes out of the mixer the same on both sides.
+	for at in mixed:
+		if at.x != at.y:
+			out.stereo = true
+			break
+	var bytes := _samples(mixed, frames, out.stereo)
+	if looped:
+		# The mixer reads one frame past the loop's end at the seam: the first frame stands there once more, or it clicks.
+		bytes.append_array(bytes.slice(0, 4 if out.stereo else 2))
+		out.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		out.loop_end = frames
 	out.data = bytes
-	out.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	out.loop_end = frames
 	return out
+
+
+static func _samples(mixed: PackedVector2Array, frames: int, stereo: bool) -> PackedByteArray:
+	var wide := 4 if stereo else 2
+	var bytes := PackedByteArray()
+	bytes.resize(frames * wide)
+	for i in frames:
+		var at := mixed[i + LEAD_FRAMES]
+		bytes.encode_s16(i * wide, roundi(clampf(at.x, -1.0, 1.0) * 32767.0))
+		if stereo:
+			bytes.encode_s16(i * wide + 2, roundi(clampf(at.y, -1.0, 1.0) * 32767.0))
+	return bytes

@@ -206,3 +206,5 @@ func _place(path: String, loop: AudioStream) -> void:
 	loop.resource_name = name
 	var type := name.get_slice("-", 1)
 	_loops[type][name.get_slice("-", 2).to_int() - 1] = loop
+	for engine in _cars:
+		engine.loops_changed()

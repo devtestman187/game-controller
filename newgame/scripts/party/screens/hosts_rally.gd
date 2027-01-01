@@ -27,6 +27,8 @@ const AFTER_WINNER_S := 1.5
 const LAP_WAITS_S := 5.0
 ## Nothing lesser is told this long before the leader's last lap and before the line, so that those two are on time.
 const LANE_S := 3.0
+## Every third picture at 60 a second: too short a wait to be heard in what they say, and a TV has no time to spare.
+const LOOK_EVERY_S := 0.045
 
 var _talk: Talk
 var _said: Said
@@ -37,6 +39,8 @@ var _lead: Lead
 var _near: Near
 var _gravel: Gravel
 var _events: Array[RallySimEvent] = []
+## The race's time when it was last looked at.
+var _followed_s := Said.NEVER
 var _number := 0
 var _counting := false
 var _bump_said_s := Said.NEVER
@@ -92,9 +96,17 @@ func picture(session: RaceSession, resume_left_ms: int) -> void:
 	if _view == null or session != _view.session:
 		_take_up(session)
 	_follow_count(resume_left_ms)
-	if session.countdown_left_s() <= 0.0 and resume_left_ms <= 0:
+	if session.countdown_left_s() <= 0.0 and resume_left_ms <= 0 and _is_due():
+		_followed_s = _view.now()
 		_follow_race()
 	_events.clear()
+
+
+# What happened is told in its own picture; who is where is looked at only so often.
+func _is_due() -> bool:
+	var since_s := _view.now() - _followed_s
+	return since_s <= 0.0 or since_s >= LOOK_EVERY_S or not _events.is_empty() \
+			or (not _won and not _view.session.sim.finish_ticks.is_empty())
 
 
 func _note_said(slug: String) -> void:
@@ -110,6 +122,7 @@ func _take_up(session: RaceSession) -> void:
 	_lead = Lead.new(_view, _said)
 	_near = Near.new(_view, _said)
 	_gravel = Gravel.new(_view, _said, _lead)
+	_followed_s = Said.NEVER
 	_number = 0
 	_counting = false
 	_bump_said_s = Said.NEVER

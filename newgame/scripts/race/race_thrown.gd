@@ -31,7 +31,13 @@ class Throw extends RefCounted:
 
 
 var _pools: Array[Pool] = []
-var _bodies: Dictionary[String, Node3D]
+## The cars' ids and bodies, and the cars of the race being shown, all in one order.
+var _ids: Array[String] = []
+var _bodies: Array[Node3D] = []
+var _cars: Array[RallyCar] = []
+var _race: RaceSession
+## By car, in the bodies' order: 1 while it throws something.
+var _throwing := PackedByteArray()
 
 var _last_s := -INF
 ## Time since the race ended, when its own clock stands: what is out still goes.
@@ -41,11 +47,17 @@ var _thrown := 0
 
 
 func _init(bodies: Dictionary[String, Node3D]) -> void:
-	_bodies = bodies
+	_ids = bodies.keys()
+	_bodies = bodies.values()
+	_cars.resize(bodies.size())
+	_throwing.resize(bodies.size())
 
 
 ## A new race: nothing is out.
 func clear() -> void:
+	_throwing.fill(0)
+	_race = null
+	_cars.fill(null)
 	for pool in _pools:
 		pool.clear()
 	_last_s = -INF
@@ -54,25 +66,54 @@ func clear() -> void:
 
 ## One picture, after the cars are placed; `step_s` counts only once the race is over.
 func update(session: RaceSession, step_s: float) -> void:
+	if session != _race:
+		_take_up(session)
 	var now := session.blend.time_s(session.sim, session.draw_share())
 	if session.sim.race_over():
 		_over_s += step_s
 		now += _over_s
 	# At the same time as the picture before, nothing new is thrown.
 	elif now > _last_s:
-		var at := -1
-		for id: String in _bodies:
-			at += 1
-			if session.sim.cars.has(id):
-				_throw_car(at, session.sim.cars[id], _bodies[id], now)
+		_throw_all(now)
 	_beside(session, now)
 	_last_s = now
 	for pool in _pools:
 		pool.draw(now)
 
 
-## What the car at this place among the bodies throws and leaves behind by `now`.
+# A car that throws nothing is asked only whether it still does not; once, as it stops, what it left behind is ended.
+func _throw_all(now: float) -> void:
+	for at in _cars.size():
+		var car := _cars[at]
+		if car == null:
+			continue
+		if _throws(car):
+			_throwing[at] = 1
+			_throw_car(at, car, _bodies[at], now)
+		elif _throwing[at] == 1:
+			_throwing[at] = 0
+			_stop_car(at, _bodies[at], now)
+
+
+# The race's cars in the bodies' order, looked up once; null for a body whose car is not in it.
+func _take_up(session: RaceSession) -> void:
+	_race = session
+	for at in _ids.size():
+		_cars[at] = session.sim.cars.get(_ids[at])
+
+
+## Whether that car throws or leaves anything behind just now.
+func _throws(_car: RallyCar) -> bool:
+	return false
+
+
+## What the car at this place among the bodies, which throws something, throws and leaves behind by `now`.
 func _throw_car(_at: int, _car: RallyCar, _body: Node3D, _now: float) -> void:
+	pass
+
+
+## The car at this place has stopped throwing.
+func _stop_car(_at: int, _body: Node3D, _now: float) -> void:
 	pass
 
 

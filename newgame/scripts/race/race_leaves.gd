@@ -9,7 +9,6 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const CarEdges := preload("res://scripts/rally/rally_car_edges.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
-const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceMap := preload("res://scripts/race/race_map.gd")
 const Town := preload("res://scripts/race/race_town_loop_b.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
@@ -32,14 +31,14 @@ const LEAF_DARK := Color("#38752a")
 var many: MultiMeshInstance3D
 
 var _pool: Pool
-var _bodies: Dictionary[String, Node3D]
+var _bodies: Array[Node3D] = []
 ## By car, in the bodies' order: the wall hits seen so far, -1 before a race's first picture.
 var _seen := PackedInt32Array()
 var _thrown := 0
 
 
 func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
-	_bodies = bodies
+	_bodies = bodies.values()
 	_seen.resize(bodies.size())
 	var none: Array[Transform3D] = []
 	var drawn := kit.multi(kept_leaf(), "Leaves", none, false, parent)
@@ -54,17 +53,17 @@ func clear() -> void:
 	_seen.fill(-1)
 
 
-## One picture at the race's time `now`.
-func update(session: RaceSession, now: float) -> void:
-	var at := -1
-	for id: String in _bodies:
-		at += 1
-		if not session.sim.cars.has(id):
+## One picture at the race's time `now`. `cars`: the race's, in the bodies' order, null for one that is not in it.
+func update(track: RallyTrack, cars: Array[RallyCar], now: float) -> void:
+	for at in cars.size():
+		if cars[at] == null:
 			continue
-		var car: RallyCar = session.sim.cars[id]
-		if _seen[at] >= 0 and car.edges.wall_hits > _seen[at]:
-			_burst(session.sim.track, car.edges, _bodies[id].transform.basis.get_scale().x, now)
-		_seen[at] = car.edges.wall_hits
+		var edges := cars[at].edges
+		if edges.wall_hits == _seen[at]:
+			continue
+		if _seen[at] >= 0 and edges.wall_hits > _seen[at]:
+			_burst(track, edges, _bodies[at].transform.basis.get_scale().x, now)
+		_seen[at] = edges.wall_hits
 	_pool.draw(now)
 
 
