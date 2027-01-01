@@ -55,7 +55,7 @@ func corner() -> Button:
 func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var party: Party = host.party_host.party
 	_build_ahead(host, party)
-	# Under the results it only stays: a party gone on with at its results has no game to show.
+	# It opens in the game only; under the results the one that was played stays.
 	var shown := OnScreen.kind(party) == Result.Game.SHAPE_RACE and (up() or party.phase == Party.Phase.GAME)
 	if shown == up():
 		return
@@ -65,9 +65,6 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 		_open_place(host, graphics, finger)
 	elif host is AloneHost:
 		_open_scene(host as AloneHost, graphics, finger, safe)
-	else:
-		# Nobody can play it, and the party would wait for ever: it is passed over like a game that cannot start.
-		party.skip()
 
 
 func cover(covered: bool) -> void:

@@ -18,11 +18,13 @@ var shape: ShapeGame
 ## By kind; a kind a page plays has none.
 var _games: Dictionary[int, Game] = {}
 var _rng: RandomNumberGenerator
+var _page_played: Array[int] = []
 
 
 ## `rng` is the chance of each game. `page_played` are kinds the table has a game for that this host leaves to a page.
 func _init(server: HostServer, rng: RandomNumberGenerator, page_played: Array[int] = []) -> void:
 	_rng = rng
+	_page_played = page_played
 	for kind in Kinds.table:
 		if kind.game != "" and not page_played.has(kind.id):
 			var game: Game = (load(kind.game) as GDScript).new()
@@ -78,7 +80,7 @@ func follow(party: Party) -> void:
 	var current := _current(party)
 	_tell_sides(party, current)
 	if playing:
-		if current != null and not current.under_way() and not current.start(party.players, _rng.randi()):
+		if not _goes(party, current):
 			party.skip()
 			playing = false
 	elif party.phase != Party.Phase.RESULTS:
@@ -88,6 +90,14 @@ func follow(party: Party) -> void:
 	_follow_ahead(party)
 	for game: Game in _games.values():
 		game.hold(party.paused, playing)
+
+
+# Whether the party's game runs, started here if it has to be. One without a game here is its page's; where no page
+# plays it either, the party would wait for ever.
+func _goes(party: Party, game: Game) -> bool:
+	if game == null:
+		return _page_played.has(party.kind())
+	return game.under_way() or game.start(party.players, _rng.randi())
 
 
 # Outside picking sides, the card and the game, what was made early is not wanted after all.

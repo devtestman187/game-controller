@@ -286,7 +286,6 @@ func test_a_standing_title_reads_the_look_s_file_no_more() -> void:
 	await _pictures(3)
 	eq(reads[0], 1, "read again as the title comes back")
 	check(made[1].own_look.color == 5 and made[1].own_look.hat == "bow", "and the street is built anew with it")
-	Gate.default_look = JoinParty.saved_look
 
 
 func test_without_a_remembered_look_no_toy_is_the_own_one() -> void:

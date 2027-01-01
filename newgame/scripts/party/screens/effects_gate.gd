@@ -36,6 +36,8 @@ var _sample_due := false
 var _race := RaceSounds.new(player)
 var _ear := RaceEar.new(_race.hear, _hear_race)
 var _race_engines := RaceEngines.new(engines)
+## The host whose podium's burst is heard.
+var _burst_host: HostPage
 ## Whether this screen plays anything of the party.
 var _listening := false
 var _finger := false
@@ -88,7 +90,8 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 			animals.append(one.look.animal)
 		_load(animals)
 	_finger = finger
-	if not host.podium_burst.is_connected(_hear_burst):
+	if _burst_host != host:
+		_burst_host = host
 		host.podium_burst.connect(_hear_burst)
 	player.pause_short(party.paused)
 	_leave_scene(party.phase)
