@@ -135,6 +135,30 @@ func test_a_shape_race_loads_nothing_more_as_it_gets_busier() -> void:
 	eq(both.get_sync_stream_volume(1), 0.0, "and it is busier")
 
 
+## The page asks the gate in every one of the engine's pictures.
+func test_the_piece_is_looked_up_only_when_something_changes() -> void:
+	await _to_card()
+	await _to_phase(Party.Phase.GAME)
+	eq(await _plays(), "rally-1.ogg", "the race's")
+	var before := _gate().lookups
+	check(before > 0, "looked up once at least")
+	var pictures := Engine.get_process_frames()
+	await _pictures_drawn(GAME_PICTURES)
+	check(Engine.get_process_frames() - pictures >= GAME_PICTURES, "pictures went by")
+	eq(_gate().lookups - before, 0, "lookups while nothing changes")
+	Choices.current().volume = 20
+	await _pictures_drawn(2)
+	eq(_gate().lookups - before, 0, "another loudness is no other piece")
+	Choices.current().rally = "rally-2.ogg"
+	await _pictures_drawn(2)
+	eq(_gate().lookups - before, 1, "another piece chosen")
+	eq(await _plays(), "rally-2.ogg", "and heard")
+	await _to_phase(Party.Phase.RESULTS)
+	await _pictures_drawn(2)
+	eq(_gate().lookups - before, 2, "another page")
+	eq(await _plays(), "town-1.ogg", "the results'")
+
+
 func test_the_app_away_holds_the_page_s_voice_and_it_goes_on() -> void:
 	await _open_page()
 	page.title.main.pressed.emit()
@@ -167,6 +191,12 @@ func _next(phase: Party.Phase) -> void:
 	_party().next_step()
 	await _pictures(1)
 	eq(_party().phase, phase, "phase")
+
+
+## The engine's pictures, with the party's time standing still.
+func _pictures_drawn(count: int) -> void:
+	for i in count:
+		await tree.process_frame
 
 
 func _loads_nothing(when: String) -> void:

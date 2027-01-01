@@ -38,11 +38,22 @@ var hosts := HostsGate.new()
 ## Settings, whose pages have their own piece before a game.
 var _settings: SettingsGate
 
-## The piece last wanted, its file's path and its drum layer's ("" for none): a list's pieces are its own, so another
-## list has other ones.
+## How often the piece was looked up: only when the page, the game or a choice changed.
+var lookups := 0
+
+## The piece wanted (null for none), its file's path and its drum layer's ("" for none).
 var _piece: MusicList.Piece
 var _path := ""
 var _drums := ""
+## What it was looked up for.
+var _party: Party
+var _turn := 0
+var _joined := false
+var _row := ""
+var _at_settings := false
+var _choices: Choices
+var _picks := 0
+var _list: MusicList
 
 
 func _init(settings: SettingsGate) -> void:
@@ -63,11 +74,9 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	if host != null and host.party_host != null:
 		party = host.party_host.party
 	var choices := Choices.current()
-	var list := MusicList.shared()
-	var piece: MusicList.Piece = null
 	var row := _chosen_row()
-	if not joined:
-		piece = piece_of(party, choices, list, _settings.page != null) if row == "" else choices.piece_for(row, list)
+	if _is_other_page(party, joined, row) or _is_other_choice(choices):
+		_look_up(party, choices, joined, row)
 	hosts.follow(host, joined, choices.voices, shapes)
 	effects.under_voices(hosts.talk.is_on(), hosts.talk.duck_share())
 	effects.follow(host, joined, finger, choices.sounds, pages)
@@ -77,14 +86,39 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	# The deeper of the two: under a crowd and a sentence at once the music does not go down twice.
 	player.set_duck(minf(effects.player.duck_db(), hosts.talk.music_duck_db()))
 	player.set_busy(_shape_ending(host, party, shapes))
-	if piece == null:
+	if _piece == null:
 		player.want("")
 	else:
-		if piece != _piece:
-			_piece = piece
-			_path = list.path_of(piece)
-			_drums = "" if piece.layer == null else list.folder.path_join(piece.layer.file)
-		player.want(_path, piece.loop_at_s, _drums, piece.layer)
+		player.want(_path, _piece.loop_at_s, _drums, _piece.layer)
+
+
+## Whether another page or game shows than at the last look: the party's turn goes up with each of its pages.
+func _is_other_page(party: Party, joined: bool, row: String) -> bool:
+	return party != _party or (party != null and party.turn != _turn) or joined != _joined or row != _row \
+			or (_settings.page != null) != _at_settings
+
+
+## Whether another piece was chosen, or the choices or the list are other ones.
+func _is_other_choice(choices: Choices) -> bool:
+	return choices != _choices or choices.picks != _picks or MusicList.shared() != _list
+
+
+func _look_up(party: Party, choices: Choices, joined: bool, row: String) -> void:
+	lookups += 1
+	var list := MusicList.shared()
+	_party = party
+	_turn = 0 if party == null else party.turn
+	_joined = joined
+	_row = row
+	_at_settings = _settings.page != null
+	_choices = choices
+	_picks = choices.picks
+	_list = list
+	_piece = null
+	if not joined:
+		_piece = piece_of(party, choices, list, _at_settings) if row == "" else choices.piece_for(row, list)
+	_path = "" if _piece == null else list.path_of(_piece)
+	_drums = "" if _piece == null or _piece.layer == null else list.folder.path_join(_piece.layer.file)
 
 
 ## `party` is null before there is one. In a game Settings keeps the game's piece, so that a choice is heard live.
