@@ -200,7 +200,7 @@ FILES_20=test_party_shape_parties,test_party_shape_trouble
 FILES_21=test_party_shape_puzzles
 FILES_22=test_party_sides,test_party_teams,test_party_shape_on,test_party_alone
 FILES_23=test_party_random_alone
-FILES_24=test_party_remote,test_party_phone_o
+FILES_24=test_party_remote,test_party_phone_o,test_effects_gate,test_effects_race
 FILES_25=test_party_town_,test_party_card,test_party_trophy,test_party_color_h,test_party_moment,test_party_more
 FILES_26=test_party_reward_,test_party_layout,test_party_version
 FILES_27=test_party_sk,test_effects_moments
@@ -209,7 +209,7 @@ FILES_29=test_party_pause,test_hosts_
 FILES_30=test_party_look
 FILES_31=test_party_evening_p,test_party_evening_r,test_party_sounds_off
 # The sounds' files that are of no family run with short groups of the party's files, not in the first run of the rest.
-MOVED=test_effects_moments,test_engines,test_music_,test_hosts_
+MOVED=test_effects_gate,test_effects_moments,test_effects_race,test_engines,test_music_,test_hosts_
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
 RALLY_3=test_rally_n,test_rally_s
