@@ -1,6 +1,9 @@
 ## The Rally's ending costs less than it did and looks the same. The fixture holds, as they were at 940c14fd4, the water's
 ## and the confetti's places, sizes and colors, where everything on the podium stands, and how many trees the camera
 ## sees, at a few times of the ending. It goes with the next change to the ending that is meant to be seen.
+## The numbers are what the scripts of that commit, loaded out of git, handed to the engine. A piece of confetti that does
+## not fall yet has no size; its place, which the old code still gave, is recorded as zero. The script that recorded them
+## is not in the repo.
 extends "res://tests/case.gd"
 
 const Ahead := preload("res://scripts/race/race_podium_ahead.gd")
@@ -42,9 +45,9 @@ class Counted extends Ahead:
 			drop()
 
 
-static func session() -> RaceSession:
+static func session(count := 4) -> RaceSession:
 	var players: Array[RacePlayer] = []
-	for i in 4:
+	for i in count:
 		players.append(RacePlayer.new("s%d" % i, i))
 	var options := Options.new()
 	options.track_id = "loop_b"
@@ -82,10 +85,10 @@ static func stand_camera(eye: Camera3D, view: PartyView, there: float) -> void:
 	eye.fov = lerpf(view.camera.fov, 30.0, there)
 
 
-func _view() -> PartyView:
+func _view(count := 4) -> PartyView:
 	var view := PartyView.new()
 	await mount(view, Vector2i(1280, 720))
-	view.show_session(session())
+	view.show_session(session(count))
 	return view
 
 
@@ -121,15 +124,24 @@ func test_the_confetti_is_as_it_was() -> void:
 		_same("confetti", str(t_s), many.multimesh.buffer)
 
 
-func test_all_on_the_podium_stands_as_it_did() -> void:
-	var view: PartyView = await _view()
+func _stands_as_it_did(part: String, ids: Array[String]) -> void:
+	var view: PartyView = await _view(ids.size())
 	var ahead := Ahead.new(view, view, view._session, 30.0)
 	ahead.finish()
-	ahead.stage.arrange(["s2", "s0", "s3", "s1"])
+	ahead.stage.arrange(ids)
 	for t_s in STAGE_S:
 		ahead.stage.pose(t_s)
-		_same("stage", str(t_s), standing(ahead.stage))
+		_same(part, str(t_s), standing(ahead.stage))
 	ahead.drop()
+
+
+func test_all_on_the_podium_stands_as_it_did() -> void:
+	await _stands_as_it_did("stage", ["s2", "s0", "s3", "s1"])
+
+
+## Two players get two steps and no pad.
+func test_two_players_on_the_podium_stand_as_they_did() -> void:
+	await _stands_as_it_did("stage of two", ["s1", "s0"])
 
 
 func test_the_camera_sees_the_same_trees_and_they_are_picked_only_as_it_moves() -> void:
