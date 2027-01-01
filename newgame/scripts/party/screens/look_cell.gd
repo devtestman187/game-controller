@@ -20,6 +20,9 @@ var _swatch := Panel.new()
 var _head := Parts.head_rect("Head", true)
 var _badge := Panel.new()
 var _tick := PlayerMark.new()
+## The color of the swatch that shows, and whether the cell wears its state's frame since it was placed.
+var _swatch_color := Color.BLACK
+var _marked := false
 
 
 func _init() -> void:
@@ -38,6 +41,9 @@ func _init() -> void:
 ## Puts the cell on its rectangle and its parts inside it; high is the safe height.
 func place(rect: Rect2, area: Rect2) -> void:
 	Parts.place(self, rect, Parts.CORNER_TEXT, area)
+	# The frames and the swatch's round box have this area's sizes: both are due again.
+	_marked = false
+	_swatch.visible = false
 	var short := minf(rect.size.x, rect.size.y)
 	_center(_swatch, short * SWATCH_SHARE, rect.size)
 	_center(_head, short * HEAD_SHARE, rect.size)
@@ -57,6 +63,9 @@ func head_side() -> float:
 
 
 func show_swatch(color: Color, high: float) -> void:
+	if _swatch.visible and color == _swatch_color:
+		return
+	_swatch_color = color
 	_swatch.add_theme_stylebox_override("panel", Parts.disc(color, int(_swatch.size.x), high))
 	_swatch.visible = true
 
@@ -68,6 +77,9 @@ func show_head(texture: Texture2D) -> void:
 
 ## A taken cell takes no press and no focus.
 func mark_state(chosen: bool, taken: bool, high: float) -> void:
+	if _marked and chosen == _badge.visible and taken == disabled:
+		return
+	_marked = true
 	Parts.mark(self, chosen, high)
 	disabled = taken
 	focus_mode = Control.FOCUS_NONE if taken else Control.FOCUS_ALL

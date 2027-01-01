@@ -19,6 +19,14 @@ var _paper := Paper.new()
 var _icon := Parts.head_rect("Icon", true)
 var _disc := Panel.new()
 var _word := Parts.line("Word", "")
+## The paper is the tab's frame.
+var _no_frame := StyleBoxEmpty.new()
+## Where and how it stands, and the color of the disc that shows.
+var _rect := Rect2()
+var _area := Rect2()
+var _open := false
+var _stacked := false
+var _disc_color := Color.BLACK
 
 
 func _init(words := "", color := Style.CARD) -> void:
@@ -41,10 +49,18 @@ func wide_beside(high: float, tab_high: float) -> float:
 ## Puts the tab on its rectangle, whose foot is the sheet's top edge. `stacked` puts the picture over the word, for
 ## tabs too narrow to hold them side by side.
 func place(rect: Rect2, area: Rect2, open: bool, stacked: bool) -> void:
+	if rect == _rect and area == _area and open == _open and stacked == _stacked:
+		return
+	_rect = rect
+	_area = area
+	_open = open
+	_stacked = stacked
+	# The disc's round box has this place's size: it is due again.
+	_disc.visible = false
 	var high := area.size.y
 	Parts.place(self, rect, WORD_TEXT, area)
 	for state: String in ["normal", "hover", "pressed"]:
-		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		add_theme_stylebox_override(state, _no_frame)
 	_paper.size = rect.size
 	_paper.shape(Parts.edge_px(high), Parts.radius_px(high), open)
 	_word.add_theme_font_size_override("font_size", int(high * WORD_TEXT))
@@ -75,6 +91,9 @@ func show_head(texture: Texture2D) -> void:
 
 ## The color tab's picture is the color itself.
 func show_disc(color: Color, high: float) -> void:
+	if _disc.visible and color == _disc_color:
+		return
+	_disc_color = color
 	_disc.add_theme_stylebox_override("panel", Parts.disc(color, int(_disc.size.x), high))
 	_disc.visible = true
 	_icon.visible = false

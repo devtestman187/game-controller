@@ -159,6 +159,8 @@ func open() -> void:
 
 
 func lay_out(area: Rect2) -> void:
+	if area == _area:
+		return
 	_area = area
 	_card.place(_share(Rect2(CARD_LEFT, CARD_TOP, CARD_WIDE, SHEET_BOTTOM - CARD_TOP)), area)
 	Parts.place(_rename, _share(Rect2(CARD_LEFT, FOOT_TOP, CARD_WIDE, FOOT_BOTTOM - FOOT_TOP)), RENAME_TEXT, area)
