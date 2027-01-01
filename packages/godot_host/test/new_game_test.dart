@@ -32,6 +32,20 @@ void main() {
     );
   });
 
+  test('a problem made on purpose goes with the start alone', () async {
+    answer('ok');
+    final phone = NewGameSurface(record: 'run-folder', test: 'noready');
+    await phone.cover();
+    await phone.open();
+    expect(
+      [for (final call in calls) call.arguments],
+      [
+        {'record': 'run-folder'},
+        {'record': 'run-folder', 'test': 'noready'},
+      ],
+    );
+  });
+
   test('only "no window" may be tried again', () async {
     for (final (code, want) in [
       ('no_window', GameStart.noWindow),
