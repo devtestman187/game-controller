@@ -239,7 +239,7 @@ func _process(delta: float) -> void:
 func show_state() -> void:
 	# After a finished picture the reveal stands on the board, and no flat piece may come back under it.
 	if not celebration.owns_board():
-		view.show_lies(game.board)
+		view.show_lies(game.board, game.phase == Round.Phase.PLAYING)
 	marks.show_round(game, time_s)
 	if game.board.held >= 0 and not celebration.owns_board():
 		view.lift(game.board.held, marks.toy.piece_scale, marks.toy.shadow_offset)

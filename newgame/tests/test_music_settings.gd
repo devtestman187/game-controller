@@ -53,7 +53,7 @@ func test_the_arrows_reach_music_from_back() -> void:
 func test_a_step_with_the_remote_plays_that_piece_and_leaving_brings_the_page_s_back() -> void:
 	await _open_music()
 	eq(_focus_name(), "music_volume_value", "at first")
-	eq(await _plays(), "dance-c.ogg", "the page's piece")
+	eq(await _plays(), "calm-1.ogg", "the page's piece")
 	await _to_rally_row()
 	eq(_focus_name(), "music_rally_value", "down")
 	eq(await _plays(), "rally-1.ogg", "the chosen row plays")
@@ -70,9 +70,9 @@ func test_a_step_with_the_remote_plays_that_piece_and_leaving_brings_the_page_s_
 	eq(await _plays(), "shape-1.ogg", "the other row")
 	await _key(KEY_UP)
 	await _key(KEY_UP)
-	eq(await _plays(), "dance-c.ogg", "a row of no game keeps the page's piece")
+	eq(await _plays(), "calm-1.ogg", "a row of no game keeps the page's piece")
 	await _tap("Back")
-	eq(await _plays(), "dance-c.ogg", "Settings")
+	eq(await _plays(), "calm-1.ogg", "Settings")
 
 
 func test_leaving_the_page_from_a_chosen_row_brings_the_page_s_piece_back() -> void:
@@ -84,7 +84,7 @@ func test_leaving_the_page_from_a_chosen_row_brings_the_page_s_piece_back() -> v
 	check(_seen("music_rally") == null, "the page is gone")
 	check(page.settings.page != null and page.settings.page.visible, "Settings is back")
 	eq(_focus_name(), "Sound", "on the button that opened it")
-	eq(await _plays(), "dance-c.ogg", "the page's piece")
+	eq(await _plays(), "calm-1.ogg", "the page's piece")
 
 
 func test_a_finger_on_plus_and_minus_steps_and_chooses_the_row() -> void:

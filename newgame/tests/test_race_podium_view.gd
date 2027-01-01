@@ -342,6 +342,31 @@ func test_a_press_skips_after_1200_ms_but_not_on_the_pause_button() -> void:
 	eq(_host.party_host.party.phase, Party.Phase.RESULTS, "the results")
 
 
+func _pad(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var press := InputEventJoypadButton.new()
+		press.button_index = button
+		press.pressed = down
+		_view.push_input(press, true)
+
+
+## Before 1.2 s, when nothing skips, and after it.
+func test_a_pads_start_asks_for_pause_and_its_a_skips() -> void:
+	await _open(2)
+	_race()
+	var asked: Array[int] = [0]
+	_page.pause.connect(func() -> void: asked[0] += 1)
+	for at_ms: int in [500, 1500]:
+		if not _to_ending(at_ms):
+			return
+		asked[0] = 0
+		_pad(JOY_BUTTON_START)
+		eq(asked[0], 1, "Start at %d ms asks once" % at_ms)
+		check(not _host.party_host.podium.over(), "nothing skipped at %d ms" % at_ms)
+	_pad(JOY_BUTTON_A)
+	check(_host.party_host.podium.over(), "A skips")
+
+
 # What the ending borrows from the race's picture: what is shown, its camera and its light.
 func _state() -> Array:
 	var parts: Array[Node] = _page.view.get_children()

@@ -2,6 +2,8 @@
 import 'dart:async';
 
 import 'package:controller/src/new_game/game_door.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:godot_host/new_game.dart';
 
@@ -15,11 +17,17 @@ class _FakeSurface implements NewGameSurface {
   final starts = <GameStart>[];
   bool startThrows = false;
 
+  /// How long a start holds the phone's side up.
+  Duration startTakes = Duration.zero;
+
   /// Null: the engine draws at once. Else it has drawn when this completes.
   Completer<bool>? drawing;
 
   @override
   String? get record => null;
+
+  @override
+  String? get test => null;
 
   @override
   Future<bool> opensOldGame() async {
@@ -37,6 +45,7 @@ class _FakeSurface implements NewGameSurface {
   Future<GameStart> open() async {
     calls.add('open');
     if (startThrows) throw StateError('broken');
+    if (startTakes > Duration.zero) await Future<void>.delayed(startTakes);
     return starts.isEmpty ? GameStart.started : starts.removeAt(0);
   }
 
@@ -144,7 +153,7 @@ void main() {
     expect(end, isNull);
     await wait(tester, 1);
     expect(phone.calls.skip(4), ['drawn', 'back', 'uncover', 'resume']);
-    expect(end, DoorEnd.notStarted);
+    expect(end, DoorEnd.neverDrew);
     // A picture that comes after all does not bring it over the page that says it did not start.
     drawing.complete(true);
     await tester.pump();
@@ -172,6 +181,50 @@ void main() {
     await wait(tester, 9);
     expect(end, isNull, reason: '20 + 9 s');
     await wait(tester, 1);
+    expect(end, DoorEnd.neverDrew);
+  });
+
+  testWidgets('a start that holds the phone up past 30 s still has its whole time to draw', (tester) async {
+    phone.startTakes = const Duration(seconds: 40);
+    final drawing = phone.drawing = Completer<bool>();
+    await open(tester);
+    await wait(tester, 40);
+    expect(phone.calls.last, 'drawn');
+    // 29 of its own 30 s.
+    await wait(tester, 29);
+    expect(end, isNull);
+    drawing.complete(true);
+    await tester.pump();
+    expect(phone.calls.skip(5), ['front', 'uncover', 'resume']);
+    expect(end, DoorEnd.newGame);
+  });
+
+  // Run with --dart-define=NEW_GAME_FAILS=true it holds the other half: the phone is asked to start no engine.
+  testWidgets('the door of the app asks for a failure only when the build was told to', (tester) async {
+    const asked = bool.fromEnvironment('NEW_GAME_FAILS');
+    final starts = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('thumbparty/godot_host'), (
+      call,
+    ) async {
+      if (call.method == 'open') starts.add(call.arguments);
+      // As the phone: with no engine started there is nothing that could draw.
+      if (call.method == 'drawn' && asked) throw PlatformException(code: 'not_started');
+      return call.method == 'opensOld' ? 'no' : 'ok';
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    unawaited(container.read(gameDoorProvider).open().then((value) => end = value));
+    await tester.pump();
+    expect(starts, [
+      asked ? {'test': 'noready'} : <String, Object?>{},
+    ]);
+    expect(end, asked ? DoorEnd.notStarted : DoorEnd.newGame);
+  });
+
+  testWidgets('an engine that says it does not run leaves the way to the old game', (tester) async {
+    phone.drawing = Completer<bool>()..complete(false);
+    await open(tester);
+    expect(phone.calls.skip(4), ['drawn', 'back', 'uncover', 'resume']);
     expect(end, DoorEnd.notStarted);
   });
 }

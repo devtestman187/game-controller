@@ -51,9 +51,23 @@ func _ready() -> void:
 	_set_bus()
 
 
+func _exit_tree() -> void:
+	_files.finish()
+
+
 ## Asks for every file; step() collects them as they come.
 func load_ahead() -> void:
 	_files.ask()
+
+
+## Null while the file is not there.
+func file_of(path: String) -> AudioStream:
+	return _files.stream(path)
+
+
+## How many files are being made into raw samples.
+func making() -> int:
+	return _files.making()
 
 
 ## Whether more people than one look at the same picture.

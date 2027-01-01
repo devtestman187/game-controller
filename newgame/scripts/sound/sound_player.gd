@@ -35,10 +35,10 @@ static func bus_of(bus_name: String) -> int:
 	return bus
 
 
-## Stops a voice of this player's and lets it go; null is none.
+## Stops a voice of this player's and lets it go; null is none. It leaves the tree with the picture, not at once: the
+## app's way to the background is told to the whole tree, which lets no child be taken out meanwhile.
 func free_voice(voice: AudioStreamPlayer) -> void:
 	if voice == null:
 		return
 	voice.stop()
-	remove_child(voice)
 	voice.queue_free()

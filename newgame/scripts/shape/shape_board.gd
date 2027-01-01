@@ -133,6 +133,9 @@ func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 ## are in the hands' order; an away hand does nothing.
 func step_hands(dt_s: float, controls: Array[Controls]) -> Array[ShapeEvent]:
 	var dt := clampf(dt_s, 0.0, Constants.MAX_STEP_S)
+	for lie in lies:
+		if lie.state == Lie.State.WRONG:
+			lie.wrong_s += dt
 	var held_before: Array[int] = []
 	for hand in hands:
 		held_before.append(hand.held)

@@ -1,6 +1,7 @@
 ## What lies over the pieces when playing alone: the player's toy (shape_hand_look.gd), the wrong and ready signs
-## and the hint. All wrong and ready signs are one mesh, so that they cost one draw however many there are. A match
-## has its own for each board (shape_hand_marks.gd).
+## and the hint. The lines around the pieces and the ready badge are one mesh and the X badges (shape_crosses.gd)
+## another, so that they cost two draws however many there are. A match has its own for each board
+## (shape_hand_marks.gd).
 extends Node3D
 
 const Round := preload("res://scripts/shape/shape_round.gd")
@@ -15,6 +16,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const HandLook := preload("res://scripts/shape/shape_hand_look.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Toy := preload("res://scripts/shape/worker_toy.gd")
+const Crosses := preload("res://scripts/shape/shape_crosses.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 
 ## The one player's side.
@@ -42,6 +44,7 @@ var dot: MeshInstance3D:
 		return _look.dot
 var signs := MeshInstance3D.new()
 var hint := MeshInstance3D.new()
+var crosses := Crosses.new()
 
 var _kit := Kit.new()
 ## Unlit: signs keep their colors, and are drawn once, not again for the shadow light.
@@ -56,6 +59,8 @@ var _time_s := 0.0
 ## Whether the round's end was told: the toy cheers or claps.
 var _ended := false
 var _player_look: PlayerLook
+## One X, of which every wrong piece gets a copy.
+var _cross := Crosses.badge()
 
 
 ## The toy is built at once in this look, ahead of the first picture; without one, the first color and hat.
@@ -66,15 +71,17 @@ func _init(player_look: PlayerLook = null) -> void:
 	for node: MeshInstance3D in [signs, hint]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+	add_child(crosses)
 
 
 ## One shape of each of the marks' kinds, for a first draw before the count: unlit as the signs, lit as the toy and
-## see-through as the ring at its feet, all without a shadow. The caller owns the nodes.
+## see-through as the ring at its feet and as a wrong piece with its X, all without a shadow. The caller owns the
+## nodes.
 static func warm_up_nodes() -> Array[Node3D]:
 	var kit := Kit.new()
 	return [PieceModels.warm_up_box("MarksWarmUp", HandLook.unlit(kit), Kit.INK),
 		PieceModels.warm_up_box("HeadWarmUp", Meshes.material(), Kit.INK),
-		PieceModels.warm_up_box("RingWarmUp", Meshes.ground_material(), Kit.INK)]
+		PieceModels.warm_up_box("RingWarmUp", Meshes.ground_material(), Kit.INK), Crosses.warm_up_node()]
 
 
 ## Once the round is over: the toy of the winning side cheers, another claps; alone the player's side is 0.
@@ -93,6 +100,8 @@ func show_round(game: Round, time_s: float) -> void:
 		_board = board
 		_time_s = time_s
 		_ended = false
+		crosses.fill(_cross, board.lies.size())
+		_signs_from.clear()
 		_look.configure(_player_look)
 	var delta_s := clampf(time_s - _time_s, 0.0, MAX_STEP_S)
 	_time_s = time_s
@@ -113,6 +122,8 @@ func show_round(game: Round, time_s: float) -> void:
 		dot.visible = dot.visible and playing
 	signs.visible = playing
 	_show_signs(board)
+	crosses.fade(board)
+	crosses.visible = crosses.visible and playing
 	_show_hint(board, game.hint_slot if playing else -1, time_s)
 
 
@@ -128,11 +139,15 @@ func _show_signs(board: Board) -> void:
 	_signs_from = from
 	var m := Models.Mesher.new()
 	var lying := View.lying_top(board.lies.size()) + SIGN_OVER
+	var wrong := PackedInt32Array()
 	for i in board.lies.size():
 		if board.lies[i].state == Lie.State.WRONG:
 			var corners := corners_of(board, i, 1.0)
 			Shapes.outline(m, corners, Vector2(EDGE_WIDTH, lying), Shapes.WRONG)
-			Shapes.cross_badge(m, badge_at(board, i, covered), lying + Shapes.PART_STEP)
+			wrong.append(i)
+	crosses.mark(wrong)
+	for n in wrong.size():
+		crosses.put(n, View.world_at(badge_at(board, wrong[n], covered), lying + Shapes.PART_STEP))
 	if board.drop_slot() >= 0:
 		var top := View.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + SIGN_OVER
 		var corners := corners_of(board, board.held, toy.piece_scale)

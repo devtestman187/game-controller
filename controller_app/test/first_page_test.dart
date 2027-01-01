@@ -132,6 +132,17 @@ void main() {
     expect(door.opened, 1);
   });
 
+  testWidgets('with an engine that runs and never drew, the page has its two lines and no old game', (tester) async {
+    final (door, starts) = await _open(tester);
+    await door.ends(tester, DoorEnd.neverDrew);
+    expect(
+      [for (final text in tester.widgetList<Text>(find.byType(Text))) text.data],
+      ['The game did not start.', 'Close the app and open it again.'],
+    );
+    expect(find.byType(party.ToyButton), findsNothing);
+    expect(starts, isEmpty);
+  });
+
   for (final (name, size, sides, bottom, scale) in [
     ('the smallest iPhone', const Size(568, 320), 0.0, 0.0, 1.0),
     ('the smallest iPhone with large text', const Size(568, 320), 0.0, 0.0, 1.3),

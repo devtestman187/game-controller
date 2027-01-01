@@ -54,10 +54,13 @@ func _in_race() -> void:
 	_follow()
 
 
+# The whole engine, both of its loops together: one alone may be the one that only just comes in, at next to nothing.
 func _engine_level() -> float:
 	var session: RaceSession = page.host.party_host.race.session
-	var nodes := _gate().effects.engines.sounding(session.players[0].id)
-	return 0.0 if nodes.is_empty() else nodes[0].volume_linear
+	var power := 0.0
+	for node in _gate().effects.engines.sounding(session.players[0].id):
+		power += node.volume_linear * node.volume_linear
+	return sqrt(power)
 
 
 func test_the_voices_row_stops_the_sentence_and_lets_them_talk_again() -> void:

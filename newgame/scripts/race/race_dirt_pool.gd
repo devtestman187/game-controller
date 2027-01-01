@@ -6,8 +6,9 @@
 ## Its bits must be added in the order they are born.
 extends RefCounted
 
-## A transform's twelve numbers and a color's four.
-const NUMBERS := 16
+## A place in the MultiMesh's buffer as rows of four numbers: three of its transform and one of its color.
+const ROWS := 4
+const COLOR_ROW := 3
 
 
 ## How one kind of dirt lives.
@@ -37,7 +38,7 @@ var _born := PackedFloat64Array()
 var _from := PackedVector3Array()
 var _way := PackedVector3Array()
 var _shape: Array[Basis] = []
-var _buffer := PackedFloat32Array()
+var _rows := PackedVector4Array()
 var _next := 0
 ## The run: its first place and how many places it has.
 var _oldest := 0
@@ -59,7 +60,7 @@ func _init(drawn: MultiMeshInstance3D, kind: Kind, room: int) -> void:
 	_from.resize(room)
 	_way.resize(room)
 	_shape.resize(room)
-	_buffer.resize(room * NUMBERS)
+	_rows.resize(room * ROWS)
 	clear()
 
 
@@ -86,7 +87,7 @@ func add(at: Vector3, way: Vector3, shape: Basis, born_s: float) -> void:
 	_way[_next] = way
 	_shape[_next] = shape
 	if _kind.stays:
-		_write(_next * NUMBERS, shape, at, 1.0, _kind.alpha)
+		_write(_next * ROWS, shape, at, 1.0, _kind.alpha)
 	var room := _born.size()
 	_next = (_next + 1) % room
 	# In a full ring the new bit has taken the oldest one's place.
@@ -113,8 +114,8 @@ func draw(now_s: float) -> void:
 
 func _drop_oldest() -> void:
 	if _kind.stays:
-		for n in NUMBERS:
-			_buffer[_oldest * NUMBERS + n] = 0.0
+		for row in ROWS:
+			_rows[_oldest * ROWS + row] = Vector4.ZERO
 		_changed = true
 	_oldest = (_oldest + 1) % _born.size()
 	_run -= 1
@@ -130,32 +131,69 @@ func _move(now_s: float) -> void:
 	count = _pack(_oldest, mini(end, room), now_s, count)
 	_show(count)
 	if count > 0:
-		many.multimesh.buffer = _buffer
+		_hand_over()
 
 
 # Works out the places from `first` up to `end` into the buffer behind the `count` there, and returns the new count.
+# All in one loop with the kind's values at hand: a call and a lookup for every bit cost more than the sums.
 func _pack(first: int, end: int, now_s: float, count: int) -> int:
+	var life_s := _kind.life_s
+	var goes_from := _kind.goes_from
+	var goes_for := 1.0 - goes_from
+	var born_size := _kind.grow.x
+	var end_size := _kind.grow.y
+	var shrinks := _kind.shrinks
+	var fall := _kind.gravity
+	var flutter := _kind.flutter_rad_per_s
+	var floor_up := _kind.floor_up
+	var alpha := _kind.alpha
 	for i in range(first, end):
 		var age := now_s - _born[i]
-		if age >= 0.0 and age < _kind.life_s:
-			_put(count, i, age)
-			count += 1
+		if age < 0.0 or age >= life_s:
+			continue
+		var share := age / life_s
+		# What is left of it: all up to `goes_from`, then less and less down to nothing at the end of its life.
+		var left := 1.0 if share <= goes_from else (1.0 - share) / goes_for
+		var size := lerpf(born_size, end_size, share)
+		var at := _from[i] + _way[i] * age
+		if fall != 0.0:
+			at += Vector3.DOWN * (fall * age * age / 2.0)
+		at.y = maxf(at.y, floor_up)
+		var shape := _shape[i]
+		if flutter != 0.0:
+			shape = Basis(shape.x.normalized(), flutter * age) * shape
+		if shrinks:
+			_write(count * ROWS, shape, at, size * left, alpha)
+		else:
+			_write(count * ROWS, shape, at, size, alpha * left)
+		count += 1
 	return count
 
 
 # Bits that stay are born in order, so from the oldest on the first one not yet fading ends the work.
 func _fade(now_s: float) -> void:
 	var room := _born.size()
+	var life_s := _kind.life_s
+	var goes_from := _kind.goes_from
+	var goes_for := 1.0 - goes_from
+	var alpha := _kind.alpha
+	var i := _oldest
 	for k in _run:
-		var i := (_oldest + k) % room
-		var share := (now_s - _born[i]) / _kind.life_s
-		if share <= _kind.goes_from:
+		var share := (now_s - _born[i]) / life_s
+		if share <= goes_from:
 			break
-		_buffer[i * NUMBERS + 15] = _kind.alpha * _left(share)
+		_rows[i * ROWS + COLOR_ROW] = Vector4(1.0, 1.0, 1.0, alpha * ((1.0 - share) / goes_for))
 		_changed = true
+		i += 1
+		if i == room:
+			i = 0
 	_show(room if _oldest + _run > room else _oldest + _run)
 	if _changed:
-		many.multimesh.buffer = _buffer
+		_hand_over()
+
+
+func _hand_over() -> void:
+	many.multimesh.buffer = _rows.to_byte_array().to_float32_array()
 
 
 func _show(count: int) -> void:
@@ -166,31 +204,12 @@ func _show(count: int) -> void:
 	many.visible = count > 0
 
 
-# What is left of a bit: all of it up to `goes_from`, then less and less down to nothing at the end of its life.
-func _left(share: float) -> float:
-	return 1.0 if share <= _kind.goes_from else (1.0 - share) / (1.0 - _kind.goes_from)
-
-
-func _put(place: int, i: int, age: float) -> void:
-	var share := age / _kind.life_s
-	var left := _left(share)
-	var size := lerpf(_kind.grow.x, _kind.grow.y, share) * (left if _kind.shrinks else 1.0)
-	var at := _from[i] + _way[i] * age + Vector3.DOWN * (_kind.gravity * age * age / 2.0)
-	at.y = maxf(at.y, _kind.floor_up)
-	var shape := _shape[i]
-	if _kind.flutter_rad_per_s != 0.0:
-		shape = Basis(shape.x.normalized(), _kind.flutter_rad_per_s * age) * shape
-	_write(place * NUMBERS, shape, at, size, _kind.alpha * (1.0 if _kind.shrinks else left))
-
-
-# A buffer holds, for each place, three rows of four numbers and the color.
-func _write(from: int, shape: Basis, at: Vector3, size: float, alpha: float) -> void:
-	for row in 3:
-		_buffer[from + row * 4] = shape.x[row] * size
-		_buffer[from + row * 4 + 1] = shape.y[row] * size
-		_buffer[from + row * 4 + 2] = shape.z[row] * size
-		_buffer[from + row * 4 + 3] = at[row]
-	_buffer[from + 12] = 1.0
-	_buffer[from + 13] = 1.0
-	_buffer[from + 14] = 1.0
-	_buffer[from + 15] = alpha
+# Whole rows at a time: number by number it costs about three times as much, and this runs for every bit that moves.
+func _write(row: int, shape: Basis, at: Vector3, size: float, alpha: float) -> void:
+	var x := shape.x
+	var y := shape.y
+	var z := shape.z
+	_rows[row] = Vector4(x.x * size, y.x * size, z.x * size, at.x)
+	_rows[row + 1] = Vector4(x.y * size, y.y * size, z.y * size, at.y)
+	_rows[row + 2] = Vector4(x.z * size, y.z * size, z.z * size, at.z)
+	_rows[row + COLOR_ROW] = Vector4(1.0, 1.0, 1.0, alpha)

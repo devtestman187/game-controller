@@ -134,6 +134,9 @@ func _input(event: InputEvent) -> void:
 	if kind == Kind.TV and event.is_action_pressed("ui_accept"):
 		_ok = true
 		get_viewport().set_input_as_handled()
+	# As the party's page does: one push of a pad's stick moves one button.
+	elif title.holds_back(event):
+		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:

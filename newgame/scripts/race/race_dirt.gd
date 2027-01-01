@@ -69,15 +69,24 @@ func clear() -> void:
 	_dust_due = _none_due()
 
 
+func _throws(car: RallyCar) -> bool:
+	return car.edges.slowed_by_grass() and not car.airborne()
+
+
 func _throw_car(at: int, car: RallyCar, body: Node3D, now: float) -> void:
-	var slow := car.edges.slowed_by_grass() and not car.airborne()
-	_clod_due[at] = _throw(_clod, body, _clod_due[at], now) if slow else -1.0
-	_dust_due[at] = _throw(_puff, body, _dust_due[at], now) if slow else -1.0
-	_trail.lay(at, body, slow and car.edges.on_grass(), now)
+	_clod_due[at] = _throw(_clod, body, _clod_due[at], now)
+	_dust_due[at] = _throw(_puff, body, _dust_due[at], now)
+	_trail.lay(at, body, car.edges.on_grass(), now)
+
+
+func _stop_car(at: int, body: Node3D, now: float) -> void:
+	_clod_due[at] = -1.0
+	_dust_due[at] = -1.0
+	_trail.lay(at, body, false, now)
 
 
 func _beside(session: RaceSession, now: float) -> void:
-	leaves.update(session, now)
+	leaves.update(session.sim.track, _cars, now)
 
 
 static func _clod_throw(into: Pool) -> Throw:

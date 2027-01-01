@@ -46,5 +46,6 @@ class _FirstPageState extends ConsumerState<FirstPage> {
     DoorEnd.newGame => const ColoredBox(color: gamePaper, child: SizedBox.expand()),
     DoorEnd.oldGame => widget.oldGame,
     DoorEnd.notStarted => NotStartedPage(onOldGame: () => setState(() => _shown = DoorEnd.oldGame)),
+    DoorEnd.neverDrew => const NotStartedPage(onOldGame: null),
   };
 }

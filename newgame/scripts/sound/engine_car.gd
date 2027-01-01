@@ -9,6 +9,11 @@ const Racer := preload("res://scripts/sound/engine_racer.gd")
 
 ## A loop weighted less than this is not heard, and not run.
 const LEAST_WEIGHT := 0.001
+## The players are told of a change only from here on: each telling goes through the mixer and costs more than all the
+## sums. An ear tells two pitches apart from about 0.3% (5 cents) on, and two loudnesses from about 0.5 dB; the second
+## limit is 0.25 dB, as a share.
+const LEAST_PITCH := 0.003
+const LEAST_LOUDNESS := 0.029
 
 var players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
 ## Whose engine this is; null for none.
@@ -28,6 +33,12 @@ var _trims: Array[float] = []
 var _seat_pitch := 1.0
 ## The step each player runs; -1 for none.
 var _steps: Array[int] = [-1, -1]
+## The place and the level the players were last told, and the least change of place that is LEAST_PITCH for this type.
+var _told_place := 0.0
+var _told_level := 0.0
+var _least_place := 0.0
+## Whether they have been told, and every loop wanted runs.
+var _settled := false
 
 
 func take(of: Racer, type: String, loops: Array, seat_pitch: float) -> void:
@@ -39,6 +50,15 @@ func take(of: Racer, type: String, loops: Array, seat_pitch: float) -> void:
 	for step in _revs.size():
 		_trims.append(db_to_linear(EffectsList.engine_trim_db(type, step)))
 	_seat_pitch = seat_pitch
+	_least_place = INF
+	for step in _revs.size() - 1:
+		var for_each_place := log(_revs[step + 1] / _revs[step]) / (List.STEPS[step + 1] - List.STEPS[step])
+		_least_place = minf(_least_place, LEAST_PITCH / for_each_place)
+
+
+## A loop has come that was not there: what is wanted may now run.
+func loops_changed() -> void:
+	_settled = false
 
 
 func drop() -> void:
@@ -48,14 +68,20 @@ func drop() -> void:
 
 
 func silence() -> void:
+	_settled = false
 	for slot in players.size():
 		_stop(slot)
 
 
 ## `level` is the loudness of the whole engine, as a factor. At most `may_start` loops are started; returns how many.
 ## When one comes in, all that sound are started together from one clock: the loops then stand at the same place in the
-## engine's cycle, and stay there, since their pitches keep the same ratio.
+## engine's cycle, and stay there, since their pitches keep the same ratio: both are told of a change, or neither.
 func sound(level: float, may_start: int) -> int:
+	if _settled and absf(place - _told_place) < _least_place \
+			and absf(level - _told_level) < LEAST_LOUDNESS * _told_level:
+		return 0
+	_told_place = place
+	_told_level = level
 	var step := List.step_of(place)
 	var part := List.part_of(place, step)
 	var revs := List.revs_at(_revs, step, part)
@@ -70,6 +96,7 @@ func sound(level: float, may_start: int) -> int:
 	var starts := int(low) + int(high) if late else 0
 	if starts > may_start:
 		starts = 0
+	_settled = starts > 0 or not late
 	# The mixer is held, so that both start at the same moment; a stop alone needs no hold.
 	if starts > 0:
 		AudioServer.lock()

@@ -9,6 +9,7 @@ const Board := preload("res://scripts/shape/shape_board.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const WrongLook := preload("res://scripts/shape/shape_wrong_look.gd")
 const ShelfView := preload("res://scripts/shape/shape_shelf_view.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Same := preload("res://scripts/shape/shape_board_node.gd")
@@ -39,6 +40,8 @@ var _stood_changes := -1
 ## By piece: where it lies, and how large it is there.
 var _places: Array[Transform3D] = []
 var _sizes := PackedFloat64Array()
+## By piece: how far it has changed for lying wrong, as it was last painted (shape_wrong_look.gd).
+var _gone := PackedFloat64Array()
 ## The board with its target lines and without.
 var _lined: ArrayMesh
 var _plain: ArrayMesh
@@ -88,8 +91,17 @@ func steps(puzzle: Puzzle, frames: Frames = null, twins: Array[Same] = []) -> Ar
 
 ## Stands the pieces where the board has them: all when one came to lie otherwise, else only those in a hand. Placed
 ## pieces keep the picture's order; the others lie over them, the one put down last on top; the one in hand is lifted
-## over all.
-func show_lies(board_state: Board) -> void:
+## over all. One that has lain wrong for a while turns see-through and reddish, and after the play no more.
+func show_lies(board_state: Board, playing: bool = true) -> void:
+	_stand_lies(board_state)
+	for i in board_state.lies.size():
+		var gone := WrongLook.gone(board_state.lies[i]) if playing else 0.0
+		if gone != _gone[i]:
+			_gone[i] = gone
+			WrongLook.paint(pieces[i], gone)
+
+
+func _stand_lies(board_state: Board) -> void:
 	var now := board_state.changes()
 	if board_state != _stood or now != _stood_changes:
 		_stood = board_state
@@ -145,7 +157,7 @@ func _stand_all(lies: Array[Lie]) -> void:
 			height = (lies.size() + layers.bsearch(lie.layer)) * LAYER_STEP
 		_places[i] = _place_of(lie.pos, lie.angle_deg, height)
 		_stand(i)
-		pieces[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pieces[i].cast_shadow = WrongLook.shadow(_gone[i])
 		shades[i].visible = false
 
 
@@ -220,6 +232,8 @@ func _empty_pieces(count: int) -> void:
 	_places.resize(count)
 	_sizes.resize(count)
 	_sizes.fill(1.0)
+	_gone.resize(count)
+	_gone.fill(0.0)
 	for i in count:
 		pieces.append(_kit.instance(null, "Piece%d" % i, true, self))
 		shades.append(_kit.instance(null, "Shade", false, pieces[i]))

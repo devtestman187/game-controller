@@ -13,6 +13,7 @@ const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
 	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
+	[Vector2i(740, 360), Rect2(0, 0, 740, 360)],
 ]
 ## The screens named by their places in SCREENS.
 const PHONE := 1

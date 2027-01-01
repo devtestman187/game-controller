@@ -410,7 +410,7 @@ func test_a_marks_place_and_shape_are_written_once() -> void:
 	pool.add(Vector3(2.0, 0.03, 4.0), Vector3.ZERO, Basis.IDENTITY, 0.0)
 	pool.draw(0.0)
 	# The place's x, marked behind the pool's back: working it out again would put 2 there.
-	pool._buffer[3] = 999.0
+	pool._rows[0].w = 999.0
 	pool.draw(0.5)
 	pool.draw(2.0)
 	eq(pool.many.multimesh.buffer[3], 999.0, "the place after two more pictures")

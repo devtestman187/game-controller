@@ -30,17 +30,50 @@ func _saved() -> Options:
 	return Sliders.load_from(race)
 
 
-func test_a_party_has_the_three_race_rows_and_only_the_approved_words() -> void:
+func _bump() -> String:
+	var label := more.find_child("bump_strength_value", true, false) as Label
+	return label.text if label != null else "(none)"
+
+
+func test_bump_strength_steps_on_the_page_and_defaults_sets_it_to_one() -> void:
+	await _more(false, '{"bump_strength":1.75}')
+	eq(_bump(), "1.75", "shown as saved")
+	await _press("bump_strength_plus")
+	eq(_saved().bump_strength, 2.0, "one step up")
+	var plus := _button("bump_strength_plus")
+	check(plus != null and plus.disabled, "greyed at 2")
+	await _press("bump_strength_minus")
+	await _press("bump_strength_minus")
+	eq(_saved().bump_strength, 1.5, "two steps down")
+	await _press("Normal")
+	eq(_saved().bump_strength, 1.0, "Defaults")
+	eq(_bump(), "1", "shown")
+
+
+func test_the_row_stands_right_under_car_speed() -> void:
+	for alone: bool in [false, true]:
+		await _more(alone)
+		var speed := more.find_child("Row_car_speed", true, false) as Control
+		var bump := more.find_child("Row_bump_strength", true, false) as Control
+		if bump == null:
+			check(false, "no row")
+			return
+		eq(bump.position.x, speed.position.x, "same column, alone %s" % alone)
+		check(bump.position.y >= speed.position.y + speed.size.y, "under it, alone %s" % alone)
+		unmount()
+
+
+func test_a_party_has_the_four_race_rows_and_only_the_approved_words() -> void:
 	await _more(false)
-	var want: Array[String] = ["+", "-", "10", "2", "3", "5", "7", "Back", "Car speed", "Defaults", "Laps",
-			"Light", "More", "Off", "Steering help", "Strong"]
+	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "2", "3", "5", "7", "Back", "Bump strength", "Car speed",
+			"Defaults", "Laps", "Light", "More", "Off", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
 
 func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
-	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
-			"Both", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off",
+	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+			"Both", "Bump strength", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
@@ -167,7 +200,8 @@ func test_a_remote_walks_a_partys_rows() -> void:
 	await _more(false)
 	for step: Array in [[KEY_LEFT, "laps_0"], [KEY_LEFT, "laps_0"], [KEY_UP, "Back"], [KEY_DOWN, "laps_0"],
 			[KEY_DOWN, "help_0"], [KEY_RIGHT, "help_1"], [KEY_DOWN, "car_speed_plus"],
-			[KEY_LEFT, "car_speed_minus"], [KEY_DOWN, "Normal"], [KEY_UP, "car_speed_minus"]]:
+			[KEY_LEFT, "car_speed_minus"], [KEY_DOWN, "bump_strength_minus"], [KEY_RIGHT, "bump_strength_plus"],
+			[KEY_LEFT, "bump_strength_minus"], [KEY_DOWN, "Normal"], [KEY_UP, "bump_strength_minus"]]:
 		await _key(more, step[0])
 		eq(_focused(more), step[1], "after key %d" % step[0])
 	eq(_saved().laps, 5, "moving chooses nothing")
@@ -210,8 +244,8 @@ func test_the_page_reads_and_fits_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Title, Back, Defaults, three rows of 5, 4 and 4 texts; alone three rows of 4 more.
-			eq(r.seen, 28 if alone else 16, "texts seen " + at)
+			# Title, Back, Defaults, four rows of 5, 4, 4 and 4 texts; alone three rows of 4 more.
+			eq(r.seen, 32 if alone else 20, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
 

@@ -28,8 +28,16 @@ var sounds := FIRST_VOLUME
 ## The two hosts who talk during the games.
 var voices := true
 ## Each a file of the list, OFF, or "" for the list's first piece of that game.
-var rally := ""
-var shape := ""
+var rally := "":
+	set(file):
+		picks += int(file != rally)
+		rally = file
+var shape := "":
+	set(file):
+		picks += int(file != shape)
+		shape = file
+## Goes up with every other piece chosen, so that who follows the choices sees it at a glance.
+var picks := 0
 
 
 ## The choices of the default file, read once: the rows that change them and the player that follows them share it.

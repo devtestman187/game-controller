@@ -15,10 +15,12 @@ class NotStartedPage extends StatelessWidget {
   /// The advice's size in logical px: the one thing to do stands well over the phone's floor of 14.
   static const _advicePx = 22.0;
 
-  final VoidCallback onOldGame;
+  /// Null while the engine runs hidden behind the page: there is no button then.
+  final VoidCallback? onOldGame;
 
   @override
   Widget build(BuildContext context) {
+    final onOldGame = this.onOldGame;
     final look = ToyLook.build(palette: ToyPalette.sunny, tv: false);
     final ink = look.colors.ink;
     return ToyLookScope(
@@ -46,7 +48,7 @@ class NotStartedPage extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: look.type.body.copyWith(color: ink, fontSize: _advicePx),
                   ),
-                  ToyButton(label: oldGame, color: look.colors.paper, onPressed: onOldGame),
+                  if (onOldGame != null) ToyButton(label: oldGame, color: look.colors.paper, onPressed: onOldGame),
                 ],
               ),
             ),

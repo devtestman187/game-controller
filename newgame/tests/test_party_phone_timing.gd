@@ -56,6 +56,7 @@ func _to_reward_after_results(places: Array[int], others: int, games := 5, finis
 	await tree.create_timer(RESULTS_S).timeout
 	Engine.time_scale = 1.0
 	_pictures_s = 0.0
+	_longest_s = 0.0
 	tree.process_frame.connect(_count_picture)
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
 	await _heard()
@@ -73,7 +74,8 @@ func _count_picture() -> void:
 ## The fall has just begun, `group` turns after the roof; its floor comes at that time and not before.
 func _falls_from_its_start(group: int) -> void:
 	for i in PICTURES:
-		if _lot().is_standing():
+		# With one picture alone the comparison below would pass whatever the fall's clock does.
+		if _lot().is_standing() and _pictures_s > _longest_s:
 			break
 		await tree.process_frame
 	tree.process_frame.disconnect(_count_picture)
@@ -82,6 +84,7 @@ func _falls_from_its_start(group: int) -> void:
 	check(fall != null and _lot().dropping(), "the fall plays")
 	if fall == null:
 		return
+	check(_pictures_s > _longest_s, "more than one of its pictures was counted: %s s, %s s" % [_pictures_s, _longest_s])
 	# How long the house takes to build is this PC's, but the fall's time is that of its own pictures, no more and no
 	# less, built or not: so it keeps up with the big screen. The picture it came in may be counted on one side only.
 	check(absf(fall.time_s - _pictures_s) <= _longest_s + SLACK_S, "from its start: %s s in, %s s of its pictures" % [

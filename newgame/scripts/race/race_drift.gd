@@ -39,8 +39,8 @@ const FLAME_AT := Vector3(0.0, 0.55, 2.05)
 const FLAME_OUT_S := 0.15
 const FLICKER := 0.15
 const FLICKER_RAD_PER_S := 45.0
-## A place in a MultiMesh's buffer with no color.
-const PLACE_NUMBERS := 12
+## A place in a MultiMesh's buffer with no color, as rows of four numbers.
+const PLACE_ROWS := 3
 
 var flames: MultiMeshInstance3D
 
@@ -52,7 +52,9 @@ var _trail: Trail
 ## By car, in the bodies' order: when the next puff and spark are due, -1 while there are none.
 var _smoke_due := PackedFloat64Array()
 var _spark_due := PackedFloat64Array()
-var _flame_buffer := PackedFloat32Array()
+var _flame_rows := PackedVector4Array()
+## The count the flames were last given, so that they are not told the same again.
+var _flames_shown := -1
 
 
 func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
@@ -69,7 +71,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	none.resize(cars)
 	none.fill(Transform3D.IDENTITY)
 	flames = kit.multi(Meshes.kept_flame(), "Flames", none, false, parent)
-	_flame_buffer.resize(cars * PLACE_NUMBERS)
+	_flame_rows.resize(cars * PLACE_ROWS)
 	clear()
 
 
@@ -91,12 +93,21 @@ static func skids(car: RallyCar) -> bool:
 	return car.drifting() and not car.airborne() and not car.edges.on_grass()
 
 
+func _throws(car: RallyCar) -> bool:
+	return car.drifting() and not car.airborne()
+
+
 func _throw_car(at: int, car: RallyCar, body: Node3D, now: float) -> void:
-	var drifting := car.drifting() and not car.airborne()
-	var tier := car.drift_tier() if drifting else 0
-	_smoke_due[at] = _throw(_puff, body, _smoke_due[at], now) if drifting else -1.0
+	var tier := car.drift_tier()
+	_smoke_due[at] = _throw(_puff, body, _smoke_due[at], now)
 	_spark_due[at] = _throw(_orange if tier > 1 else _blue, body, _spark_due[at], now) if tier > 0 else -1.0
 	_trail.lay(at, body, skids(car), now, FLAT_UP)
+
+
+func _stop_car(at: int, body: Node3D, now: float) -> void:
+	_smoke_due[at] = -1.0
+	_spark_due[at] = -1.0
+	_trail.lay(at, body, false, now)
 
 
 # A flame behind each car on the ground whose boost lasts, packed to the front; none once the race is over.
@@ -105,31 +116,29 @@ func _beside(session: RaceSession, now: float) -> void:
 		_show_flames(0)
 		return
 	var count := 0
-	var at := -1
-	for id: String in _bodies:
-		at += 1
-		if not session.sim.cars.has(id):
-			continue
-		var car: RallyCar = session.sim.cars[id]
-		if car.boost_remaining <= 0.0 or car.airborne():
+	for at in _cars.size():
+		var car := _cars[at]
+		if car == null or car.boost_remaining <= 0.0 or car.airborne():
 			continue
 		var beat := 1.0 + FLICKER * sin(now * FLICKER_RAD_PER_S + at * 2.0)
 		var left := minf(1.0, car.boost_remaining / FLAME_OUT_S)
 		var size := Vector3(left, left, left * beat)
-		var placed := _bodies[id].transform * Transform3D(Basis.from_scale(size), FLAME_AT)
-		for row in 3:
-			var from := count * PLACE_NUMBERS + row * 4
-			_flame_buffer[from] = placed.basis.x[row]
-			_flame_buffer[from + 1] = placed.basis.y[row]
-			_flame_buffer[from + 2] = placed.basis.z[row]
-			_flame_buffer[from + 3] = placed.origin[row]
+		var placed := _bodies[at].transform * Transform3D(Basis.from_scale(size), FLAME_AT)
+		var turned := placed.basis.transposed()
+		var from := count * PLACE_ROWS
+		_flame_rows[from] = Vector4(turned.x.x, turned.x.y, turned.x.z, placed.origin.x)
+		_flame_rows[from + 1] = Vector4(turned.y.x, turned.y.y, turned.y.z, placed.origin.y)
+		_flame_rows[from + 2] = Vector4(turned.z.x, turned.z.y, turned.z.z, placed.origin.z)
 		count += 1
 	_show_flames(count)
 	if count > 0:
-		flames.multimesh.buffer = _flame_buffer
+		flames.multimesh.buffer = _flame_rows.to_byte_array().to_float32_array()
 
 
 func _show_flames(count: int) -> void:
+	if count == _flames_shown:
+		return
+	_flames_shown = count
 	flames.multimesh.visible_instance_count = count
 	flames.visible = count > 0
 

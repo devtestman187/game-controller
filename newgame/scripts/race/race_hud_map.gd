@@ -155,6 +155,7 @@ func start_line() -> PackedVector2Array:
 ## The heads are painted before the race where the page builds ahead (race_ahead.gd); here they are then only taken.
 func _take_looks(session: RaceSession) -> void:
 	_session = session
+	_cars.clear()
 	_colors.clear()
 	_heads.clear()
 	for look in RaceCars.looks_in(session):

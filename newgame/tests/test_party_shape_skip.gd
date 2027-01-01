@@ -4,6 +4,7 @@
 extends "res://tests/party_shape_whole_case.gd"
 
 const Evening := preload("res://scripts/shape/shape_evening.gd")
+const PartySave := preload("res://scripts/party/party_save.gd")
 
 ## The Rally before gives these for its places, in the party's player order.
 const RALLY_POINTS: Array[int] = [3, 2, 1]
@@ -228,6 +229,28 @@ func test_the_host_in_the_background_inside_the_look_counts_and_saves_the_race_o
 	shows(["shape", "results"], ["results"], "back again")
 	_counted([3, 1], [1, 0], "in the background")
 	eq(saves[0], 1, "saved once")
+
+
+## Not only asked for: the file itself holds the race when the notification returns, as no picture may follow it.
+func test_the_saved_file_holds_the_race_before_the_system_may_close_the_app() -> void:
+	await to_shape_match(2)
+	_won()
+	eq(_in_file(), [1, RALLY_POINTS[0] + RALLY_POINTS[1]], "in the look: the Rally alone")
+	page.host.party_host.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	# The Shape Race gives 3 and 1.
+	eq(_in_file(), [2, RALLY_POINTS[0] + RALLY_POINTS[1] + 3 + 1], "both games")
+
+
+## The saved file's games played and everybody's points together; empty when there is no whole file.
+func _in_file() -> Array[int]:
+	var data := SavedJson.read(page.host.party_host.save_path, PartySave.VERSION)
+	if data.is_empty():
+		return []
+	var points := 0
+	var saved: Array = data["players"]
+	for player: Dictionary in saved:
+		points += int(player["points"])
+	return [int(data["played"]), points]
 
 
 ## The evening of the finished picture is over under the results, as when nobody skips.
