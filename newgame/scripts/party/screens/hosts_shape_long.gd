@@ -23,6 +23,10 @@ var _color: int
 ## The piece asked about in this holding, -1 for none; and whether this player was asked about in this round.
 var _asked := -1
 var _was_asked := false
+## The piece last found to need no question, -1 for none, with its angle and the board's placed pieces at the time.
+var _fine := -1
+var _fine_deg := 0.0
+var _fine_placed := 0
 
 
 func _init(talk: Talk, board: Board, hand: Hand, color: int) -> void:
@@ -53,7 +57,15 @@ func follow() -> void:
 		_asked = -1
 	if piece < 0 or _asked == piece or _was_asked or _hand.held_s < AFTER_S - SLACK:
 		return
+	# Most are held turned right for many pictures: looked up again only once one of these is another.
+	var angle_deg := _board.lies[piece].angle_deg
+	var placed := _board.placed_order.size()
+	if piece == _fine and angle_deg == _fine_deg and placed == _fine_placed:
+		return
 	if not is_long_bar(_board.puzzle.pieces[piece].outline) or _turned_right(piece):
+		_fine = piece
+		_fine_deg = angle_deg
+		_fine_placed = placed
 		return
 	_asked = piece
 	_tell(piece)

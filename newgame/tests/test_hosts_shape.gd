@@ -30,6 +30,16 @@ const HALF := "woman-half-the-picture-is-done"
 const ONE_LEFT := "woman-just-one-piece-to-go"
 const TEN := "man-ten-more-seconds"
 
+
+## Counts how often a fit is looked up.
+class CountingTwins extends "res://scripts/shape/shape_twins.gd":
+	var asked := 0
+
+	func angle(piece: int, slot: int) -> float:
+		asked += 1
+		return super(piece, slot)
+
+
 var _ear: Ear
 var _reader: HostsShape
 var _match: Match
@@ -129,6 +139,25 @@ func test_a_long_piece_turned_right_and_other_shapes_are_not_asked_about() -> vo
 	Boards.hold(_match.boards[1], 0, Boards.HULL, 6.0, 90.0)
 	_run(1.0)
 	eq(_ear.leads(), [] as Array[String], "told")
+
+
+# Held still, the piece's fit is looked up in the first picture only; turned, or with a piece placed, it is again.
+func test_a_long_piece_held_still_is_not_looked_up_in_every_picture() -> void:
+	_make()
+	var board := _match.boards[0]
+	var twins := CountingTwins.new(board.puzzle)
+	board.twins = twins
+	Boards.hold(board, 0, Boards.MAST, 6.0, 0.0)
+	_run(STEP_S)
+	check(twins.asked > 0, "looked up")
+	twins.asked = 0
+	_run(1.0)
+	eq(twins.asked, 0, "in 10 more pictures")
+	_place(0)
+	check(twins.asked > 0, "a piece was placed")
+	board.lies[Boards.MAST].angle_deg = 90.0
+	_run(STEP_S)
+	eq(_only([LONG_TEAL]), [LONG_TEAL] as Array[String], "turned away: asked about")
 
 
 func test_each_player_is_asked_about_at_most_once_a_round() -> void:
