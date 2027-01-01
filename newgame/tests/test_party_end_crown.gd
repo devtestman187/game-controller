@@ -3,7 +3,7 @@
 extends "res://tests/end_case.gd"
 
 const HouseEnd := preload("res://scripts/house/house_end.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
 ## Past the wait (0.6 s) and the way down (1.2 s).
@@ -25,7 +25,7 @@ func _foot(crown: Node3D) -> Vector3:
 
 func _head_of(index: int) -> Vector3:
 	var toy := _built("Lot%d/Toy" % index)
-	return (toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0)
+	return (toy.get_parent() as Node3D).position + toy.position + Vector3(0, HouseCrown.HEAD_HIGH, 0)
 
 
 func _open(points: Array[int]) -> bool:

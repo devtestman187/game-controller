@@ -13,6 +13,7 @@ const HouseLast := preload("res://scripts/house/house_last.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Row := preload("res://scripts/house/house_row.gd")
 const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const Signs := preload("res://scripts/house/house_signs.gd")
 const View := preload("res://scripts/house/house_view.gd")
 const CrownSky := preload("res://scripts/house/house_crown_sky.gd")
@@ -261,7 +262,7 @@ func _aim() -> void:
 	camera.transform = _view().eye()
 	_aimed = camera.transform
 	var surround := _built.get_node("Surroundings") as Node3D
-	Surround.show_crown(surround, crown_asked, _sky_height())
+	HouseCrown.show(surround, crown_asked, _sky_height())
 	GoalLine.put(_built, _row.crown_at())
 	_hung = Vector2(crown_under, tallest())
 	if crown_asked and crown_under > 0.0:
@@ -281,13 +282,13 @@ func _place_crown() -> void:
 	var house := house_of(_crown_lot) if _crown_lot < lots.size() and not lots[_crown_lot].free else null
 	var onto := Vector3.ZERO
 	if house != null:
-		onto = spot_of(_crown_lot) + house.toy_spot() + Vector3(0, _lift + Surround.HEAD_HIGH, 0)
-	Surround.lower_crown(surround, 0.0 if house == null else _crown_share, _sky_height(), onto)
+		onto = spot_of(_crown_lot) + house.toy_spot() + Vector3(0, _lift + HouseCrown.HEAD_HIGH, 0)
+	HouseCrown.lower(surround, 0.0 if house == null else _crown_share, _sky_height(), onto)
 
 
 # The height the sky's crown hangs over: the tallest house, or so high that the crown's foot is on the goal line.
 func _sky_height() -> float:
-	return maxf(tallest(), _row.crown_at() -Layout.TOY_HIGH - Surround.CROWN_GAP)
+	return maxf(tallest(), _row.crown_at() -Layout.TOY_HIGH - HouseCrown.GAP)
 
 
 func _holder(index: int) -> Node3D:

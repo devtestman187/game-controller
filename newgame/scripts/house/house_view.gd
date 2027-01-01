@@ -4,7 +4,7 @@ extends RefCounted
 
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const Signs := preload("res://scripts/house/house_signs.gd")
 const CrownSky := preload("res://scripts/house/house_crown_sky.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
@@ -31,7 +31,7 @@ func eye() -> Transform3D:
 	var safe := Rect2(sides.x, top, screen.x - sides.x - sides.y, screen.y - top - bottom_px())
 	var held := _held()
 	if crown_asked and crown_under == 0.0:
-		return Surround.start_camera(houses, sky_height, screen, safe, held)
+		return HouseCrown.start_camera(houses, sky_height, screen, safe, held)
 	var fit := func(more: float) -> Transform3D:
 		return (Layout.over if held else Layout.row).call(houses, tallest, screen, safe.grow_side(SIDE_TOP, -more))
 	return CrownSky.roomy(fit, crown_under if crown_asked else 0.0, Layout.places(houses), tallest, screen)

@@ -7,7 +7,7 @@ const Trial := preload("res://scripts/house_trial/trial.gd")
 const Parts := preload("res://scripts/house_trial/trial_parts.gd")
 const Flags := preload("res://scripts/flags.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
@@ -155,7 +155,7 @@ func _end_shows(part: String, players: int) -> void:
 	eq(lots.filter(func(lot: ViewLot) -> bool: return lot.champion).size(), 1, "one winner")
 	var view := trial.stage.view
 	var toy := view.toy_of(1)
-	var head := (toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0)
+	var head := (toy.get_parent() as Node3D).position + toy.position + Vector3(0, HouseCrown.HEAD_HIGH, 0)
 	var crown := view.get_node("Built/Surroundings/Crown") as Node3D
 	_picture(trial, 2000.0)
 	_picture(trial, 100.0)
@@ -163,7 +163,7 @@ func _end_shows(part: String, players: int) -> void:
 	# The crown sits at 1.8 s; the first burst opens 0.6 s later.
 	_picture(trial, 2500.0)
 	# The crown's node is over its foot, by the foot's depth at the size it has.
-	var foot := crown.position + Vector3(0, Crown.FOOT * Surround.CROWN_SCALE * crown.scale.y, 0)
+	var foot := crown.position + Vector3(0, Crown.FOOT * HouseCrown.SCALE * crown.scale.y, 0)
 	check(crown.visible and foot.distance_to(head) < 0.01, "sits: %s, want %s" % [foot, head])
 	var fireworks := view.find_child("Fireworks", true, false) as Node3D
 	var up := 0 if fireworks == null else fireworks.get_children().filter(func(burst: Node) -> bool:

@@ -2,7 +2,8 @@
 ## shows an end of the sky or the ground. Numbers come from the plan and from house_layout's public cameras.
 extends "res://tests/case.gd"
 
-const HouseSky := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
+const HouseSky :=preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -111,11 +112,11 @@ func test_the_crown_is_hidden_until_it_is_shown() -> void:
 	check(crown != null, "there is a crown")
 	if crown != null:
 		check(not crown.visible, "hidden at first")
-		HouseSky.show_crown(surround, true, _tall(3, 1))
+		HouseCrown.show(surround, true, _tall(3, 1))
 		check(crown.visible, "shown")
 		for node in _meshes(crown):
 			check(node.is_visible_in_tree(), "seen: " + node.name)
-		HouseSky.show_crown(surround, false, _tall(3, 1))
+		HouseCrown.show(surround, false, _tall(3, 1))
 		check(not crown.visible, "hidden again")
 	unmount()
 
@@ -150,8 +151,8 @@ func test_the_crown_is_in_the_picture_large_and_clear_of_the_title_plate() -> vo
 		for houses in range(1, 9):
 			for stars: int in [1, 3]:
 				var what := "%s, %d houses, %d stars" % [view, houses, stars]
-				HouseSky.show_crown(surround, true, _tall(3, stars))
-				var rect := _on_screen(crown, HouseSky.start_camera(houses, _tall(3, stars), view, safe), view)
+				HouseCrown.show(surround, true, _tall(3, stars))
+				var rect := _on_screen(crown, HouseCrown.start_camera(houses, _tall(3, stars), view, safe), view)
 				check(safe.encloses(rect), "%s: crown in the picture %s" % [what, rect])
 				for taken in Layout.reserved(view, safe):
 					check(not taken.intersects(rect), "%s: crown %s under %s" % [what, rect, taken])
@@ -186,7 +187,7 @@ func _cameras(view: Vector2) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	for houses in range(1, 9):
 		for stars: int in [1, 3]:
-			out.append(HouseSky.start_camera(houses, _tall(3, stars), view, safe))
+			out.append(HouseCrown.start_camera(houses, _tall(3, stars), view, safe))
 			for count: int in [0, 3, 8]:
 				out.append(Layout.row(houses, _tall(count, stars), view, safe))
 	var feet := Layout.places(8)
@@ -293,7 +294,7 @@ func test_a_crowned_row_stands_in_the_middle_while_its_prizes_are_large_and_off_
 	var view := Vector2(1920, 1080)
 	# The goal page's foundations: 1.846 of foundation and roof, three pale floors of 1.968 each.
 	var tallest := 1.846 + 3.0 * 1.968
-	var eye := HouseSky.start_camera(4, tallest, view, Rect2(Vector2.ZERO, view))
+	var eye := HouseCrown.start_camera(4, tallest, view, Rect2(Vector2.ZERO, view))
 	check(absf(eye.origin.x) < 0.001, "four houses stand in the middle, camera at %.2f" % eye.origin.x)
 	# A 1-star opening is 1.353 high; the foundation under the lowest one is 1.19.
 	var opening := _px(eye, Vector3(0, 1.19, 0)).y - _px(eye, Vector3(0, 1.19 + 1.353, 0)).y
@@ -306,5 +307,5 @@ func test_a_crowned_row_stands_in_the_middle_while_its_prizes_are_large_and_off_
 			var at := _px(eye, foot + Vector3(x, 0, 1.5))
 			check(not button.has_point(at), "a foundation's corner at %s is on the button" % at)
 	# Eight houses between wide cuts cannot be 60 px in the middle: they keep moving left.
-	var full := HouseSky.start_camera(8, tallest, view, Rect2(200.0, 0.0, 1520.0, 1080.0))
+	var full := HouseCrown.start_camera(8, tallest, view, Rect2(200.0, 0.0, 1520.0, 1080.0))
 	check(_px(full, Vector3.ZERO).x < 930.0, "eight houses move left, their middle at %.0f" % _px(full, Vector3.ZERO).x)

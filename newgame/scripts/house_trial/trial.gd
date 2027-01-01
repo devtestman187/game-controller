@@ -12,7 +12,8 @@ const Parts := preload("res://scripts/house_trial/trial_parts.gd")
 const Street := preload("res://scripts/house_trial/trial_street.gd")
 const TrialTown := preload("res://scripts/house_trial/trial_town.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
-const HouseSky := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
+const HouseSky :=preload("res://scripts/house/house_sky.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
 const Light := preload("res://scripts/house/house_light.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
@@ -226,11 +227,11 @@ func _pose(share: float) -> void:
 	var count := _street.houses.size()
 	var view := Vector2(get_viewport().get_visible_rect().size)
 	var area := SafeArea.of(get_viewport(), safe)
-	var whole := HouseSky.start_camera(count, _street.tallest(), view, area)
+	var whole := HouseCrown.start_camera(count, _street.tallest(), view, area)
 	var gliding: bool = Parts.STREETS[_names[_part]][1]
 	var near := smoothstep(GLIDE.x, GLIDE.y, share) if gliding else 0.0
 	# The crown climbs out of the closer view, which would cut it in half.
-	HouseSky.show_crown(_surround, true, _street.tallest() + CROWN_LEAVES * near)
+	HouseCrown.show(_surround, true, _street.tallest() + CROWN_LEAVES * near)
 	if not gliding:
 		_street.drop(CHOSEN, 1.0, 1.0)
 		_camera.transform = whole

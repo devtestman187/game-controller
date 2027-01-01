@@ -5,7 +5,8 @@
 extends RefCounted
 
 const Crown := preload("res://scripts/town/town_crown.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
+const Surround :=preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
@@ -27,7 +28,7 @@ const RAYS_LEAST := 1.15
 ## What the golden crown takes as seen, in town units: as wide as the band's upper edge (the points stand inside it),
 ## and from its foot to its tips plus the ring's depth as the camera looks down on it.
 const GOLD := Vector2(2.0 * Crown.RIM_RADIUS, Crown.TIP + Crown.TIP_BALL - Crown.FOOT + 0.2) \
-	* Surround.CROWN_SCALE
+	* HouseCrown.SCALE
 
 
 ## The camera for a row under a card whose foot is at `under` (screen px; 0: the crown is not hung there). `fit` says
@@ -125,7 +126,7 @@ static func _place(holder: Node3D, eye: Transform3D, view: Vector2, room: Rect2)
 	var drawn := Vector2.ONE if rays <= 0.0 else (room.size / rays).clamp(Vector2.ZERO, Vector2.ONE)
 	var at := Vector2(room.get_center().x, room.position.y + minf(rays, room.size.y) * 0.5)
 	var way := _way(eye, view, at)
-	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * Surround.CROWN_SCALE, 0)
+	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, 0)
 	holder.scale = Vector3.ONE * size
 	holder.position = eye.origin - way * (eye.origin.z / way.z) - middle * size
 	var light := holder.get_node("Light") as Node3D
@@ -135,7 +136,7 @@ static func _place(holder: Node3D, eye: Transform3D, view: Vector2, room: Rect2)
 
 ## The hung crown shrunk about its own middle to `share` of its size, gone at 0: `hung` is how it was hung.
 static func shrink(holder: Node3D, hung: Transform3D, share: float) -> void:
-	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * Surround.CROWN_SCALE, 0)
+	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, 0)
 	var size := maxf(share, SHRUNK_LEAST)
 	holder.transform = Transform3D(hung.basis.scaled(Vector3.ONE * size), hung.origin + hung.basis * middle * (1.0 - size))
 	holder.visible = share > 0.0

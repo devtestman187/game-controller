@@ -11,7 +11,7 @@ const Houses := preload("res://scripts/town/town_houses.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
-const Layout := preload("res://scripts/house/house_layout.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 
 ## Hills each side of the middle one, far and near; and how many hills or cloud puffs one step makes, so that no step
@@ -58,14 +58,6 @@ const PUFFS: Array[Vector3] = [Vector3(0, 0, 2.3), Vector3(2.4, -0.3, 1.7), Vect
 	Vector3(0.9, 1.0, 1.7)]
 const CLOUDS: Array[Vector3] = [Vector3(-27, 15, 1.0), Vector3(-9, 20, 0.8), Vector3(22, 14, 1.1),
 	Vector3(41, 22, 0.9), Vector3(-45, 33, 1.4), Vector3(13, 34, 1.2), Vector3(50, 37, 1.3), Vector3(-15, 45, 1.3)]
-## The crown is this much larger than on a toy, and its foot this far over the toys' heads.
-const CROWN_SCALE := 3.2
-const CROWN_GAP := 0.3
-## Down on a toy's head it is this share of that, and the head's top is this far over the toy's feet.
-const CROWN_LOW_SIZE := 0.5
-const HEAD_HIGH := Crown.HEAD_TOP
-## What the start's camera holds over the houses, so that the crown is under the title plate.
-const CROWN_OVER := 4.8
 ## The soft light behind the crown: its depth, radius and rays.
 const LIGHT_Z := -3.5
 const LIGHT_RADIUS := 6.0
@@ -126,45 +118,9 @@ static func _stand(parent: Node3D, kit: Kit, made: Dictionary[String, ArrayMesh]
 	out.add_child(holder)
 	var crown := Crown.put_on(holder, kit.material)
 	crown.position = Vector3.ZERO
-	crown.scale = Vector3.ONE * CROWN_SCALE
+	crown.scale = Vector3.ONE * HouseCrown.SCALE
 	crown.visible = true
 	TownMesh.node(holder, "Light", _light(unshaded(kit, true)))
-
-
-## Shows or hides the big crown over the middle house; `tallest` is HouseSizes.height of the tallest house.
-static func show_crown(surround: Node3D, shown: bool, tallest: float) -> void:
-	lower_crown(surround, 0.0, tallest, Vector3.ZERO)
-	(surround.get_node("Crown") as Node3D).visible = shown
-
-
-## The crown on its way from its sky (share 0) to where its foot rests on a toy's head (`onto`, share 1), smaller as
-## it comes down.
-static func lower_crown(surround: Node3D, share: float, tallest: float, onto: Vector3) -> void:
-	drop(surround.get_node("Crown") as Node3D, share, tallest, onto)
-
-
-## lower_crown for this one crown: where there are several, each has its own way.
-static func drop(holder: Node3D, share: float, tallest: float, onto: Vector3) -> void:
-	var foot := Vector3(0, tallest + Layout.TOY_HIGH + CROWN_GAP, 0).lerp(onto, share)
-	put(holder, foot, lerpf(1.0, CROWN_LOW_SIZE, share))
-
-
-## A crown with its foot at `foot`, `size` times as large as it hangs in the sky.
-static func put(holder: Node3D, foot: Vector3, size: float) -> void:
-	holder.scale = Vector3.ONE * size
-	holder.position = foot - Vector3(0, Crown.FOOT * CROWN_SCALE * size, 0)
-	# A lobby may have cut its light smaller (house_crown_sky.gd).
-	var light := holder.get_node("Light") as Node3D
-	light.scale = Vector3.ONE
-	light.position = Vector3.ZERO
-
-
-## Layout.crowned with room for the crown over the houses, for the start of a party; Layout.over when `held`, over a
-## page's own button.
-static func start_camera(houses: int, tallest: float, view: Vector2, safe: Rect2, held := false) -> Transform3D:
-	if held:
-		return Layout.over(houses, tallest + CROWN_OVER, view, safe)
-	return Layout.crowned(houses, tallest + CROWN_OVER, view, safe)
 
 
 static func unshaded(kit: Kit, see_through: bool) -> StandardMaterial3D:
@@ -372,7 +328,7 @@ static func _cloud_part(material: Material, from: int, clouds: Array[Mesh]) -> v
 static func _light(material: Material) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
-	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * CROWN_SCALE, LIGHT_Z)
+	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, LIGHT_Z)
 	var clear := Color(LIGHT, 0.0)
 	var wedges := LIGHT_RAYS * 2
 	for i in wedges:

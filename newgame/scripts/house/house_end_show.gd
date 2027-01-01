@@ -8,7 +8,7 @@ const EndFireworks := preload("res://scripts/house/house_end_fireworks.gd")
 const Finale := preload("res://scripts/house/house_end_sky.gd")
 const DUSK_SHADER := preload("res://scripts/house/house_end_dusk.gdshader")
 const HouseTown := preload("res://scripts/house/house_town.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
@@ -249,14 +249,14 @@ func _place_crowns(share: float) -> void:
 	# A crown nobody wins stays in its sky, over a house of the height to reach.
 	if _winners.is_empty() and _hangs_at >= 0.0:
 		first.visible = true
-		Surround.drop(first, 0.0, _hangs_at, Vector3.ZERO)
+		HouseCrown.drop(first, 0.0, _hangs_at, Vector3.ZERO)
 	var ontos: Array[Vector3] = []
 	var middle := 0.0
 	for i: int in _winners:
 		var toy := _view.toy_of(i)
 		if toy == null:
 			return
-		ontos.append((toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0))
+		ontos.append((toy.get_parent() as Node3D).position + toy.position + Vector3(0, HouseCrown.HEAD_HIGH, 0))
 		middle += ontos[-1].x
 	# All sway the same way, so that they stay side by side.
 	var sway := CROWN_SWAY if middle <= 0.0 else -CROWN_SWAY
@@ -270,8 +270,8 @@ func _place_crowns(share: float) -> void:
 			surround.add_child(crown)
 		crown.visible = true
 		var high := _over_the_picture(ontos[n].z, large)
-		Surround.put(crown, HouseEnd.crown_foot(share, high, ontos[n], sway),
-			lerpf(large, Surround.CROWN_LOW_SIZE, share))
+		HouseCrown.put(crown, HouseEnd.crown_foot(share, high, ontos[n], sway),
+			lerpf(large, HouseCrown.LOW_SIZE, share))
 
 
 # The height of a crown's foot from which all of it is over the screen's upper edge.
@@ -280,7 +280,7 @@ func _over_the_picture(z: float, size: float) -> float:
 	var top := Vector2(camera.get_viewport().get_visible_rect().size.x * 0.5, 0.0)
 	var from := camera.project_ray_origin(top)
 	var way := camera.project_ray_normal(top)
-	var front := z + Crown.RIM_RADIUS * Surround.CROWN_SCALE * size
+	var front := z + Crown.RIM_RADIUS * HouseCrown.SCALE * size
 	return from.y + way.y * (front - from.z) / way.z + CROWN_OUT
 
 
