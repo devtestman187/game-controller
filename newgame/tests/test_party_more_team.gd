@@ -110,7 +110,7 @@ func test_the_arrow_keys_reach_the_switch_beside_back_to_normal() -> void:
 	phone_rows = true
 	await _more(false)
 	for step: Array in [[KEY_DOWN, "puzzles_0"], [KEY_DOWN, "time_0"], [KEY_DOWN, "Normal"], [KEY_RIGHT, "OneTeam"],
-			[KEY_UP, "car_speed_minus"], [KEY_DOWN, "OneTeam"], [KEY_DOWN, "OneTeam"], [KEY_RIGHT, "OneTeam"],
+			[KEY_UP, "bump_strength_minus"], [KEY_DOWN, "OneTeam"], [KEY_DOWN, "OneTeam"], [KEY_RIGHT, "OneTeam"],
 			[KEY_LEFT, "Normal"], [KEY_RIGHT, "OneTeam"]]:
 		await _key(more, step[0])
 		eq(_focused(more), step[1], "after key %d" % step[0])

@@ -29,21 +29,21 @@ func test_the_start_values_are_five_laps_near_and_fifty_degrees() -> void:
 	eq(_loaded(""), [5.0, 0.0, 50.0] as Array[float], "no file")
 
 
-func test_the_eight_rows_stand_left_column_then_right() -> void:
+func test_the_nine_rows_stand_left_column_then_right() -> void:
 	var keys: Array[String] = []
 	for row in Sliders.every():
 		keys.append(row.key)
-	eq(keys, ["car_speed", "car_size", "jump_tiles", "driver_strength", "help", "laps", "camera_view",
+	eq(keys, ["car_speed", "bump_strength", "car_size", "jump_tiles", "driver_strength", "help", "laps", "camera_view",
 		"camera_tilt_deg"] as Array[String], "rows")
 
 
 func test_laps_camera_and_tilt_have_their_words_and_choices() -> void:
 	var rows: Array[SliderRow] = Sliders.every()
-	eq(rows.size(), 8, "rows")
-	if rows.size() != 8:
+	eq(rows.size(), 9, "rows")
+	if rows.size() != 9:
 		return
 	var got: Array = []
-	for row: SliderRow in rows.slice(5):
+	for row: SliderRow in rows.slice(6):
 		got.append([row.words, Array(row.values), Array(row.texts)])
 	# 45 to 80 in steps of 5 is (80-45)/5+1 = 8 steps.
 	eq(got, [

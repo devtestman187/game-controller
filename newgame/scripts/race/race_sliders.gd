@@ -10,6 +10,7 @@ const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 
 ## How far one press moves each slider.
 const CAR_SPEED_STEP := 0.25
+const BUMP_STEP := 0.25
 const CAR_SIZE_STEP := 0.1
 const JUMP_STEP_TILES := 0.25
 const STRENGTH_STEP := 0.25
@@ -18,15 +19,17 @@ const TILT_STEP_DEG := 5.0
 const RANGE_SLACK := 1e-6
 
 
-## Every setting, saved and on the panel, in order: the left column of four, then the right.
+## Every setting, saved and on the panel, in order: the left column of five, then the right of four.
 static func every() -> Array[SliderRow]:
 	var speeds := _steps(Options.CAR_SPEED_MIN, Options.CAR_SPEED_MAX, CAR_SPEED_STEP)
+	var bumps := _steps(Options.BUMP_STRENGTH_MIN, Options.BUMP_STRENGTH_MAX, BUMP_STEP)
 	var sizes := _steps(Options.CAR_SIZE_MIN, Options.CAR_SIZE_MAX, CAR_SIZE_STEP)
 	var jumps := _steps(Rules.JUMP_TILES_MIN, Rules.JUMP_TILES_MAX, JUMP_STEP_TILES)
 	var strengths := _steps(0.0, 1.0, STRENGTH_STEP)
 	var helps := PackedFloat64Array([SteeringHelp.Help.OFF, SteeringHelp.Help.LIGHT, SteeringHelp.Help.STRONG])
 	return [
 		SliderRow.new("car_speed", "Car speed", speeds, _texts(speeds, _plain)),
+		SliderRow.new("bump_strength", "Bump strength", bumps, _texts(bumps, _plain)),
 		SliderRow.new("car_size", "Car size", sizes, _texts(sizes, _percent)),
 		SliderRow.new("jump_tiles", "Jump length", jumps, _texts(jumps, _tiles)),
 		SliderRow.new("driver_strength", "Other drivers", strengths, _texts(strengths, _percent)),

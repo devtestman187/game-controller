@@ -135,6 +135,39 @@ func test_a_phones_start_while_more_is_open_takes_the_choices() -> void:
 	eq(await _raced(), _picked(), "laps, speed, help")
 
 
+func _kick() -> float:
+	return page.host.party_host.race.session.sim.settings.kick_strength
+
+
+func test_the_bump_strength_picked_in_more_is_what_the_race_runs_with() -> void:
+	_forget()
+	await _shell()
+	# Start value 1, two steps of 0.25 up.
+	await _choose(["bump_strength_plus", "bump_strength_plus"] as Array[String])
+	await _press(page.setup, "Start")
+	await _raced()
+	eq(_kick(), 1.5, "kick strength")
+
+
+# As More saves: it writes the file and the host reads its choices again.
+func test_a_bump_strength_saved_by_more_reaches_the_same_partys_next_race() -> void:
+	_forget()
+	await _shell()
+	await _press(page.lobby, "Start")
+	await _press(page.setup, "Start")
+	await _raced()
+	eq(_kick(), 1.0, "the first race, at the start value")
+	var other := Options.new()
+	other.bump_strength = 0.25
+	Sliders.save(other, page.race_file)
+	page.host.party_host.read_choices()
+	_party().skip()
+	await _picture()
+	await _ask(Asks.What.NEXT)
+	await _raced()
+	eq(_kick(), 0.25, "the same party's second race")
+
+
 func test_a_change_while_a_party_runs_counts_from_its_next_party() -> void:
 	for way: Asks.What in [Asks.What.FRESH, Asks.What.AGAIN]:
 		_forget()

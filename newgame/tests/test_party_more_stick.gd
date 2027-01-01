@@ -81,6 +81,26 @@ func test_a_stick_thrown_the_other_way_moves_at_once() -> void:
 	eq(await _seen([1.0, -1.0, 1.0]), ["laps_1", "laps_0", "laps_1"] as Array[String], "right, left, right")
 
 
+func _push_down() -> String:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_Y
+	event.axis_value = 1.0
+	await _send(event)
+	event = InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_Y
+	await _send(event)
+	return str(tree.root.gui_get_focus_owner().name)
+
+
+# The page's four rows under one another, then "Defaults".
+func test_pushing_the_stick_down_reaches_every_row() -> void:
+	await _open()
+	var seen: Array[String] = []
+	for i in 4:
+		seen.append(await _push_down())
+	eq(seen, ["help_0", "car_speed_minus", "bump_strength_minus", "Normal"] as Array[String], "down the page")
+
+
 func test_each_dpad_press_moves_one_choice() -> void:
 	await _open()
 	var seen: Array[String] = []

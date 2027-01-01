@@ -1,4 +1,4 @@
-## More, off setup: laps, car speed and steering help are the race's own rows, kept in the race's own file, so there is
+## More, off setup: laps, steering help, car speed and bump strength are the race's own rows, kept in the race's own file, so there is
 ## one truth. The rows about Shape Race are kept in the party's choices.
 ## Back at the top left, "Defaults" at the bottom left. A hidden page is not refreshed, and only what changed is
 ## written.
@@ -36,8 +36,6 @@ const COLUMN_GAP := 0.025
 const SIDE := 0.02
 const NORMAL_WIDE := 0.28
 const NORMAL_BOTTOM := 0.03
-## The rows of the longer column.
-const ROWS := 3
 
 ## True when playing alone, which always has the rows about Shape Race. Set before adding to the tree, like the two
 ## below it.
@@ -55,6 +53,7 @@ var _normal := Parts.button("Normal", "Defaults")
 var _laps: Row
 var _help: Row
 var _speed: Row
+var _bump: Row
 var _games: Row
 var _puzzles: Row
 var _time: Row
@@ -82,6 +81,7 @@ func _init() -> void:
 	_laps = _add_race_row("laps", false)
 	_help = _add_race_row("help", false)
 	_speed = _add_race_row("car_speed", true)
+	_bump = _add_race_row("bump_strength", true)
 	_normal.pressed.connect(_back_to_normal)
 	add_child(_normal)
 	_one_team.pressed.connect(_turn_one_team)
@@ -122,7 +122,7 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	var options := Sliders.load_from(race_file)
-	for pair: Array in [[_laps, "laps"], [_help, "help"], [_speed, "car_speed"]]:
+	for pair: Array in [[_laps, "laps"], [_help, "help"], [_speed, "car_speed"], [_bump, "bump_strength"]]:
 		var row: Row = pair[0]
 		_put(row, _race_rows[pair[1]].index_in(options))
 	if _shape_rows():
@@ -205,6 +205,7 @@ func _back_to_normal() -> void:
 	options.laps = fresh.laps
 	options.help = fresh.help
 	options.car_speed = fresh.car_speed
+	options.bump_strength = fresh.bump_strength
 	Sliders.save(options, race_file)
 	race_saved.emit()
 	if _shape_rows():
@@ -233,21 +234,22 @@ func _columns() -> Array[Array]:
 	var out: Array[Array] = []
 	if _shape_rows():
 		out.append([_games, _puzzles, _time])
-	out.append([_laps, _help, _speed])
+	out.append([_laps, _help, _speed, _bump])
 	return out
 
 
-## Two columns with the rows about Shape Race, else one in the middle, as wide as one of the two.
+## Two columns with the rows about Shape Race, else one in the middle, as wide as one of the two. Each column shares
+## the height among its own rows; a row too low for its name over its buttons lays itself out on one line (more_row.gd).
 func _lay_out_rows(area: Rect2, bottom: float) -> void:
 	var top := area.position.y + area.size.y * ROWS_TOP
 	var gap := area.size.y * ROW_GAP
 	var between := area.size.x * COLUMN_GAP
 	var wide := (area.size.x * (1.0 - SIDE * 2.0) - between) / 2.0
-	var high := (bottom - top - gap * (ROWS - 1)) / ROWS
 	var columns := _columns()
 	var total := wide * columns.size() + between * (columns.size() - 1)
 	for c in columns.size():
 		var left := area.get_center().x - total / 2.0 + (wide + between) * c
+		var high := (bottom - top - gap * (columns[c].size() - 1)) / columns[c].size()
 		for r in columns[c].size():
 			var row: Row = columns[c][r]
 			row.lay_out(Rect2(left, top + (high + gap) * r, wide, high), area)

@@ -128,6 +128,7 @@ static func _settings_from(options: Options) -> RallySettings:
 	rules.countdown = true
 	rules.laps = maxi(1, options.laps)
 	rules.speed = clampf(options.car_speed, Options.CAR_SPEED_MIN, Options.CAR_SPEED_MAX)
+	rules.kick_strength = clampf(options.bump_strength, Options.BUMP_STRENGTH_MIN, Options.BUMP_STRENGTH_MAX)
 	rules.jump_tiles = clampf(options.jump_tiles, Rules.JUMP_TILES_MIN, Rules.JUMP_TILES_MAX)
 	rules.help = options.help
 	return rules
