@@ -16,6 +16,8 @@ const COUNT := 999999
 const SECONDS := 3599.99
 ## The buttons a player screen could have, each with a name as long as the longest.
 const BUTTONS: Array[String] = ["steerLeft", "steerRight", "drift", "item", "grab", "turnLeft", "turnRight", "stick"]
+## The reasons a join can fail, the most there are, each with a name as long as a real one.
+const REASONS := 6
 
 
 ## Every listed key of a list, each with its largest value.
@@ -73,7 +75,7 @@ func _players() -> Array:
 			"look": {"animal": "a".repeat(12), "face": "b".repeat(12), "hat": "c".repeat(12)},
 			"settings": {"camera": "d".repeat(8), "tilt": false, "stick": SECONDS, "floating": false},
 			"connectedS": COUNT, "drops": COUNT, "leftS": COUNT, "ping": {"median": COUNT, "p95": COUNT},
-			"touch": touch, "fun": 3})
+			"touch": touch, "fun": 3, "errors": COUNT, "join": _join()})
 	return players
 
 
@@ -92,7 +94,10 @@ func _largest_party(rally: int) -> Dictionary:
 		held["players"] = PLAYERS
 		held["each"] = each
 		rounds.append(held)
+	var host_numbers := _host_numbers()
 	return {"schema": 2, "id": "i".repeat(40), "date": "2027-01-01", "durationS": COUNT,
+		"pages": host_numbers["pages"], "scenes": host_numbers["scenes"], "start": host_numbers["start"],
+		"errors": host_numbers["errors"],
 		"host": {"type": "tablet", "app": "new 99.99.99", "build": "9".repeat(12), "os": "o".repeat(40),
 			"device": {"kind": "tablet", "model": "m".repeat(40), "screen": "9999x9999"}, "battery": 100},
 		"party": {"length": GAMES, "played": GAMES, "ended": "closed", "endedIn": "results", "resumed": false,
@@ -100,6 +105,32 @@ func _largest_party(rally: int) -> Dictionary:
 			"settings": {"laps": LAPS, "speed": SECONDS, "bump": false, "puzzles": "q".repeat(12), "puzzleTimeS": 999,
 				"games": "g".repeat(12), "oneTeam": false, "music": false, "sounds": false, "voices": false}},
 		"players": _players(), "rounds": rounds}
+
+
+## A player's join numbers at their largest: every key of the list, and every reason a join can fail.
+func _join() -> Dictionary:
+	var failed := {}
+	for reason in REASONS:
+		failed["reason%d" % reason] = COUNT
+	return {"tries": COUNT, "tookS": SECONDS, "failed": failed}
+
+
+## The host's pages, scenes, start and errors at their largest: every key of each list.
+func _host_numbers() -> Dictionary:
+	var scenes := {}
+	for key: String in StatList.other_keys(StatList.Other.SCENES):
+		scenes[key] = {"shown": COUNT, "skipped": COUNT}
+	var start := {}
+	for key: String in StatList.other_keys(StatList.Other.START):
+		start[key] = SECONDS
+	return {"pages": _filled_with(StatList.Other.PAGES, COUNT), "scenes": scenes, "start": start, "errors": COUNT}
+
+
+func _filled_with(which: int, value: Variant) -> Dictionary:
+	var held := {}
+	for key: String in StatList.other_keys(which):
+		held[key] = value
+	return held
 
 
 func _bytes(record: Dictionary) -> int:

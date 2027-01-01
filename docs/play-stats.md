@@ -5,7 +5,7 @@ test keeps the tables here and that list to the same keys.
 
 Players are named by number, never by name. Nothing is sent before a yes, and a player who said no is left out apart
 from anonymous round totals. Names, colorblind mode, addresses, Wi-Fi and a device's own name are never recorded. The
-answer to "Was that fun?" is not sent.
+answer to "Was that fun?" is sent like the rest, with the player's yes.
 
 A record over 60,000 bytes leaves out the lap times first, then the time buttons were held, and says so.
 
@@ -101,3 +101,62 @@ Counted on the player's own screen, under the player's `touch` and the game's na
 | `slide` | fingers that slid off a button |
 | `rapid` | fast repeated taps |
 | `sticks` | milliseconds the stick is used (`touchMs`) and at its edge (`fullMs`) |
+
+## Pages: seconds on each page
+
+Counted on the host device, in whole seconds.
+
+| Key | What it tells |
+|---|---|
+| `title` | seconds on the title page |
+| `lobby` | seconds on the lobby page |
+| `setup` | seconds on the setup page |
+| `goal` | seconds on the goal page |
+| `card` | seconds on the game card page |
+| `results` | seconds on the results page |
+| `trophy` | seconds on the trophy page |
+| `town` | seconds on the town page |
+| `end` | seconds on the end page |
+| `pause` | seconds on the pause page |
+
+## Scenes: shown and skipped
+
+Each scene holds `shown` and `skipped`; see the next table.
+
+| Key | What it tells |
+|---|---|
+| `podium` | the podium scene |
+| `trophy` | the trophy scene |
+| `town` | the town scene |
+| `end` | the end scene |
+
+## Each scene: shown and skipped
+
+| Key | What it tells |
+|---|---|
+| `shown` | the scene was shown |
+| `skipped` | the scene was skipped |
+
+## Start
+
+| Key | What it tells |
+|---|---|
+| `loadS` | seconds from app start to the title |
+| `firstGameS` | seconds from app start to the first game |
+
+## Joining
+
+| Key | What it tells |
+|---|---|
+| `tries` | tries to join |
+| `tookS` | seconds the join took |
+| `failed` | a count per reason a join failed |
+
+## Each player: errors and fun
+
+The host's own error count is the record's top-level `errors`.
+
+| Key | What it tells |
+|---|---|
+| `errors` | script errors on that player's device |
+| `fun` | the answer to "Was that fun?": 3, 2 or 1 |

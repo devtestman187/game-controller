@@ -7,8 +7,6 @@
 ## the host device from the host's answer.
 extends RefCounted
 
-const StatList := preload("res://scripts/stats/stat_list.gd")
-
 ## What a round keeps whoever refused.
 const TOTALS: Array[String] = ["game", "timeS", "players"]
 ## A side needs two named members: one would say who the other was.
@@ -22,8 +20,6 @@ static func of(record: Dictionary) -> Dictionary:
 	var players: Array = []
 	for player in _objects(out.get("players")):
 		if _said_yes(player):
-			if not StatList.SEND_FUN:
-				player.erase("fun")
 			players.append(player)
 	var rounds: Array = []
 	for held in _objects(out.get("rounds")):

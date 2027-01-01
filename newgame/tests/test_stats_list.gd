@@ -14,6 +14,16 @@ const SECTIONS: Array[Array] = [
 	["## Touches: each player, each game", PartyResult.Game.RALLY, StatList.Part.TOUCH],
 ]
 
+## The doc's headings for the lists that belong to no game, and the list each one stands for.
+const OTHER_SECTIONS: Array[Array] = [
+	["## Pages: seconds on each page", StatList.Other.PAGES],
+	["## Scenes: shown and skipped", StatList.Other.SCENES],
+	["## Each scene: shown and skipped", StatList.Other.SCENE],
+	["## Start", StatList.Other.START],
+	["## Joining", StatList.Other.JOIN],
+	["## Each player: errors and fun", StatList.Other.PLAYER_MORE],
+]
+
 
 func test_every_game_has_a_player_a_round_and_a_touch_list() -> void:
 	for game: int in PartyResult.Game.values():
@@ -42,8 +52,21 @@ func test_names_and_unknown_keys_are_not_listed() -> void:
 	eq(StatList.is_listed(99, "touches"), false, "a game that does not exist")
 
 
-func test_the_fun_answer_is_not_sent() -> void:
-	eq(StatList.SEND_FUN, false, "SEND_FUN")
+func test_the_fun_answer_is_sent_like_the_rest() -> void:
+	check(StatList.other_keys(StatList.Other.PLAYER_MORE).has("fun"), "fun is listed with a player's errors")
+
+
+func test_the_lists_that_belong_to_no_game_hold_the_expected_keys() -> void:
+	var expected := {
+		StatList.Other.PAGES: ["title", "lobby", "setup", "goal", "card", "results", "trophy", "town", "end", "pause"],
+		StatList.Other.SCENES: ["podium", "trophy", "town", "end"],
+		StatList.Other.SCENE: ["shown", "skipped"],
+		StatList.Other.START: ["loadS", "firstGameS"],
+		StatList.Other.JOIN: ["tries", "tookS", "failed"],
+		StatList.Other.PLAYER_MORE: ["errors", "fun"],
+	}
+	for which: int in expected:
+		eq(_sorted(StatList.other_keys(which)), _sorted(expected[which]), "list %d" % which)
 
 
 func test_the_doc_holds_the_same_keys_as_the_list() -> void:
@@ -51,15 +74,21 @@ func test_the_doc_holds_the_same_keys_as_the_list() -> void:
 	var text := FileAccess.get_file_as_string(path)
 	check(text != "", "docs/play-stats.md read")
 	for section in SECTIONS:
-		var heading: String = section[0]
-		var game: int = section[1]
-		var part: int = section[2]
-		var documented := _keys_under(text, heading)
-		var listed := StatList.keys(game, part)
-		documented.sort()
-		listed.sort()
-		check(not documented.is_empty(), "keys under " + heading)
-		eq(documented, listed, heading)
+		_check_doc(text, section[0], StatList.keys(section[1], section[2]))
+	for section in OTHER_SECTIONS:
+		_check_doc(text, section[0], StatList.other_keys(section[1]))
+
+
+func _check_doc(text: String, heading: String, listed: Array[String]) -> void:
+	var documented := _keys_under(text, heading)
+	check(not documented.is_empty(), "keys under " + heading)
+	eq(_sorted(documented), _sorted(listed), heading)
+
+
+func _sorted(keys: Array) -> Array:
+	var copy := keys.duplicate()
+	copy.sort()
+	return copy
 
 
 ## The keys of the table rows ("| `key` | ...") between the heading and the next "## ".

@@ -5,12 +5,11 @@ extends RefCounted
 
 const PartyResult := preload("res://scripts/party/party_result.gd")
 
-## Whether a player's answer to "Was that fun?" leaves the device. It stays false until the owner has decided about the
-## privacy page (briefs/stats/b4-fun.md).
-const SEND_FUN := false
-
 ## PLAYER: a round's `each` entry. ROUND: the round itself. TOUCH: a player's touch numbers for one game.
 enum Part { PLAYER, ROUND, TOUCH }
+
+## The lists that belong to no game: the host's pages, scenes, start and errors, and a player's join, errors and fun.
+enum Other { PAGES, SCENES, SCENE, START, JOIN, PLAYER_MORE }
 
 ## The names a record gives the games.
 const GAME_NAMES: Dictionary[int, String] = {PartyResult.Game.RALLY: "rally", PartyResult.Game.SHAPE_RACE: "shape"}
@@ -52,6 +51,46 @@ const _TOUCH: Dictionary[String, String] = {
 	"slide": "fingers that slid off a button", "rapid": "fast repeated taps",
 	"sticks": "milliseconds the stick is used (touchMs) and at its edge (fullMs)",
 }
+
+
+const _PAGES: Dictionary[String, String] = {
+	"title": "seconds on the title page", "lobby": "seconds on the lobby page", "setup": "seconds on the setup page",
+	"goal": "seconds on the goal page", "card": "seconds on the game card page", "results": "seconds on the results page",
+	"trophy": "seconds on the trophy page", "town": "seconds on the town page", "end": "seconds on the end page",
+	"pause": "seconds on the pause page",
+}
+const _SCENES: Dictionary[String, String] = {
+	"podium": "the podium scene", "trophy": "the trophy scene", "town": "the town scene", "end": "the end scene",
+}
+const _SCENE: Dictionary[String, String] = {"shown": "the scene was shown", "skipped": "the scene was skipped"}
+const _START: Dictionary[String, String] = {
+	"loadS": "seconds from app start to the title", "firstGameS": "seconds from app start to the first game",
+}
+const _JOIN: Dictionary[String, String] = {
+	"tries": "tries to join", "tookS": "seconds the join took", "failed": "a count per reason a join failed",
+}
+const _PLAYER_MORE: Dictionary[String, String] = {
+	"errors": "script errors on that player's device", "fun": "the answer to \"Was that fun?\": 3, 2 or 1",
+}
+
+
+## The keys of one of the lists that belong to no game, a copy. Empty for a list that does not exist.
+static func other_keys(which: int) -> Array[String]:
+	var found: Array[String] = []
+	match which:
+		Other.PAGES:
+			found.assign(_PAGES.keys())
+		Other.SCENES:
+			found.assign(_SCENES.keys())
+		Other.SCENE:
+			found.assign(_SCENE.keys())
+		Other.START:
+			found.assign(_START.keys())
+		Other.JOIN:
+			found.assign(_JOIN.keys())
+		Other.PLAYER_MORE:
+			found.assign(_PLAYER_MORE.keys())
+	return found
 
 
 ## The keys of one list, a copy. Empty for a game that has none.

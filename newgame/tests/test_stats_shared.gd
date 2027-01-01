@@ -146,9 +146,34 @@ func test_numbers_read_from_a_file_still_match() -> void:
 	eq(each.size(), 2, "each")
 
 
-func test_the_fun_answer_of_a_sharing_player_is_left_out() -> void:
+func test_a_sharing_player_keeps_the_fun_answer() -> void:
 	var copy := SharedPart.of(_record([_player(1, true)], []))
-	eq(copy.get("players"), [{"player": 1, "install": "install1", "share": true}], "players")
+	eq(copy.get("players"), [{"player": 1, "install": "install1", "share": true, "fun": 3}], "players")
+
+
+func test_a_sharing_player_keeps_join_and_errors_and_a_refusing_one_has_none() -> void:
+	var yes := _player(1, true)
+	yes["join"] = {"tries": 2, "tookS": 4.5, "failed": {"late": 1}}
+	yes["errors"] = 1
+	var no := _player(2, false)
+	no["join"] = {"tries": 1, "tookS": 2, "failed": {"late": 1}}
+	no["errors"] = 3
+	var copy := SharedPart.of(_record([yes, no], []))
+	eq(copy.get("players"), [{"player": 1, "install": "install1", "share": true, "fun": 3,
+		"join": {"tries": 2, "tookS": 4.5, "failed": {"late": 1}}, "errors": 1}], "only the sharing player is left")
+
+
+func test_the_host_pages_scenes_start_and_errors_stay() -> void:
+	var record := _record([_player(1, true), _player(2, false)], [])
+	record["pages"] = {"lobby": 12}
+	record["scenes"] = {"podium": {"shown": 1, "skipped": 0}}
+	record["start"] = {"loadS": 3, "firstGameS": 40}
+	record["errors"] = 2
+	var copy := SharedPart.of(record)
+	eq(copy.get("pages"), {"lobby": 12}, "pages")
+	eq(copy.get("scenes"), {"podium": {"shown": 1, "skipped": 0}}, "scenes")
+	eq(copy.get("start"), {"loadS": 3, "firstGameS": 40}, "start")
+	eq(copy.get("errors"), 2, "the host's errors")
 
 
 func test_damaged_lists_give_nothing() -> void:
