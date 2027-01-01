@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Heads := preload("res://scripts/toys/heads.gd")
 const Head := preload("res://scripts/toys/head.gd")
+const Faces := preload("res://scripts/toys/faces.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Alone := preload("res://tests/toy_alone.gd")
@@ -58,6 +59,44 @@ func test_an_unknown_animal_is_the_bear() -> void:
 	eq(Heads.of("").animal, "bear", "no name")
 	for animal: String in ["bear", "elephant", "frog"]:
 		eq(Heads.of(animal).animal, animal, animal)
+
+
+# Everything a head or one of its parts holds, as plain values.
+static func _told(thing: Variant) -> Variant:
+	if thing is Array:
+		var list: Array = thing
+		return list.map(_told)
+	if not thing is RefCounted:
+		return thing
+	var held: RefCounted = thing
+	var out := {}
+	for property: Dictionary in held.get_property_list():
+		var usage: int = property.usage
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			out[property.name] = _told(held.get(str(property.name)))
+	return out
+
+
+func test_a_head_is_made_once_and_its_lists_are_read_only() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		var head := Heads.of(animal)
+		check(Heads.of(animal) == head, animal + " is made once")
+		for list: Array in [head.parts, head.details, head.trunk]:
+			check(list.is_read_only(), animal + ": a list of it cannot be changed")
+		check(head.hat_moves.is_read_only(), animal + ": its hats' places cannot be changed")
+	check(Heads.of("giraffe") == Heads.of("bear"), "a name that is not known shares the bear's")
+
+
+func test_building_toys_changes_no_head() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		for hat in HATS:
+			ToyMeshes.body(PlayerLook.new(1, hat), animal, "angel", false)
+		for step in Faces.steps(animal, "star"):
+			step.run.call()
+		# Made anew, which the game never does twice.
+		var want: Dictionary = _told(Heads._made(animal))
+		check(want.size() > 10, "%s: what it holds is looked at" % animal)
+		eq(_told(Heads.of(animal)), want, animal)
 
 
 func test_the_elephant_has_wide_ears_and_a_trunk_in_the_middle() -> void:

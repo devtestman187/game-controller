@@ -99,7 +99,7 @@ func test_a_cheering_toy_does_not_keep_its_resting_face() -> void:
 
 func test_under_the_crown_the_halo_shows_over_its_tips_and_stays_in_the_toys_room() -> void:
 	for animal: String in ["bear", "bunny"]:
-		var toy := Toy.new(Kit.new()).make(_look(animal, "none", "angel"))
+		var toy := Toy.new(Kit.new()).make(_look(animal, "none", "angel"), false, false, true)
 		var crown := Crown.put_on(toy, Kit.new().material)
 		crown.visible = true
 		await mount(toy, Vector2i(640, 360))
@@ -118,7 +118,7 @@ func test_under_the_crown_the_halo_shows_over_its_tips_and_stays_in_the_toys_roo
 ## sits behind them. Every other toy's crown reaches 0.9 forward.
 func test_a_frogs_crown_leaves_its_eyes_free() -> void:
 	for animal: String in ["bear", "frog"]:
-		var toy := Toy.new(Kit.new()).make(_look(animal))
+		var toy := Toy.new(Kit.new()).make(_look(animal), false, false, true)
 		var crown := Crown.put_on(toy, Kit.new().material)
 		var box := crown.transform * crown.mesh.get_aabb()
 		if animal == "frog":

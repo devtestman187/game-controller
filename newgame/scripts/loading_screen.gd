@@ -123,11 +123,17 @@ func _process(_delta: float) -> void:
 		if _next < entries.size():
 			push_warning("loading gave up after %d of %d" % [_next, entries.size()])
 		set_process(false)
-		if is_instance_valid(_seen_by):
-			_seen_by.make_current()
+		_give_back()
 		done.emit()
 		return
 	_draw_next()
+
+
+# The screen goes back to the camera from before, unless a page has come meanwhile with its own.
+func _give_back() -> void:
+	var sees := get_viewport().get_camera_3d()
+	if _stage != null and sees != null and _stage.is_ancestor_of(sees) and is_instance_valid(_seen_by):
+		_seen_by.make_current()
 
 
 # True when drawing can start in this same picture: there was nothing to read.
@@ -172,10 +178,7 @@ func _show_progress(waited: int) -> void:
 	_bar.visible = not plain and waited >= SHOWN_AFTER_MS
 	var code := CODE_SHARE if _reads else 0.0
 	var drawn := float(_next) / maxi(entries.size(), 1)
-	var share := code * reader.share() + (1.0 - code) * drawn
-	var inside := _bar.size - Vector2.ONE * _bar.size.y * EDGE_SHARE * 2.0
-	_fill.size = Vector2(inside.x * share, inside.y)
-	_fill.visible = share > 0.0
+	fill_bar(_bar, _fill, code * reader.share() + (1.0 - code) * drawn)
 
 
 func _build() -> void:
@@ -208,10 +211,7 @@ func _layout() -> void:
 		shadow.position = face.position + Vector2(side / 2.0, side * SHADOW_Y) - shadow.size / 2.0
 	_bar.size = Vector2(area.size.x * BAR_WIDE, area.size.y * BAR_HIGH)
 	_bar.position = Vector2(area.get_center().x - _bar.size.x / 2.0, area.position.y + area.size.y * BAR_TOP)
-	var edge := int(_bar.size.y * EDGE_SHARE)
-	_bar.add_theme_stylebox_override("panel", round_box(Style.CARD, edge, _bar.size.y))
-	_fill.position = Vector2.ONE * _bar.size.y * EDGE_SHARE
-	_fill.add_theme_stylebox_override("panel", round_box(Style.ACCENT, 0, _bar.size.y))
+	dress_bar(_bar, _fill)
 
 
 func _picture(node_name: String, texture: Texture2D) -> TextureRect:
@@ -237,8 +237,22 @@ static func _shade() -> GradientTexture2D:
 	return out
 
 
-## The bar's look, for the TV's small one on the title too.
-static func round_box(fill: Color, edge: int, high: float) -> StyleBoxFlat:
+## The look of a bar of this size and of what fills it, for the TV's small one on the title too.
+static func dress_bar(bar: Panel, fill: Panel) -> void:
+	var high := bar.size.y
+	bar.add_theme_stylebox_override("panel", _round_box(Style.CARD, int(high * EDGE_SHARE), high))
+	fill.position = Vector2.ONE * high * EDGE_SHARE
+	fill.add_theme_stylebox_override("panel", _round_box(Style.ACCENT, 0, high))
+
+
+## How full it is, 0 to 1.
+static func fill_bar(bar: Panel, fill: Panel, share: float) -> void:
+	var inside := bar.size - Vector2.ONE * bar.size.y * EDGE_SHARE * 2.0
+	fill.size = Vector2(inside.x * share, inside.y)
+	fill.visible = share > 0.0
+
+
+static func _round_box(fill: Color, edge: int, high: float) -> StyleBoxFlat:
 	var out := StyleBoxFlat.new()
 	out.bg_color = fill
 	out.border_color = Style.INK

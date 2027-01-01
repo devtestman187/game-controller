@@ -5,12 +5,13 @@
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
-const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const TextFile := preload("res://scripts/text_file.gd")
 const Gpu := preload("res://scripts/gpu.gd")
 const Pacer := preload("res://scripts/pacer.gd")
 
 enum Kind { COMPUTER, MOBILE }
 
+const PATH := "user://graphics.json"
 ## The rate with "extra smooth" off, and the one used when the screen's own rate is unknown.
 const BASE_FPS := 60
 ## The toggle is offered only above this: screens reporting 60 are often a little over or under it.
@@ -34,31 +35,54 @@ const DEFAULTS: Dictionary[Kind, Dictionary] = {
 	Kind.MOBILE: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true, "metalfx": false},
 }
 
-var _file: GraphicsFile
+var _file: TextFile
 var _gpu: Gpu
 var _pacer: Pacer
 var _screen: Callable
 var _saved: Dictionary
 var _flags := Flags.new()
+## The screen of the last apply(), and its picture and the rate from before it; null unless applied.
 var _viewport: Viewport = null
-var _old := {}
-## The frame cap from before apply_rate(), -1 when it has not been applied.
-var _old_cap := -1
-## What was asked of a pacing host before apply_rate().
-var _old_wish := ""
-## The frame cap and the host's wish from before save_battery(); empty while nothing is saved.
-var _awake := {}
+var _old_picture: Picture
+var _old_rate: Rate
+## The rate from before apply_rate(), null when it has not been applied.
+var _first_rate: Rate = null
+## The rate from before save_battery(); null while nothing is saved.
+var _awake: Rate = null
 ## The screen the party has claimed (keep()), and what its picture was before; null unless claimed.
 var _kept: Viewport = null
-var _kept_old := {}
+var _kept_picture: Picture
+
+
+## How a screen draws in 3D.
+class Picture:
+	var samples: Viewport.MSAA
+	var mode: Viewport.Scaling3DMode
+	var scale: float
+
+	static func of(viewport: Viewport) -> Picture:
+		var out := Picture.new()
+		out.samples = viewport.msaa_3d
+		out.mode = viewport.scaling_3d_mode
+		out.scale = viewport.scaling_3d_scale
+		return out
+
+
+## The engine's frame cap, and what is asked of a pacing host.
+class Rate:
+	var max_fps := Engine.max_fps
+	var wish: String
+
+	func _init(pacer: Pacer) -> void:
+		wish = pacer.wish()
 
 
 ## screen returns the screen's refresh rate; empty means ask the display.
-func _init(file: GraphicsFile = null, screen: Callable = Callable(), kind: Kind = device_kind(),
+func _init(file: TextFile = null, screen: Callable = Callable(), kind: Kind = device_kind(),
 		gpu: Gpu = null, pacer: Pacer = null) -> void:
 	_gpu = gpu if gpu != null else Gpu.new()
 	_pacer = pacer if pacer != null else Pacer.new()
-	_file = file if file != null else GraphicsFile.new()
+	_file = file if file != null else TextFile.new(PATH)
 	_screen = screen if screen.is_valid() else _display_rate
 	_saved = DEFAULTS[kind].duplicate()
 	_load()
@@ -187,7 +211,7 @@ func _said(rate: String) -> String:
 ## With a pacing host the host holds the rate, and a cap of the engine's own would fight it.
 func _set_rate() -> void:
 	# A rate set anew ends the saving: waking then has nothing to put back over it.
-	_awake = {}
+	_awake = null
 	if _flags.host_paces:
 		_pacer.ask(str(fps_cap()))
 		Engine.max_fps = 0
@@ -195,35 +219,39 @@ func _set_rate() -> void:
 		Engine.max_fps = fps_cap()
 
 
+func _put_rate(rate: Rate) -> void:
+	Engine.max_fps = rate.max_fps
+	if _flags.host_paces:
+		_pacer.ask(rate.wish)
+
+
 ## The frame rate alone, for the start page, which every scene then inherits. Call again when the choice changes.
 func apply_rate() -> void:
-	if _old_cap < 0:
-		_old_cap = Engine.max_fps
-		_old_wish = _pacer.wish()
+	if _first_rate == null:
+		_first_rate = Rate.new(_pacer)
 	_set_rate()
 
 
 func restore_rate() -> void:
-	if _old_cap >= 0:
-		Engine.max_fps = _old_cap
-		if _flags.host_paces:
-			_pacer.ask(_old_wish)
-		_old_cap = -1
+	if _first_rate != null:
+		_put_rate(_first_rate)
+		_first_rate = null
 
 
 ## Fewer pictures while nobody touches the device, and back as it was. A player who asked for extra smooth keeps it.
 func save_battery(on: bool) -> void:
-	if on == not _awake.is_empty() or (on and high_fps()):
+	if on == (_awake != null) or (on and high_fps()):
 		return
-	if on:
-		_awake = {"max_fps": Engine.max_fps, "wish": _pacer.wish()}
-	if _flags.host_paces:
-		_pacer.ask(str(SAVING_FPS) if on else str(_awake.wish))
-		Engine.max_fps = 0 if on else int(_awake.max_fps)
-	else:
-		Engine.max_fps = SAVING_FPS if on else int(_awake.max_fps)
 	if not on:
-		_awake = {}
+		_put_rate(_awake)
+		_awake = null
+		return
+	_awake = Rate.new(_pacer)
+	if _flags.host_paces:
+		_pacer.ask(str(SAVING_FPS))
+		Engine.max_fps = 0
+	else:
+		Engine.max_fps = SAVING_FPS
 
 
 ## Sets the viewport and the engine, keeping what was there. The frame cap works together with vsync, which stays as
@@ -234,8 +262,8 @@ func apply(viewport: Viewport) -> void:
 		# What was there is the rate from before the saving.
 		save_battery(false)
 		_viewport = viewport
-		_old = _picture_of(viewport)
-		_old.merge({"max_fps": Engine.max_fps, "wish": _pacer.wish()})
+		_old_picture = Picture.of(viewport)
+		_old_rate = Rate.new(_pacer)
 	_put_saved(viewport)
 	_set_rate()
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZE_PX, true)
@@ -244,10 +272,8 @@ func apply(viewport: Viewport) -> void:
 func restore() -> void:
 	if _viewport == null:
 		return
-	_put(_viewport, _old.msaa, _old.mode, _old.scale)
-	Engine.max_fps = _old.max_fps
-	if _flags.host_paces:
-		_pacer.ask(_old.wish)
+	_put(_viewport, _old_picture.samples, _old_picture.mode, _old_picture.scale)
+	_put_rate(_old_rate)
 	# The engine has no getter for the shadow picture, so it goes back to what the project sets.
 	var size: int = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "size")
 	var half: bool = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "16_bits")
@@ -278,10 +304,10 @@ func keep(screen_view: Viewport) -> void:
 	_kept = screen_view
 	# Claimed while applied (from the loading screen): what was there before is what apply() read.
 	var applied := screen_view == _viewport
-	_kept_old = _old.duplicate() if applied else _picture_of(screen_view)
+	_kept_picture = _old_picture if applied else Picture.of(screen_view)
 	_put_saved(screen_view)
 	if applied:
-		_old.merge(_picture_of(screen_view), true)
+		_old_picture = Picture.of(screen_view)
 
 
 func release() -> void:
@@ -289,20 +315,15 @@ func release() -> void:
 		return
 	if _kept == _viewport:
 		# A game still draws there: its restore() puts back what was before both.
-		for key: String in ["msaa", "mode", "scale"]:
-			_old[key] = _kept_old[key]
+		_old_picture = _kept_picture
 	else:
-		_put(_kept, _kept_old.msaa, _kept_old.mode, _kept_old.scale)
+		_put(_kept, _kept_picture.samples, _kept_picture.mode, _kept_picture.scale)
 	_kept = null
 
 
 ## A small picture of its own takes the saved smoothing.
 func dress(own_view: Viewport) -> void:
 	own_view.msaa_3d = MSAA_MODES[msaa()]
-
-
-static func _picture_of(viewport: Viewport) -> Dictionary:
-	return {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale}
 
 
 static func _display_rate() -> float:

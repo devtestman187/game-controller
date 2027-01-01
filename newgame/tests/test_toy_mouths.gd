@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Faces := preload("res://scripts/toys/faces.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
+const Head := preload("res://scripts/toys/head.gd")
 const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
 const Inked := preload("res://scripts/shape/worker_skin.gd")
 const Meshes := preload("res://scripts/shape/worker_meshes.gd")
@@ -77,8 +78,9 @@ class Look:
 		mouth.add(Alone.moment_mouth(animal, face))
 		var trunk := Picture.new()
 		if not head.trunk.is_empty():
-			var only := Heads.of(animal)
-			only.details.clear()
+			# A head of the trunk alone.
+			var only := Head.new()
+			only.trunk = head.trunk
 			var m := Inked.new()
 			HeadMesh.add_details(m, only, Color.BLUE)
 			trunk.add(m.mesh(Meshes.material()))

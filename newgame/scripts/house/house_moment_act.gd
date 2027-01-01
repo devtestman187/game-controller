@@ -78,8 +78,8 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 	if _built_up and _calm != null:
 		_body = _toy.get_node("Body") as MeshInstance3D
 		_laughing = _body.mesh
-	for name: String in ["ArmRight", "ArmLeft"]:
-		var arm := _toy.get_node(name) as Node3D
+	for side in 2:
+		var arm := Toy.arm(_toy, side)
 		_arms.append(arm)
 		_arms_at.append(arm.transform)
 

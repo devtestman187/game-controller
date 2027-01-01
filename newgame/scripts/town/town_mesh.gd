@@ -25,7 +25,7 @@ static func joined(meshes: Array[Mesh], places: Array[Transform3D], material: Ma
 	return tool.commit()
 
 
-## The color's own shade of gray, lifted toward white.
+## A color's own shade of gray, solid, as a toy whose player is away wears it.
 static func gray_of(color: Color) -> Color:
 	var light := color.get_luminance()
 	return Color(light, light, light).lerp(Color.WHITE, GRAY_LIFT)

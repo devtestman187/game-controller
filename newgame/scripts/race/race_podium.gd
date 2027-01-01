@@ -118,7 +118,7 @@ func arrange(ids: Array[String]) -> void:
 	for id in ids:
 		var toy := _holders[id].get_child(0) as Node3D
 		toys.append(toy)
-		_arms.append_array([toy.get_node("ArmRight") as Node3D, toy.get_node("ArmLeft") as Node3D])
+		_arms.append_array([TownToy.arm(toy, 0), TownToy.arm(toy, 1)])
 	pad.visible = ids.size() > spots.size()
 
 

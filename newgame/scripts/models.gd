@@ -3,6 +3,12 @@ extends RefCounted
 
 
 class Mesher:
+	## A box of side 2: its corners, and those around each side.
+	const BOX_CORNERS: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(1, -1, -1), Vector3(-1, 1, -1), Vector3(1, 1, -1),
+		Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(-1, 1, 1), Vector3(1, 1, 1)]
+	const BOX_SIDES: Array[Vector4i] = [Vector4i(0, 2, 6, 4), Vector4i(1, 3, 7, 5), Vector4i(0, 4, 5, 1),
+		Vector4i(2, 6, 7, 3), Vector4i(0, 1, 3, 2), Vector4i(4, 5, 7, 6)]
+
 	static var _rings: Dictionary[int, PackedFloat64Array] = {}
 
 	var _points := PackedVector3Array()
@@ -45,18 +51,39 @@ class Mesher:
 
 	## One triangle (3 corners, 3 normals) facing the side its normals point to, whatever order the corners come in.
 	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
+		_face(p, n, Vector3i(0, 1, 2), color)
+
+	# tri() of the corners `at` of p and n, which triangles can share.
+	func _face(p: PackedVector3Array, n: PackedVector3Array, at: Vector3i, color: Color) -> void:
+		var a := p[at.x]
 		# Godot's front faces are clockwise.
-		var clockwise := (p[1] - p[0]).cross(p[2] - p[0]).dot(n[0] + n[1] + n[2]) <= 0.0
-		var second := 1 if clockwise else 2
-		_add(p[0], n[0], color)
-		_add(p[second], n[second], color)
-		_add(p[3 - second], n[3 - second], color)
+		if not (p[at.y] - a).cross(p[at.z] - a).dot(n[at.x] + n[at.y] + n[at.z]) <= 0.0:
+			at = Vector3i(at.x, at.z, at.y)
+		_points.append(a)
+		_points.append(p[at.y])
+		_points.append(p[at.z])
+		_normals.append(n[at.x])
+		_normals.append(n[at.y])
+		_normals.append(n[at.z])
+		_colors.append(color)
+		_colors.append(color)
+		_colors.append(color)
 
 	func flat(a: Vector3, b: Vector3, c: Vector3, color: Color, out: Vector3) -> void:
-		var n := (b - a).cross(c - a).normalized()
+		var across := (b - a).cross(c - a)
+		var n := across.normalized()
 		if n.dot(out) < 0.0:
 			n = -n
-		tri([a, b, c], color, [n, n, n])
+		var clockwise := across.dot(n) <= 0.0
+		_points.append(a)
+		_points.append(b if clockwise else c)
+		_points.append(c if clockwise else b)
+		_normals.append(n)
+		_normals.append(n)
+		_normals.append(n)
+		_colors.append(color)
+		_colors.append(color)
+		_colors.append(color)
 
 	## Four corners in order around the face.
 	func quad(corners: PackedVector3Array, color: Color, out := Vector3.UP) -> void:
@@ -64,54 +91,61 @@ class Mesher:
 		flat(corners[0], corners[2], corners[3], color, out)
 
 	func box(center: Vector3, size: Vector3, color: Color, turn := Basis.IDENTITY) -> void:
-		for axis in 3:
-			for side: float in [-1.0, 1.0]:
-				var out := Vector3.ZERO
-				out[axis] = side
-				var u := Vector3.ZERO
-				u[(axis + 1) % 3] = 1.0
-				var v := Vector3.ZERO
-				v[(axis + 2) % 3] = 1.0
-				var corners := PackedVector3Array()
-				for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-					corners.append(center + turn * ((out + u * k.x + v * k.y) * size * 0.5))
-				quad(corners, color, turn * out)
+		var p := PackedVector3Array()
+		for corner in BOX_CORNERS:
+			p.append(center + turn * (corner * size * 0.5))
+		for side in BOX_SIDES:
+			var out := turn * (BOX_CORNERS[side.x] + BOX_CORNERS[side.z])
+			flat(p[side.x], p[side.y], p[side.z], color, out)
+			flat(p[side.x], p[side.z], p[side.w], color, out)
 
 	## A round side along the turned Y axis, with flat ends. shape is (bottom radius, top radius, height).
 	func cylinder(center: Vector3, shape: Vector3, color: Color, segments := 10, turn := Basis.IDENTITY) -> void:
 		var up := turn * Vector3.UP
 		var low := center - up * shape.z * 0.5
 		var high := center + up * shape.z * 0.5
-		var r0 := shape.x
-		var r1 := shape.y
+		var lean := up * ((shape.x - shape.y) / shape.z)
+		# The ends' middles; then each step's two corners, with the side's normals and with the ends'.
+		var p: PackedVector3Array = [low, high]
+		var n: PackedVector3Array = [-up, up]
+		var ring := _ring(segments)
+		for i in segments + 1:
+			var a := turn * Vector3(ring[i * 2], 0, ring[i * 2 + 1])
+			var at := low + a * shape.x
+			var over := high + a * shape.y
+			var out := (a + lean).normalized()
+			p.append_array([at, over, at, over])
+			n.append_array([out, out, -up, up])
 		for i in segments:
-			var a := turn * Vector3(cos(TAU * i / segments), 0, sin(TAU * i / segments))
-			var b := turn * Vector3(cos(TAU * (i + 1) / segments), 0, sin(TAU * (i + 1) / segments))
-			var slope := (r0 - r1) / shape.z
-			var na := (a + up * slope).normalized()
-			var nb := (b + up * slope).normalized()
-			tri([low + a * r0, low + b * r0, high + b * r1], color, [na, nb, nb])
-			if r1 > 0.0:
-				tri([low + a * r0, high + b * r1, high + a * r1], color, [na, nb, na])
-				tri([high, high + a * r1, high + b * r1], color, [up, up, up])
-			tri([low, low + a * r0, low + b * r0], color, [-up, -up, -up])
+			var at := 2 + i * 4
+			_face(p, n, Vector3i(at, at + 4, at + 5), color)
+			if shape.y > 0.0:
+				_face(p, n, Vector3i(at, at + 5, at + 1), color)
+				_face(p, n, Vector3i(1, at + 3, at + 7), color)
+			_face(p, n, Vector3i(0, at + 2, at + 6), color)
 
 	## A smooth ball or egg. detail is (segments, rings); to_angle cuts off the bottom, for caps and domes.
 	func ball(center: Vector3, radii: Vector3, color: Color, detail := Vector2i(10, 6), to_angle := PI) -> void:
+		# Every corner once; a ring ends with its first again.
+		var p := PackedVector3Array()
+		var n := PackedVector3Array()
+		var ring := _ring(detail.x)
+		for r in detail.y + 1:
+			var down := to_angle * r / detail.y
+			var wide := sin(down)
+			var high := cos(down)
+			for s in detail.x + 1:
+				var unit := Vector3(wide * ring[s * 2], high, wide * ring[s * 2 + 1])
+				p.append(center + unit * radii)
+				n.append((unit / radii).normalized())
 		for r in detail.y:
 			for s in detail.x:
-				var p := PackedVector3Array()
-				var n := PackedVector3Array()
-				for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-					var down := to_angle * (r + k.y) / detail.y
-					var around := TAU * (s + k.x) / detail.x
-					var unit := Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around))
-					p.append(center + unit * radii)
-					n.append((unit / radii).normalized())
+				var at := r * (detail.x + 1) + s
+				var under := at + detail.x + 1
 				if r > 0:
-					tri([p[0], p[1], p[2]], color, [n[0], n[1], n[2]])
+					_face(p, n, Vector3i(at, at + 1, under + 1), color)
 				if r < detail.y - 1 or to_angle < PI:
-					tri([p[0], p[2], p[3]], color, [n[0], n[2], n[3]])
+					_face(p, n, Vector3i(at, under + 1, under), color)
 
 	## A rounded-rectangle block with a soft top edge: the toy shape of car bodies and walls. span is (bottom y,
 	## top y) and edge is (corner radius, bevel).
@@ -159,7 +193,7 @@ class Mesher:
 		up.fill(Vector3.UP)
 		_normals.append_array(up)
 
-	# cos and sin of a disc's corners, from the first round to the first again, kept for each count of corners. Not
+	# cos and sin of a circle's corners, from the first round to the first again, kept for each count of corners. Not
 	# Vector2s, which would round them.
 	static func _ring(segments: int) -> PackedFloat64Array:
 		if not _rings.has(segments):

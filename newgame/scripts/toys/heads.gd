@@ -1,16 +1,36 @@
 ## The animals' heads. Another animal is one more small function here with its own parts and places, and a line in
-## of(). Sizes are in units of a head of radius 1; they follow the approved picture (46 of its points are 1).
+## _made(). Sizes are in units of a head of radius 1; they follow the approved picture (46 of its points are 1).
 extends RefCounted
 
 const Head := preload("res://scripts/toys/head.gd")
 const Part := preload("res://scripts/toys/head_part.gd")
 const MoreHeads := preload("res://scripts/toys/more_heads.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
-const NAMES: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
+const NAMES := PlayerLook.ANIMALS
+
+## Each animal's head, made at its first use.
+static var _kept: Dictionary[String, Head] = {}
 
 
-## The head of this animal; the bear for a name that is not known.
+## The animal's name; the bear for one that is not known.
+static func known(animal: String) -> String:
+	return animal if NAMES.has(animal) else NAMES[0]
+
+
+## The head of this animal; the bear for a name that is not known. All who ask share it: read it, never write into it.
 static func of(animal: String) -> Head:
+	var named := known(animal)
+	if not _kept.has(named):
+		var head := _made(named)
+		for list: Array in [head.parts, head.details, head.trunk]:
+			list.make_read_only()
+		head.hat_moves.make_read_only()
+		_kept[named] = head
+	return _kept[named]
+
+
+static func _made(animal: String) -> Head:
 	match animal:
 		"cat":
 			return MoreHeads.cat()

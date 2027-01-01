@@ -42,7 +42,7 @@ func test_the_crown_sits_on_the_head_over_every_hat() -> void:
 	var kit := Kit.new()
 	var toys := Toy.new(kit)
 	for hat in CarParts.PICKABLE_HATS:
-		var toy := toys.make(PlayerLook.new(0, hat))
+		var toy := toys.make(PlayerLook.new(0, hat), false, false, true)
 		var crown := Crown.put_on(toy, kit.material)
 		check(crown.get_parent() == toy and String(crown.name) == "Crown", hat + ": a child of the toy")
 		var box := crown.transform * crown.mesh.get_aabb()
@@ -244,7 +244,7 @@ func test_four_crowned_lots_with_full_shelves_stay_within_the_triangle_limit() -
 # champions' is.
 func _crowned(hat: String, cheers := false, away := false) -> Node3D:
 	var kit := Kit.new()
-	var toy := Toy.new(kit).make(PlayerLook.new(0, hat), cheers, away)
+	var toy := Toy.new(kit).make(PlayerLook.new(0, hat), cheers, away, true)
 	Crown.put_on(toy, kit.material, away).visible = true
 	await mount(toy, SCREEN)
 	return toy
@@ -308,6 +308,54 @@ func test_without_the_crown_a_hat_is_as_it_was_and_comes_back() -> void:
 		crown.visible = true
 		eq(_body(toy) != _body(plain), moved, hat + ": and under it again")
 		plain.free()
+
+
+func test_a_crowned_toy_in_a_new_pose_wears_that_pose_s_hats() -> void:
+	var toy := await _crowned("bow")
+	var crown := toy.get_node("Crown") as Node3D
+	var look := PlayerLook.new(0, "bow")
+	var maker := Toy.new(Kit.new())
+	maker.pose(toy, look, true, false)
+	var plain := maker.make(look, true)
+	check(_body(toy) != _body(plain), "the bow stays under the crown")
+	crown.visible = false
+	check(_body(toy) == _body(plain), "the crown gone: cheering, the bow as ever")
+	crown.visible = true
+	check(_body(toy) != _body(plain), "and under it again")
+	plain.free()
+
+
+## Collects what is warned of.
+class Warnings extends Logger:
+	var said: Array[String] = []
+
+	func _log_error(...what: Array) -> void:
+		var kind: int = what[6]
+		if kind == ERROR_TYPE_WARNING:
+			said.append(str(what[3]) + str(what[4]))
+
+
+func test_a_crown_on_a_toy_not_made_for_one_is_warned_of() -> void:
+	for crowned: bool in [true, false]:
+		var toy := Toy.new(Kit.new()).make(PlayerLook.new(0, "bow"), false, false, crowned)
+		var heard := Warnings.new()
+		OS.add_logger(heard)
+		Crown.put_on(toy, Kit.new().material)
+		OS.remove_logger(heard)
+		eq(heard.said.size(), 0 if crowned else 1, "warnings, made for a crown %s" % crowned)
+		toy.free()
+
+
+func test_a_toy_posed_before_its_crown_is_put_on_keeps_both_bodies() -> void:
+	var look := PlayerLook.new(0, "bow")
+	var maker := Toy.new(Kit.new())
+	var toy := maker.make(look, false, false, true)
+	maker.pose(toy, look, true, false)
+	Crown.put_on(toy, maker.material()).visible = true
+	await mount(toy, SCREEN)
+	var plain := maker.make(look, true)
+	check(_body(toy) != _body(plain), "the bow goes under the crown")
+	plain.free()
 
 
 func test_an_away_toys_hat_under_the_crown_is_gray() -> void:

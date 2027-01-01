@@ -61,7 +61,7 @@ func _wear(look: PlayerLook) -> void:
 	var toy := Toy.new(_kit)
 	for away: bool in [false, true]:
 		for arms: bool in [false, true]:
-			for step in toy.ready_steps(look, arms, away):
+			for step in toy.ready_steps(look, arms, away, true):
 				step.run.call()
 	var maker := Reward.new(_kit)
 	for kind: String in ["cup", "car"]:

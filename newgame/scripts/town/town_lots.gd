@@ -112,7 +112,7 @@ func _lot_steps(index: int, lot: ViewLot, layout: Layout, pieces: Pieces) -> Arr
 			out.append(Step.new("warm", _rewards.warm.bind(_under, place.reward, look)))
 		out.append(Step.new("reward", _reward.bind(holder, look, place.reward, place.newest)))
 	if not lot.free:
-		out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here))
+		out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here, true))
 		out.append(Step.new("toy", _toy.bind(holder, lot)))
 	out.append(Step.new("lot", _finish.bind(holder, index, lot, layout, pieces), true))
 	return out
@@ -134,7 +134,7 @@ func _reward(holder: Node3D, look: RewardMaker.PlayerLook, reward: RewardMaker.R
 
 
 func _toy(holder: Node3D, lot: ViewLot) -> void:
-	var toy := _toys.make(lot.look, lot.cheers, not lot.here)
+	var toy := _toys.make(lot.look, lot.cheers, not lot.here, true)
 	Crown.put_on(toy, _toys.material(), not lot.here).visible = lot.leads
 	_put(holder, toy, "Toy")
 

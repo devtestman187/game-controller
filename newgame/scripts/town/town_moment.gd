@@ -101,7 +101,6 @@ func pose(time_s: float) -> void:
 		show.pose(time_s)
 	_pose_crowns(time_s)
 	_words.pose(time_s)
-	_view.ahead.set_moving(time_s > 0.0 and time_s < TOTAL_S)
 
 
 ## Who wears a crown: while it runs, whoever leads by the points on the cards, above 0; at its end, as the lots say.

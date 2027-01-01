@@ -221,25 +221,13 @@ func test_standing_still_writes_nothing_for_60_pictures() -> void:
 	eq(view.steps(_lots(4), 0.0, 0.0).size(), 0, "and there is nothing to do")
 
 
-func test_the_easy_mode_is_off_until_switched_on() -> void:
-	var was := OS.low_processor_usage_mode
-	eq(Ahead.EASE_WHEN_STILL, false, "off by default")
-	var ahead := Ahead.new()
-	ahead.ease_when_still = true
-	var vp := await mount(ahead, SCREEN)
-	check(OS.low_processor_usage_mode, "on while it stands")
-	ahead.set_moving(true)
-	eq(OS.low_processor_usage_mode, was, "off before anything moves")
-	ahead.set_moving(false)
-	check(OS.low_processor_usage_mode, "on again")
-	ahead.build([Step.new("x", func() -> void: pass)] as Array[Step])
-	eq(OS.low_processor_usage_mode, was, "off before anything builds")
-	await settle()
-	check(OS.low_processor_usage_mode, "on when built")
-	vp.remove_child(ahead)
-	eq(OS.low_processor_usage_mode, was, "put back on leaving")
-	vp.add_child(ahead)
-	check(OS.low_processor_usage_mode, "and on again in the tree")
-	vp.remove_child(ahead)
-	ahead.free()
-	eq(OS.low_processor_usage_mode, was, "left as found")
+func test_a_step_that_ends_its_own_list_says_done_once() -> void:
+	var nothing: Array[Step] = []
+	for end: String in ["cancel", "run_now"]:
+		var ahead := Ahead.new()
+		await mount(ahead, SCREEN)
+		var said: Array[String] = []
+		ahead.done.connect(func() -> void: said.append(end))
+		ahead.build([Step.new("x", ahead.cancel if end == "cancel" else ahead.run_now.bind(nothing))] as Array[Step])
+		await settle()
+		eq(said, [end] as Array[String], "done")

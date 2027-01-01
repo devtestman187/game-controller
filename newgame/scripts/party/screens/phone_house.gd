@@ -18,8 +18,6 @@ const Crown := preload("res://scripts/town/town_crown.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
 
-## What the standing toy was made for.
-const TOY_FOR := "toy_for"
 ## The one house is as wide as a street of few (house_sizes.gd).
 const HOUSES := 1
 
@@ -49,10 +47,7 @@ func _ready() -> void:
 
 ## The body of this player's toy at rest, smiling.
 func calm_body(look: PlayerLook) -> Mesh:
-	var toy := _toys.make(look)
-	var out := (toy.get_node("Body") as MeshInstance3D).mesh
-	toy.free()
-	return out
+	return _toys.calm_body_now(look)
 
 
 ## The steps from what stands to this lot, to be run in order while in the tree; only the last one changes what is seen.
@@ -62,7 +57,7 @@ func steps(lot: ViewLot) -> Array[Step]:
 		out.append_array(Backdrop.steps(_built, _kit))
 	var holder := _holder()
 	var want := Entry.floors(lot.entries)
-	out.append_array(_toys.ready_steps(lot.look, lot.cheers, false))
+	out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here, lot.champion))
 	var grown := (holder.get_node("House") as House).steps(want, lot.look, HOUSES, true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)
@@ -98,17 +93,9 @@ func _holder() -> Node3D:
 # The toy takes its place on the house as it now is, with the crown if the party is won, and all of it is shown.
 func _finish(holder: Node3D, lot: ViewLot, want: Array[HouseFloor]) -> void:
 	floors = want
-	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.cheers, lot.champion]
-	var toy := holder.get_node_or_null("Toy") as Node3D
-	if toy == null or holder.get_meta(TOY_FOR) != toy_for:
-		if toy != null:
-			holder.remove_child(toy)
-			toy.free()
-		toy = _toys.make(lot.look, lot.cheers, false)
-		if lot.champion:
-			Crown.put_on(toy, _toys.material()).visible = true
-		holder.add_child(toy)
-		holder.set_meta(TOY_FOR, toy_for)
+	var toy := _toys.stand_on(holder, lot, lot.champion)
+	if lot.champion and not toy.has_node("Crown"):
+		Crown.put_on(toy, _toys.material()).visible = true
 	toy.position = (holder.get_node("House") as House).toy_spot()
 	holder.visible = true
 

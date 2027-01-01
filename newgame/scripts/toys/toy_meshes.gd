@@ -92,7 +92,7 @@ static func seen(mesh: Mesh) -> Rect2:
 static func _key(look: PlayerLook, animal: String, face_name: String, away: bool) -> String:
 	var angel := Faces.known(face_name) == "angel"
 	# The look's color alone: the animal and face are the ones named.
-	return "%s %d:%d %s %s %s" % [Heads.of(animal).animal, PlayerColors.active(), look.color, look.hat, angel, away]
+	return "%s %d:%d %s %s %s" % [Heads.known(animal), PlayerColors.active(), look.color, look.hat, angel, away]
 
 
 static func _keep(key: String, piece: Inked) -> Inked:
