@@ -3,7 +3,7 @@
 extends "res://tests/case.gd"
 
 const Cups := preload("res://scripts/house/house_cups.gd")
-const Prizes := preload("res://scripts/house/house_prizes.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Light := preload("res://scripts/vehicles/light_bodies.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
@@ -118,6 +118,6 @@ func test_a_cup_and_car_floor_of_every_animal_has_at_most_1100_triangles() -> vo
 			var look := PlayerLook.new(0, hat, animal, "angel")
 			var sum := 0
 			for stars in range(1, 4):
-				var mesh := Prizes.floor_with_prize(HouseFloor.of("", stars), look, 4, StandardMaterial3D.new())
+				var mesh := HouseMade.floor_with_prize(HouseFloor.of("", stars), look, 4, StandardMaterial3D.new())
 				sum += _points(mesh).size() / 3
 			check(sum / 3 <= MOST_FLOOR, "%s %s: %d triangles a floor on average" % [animal, hat, sum / 3])

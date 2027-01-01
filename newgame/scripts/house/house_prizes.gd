@@ -138,19 +138,8 @@ static func _spot_key(each: HouseFloor, look: PlayerLook, room: AABB, sight: Vec
 	return "%s %s %s" % [_key(each.puzzle, each.stars, look, each.golden), room, sight]
 
 
-## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
-static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	_put(made, each, look, prize_room(each, houses, foot), Vector2(houses, foot))
-
-
-## One floor with its prize as a mesh of its own, its foot at 0; `foot` is where it will stand in its house, which
-## says how the camera sees into it.
-static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, paint: Material,
-		foot := Sizes.BASE_HIGH) -> ArrayMesh:
-	return made_floor(each, look, houses, foot).mesh(paint)
-
-
-## The same, as the mesher it is made in.
+## One floor with its prize, its foot at 0, in the mesher it is made in; `foot` is where it will stand in its house,
+## which says how the camera sees into it.
 static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> HouseMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)

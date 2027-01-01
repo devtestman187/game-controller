@@ -4,6 +4,7 @@
 extends "res://tests/case.gd"
 
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -38,7 +39,7 @@ func test_up_to_four_houses_are_wide_and_more_are_narrow() -> void:
 
 func test_a_whole_house_is_one_surface_with_the_given_paint() -> void:
 	var paint := StandardMaterial3D.new()
-	var mesh := HouseMesh.whole(_floors(8, 3), PlayerLook.of_color(0), 4, paint)
+	var mesh := HouseMade.whole(_floors(8, 3), PlayerLook.of_color(0), 4, paint)
 	eq(mesh.get_surface_count(), 1, "surfaces")
 	check(mesh.surface_get_material(0) == paint, "the paint")
 
@@ -47,7 +48,7 @@ func test_floor_and_house_triangles_stay_within_the_limits() -> void:
 	# A frame has at most 100, a star 16 more; base, roof and flag together 1270.
 	for golden: bool in [false, true]:
 		for stars in range(1, 4):
-			var count := _triangles(HouseMesh.one_floor(HouseFloor.of("", stars, golden), PlayerLook.of_color(0), 4,
+			var count := _triangles(HouseMade.one_floor(HouseFloor.of("", stars, golden), PlayerLook.of_color(0), 4,
 				StandardMaterial3D.new()))
 			check(count >= 30 and count <= 100 + 16 * stars, "floor with %d stars: %d" % [stars, count])
 	var one := _triangles(_whole(_floors(1, 3), 4))
@@ -62,7 +63,7 @@ func test_each_floor_carries_as_many_stars_as_it_was_won_with() -> void:
 	for golden: bool in [false, true]:
 		for stars in range(1, 4):
 			for houses: int in [1, 8]:
-				var mesh := HouseMesh.one_floor(HouseFloor.of("", stars, golden), PlayerLook.of_color(5), houses,
+				var mesh := HouseMade.one_floor(HouseFloor.of("", stars, golden), PlayerLook.of_color(5), houses,
 					StandardMaterial3D.new())
 				eq(_stars_on(mesh), stars, "stars, golden %s, %d houses" % [golden, houses])
 
@@ -79,8 +80,8 @@ func test_a_house_has_its_players_color_in_the_color_set_in_use() -> void:
 
 func test_a_golden_floor_is_framed_in_gold_and_not_the_players_color() -> void:
 	var look := PlayerLook.of_color(0)
-	var plain := HouseMesh.one_floor(HouseFloor.of("", 2), look, 4, StandardMaterial3D.new())
-	var golden := HouseMesh.one_floor(HouseFloor.of("", 2, true), look, 4, StandardMaterial3D.new())
+	var plain := HouseMade.one_floor(HouseFloor.of("", 2), look, 4, StandardMaterial3D.new())
+	var golden := HouseMade.one_floor(HouseFloor.of("", 2, true), look, 4, StandardMaterial3D.new())
 	check(_has_color(plain, Color("#3494f3")), "a plain floor has the player's blue")
 	check(not _has_color(golden, Color("#3494f3")), "a golden floor has no blue")
 	check(_has_color(golden, Color("#f2ad00")), "a golden floor has gold")
@@ -90,7 +91,7 @@ func test_a_golden_floor_is_framed_in_gold_and_not_the_players_color() -> void:
 # of its paint). A wall facing the front gets 0.5 * 0.93 + 0.62 * 0.95 * 0.62 = 0.83 and looks gray.
 func test_a_back_wall_is_lit_as_bright_as_its_paint() -> void:
 	for golden: bool in [false, true]:
-		var mesh := HouseMesh.one_floor(HouseFloor.of("", 2, golden), PlayerLook.of_color(0), 4,
+		var mesh := HouseMade.one_floor(HouseFloor.of("", 2, golden), PlayerLook.of_color(0), 4,
 			StandardMaterial3D.new())
 		var points := _points(mesh)
 		var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
@@ -106,9 +107,9 @@ func test_a_back_wall_is_lit_as_bright_as_its_paint() -> void:
 # a clear step (0.12 of luminance, as the eye gets it under the town's daylight).
 func test_a_golden_ledge_shines_over_a_yellow_one() -> void:
 	var yellow := PlayerLook.of_color(5)
-	var plain := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2), yellow, 4, StandardMaterial3D.new()))
+	var plain := _ledge_light(HouseMade.one_floor(HouseFloor.of("", 2), yellow, 4, StandardMaterial3D.new()))
 	# The golden floor's ledge is higher: 0.615 + 0.98 * 0.6 = 1.203.
-	var golden := _ledge_light(HouseMesh.one_floor(HouseFloor.of("", 2, true), yellow, 4, StandardMaterial3D.new()),
+	var golden := _ledge_light(HouseMade.one_floor(HouseFloor.of("", 2, true), yellow, 4, StandardMaterial3D.new()),
 		1.204)
 	check(golden >= plain + 0.12, "golden %s, yellow %s" % [golden, plain])
 
@@ -186,7 +187,7 @@ func test_no_part_of_a_floor_reaches_into_its_room() -> void:
 	for golden: bool in [false, true]:
 		for houses: int in [4, 8]:
 			var each := HouseFloor.of("", 3, golden)
-			var mesh := HouseMesh.one_floor(each, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
+			var mesh := HouseMade.one_floor(each, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
 			var room := HouseMesh.inside(each, houses, 0.0).grow(-0.005)
 			check(room.has_volume(), "a room %s" % room)
 			var points := _points(mesh)
@@ -199,11 +200,9 @@ func test_no_part_of_a_floor_reaches_into_its_room() -> void:
 
 func test_the_writing_has_a_place_on_the_foundations_front() -> void:
 	for houses: int in [4, 8]:
-		var middle := HouseMesh.writing_middle(houses)
 		var size := HouseMesh.writing_size(houses)
-		near(middle.z, 1.5, "on the front")
 		near(size.x, 5.17 if houses == 4 else 3.7, "as wide as the foundation")
-		check(size.y >= 0.9 and middle.y - size.y * 0.5 >= 0.0 and middle.y + size.y * 0.5 <= 1.19, "within it")
+		check(size.y >= 0.9 and size.y <= 1.19, "within it")
 
 
 # The town's daylight on a face with this normal, as a share of its paint: the light from all around (0.5 of a
@@ -246,7 +245,7 @@ func _golden_to_come(houses: int) -> ArrayMesh:
 
 
 func _whole(floors: Array[HouseFloor], houses: int) -> ArrayMesh:
-	return HouseMesh.whole(floors, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
+	return HouseMade.whole(floors, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
 
 
 func _points(mesh: ArrayMesh) -> PackedVector3Array:

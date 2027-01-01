@@ -23,10 +23,8 @@ var _parts: Dictionary[String, ArrayMesh] = {}
 var _arrays: Dictionary[String, Array] = {}
 ## The flag is golden: the house that won the party. Set before steps(); only the roof is made again.
 var gold_flag := false
-## What was asked for last, which may still be waiting for its steps.
-var _wanted: Array[HouseFloor] = []
+## Whose house was asked for last, and how often one was; its steps may still wait.
 var _look := PlayerLook.new()
-var _houses := 1
 var _asked := 0
 ## What is seen, and the number of the request it came from: an older commit must not take over again.
 var _shown: Array[HouseFloor] = []
@@ -77,18 +75,17 @@ func _prize_ids() -> PackedInt32Array:
 ## What brings the house to these floors, oldest first, piece by piece; only the last step changes what is seen.
 ## None if it shows just this already. `apart` keeps the newest floor and the roof as nodes of their own.
 func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := false) -> Array[Step]:
-	_wanted = floors.duplicate()
+	var wanted: Array[HouseFloor] = floors.duplicate()
 	_look = look.copy()
-	_houses = houses
 	_asked += 1
 	var out: Array[Step] = []
-	if _key(_wanted, _look, houses, apart) == _shown_key:
+	if _key(wanted, _look, houses, apart) == _shown_key:
 		_shown_asked = _asked
 		return out
 	var new_floors: Dictionary[String, HouseFloor] = {}
 	var new_feet: Dictionary[String, float] = {}
 	var foot := Sizes.BASE_HIGH
-	for each in _wanted:
+	for each in wanted:
 		var key := _floor_name(each, _look, houses, foot)
 		if not _parts.has(key):
 			new_floors[key] = each
@@ -104,7 +101,7 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 		out.append(Step.new("floor", _floor.bind(new_floors[key], _look, houses, new_feet[key])))
 	if not _parts.has(_name(_look, houses, _roof_piece())):
 		out.append(Step.new("roof", _top.bind(_look, houses)))
-	out.append(Step.new("commit", _commit.bind(_wanted, _look, houses, apart, _asked), true))
+	out.append(Step.new("commit", _commit.bind(wanted, _look, houses, apart, _asked), true))
 	return out
 
 
@@ -113,28 +110,12 @@ func build(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 	_run(steps(floors, look, houses, apart))
 
 
-## One floor more on what was asked for last: it stands apart, and the one that did joins the body. Nothing older is
-## made again. build() or steps() must have come first.
-func add_steps(newest: HouseFloor) -> Array[Step]:
-	var floors := _wanted.duplicate()
-	floors.append(newest)
-	return steps(floors, _look, _houses, true)
-
-
-func add(newest: HouseFloor) -> void:
-	_run(add_steps(newest))
-
-
 ## Where the toy stands, on the roof of the house as it is seen, in the house's own space.
 func toy_spot() -> Vector3:
 	return HouseMesh.toy_spot(_shown)
 
 
-## The middle and size of the foundation's front, where the name and the star count go.
-func writing_middle() -> Vector3:
-	return HouseMesh.writing_middle(_shown_houses)
-
-
+## The size of the foundation's front, where the name and the star count go.
 func writing_size() -> Vector2:
 	return HouseMesh.writing_size(_shown_houses)
 

@@ -1,7 +1,8 @@
 ## How a trophy house's prizes and flag move: numbers only. house_paint.gdshader does the sums on the GPU, with these
 ## constants as its uniforms (house_paint.gd); tests/house_motion_seen.gd does them again for the tests.
-## A corner's mark is its height over its prize's foot (a flag's cloth: its distance from the pole) and one code that says what moves it. A prize's corner also carries its spin: the
-## upright axis it turns about (x and z in the mesh) and how far its foot lifts in a hop, packed into 4 bytes.
+## A corner's mark is its height over its prize's foot (a flag's cloth: its distance from the pole) and one code that
+## says what moves it. A prize's corner also carries its spin: the upright axis it turns about (x and z in the mesh)
+## and how far its foot lifts in a hop, packed into 4 bytes.
 extends RefCounted
 
 const Sizes := preload("res://scripts/house/house_sizes.gd")

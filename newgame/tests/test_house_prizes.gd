@@ -6,6 +6,7 @@ extends "res://tests/case.gd"
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
@@ -118,14 +119,14 @@ func test_a_house_with_prizes_joins_into_one_surface() -> void:
 	var foot := 1.19
 	var prizes := 0
 	for each in floors:
-		HousePrizes.add_to(made, each, look, 4, foot)
+		HouseMade.add_prize(made, each, look, 4, foot)
 		foot = made.add_floor(each, look, 4, foot)
 		var points: PackedVector3Array = HousePrizes.raw(each.puzzle, each.stars, look)[Mesh.ARRAY_VERTEX]
 		prizes += points.size() / 3
 	made.add_roof(look, 4, foot)
 	var mesh := made.mesh(paint)
 	eq(mesh.get_surface_count(), 1, "surfaces")
-	var bare := HouseMesh.whole(floors, look, 4, paint)
+	var bare := HouseMade.whole(floors, look, 4, paint)
 	eq(_points(mesh).size() / 3, _points(bare).size() / 3 + prizes, "triangles")
 	check(prizes > 1000, "prizes' triangles: %d" % prizes)
 
@@ -151,7 +152,7 @@ func test_a_house_of_eight_floors_stays_within_the_small_prizes_triangles() -> v
 	made.add_base(look, 4)
 	var foot := 1.19
 	for each in floors:
-		HousePrizes.add_to(made, each, look, 4, foot)
+		HouseMade.add_prize(made, each, look, 4, foot)
 		foot = made.add_floor(each, look, 4, foot)
 	made.add_roof(look, 4, foot)
 	var mesh := made.mesh(StandardMaterial3D.new())
@@ -163,7 +164,7 @@ func test_a_house_of_eight_floors_stays_within_the_small_prizes_triangles() -> v
 
 
 func _floor_triangles(each: HouseFloor, look: PlayerLook) -> int:
-	var mesh := HousePrizes.floor_with_prize(each, look, 4, StandardMaterial3D.new())
+	var mesh := HouseMade.floor_with_prize(each, look, 4, StandardMaterial3D.new())
 	return _points(mesh).size() / 3
 
 
@@ -171,10 +172,10 @@ func test_a_floor_with_its_prize_is_a_mesh_of_its_own_at_foot_zero() -> void:
 	var each := HouseFloor.of("fish", 3)
 	var look := PlayerLook.of_color(0)
 	var paint := StandardMaterial3D.new()
-	var mesh := HousePrizes.floor_with_prize(each, look, 4, paint)
+	var mesh := HouseMade.floor_with_prize(each, look, 4, paint)
 	eq(mesh.get_surface_count(), 1, "surfaces")
 	check(mesh.surface_get_material(0) == paint, "the paint")
-	var bare := HouseMesh.one_floor(each, look, 4, paint)
+	var bare := HouseMade.one_floor(each, look, 4, paint)
 	check(_points(mesh).size() > _points(bare).size() + 600, "the statue is in it")
 	check(absf(mesh.get_aabb().position.y - bare.get_aabb().position.y) < CLEAR, "the floor's foot")
 
@@ -214,7 +215,7 @@ func test_a_prize_leaves_the_car_it_is_made_from_as_it_was() -> void:
 # The box of the prize alone, in a floor standing at 0.
 func _placed(each: HouseFloor, houses: int) -> AABB:
 	var made := HouseMesh.new()
-	HousePrizes.add_to(made, each, PlayerLook.of_color(0), houses, 0.0)
+	HouseMade.add_prize(made, each, PlayerLook.of_color(0), houses, 0.0)
 	return made.mesh(StandardMaterial3D.new()).get_aabb()
 
 

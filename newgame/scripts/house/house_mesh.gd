@@ -1,11 +1,10 @@
 ## The trophy house's mesh, painted at its corners: foundation, open floors with their stars, and the pale golden
 ## floors of the last game (roof and flag: house_roof.gd). It is a Mesher, so that a builder can put floors into one
-## draw one at a time; whole() makes a finished house. The origin is the middle of the foundation's foot, the open
-## side is +z, and all of it lies within Sizes.DEEP.
+## draw one at a time. The origin is the middle of the foundation's foot, the open side is +z, and all of it lies
+## within Sizes.DEEP.
 extends "res://scripts/house/house_corners.gd"
 
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -66,24 +65,6 @@ const PALE_TRIM := Color("#ffdc4d")
 static var _lit := -TownPlants.SUN_WAY.normalized()
 
 
-## A finished house in one surface.
-static func whole(floors: Array[HouseFloor], look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
-	var made := HouseMesh.new()
-	made.add_base(look, houses)
-	var foot := Sizes.BASE_HIGH
-	for each in floors:
-		foot = made.add_floor(each, look, houses, foot)
-	made.add_roof(look, houses, foot)
-	return made.mesh(paint)
-
-
-## One floor alone, its foot at 0.
-static func one_floor(each: HouseFloor, look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
-	var made := HouseMesh.new()
-	made.add_floor(each, look, houses, 0.0)
-	return made.mesh(paint)
-
-
 static func floor_top(each: HouseFloor, foot: float) -> float:
 	return foot + Sizes.PART * each.parts()
 
@@ -121,11 +102,7 @@ static func toy_spot(floors: Array[HouseFloor]) -> Vector3:
 	return Vector3(0, Sizes.height(floors), Sizes.TOY_Z)
 
 
-## The middle of the foundation's front, where the name and the star count go.
-static func writing_middle(_houses: int) -> Vector3:
-	return Vector3(0, (BASE_STRIPE + Sizes.BASE_HIGH - TRIM) * 0.5, Sizes.DEEP * 0.5)
-
-
+## The size of the foundation's front, where the name and the star count go.
 static func writing_size(houses: int) -> Vector2:
 	return Vector2(Sizes.width(houses) + Sizes.BASE_MORE, Sizes.BASE_HIGH - TRIM - BASE_STRIPE)
 

@@ -33,7 +33,8 @@ func _picture_of_town() -> Array:
 
 
 ## How far one moving corner of each prize mesh is from its rest, by the paint's clock and hop
-## (house_motion_seen.gd does the shader's sums). The nodes stand still in the moment, so this is what shows that the prizes move.
+## (house_motion_seen.gd does the shader's sums). The nodes stand still in the moment, so this is what shows that the
+## prizes move.
 func _prize_offsets(picture_of: Node3D) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for node: Node in picture_of.find_children("*", "MeshInstance3D", true, false):

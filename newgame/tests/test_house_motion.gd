@@ -7,7 +7,7 @@ const Motion := preload("res://tests/house_motion_seen.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const House := preload("res://scripts/house/house.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseSight := preload("res://scripts/house/house_sight.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
@@ -228,11 +228,11 @@ func test_only_a_cup_gleams() -> void:
 
 func test_a_cup_and_a_car_each_turn_about_their_own_middle() -> void:
 	var look := PlayerLook.new()
-	var both := _axes(HousePrizes.floor_with_prize(HouseFloor.of("", 3), look, 4, null))
+	var both := _axes(HouseMade.floor_with_prize(HouseFloor.of("", 3), look, 4, null))
 	eq(both.size(), 2, "the gold cup and the car: " + str(both))
 	both.sort()
 	check(both.size() == 2 and both[0] < -0.4 and both[-1] > 0.4, "left and right of the middle: " + str(both))
-	var alone := _axes(HousePrizes.floor_with_prize(HouseFloor.of("", 1), look, 4, null))
+	var alone := _axes(HouseMade.floor_with_prize(HouseFloor.of("", 1), look, 4, null))
 	check(alone.size() == 1 and absf(alone[0]) < 0.01, "the car alone turns about the middle: " + str(alone))
 
 
@@ -409,7 +409,7 @@ func _kinds(mesh: Mesh) -> Array[int]:
 
 func _gleaming(each: HouseFloor, look: PlayerLook) -> int:
 	var count := 0
-	for mark in _marks(HousePrizes.floor_with_prize(each, look, 4, null)):
+	for mark in _marks(HouseMade.floor_with_prize(each, look, 4, null)):
 		count += int(Motion.gleams(mark))
 	return count
 
@@ -437,7 +437,7 @@ func _moments(id: int) -> Array[Vector2]:
 # top, the foot, the back wall or the front.
 func _stays_in(each: HouseFloor, houses: int, foot: float, look := PlayerLook.new()) -> void:
 	var what := "%s %d stars, %d houses" % [each.puzzle, each.stars, houses]
-	var mesh := HousePrizes.floor_with_prize(each, look, houses, null, foot)
+	var mesh := HouseMade.floor_with_prize(each, look, houses, null, foot)
 	var points: PackedVector3Array = _arrays(mesh)[Mesh.ARRAY_VERTEX]
 	var marks := _marks(mesh)
 	var spins := _spins(mesh)

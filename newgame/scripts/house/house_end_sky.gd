@@ -13,12 +13,10 @@ const BURSTS := 9
 const FINALE_FROM := 5
 ## The last spark is out.
 const LASTS_S := 6.0
-## One burst's sparks: its ball, the smaller ball in it and the core of the pop; on the way up, the rocket and its
-## litter. At most four balls are up, under what Shape Race's show has at once.
+## One burst's sparks: its ball and the smaller ball in it. At most four balls are up, under what Shape Race's show has
+## at once.
 const OUTER := 88
 const INNER := 28
-const CLIMBING := 27
-const BURNING := OUTER + INNER + 1
 ## Times are sums and differences of tenths: this much is the same instant.
 const SAME_S := 0.001
 ## The sky is searched in steps of this share of a burst's radius, down to this share of the screen's height.
@@ -53,29 +51,9 @@ static func alive(n: int, t: float) -> bool:
 	return climbing(n, t) or burning(n, t)
 
 
-## The most sparks that can be in the picture at `t`.
-static func sparks_at(t: float) -> int:
-	var out := 0
-	for n in BURSTS:
-		out += CLIMBING * int(climbing(n, t)) + BURNING * int(burning(n, t))
-	return out
-
-
-## A middle for each burst's ball of this radius, in the screen's pixels: on the screen and behind nothing in `taken`,
-## left and right of the winner by turns while both sides have room. Behind a tower only where there is no room beside
-## them: the burst would be half hidden. Empty where there is no free sky at all.
-static func spots(screen: Vector2, taken: Array[Rect2], winner_x: float, radius: float,
-		towers: Array[Rect2] = []) -> Array[Vector2]:
-	var sky := free_sky(screen, taken, radius)
-	var out: Array[Vector2] = []
-	if sky.is_empty():
-		return out
-	for n in BURSTS:
-		out.append(spot(sky, out, Vector2(winner_x, radius), towers))
-	return out
-
-
-## The next burst's place of spots(), after those `before`: `winner` is where across the winner is, and the radius.
+## The middle of the next burst's ball, after those `before`, in the screen's pixels: left and right of the winner by
+## turns while both sides of the free `sky` have room. Behind a tower only where there is no room beside them: the burst
+## would be half hidden. `winner` is where across the winner is, and the ball's radius.
 static func spot(sky: Array[Vector2], before: Array[Vector2], winner: Vector2, towers: Array[Rect2]) -> Vector2:
 	var left := before.size() % 2 == 0
 	var side := sky.filter(func(at: Vector2) -> bool: return (at.x < winner.x) == left)

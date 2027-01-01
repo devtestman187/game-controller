@@ -18,6 +18,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const HouseTown := preload("res://scripts/house/house_town.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const KeptState := preload("res://tests/kept_state.gd")
 
 ## The longest a house's step may take on this PC, in ms: the TV is about 8 times slower.
@@ -191,7 +192,7 @@ func _old_way(floors: Array[HouseFloor], look: PlayerLook) -> ArrayMesh:
 	whole.add_corners(_arrays_of(base.mesh(HousePaint.material())), Transform3D.IDENTITY)
 	var foot := Sizes.BASE_HIGH
 	for each in floors:
-		var piece := HousePrizes.floor_with_prize(each, look, HOUSES, HousePaint.material(), foot)
+		var piece := HouseMade.floor_with_prize(each, look, HOUSES, HousePaint.material(), foot)
 		whole.add_corners(_arrays_of(piece), Transform3D(Basis.IDENTITY, Vector3(0, foot, 0)))
 		foot = HouseMesh.floor_top(each, foot)
 	var roof := HouseMesh.new()

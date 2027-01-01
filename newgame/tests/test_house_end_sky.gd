@@ -15,6 +15,26 @@ func _alive(t: float) -> int:
 	return out
 
 
+# The most sparks that can be in the picture at `t`: a burst on its way up is the rocket and its 26 of litter, an open
+# one its two balls and the core of the pop.
+func _sparks_at(t: float) -> int:
+	var out := 0
+	for n in Finale.BURSTS:
+		out += 27 * int(Finale.climbing(n, t)) + (Finale.OUTER + Finale.INNER + 1) * int(Finale.burning(n, t))
+	return out
+
+
+# A middle for each burst's ball, one after the other as the fireworks place them; none where there is no free sky.
+func _spots(taken: Array[Rect2], winner_x: float, towers: Array[Rect2] = []) -> Array[Vector2]:
+	var sky := Finale.free_sky(SCREEN, taken, RADIUS)
+	var out: Array[Vector2] = []
+	if sky.is_empty():
+		return out
+	for n in Finale.BURSTS:
+		out.append(Finale.spot(sky, out, Vector2(winner_x, RADIUS), towers))
+	return out
+
+
 func test_two_or_three_bursts_are_up_at_every_half_second() -> void:
 	# From 0.5 s after the crown sits to the finale's rockets.
 	for half in range(1, 8):
@@ -54,7 +74,7 @@ func test_never_more_sparks_than_shape_races_show() -> void:
 	var most_there := 116 + 46 + 100 + 46 + 64 + 96 + 1
 	var most := 0
 	for step in 700:
-		most = maxi(most, Finale.sparks_at(step * 0.01))
+		most = maxi(most, _sparks_at(step * 0.01))
 	# The finale: four bursts of 88 and 28 sparks and a core each.
 	eq(most, 4 * (88 + 28 + 1), "sparks at once")
 	check(most <= most_there, "%d over %d" % [most, most_there])
@@ -76,7 +96,7 @@ func _check_spots(spots: Array[Vector2], radius: float) -> void:
 
 
 func test_every_burst_is_in_free_sky_left_and_right_of_the_winner() -> void:
-	var spots := Finale.spots(SCREEN, _taken(), 855.0, RADIUS)
+	var spots := _spots(_taken(), 855.0)
 	_check_spots(spots, RADIUS)
 	if spots.size() != Finale.BURSTS:
 		return
@@ -91,7 +111,7 @@ func test_every_burst_is_in_free_sky_left_and_right_of_the_winner() -> void:
 func test_a_burst_keeps_clear_of_the_towers_where_there_is_room() -> void:
 	# Two towers, just where a burst would like to open: 3 radii left and right of the winner is x 555 and 1365.
 	var towers: Array[Rect2] = [Rect2(480, 250, 200, 830), Rect2(1270, 250, 200, 830)]
-	var spots := Finale.spots(SCREEN, [] as Array[Rect2], 960.0, RADIUS, towers)
+	var spots := _spots([] as Array[Rect2], 960.0, towers)
 	eq(spots.size(), Finale.BURSTS, "a place for each")
 	for at in spots:
 		for box in towers:
@@ -101,11 +121,11 @@ func test_a_burst_keeps_clear_of_the_towers_where_there_is_room() -> void:
 func test_with_no_sky_on_one_side_the_other_takes_all() -> void:
 	var taken := _taken()
 	taken.append(Rect2(0, 0, 855, 1080))
-	var spots := Finale.spots(SCREEN, taken, 855.0, RADIUS)
+	var spots := _spots(taken, 855.0)
 	eq(spots.size(), Finale.BURSTS, "a place for each")
 	for at in spots:
 		check(at.x >= 855.0 + RADIUS, "right of the wall: %s" % at)
 
 
 func test_a_sky_with_no_room_has_no_burst() -> void:
-	eq(Finale.spots(SCREEN, [Rect2(0, 0, 1920, 1080)] as Array[Rect2], 960.0, RADIUS).size(), 0, "none")
+	eq(_spots([Rect2(0, 0, 1920, 1080)] as Array[Rect2], 960.0).size(), 0, "none")
