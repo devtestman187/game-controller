@@ -7,6 +7,8 @@ signal new_chosen
 signal back_chosen
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 ## Shares of the safe area: the question's top, height and text size, and the gap between the two buttons.
 const TITLE_TOP := 0.3
@@ -30,6 +32,7 @@ func _init() -> void:
 	add_child(_new)
 	_back.pressed.connect(back_chosen.emit)
 	add_child(_back)
+	PageStick.new(self)
 
 
 ## Once, in the tree. Continue has the focus.
@@ -54,13 +57,4 @@ func lay_out(area: Rect2) -> void:
 
 ## Up goes from Continue to New party to Back and down the same way back; every other edge stops.
 func _link_focus() -> void:
-	var order: Array[Button] = [_back, _new, _go_on]
-	for i in order.size():
-		var b := order[i]
-		var own := b.get_path_to(b)
-		b.focus_neighbor_left = own
-		b.focus_neighbor_right = own
-		b.focus_neighbor_top = b.get_path_to(order[maxi(i - 1, 0)])
-		b.focus_neighbor_bottom = b.get_path_to(order[mini(i + 1, order.size() - 1)])
-		b.focus_next = b.get_path_to(order[(i + 1) % order.size()])
-		b.focus_previous = b.get_path_to(order[(i + order.size() - 1) % order.size()])
+	Focus.column([_back, _new, _go_on])

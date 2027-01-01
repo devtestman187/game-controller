@@ -28,7 +28,7 @@ func _init() -> void:
 	for node: Control in [_card, words, _go_on]:
 		add_child(node)
 	_go_on.visible = false
-	_go_on.pressed.connect(func() -> void: client.ask("next", _turn))
+	_go_on.pressed.connect(func() -> void: client.ask(Message.WHAT_NEXT, _turn))
 	visibility_changed.connect(_on_shown)
 
 

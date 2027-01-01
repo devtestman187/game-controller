@@ -52,6 +52,31 @@ func test_one_tall_floor_comes_under_a_roof_lifted_by_both_its_heights() -> void
 	toy.free()
 
 
+## The floor rests while the "+" shows: it is measured once, and again only for another camera or a house built anew.
+func test_the_landed_floor_is_measured_once() -> void:
+	var house := await _house()
+	var toy := Node3D.new()
+	var camera := Camera3D.new()
+	house.add_child(camera)
+	camera.position = EYE
+	var plus := Fall.new_sign()
+	var fall := Fall.new(2, true, 1)
+	fall.finish()
+	fall.pose(house, toy, _floors(), EYE)
+	var area := Rect2(0, 0, 200, 200)
+	for i in 5:
+		fall.place_sign(plus, camera, _floors(), area)
+	eq(fall.measures, 1, "five pictures")
+	camera.position.z += 5.0
+	fall.place_sign(plus, camera, _floors(), area)
+	eq(fall.measures, 2, "the camera moved")
+	fall.measure_anew()
+	fall.place_sign(plus, camera, _floors(), area)
+	eq(fall.measures, 3, "a house built anew")
+	toy.free()
+	plus.free()
+
+
 # The "+" comes when the floor has landed, 0.7 s into its turn from 1.6 s.
 func test_its_one_plus_comes_when_it_has_landed() -> void:
 	var fall := Fall.new(2, true, 1)

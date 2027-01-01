@@ -80,6 +80,15 @@ func test_a_press_saves_to_the_races_file_and_keeps_the_rest() -> void:
 	eq(_marked(), ["help_2", "laps_3"] as Array[String], "marked")
 
 
+## Once to change it, and once to show what was really kept.
+func test_a_press_reads_the_races_file_twice_at_most() -> void:
+	await _more(false)
+	for pressed: String in ["car_speed_plus", "car_speed_minus", "laps_3"]:
+		race.reads = 0
+		await _press(pressed)
+		eq(race.reads, 2, "reads for " + pressed)
+
+
 func test_the_speed_stops_at_its_ends_and_the_focus_stays() -> void:
 	for spec: Array in [[1.0, "car_speed_minus", "car_speed_plus", "1"], [5.0, "car_speed_plus", "car_speed_minus", "5"]]:
 		await _more(false, '{"car_speed":%s}' % spec[0])

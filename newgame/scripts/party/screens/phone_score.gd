@@ -59,7 +59,7 @@ var refreshes := 0
 var _kind: Kind
 var _turn := 0
 ## On the results only; the other two pages stand over the lot, where this player's toy already is.
-var _head := TextureRect.new()
+var _head := Parts.head_rect("Head")
 ## The name and points over the lot; null on the results.
 var _card: NameCard
 var _place := Parts.line("Place", "")
@@ -86,16 +86,12 @@ func _init(kind: Kind) -> void:
 	_add_numbers()
 	for node: Control in [_look, _main, _fresh]:
 		node.visible = false
-	_main.pressed.connect(_ask.bind("again" if end else "next"))
-	_fresh.pressed.connect(_ask.bind("fresh"))
+	_main.pressed.connect(_ask.bind(Message.WHAT_AGAIN if end else Message.WHAT_NEXT))
+	_fresh.pressed.connect(_ask.bind(Message.WHAT_FRESH))
 	visibility_changed.connect(_on_shown)
 
 
 func _add_numbers() -> void:
-	_head.name = "Head"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place.visible = false
 	_outcome.visible = false
 	if _kind == Kind.RESULTS:
@@ -186,8 +182,8 @@ func refresh() -> void:
 
 ## A player who was away has no place and may have gained nothing: neither is said then.
 func _show_numbers(told: Message) -> void:
-	# The words start with the empty one, and then follow Result.Game. Only a game with sides tells an outcome.
-	var row := Kinds.row(Message.KINDS.find(told.kind) - 1)
+	# Only a game with sides tells an outcome.
+	var row := Kinds.row(Message.game_of(told.kind))
 	var said: String = Told.OUTCOME_WORDS.get(told.place, "") if row != null and row.teams else ""
 	_write(_outcome, said)
 	_write(_place, Words.ordinal(told.place) if told.place > 0 and said == "" else "")

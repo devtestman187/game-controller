@@ -217,8 +217,8 @@ func _input(event: InputEvent) -> void:
 	_street.touched(event)
 	if Fresh.is_press(event):
 		_watch()
-		if _fresh.press():
-			get_viewport().set_input_as_handled()
+	if _fresh.swallows(event) or title.holds_back(event):
+		get_viewport().set_input_as_handled()
 
 
 ## Lets the pages' own time pass.

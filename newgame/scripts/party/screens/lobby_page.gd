@@ -14,12 +14,14 @@ signal town_changed
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Ink := preload("res://scripts/ink.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const LotsSeen := preload("res://scripts/party/screens/lots_seen.gd")
 
 ## The join card stands above the town. Shares of the safe height: its top and height, the room at its sides, the gap
@@ -77,6 +79,8 @@ var _code: Label
 ## The title font, the code's own copy, as the card changes how high its line is.
 var _code_font: FontVariation = Style.title_font()
 var _number: Label
+## The join number in that label, without its words.
+var _number_shown := ""
 var _problem: Label
 var _start := Parts.main_button("Start", "Start")
 var _back := Parts.button("Back", "Back")
@@ -100,6 +104,7 @@ func _init() -> void:
 	_settings.pressed.connect(settings_chosen.emit)
 	add_child(_settings)
 	visibility_changed.connect(_on_visibility)
+	PageStick.new(self)
 
 
 ## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
@@ -213,11 +218,11 @@ func _build_town(party: Party) -> void:
 
 ## Without a number there is no line, and the card is the smaller one.
 func _show_number(number: String) -> void:
-	var words := "Number: %s" % number if number != "" else ""
-	if _number.text == words:
+	if _number_shown == number:
 		return
-	_number.text = words
-	_number.visible = words != ""
+	_number_shown = number
+	_number.text = "Number: %s" % number if number != "" else ""
+	_number.visible = number != ""
 	writes += 1
 	_lay_out_card()
 
@@ -316,20 +321,10 @@ func _number_top(high: float, code_px: int) -> float:
 ## edge stops.
 func _link_focus() -> void:
 	var down: Button = _start if _start.visible else null
-	_neighbors(_settings, [_settings, _settings, _back, down if down != null else _settings])
-	_neighbors(_back, [_settings, _back, _back, down if down != null else _back])
-	_neighbors(_start, [_start, _settings, _start, _start])
-	var order: Array[Button] = [_settings, _back]
+	Focus.neighbors(_settings, _settings, _settings, _back, down if down != null else _settings)
+	Focus.neighbors(_back, _settings, _back, _back, down if down != null else _back)
+	Focus.neighbors(_start, _start, _settings, _start, _start)
+	var order: Array[Control] = [_settings, _back]
 	if down != null:
 		order.append(down)
-	for i in order.size():
-		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
-		order[i].focus_previous = order[i].get_path_to(order[i - 1])
-
-
-## to: the neighbors to the left, above, to the right and below.
-func _neighbors(b: Button, to: Array[Button]) -> void:
-	b.focus_neighbor_left = b.get_path_to(to[0])
-	b.focus_neighbor_top = b.get_path_to(to[1])
-	b.focus_neighbor_right = b.get_path_to(to[2])
-	b.focus_neighbor_bottom = b.get_path_to(to[3])
+	Focus.ring(order)

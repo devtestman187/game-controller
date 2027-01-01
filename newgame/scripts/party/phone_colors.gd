@@ -28,7 +28,7 @@ func state(next: JoinClient.State) -> void:
 
 ## A party message from the host. True when the set in use changed.
 func told(message: Message) -> bool:
-	if _told and message.phase == Message.ON_GAME:
+	if _told and message.phase == Message.PARTY_GAME:
 		return false
 	_told = true
 	var before := PlayerColors.active()

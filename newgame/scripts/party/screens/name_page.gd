@@ -8,18 +8,16 @@ signal back_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 const JoinForm := preload("res://scripts/join/join_form.gd")
 
-## Share of the safe height: the title's text.
-const TITLE_TEXT := 0.075
 ## The field stands in the upper half, clear of a phone's keyboard.
 const FIELD_TOP := 0.22
 const FIELD_HIGH := 0.18
 const FIELD_WIDE := 0.66
 const FIELD_TEXT := 0.1
-## The widest name there can be, which the field's text must still fit.
-const WIDEST_LETTER := "W"
 
 ## The field was opened for typing: Done stands above the keyboard from then on. It stays up when the keyboard closes,
 ## so that it never moves under a finger on its way to it.
@@ -46,6 +44,7 @@ func _init() -> void:
 	_set_up_field()
 	_done.pressed.connect(_finish)
 	add_child(_done)
+	PageStick.new(self)
 
 
 ## Once, in the tree, with the name kept now ("" for none) and the player's number in the party (0 while none is
@@ -68,7 +67,7 @@ func lay_out(area: Rect2) -> void:
 	_place_done()
 	_beside.position = area.position
 	_beside.size = area.size
-	_lay_out_title()
+	Parts.place_title(_title, area, Parts.corner_rect(area))
 	_lay_out_field()
 
 
@@ -119,22 +118,13 @@ func _on_beside(event: InputEvent) -> void:
 		_done.grab_focus()
 
 
-func _lay_out_title() -> void:
-	_title.add_theme_font_size_override("font_size", int(_area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	var corner := Parts.corner_rect(_area)
-	_title.position = Vector2(_area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
-
-
 func _lay_out_field() -> void:
 	var high := _area.size.y
-	var size := Vector2(_area.size.x * FIELD_WIDE, maxf(high * FIELD_HIGH, JoinForm.MIN_TOUCH_PX))
-	var widest := Parts.name_px(WIDEST_LETTER.repeat(Names.MAX_CHARS), size.x)
+	var size := Vector2(_area.size.x * FIELD_WIDE, maxf(high * FIELD_HIGH, Parts.Limits.MIN_TOUCH_PX))
+	var widest := Parts.name_px(Parts.widest_name(), size.x)
 	_field.add_theme_font_size_override("font_size", mini(int(high * FIELD_TEXT), widest))
 	_field.add_theme_stylebox_override("normal", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
-	var focus := Parts.box(Style.CARD, Style.ACCENT, roundi(high * Parts.FOCUS_SHARE), high)
-	focus.draw_center = false
-	_field.add_theme_stylebox_override("focus", focus)
+	_field.add_theme_stylebox_override("focus", Parts.focus_box(Style.ACCENT, high))
 	_field.position = Vector2(_area.get_center().x - size.x / 2.0, _area.position.y + high * FIELD_TOP)
 	_field.size = size
 
@@ -142,11 +132,4 @@ func _lay_out_field() -> void:
 ## Back, the field and Done stand in one column, and its ends stop.
 func _link_focus() -> void:
 	var all: Array[Control] = [_back, _field, _done]
-	for i in all.size():
-		var c := all[i]
-		c.focus_neighbor_left = c.get_path_to(c)
-		c.focus_neighbor_right = c.get_path_to(c)
-		c.focus_neighbor_top = c.get_path_to(all[maxi(i - 1, 0)])
-		c.focus_neighbor_bottom = c.get_path_to(all[mini(i + 1, all.size() - 1)])
-		c.focus_next = c.get_path_to(all[(i + 1) % all.size()])
-		c.focus_previous = c.get_path_to(all[i - 1])
+	Focus.column(all)

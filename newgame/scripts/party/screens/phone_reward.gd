@@ -24,7 +24,7 @@ const GAP := 0.02
 ## Set before adding to the tree; the page asks through it.
 var client: JoinClient
 var words := Parts.line("RewardWords", "")
-var head := TextureRect.new()
+var head := Parts.head_rect("WinnerHead")
 ## While the winner's new floor is still in the air their words wait.
 var waiting := false
 
@@ -35,15 +35,11 @@ var _card := TextCard.new(words)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.name = "WinnerHead"
-	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node: Control in [_card, words, head, _go_on]:
 		add_child(node)
 	for node: Control in [words, head, _go_on]:
 		node.visible = false
-	_go_on.pressed.connect(func() -> void: client.ask("next", _turn))
+	_go_on.pressed.connect(func() -> void: client.ask(Message.WHAT_NEXT, _turn))
 	visibility_changed.connect(_on_shown)
 
 
@@ -68,8 +64,8 @@ func refresh() -> void:
 func show_told(message: Message, looks: Message) -> void:
 	_turn = message.turn
 	_go_on.visible = message.lead
-	# The words start with the empty one, and then follow Result.Game. A game without places gives statues.
-	var row := Kinds.row(Message.KINDS.find(message.kind) - 1)
+	# A game without places gives statues.
+	var row := Kinds.row(Message.game_of(message.kind))
 	var statue := row != null and not row.places
 	var said := ""
 	var toy: Texture2D = null

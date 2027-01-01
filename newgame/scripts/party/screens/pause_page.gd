@@ -10,15 +10,16 @@ signal skip_chosen(turn: int)
 signal end_chosen(turn: int)
 
 const Style := preload("res://scripts/style.gd")
-const SpeedLog := preload("res://scripts/speed_log.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Message := preload("res://scripts/join/message.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 
@@ -81,7 +82,6 @@ var _head: Texture2D
 var _may_keep := true
 var _may_skip := true
 var _may_end := true
-var _latch := StickLatch.new()
 
 
 func _init() -> void:
@@ -103,11 +103,7 @@ func _init() -> void:
 	no.pressed.connect(_ask_to_end.bind(false))
 	yes.pressed.connect(func() -> void: end_chosen.emit(_turn))
 	visibility_changed.connect(_on_shown)
-	_latch.follow(self)
-
-
-func _input(event: InputEvent) -> void:
-	_latch.hold_back(event, self)
+	PageStick.new(self)
 
 
 ## Once, in the tree and laid out, while the party waits. "Keep playing" has the focus.
@@ -127,10 +123,8 @@ func _add_music(party: Party) -> void:
 	music = MusicRow.new("shape" if party.kind() == Result.Game.SHAPE_RACE else "rally")
 	add_child(music)
 	_relink = true
-	# Laid out again, now with the row.
-	var area := _area
-	_area = Rect2()
-	lay_out(area)
+	# The card again, now with the row.
+	_fit_card()
 
 
 ## A phone's page from the party's last message. `may_go_on`: this phone leads or paused. `head` is the pauser's, or null
@@ -143,7 +137,7 @@ func show_told(told: Message, may_go_on: bool, head: Texture2D) -> void:
 	_who = PartyNames.from_wire(told.who)
 	_head = head
 	_may_keep = may_go_on
-	_may_skip = told.lead and told.phase in ["teams", "card", "game"]
+	_may_skip = told.lead and Message.SKIP_PHASES.has(told.phase)
 	_may_end = told.lead
 	_asking = _asking and _may_end
 	_show()
@@ -195,7 +189,7 @@ func refresh() -> void:
 	var who: Player = party.player(party.paused_by)
 	_who = "" if who == null else who.name
 	_head = null if who == null else Heads.for_look(who.look, not who.here)
-	_may_skip = party.phase in [Party.Phase.TEAMS, Party.Phase.CARD, Party.Phase.GAME]
+	_may_skip = Asks.allowed(party, Party.SCREEN, Asks.What.SKIP)
 	_show()
 
 
@@ -261,7 +255,7 @@ func _fit_card() -> void:
 	var title_top := ROW_TITLE_TOP if row else TITLE_TOP
 	var wide := _area.size.x * CARD_WIDE
 	# The longest name of wide letters has to fit inside the card.
-	var longest := PAUSED_BY % "W".repeat(PartyNames.MAX_CHARS)
+	var longest := PAUSED_BY % Parts.widest_name()
 	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide))
 	Parts.place_line(title, _area, title_top + drop, px, CARD_WIDE)
 	if row:
@@ -290,23 +284,16 @@ func _set_shown(node: Control, shown: bool) -> void:
 
 ## Up and down go through the shown buttons and stop at the ends; Tab goes round them.
 func _link_focus() -> void:
-	var shown: Array[Button] = []
+	var shown: Array[Control] = []
 	var row: Button = null if music == null or not music.visible else music.value
 	for b: Button in [yes, row, skip, end, keep, no]:
 		if b != null and b.visible:
 			shown.append(b)
-	for i in shown.size():
-		var b := shown[i]
-		b.focus_neighbor_left = NodePath(".")
-		b.focus_neighbor_right = NodePath(".")
-		b.focus_neighbor_top = b.get_path_to(shown[maxi(i - 1, 0)])
-		b.focus_neighbor_bottom = b.get_path_to(shown[mini(i + 1, shown.size() - 1)])
-		b.focus_next = b.get_path_to(shown[(i + 1) % shown.size()])
-		b.focus_previous = b.get_path_to(shown[i - 1])
+	Focus.column(shown)
 	writes += 1
 
 
 static func _side_rect(area: Rect2, top: float) -> Rect2:
 	var main := Parts.main_rect(area)
-	var tall := maxf(area.size.y * SIDE_HIGH, SpeedLog.MIN_TOUCH_PX)
+	var tall := maxf(area.size.y * SIDE_HIGH, Parts.Limits.MIN_TOUCH_PX)
 	return Rect2(main.position.x, area.position.y + area.size.y * top, main.size.x, tall)

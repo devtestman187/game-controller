@@ -24,6 +24,9 @@ const HOUSES := 1
 var camera := Camera3D.new()
 var ahead := Ahead.new()
 var floors: Array[HouseFloor] = []
+## The house and the toy on it; null before they are built.
+var house: House
+var toy: Node3D
 
 var _kit := Kit.new()
 var _toys := Toy.new(_kit)
@@ -58,7 +61,7 @@ func steps(lot: ViewLot) -> Array[Step]:
 	var holder := _holder()
 	var want := Entry.floors(lot.entries)
 	out.append_array(_toys.ready_steps(lot.look, lot.cheers, not lot.here, lot.champion))
-	var grown := (holder.get_node("House") as House).steps(want, lot.look, HOUSES, true)
+	var grown := house.steps(want, lot.look, HOUSES, true)
 	var commit: Step = grown.pop_back()
 	out.append_array(grown)
 	out.append(Step.new("lot", func() -> void:
@@ -83,9 +86,9 @@ func _holder() -> Node3D:
 		out = Node3D.new()
 		out.name = "Lot0"
 		out.visible = false
-		var made := House.new()
-		made.name = "House"
-		out.add_child(made)
+		house = House.new()
+		house.name = "House"
+		out.add_child(house)
 		_built.add_child(out)
 	return out
 
@@ -93,10 +96,10 @@ func _holder() -> Node3D:
 # The toy takes its place on the house as it now is, with the crown if the party is won, and all of it is shown.
 func _finish(holder: Node3D, lot: ViewLot, want: Array[HouseFloor]) -> void:
 	floors = want
-	var toy := _toys.stand_on(holder, lot, lot.champion)
+	toy = _toys.stand_on(holder, lot, lot.champion)
 	if lot.champion and not toy.has_node("Crown"):
 		Crown.put_on(toy, _toys.material()).visible = true
-	toy.position = (holder.get_node("House") as House).toy_spot()
+	toy.position = house.toy_spot()
 	holder.visible = true
 
 

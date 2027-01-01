@@ -14,6 +14,7 @@ const Card := preload("res://scripts/party/screens/look_card.gd")
 const Tab := preload("res://scripts/party/screens/look_tab.gd")
 const Sheet := preload("res://scripts/party/screens/look_sheet.gd")
 const Focus := preload("res://scripts/party/screens/look_focus.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const Builder := preload("res://scripts/party/screens/look_builder.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
@@ -91,6 +92,7 @@ func _init() -> void:
 	_rename.pressed.connect(change_name.emit)
 	add_child(_done)
 	visibility_changed.connect(_watch)
+	PageStick.new(self)
 
 
 # Ahead of the GUI, as on the phone's other pages.
@@ -157,6 +159,8 @@ func open() -> void:
 
 
 func lay_out(area: Rect2) -> void:
+	if area == _area:
+		return
 	_area = area
 	_card.place(_share(Rect2(CARD_LEFT, CARD_TOP, CARD_WIDE, SHEET_BOTTOM - CARD_TOP)), area)
 	Parts.place(_rename, _share(Rect2(CARD_LEFT, FOOT_TOP, CARD_WIDE, FOOT_BOTTOM - FOOT_TOP)), RENAME_TEXT, area)

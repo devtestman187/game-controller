@@ -23,7 +23,7 @@ const PICTURE_SHAPE := float(Scene.SIZE_PX.x) / Scene.SIZE_PX.y
 const PICTURE_RADIUS := 0.018
 ## By set number.
 const WORDS: Array[String] = ["Off", "Red-green", "Blue-yellow"]
-const PLAYERS := 8
+const PLAYERS := Parts.Limits.PLAYER_COLORS
 ## The room above and below a low line's buttons, inside the card's border, as a share of the safe height, and between
 ## two buttons as a share of the card's width.
 const PAD := 0.004

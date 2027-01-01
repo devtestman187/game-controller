@@ -49,6 +49,12 @@ var _double := false
 var _group := 0
 ## The newest floor's node, from the last pose.
 var _newest: Node3D
+## The newest floor's sides on the screen, and the camera's place and view they were taken with; no view: not taken.
+var _seen_sides := Vector2.ZERO
+var _seen_from := Transform3D.IDENTITY
+var _seen_view := Vector2.ZERO
+## How often the sides were taken.
+var measures := 0
 
 
 ## `group` is the floor's turn among the big screen's groups of stars (house_moment.gd), from 0.
@@ -178,8 +184,24 @@ func place_sign(plus: Label, camera: Camera3D, floors: Array[HouseFloor], area: 
 	plus.scale = Vector2.ONE * grown
 
 
-# The leftmost and rightmost place on the screen of the newest floor's meshes, its foot put at height `foot`.
+## The house was built anew: what was measured of it no longer counts.
+func measure_anew() -> void:
+	_seen_view = Vector2.ZERO
+
+
+# The leftmost and rightmost place on the screen of the newest floor's meshes, its foot put at height `foot`. The floor
+# rests and the camera stands while the "+" shows, so they are taken once.
 func _sides(camera: Camera3D, foot: float) -> Vector2:
+	var view := camera.get_viewport().get_visible_rect().size
+	if view != _seen_view or camera.global_transform != _seen_from:
+		_seen_view = view
+		_seen_from = camera.global_transform
+		_seen_sides = _take_sides(camera, foot)
+		measures += 1
+	return _seen_sides
+
+
+func _take_sides(camera: Camera3D, foot: float) -> Vector2:
 	var out := Vector2(INF, -INF)
 	var meshes := _newest.find_children("*", "MeshInstance3D", true, false)
 	if _newest is MeshInstance3D:

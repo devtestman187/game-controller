@@ -78,6 +78,19 @@ func test_a_touch_key_or_stick_brings_all_back_in_the_same_picture() -> void:
 		eq(Engine.max_fps, 60, "the 20 s start over at " + event.get_class())
 
 
+## More of one push moves no button, but it is somebody's hand on the pad.
+func test_a_stick_still_held_is_a_touch_at_every_move() -> void:
+	await _open(Page.Kind.PHONE)
+	for value: float in [0.9, 0.8, 1.0]:
+		page.pass_time(20.0)
+		eq(Engine.max_fps, 30, "saving before %s" % value)
+		var held := InputEventJoypadMotion.new()
+		held.axis = JOY_AXIS_LEFT_X
+		held.axis_value = value
+		_touch(held)
+		eq(Engine.max_fps, 60, "back at %s" % value)
+
+
 func test_a_stick_that_only_rests_crooked_is_no_touch() -> void:
 	await _open(Page.Kind.PHONE)
 	page.pass_time(20.0)

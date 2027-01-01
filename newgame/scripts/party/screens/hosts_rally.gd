@@ -13,22 +13,10 @@ const Words := preload("res://scripts/party/screens/hosts_rally_words.gd")
 const Said := preload("res://scripts/party/screens/hosts_rally_said.gd")
 const View := preload("res://scripts/party/screens/hosts_rally_view.gd")
 const Lead := preload("res://scripts/party/screens/hosts_rally_lead.gd")
+const Near := preload("res://scripts/party/screens/hosts_rally_near.gd")
+const Gravel := preload("res://scripts/party/screens/hosts_rally_gravel.gd")
 
-## A new trip into the gravel needs this long out of it: a wheel in and out along the edge is one trip.
-const OUT_OF_GRAVEL_S := 1.0
-const TRIPS_TOLD := 3
-## The third trip found the talk busy: it is told again this long after it.
-const THIRD_WAITS_S := 8.0
 const BUMP_EVERY_S := 10.0
-const BESIDE_S := 0.15
-const BESIDE_FOR_S := 1.0
-const BESIDE_EVERY_S := 20.0
-## While somebody is right behind the leader a change is near: its news needs the quiet that this line would take.
-const BESIDE_NEAR_EVERY_S := 40.0
-## Behind: the last car gained this many places within this long, in a race of at least this many cars.
-const GAINED := 2
-const GAINED_IN_S := 6.0
-const GAINED_CARS := 3
 ## The part of the last lap from which a close finish is told.
 const LAST_PART := 0.8
 const CLOSE_FINISH_S := 0.5
@@ -42,24 +30,16 @@ const LANE_S := 3.0
 
 var _talk: Talk
 var _said: Said
-## The race listened to, and what is said of its leader; both null while there is none.
+## The race listened to, and what is said of its leader, of cars close together and of the gravel; made anew for each
+## race, and all null while there is none.
 var _view: View
 var _lead: Lead
+var _near: Near
+var _gravel: Gravel
 var _events: Array[RallySimEvent] = []
 var _number := 0
 var _counting := false
 var _bump_said_s := Said.NEVER
-var _beside_said_s := Said.NEVER
-## By the car behind: since when it is beside the one ahead, and its "side by side", kept to be told again.
-var _beside_since: Dictionary[String, float] = {}
-var _beside_news: Dictionary[String, Moment] = {}
-## By car: when it was last the last one, when it was last in the gravel, and its trips there.
-var _last_at: Dictionary[String, float] = {}
-var _gravel_at: Dictionary[String, float] = {}
-var _trips: Dictionary[String, int] = {}
-var _third: Moment
-var _third_until_s := Said.NEVER
-var _third_said := false
 var _lap_said := false
 ## "This is the last lap", kept to be told again until it is said, and until when.
 var _lap: Moment
@@ -89,9 +69,21 @@ func hear(events: Array[RallySimEvent]) -> void:
 func leave() -> void:
 	_events.clear()
 	if _view != null:
-		_view = null
-		_lead = null
+		_let_go()
 		_talk.forget()
+
+
+# The race and what is remembered of it, so that neither is kept for the rest of the party.
+func _let_go() -> void:
+	if _view == null:
+		return
+	_lead.drop()
+	_near.drop()
+	_gravel.drop()
+	_view = null
+	_lead = null
+	_near = null
+	_gravel = null
 
 
 ## One picture. `resume_left_ms`: what is left of the count that holds the race after a pause. The moments are told from
@@ -111,19 +103,16 @@ func _note_said(slug: String) -> void:
 
 
 func _take_up(session: RaceSession) -> void:
+	_let_go()
 	_talk.new_game()
 	_view = View.new(session)
 	_said.start_over(_view.now())
 	_lead = Lead.new(_view, _said)
-	for memory: Dictionary in [_beside_since, _beside_news, _last_at, _gravel_at, _trips]:
-		memory.clear()
+	_near = Near.new(_view, _said)
+	_gravel = Gravel.new(_view, _said, _lead)
 	_number = 0
 	_counting = false
 	_bump_said_s = Said.NEVER
-	_beside_said_s = Said.NEVER
-	_third = null
-	_third_until_s = Said.NEVER
-	_third_said = false
 	_lap_said = false
 	_lap = null
 	_close = null
@@ -160,11 +149,9 @@ func _follow_race() -> void:
 		_talk.drop_waiting(Moment.Rank.WIN)
 		return
 	var lane := _in_the_lane()
-	_follow_beside(lane)
-	_follow_behind(lane)
+	_near.follow(lane)
 	_follow_bumps(lane)
-	_follow_third(lane)
-	_follow_gravel(lane)
+	_gravel.follow(lane)
 	_lead.follow(lane)
 	_follow_end()
 
@@ -173,61 +160,12 @@ func _follow_race() -> void:
 func _in_the_lane() -> bool:
 	var lap := _view.session.sim.track.length()
 	var laps := _view.session.sim.settings.laps
-	for at: int in [laps - 1, laps]:
-		var left_s := _view.seconds_to(at * lap)
-		if at > 0 and left_s > 0.0 and left_s <= LANE_S:
-			return true
-	return false
+	return (laps > 1 and _is_near((laps - 1) * lap)) or _is_near(laps * lap)
 
 
-func _follow_beside(lane: bool) -> void:
-	var gap_s := _view.second_gap_s()
-	var every := BESIDE_NEAR_EVERY_S if gap_s >= 0.0 and gap_s <= View.CLOSE_MOST_S else BESIDE_EVERY_S
-	var now := _view.now()
-	for i in range(1, _view.order.size()):
-		var behind := _view.order[i]
-		if not _beside(i):
-			_beside_since.erase(behind)
-			continue
-		var since: float = _beside_since.get_or_add(behind, now)
-		if lane or now - since < BESIDE_FOR_S or now - _beside_said_s < every or _said.held_off(now) \
-				or not _said.room_for_small(now):
-			continue
-		if not _beside_news.has(behind):
-			_beside_news[behind] = _beside_moment(behind)
-		_said.again(_beside_news[behind], now)
-
-
-func _beside_moment(behind: String) -> Moment:
-	var moment := Moment.new(Line.new(Words.BESIDE))
-	moment.still = func() -> bool: return _view.order.find(behind) > 0 and _beside(_view.order.find(behind))
-	moment.said = func() -> void: _beside_said_s = _view.now()
-	return moment
-
-
-# Whether the car in that place (from 0) is beside the one ahead of it.
-func _beside(place: int) -> bool:
-	var behind := _view.car(_view.order[place])
-	if behind.finished or _view.car(_view.order[place - 1]).finished:
-		return false
-	var apart := absf(_view.distance(_view.order[place - 1]) - _view.distance(_view.order[place]))
-	return apart / maxf(behind.speed, View.LEAST_SPEED) <= BESIDE_S
-
-
-func _follow_behind(lane: bool) -> void:
-	var cars := _view.order.size()
-	if cars < GAINED_CARS:
-		return
-	for i in cars:
-		var id := _view.order[i]
-		if i == cars - 1:
-			_last_at[id] = _view.now()
-		elif i <= cars - 1 - GAINED and _view.now() - _last_at.get(id, Said.NEVER) <= GAINED_IN_S:
-			_last_at.erase(id)
-			if not lane and not _view.car(id).finished and _said.room_for_small(_view.now()):
-				var moment := Moment.new(_view.line(Words.FROM_BEHIND, id))
-				moment.still = func() -> bool: return _view.order.find(id) <= cars - 1 - GAINED
-				_said.tell(moment, _view.now())
+func _is_near(tiles: float) -> bool:
+	var left_s := _view.seconds_to(tiles)
+	return left_s > 0.0 and left_s <= LANE_S
 
 
 func _follow_bumps(lane: bool) -> void:
@@ -238,51 +176,6 @@ func _follow_bumps(lane: bool) -> void:
 		var moment := Moment.new(_view.line(Words.BUMPS, event.id))
 		moment.said = func() -> void: _bump_said_s = _view.now()
 		_said.tell(moment, _view.now())
-
-
-# Told again for a while, so that it may follow the leader's own trip into the gravel.
-func _follow_third(lane: bool) -> void:
-	var now := _view.now()
-	if not lane and not _third_said and now <= _third_until_s and not _said.held_off(now):
-		_said.again(_third, now)
-
-
-func _follow_gravel(lane: bool) -> void:
-	for id: String in _view.colors:
-		var car := _view.car(id)
-		if car.finished or car.airborne() or not car.edges.on_grass():
-			continue
-		var new_trip: bool = _view.now() - _gravel_at.get(id, Said.NEVER) >= OUT_OF_GRAVEL_S
-		_gravel_at[id] = _view.now()
-		if not new_trip:
-			continue
-		_trips[id] = _trips.get(id, 0) + 1
-		if lane:
-			continue
-		if _trips[id] == TRIPS_TOLD and not _third_said:
-			_third = Moment.new(Line.new(Words.THIRD_TRIP), Moment.Rank.NEWS)
-			_third.still = func() -> bool: return _trips.get(id, 0) == TRIPS_TOLD
-			_third.said = func() -> void: _third_said = true
-			_third_until_s = _view.now() + THIRD_WAITS_S
-			# Without holding off: the leader's gravel line of this same picture may take its place.
-			_said.again(_third, _view.now())
-		# The leader of the picture before; it is said only if that car still leads as it starts.
-		if id == _lead.leader:
-			_tell_leader_in_gravel(id)
-
-
-func _tell_leader_in_gravel(id: String) -> void:
-	var moment := Moment.new(Line.new(Words.IN_GRAVEL), Moment.Rank.NEWS)
-	moment.still = func() -> bool: return _view.order[0] == id
-	moment.reply = func() -> Line:
-		_view.rank()
-		var first := _view.order[0]
-		if first == id:
-			return null
-		_lead.heard_of(first)
-		var line := _view.line(Words.AND_LEADS, first)
-		return line if _said.fresh(line, _view.now()) else null
-	_said.tell(moment, _view.now())
 
 
 # The leader's last lap: as it begins, and a close finish on its last part.

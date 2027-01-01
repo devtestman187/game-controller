@@ -10,6 +10,7 @@ signal race_saved
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Row := preload("res://scripts/party/screens/more_row.gd")
 const Switch := preload("res://scripts/party/screens/more_switch.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
@@ -18,7 +19,7 @@ const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const Clock := preload("res://scripts/shape/shape_clock.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 ## The words of SetupFile.PUZZLES, in its order.
 const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
@@ -26,9 +27,8 @@ const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
 const GAME_WORDS: Array[String] = ["Both", "Rally", "Shape Race"]
 ## Whether a party with phones is shown the rows about Shape Race, which the host can play with them.
 const PHONE_PARTY_ROWS := true
-## Shares of the safe area: the title's text, the rows' top, the gap under them, the gaps between rows and between the
-## two columns, the margin at the sides, and "Defaults"'s width and margin under it.
-const TITLE_TEXT := 0.075
+## Shares of the safe area: the rows' top, the gap under them, the gaps between rows and between the two columns, the
+## margin at the sides, and "Defaults"'s width and margin under it.
 const ROWS_TOP := 0.165
 const ROWS_ABOVE_NORMAL := 0.015
 const ROW_GAP := 0.01
@@ -63,7 +63,6 @@ var _one_team := Switch.button("OneTeam", "One team")
 var _track: Switch = _one_team.get_node("Track")
 ## The race's rows by their names in its file.
 var _race_rows: Dictionary[String, SliderRow] = {}
-var _stick := StickLatch.new()
 
 
 func _init() -> void:
@@ -89,17 +88,12 @@ func _init() -> void:
 	_one_team.visible = false
 	add_child(_one_team)
 	visibility_changed.connect(refresh)
-	_stick.follow(self)
+	PageStick.new(self)
 
 
 func _ready() -> void:
 	for row: Row in [_games, _puzzles, _time]:
 		row.visible = _shape_rows()
-
-
-## Ahead of the engine's own move of the focus, which takes each crossing of the stick's push point for a new push.
-func _input(event: InputEvent) -> void:
-	_stick.hold_back(event, self)
 
 
 ## Once, in the tree and laid out. The first row's chosen button has the focus.
@@ -119,9 +113,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_normal, Rect2(Vector2(left, bottom), normal), Parts.CORNER_TEXT, area)
 	var right := area.end.x - area.size.x * SIDE - normal.x
 	_track.lay_out(Rect2(Vector2(right, bottom), normal), area)
-	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	Parts.place_title(_title, area, corner)
 	_lay_out_rows(area, bottom - area.size.y * ROWS_ABOVE_NORMAL)
 
 
@@ -177,15 +169,15 @@ func _add_race_row(key: String, with_steps: bool) -> Row:
 	var row := _add_row(key, own.words, own.texts, with_steps)
 	if with_steps:
 		row.stepped.connect(func(by: int) -> void:
-			_take(key, own.index_in(Sliders.load_from(race_file)) + by))
+			var options := Sliders.load_from(race_file)
+			_keep(options, own, own.index_in(options) + by))
 	else:
-		row.picked.connect(func(index: int) -> void: _take(key, index))
+		row.picked.connect(func(index: int) -> void: _keep(Sliders.load_from(race_file), own, index))
 	return row
 
 
-func _take(key: String, index: int) -> void:
-	var options := Sliders.load_from(race_file)
-	_race_rows[key].put(options, index)
+func _keep(options: Options, row: SliderRow, index: int) -> void:
+	row.put(options, index)
 	Sliders.save(options, race_file)
 	race_saved.emit()
 	refresh()
@@ -265,31 +257,29 @@ func _lay_out_rows(area: Rect2, bottom: float) -> void:
 ## normal" below, or under the right column "One team" when it shows. The ends stop.
 func _link_focus() -> void:
 	var columns := _columns()
-	var all: Array[Button] = [_back]
+	var all: Array[Control] = [_back]
 	for c in columns.size():
 		var past: Button = _one_team if c > 0 and _one_team.visible else _normal
 		for r in columns[c].size():
 			var row: Row = columns[c][r]
 			for i in row.buttons.size():
-				_link(row.buttons[i], _beside(columns, Vector2i(c, r), i - 1), _below(columns[c], r - 1, i, _back),
-						_beside(columns, Vector2i(c, r), i + 1), _below(columns[c], r + 1, i, past))
+				Focus.neighbors(row.buttons[i], _beside(columns, Vector2i(c, r), i - 1),
+						_below(columns[c], r - 1, i, _back), _beside(columns, Vector2i(c, r), i + 1), _below(columns[c], r + 1, i, past))
 			all.append_array(row.buttons)
 	all.append(_normal)
 	var first: Row = columns[0][0]
 	var last: Row = columns[0][-1]
-	_link(_back, _back, _back, _back, first.buttons[0])
+	Focus.neighbors(_back, _back, _back, _back, first.buttons[0])
 	var across: Button = _normal
 	if columns.size() > 1:
 		var other: Row = columns[1][-1]
 		across = other.buttons[0]
 	if _one_team.visible:
-		_link(_one_team, _normal, across, _one_team, _one_team)
+		Focus.neighbors(_one_team, _normal, across, _one_team, _one_team)
 		across = _one_team
 		all.append(_one_team)
-	_link(_normal, _normal, last.buttons[0], across, _normal)
-	for i in all.size():
-		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
-		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+	Focus.neighbors(_normal, _normal, last.buttons[0], across, _normal)
+	Focus.ring(all)
 
 
 # The button at that place of the row; past an end, the near end of the row in the next column, if there is one.
@@ -310,10 +300,3 @@ func _below(column: Array, r: int, index: int, past: Button) -> Button:
 		return past
 	var row: Row = column[r]
 	return row.buttons[mini(index, row.buttons.size() - 1)]
-
-
-func _link(b: Button, left: Button, up: Button, right: Button, down: Button) -> void:
-	b.focus_neighbor_left = b.get_path_to(left)
-	b.focus_neighbor_top = b.get_path_to(up)
-	b.focus_neighbor_right = b.get_path_to(right)
-	b.focus_neighbor_bottom = b.get_path_to(down)

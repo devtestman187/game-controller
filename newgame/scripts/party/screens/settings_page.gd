@@ -9,6 +9,7 @@ signal music_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Row := preload("res://scripts/party/screens/more_row.gd")
 const ColorRow := preload("res://scripts/party/screens/color_help_row.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
@@ -18,16 +19,16 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
+const Options := preload("res://scripts/race/race_options.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
-## Shares of the safe area: the title's text; the room under the corner button, at the foot and between cards; the
-## sides and the gap between columns; the switches' height and text. Under cards the switches and the gaps are smaller,
-## so that three lines of cards fit a phone with a finger's room for every button.
-const TITLE_TEXT := 0.075
+## Shares of the safe area: the room under the corner button, at the foot and between cards; the sides and the gap
+## between columns; the switches' height and text. Under cards the switches and the gaps are smaller, so that three
+## lines of cards fit a phone with a finger's room for every button.
 const TOP_GAP := 0.03
 const FOOT := 0.04
 const GAP := 0.025
@@ -69,7 +70,6 @@ var _tilt: SliderRow
 var _camera_row: Row
 var _tilt_row: Row
 var _stick: Knob
-var _latch := StickLatch.new()
 
 
 func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile, names: NameFile) -> void:
@@ -97,11 +97,7 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
-	_latch.follow(self)
-
-
-func _input(event: InputEvent) -> void:
-	_latch.hold_back(event, self)
+	PageStick.new(self)
 
 
 ## Once, in the tree and laid out. The first thing to change has the focus.
@@ -118,9 +114,7 @@ func lay_out(area: Rect2) -> void:
 	var corner := Parts.corner_rect(area)
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(music_button, corner, Parts.CORNER_TEXT, area)
-	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	Parts.place_title(_title, area, corner)
 	var top := corner.end.y + area.size.y * TOP_GAP
 	var bottom := area.end.y - area.size.y * FOOT
 	var share := SWITCH_HIGH_UNDER_CARDS if _phone else SWITCH_HIGH
@@ -136,8 +130,9 @@ func refresh() -> void:
 	var switches := {_motion: [MOTION_WORDS, _graphics.high_fps()],
 		_upscale: [UPSCALE_WORDS, _graphics.upscaling()]}
 	if _phone:
-		_refresh_cards()
-		switches[_floating] = [FLOATING_WORDS, _read_tuning().floating_stick]
+		var tuning := _read_tuning()
+		_refresh_cards(tuning)
+		switches[_floating] = [FLOATING_WORDS, tuning.floating_stick]
 	for b: Button in switches:
 		b.text = "%s: %s" % [switches[b][0], "On" if switches[b][1] else "Off"]
 	# This device's own choice, also while a host's set counts.
@@ -156,12 +151,13 @@ func _build_cards() -> void:
 	_name_row = _add_card("name", NAME_WORDS, PackedStringArray([""]), false)
 	_name_row.picked.connect(func(_index: int) -> void: name_chosen.emit())
 	_camera_row = _add_card(_camera.key, _camera.words, _camera.texts, false)
-	_camera_row.picked.connect(func(index: int) -> void: _take(_camera, index))
+	_camera_row.picked.connect(func(index: int) -> void: _keep(Sliders.load_from(_race), _camera, index))
 	_stick_row = _add_card(_stick.key, _stick.word, _stick_texts(), true)
 	_stick_row.stepped.connect(_step_stick)
 	_tilt_row = _add_card(_tilt.key, _tilt.words, _tilt.texts, true)
 	_tilt_row.stepped.connect(func(by: int) -> void:
-		_take(_tilt, _tilt.index_in(Sliders.load_from(_race)) + by))
+		var options := Sliders.load_from(_race)
+		_keep(options, _tilt, _tilt.index_in(options) + by))
 
 
 func _add_card(key: String, words: String, texts: PackedStringArray, with_steps: bool) -> Row:
@@ -182,19 +178,18 @@ func _read_tuning() -> Tuning:
 	return Tuning.from_text(_tuning.read())
 
 
-func _refresh_cards() -> void:
+func _refresh_cards(tuning: Tuning) -> void:
 	var options := Sliders.load_from(_race)
 	_camera_row.put(_camera.index_in(options))
 	_tilt_row.put(_tilt.index_in(options))
-	_stick_row.put(roundi((_read_tuning().shown(_stick) - _stick.low) / _stick.step))
+	_stick_row.put(roundi((tuning.shown(_stick) - _stick.low) / _stick.step))
 	# A phone with no name yet shows the asking words on the button, once.
 	var name := _names.saved()
 	_name_row.buttons[0].text = name if name != "" else NAME_WORDS
 	(_name_row.find_child("name_name", false, false) as Label).visible = name != ""
 
 
-func _take(row: SliderRow, index: int) -> void:
-	var options := Sliders.load_from(_race)
+func _keep(options: Options, row: SliderRow, index: int) -> void:
 	var before := row.index_in(options)
 	row.put(options, index)
 	if row.index_in(options) != before:
@@ -321,22 +316,20 @@ func _lines() -> Array[Array]:
 ## Left and right stop at a line's ends; up and down go to the nearest of the next line; Tab goes through them all.
 func _link_focus() -> void:
 	var lines := _lines()
-	var all: Array[Button] = []
+	var all: Array[Control] = []
 	for line: Array in lines:
 		all.append_array(line)
 	for r in lines.size():
 		var line: Array = lines[r]
 		for c in line.size():
 			var b: Button = line[c]
-			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
-			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
 			# Up into the corners is always Back, as a child knows it; "Sound" is one press right of it.
 			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
-			b.focus_neighbor_top = b.get_path_to(over)
-			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
-	for i in all.size():
-		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
-		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+			var under: Button = b if r == lines.size() - 1 else _nearest(b, lines[r + 1])
+			var left: Button = line[maxi(c - 1, 0)]
+			var right: Button = line[mini(c + 1, line.size() - 1)]
+			Focus.neighbors(b, left, over, right, under)
+	Focus.ring(all)
 
 
 static func _nearest(from: Button, line: Array) -> Button:

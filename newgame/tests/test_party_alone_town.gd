@@ -161,6 +161,24 @@ func test_done_brings_the_lobby_town_with_ones_own_house_and_three_empty_places(
 		check(_seen(node_name) != null, node_name)
 
 
+## Every picture asks the lobby; only one that changes something makes a list of lots.
+func test_a_still_lobby_for_one_makes_no_list_of_lots() -> void:
+	if not await _play():
+		return
+	await _tap("Done")
+	if not await _stand():
+		return
+	page.host.picture(FRAME_MS)
+	var made := page.lobby.lot_lists
+	for i in 5:
+		page.host.picture(FRAME_MS)
+	eq(page.lobby.lot_lists, made, "five still pictures")
+	_party().players[0].name = "Ava"
+	page.host.picture(FRAME_MS)
+	page.host.picture(FRAME_MS)
+	eq(page.lobby.lot_lists, made + 1, "a name")
+
+
 func test_the_lobby_is_never_empty_while_the_town_builds() -> void:
 	if not await _play():
 		return

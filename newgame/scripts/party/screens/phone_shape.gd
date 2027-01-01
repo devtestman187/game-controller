@@ -14,11 +14,11 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Style := preload("res://scripts/style.gd")
 const Teams := preload("res://scripts/party/party_teams.gd")
+const Sides := preload("res://scripts/party/screens/team_sides.gd")
 const PlayerPage := preload("res://scripts/join/player_page.gd")
 const HandInput := preload("res://scripts/join/hand_input.gd")
 const Message := preload("res://scripts/join/message.gd")
 
-const SIDE_WORDS: Array[String] = ["Left", "Right"]
 ## The least room between two buttons; Shape Race's own gap between the Turns is under it on a small phone.
 const BUTTON_GAP_PX := 8.0
 ## The card: its word's size as a share of the safe height, its height per word, its least width per height, and the
@@ -32,7 +32,7 @@ var pad := Pad.new()
 
 var _player: PlayerPage
 var _card := Panel.new()
-var _head := TextureRect.new()
+var _head := Parts.head_rect("MyHead")
 var _side := Parts.line("MySide", "")
 var _view := Vector2.ZERO
 var _safe := Rect2()
@@ -44,9 +44,6 @@ func _init() -> void:
 	pad.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(pad)
 	_card.name = "MyCard"
-	_head.name = "MyHead"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	for node: Control in [_card, _head, _side]:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(node)
@@ -138,7 +135,7 @@ func _show_card(hand: Message) -> void:
 	_head.texture = Heads.for_look(look)
 	var side := _side_of(hand, looks)
 	_side.visible = side != Teams.NO_SIDE
-	_side.text = SIDE_WORDS[side] if _side.visible else ""
+	_side.text = Sides.WORDS[side] if _side.visible else ""
 	var inner := _card.size.y - frame * 2.0
 	var half := _card.size.x / 2.0
 	# The head in the card's left half and the word in its right; alone, the head in the middle.
@@ -157,5 +154,4 @@ func _side_of(hand: Message, looks: Message) -> int:
 		return Teams.NO_SIDE
 	if hand != null:
 		return hand.side
-	var mark := "" if looks == null else picks.substr(looks.color, 1)
-	return int(mark) if mark.is_valid_int() else Teams.NO_SIDE
+	return Teams.NO_SIDE if looks == null else Sides.picked(looks, looks.color)

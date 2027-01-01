@@ -18,17 +18,12 @@ const TEXT_HIGH := 0.08
 var back := Parts.button("LostBack", "Back")
 
 var _finding := Parts.line("LostFinding", FINDING_WORDS)
-var _face := TextureRect.new()
+var _face := Parts.head_rect("LostFace", true)
 var _safe := Parts.line("LostSafe", SAFE_WORDS)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_face.name = "LostFace"
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node: Control in [_finding, _face, _safe, back]:
 		add_child(node)
 

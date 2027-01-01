@@ -74,6 +74,51 @@ func test_a_sheet_seen_once_is_there_at_once() -> void:
 	eq((_head_on("Hat3") as TextureRect).texture, before, "the same picture")
 
 
+## The tiles, tabs and "Done" whose frame was made anew since `before`.
+func _framed_anew(before: Dictionary[String, StyleBox]) -> Array[String]:
+	var out: Array[String] = []
+	var now := _frames()
+	for node_name: String in now:
+		if before.get(node_name) != now[node_name]:
+			out.append(node_name)
+	return out
+
+
+func _frames() -> Dictionary[String, StyleBox]:
+	var out: Dictionary[String, StyleBox] = {}
+	for sheet: String in SHEETS:
+		out["Tab" + sheet] = _part("Tab" + sheet).get_theme_stylebox("focus")
+		for i in SHEETS[sheet]:
+			out["%s%d" % [sheet, i]] = _part("%s%d" % [sheet, i]).get_theme_stylebox("normal")
+	out["Done"] = _part("Done").get_theme_stylebox("normal")
+	return out
+
+
+## A TV box needs a whole long picture to frame the 30 tiles of the four sheets again.
+func test_only_what_changed_gets_a_new_frame() -> void:
+	if not await _fresh_page():
+		return
+	var before := _frames()
+	_press_tab("Hat")
+	eq(_framed_anew(before), ["TabAnimal", "TabHat"] as Array[String], "a tab: the one that closes and the one that opens")
+	# The bow is hat 2; the cap is hat 3.
+	before = _frames()
+	(_part("Hat3") as Button).pressed.emit()
+	eq(_framed_anew(before), ["Hat2", "Hat3"] as Array[String], "a pick: the old tile and the new one")
+	before = _frames()
+	page.lay_out(Rect2(Vector2.ZERO, SIZES[2]))
+	eq(_framed_anew(before), [] as Array[String], "the same area once more")
+	await _tell(2, "cap", "--2-----", "bunny", "tongue")
+	eq(_framed_anew(before), [] as Array[String], "the host says the same")
+	await _tell(2, "cap", "-02-----", "bunny", "tongue")
+	eq(_framed_anew(before), ["Color1"] as Array[String], "a color is taken")
+	page.lay_out(Rect2(Vector2.ZERO, SIZES[2] * 0.5))
+	eq(_framed_anew(before).size(), before.size(), "another area frames all")
+	eq((_part("Hat3").get_theme_stylebox("normal") as StyleBoxFlat).bg_color, Parts.CHOSEN_FILL, "still the chosen hat")
+	var swatch := _part("Color2").get_node("Swatch") as Panel
+	eq((swatch.get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_top_left, int(swatch.size.x), "a round swatch")
+
+
 func test_the_heads_follow_the_color_set() -> void:
 	if not await _fresh_page():
 		return

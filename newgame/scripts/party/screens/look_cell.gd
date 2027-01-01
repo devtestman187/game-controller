@@ -17,17 +17,16 @@ const BADGE_SHARE := 0.28
 const TICK_SHARE := 0.76
 
 var _swatch := Panel.new()
-var _head := TextureRect.new()
+var _head := Parts.head_rect("Head", true)
 var _badge := Panel.new()
 var _tick := PlayerMark.new()
+## The color of the swatch that shows, and whether the cell wears its state's frame since it was placed.
+var _swatch_color := Color.BLACK
+var _marked := false
 
 
 func _init() -> void:
 	_swatch.name = "Swatch"
-	_head.name = "Head"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_head.visible = false
 	_badge.name = "Tick"
 	_badge.visible = false
@@ -42,6 +41,9 @@ func _init() -> void:
 ## Puts the cell on its rectangle and its parts inside it; high is the safe height.
 func place(rect: Rect2, area: Rect2) -> void:
 	Parts.place(self, rect, Parts.CORNER_TEXT, area)
+	# The frames and the swatch's round box have this area's sizes: both are due again.
+	_marked = false
+	_swatch.visible = false
 	var short := minf(rect.size.x, rect.size.y)
 	_center(_swatch, short * SWATCH_SHARE, rect.size)
 	_center(_head, short * HEAD_SHARE, rect.size)
@@ -52,9 +54,7 @@ func place(rect: Rect2, area: Rect2) -> void:
 	_badge.size = Vector2(side, side)
 	_tick.position = Vector2.ONE * side * (1.0 - TICK_SHARE) / 2.0
 	_tick.size = Vector2.ONE * side * TICK_SHARE
-	var round := Parts.box(Style.CARD, Style.INK, Parts.edge_px(area.size.y), area.size.y)
-	round.set_corner_radius_all(int(side))
-	_badge.add_theme_stylebox_override("panel", round)
+	_badge.add_theme_stylebox_override("panel", Parts.disc(Style.CARD, int(side), area.size.y))
 
 
 ## The head painted on it, or none; its longer side in pixels tells how large it has to be painted.
@@ -63,9 +63,10 @@ func head_side() -> float:
 
 
 func show_swatch(color: Color, high: float) -> void:
-	var disc := Parts.box(color, Style.INK, Parts.edge_px(high), high)
-	disc.set_corner_radius_all(int(_swatch.size.x))
-	_swatch.add_theme_stylebox_override("panel", disc)
+	if _swatch.visible and color == _swatch_color:
+		return
+	_swatch_color = color
+	_swatch.add_theme_stylebox_override("panel", Parts.disc(color, int(_swatch.size.x), high))
 	_swatch.visible = true
 
 
@@ -76,6 +77,9 @@ func show_head(texture: Texture2D) -> void:
 
 ## A taken cell takes no press and no focus.
 func mark_state(chosen: bool, taken: bool, high: float) -> void:
+	if _marked and chosen == _badge.visible and taken == disabled:
+		return
+	_marked = true
 	Parts.mark(self, chosen, high)
 	disabled = taken
 	focus_mode = Control.FOCUS_NONE if taken else Control.FOCUS_ALL
