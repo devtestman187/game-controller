@@ -264,7 +264,7 @@ func _take(next: Party) -> void:
 	_games.on_screen(Vector2(px), safe_px.call(), is_phone.call())
 	read_choices()
 	party.save_due.connect(_on_save_due)
-	_phones = Phones.new(party, _server.send_party)
+	_phones = Phones.new(party, _server.send_party, _server.stats.new_party)
 
 
 # Called after whatever may have changed the party, so that joining and the game are never a picture behind it.

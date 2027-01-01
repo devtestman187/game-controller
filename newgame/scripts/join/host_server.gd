@@ -10,6 +10,7 @@ const Link := preload("res://scripts/join/host_link.gd")
 const Answerer := preload("res://scripts/join/host_answerer.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const HostStats := preload("res://scripts/stats/host_stats.gd")
 
 ## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
 const DEFAULT_PORT := 47810
@@ -38,6 +39,8 @@ signal packet_dropped(seat: int)
 
 ## Tells phones on the network where this host is; its counters are for the trial log.
 var answerer := Answerer.new()
+## What the phones said about their play: stats.of(player) gives one player's.
+var stats := HostStats.new()
 var _listener := TCPServer.new()
 var _crypto := Crypto.new()
 var _rules: HostRules
@@ -61,6 +64,7 @@ func start(bind_address: String, port_wanted: int) -> Error:
 		_stepped = false
 		# Hosting goes on without it: a phone can still join by typing the address. The answerer keeps the error.
 		answerer.open(bind_address, port())
+		stats.clear()
 	return error
 
 
@@ -307,3 +311,5 @@ func _apply(events: Array[HostEvent]) -> void:
 				player_asked.emit(event.number, event.message.what, event.message.turn)
 			HostEvent.Kind.LOOK:
 				player_looked.emit(event.number, event.message.own_look())
+			HostEvent.Kind.STATS:
+				stats.take(event.number, event.message)

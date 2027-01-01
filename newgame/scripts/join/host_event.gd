@@ -21,6 +21,8 @@ enum Kind {
 	ASK,
 	## The player of `number` wishes a look: `message` holds the color and hat.
 	LOOK,
+	## `message` is a share or a tally of the player of `number`.
+	STATS,
 }
 
 var kind := Kind.SEND

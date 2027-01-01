@@ -415,6 +415,29 @@ A host that receives a host-only message (or the reverse) closes with 4003; a co
 | Frames to a viewer | 20 to 60 a second, 60 by default (`view_start`'s `hz`) |
 | Host away before the round ends | 30 s (the host's grace) |
 | A player away before the round goes on | 30 s (the same grace, per player) |
+
+## 13. The new game (Godot, `newgame/`): play stats
+
+The new game has its own wire format, not the one above: one flat JSON object a packet, `{"v":7,"t":"<type>",...}`, printable ASCII, at most 256 bytes (`newgame/scripts/join/codec.gd`). Version 7 added two messages, both from a phone to the host.
+
+| Type | Fields | Meaning |
+| --- | --- | --- |
+| `share` | `yes` (boolean) | Whether this phone's player shares play stats. Sent after joining and on every change. No message means no |
+| `tally` | `n` (whole, from 1), `part`, `mode` (`rally`, `shape` or `""`), `data` (one flat object) | One piece of what the phone counted. Sent only with a yes |
+
+| `part` | `mode` | Entries of `data` |
+| --- | --- | --- |
+| `play` | a game | `t` touches; `ss`, `se`, `ps` seconds: stick used, stick at its edge, playing |
+| `pr`, `nm`, `so`, `rp` | a game | per button: presses, near misses, slide-offs, rapid taps (`empty` for taps on nothing) |
+| `hs`, `hm` | a game | per button: total and longest hold, seconds |
+| `em` | a game | taps on nothing per grid cell `"column,row"` |
+| `device` | `""` | `kind` (`phone`, `tablet`, `tv`, `pc`), `model`, `os`, `screen`, `install`, `camera`, `tilt`, `stick` (percent), `floating` |
+| `join` | `""` | `tries`, `tookS` |
+| `fail` | `""` | failed tries by reason: a `refused` reason or `lost` |
+| `more` | `""` | `errors`, `fun` (1 to 3) |
+| `ping` | `""` | `median`, `p95` in ms, of the phone's last 100 pings while a game ran |
+
+Limits are in `newgame/scripts/join/stats_checks.gd`. A part too long for one message goes in several. The host counts an `n` once, adds up a game's counts over a party (the longest hold stays the longer one) and takes the newest word on the other parts. A `share` with `yes` false takes back all that phone sent in this party; a new party starts empty. A wrong or oversized `share` or `tally`, or one before a seat, is dropped: the connection stays. Names and addresses are never sent.
 | Shortest press a game sees | 50 ms (the host keeps a quick tap held that long) |
 
 The game host interface (`GameHost` in `packages/connection`, PRD v2 P3) is the in-process side of this: games get players, gamepads, haptics, sounds, layouts, the status panel, rating prompts, latency and analytics records from it, and never touch the protocol directly. Games read each gamepad once a frame; so that a tap whose press and release arrive between two frames isn't lost, the host reports every press as held for at least 50 ms.
