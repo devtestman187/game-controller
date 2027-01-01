@@ -10,9 +10,12 @@ const Fall := preload("res://scripts/party/screens/phone_fall.gd")
 const RESULTS_S := 4.0
 ## The phone's pictures run this much faster while it is read, so that a test does not wait it out.
 const HURRY := 10.0
-## A picture of the reward and the link's delay, far less than the roof's 0.6 s.
-const SOON_S := 0.3
+## For adding up the pictures' times.
+const SLACK_S := 0.001
 const PICTURES := 400
+
+## The time of the phone's pictures since the reward was asked for.
+var _pictures_s := 0.0
 
 
 func _lot() -> PhoneLot:
@@ -51,9 +54,15 @@ func _to_reward_after_results(places: Array[int], others: int, games := 5, finis
 	Engine.time_scale = HURRY
 	await tree.create_timer(RESULTS_S).timeout
 	Engine.time_scale = 1.0
+	_pictures_s = 0.0
+	tree.process_frame.connect(_count_picture)
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
 	await _heard()
 	eq(hosting.party.phase, Party.Phase.REWARD, "reward")
+
+
+func _count_picture() -> void:
+	_pictures_s += tree.root.get_process_delta_time()
 
 
 ## The fall has just begun, `group` turns after the roof; its floor comes at that time and not before.
@@ -62,14 +71,18 @@ func _falls_from_its_start(group: int) -> void:
 		if _lot().is_standing():
 			break
 		await tree.process_frame
+	tree.process_frame.disconnect(_count_picture)
 	_lot().set_process(false)
 	var fall: Fall = _lot()._fall
 	check(fall != null and _lot().dropping(), "the fall plays")
 	if fall == null:
 		return
-	check(fall.time_s < SOON_S, "from its start: %s s in" % fall.time_s)
+	# How long the house takes to build is this PC's; what the fall may not have is time from before the reward.
+	check(fall.time_s <= _pictures_s + SLACK_S, "from its start: %s s in, %s s of pictures since the reward was asked for" % [
+		fall.time_s, _pictures_s])
 	check(absf(fall.start_s() - (0.6 + group)) < 0.001, "group %d: starts at %s" % [group, fall.start_s()])
-	_lot().advance(0.6 + group - 0.05 - fall.time_s)
+	fall.time_s = 0.0
+	_lot().advance(0.6 + group - 0.05)
 	check(not _shown("House/Newest"), "no floor before %s s" % (0.6 + group))
 	_lot().advance(0.1)
 	check(_shown("House/Newest") or _shown("House/Under"), "the floor comes")
