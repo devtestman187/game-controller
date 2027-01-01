@@ -165,11 +165,17 @@ void main() {
 
     test('sound comes back with the app and after a call: the session is woken before the engine is told', () {
       final shim = File('ios/Sources/GodotHostShim/GodotHostShim.mm').readAsStringSync();
-      final event = shim.substring(shim.indexOf('bool godot_shim_scene_event('), shim.indexOf('static void GodotExitHook'));
+      final event = shim.substring(
+        shim.indexOf('bool godot_shim_scene_event('),
+        shim.indexOf('static void GodotExitHook'),
+      );
       final woken = event.indexOf('if (kind == 0 || kind == 2) GodotWakeSound();');
       expect(woken, greaterThan(0));
       expect(event.indexOf('((void (*)(id, SEL, id))imp)'), greaterThan(woken));
-      final breaks = shim.substring(shim.indexOf('static void GodotSoundBreak('), shim.indexOf('static void GodotWatchSoundBreaks('));
+      final breaks = shim.substring(
+        shim.indexOf('static void GodotSoundBreak('),
+        shim.indexOf('static void GodotWatchSoundBreaks('),
+      );
       final ended = breaks.indexOf('AVAudioSessionInterruptionTypeEnded) GodotWakeSound();');
       expect(ended, greaterThan(0));
       expect(breaks.indexOf('@selector(onAudioInterruption:)'), greaterThan(ended));

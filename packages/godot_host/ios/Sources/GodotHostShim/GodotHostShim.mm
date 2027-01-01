@@ -109,8 +109,8 @@ static void GodotKeepAppPreferences(void) {
   sGuardState = 1;
 }
 
-// The game makes its own sound. The engine's own launch step, which this app skips, would set the session up: its kind is
-// the engine's default (quiet when the phone is on silent, other apps' music goes on). Before the engine starts, because
+// The game makes its own sound. The engine's own launch step, which this app skips, would set the session up: its kind
+// is the engine's default (quiet when the phone is on silent, other apps' music goes on). Before the engine starts, as
 // it reads the sample rate then. An error leaves the session as it was: the game runs all the same.
 static void GodotWakeSound(void) {
   [[AVAudioSession sharedInstance] setActive:YES error:nil];
