@@ -3,7 +3,7 @@
 ## host's party says and asks for nothing itself: the shell hears start_chosen, back_chosen and settings_chosen. A
 ## hidden lobby is not refreshed, and only what changed is written. The town is the one it is shown with; while it
 ## builds, plain lawn color lies over it (town_backdrop.gd).
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal start_chosen(turn: int)
@@ -16,7 +16,6 @@ const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Ink := preload("res://scripts/ink.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -65,7 +64,6 @@ var shows_town: bool:
 	get:
 		return _lawn.shows
 
-var _host: HostPage
 var _town: TownGate
 var _turn := 0
 var _area := Rect2()
@@ -107,13 +105,6 @@ func _init() -> void:
 	PageStick.new(self)
 
 
-## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
-func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host = null
-
-
 ## With nothing focused (a TV with no player) OK does nothing, and a first arrow goes to Settings.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or get_viewport().gui_get_focus_owner() != null:
@@ -128,9 +119,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Once, in the tree, after the host was told to start. Start has the focus, greyed or not, so that it never moves;
 ## where there is no Start nothing has it, as no corner button is to be pressed by a stray OK.
 func show_host(host: HostPage, town: TownGate) -> void:
-	_host = host
+	_listen_to(host)
 	_town = town
-	host.stepped.connect(refresh)
 	_lawn.attach(town)
 	var hosting := host.problem() == ""
 	_problem.text = host.problem()

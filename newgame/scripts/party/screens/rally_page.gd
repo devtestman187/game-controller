@@ -1,14 +1,13 @@
 ## The party's race on the screen: the race picture, and a finger's "Pause" in the corner. The picture is the whole
 ## track, or for one player on their own phone or tablet the race for one. It moves in the game while the race does, and
 ## stands still while the party waits and under the results. It holds no rules.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## The corner button, or Back.
 signal pause
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Told := preload("res://scripts/party/party_told.gd")
@@ -34,9 +33,8 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 ## The corner button's least width as a share of the safe height: its word with clear space on both sides.
 const PAUSE_WIDE := 0.23
 
-## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
+## Set before show_host: the picture choices.
 var graphics: Graphics
-var finger := false
 ## Set before show_host: what was built for this page on the get-ready card; null when nothing was.
 var ahead: Ahead
 ## Set before show_host: the page follows a get-ready card, on which its ending is built.
@@ -60,30 +58,18 @@ var race_hud: RaceHud:
 	get:
 		var alone := _picture as AlonePicture
 		return null if alone == null else alone.hud
-var corner := Parts.button("PauseRace", "Pause")
+var corner := Parts.pause_corner("PauseRace")
 ## The 3-2-1 after going on, large over the race.
 var count_chip := RaceCount.new()
 var count_line: Label
 ## Who is away, at the top left, clear of the track, the ranking and the corner button.
 var away := AwayHeads.new()
-## Set while Pause is over the race: nothing is drawn until it closes, and then the count shows at once. The corner
-## button goes, as its own corner would stick out from under the card.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			corner.visible = finger and not covered
-			# Nothing is drawn while covered, so a digit would stand there. The words stay for the next picture.
-			count_chip.visible = not covered and count_line.text != ""
-			# Pause says who is away itself.
-			away.visible = not covered
-			_draw_picture()
 
-## Null until show_host.
+## Both null until show_host.
 var _picture: Picture
+var _ending: PodiumView
 ## Where the cars stand at the start, from left to right: who is away keeps off it.
 var _grid := Vector2.ZERO
-var _host: HostPage
 var _area := Rect2()
 ## The phase of the last picture, so that the one in which the race ended is still drawn.
 var _phase := Party.Phase.GAME
@@ -91,8 +77,6 @@ var _phase := Party.Phase.GAME
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
 	corner.pressed.connect(pause.emit)
 	count_chip.name = "ResumeCount"
 	count_chip.visible = false
@@ -102,7 +86,7 @@ func _init() -> void:
 
 ## Once, in the tree and laid out, while the party has a race.
 func show_host(host: HostPage) -> void:
-	_host = host
+	_listen_to(host)
 	graphics.apply(get_viewport())
 	_picture = _picture_for(host)
 	var ending_built: PodiumAhead = null
@@ -124,12 +108,9 @@ func show_host(host: HostPage) -> void:
 	_place_count()
 	add_child(away)
 	_place_away()
-	host.stepped.connect(_draw_picture)
-	# After the page's own: the ending hides what the page has just drawn.
-	var ending := PodiumView.new(self, ending_built, after_card and _picture is PartyPicture)
-	add_child(ending)
-	ending.burst.connect(host.podium_burst.emit)
-	host.stepped.connect(ending.follow)
+	_ending = PodiumView.new(self, ending_built, after_card and _picture is PartyPicture)
+	add_child(_ending)
+	_ending.burst.connect(host.podium_burst.emit)
 
 
 ## For the ending (race_podium_view.gd): the race, its ending's clock and whether the party waits.
@@ -174,12 +155,10 @@ func lay_out(area: Rect2) -> void:
 
 
 func _exit_tree() -> void:
-	if _host == null:
-		return
-	_host.stepped.disconnect(_draw_picture)
-	_host = null
-	_picture.close()
-	graphics.restore()
+	if _host != null:
+		_picture.close()
+		graphics.restore()
+	super()
 
 
 ## The saved camera is read for each race, so that a change counts from the next one.
@@ -191,8 +170,25 @@ func _picture_for(host: HostPage) -> Picture:
 	return AlonePicture.new(self, options)
 
 
-func _draw_picture() -> void:
-	# The step that closes the page still reaches it: the signal's list was taken before it left.
+func _on_step() -> void:
+	refresh()
+	# It hides what the page has just drawn, and goes on under Pause.
+	_ending.follow()
+
+
+## Nothing is drawn under Pause; as it closes, the count shows at once. The corner button goes, as its own corner would
+## stick out from under the card.
+func _cover() -> void:
+	corner.visible = finger and not covered
+	# A digit would stand there. The words stay for the next picture.
+	count_chip.visible = not covered and count_line.text != ""
+	# Pause says who is away itself.
+	away.visible = not covered
+	refresh()
+
+
+## Draws the race as it is now.
+func refresh() -> void:
 	if _host == null or covered:
 		return
 	var race := _host.party_host.race

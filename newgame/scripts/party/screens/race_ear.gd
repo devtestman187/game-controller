@@ -37,8 +37,10 @@ func _listen_to(host: HostPage) -> void:
 		return
 	_host = host
 	_heard = false
-	host.party_host.race.happened.connect(_events)
-	host.stepped.connect(_on_stepped.bind(host))
+	# A host that comes back is still connected.
+	if not host.stepped.is_connected(_on_stepped):
+		host.party_host.race.happened.connect(_events)
+		host.stepped.connect(_on_stepped.bind(host))
 
 
 func _on_stepped(host: HostPage) -> void:

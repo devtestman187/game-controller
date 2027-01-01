@@ -2,7 +2,7 @@
 ## which asks first. The big screen dims the game behind it; its shade takes every press and its buttons link only to
 ## each other, so nothing behind is reached. It asks for nothing itself and holds no rules: what it shows comes from the
 ## party, or on a phone from the party's last message.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## Each with the turn that was on screen.
 signal go_on_chosen(turn: int)
@@ -13,7 +13,6 @@ const Style := preload("res://scripts/style.gd")
 const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Player := preload("res://scripts/party/party_player.gd")
@@ -66,7 +65,6 @@ var no := Parts.main_button("No", "No")
 var music: MusicRow
 
 var _shade := ColorRect.new()
-var _host: HostPage
 var _turn := 0
 var _asking := false
 ## Whether "End this party?" stands instead of the pause.
@@ -108,8 +106,7 @@ func _init() -> void:
 
 ## Once, in the tree and laid out, while the party waits. "Keep playing" has the focus.
 func show_host(host: HostPage) -> void:
-	_host = host
-	host.stepped.connect(refresh)
+	_listen_to(host)
 	_add_music(host.party_host.party)
 	refresh()
 	keep.grab_focus()
@@ -181,7 +178,7 @@ func refresh() -> void:
 	if _host == null or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	# The step that goes on still reaches the page before it is closed.
+	# Once the party goes on, what the page shows stays until it goes.
 	if not party.paused:
 		return
 	refreshes += 1
@@ -198,12 +195,6 @@ func _on_shown() -> void:
 	# The big screen adds the page before its buttons are in the tree.
 	if _host == null and is_visible_in_tree() and keep.is_inside_tree() and keep.visible:
 		keep.grab_focus()
-
-
-func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(refresh)
-		_host = null
 
 
 func _ask_to_end(asking: bool) -> void:

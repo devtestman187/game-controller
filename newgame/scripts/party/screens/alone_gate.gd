@@ -105,11 +105,10 @@ func _on_settings_closed() -> void:
 func _open_picking() -> void:
 	picking = LookPage.new()
 	picking.name = "LookPage"
-	picking.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picking.picked.connect(_on_picked)
 	picking.done.connect(_close_picking)
 	picking.change_name.connect(_open_namer)
-	_shell.add_child(picking)
+	Pages.open(_shell, picking)
 	added.emit()
 	picking.show_look(_alone().me().look)
 	picking.show_name(_alone().me().name)
@@ -117,8 +116,7 @@ func _open_picking() -> void:
 
 
 func _drop_picking() -> void:
-	_shell.remove_child(picking)
-	picking.queue_free()
+	Pages.close(picking)
 	picking = null
 
 
@@ -150,10 +148,9 @@ func _on_picked(color: int, hat: String, animal: String, face: String) -> void:
 func _open_namer() -> void:
 	picking.visible = false
 	namer = NamePage.new()
-	namer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	namer.done.connect(_on_named)
 	namer.back_chosen.connect(_close_namer)
-	_shell.add_child(namer)
+	Pages.open(_shell, namer)
 	added.emit()
 	namer.open(NameFile.new().saved(), PartyAlone.SEAT)
 
@@ -168,8 +165,7 @@ func _on_named(player_name: String) -> void:
 
 
 func _close_namer() -> void:
-	_shell.remove_child(namer)
-	namer.queue_free()
+	Pages.close(namer)
 	namer = null
 	picking.visible = true
 	picking.show_name(_alone().me().name)

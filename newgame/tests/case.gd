@@ -69,7 +69,7 @@ static func run_path(file_name: String) -> String:
 ## No picture of a set is kept, and none can be read back: the headless runner draws nothing.
 ## No party page builds a street behind its title; a test of the street makes made-up ones.
 func _init() -> void:
-	NetTitleGate.default_world = func() -> NetTitleWorld: return null
+	_no_street()
 	NetPlayerColors.use(0)
 	NetColorPictures.kept.clear()
 	NetColorPictures.grab = func(_view: SubViewport) -> Image: return null
@@ -108,6 +108,12 @@ func _init() -> void:
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()
 	NetPage.default_graphics = func() -> NetGraphics: return NetGraphics.new(NetFakeGraphicsFile.new())
 	NetClient.default_secret_file = func() -> NetSecretFile: return NetFakeSecretFile.new()
+
+
+static func _no_street() -> void:
+	NetTitleGate.default_world = func() -> NetTitleWorld: return null
+	# The saved look again, whatever the test before put in its place.
+	NetTitleGate.default_look = NetJoinParty.saved_look
 
 
 ## No effect loads a real file, and the hosts find no recording; test_hosts_gate.gd gives them its own. What is loaded

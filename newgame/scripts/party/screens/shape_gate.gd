@@ -21,6 +21,7 @@ const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const ShapePage := preload("res://scripts/party/screens/shape_page.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 const SCENE := preload("res://scenes/shape.tscn")
 
 ## The lone player's page; null unless it is on the screen.
@@ -54,19 +55,16 @@ func corner() -> Button:
 func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var party: Party = host.party_host.party
 	_build_ahead(host, party)
-	# Under the results it only stays: a party gone on with at its results has no game to show.
+	# It opens in the game only; under the results the one that was played stays.
 	var shown := OnScreen.kind(party) == Result.Game.SHAPE_RACE and (up() or party.phase == Party.Phase.GAME)
 	if shown == up():
 		return
 	if not shown:
 		close()
 	elif host.party_host.shape != null:
-		_open_place(host, graphics, finger, safe)
+		_open_place(host, graphics, finger)
 	elif host is AloneHost:
 		_open_scene(host as AloneHost, graphics, finger, safe)
-	else:
-		# Nobody can play it, and the party would wait for ever: it is passed over like a game that cannot start.
-		party.skip()
 
 
 func cover(covered: bool) -> void:
@@ -85,8 +83,7 @@ func close() -> void:
 	var page: Node = scene if scene != null else place
 	if page == null:
 		return
-	_shell.remove_child(page)
-	page.queue_free()
+	Pages.close(page)
 	scene = null
 	place = null
 
@@ -113,7 +110,7 @@ func _drop_ahead() -> void:
 	ahead = null
 
 
-func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
+func _open_place(host: HostPage, graphics: Graphics, finger: bool) -> void:
 	place = ShapePage.new()
 	if ahead != null:
 		place.ahead = ahead
@@ -121,11 +118,8 @@ func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant
 	place.name = "ShapePlace"
 	place.finger = finger
 	place.graphics = graphics
-	place.safe = safe
-	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.pause.connect(pause.emit)
-	_shell.add_child(place)
+	Pages.open(_shell, place)
 	added.emit()
 	place.show_host(host)
 

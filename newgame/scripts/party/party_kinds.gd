@@ -28,7 +28,8 @@ class Kind:
 	var choice := ""
 	## Pieces already in place for a side of one.
 	var head_start := 0
-	## The path of the party_game.gd script the host runs; "" where a page plays the game and hands in its result.
+	## The path of the party_game.gd script the host runs; "" for a game only a page plays, which hands in its result.
+	## A host with such a page names the kind as page-played (party_games.gd); any other passes the game over.
 	## A path, so that a game loads only with a host.
 	var game := ""
 

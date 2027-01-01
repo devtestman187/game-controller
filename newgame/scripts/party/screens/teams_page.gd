@@ -1,7 +1,7 @@
 ## The big screen's page where the sides are picked: "Pick a side!" over the two boards of a Shape Race, each
 ## player's head on the board of their side, and Start under them. It reads the party and never changes it: the shell
 ## hears start_chosen and pause. A hidden or covered page is not refreshed, and only what changed is written.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal start_chosen(turn: int)
@@ -10,8 +10,6 @@ signal pause
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
-const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const Board := preload("res://scripts/party/screens/team_board.gd")
 const Head := preload("res://scripts/party/screens/team_head.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -43,20 +41,11 @@ const BESIDE := 2
 ## A head's room is this share of the safe height with one row of heads on a board; with two, half the surface.
 const ONE_ROW_HIGH := 0.3
 
-## Set before show_host: whether a finger can press this screen. A TV has no finger.
-var finger := false
 ## Changes made to what is on screen.
 var writes := 0
 var start := Parts.main_button("Start", "Start")
-var corner := Parts.button("PauseTeams", "Pause")
-## Set while Pause is over the page: nothing is refreshed until it closes, and then at once.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			refresh()
+var corner := Parts.pause_corner("PauseTeams")
 
-var _host: HostPage
 var _turn := 0
 var _area := Rect2()
 var _background := ColorRect.new()
@@ -118,12 +107,7 @@ func _init() -> void:
 	_sides.fill(Teams.NO_SIDE)
 	start.pressed.connect(_on_start)
 	add_child(start)
-	for side: String in ["left", "right", "top", "bottom"]:
-		start.set("focus_neighbor_" + side, NodePath("."))
-	start.focus_next = NodePath(".")
-	start.focus_previous = NodePath(".")
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
+	Parts.keep_focus(start)
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
 	visibility_changed.connect(_on_visibility)
@@ -131,10 +115,9 @@ func _init() -> void:
 
 ## Once, in the tree and laid out. Start has the focus.
 func show_host(host: HostPage) -> void:
-	_host = host
+	_listen_to(host)
 	corner.visible = finger
 	_pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
-	host.stepped.connect(_on_stepped)
 	_on_visibility()
 	start.grab_focus()
 
@@ -228,10 +211,7 @@ func _on_start() -> void:
 		start_chosen.emit(_turn)
 
 
-func _on_stepped() -> void:
-	# The step that closed this page still reaches it.
-	if _host == null:
-		return
+func _on_step() -> void:
 	_fresh.step(_host.passed_s)
 	for head in _heads:
 		head.advance(_host.passed_s)
@@ -244,9 +224,3 @@ func _on_stepped() -> void:
 func _on_visibility() -> void:
 	_fresh.see(self if _host != null and is_visible_in_tree() else null)
 	refresh()
-
-
-func _exit_tree() -> void:
-	if _host != null:
-		_host.stepped.disconnect(_on_stepped)
-		_host = null

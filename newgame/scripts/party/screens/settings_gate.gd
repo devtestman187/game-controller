@@ -13,6 +13,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const AloneLobby := preload("res://scripts/party/screens/alone_lobby.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 
 ## Tests replace it, so none touches the player's stick.
 static var default_tuning_path := "user://shape_tuning.json"
@@ -63,16 +64,20 @@ func go_back() -> bool:
 	return true
 
 
+## The page a press would land on; null where Settings is not open.
+func front_page() -> Control:
+	return Pages.in_front([namer, music, page])
+
+
 func open_over(behind: Control, refocus: Callable) -> void:
 	_behind = behind
 	_refocus = refocus
 	_behind.visible = false
 	page = SettingsPage.new(_phone, _graphics, _race, GraphicsFile.new(default_tuning_path), NameFile.new())
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.back_chosen.connect(_close)
 	page.name_chosen.connect(_open_namer)
 	page.music_chosen.connect(_open_music)
-	_shell.add_child(page)
+	Pages.open(_shell, page)
 	_lay_out()
 	page.show_page()
 
@@ -94,24 +99,21 @@ func _close() -> void:
 
 
 func _drop_page() -> void:
-	_shell.remove_child(page)
-	page.queue_free()
+	Pages.close(page)
 	page = null
 
 
 func _drop_namer() -> void:
-	_shell.remove_child(namer)
-	namer.queue_free()
+	Pages.close(namer)
 	namer = null
 
 
 func _open_namer() -> void:
 	namer = NamePage.new()
-	namer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	namer.done.connect(_keep)
 	namer.back_chosen.connect(_close_namer)
 	page.visible = false
-	_shell.add_child(namer)
+	Pages.open(_shell, namer)
 	_lay_out()
 	# Over the lobby of "Play here" the player is number 1; else no number is known.
 	namer.open(NameFile.new().saved(), PartyAlone.SEAT if _behind is AloneLobby else 0)
@@ -135,10 +137,9 @@ func _close_namer() -> void:
 
 func _open_music() -> void:
 	music = MusicPage.new()
-	music.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	music.back_chosen.connect(_close_music)
 	page.visible = false
-	_shell.add_child(music)
+	Pages.open(_shell, music)
 	_lay_out()
 	music.show_page()
 
@@ -150,8 +151,7 @@ func _close_music() -> void:
 
 
 func _drop_music() -> void:
-	_shell.remove_child(music)
-	music.queue_free()
+	Pages.close(music)
 	music = null
 
 

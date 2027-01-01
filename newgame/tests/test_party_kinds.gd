@@ -3,6 +3,8 @@ extends "res://tests/party_kinds_case.gd"
 
 const Points := preload("res://scripts/party/party_points.gd")
 const Rewards := preload("res://scripts/party/party_rewards.gd")
+const Games := preload("res://scripts/party/party_games.gd")
+const HostServer := preload("res://scripts/join/host_server.gd")
 
 
 func test_the_table_has_rally_and_shape_race_as_the_plan_names_them() -> void:
@@ -68,6 +70,23 @@ func test_a_kind_with_places_scores_by_place_and_gives_a_cup() -> void:
 	# First 3 points, second 2.
 	eq(_points(party), [2, 3], "points")
 	eq(_rewards(party), [[], ["cup"]], "cup")
+
+
+## The party would wait for ever for a game that nobody runs; one a page plays is that page's to start and to end.
+func test_a_kind_nobody_can_play_is_passed_over_and_one_a_page_plays_is_not() -> void:
+	_made_up(BALLOONS)
+	for page_played: Array[int] in [_ids([]), _ids([BALLOONS])]:
+		var server := HostServer.new()
+		var games := Games.new(server, RandomNumberGenerator.new(), page_played)
+		var party := _party(1, [BALLOONS])
+		_ask(party, Party.SCREEN, Asks.What.START)
+		party.step(CARD_MS)
+		games.follow(party)
+		var passed_over := page_played.is_empty()
+		eq(party.phase, Party.Phase.BOARD if passed_over else Party.Phase.GAME, "left to a page: %s" % [page_played])
+		eq(party.games_played, int(passed_over), "games played")
+		games.close()
+		server.free()
 
 
 func _entries(party: Party) -> Array:

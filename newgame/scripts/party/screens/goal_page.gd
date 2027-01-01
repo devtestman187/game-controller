@@ -2,7 +2,7 @@
 ## in its sky, "Continue" in the corner and "Pause". The party counts its time. It asks for nothing itself: the shell
 ## hears go_chosen and pause.
 ## The town plays the page's picture by the party's time (house_goal.gd) and is left as it was found.
-extends Control
+extends "res://scripts/party/screens/hosted_page.gd"
 
 ## With the turn that was on screen.
 signal go_chosen(turn: int)
@@ -13,7 +13,6 @@ signal town_changed
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
@@ -34,8 +33,6 @@ const PLATE_PAD := 0.014
 const PLATE_TOP := 0.02
 const PLATE_WIDE := 0.58
 
-## Set before show_host: whether a finger can press this screen.
-var finger := false
 ## Times the town was asked for: only when what it shows changed.
 var builds := 0
 ## Whether the town is on the screen behind this page.
@@ -43,17 +40,10 @@ var shows_town: bool:
 	get:
 		return _lawn.shows
 var go_on := Parts.main_button("GoOn", Parts.GO_ON)
-var corner := Parts.button("PauseGoal", "Pause")
+var corner := Parts.pause_corner("PauseGoal")
 ## What the pages after this one are made of, made while it stands.
 var pages := PageAhead.new()
-## Set while Pause is over the page: the page asks for nothing new.
-var covered := false:
-	set(value):
-		if covered != value:
-			covered = value
-			refresh()
 
-var _host: HostPage
 var _town: TownGate
 var _turn := 0
 var _area := Rect2()
@@ -79,19 +69,14 @@ func _init() -> void:
 	_plate.add_child(_title)
 	go_on.pressed.connect(func() -> void: go_chosen.emit(_turn))
 	add_child(go_on)
-	for side: String in ["left", "right", "top", "bottom"]:
-		go_on.set("focus_neighbor_" + side, NodePath("."))
-	go_on.focus_next = NodePath(".")
-	go_on.focus_previous = NodePath(".")
-	# A finger's button only, so that a key's OK never pauses by chance.
-	corner.focus_mode = Control.FOCUS_NONE
+	Parts.keep_focus(go_on)
 	corner.pressed.connect(pause.emit)
 	add_child(corner)
 
 
 ## Once, in the tree and laid out. "Continue" has the focus.
 func show_host(host: HostPage, town: TownGate) -> void:
-	_host = host
+	_listen_to(host)
 	_town = town
 	_alone = host.party_host.party.players.size() == 1
 	_title.text = WORDS_ALONE if _alone else WORDS
@@ -103,8 +88,6 @@ func show_host(host: HostPage, town: TownGate) -> void:
 	# The sides' page or the card comes next: its heads and words are made while this page stands.
 	TeamsPage.ahead(pages, host.party_host.party, _area)
 	pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
-	host.stepped.connect(refresh)
-	host.stepped.connect(_make_ahead)
 	refresh()
 	go_on.grab_focus()
 
@@ -126,7 +109,7 @@ func refresh() -> void:
 	if _host == null or covered:
 		return
 	var party: Party = _host.party_host.party
-	# The step that leaves the goal still reaches the page before the shell closes it.
+	# Once the goal is over, what the page shows stays until it goes.
 	if party.phase != Party.Phase.GOAL:
 		return
 	_turn = party.turn
@@ -144,27 +127,24 @@ func _build_town(party: Party) -> void:
 	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
 
 
-func _make_ahead() -> void:
-	# The step that closes the page still reaches it.
-	if _host != null and not covered:
+func _on_step() -> void:
+	refresh()
+	if not covered:
 		pages.step()
 
 
 func _exit_tree() -> void:
-	if _host != null:
-		# The sides' page shows the same heads and paints only the rest of one that is half done. Before any other page,
-		# and as the party ends, nobody would.
-		if _host.party_host.party.phase != Party.Phase.TEAMS:
-			pages.drop()
-		_host.stepped.disconnect(refresh)
-		_host.stepped.disconnect(_make_ahead)
-		_host = null
+	# The sides' page shows the same heads and paints only the rest of one that is half done. Before any other page,
+	# and as the party ends, nobody would.
+	if _host != null and _host.party_host.party.phase != Party.Phase.TEAMS:
+		pages.drop()
 	# The town is every page's: the next one finds nothing of this picture.
 	if _town != null:
 		_town.view.show_pale(0.0, 1.0)
 		_town.view.lift_toys(0.0)
 		_town.view.lower_crown(0.0, 0)
 		_town = null
+	super()
 
 
 # Every tower has room for its pale floors from the start, so that the camera holds them and does not move; nothing has
