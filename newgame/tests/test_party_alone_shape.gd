@@ -410,15 +410,15 @@ func _every_button_answers(finger: bool) -> void:
 
 ## The buttons that leave the ending where it is, over the same picture, and Skip last.
 func _no_then_keep_then_skip(finger: bool, at: String) -> void:
-	await _use(page.pause.end, finger)
-	await _use(page.pause.no, finger)
-	check(page.pause != null and page.pause.keep.visible, "No goes back to Pause, " + at)
-	eq(_party().phase, Party.Phase.GAME, "No ends nothing, " + at)
-	await _use(page.pause.keep, finger)
-	check(page.pause == null and not _party().paused, "Keep playing, " + at)
-	eq(_shape().flow.screen, Flow.Screen.ENDING, "the ending is not skipped, " + at)
-	page.go_back()
-	await settle()
+	for fresh: bool in [true, false]:
+		if not fresh:
+			for button: Button in [page.pause.end, page.pause.no]: await _use(button, finger)
+			eq([page.pause.keep.visible, _party().phase], [true, Party.Phase.GAME], "No: Pause, nothing ended, " + at)
+		await _use(page.pause.keep, finger)
+		var now := [page.pause == null, _party().paused, _shape().flow.screen]
+		eq(now, [true, false, Flow.Screen.ENDING], "Keep playing, no skip, fresh=%s, %s" % [fresh, at])
+		page.go_back()
+		await settle()
 	await _use(page.pause.skip, finger)
 	eq(_party().phase, Party.Phase.BOARD, "Skip this game, " + at)
 

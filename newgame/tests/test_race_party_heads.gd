@@ -82,6 +82,7 @@ func test_a_driven_minute_keeps_every_head_and_hat_in_reach_and_on_the_screen() 
 				unique[p] = true
 			stands_for[id] = unique.size()
 			points[id] = HullPoints.of(_driver(view, id).mesh as ArrayMesh)
+			check(points[id].size() > 100, "%s: only %d outer points" % [id, points[id].size()])
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
 		var beyond := 0
 		var outside := 0

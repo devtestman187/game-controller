@@ -23,8 +23,8 @@ func test_a_restart_in_the_moment_goes_on_to_the_board() -> void:
 	eq(party().players.map(func(player: Party.Player) -> int: return player.points), points, "the points")
 	await board_page("restart")
 	await card_page("restart game 2", 2)
+	# Driven to the line: a race after a restart must end by itself.
 	await race_page("restart game 2")
-	await finish_race(places_of(2))
 	await results_page("restart game 2")
 	await moment_page("restart game 2")
 	eq(held_rewards().size(), 2, "the next game gives one more")

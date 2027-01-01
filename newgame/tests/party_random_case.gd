@@ -210,6 +210,8 @@ func _step_on() -> void:
 ## Only the way on is pressed, never Skip or End: the party gets to its end page.
 func _to_the_end() -> void:
 	var played := {}
+	# The next Rally is driven to its line: one that can no longer end must be seen here.
+	_raced = false
 	_start_watching()
 	for i in MOST_WAY_ON:
 		if party().phase == Party.Phase.END:

@@ -1,4 +1,4 @@
-## A whole Rally with its ending and everything on, from the line to the results: what is heard, in which order and
+## A Rally's ending with everything on, from the line to the results: what is heard, in which order and
 ## when. The times are the ending's clock (6 s, its first firework at 2.1 s); a picture is 100 ms.
 extends "res://tests/party_sounds_case.gd"
 
