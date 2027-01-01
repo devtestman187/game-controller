@@ -166,13 +166,24 @@ func test_it_stays_in_the_room_and_half_its_height_over_the_top() -> void:
 	check(bottom.feet.y <= 85.0 and bottom.feet.x <= 156.0 - HALF + NEAR, "in the corner: %s" % bottom.feet)
 
 
-func test_it_says_when_the_room_is_too_small() -> void:
-	var stance := _stance()
-	eq(stance.too_small(), false, "the board with its tray")
-	stance.room = Rect2(0, 0, 8, 40)
-	eq(stance.too_small(), true, "narrower than a toy")
-	stance.room = Rect2(0, 0, 40, 7)
-	eq(stance.too_small(), true, "7 and half a toy over it is less than a toy and its ring")
+## Sent away, hopping and with its gloves on a piece; then a new round. It stands at once where its new pointer says,
+## as one just made does, in the same room and off the same other toy.
+func test_a_new_round_starts_it_as_one_just_made() -> void:
+	var others := PackedVector2Array([Vector2(98, 54)])
+	var used := _stance(others)
+	used.board = Rect2(16, 13, 80, 72)
+	_hold(used, Vector2(40, 50), 5)
+	used.sent_to = Vector2(140, 60)
+	_hold(used, Vector2(40, 50), 3)
+	check(used.hopping(), "on its way")
+	used.restart()
+	check(not used.hopping() and not used.placed and used.gloves.is_empty(), "nothing is left of the last round")
+	var made := _stance(others)
+	made.board = used.board
+	for stance: Stance in [used, made]:
+		_hold(stance, Vector2(86, 50), 2)
+	eq([used.feet, used.side, used.gloves], [made.feet, made.side, made.gloves], "stands as the new one")
+	check(used.feet.x < 86.0, "left of the piece, off the other toy: %s" % used.feet)
 
 
 func test_with_an_empty_hand_it_makes_room_for_another_toy_once() -> void:

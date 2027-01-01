@@ -16,6 +16,10 @@ var points: PackedVector2Array
 var radius: float
 ## The corner radius of a shape made by regular(), 0 for the others.
 var _regular_radius := 0.0
+## symmetry_deg(), once asked for; an outline never changes.
+var _symmetry_deg := -1.0
+## A circle's rim(), once asked for.
+var _rim := PackedVector2Array()
 
 
 ## A regular shape that remembers its radius, so that height_of() can work its corners out in 64-bit floats.
@@ -36,6 +40,15 @@ func _init(shape_kind: Kind, corners: PackedVector2Array, circle_radius: float =
 static func rect_corners(width: float, height: float) -> PackedVector2Array:
 	var half := Vector2(width, height) / 2
 	return PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+
+
+## The corners to draw it with, for reading only: its own, or this many for a circle.
+func rim(circle_corners: int) -> PackedVector2Array:
+	if kind != Kind.CIRCLE:
+		return points
+	if _rim.size() != circle_corners:
+		_rim = regular_corners(circle_corners, radius)
+	return _rim
 
 
 ## The corners turned clockwise and moved to "at".
@@ -120,6 +133,12 @@ func distance_to(point: Vector2, at: Vector2, angle_deg: float) -> float:
 
 ## The smallest turn that maps the shape onto itself: 0 for a circle (any angle), 360 when only a full turn does.
 func symmetry_deg() -> float:
+	if _symmetry_deg < 0.0:
+		_symmetry_deg = _symmetry()
+	return _symmetry_deg
+
+
+func _symmetry() -> float:
 	if kind == Kind.CIRCLE:
 		return 0.0
 	var tolerance := Constants.SYMMETRY_TOLERANCE * maxf(1.0, radius)

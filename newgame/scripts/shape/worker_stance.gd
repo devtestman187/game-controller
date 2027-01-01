@@ -61,46 +61,66 @@ var gloves := PackedVector2Array()
 ## 1 when it stands right of the piece or pointer, -1 left of it.
 var side := 1.0
 
-var _placed := false
+## Whether it has stood anywhere since it was made or started again.
+var placed := false
+
 var _holding := false
+## The gloves' two rows on the held piece, the upper one first.
+var _rows := Vector2.ZERO
 var _hop := 1.0
 var _hop_from := Vector2.ZERO
 var _rest_s := 0.0
+
+
+## A new round: it has stood nowhere yet. Where it may stand and its own size stay.
+func restart() -> void:
+	sent_to = Vector2.INF
+	feet = Vector2.ZERO
+	gloves.clear()
+	side = 1.0
+	placed = false
+	_holding = false
+	_hop = 1.0
+	_rest_s = 0.0
 
 
 ## held is the held piece's outline on the board, empty when the hand is.
 func step(pointer: Vector2, held: PackedVector2Array, delta_s: float) -> void:
 	if sent_to.is_finite():
 		_follow(sent_to, delta_s)
-		gloves = _resting_gloves()
+		_rest_gloves()
 		return
 	var box := _box(held)
 	var middle := pointer if held.is_empty() else box.get_center()
 	var foot_y := _foot_y(middle.y)
 	var picked_up := not held.is_empty() and not _holding
 	_holding = not held.is_empty()
+	if _holding:
+		_rows = _rows_on(box, foot_y)
 	_rest_s = maxf(0.0, _rest_s - delta_s)
-	if picked_up or not _placed:
-		var chosen := _best_side(held, middle, foot_y)
-		if _placed and chosen != side:
-			_start_hop()
-		side = chosen
-	elif not _fits(held, middle, foot_y, side) and _fits(held, middle, foot_y, -side):
+	var before := side
+	var edges := _edges(held, side)
+	var x := _foot_x(middle, edges, side)
+	if picked_up or not placed:
+		side = _best_side(held, middle, foot_y)
+	elif not _fits(x) and _fits(_foot_x(middle, _edges(held, -side), -side)):
 		side = -side
-		_start_hop()
 	elif not _holding and _rest_s == 0.0 and _makes_room(middle, foot_y):
 		side = -side
 		_rest_s = REST_S
-		_start_hop()
-	gloves = _gloves(held, middle, foot_y)
-	_follow(Vector2(_foot_x(held, middle, foot_y, side), foot_y), delta_s)
+	if side != before:
+		edges = _edges(held, side)
+		x = _foot_x(middle, edges, side)
+		if placed:
+			_start_hop()
+	_put_gloves(middle, edges)
+	_follow(Vector2(x, foot_y), delta_s)
 
 
 ## Takes the gloves off the piece without a step: the feet stay where they are.
 func let_go() -> void:
 	if _holding:
-		_holding = false
-		gloves = _resting_gloves()
+		_rest_gloves()
 
 
 func hopping() -> bool:
@@ -112,18 +132,14 @@ func hop_height() -> float:
 	return sin(clampf(_hop, 0.0, 1.0) * PI) * HOP_HIGH
 
 
-func too_small() -> bool:
-	return room.size.x < 2.0 * HALF_WIDE or room.size.y + TALL / 2.0 < TALL + BELOW
-
-
 func _start_hop() -> void:
 	_hop = 0.0
 	_hop_from = feet
 
 
 func _follow(to: Vector2, delta_s: float) -> void:
-	if not _placed:
-		_placed = true
+	if not placed:
+		placed = true
 		feet = to
 	elif hopping():
 		_hop = minf(1.0, _hop + delta_s / HOP_S)
@@ -159,11 +175,11 @@ func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> flo
 	var line := (board if board.has_area() else room).get_center().x
 	var outer := 0.0 if absf(middle.x - line) < MIDDLE_WIDTH else signf(middle.x - line)
 	for way: float in [1.0, -1.0]:
-		var spot := Vector2(_foot_x(held, middle, foot_y, way), foot_y)
-		var near := _nearest(spot)
+		var x := _foot_x(middle, _edges(held, way), way)
+		var near := _nearest(Vector2(x, foot_y))
 		var space := room.end.x - middle.x if way > 0.0 else middle.x - room.position.x
 		var value := near + 10.0 * space / maxf(room.size.x, 1.0)
-		if _fits(held, middle, foot_y, way):
+		if _fits(x):
 			value += FITS_SCORE
 		if near >= CROWD:
 			value += FREE_SCORE
@@ -177,10 +193,9 @@ func _best_side(held: PackedVector2Array, middle: Vector2, foot_y: float) -> flo
 
 ## With an empty hand: whether another toy stands where it stands and nobody on the other side.
 func _makes_room(middle: Vector2, foot_y: float) -> bool:
-	var none := PackedVector2Array()
-	return _nearest(Vector2(_foot_x(none, middle, foot_y, side), foot_y)) < CROWD \
-		and _fits(none, middle, foot_y, -side) \
-		and _nearest(Vector2(_foot_x(none, middle, foot_y, -side), foot_y)) >= CROWD
+	var here := _foot_x(middle, Vector2.ZERO, side)
+	var there := _foot_x(middle, Vector2.ZERO, -side)
+	return _nearest(Vector2(here, foot_y)) < CROWD and _fits(there) and _nearest(Vector2(there, foot_y)) >= CROWD
 
 
 ## How far the nearest other toy is, OTHERS_FAR at most.
@@ -191,40 +206,44 @@ func _nearest(spot: Vector2) -> float:
 	return near
 
 
-func _fits(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> bool:
-	var x := _foot_x(held, middle, foot_y, way)
+func _fits(x: float) -> bool:
 	return x - HALF_WIDE >= room.position.x and x + HALF_WIDE <= room.end.x
 
 
-## The gloves' two rows on the screen, the upper one first.
-func _rows(held: PackedVector2Array, foot_y: float) -> Vector2:
-	var box := _box(held)
+func _rows_on(box: Rect2, foot_y: float) -> Vector2:
 	var apart := minf(GLOVES_APART, box.size.y * SMALL_SHARE)
 	var mid := clampf(foot_y - UNDER, box.position.y + 2.0 * apart, box.end.y - 2.0 * apart)
 	return Vector2(mid - apart, mid + apart)
 
 
-func _foot_x(held: PackedVector2Array, middle: Vector2, foot_y: float, way: float) -> float:
-	if held.is_empty():
+## How far the held piece reaches to this side at the gloves' two rows; nothing for an empty hand.
+func _edges(held: PackedVector2Array, way: float) -> Vector2:
+	return Vector2(_edge_x(held, _rows.x, way), _edge_x(held, _rows.y, way)) if _holding else Vector2.ZERO
+
+
+## Where the feet go on this side of the pointer, or of the piece with these edges.
+func _foot_x(middle: Vector2, edges: Vector2, way: float) -> float:
+	if not _holding:
 		return middle.x + way * STAND_EMPTY
-	var rows := _rows(held, foot_y)
-	var edge := maxf(way * _edge_x(held, rows.x, way), way * _edge_x(held, rows.y, way))
 	# Never over the piece's middle, however narrow the piece is where the gloves are.
-	return way * maxf(edge + STAND, way * middle.x + HALF_WIDE + 0.2)
+	return way * maxf(maxf(way * edges.x, way * edges.y) + STAND, way * middle.x + HALF_WIDE + 0.2)
 
 
-func _gloves(held: PackedVector2Array, middle: Vector2, foot_y: float) -> PackedVector2Array:
-	if held.is_empty():
+func _put_gloves(middle: Vector2, edges: Vector2) -> void:
+	gloves.resize(2)
+	if _holding:
+		gloves[0] = Vector2(edges.x, _rows.x)
+		gloves[1] = Vector2(edges.y, _rows.y)
+	else:
 		var x := middle.x + side * REACH_SHORT
-		return PackedVector2Array([Vector2(x, middle.y - 1.2), Vector2(x, middle.y + 1.2)])
-	var rows := _rows(held, foot_y)
-	return PackedVector2Array([Vector2(_edge_x(held, rows.x, side), rows.x),
-		Vector2(_edge_x(held, rows.y, side), rows.y)])
+		gloves[0] = Vector2(x, middle.y - 1.2)
+		gloves[1] = Vector2(x, middle.y + 1.2)
 
 
-## Where the gloves are of a toy that reaches for no pointer and no piece.
-func _resting_gloves() -> PackedVector2Array:
-	return _gloves(PackedVector2Array(), feet - Vector2(side * STAND_EMPTY, UNDER), feet.y)
+## The gloves of a toy that reaches for no pointer and no piece.
+func _rest_gloves() -> void:
+	_holding = false
+	_put_gloves(feet - Vector2(side * STAND_EMPTY, UNDER), Vector2.ZERO)
 
 
 ## The outline's farthest point to this side along the line at height y.

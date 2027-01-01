@@ -20,6 +20,8 @@ const Meshes := preload("res://scripts/shape/worker_meshes.gd")
 ## The one player's side.
 const PLAYER := 0
 const EDGE_WIDTH := 1.4
+## A sign lies this far over the top of every piece it could lie on.
+const SIGN_OVER := 0.2
 ## The lit target lies over the toy, which may stand on it: nothing hides it.
 const HINT_HIGH := 26.0
 ## A stall moves the toy by at most this much time.
@@ -70,18 +72,9 @@ func _init(player_look: PlayerLook = null) -> void:
 ## see-through as the ring at its feet, all without a shadow. The caller owns the nodes.
 static func warm_up_nodes() -> Array[Node3D]:
 	var kit := Kit.new()
-	return [_warm_up_box("MarksWarmUp", HandLook.unlit(kit)), _warm_up_box("HeadWarmUp", Meshes.material()),
-		_warm_up_box("RingWarmUp", Meshes.ground_material())]
-
-
-static func _warm_up_box(node_name: String, material: Material) -> MeshInstance3D:
-	var mesher := Models.Mesher.new()
-	mesher.box(Vector3.ZERO, Vector3.ONE, Kit.INK)
-	var out := MeshInstance3D.new()
-	out.name = node_name
-	out.mesh = mesher.mesh(material)
-	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return out
+	return [PieceModels.warm_up_box("MarksWarmUp", HandLook.unlit(kit), Kit.INK),
+		PieceModels.warm_up_box("HeadWarmUp", Meshes.material(), Kit.INK),
+		PieceModels.warm_up_box("RingWarmUp", Meshes.ground_material(), Kit.INK)]
 
 
 ## Once the round is over: the toy of the winning side cheers, another claps; alone the player's side is 0.
@@ -134,14 +127,14 @@ func _show_signs(board: Board) -> void:
 		return
 	_signs_from = from
 	var m := Models.Mesher.new()
-	var lying := 2 * board.lies.size() * View.LAYER_STEP + PieceModels.PIECE_HEIGHT + 0.2
+	var lying := View.lying_top(board.lies.size()) + SIGN_OVER
 	for i in board.lies.size():
 		if board.lies[i].state == Lie.State.WRONG:
 			var corners := corners_of(board, i, 1.0)
 			Shapes.outline(m, corners, Vector2(EDGE_WIDTH, lying), Shapes.WRONG)
 			Shapes.cross_badge(m, badge_at(board, i, covered), lying + Shapes.PART_STEP)
 	if board.drop_slot() >= 0:
-		var top := View.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + 0.2
+		var top := View.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + SIGN_OVER
 		var corners := corners_of(board, board.held, toy.piece_scale)
 		Shapes.outline(m, corners, Vector2(EDGE_WIDTH, top), Shapes.READY)
 		Shapes.check_badge(m, badge_at(board, board.held, covered), top + Shapes.PART_STEP)

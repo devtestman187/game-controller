@@ -41,8 +41,7 @@ func move(from: int, at: Transform3D) -> void:
 ## Every color to its own shade of gray, lifted as the town's away toys are.
 func gray() -> void:
 	for i in _colors.size():
-		var light := _colors[i].get_luminance()
-		_colors[i] = Color(Color(light, light, light).lerp(Color.WHITE, TownMesh.GRAY_LIFT), _colors[i].a)
+		_colors[i] = Color(TownMesh.gray_of(_colors[i]), _colors[i].a)
 
 
 ## Adds everything another has, as it is: a piece built in a step of its own.

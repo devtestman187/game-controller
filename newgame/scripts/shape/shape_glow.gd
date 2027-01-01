@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const Models := preload("res://scripts/models.gd")
+const Models := preload("res://scripts/shape/shape_models.gd")
 
 ## The shine's linear luminance at full dusk: a floor that lifts the dark colors off the board (1.6 to 1 and more),
 ## and a share of the color's own, so that the light colors stay the lighter ones.
@@ -68,10 +68,4 @@ static func _color(rgb: Vector3) -> Color:
 
 ## A shining shape, drawn once under the board so that the shader is compiled before the ending.
 static func warm_up_node() -> MeshInstance3D:
-	var mesher := Models.Mesher.new()
-	mesher.box(Vector3.ZERO, Vector3.ONE, Color.WHITE)
-	var out := MeshInstance3D.new()
-	out.name = "GlowWarmUp"
-	out.mesh = mesher.mesh(material(Kit.new().material, Color.WHITE))
-	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return out
+	return Models.warm_up_box("GlowWarmUp", material(Kit.new().material, Color.WHITE), Color.WHITE)

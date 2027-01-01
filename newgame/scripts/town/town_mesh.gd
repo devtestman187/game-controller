@@ -25,13 +25,18 @@ static func joined(meshes: Array[Mesh], places: Array[Transform3D], material: Ma
 	return tool.commit()
 
 
+## The color's own shade of gray, lifted toward white.
+static func gray_of(color: Color) -> Color:
+	var light := color.get_luminance()
+	return Color(light, light, light).lerp(Color.WHITE, GRAY_LIFT)
+
+
 ## The same shape with every color turned to its own shade of gray.
 static func gray(mesh: ArrayMesh, material: Material) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	for i in colors.size():
-		var light := colors[i].get_luminance()
-		colors[i] = Color(light, light, light).lerp(Color.WHITE, GRAY_LIFT)
+		colors[i] = gray_of(colors[i])
 	arrays[Mesh.ARRAY_COLOR] = colors
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

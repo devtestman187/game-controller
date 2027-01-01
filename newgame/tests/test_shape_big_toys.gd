@@ -207,7 +207,6 @@ func test_an_away_players_toy_also_goes_into_the_emptied_shelf() -> void:
 	_run(view, game, 0.5)
 	check(tray.has_point(toy.spot()), "in the shelf: %s in %s" % [toy.spot(), tray])
 	check(tray.has_point(flat_xz(toy.ring.position)), "and drawn there: %s" % toy.ring.position)
-	check(tray.has_point(flat_xz(view.rings[0].multimesh.get_instance_transform(0).origin)), "its ring too")
 
 
 ## Leaving puts the piece down, and the toy's gloves come off it: both at its own belly, 5.5 or less from its feet.

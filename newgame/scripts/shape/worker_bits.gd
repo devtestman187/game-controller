@@ -18,6 +18,8 @@ const STAR := Color("#ffc21a")
 ## The puff's clumps, from the piece's middle, and how far out they start.
 const CLUMPS: Array[Vector2] = [Vector2(-1, 0.6), Vector2(1, 0.6), Vector2(0, 1.1)]
 const PUFF_REACH := 6.0
+## A toy walks over the whole board: what moves with it is never left out for where it started.
+const ANYWHERE := AABB(Vector3(-40, -10, -40), Vector3(260, 60, 180))
 
 ## Where each ball is, as the graphics card was last told.
 var places: Array[Transform3D] = []
@@ -33,8 +35,7 @@ func _init() -> void:
 	many.mesh = Meshes.ball()
 	many.instance_count = COUNT
 	many.visible_instance_count = LIMBS
-	# The toy walks over the whole board: never left out for where it started.
-	many.custom_aabb = AABB(Vector3(-40, -10, -40), Vector3(260, 60, 180))
+	many.custom_aabb = ANYWHERE
 	multimesh = many
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

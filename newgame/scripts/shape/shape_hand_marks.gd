@@ -41,11 +41,16 @@ var checks := MultiMeshInstance3D.new()
 ## By piece: the outline it had when it last lay wrong. Worked out again only when it lies somewhere else.
 var wrong_parts: Dictionary[int, Models.Mesher] = {}
 
-## By piece: the place and angle its outline was worked out for.
-var _wrong_at: Dictionary[int, Array] = {}
+## By piece: the place (x, y) and angle (z) its outline was worked out for.
+var _wrong_at: Dictionary[int, Vector3] = {}
+## The pieces marked wrong with their places and angles, the board's changes() they were found at, and where the toys
+## stood when their badges were last placed.
+var _wrong := PackedInt32Array()
+var _wrong_places := PackedVector3Array()
+var _changes := -1
+var _covered: Array[Rect2] = []
 var _meshes := Meshes.new()
 var _flat: StandardMaterial3D
-var _wrong_from: Array = []
 var _time_s := 0.0
 
 
@@ -76,7 +81,9 @@ func steps(puzzle: Puzzle, twins: Array[Same] = []) -> Array[Step]:
 		node._meshes = shared
 		node.wrong_parts.clear()
 		node._wrong_at.clear()
-		node._wrong_from = []
+		node._wrong.clear()
+		node._wrong_places.clear()
+		node._changes = -1
 	var out: Array[Step] = [Step.new("badges", func() -> void: _build_badges(all, count))]
 	for i in count:
 		out.append(Step.new("signs%d" % i, func() -> void: _build_signs(puzzle, i)))
@@ -116,7 +123,7 @@ static func around(rim: PackedVector2Array) -> Array[PackedVector2Array]:
 
 
 static func _top(board: Board) -> float:
-	return BoardNode.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + 0.2
+	return BoardNode.held_height(board.lies.size()) + PieceModels.PIECE_HEIGHT + Marks.SIGN_OVER
 
 
 func _add(node: GeometryInstance3D) -> MeshInstance3D:
@@ -139,33 +146,44 @@ func _show_held(board: Board, hand: int, piece: int, fits: bool) -> void:
 
 
 func _show_wrong(board: Board, covered: Array[Rect2]) -> void:
-	var lying := 2 * board.lies.size() * BoardNode.LAYER_STEP + PieceModels.PIECE_HEIGHT + 0.2
-	var from: Array = []
-	var count := 0
+	var now := board.changes()
+	if now == _changes and covered == _covered:
+		return
+	if now != _changes:
+		_changes = now
+		_find_wrong(board)
+	_covered.assign(covered)
+	var high := BoardNode.lying_top(board.lies.size()) + Marks.SIGN_OVER + Shapes.PART_STEP
+	for n in _wrong.size():
+		_set_badge(crosses, n, Marks.badge_at(board, _wrong[n], covered), high)
+
+
+## Looks which pieces lie wrong, and builds their outlines if they are others than before or lie elsewhere.
+func _find_wrong(board: Board) -> void:
+	var found := PackedInt32Array()
+	var places := PackedVector3Array()
 	for i in board.lies.size():
 		var lie := board.lies[i]
-		if lie.state != Lie.State.WRONG:
-			continue
-		from.append_array([i, lie.pos, lie.angle_deg])
-		_set_badge(crosses, count, Marks.badge_at(board, i, covered), lying + Shapes.PART_STEP)
-		count += 1
-	crosses.multimesh.visible_instance_count = count
-	if from == _wrong_from:
+		if lie.state == Lie.State.WRONG:
+			found.append(i)
+			places.append(Vector3(lie.pos.x, lie.pos.y, lie.angle_deg))
+	if found == _wrong and places == _wrong_places:
 		return
-	_wrong_from = from
+	_wrong = found
+	_wrong_places = places
+	crosses.multimesh.visible_instance_count = found.size()
 	var m := Models.Mesher.new()
-	for n in range(0, from.size(), 3):
-		m.add_shifted(_wrong_part(board, from[n], lying))
+	for n in found.size():
+		m.add_shifted(_wrong_part(board, found[n], places[n]))
 	wrong.mesh = m.mesh(_flat) if m.triangles() > 0 else null
 
 
-## The outline of one wrong piece: the one it had, while it lies and is turned as it was.
-func _wrong_part(board: Board, piece: int, high: float) -> Models.Mesher:
-	var lie := board.lies[piece]
-	var at: Array = [lie.pos, lie.angle_deg]
-	if at != _wrong_at.get(piece):
+## The outline of one wrong piece: the one it had, while it lies and is turned as it was ("at" is its place and angle).
+func _wrong_part(board: Board, piece: int, at: Vector3) -> Models.Mesher:
+	if not _wrong_at.has(piece) or _wrong_at[piece] != at:
 		_wrong_at[piece] = at
 		var part := Models.Mesher.new()
+		var high := BoardNode.lying_top(board.lies.size()) + Marks.SIGN_OVER
 		Shapes.outline(part, Marks.corners_of(board, piece, 1.0), Vector2(Marks.EDGE_WIDTH, high), Shapes.WRONG)
 		wrong_parts[piece] = part
 	return wrong_parts[piece]

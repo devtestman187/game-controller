@@ -8,6 +8,7 @@ const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 
 ## In field units: low enough to read as a flat puzzle piece, high enough to throw a shadow.
 const PIECE_HEIGHT := 2.0
@@ -90,9 +91,7 @@ static func piece_mesh(piece: Piece, material: Material) -> ArrayMesh:
 
 ## The corners around the outline's center, unturned; a circle gets as many as its mesh has.
 static func rim_of(outline: Outline) -> PackedVector2Array:
-	if outline.kind == Outline.Kind.CIRCLE:
-		return Outline.regular_corners(CIRCLE_CORNERS, outline.radius)
-	return outline.points
+	return outline.rim(CIRCLE_CORNERS)
 
 
 ## 1 when the corners go clockwise on screen (y down), -1 the other way round.
@@ -138,11 +137,16 @@ static func _target_lines(m: Models.Mesher, puzzle: Puzzle, color: Color, width:
 
 static func _line(m: Models.Mesher, corners: PackedVector2Array, look: Vector2, color: Color) -> void:
 	for i in corners.size():
-		var a := corners[i]
-		var b := corners[(i + 1) % corners.size()]
-		var along := (b - a).normalized() * look.x / 2.0
-		var across := along.orthogonal()
-		var quad := PackedVector3Array()
-		for p: Vector2 in [a - along + across, b + along + across, b + along - across, a - along - across]:
-			quad.append(Vector3(p.x, look.y, p.y))
-		m.quad(quad, color)
+		Shapes.stroke(m, corners[i], corners[(i + 1) % corners.size()], look, color)
+
+
+## A small box, which never throws a shadow, for a first draw under the board that gets its material's shader compiled.
+## The caller owns it.
+static func warm_up_box(node_name: String, material: Material, color: Color) -> MeshInstance3D:
+	var mesher := Models.Mesher.new()
+	mesher.box(Vector3.ZERO, Vector3.ONE, color)
+	var out := MeshInstance3D.new()
+	out.name = node_name
+	out.mesh = mesher.mesh(material)
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out

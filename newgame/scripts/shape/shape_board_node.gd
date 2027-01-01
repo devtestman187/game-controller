@@ -33,6 +33,12 @@ var pieces: Array[MeshInstance3D] = []
 var shades: Array[MeshInstance3D] = []
 
 var _kit: Kit
+## The board whose pieces stand here, and its changes() when they were last all stood; none once one stands elsewhere.
+var _stood: Board
+var _stood_changes := -1
+## By piece: where it lies, and how large it is there.
+var _places: Array[Transform3D] = []
+var _sizes := PackedFloat64Array()
 ## The board with its target lines and without.
 var _lined: ArrayMesh
 var _plain: ArrayMesh
@@ -54,7 +60,6 @@ func _init(kit: Kit = null) -> void:
 	for plate: MeshInstance3D in [board, tray]:
 		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(plate)
-	tray.mesh = Models.tray_mesh(_kit.material)
 	shelf.material = _kit.material
 	tray.add_child(shelf)
 
@@ -81,10 +86,48 @@ func steps(puzzle: Puzzle, frames: Frames = null, twins: Array[Same] = []) -> Ar
 	return out
 
 
-## Stands every piece where the board has it. Placed pieces keep the picture's order; the others lie over them, the
-## one put down last on top; the one in hand is lifted over all.
+## Stands the pieces where the board has them: all when one came to lie otherwise, else only those in a hand. Placed
+## pieces keep the picture's order; the others lie over them, the one put down last on top; the one in hand is lifted
+## over all.
 func show_lies(board_state: Board) -> void:
-	var lies := board_state.lies
+	var now := board_state.changes()
+	if board_state != _stood or now != _stood_changes:
+		_stood = board_state
+		_stood_changes = now
+		_stand_all(board_state.lies)
+		return
+	for i in board_state.lies.size():
+		var lie := board_state.lies[i]
+		if lie.state == Lie.State.HELD:
+			_places[i] = _place_of(lie.pos, lie.angle_deg, held_height(pieces.size()))
+			_stand(i)
+
+
+## The piece in hand as its toy lifts it, after show_lies(): this much bigger, and its shadow, in place of the sun's,
+## this far aside and over every piece that lies. No offset, no shadow yet.
+func lift(index: int, size: float, offset: Vector2) -> void:
+	if size != _sizes[index]:
+		_sizes[index] = size
+		_stand(index)
+	pieces[index].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade := shades[index]
+	shade.visible = offset != Vector2.ZERO
+	shade.mesh = pieces[index].mesh
+	var high := lying_top(pieces.size()) + SHADE_OVER
+	# The shade is its piece's child, so that it goes where the piece goes from view, and as small into its cell.
+	var full := Transform3D(_places[index].basis.scaled_local(Vector3(size, 1.0, size)), _places[index].origin)
+	shade.transform = full.affine_inverse() * Transform3D(full.basis * Basis.from_scale(Vector3(1.0, SHADE_FLAT, 1.0)),
+		world_at(Vector2(full.origin.x, full.origin.z) + offset, high))
+
+
+## The shelf: its marks, and its pieces small in their cells. Nothing without a shelf.
+func show_shelf(board_state: Board, inks: PackedColorArray, time_s: float) -> void:
+	shelf.show_board(board_state, inks, time_s)
+	for i in shelf.moved:
+		_stand(i)
+
+
+func _stand_all(lies: Array[Lie]) -> void:
 	# Sorted once: going through all pieces again for every piece showed in the TV's time.
 	var layers := PackedInt64Array()
 	for lie in lies:
@@ -93,37 +136,32 @@ func show_lies(board_state: Board) -> void:
 	for i in lies.size():
 		var lie := lies[i]
 		var height := i * LAYER_STEP
-		var size := 1.0
+		_sizes[i] = 1.0
 		if lie.state == Lie.State.HELD:
 			height = held_height(lies.size())
-			size = HELD_SIZE
+			_sizes[i] = HELD_SIZE
 		elif lie.state != Lie.State.LOCKED:
 			# The rank, not the layer itself: layers grow with every drop.
 			height = (lies.size() + layers.bsearch(lie.layer)) * LAYER_STEP
-		place_piece(i, lie.pos, lie.angle_deg, height)
-		pieces[i].scale = Vector3(size, 1.0, size)
+		_places[i] = _place_of(lie.pos, lie.angle_deg, height)
+		_stand(i)
 		pieces[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		shades[i].visible = false
 
 
-## The piece in hand as its toy lifts it, after show_lies(): this much bigger, and its shadow, in place of the sun's,
-## this far aside and over every piece that lies. No offset, no shadow yet.
-func lift(index: int, size: float, offset: Vector2) -> void:
+## The one place that puts a piece's node where it is seen: where the piece lies, as large as it is there, and from
+## there as far to its cell as the shelf has it.
+func _stand(index: int) -> void:
 	var piece := pieces[index]
-	piece.scale = Vector3(size, 1.0, size)
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var shade := shades[index]
-	shade.visible = offset != Vector2.ZERO
-	shade.mesh = piece.mesh
-	var high := 2 * pieces.size() * LAYER_STEP + Models.PIECE_HEIGHT + SHADE_OVER
-	# The shade is its piece's child, so that it goes where the piece goes from view.
-	shade.transform = piece.transform.affine_inverse() * Transform3D(piece.basis * Basis.from_scale(
-		Vector3(1.0, SHADE_FLAT, 1.0)), world_at(Vector2(piece.position.x, piece.position.z) + offset, high))
+	piece.transform = _places[index]
+	piece.scale = Vector3(_sizes[index], 1.0, _sizes[index])
+	if _stood != null:
+		shelf.settle(_stood, index, piece)
 
 
-## The shelf, after show_lies() and lift(): its marks, and its pieces small in their cells. Nothing without a shelf.
-func show_shelf(board_state: Board, inks: PackedColorArray, time_s: float) -> void:
-	shelf.show_board(board_state, pieces, inks, time_s)
+## Over the top of every piece that lies, in full size.
+static func lying_top(count: int) -> float:
+	return 2 * count * LAYER_STEP + Models.PIECE_HEIGHT
 
 
 ## The base of the piece in hand, over every piece that lies.
@@ -158,8 +196,15 @@ func fade_lines(gone: float) -> void:
 
 ## at is a field point and the angle is clockwise on screen, as the rules count it.
 func place_piece(index: int, at: Vector2, angle_deg: float, height: float = -1.0) -> void:
-	var turn := Basis(Vector3.UP, -deg_to_rad(angle_deg))
-	pieces[index].transform = Transform3D(turn, world_at(at, index * LAYER_STEP if height < 0 else height))
+	# It stands elsewhere than its board has it: the next show_lies() stands all anew.
+	_stood = null
+	_sizes[index] = 1.0
+	_places[index] = _place_of(at, angle_deg, index * LAYER_STEP if height < 0 else height)
+	_stand(index)
+
+
+static func _place_of(at: Vector2, angle_deg: float, height: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, -deg_to_rad(angle_deg)), world_at(at, height))
 
 
 static func world_at(field: Vector2, height: float = 0.0) -> Vector3:
@@ -171,6 +216,10 @@ func _empty_pieces(count: int) -> void:
 		old.queue_free()
 	pieces.clear()
 	shades.clear()
+	_stood = null
+	_places.resize(count)
+	_sizes.resize(count)
+	_sizes.fill(1.0)
 	for i in count:
 		pieces.append(_kit.instance(null, "Piece%d" % i, true, self))
 		shades.append(_kit.instance(null, "Shade", false, pieces[i]))

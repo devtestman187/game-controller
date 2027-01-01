@@ -31,15 +31,23 @@ var lines := Lines.new()
 ## One darker cell round the middle of the shelf's field, built with the round and copied to every cell that is empty.
 var dark_cell := Models.Mesher.new()
 
+## The pieces whose way from or to their cell went on in the last show_board(): they are to be settled again.
+var moved := PackedInt32Array()
+
 var _board: Board
 var _time_s := 0.0
 ## By piece: 1 in its cell, 0 full size, between on the way; and where it was last drawn outside its cell.
 var _in_cell := PackedFloat64Array()
 var _outside := PackedVector3Array()
-## By piece: the units per board unit of its picture in its cell.
+## By piece: the units per board unit of its picture in its cell, and its cell's middle.
 var _scales := PackedFloat64Array()
-## What the mesh was last built from.
-var _from: Array = []
+var _homes := PackedVector3Array()
+## What the mesh was last built from: by hand the cell it would take and its color, and the empty cells; and the
+## board's changes() these were worked out for.
+var _takes := PackedInt32Array()
+var _inks := PackedColorArray()
+var _empty := PackedInt32Array()
+var _changes := -1
 
 
 func _init() -> void:
@@ -56,21 +64,37 @@ static func base_mesh(shelf: Shelf, of_material: Material) -> ArrayMesh:
 	return m.mesh(of_material)
 
 
-## Draws the board's shelf, after its pieces were stood where they lie. "inks" are the players' colors, by hand.
-func show_board(board: Board, pieces: Array[MeshInstance3D], inks: PackedColorArray, time_s: float) -> void:
-	var shelf := board.frames.shelf
-	visible = shelf != null
-	if shelf == null:
+## Draws the board's shelf and says in `moved` which pieces to settle(). "inks" are the players' colors, by hand.
+func show_board(board: Board, inks: PackedColorArray, time_s: float) -> void:
+	moved.clear()
+	visible = board.frames.shelf != null
+	if not visible:
 		return
 	if board != _board:
 		_start(board, time_s)
 	var step := maxf(time_s - _time_s, 0.0) / GROW_S
 	_time_s = time_s
-	for cell in shelf.cells.size():
-		var piece := shelf.pieces[cell]
-		_size_piece(pieces[piece], piece, board.lies[piece].state == Lie.State.ON_SHELF,
-			Vector3(shelf.cells[cell].get_center().x, _scales[piece], shelf.cells[cell].get_center().y), step)
+	for piece in _in_cell.size():
+		var goal := 1.0 if board.lies[piece].state == Lie.State.ON_SHELF else 0.0
+		if _in_cell[piece] != goal:
+			_in_cell[piece] = move_toward(_in_cell[piece], goal, step)
+			moved.append(piece)
 	_show_marks(board, inks)
+
+
+## Takes a piece that stands where it lies, in its full size, as far to its cell as it is on the way there.
+func settle(board: Board, piece: int, node: MeshInstance3D) -> void:
+	# A new round's pieces stand as they lie until its shelf is shown.
+	if board != _board:
+		return
+	var share := _in_cell[piece]
+	if board.lies[piece].state == Lie.State.ON_SHELF:
+		# From where it was let go to its cell.
+		node.position = _outside[piece].lerp(_homes[piece], share) if share < 1.0 else _homes[piece]
+	else:
+		_outside[piece] = node.position
+		node.position = node.position.lerp(_homes[piece], share)
+	node.scale *= Vector3.ONE * lerpf(1.0, _scales[piece], share)
 
 
 ## What the shelf is drawn with: itself (the darker cells and the frames) and the outlines.
@@ -82,7 +106,9 @@ func parts() -> Array[GeometryInstance3D]:
 func _start(board: Board, time_s: float) -> void:
 	_board = board
 	_time_s = time_s
-	_from = []
+	_takes.clear()
+	_empty.clear()
+	_changes = -1
 	mesh = null
 	_scales = Shelf.picture_scales(board.puzzle, board.frames.shelf.cell)
 	lines.build(board.frames.shelf, board.puzzle, _scales, material)
@@ -92,55 +118,65 @@ func _start(board: Board, time_s: float) -> void:
 		Vector2(CELL_TOP, EMPTY_TOP), CELL_EDGE, EMPTY)
 	_in_cell.resize(board.lies.size())
 	_outside.resize(board.lies.size())
+	_homes.resize(board.lies.size())
 	for i in board.lies.size():
 		_in_cell[i] = 1.0 if board.lies[i].state == Lie.State.ON_SHELF else 0.0
-
-
-## "cell" is the cell's middle (x, z) and, as y, how large the piece is in it.
-func _size_piece(node: MeshInstance3D, piece: int, shelved: bool, cell: Vector3, step: float) -> void:
-	_in_cell[piece] = move_toward(_in_cell[piece], 1.0 if shelved else 0.0, step)
-	var share := _in_cell[piece]
-	# Low on its cell, and as flat as it is small, so that its shadow stays close.
-	var home := Vector3(cell.x, CELL_TOP, cell.z)
-	if shelved:
-		# From where it was let go to its cell.
-		node.position = _outside[piece].lerp(home, share) if share < 1.0 else home
-	else:
-		_outside[piece] = node.position
-		node.position = node.position.lerp(home, share)
-	var size := lerpf(1.0, cell.y, share)
-	node.scale *= Vector3.ONE * size
+		moved.append(i)
+	for cell in board.frames.shelf.cells.size():
+		var middle := board.frames.shelf.cells[cell].get_center()
+		# Low on its cell, and as flat as it is small, so that its shadow stays close.
+		_homes[board.frames.shelf.pieces[cell]] = Vector3(middle.x, CELL_TOP, middle.y)
 
 
 ## The darker cells and the frames are one mesh, built again only when a cell empties or fills or a hand goes to another
 ## cell. The outlines are only turned (shape_shelf_lines.gd), so that a turning piece builds nothing.
 func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	var shelf := board.frames.shelf
-	var takes: Array[int] = []
-	for hand in board.hands.size():
-		takes.append(-1 if hand >= inks.size() or board.hands[hand].away else board.cell_for(hand))
-	var empty: Array[int] = []
-	for cell in shelf.cells.size():
-		var lie := board.lies[shelf.pieces[cell]]
+	var differs := _look_at_cells(board)
+	if inks != _inks or _takes.size() != board.hands.size():
+		_inks = inks
+		_takes.resize(board.hands.size())
+		differs = true
+	for hand in _takes.size():
+		var cell := -1 if hand >= inks.size() or board.hands[hand].away else board.cell_for(hand)
+		differs = differs or cell != _takes[hand]
+		_takes[hand] = cell
+	if not differs:
+		return
+	var m := Models.Mesher.new()
+	for cell in _empty:
+		var middle := shelf.cells[cell].get_center()
+		m.add_shifted(dark_cell, Vector3(middle.x, 0, middle.y))
+	_frame(m, shelf, _takes, inks)
+	mesh = m.mesh(material) if m.triangles() > 0 else null
+
+
+## Turns the outlines on the empty cells; returns whether other cells are empty than in the last picture.
+func _look_at_cells(board: Board) -> bool:
+	var pieces := board.frames.shelf.pieces
+	var now := board.changes()
+	if now == _changes:
+		# Only a piece in a hand may have turned.
+		for cell in _empty:
+			lines.show_cell(cell, board.lies[pieces[cell]].angle_deg)
+		return false
+	_changes = now
+	var empty := PackedInt32Array()
+	for cell in pieces.size():
+		var lie := board.lies[pieces[cell]]
 		if lie.state == Lie.State.ON_SHELF:
 			lines.show_cell(cell, Lines.HIDDEN_DEG)
 		else:
 			empty.append(cell)
 			lines.show_cell(cell, lie.angle_deg)
-	var from: Array = [takes, inks, empty]
-	if from == _from:
-		return
-	_from = from
-	var m := Models.Mesher.new()
-	for cell in empty:
-		var middle := shelf.cells[cell].get_center()
-		m.add_shifted(dark_cell, Vector3(middle.x, 0, middle.y))
-	_frame(m, shelf, takes, inks)
-	mesh = m.mesh(material) if m.triangles() > 0 else null
+	if empty == _empty:
+		return false
+	_empty = empty
+	return true
 
 
 ## Frames on one cell stand one inside the other; more than two share the width of two.
-static func _frame(m: Models.Mesher, shelf: Shelf, takes: Array[int], inks: PackedColorArray) -> void:
+static func _frame(m: Models.Mesher, shelf: Shelf, takes: PackedInt32Array, inks: PackedColorArray) -> void:
 	for hand in takes.size():
 		if takes[hand] < 0:
 			continue

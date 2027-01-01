@@ -25,7 +25,7 @@ const FOOT := Vector3(1.2, 0.65, 0.7)
 ## Beside a piece it turns a little toward it, in radians.
 const TURN_TO_PIECE := 0.3
 
-## Where it may stand: the board with its tray. See room_too_small().
+## Where it may stand: the board with its tray.
 var room: Rect2:
 	get:
 		return _stance.room
@@ -75,8 +75,8 @@ var _away := false
 var _shown_face := -1
 ## By moment's face: the meshes this look has worn.
 var _faces: Dictionary[int, ArrayMesh] = {}
-## Whether it has been posed since configure().
-var _posed := false
+## What the body it wears covers, seen from above, from its feet.
+var _seen := Rect2()
 var _stance_basis := Meshes.lean_back()
 
 
@@ -98,7 +98,7 @@ func configure(look: PlayerLook) -> void:
 		step.run.call()
 	_look = look.copy()
 	_faces.clear()
-	_stance = _fresh_stance()
+	_stance.restart()
 	moments.start()
 	moments.blink_from = look.color * 0.37
 	_dress(false)
@@ -115,9 +115,8 @@ func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
 			_dress(true)
 			moments.rest()
 		# Gone before its first picture: it still needs a place.
-		if not _posed or _stance.sent_to.is_finite():
+		if not _stance.placed or _stance.sent_to.is_finite():
 			_stance.step(hand.pointer, held, delta_s)
-			_posed = true
 			_draw()
 		elif going:
 			if held.is_empty():
@@ -126,10 +125,10 @@ func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
 		return
 	if _away:
 		_dress(false)
+	var stood := _stance.placed
 	var before := _stance.feet
 	_stance.step(hand.pointer, held, delta_s)
-	moments.step(hand, held, before.distance_to(_stance.feet) if _posed else 0.0, delta_s)
-	_posed = true
+	moments.step(hand, held, before.distance_to(_stance.feet) if stood else 0.0, delta_s)
 	_draw()
 
 
@@ -157,45 +156,35 @@ func spot() -> Vector2:
 	return _stance.feet
 
 
-func room_too_small() -> bool:
-	return _stance.too_small()
-
-
 ## The color of the ring at its feet: the player's, or its gray while they are away.
 func ring_color() -> Color:
-	return _gray(_look.ink()) if _away else _look.ink()
+	return TownMesh.gray_of(_look.ink()) if _away else _look.ink()
 
 
 ## What of the screen it stands on, in field units: no badge may lie there.
 func covers() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	add_covers(out)
+	return out
+
+
+## Adds covers() to what other toys cover.
+func add_covers(out: Array[Rect2]) -> void:
 	var stands := _stance.covers()
 	# Long ears, a wide head or a halo go past the usual size.
-	var seen := ToyMeshes.seen(body.mesh)
-	if seen.has_area():
-		stands = stands.merge(Rect2(seen.position + _stance.feet - Vector2(0, _stance.hop_height()), seen.size))
-	var out: Array[Rect2] = [stands]
+	if _seen.has_area():
+		stands = stands.merge(Rect2(_seen.position + _stance.feet - Vector2(0, _stance.hop_height()), _seen.size))
+	out.append(stands)
 	for glove in _stance.gloves:
 		out.append(Rect2(glove, Vector2.ZERO).grow(Bits.GLOVE))
-	return out
-
-
-func _fresh_stance() -> Stance:
-	var out := Stance.new()
-	out.room = _stance.room
-	out.board = _stance.board
-	out.others = _stance.others
-	out.ceiling = _stance.ceiling
-	out.walls = _stance.walls
-	_posed = false
-	return out
 
 
 func _dress(away: bool) -> void:
 	_away = away
 	body.mesh = ToyMeshes.body(_look, _look.animal, _look.face, away)
-	var seen := ToyMeshes.seen(body.mesh)
-	_stance.tall = maxf(Stance.TALL, -seen.position.y)
-	_stance.half_wide = maxf(Stance.HALF_WIDE, maxf(-seen.position.x, seen.end.x))
+	_seen = ToyMeshes.seen(body.mesh)
+	_stance.tall = maxf(Stance.TALL, -_seen.position.y)
+	_stance.half_wide = maxf(Stance.HALF_WIDE, maxf(-_seen.position.x, _seen.end.x))
 	ring.mesh = Meshes.ground(_look, away)
 	_shown_face = -1
 	if away:
@@ -207,9 +196,9 @@ func _dress(away: bool) -> void:
 	var feet := color.darkened(0.42)
 	var gloves := Kit.WHITE
 	if away:
-		arms = _gray(arms)
-		feet = _gray(feet)
-		gloves = _gray(gloves.darkened(0.15))
+		arms = TownMesh.gray_of(arms)
+		feet = TownMesh.gray_of(feet)
+		gloves = TownMesh.gray_of(gloves.darkened(0.15))
 	bits.paint(arms, feet, gloves)
 
 
@@ -219,11 +208,6 @@ func _wear_face() -> void:
 	if not _faces.has(_shown_face):
 		_faces[_shown_face] = Faces.moment(_look.animal, _look.face, _shown_face)
 	face.mesh = _faces[_shown_face]
-
-
-static func _gray(color: Color) -> Color:
-	var light := color.get_luminance()
-	return Color(light, light, light).lerp(Color.WHITE, TownMesh.GRAY_LIFT)
 
 
 func _draw() -> void:

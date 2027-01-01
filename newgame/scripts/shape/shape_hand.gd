@@ -29,6 +29,10 @@ var held_s: float = 0.0
 ## From the held piece's middle to the pointer.
 var grip: Vector2 = Vector2.ZERO
 var grab_down: bool = false
+## The board's answer to cell_for(), with the pointer and the board's changes() it was worked out for.
+var cell: int = -1
+var cell_at: Vector2 = Vector2.INF
+var cell_changes: int = -1
 
 
 func note(happening: Happening) -> void:
