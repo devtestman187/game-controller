@@ -170,9 +170,11 @@ GROUPS_BY_PREFIX=(test_join_ test_party_ test_rally_ test_shape_ test_race_ test
 RACE=test_race_
 PARTY=test_race_party_
 PARTY_2=test_race_party_c,test_race_party_h
-PARTY_3=test_race_party_f,test_race_party_w
+PARTY_3=test_race_party_f,test_race_party_w,test_party_sounds_whole
 RACE_2=test_race_ed
-RACE_3=test_race_cu,test_race_ra
+RACE_3=test_race_cu,test_race_ra,test_party_sounds_quiet
+# The party's files that run with a short group of the race's, and so not in the first run of the party's.
+AWAY=test_party_sounds_whole,test_party_sounds_quiet
 RACE_4=test_race_l,test_race_s,test_race_w
 JOIN=test_join_
 JOIN_2=test_join_client,test_join_codec,test_join_counts,test_join_host,test_join_la,test_join_pl,test_join_seats,test_join_server,test_join_sweep
@@ -193,7 +195,7 @@ FILES_13=test_party_evening_t
 FILES_14=test_party_board_end,test_party_phone_pau
 FILES_15=test_party_pull_c,test_party_pull_d,test_party_pull_e
 FILES_16=test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r,test_party_color_p,test_party_phone_d
-FILES_17=test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting,test_party_sounds_whole
+FILES_17=test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting,test_party_pause
 FILES_18=test_party_goal,test_party_phone_m,test_party_phone_t,test_party_flat,test_party_end_a,test_party_end_b,test_party_end_c,test_party_end_f
 FILES_19=test_party_shape_pages,test_party_shape_real,test_party_shape_endings,test_party_shape_fit
 FILES_20=test_party_shape_parties,test_party_shape_trouble
@@ -205,9 +207,9 @@ FILES_25=test_party_town_,test_party_card,test_party_trophy,test_party_color_h,t
 FILES_26=test_party_reward_,test_party_layout,test_party_version
 FILES_27=test_party_sk,test_effects_moments
 FILES_28=test_party_pull_a,test_party_host_save,test_engines,test_music_
-FILES_29=test_party_pause,test_hosts_
+FILES_29=test_hosts_,test_party_evening_p
 FILES_30=test_party_look
-FILES_31=test_party_evening_p,test_party_evening_r,test_party_sounds_off
+FILES_31=test_party_evening_r,test_party_sounds_off
 # The sounds' files that are of no family run with short groups of the party's files, not in the first run of the rest.
 MOVED=test_effects_gate,test_effects_moments,test_effects_race,test_engines,test_music_,test_hosts_
 RALLY=test_rally_
@@ -243,7 +245,7 @@ add_group "first $HOUSE tests" "--only=$HOUSE" "--skip=$HOUSE_2"
 add_group "second $HOUSE tests" "--only=$HOUSE_2"
 add_group "sixth $FILES tests" "--only=$FILES_6"
 add_group "twenty-eighth $FILES tests" "--only=$FILES_28"
-add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22,$FILES_23,$FILES_24,$FILES_25,$FILES_26,$FILES_27,$FILES_28,$FILES_29,$FILES_30,$FILES_31"
+add_group "first $FILES tests" "--only=$FILES" "--skip=$FILES_2,$FILES_3,$FILES_4,$FILES_5,$FILES_6,$FILES_7,$FILES_8,$FILES_9,$FILES_10,$FILES_11,$FILES_12,$FILES_13,$FILES_14,$FILES_15,$FILES_16,$FILES_17,$FILES_18,$FILES_19,$FILES_20,$FILES_21,$FILES_22,$FILES_23,$FILES_24,$FILES_25,$FILES_26,$FILES_27,$FILES_28,$FILES_29,$FILES_30,$FILES_31,$AWAY"
 add_group "nineteenth $FILES tests" "--only=$FILES_19"
 add_group "twentieth $FILES tests" "--only=$FILES_20"
 add_group "twenty-first $FILES tests" "--only=$FILES_21"
