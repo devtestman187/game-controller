@@ -71,6 +71,17 @@ func test_a_write_that_cannot_be_made_says_so() -> void:
 	check(SavedJson.write(FOLDER + "/none/party.json", 2, {}) != OK, "an error comes back")
 
 
+func test_a_write_that_fails_leaves_the_old_save() -> void:
+	_clean()
+	eq(SavedJson.write(PATH, 2, {"a": "Fox"}), OK, "the first write")
+	# A folder where the second file goes: it cannot be opened.
+	DirAccess.make_dir_absolute(SECOND)
+	check(SavedJson.write(PATH, 2, {"a": "Moon"}) != OK, "the failure is told")
+	DirAccess.remove_absolute(SECOND)
+	eq(_read(), {"a": "Fox"}, "what was there")
+	_clean()
+
+
 func test_the_second_file_is_read_when_the_first_is_missing() -> void:
 	_clean()
 	_put_text(SECOND, '{"version":2,"a":"Fox"}')

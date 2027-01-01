@@ -27,10 +27,10 @@ func test_what_is_written_is_read_again() -> void:
 
 func test_a_write_that_fails_leaves_the_old_text() -> void:
 	var path := _fresh()
-	eq(TextFile.put(path, "old"), OK, "the first write")
+	eq(TextFile.new(path).put("old"), OK, "the first write")
 	# A folder where the second file goes: it cannot be opened.
 	DirAccess.make_dir_absolute(path + ".new")
-	check(TextFile.put(path, "new") != OK, "the failure is told")
+	check(TextFile.new(path).put("new") != OK, "the failure is told")
 	eq(FileAccess.get_file_as_string(path), "old", "what was there")
 	DirAccess.remove_absolute(path + ".new")
 
