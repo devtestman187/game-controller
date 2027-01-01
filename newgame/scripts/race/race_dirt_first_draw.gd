@@ -9,6 +9,7 @@ const Drift := preload("res://scripts/race/race_drift.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const Vehicles := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const PodiumCast := preload("res://scripts/race/race_podium_cast.gd")
 
 ## Any size draws; a small one costs next to nothing.
 const SIDE_PX := 16
@@ -42,6 +43,10 @@ func steps() -> Array[Callable]:
 	for i in DirtWarmUp.SHAPES:
 		out.append(_show_one.bind(i))
 	out.append(_lit_part.show)
+	# The letters of the ending's large figures are drawn up here too: once made, the font keeps them.
+	var spots := PodiumCast.spots(PodiumCast.HIGH.size())
+	for i in spots.size():
+		out.append(_show_figure.bind(i, spots[i]))
 	out.append(queue_free)
 	return out
 
@@ -55,6 +60,12 @@ func _make() -> void:
 	for shape: Node3D in _shapes.get_children():
 		shape.visible = false
 	_shapes.picture(true, _eye.transform)
+
+
+func _show_figure(place: int, spot: Vector2) -> void:
+	var figure := PodiumCast.number(place, spot)
+	figure.position = Vector3.ZERO
+	add_child(figure)
 
 
 func _show_one(index: int) -> void:

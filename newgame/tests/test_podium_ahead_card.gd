@@ -170,6 +170,37 @@ func test_nothing_is_first_drawn_in_the_last_half_second_of_the_count() -> void:
 	check(ending.drawn() > 0 and ending.pieces_left() == 0, "all drawn and done: %d drawn" % ending.drawn())
 
 
+## A letter is drawn up the first time it is shown, and the steps' figures are large: the card's hidden picture shows
+## them, one a picture.
+func test_the_card_draws_the_steps_figures_unseen_one_a_picture() -> void:
+	Ahead.warmed = false
+	var page := await _start(2)
+	var now: Array[int] = [0]
+	page.ahead.clock = func() -> int: return now[0]
+	var shown: Array[String] = []
+	var most := 0
+	var before := 0
+	for i in MOST_PICTURES:
+		if page.rally != null:
+			break
+		page.ahead.follow(page.host.party_host.party.players)
+		page.ahead.step()
+		var warm := page.find_child("DirtFirstDraw", true, false)
+		if warm != null:
+			var figures := warm.find_children("*", "Label3D", true, false)
+			most = maxi(most, figures.size() - before)
+			before = figures.size()
+			for figure: Label3D in figures:
+				if not shown.has(figure.text):
+					shown.append(figure.text)
+		page.host.picture(SCREEN_MS)
+		now[0] += SCREEN_MS
+	shown.sort()
+	eq(shown, ["1", "2", "3"] as Array[String], "figures drawn on the card")
+	eq(most, 1, "figures more a picture")
+	await settle()
+
+
 func test_a_race_skipped_on_the_card_leaves_nothing_of_the_ending() -> void:
 	var page := await _start(2)
 	var now: Array[int] = [0]
