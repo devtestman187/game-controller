@@ -5,7 +5,9 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Vehicles := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const VehicleTable := preload("res://scripts/vehicles/vehicle_table.gd")
+const VehiclePen := preload("res://scripts/vehicles/vehicle_pen.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
@@ -188,16 +190,19 @@ func car(look: PlayerLook) -> ArrayMesh:
 	return _cars_built.take(key)
 
 
-# The body with its four wheels.
+# The body of the vehicle of the look's animal, with its wheels.
 func _body(look: PlayerLook) -> ArrayMesh:
 	var key := "body %s" % look.paint_key()
 	if not _parts.has(key):
-		var meshes: Array[Mesh] = [_cars.body_mesh(look.ink())]
+		var body := VehiclePen.new()
+		body.painted_light = true
+		Vehicles.draw(body, look.animal, look.ink())
+		var meshes: Array[Mesh] = [body.mesh(_kit.material)]
 		var places: Array[Transform3D] = [Transform3D.IDENTITY]
 		var wheel := _cars.wheel_mesh()
-		for at: Vector3 in CarParts.WHEEL_AT:
+		for at in VehicleTable.of(look.animal).wheels:
 			meshes.append(wheel)
-			places.append(Transform3D(Basis.IDENTITY, at))
+			places.append(at)
 		_keep(_parts, key, TownMesh.joined(meshes, places, _kit.material))
 	return _parts.take(key)
 
@@ -222,4 +227,4 @@ func _at_the_wheel(look: PlayerLook) -> ArrayMesh:
 func _build_car(look: PlayerLook) -> ArrayMesh:
 	var face := Basis(Vector3.UP, PI).scaled_local(Vector3.ONE * SpeedCars.DRIVER_SCALE)
 	return TownMesh.joined([_body(look), _driver(look)],
-		[Transform3D.IDENTITY, Transform3D(face, CarParts.DRIVER_AT)], _kit.material)
+		[Transform3D.IDENTITY, Transform3D(face, VehicleTable.of(look.animal).driver_at)], _kit.material)

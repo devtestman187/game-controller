@@ -1,18 +1,20 @@
 ## Rally's prizes for a floor of a trophy house, as plain arrays like a statue's (HouseStatue), so that the house treats
-## every prize alike: a gold or silver cup beside the player's car with their toy at the wheel, or the car alone.
+## every prize alike: a gold or silver cup beside the player's car with their toy at the wheel, or the car alone. The
+## car is the vehicle of the player's animal.
 ## Few and large shapes, at most 500 triangles a cup or car: they are seen about 50 to 140 px high.
 ## What these functions return is built once a look and shared: read it, never write into it.
 extends RefCounted
 
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 ## Loaded by name when the first car is built: the title's houses bring this script but show no car.
 const SMALL_HEAD := "res://scripts/toys/small_head.gd"
+## The winner's vehicle, loaded by name for the same reason.
+const LIGHT_BODIES := "res://scripts/vehicles/light_bodies.gd"
 
 ## Silver is darker than gold by far more than its missing hue, so that the two differ for every eye.
 const GOLD: Array[Color] = [Color("#ffc21a"), Color("#ffda55"), Color("#e39a12"), Color("#fff3b8")]
@@ -132,9 +134,7 @@ static func _star(m: Models.Mesher, middle: Vector3, radius: float) -> void:
 static func _car(look: PlayerLook) -> HouseStatue:
 	var ink := look.ink()
 	var body := Models.Mesher.new()
-	_body(body, ink)
-	for at: Vector3 in CarParts.WHEEL_AT:
-		_wheel(body, at)
+	(load(LIGHT_BODIES) as GDScript).call("add", body, look.animal, ink)
 	body.cylinder(Vector3(0, 1.45, HEAD_AT.z), Vector3(0.7, 0.5, 0.6), ink.darkened(0.15), 6)
 	var head := Models.Mesher.new()
 	(load(SMALL_HEAD) as GDScript).call("add", head, look)
@@ -144,45 +144,6 @@ static func _car(look: PlayerLook) -> HouseStatue:
 	_append(out, _taken(body), Transform3D(turn, Vector3.ZERO))
 	_append(out, _taken(head), Transform3D(head_turn, turn * HEAD_AT))
 	return _standing(out)
-
-
-# The toy car's body, nose toward -z: eight sides and a soft edge round the top.
-static func _body(m: Models.Mesher, ink: Color) -> void:
-	var rim := _eight(Vector2(1.0, 2.05), 0.55)
-	var inner := _eight(Vector2(0.78, 1.83), 0.45)
-	for i in rim.size():
-		var j := (i + 1) % rim.size()
-		var out := Vector3(rim[i].x + rim[j].x, 0, rim[i].y + rim[j].y)
-		var low: Array[Vector3] = [Vector3(rim[i].x, 0.4, rim[i].y), Vector3(rim[j].x, 0.4, rim[j].y)]
-		var high: Array[Vector3] = [Vector3(rim[i].x, 1.05, rim[i].y), Vector3(rim[j].x, 1.05, rim[j].y)]
-		var top: Array[Vector3] = [Vector3(inner[i].x, 1.3, inner[i].y), Vector3(inner[j].x, 1.3, inner[j].y)]
-		m.quad([low[0], low[1], high[1], high[0]], ink, out)
-		m.quad([high[0], high[1], top[1], top[0]], ink, out + Vector3.UP)
-		m.flat(Vector3(0, 1.3, 0), top[0], top[1], ink, Vector3.UP)
-	m.box(Vector3(0, 1.33, -1.15), Vector3(0.5, 0.1, 1.2), Kit.WHITE)
-	m.box(Vector3(0, 1.32, 0.35), Vector3(1.5, 0.12, 1.6), ink.darkened(0.3))
-	m.box(Vector3(0, 0.55, -2.05), Vector3(1.4, 0.28, 0.25), Kit.INK)
-	for x: float in [-0.5, 0.5]:
-		m.ball(Vector3(x, 0.92, -2.02), Vector3(0.27, 0.27, 0.16), Color("#fff6b0"), Vector2i(4, 2))
-
-
-static func _eight(half: Vector2, corner: float) -> Array[Vector2]:
-	return [Vector2(half.x, half.y - corner), Vector2(half.x - corner, half.y), Vector2(corner - half.x, half.y),
-		Vector2(-half.x, half.y - corner), Vector2(-half.x, corner - half.y), Vector2(corner - half.x, -half.y),
-		Vector2(half.x - corner, -half.y), Vector2(half.x, corner - half.y)]
-
-
-# A dark tire with a pale hub on its outer side.
-static func _wheel(m: Models.Mesher, at: Vector3) -> void:
-	var radius := CarParts.WHEEL_RADIUS * 1.15
-	var middle := Vector3(at.x * 1.12, radius, at.z)
-	m.cylinder(middle, Vector3(radius, radius, 0.5), Kit.INK, 7, Basis(Vector3.BACK, PI / 2.0))
-	var out := Vector3(signf(at.x), 0, 0)
-	var hub := middle + out * 0.27
-	for i in 6:
-		var a := Vector2.from_angle(TAU * i / 6.0) * radius * 0.52
-		var b := Vector2.from_angle(TAU * (i + 1) / 6.0) * radius * 0.52
-		m.flat(hub, hub + Vector3(0, a.y, a.x), hub + Vector3(0, b.y, b.x), Kit.CREAM, out)
 
 
 static func _empty() -> HouseStatue:

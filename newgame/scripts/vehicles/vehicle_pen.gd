@@ -16,6 +16,9 @@ const UNDER := 0.99
 ## Twice a triangle's area, squared, under which it has none, in units to the fourth.
 const NO_AREA := 1e-10
 
+## For a picture that joins the body to other parts under one plain material: a lit part is then painted its light's
+## color, as that material reads no light.
+var painted_light := false
 ## Each corner's texel of LIGHTS; empty for a body that gives none.
 var _uvs := PackedVector2Array()
 
@@ -23,6 +26,10 @@ var _uvs := PackedVector2Array()
 ## Makes everything added since there were `from` triangles give LIGHTS[light] itself. Draw it in black, or the sun's
 ## light adds to it.
 func light_since(from: int, light: int) -> void:
+	if painted_light:
+		for i in range(from * 3, _points.size()):
+			_colors[i] = LIGHTS[light]
+		return
 	var had := _uvs.size()
 	_uvs.resize(_points.size())
 	# Corners from before this part, and added since the part before, give none.
