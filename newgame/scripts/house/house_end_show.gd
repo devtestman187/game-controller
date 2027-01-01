@@ -63,8 +63,9 @@ var _fireworks: EndFireworks
 var _dusk: MeshInstance3D
 ## The camera and screen the bursts were last placed for.
 var _placed_for: Array = []
-## Whether the last play() left everything as it stays.
-var _rests := false
+## The town's count of aims when a play() left everything as it stays; a town aimed since has hung its crown its own
+## way. -1 while something still moves.
+var _rests_at := -1
 
 
 ## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more.
@@ -77,7 +78,7 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 	_winners = winners
 	_kept = kept
 	_placed_for = []
-	_rests = false
+	_rests_at = -1
 	_ahead.clear()
 	for i in _lots.size():
 		var lot := _lots[i]
@@ -101,11 +102,11 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 
 func play(seconds: float) -> void:
 	# The page stays open for as long as the players like: once all has come to rest on a town that stands, nothing is
-	# worked out again until the town builds or setup() is called.
-	var stands := _view.ahead.left() == 0
-	if _rests and stands and seconds >= RESTS_S:
+	# worked out again until the town builds or is aimed, or setup() is called.
+	var over := seconds >= RESTS_S and _view.ahead.left() == 0
+	if over and _rests_at == _view.aims:
 		return
-	_rests = stands and seconds >= RESTS_S and _ahead.is_empty() and _all_toys_stand()
+	_rests_at = _view.aims if over and _ahead.is_empty() and _all_toys_stand() else -1
 	if not _ahead.is_empty():
 		var next: Step = _ahead.pop_front()
 		next.run.call()

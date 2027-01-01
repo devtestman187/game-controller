@@ -45,6 +45,16 @@ func test_a_new_setup_places_the_crown_again() -> void:
 	check(_crown().position != MOVED, "placed after setup()")
 
 
+## The town hangs its crown anew when it is aimed, and nobody asked it for one: the winner's would be gone for good.
+func test_a_town_aimed_after_the_end_gives_the_winner_their_crown_back() -> void:
+	await _end()
+	_play_out()
+	var sat := _crown().position
+	_town.aim_if_due()
+	_show.play(OVER_S + PICTURE_S)
+	eq([_crown().visible, _crown().position], [true, sat], "the crown seen and its place, one picture after the aim")
+
+
 ## A player who leaves late hangs their arms: their toy is another one, built after the show was over.
 func test_a_toy_built_after_the_end_is_dressed_for_it() -> void:
 	await _end()
