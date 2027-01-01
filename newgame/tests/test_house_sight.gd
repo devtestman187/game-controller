@@ -86,20 +86,23 @@ func _hidden(each: HouseFloor, houses: int, floors: int, level: int) -> Vector2i
 	var star_top := foot + (STAR_TOP_NARROW if houses > 4 and each.stars == 3 else STAR_TOP)
 	var out := Vector2i.ZERO
 	var places := Layout.places(houses)
+	# How often each eye looks at the house: a phone's is the same at both ends of the row, and so is a lone house's.
+	var eyes: Dictionary[Vector3, int] = {}
 	for x: float in [places[0].x, places[-1].x]:
-		for eye in _eyes(each, houses, Vector3(x, floors, level), own):
-			var from := eye - Vector3(x, 0, 0)
-			for point in points:
-				if each.golden:
-					var covers := point.z < STAR_Z or _crossing(from, point, STAR_Z).y < star_top - GRAZE
-					covers = covers or _crossing(from, point, ROOF_Z).y > ceiling + GRAZE
-					out += Vector2i(int(covers), 1)
-					continue
-				var low_at := _crossing(from, point, FRONT_Z)
-				var high_at := _crossing(from, point, ROOF_Z if roofed else FRONT_Z)
-				var behind := point.z < FRONT_Z and (low_at.y < foot + HouseMesh.ledge(each, houses) - GRAZE or absf(low_at.x) > half + GRAZE)
-				behind = behind or high_at.y > ceiling + GRAZE and point.z < high_at.z
-				out += Vector2i(int(behind), 1)
+		for from in _eyes(each, houses, Vector3(x, floors, level), own):
+			eyes[from] = eyes.get(from, 0) + 1
+	for from: Vector3 in eyes:
+		for point in points:
+			if each.golden:
+				var covers := point.z < STAR_Z or _crossing(from, point, STAR_Z).y < star_top - GRAZE
+				covers = covers or _crossing(from, point, ROOF_Z).y > ceiling + GRAZE
+				out += Vector2i(int(covers), 1) * eyes[from]
+				continue
+			var low_at := _crossing(from, point, FRONT_Z)
+			var high_at := _crossing(from, point, ROOF_Z if roofed else FRONT_Z)
+			var behind := point.z < FRONT_Z and (low_at.y < foot + HouseMesh.ledge(each, houses) - GRAZE or absf(low_at.x) > half + GRAZE)
+			behind = behind or high_at.y > ceiling + GRAZE and point.z < high_at.z
+			out += Vector2i(int(behind), 1) * eyes[from]
 	return out
 
 
@@ -114,7 +117,7 @@ func _prize_points(each: HouseFloor, houses: int, foot: float) -> PackedVector3A
 	return PackedVector3Array(once.keys())
 
 
-# The layout's cameras that show the floor; `spot` is (the house's x, its floors, the floor's level).
+# Where the layout's cameras that show the floor are, as seen from the house's own middle; `spot` is (the house's x, its floors, the floor's level).
 func _eyes(each: HouseFloor, houses: int, spot: Vector3, own: float) -> Array[Vector3]:
 	var floors := int(spot.y)
 	var foot := _foot(each, int(spot.z))
@@ -128,7 +131,7 @@ func _eyes(each: HouseFloor, houses: int, spot: Vector3, own: float) -> Array[Ve
 			Layout.close([Vector3(spot.x, 0, 0)] as Array[Vector3], minf(foot, own - ROOF), own, view, safe)]
 		for camera in cameras:
 			if _in_view(camera, view, middle):
-				out.append(camera.origin)
+				out.append(camera.origin - Vector3(spot.x, 0, 0))
 	# A phone shows its one house at the origin.
 	var mine: Array[HouseFloor] = []
 	for i in floors:
@@ -137,7 +140,7 @@ func _eyes(each: HouseFloor, houses: int, spot: Vector3, own: float) -> Array[Ve
 		for progress: float in [0.0, 0.5, 1.0]:
 			var camera := Layout.phone(mine, view, Rect2(Vector2.ZERO, view), progress)
 			if _in_view(camera, view, Vector3(0, middle.y, 0)):
-				out.append(camera.origin + Vector3(spot.x, 0, 0))
+				out.append(camera.origin)
 	return out
 
 

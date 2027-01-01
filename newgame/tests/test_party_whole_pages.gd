@@ -77,7 +77,7 @@ func test_a_party_of_three_games_with_two_phones_reaches_its_champion() -> void:
 	# Game 3: the second phone is put away in the race and comes back.
 	await _to_race()
 	await _gone_and_back(phones[1])
-	await to_phase(Party.Phase.RESULTS)
+	await to_results([2, 1])
 	# After the last game the results' Next is the end.
 	var from := Time.get_ticks_usec()
 	await press(phones[0], "Next")

@@ -103,9 +103,15 @@ func _car_box(view: View, id: String) -> Rect2:
 	return box
 
 
-# The boxes of the cars wherever they can be: all round both edges of the road, and where they are now.
-func _cars_anywhere(view: View, session: RaceSession) -> Array[Rect2]:
+# The boxes of the cars wherever they can be: all round both edges of the road, and where they are now. `swept` is one
+# test's: its cases of one screen differ only in the safe area, which moves no car, so each screen is swept once.
+func _cars_anywhere(view: View, session: RaceSession, screen: Vector2i,
+		swept: Dictionary[Vector2i, Array]) -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	if swept.has(screen):
+		out.assign(swept[screen])
+		return out
+	swept[screen] = out
 	for id: String in view.cars:
 		out.append(_car_box(view, id))
 	var track := session.sim.track
@@ -193,6 +199,7 @@ func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect
 
 
 func test_the_rows_stand_at_the_top_right_clear_of_road_and_back() -> void:
+	var swept: Dictionary[Vector2i, Array] = {}
 	for case: Array in CASES:
 		var screen: Vector2i = case[0]
 		var safe: Rect2 = case[1]
@@ -206,12 +213,13 @@ func test_the_rows_stand_at_the_top_right_clear_of_road_and_back() -> void:
 		eq(_column_faults(hud, session, screen, safe, hud.ranking.lap), [] as Array[String], "rows %s %s" % [screen,
 			safe])
 		# The standings and the faces stay as they are while s0 is carried round the loop.
-		eq(_faults(hud, safe, road, _cars_anywhere(view, session)), [] as Array[String], "racing %s %s" % [screen,
-			safe])
+		eq(_faults(hud, safe, road, _cars_anywhere(view, session, screen, swept)), [] as Array[String],
+			"racing %s %s" % [screen, safe])
 		unmount()
 
 
 func test_a_row_with_lap_and_split_stays_clear_too() -> void:
+	var swept: Dictionary[Vector2i, Array] = {}
 	for case: Array in CASES:
 		var screen: Vector2i = case[0]
 		var safe: Rect2 = case[1]
@@ -225,7 +233,7 @@ func test_a_row_with_lap_and_split_stays_clear_too() -> void:
 			if session.times_of(session.places()[0]).has_split:
 				break
 		check(not hud.ranking.rows[0].split_label.text.is_empty(), "no split shown")
-		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session)), [] as Array[String],
+		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session, screen, swept)), [] as Array[String],
 			"split row %s %s" % [screen, safe])
 		unmount()
 
@@ -287,6 +295,7 @@ func test_without_a_touch_back_the_ranking_starts_at_the_top() -> void:
 
 
 func test_the_last_call_stands_in_the_laps_place() -> void:
+	var swept: Dictionary[Vector2i, Array] = {}
 	for case: Array in CASES:
 		var screen: Vector2i = case[0]
 		var safe: Rect2 = case[1]
@@ -301,7 +310,7 @@ func test_the_last_call_stands_in_the_laps_place() -> void:
 			screen, safe])
 		var px := hud.call_chip.label.get_theme_font_size("font_size")
 		check(px >= TEXT_LEAST * screen.y - 0.01, "the clock is %d px" % px)
-		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session)), [] as Array[String],
+		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session, screen, swept)), [] as Array[String],
 			"last call %s %s" % [screen, safe])
 		unmount()
 

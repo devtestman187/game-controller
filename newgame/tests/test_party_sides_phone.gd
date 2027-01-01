@@ -57,7 +57,8 @@ func _said() -> Array[String]:
 	return [_words("Outcome"), _words("Gain"), _words("Place")]
 
 
-func test_each_ending_has_its_line_on_the_results() -> void:
+## Each ending's line, which reads, and in the moment the statue: the winner's own, or the winner's name for the other.
+func test_each_ending_has_its_line_on_the_results_and_the_winner_a_statue() -> void:
 	var endings: Array = [
 		[_result([[1], [2]], 0), WON, "+3"],
 		[_result([[2], [1]], 0), LOST, "+1"],
@@ -68,6 +69,16 @@ func test_each_ending_has_its_line_on_the_results() -> void:
 	for ending: Array in endings:
 		await _to_results(ending[0])
 		eq(_said(), [ending[1], ending[2], ""] as Array[String], "results: %s" % [ending[1]])
+		if [WON, LOST, DID].has(ending[1]):
+			await _is_readable(SCREENS[0], "results %s" % [SCREENS[0][0]])
+		# On to the moment with the two that have one winner.
+		if ending[1] == WON:
+			await _to_reward()
+			_phone().pages.lot.end_fall()
+			eq(_words("RewardWords"), "You won a statue!", "the winner's")
+		elif ending[1] == LOST:
+			await _to_reward()
+			eq(_words("RewardWords"), "Leo won a statue!", "one winner who is not this phone")
 		unmount()
 
 
@@ -76,17 +87,6 @@ func test_somebody_away_is_shown_as_today_with_no_line() -> void:
 	result.away = [1]
 	await _to_results(result)
 	eq(_said(), ["", "+1", ""] as Array[String], "away")
-
-
-func test_the_winner_is_given_a_statue_and_the_others_their_line_of_today() -> void:
-	await _to_results(_result([[1], [2]], 0))
-	await _to_reward()
-	_phone().pages.lot.end_fall()
-	eq(_words("RewardWords"), "You won a statue!", "the winner's")
-	unmount()
-	await _to_results(_result([[2], [1]], 0))
-	await _to_reward()
-	eq(_words("RewardWords"), "Leo won a statue!", "one winner who is not this phone")
 
 
 ## A party of `count` players in a Shape Race, not over a link.
@@ -130,8 +130,9 @@ func test_two_three_and_four_winners_are_each_told() -> void:
 		eq(_places(party), Array(endings[i][2], TYPE_INT, "", null), "moment %d" % i)
 
 
-func test_the_lines_read_on_every_phone() -> void:
-	for screen: Array in SCREENS:
+## The first phone's lines are read in the test of the endings.
+func test_the_lines_read_on_every_other_phone() -> void:
+	for screen: Array in SCREENS.slice(1):
 		for result: SideResult in [_result([[1], [2]], 0), _result([[2], [1]], 0),
 				_result([[1, 2]], Result.DRAW, Result.Teams.TOGETHER, true)]:
 			await _to_results(result, screen)

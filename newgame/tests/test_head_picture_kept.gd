@@ -24,7 +24,9 @@ func _pick(kind: int, index: int) -> void:
 		page.build_frame()
 
 
-func test_200_picks_keep_the_pictures_under_24_mb() -> void:
+## One long play for both rules: the 200 picks also fill the room, so that keeping the look before is then a matter of
+## what is dropped.
+func test_200_picks_stay_under_24_mb_and_a_tap_back_then_paints_nothing() -> void:
 	if not await _page():
 		return
 	var random := RandomNumberGenerator.new()
@@ -36,16 +38,6 @@ func test_200_picks_keep_the_pictures_under_24_mb() -> void:
 		most = maxi(most, HeadPicture.kept_bytes())
 	check(most <= MOST_BYTES, "kept at most %d bytes, want %d" % [most, MOST_BYTES])
 	check(most > MOST_BYTES / 2, "enough was painted to tell: %d" % most)
-
-
-func test_a_tap_back_to_the_look_before_paints_nothing() -> void:
-	if not await _page():
-		return
-	var random := RandomNumberGenerator.new()
-	random.seed = 7
-	# Fill the room first, so that keeping the look before is a matter of what is dropped.
-	for i in PICKS / 2:
-		_pick(random.randi_range(1, 2), random.randi_range(0, 7))
 	_pick(1, 3)
 	_pick(1, 4)
 	page._pick(3, 1)

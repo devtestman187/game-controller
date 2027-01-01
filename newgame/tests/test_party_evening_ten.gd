@@ -6,6 +6,9 @@ const SceneCount := preload("res://tests/party_scene_count.gd")
 const Limits := preload("res://scripts/limits.gd")
 
 const GAMES := 10
+## One driven race before the levels are taken, so that all a race ever makes is there, and one after it, so that what a
+## driven race leaves behind is seen.
+const DRIVEN: Array[int] = [1, 3]
 ## Game 7 ends the Long party: its page is the end, not the board.
 const BOARDS := 9
 ## Frames given at a board for the town to be built and freed things to be gone.
@@ -52,7 +55,7 @@ func test_ten_games_stay_level() -> void:
 	await press(big, "Start")
 	var after_game: Dictionary[int, Dictionary] = {}
 	for game in range(1, GAMES + 1):
-		if not await _play_one():
+		if not await _play_one(DRIVEN.has(game)):
 			return
 		if party().phase == Party.Phase.END:
 			await press(big, "Again")
@@ -109,9 +112,13 @@ func _without_floors_to_come(counts: Dictionary, at: String) -> Dictionary:
 	return counts
 
 
-## One game from its card to the board or the end.
-func _play_one() -> bool:
-	if not await to_phase(Party.Phase.GAME) or not await to_phase(Party.Phase.RESULTS):
+## One game from its card to the board or the end, its race driven from the start to the line or ended by the rules.
+func _play_one(driven: bool) -> bool:
+	if not await to_phase(Party.Phase.GAME):
+		return false
+	if not driven:
+		await finish_race(places_of(party().games_played + 1))
+	if not await to_phase(Party.Phase.RESULTS):
 		return false
 	await press(big, "Next")
 	await wait_for_town(big, party().players.size())

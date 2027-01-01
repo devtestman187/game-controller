@@ -177,6 +177,8 @@ func test_the_board_says_each_thing_once_on_one_large_card() -> void:
 			check(_part("Lot0/House/Newest") != null, what + ": the won floor")
 			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
 			_check_readable(screen, what)
+			if leads and at in PHONES:
+				await _check_tall_house(screen, false, what)
 			unmount()
 
 
@@ -196,6 +198,8 @@ func test_the_champion_and_the_rest_see_the_end_with_one_card() -> void:
 			check(crown != null and crown.visible, what + ": the toy wears the crown")
 			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
 			_check_readable(screen, what)
+			if leads and at in PHONES:
+				await _check_tall_house(screen, true, what)
 			unmount()
 
 
@@ -220,21 +224,16 @@ func test_an_end_without_the_crown_keeps_the_toy_clear() -> void:
 		unmount()
 
 
-## Eight floors, the most there are: the toy and the newest floor still keep clear of every button and the card.
-func test_a_tall_house_keeps_the_newest_floor_and_the_toy_clear_of_the_pages_buttons() -> void:
-	for at: int in PHONES:
-		for games: int in [5, 1]:
-			var screen: Array = SCREENS[at]
-			var what := "tall %s of %d" % [screen[0], games]
-			_long_name()
-			await _after_game(screen, games)
-			var lot := _phone().pages.lot
-			var told := Message.lot(0, "", EIGHT)
-			var tall := PhoneLot.lot_of(_phone().player.client.looks(), 1, "TWlh", 3, told)
-			tall.champion = games == 1
-			lot.show_lot(tall)
-			await _stand()
-			lot.finish_drop()
-			print("toy share %.3f %s" % [_on_screen(_part("Lot0/Toy")).size.y / Vector2i(screen[0]).y, what])
-			_check_clear(_part("Lot0/House/Newest"), screen[0], what)
-			unmount()
+## Eight floors, the most there are, in the house of the board or end that stands: the toy and the newest floor still
+## keep clear of every button and the card. It changes the page, so it is a page's last check.
+func _check_tall_house(screen: Array, champion: bool, page_name: String) -> void:
+	var what := "tall, " + page_name
+	var lot := _phone().pages.lot
+	var told := Message.lot(0, "", EIGHT)
+	var tall := PhoneLot.lot_of(_phone().player.client.looks(), 1, "TWlh", 3, told)
+	tall.champion = champion
+	lot.show_lot(tall)
+	await _stand()
+	lot.finish_drop()
+	print("toy share %.3f %s" % [_on_screen(_part("Lot0/Toy")).size.y / Vector2i(screen[0]).y, what])
+	_check_clear(_part("Lot0/House/Newest"), screen[0], what)

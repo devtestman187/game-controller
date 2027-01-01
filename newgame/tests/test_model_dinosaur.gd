@@ -24,18 +24,23 @@ const ROOM_END := -40.0
 const TIP_PROBE := 3.0
 const TIP_HIGH := 2.6
 
+static var _front: FrontView
+
 
 func _id() -> String:
 	return "dinosaur"
 
 
-## The toy without its stand, seen from the front, from a fresh build.
+## The toy without its stand, seen from the front, made once for the tests here, which only read it. From the saved
+## arrays: that they are a fresh build's is a test of model_case.gd.
 func _front_view() -> FrontView:
-	var data := Dinosaur.build()
-	var parts := PackedInt32Array()
-	for id in _piece_ids():
-		parts.append(data.parts.find(id))
-	return FrontView.new(data.arrays, parts, 6.0)
+	if _front == null:
+		var data := _data()
+		var parts := PackedInt32Array()
+		for id in _piece_ids():
+			parts.append(data.parts.find(id))
+		_front = FrontView.new(data.arrays, parts, 6.0)
+	return _front
 
 
 func test_from_the_front_its_outline_is_long_and_low() -> void:

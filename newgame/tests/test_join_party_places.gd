@@ -22,6 +22,8 @@ func _to_the_places_card() -> void:
 	tick(TICK_MS)
 	await settle()
 	host.rally.button.pressed.emit()
+	# The places after one lap do as well as those after five.
+	host.rally.race.session.sim.settings.laps = 1
 	for i in 20000:
 		if host.rally.race.session.race_over():
 			break

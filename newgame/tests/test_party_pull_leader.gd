@@ -29,7 +29,7 @@ func test_the_next_one_gets_the_buttons_in_every_phase() -> void:
 	await press(leo, "Next")
 	eq(party().phase, Party.Phase.CARD, "Leo's Next on the board")
 	for game_number in 2:
-		await to_phase(Party.Phase.RESULTS)
+		await to_results([1, 2])
 		await press(leo, "Next")
 		await go_on_after_moment(leo)
 		if game_number == 0:
@@ -104,14 +104,14 @@ func test_with_everybody_gone_from_the_lobby_results_board_or_end_it_waits() -> 
 	var leo := both[1]
 	await _all_out_and_in(both, "lobby")
 	await start_short(both)
-	await to_phase(Party.Phase.RESULTS)
+	await to_results([1, 2])
 	check(mine(leo).points > 0, "points to lose")
 	await _all_out_and_in(both, "results")
 	await next_after_results()
 	await _all_out_and_in(both, "board")
 	await push(big.board.next, "points' Next")
 	for game_number in 2:
-		await to_phase(Party.Phase.RESULTS)
+		await to_results([2, 1])
 		await next_after_results()
 		if game_number == 0:
 			await push(big.board.next, "points' Next")

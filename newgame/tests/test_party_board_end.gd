@@ -19,7 +19,6 @@ const SCREENS: Array = [
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 ]
 const FRAME_MS := 100
-const FADE_LIMIT_S := 1.0
 ## The crown sits at 1.8 s.
 const CROWNED_S := 2.0
 const NAMES: Array[String] = ["Abe", "Bo", "Cal", "Dee"]
@@ -342,8 +341,8 @@ func test_the_board_reads_at_four_screens() -> void:
 					_party().games_played = games
 					await _picture()
 					TownState.run(page.town.view)
-					# Longer than the town's fade in, so that the writings are read as they stay.
-					await tree.create_timer(FADE_LIMIT_S).timeout
+					# So that the writings are read as they stay.
+					await TownState.faded(tree)
 					_check_reads(screen, "board %s, %d players, %d played" % [screen[0], players, games])
 			unmount()
 
@@ -355,8 +354,8 @@ func test_the_end_reads_at_four_screens() -> void:
 				_fill(points.size())
 				await _picture()
 				TownState.run(page.town.view)
-				# Longer than the lawn's fade, so that the town is what is read.
-				await tree.create_timer(FADE_LIMIT_S).timeout
+				# So that the town is what is read, and not the lawn over it.
+				await TownState.faded(tree)
 				_check_reads(screen, "end %s with %s" % [screen[0], points])
 			unmount()
 

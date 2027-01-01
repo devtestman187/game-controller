@@ -397,15 +397,6 @@ func _every_button_answers(finger: bool) -> void:
 	for pictures: int in [10, 30]:
 		var at := "%s after %d pictures" % ["finger" if finger else "OK", pictures]
 		if await _paused_in_the_ending(pictures):
-			await _use(page.pause.keep, finger)
-			check(page.pause == null and not _party().paused, "Keep playing, " + at)
-			eq(_shape().flow.screen, Flow.Screen.ENDING, "the ending is not skipped, " + at)
-		unmount()
-		if await _paused_in_the_ending(pictures):
-			await _use(page.pause.skip, finger)
-			eq(_party().phase, Party.Phase.BOARD, "Skip this game, " + at)
-		unmount()
-		if await _paused_in_the_ending(pictures):
 			await _use(page.pause.end, finger)
 			check(page.pause != null and page.pause.yes.visible, "End party asks, " + at)
 			if page.pause != null and page.pause.yes.visible:
@@ -413,12 +404,23 @@ func _every_button_answers(finger: bool) -> void:
 				eq(_party().phase, Party.Phase.END, "Yes ends, " + at)
 		unmount()
 		if await _paused_in_the_ending(pictures):
-			await _use(page.pause.end, finger)
-			if page.pause != null and page.pause.no.visible:
-				await _use(page.pause.no, finger)
-			check(page.pause != null and page.pause.keep.visible, "No goes back to Pause, " + at)
-			eq(_party().phase, Party.Phase.GAME, "No ends nothing, " + at)
+			await _no_then_keep_then_skip(finger, at)
 		unmount()
+
+
+## The buttons that leave the ending where it is, over the same picture, and Skip last.
+func _no_then_keep_then_skip(finger: bool, at: String) -> void:
+	for fresh: bool in [true, false]:
+		if not fresh:
+			for button: Button in [page.pause.end, page.pause.no]: await _use(button, finger)
+			eq([page.pause.keep.visible, _party().phase], [true, Party.Phase.GAME], "No: Pause, nothing ended, " + at)
+		await _use(page.pause.keep, finger)
+		var now := [page.pause == null, _party().paused, _shape().flow.screen]
+		eq(now, [true, false, Flow.Screen.ENDING], "Keep playing, no skip, fresh=%s, %s" % [fresh, at])
+		page.go_back()
+		await settle()
+	await _use(page.pause.skip, finger)
+	eq(_party().phase, Party.Phase.BOARD, "Skip this game, " + at)
 
 
 func test_a_finger_works_every_pause_button_over_the_ending() -> void:

@@ -89,6 +89,7 @@ func test_a_pause_in_the_moment_holds_the_town() -> void:
 	await setup_page("pause")
 	await card_page("pause game 1", 1)
 	await race_page("pause game 1")
+	await finish_race(places_of(1))
 	await results_page("pause game 1")
 	await moment_start("pause game 1")
 	var winner: int = party().rewarded[0]

@@ -65,8 +65,10 @@ func _race_messages(client: Client) -> Array[Message]:
 	return out
 
 
-## The race run to its end by its own rules (the hard stop at the latest), then one picture.
+## The race run to its end by its own rules (the hard stop at the latest), then one picture. From here on it is a race of
+## one lap: what follows is the same after one as after five.
 func _finish() -> void:
+	host.rally.race.session.sim.settings.laps = 1
 	for i in 20000:
 		if host.rally.race.session.race_over():
 			break

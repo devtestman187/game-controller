@@ -368,12 +368,15 @@ func check_crowns(champions: Array[int], at: String) -> void:
 			crown.position, onto])
 
 
-## From the first get ready to the end, every page checked. Three games, the shortest party.
-func play_party(at: String) -> void:
+## From the first get ready to the end, every page checked. Three games, the shortest party. The games in `driven` are
+## raced from the start to the line; the others are ended by the rules once the race's page is checked.
+func play_party(at: String, driven: Array[int] = []) -> void:
 	for game in range(1, party().length + 1):
 		var now := "%s game %d" % [at, game]
 		await card_page(now, game)
 		await race_page(now)
+		if not driven.has(game):
+			await finish_race(places_of(game))
 		await results_page(now)
 		if party().phase != Party.Phase.RESULTS:
 			return
@@ -395,7 +398,7 @@ func evening(names: Array[String]) -> void:
 	var looks := _looks()
 	await lobby_page("first")
 	await setup_page("first")
-	await play_party("first")
+	await play_party("first", [1])
 	await press(big, "Again")
 	past_goal(party())
 	await heard()

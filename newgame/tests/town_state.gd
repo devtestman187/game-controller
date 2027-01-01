@@ -4,6 +4,8 @@ extends RefCounted
 
 const Ahead := preload("res://scripts/town/town_ahead.gd")
 
+const PAST_FADE_S := 1.0
+
 static var _meshes: Dictionary[int, int] = {}
 
 
@@ -15,6 +17,17 @@ static func run(view: Node3D, pieces := -1) -> void:
 		# One call is one picture's piece; by hand, so that a test can stop at any step without waiting.
 		ahead._process(0.0)
 		left -= 1
+
+
+## Steps a page's fade of its standing town (0.4 s) to its end, so that the town is read as it stays, with no second
+## waited. That the fade runs by itself is held by test_party_board_town.gd and test_party_lobby_town.gd.
+static func faded(tree: SceneTree) -> void:
+	# A town that stood in this picture starts its fade by the next.
+	await tree.process_frame
+	await tree.process_frame
+	for tween: Tween in tree.get_processed_tweens():
+		tween.custom_step(PAST_FADE_S)
+	await tree.process_frame
 
 
 static func of(view: Node3D) -> Dictionary:
