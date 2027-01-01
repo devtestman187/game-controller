@@ -24,9 +24,8 @@ const Scenery := preload("res://scripts/race/race_scenery.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Player := preload("res://scripts/party/party_player.gd")
-const Looks := preload("res://scripts/party/party_looks.gd")
+const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const Limits := preload("res://scripts/limits.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## Somebody who has just joined drops onto the lobby's lot and everybody looks: nothing is made before the card for
 ## this long, so that the drop runs smoothly.
@@ -46,12 +45,8 @@ var _jobs: Array[Callable] = []
 var _drivers := DriverMesh.new(Kit.new(), [] as Array[CarLook])
 var _before_card: bool
 var _for_one: bool
-## The players' looks last taken up, as party_looks.gd tells them.
-var _heads := ""
-var _animals := ""
-var _faces := ""
-## The color set of the looks last taken up.
-var _set := 0
+## The looks last taken up.
+var _worn := LooksStamp.new()
 
 
 func _init(before_card := false, for_one := false, players: Array[Player] = []) -> void:
@@ -63,8 +58,7 @@ func _init(before_card := false, for_one := false, players: Array[Player] = []) 
 
 ## Queues what these players' looks still need. Asked in every picture: nothing is built while the looks are the same.
 func follow(players: Array[Player]) -> void:
-	if _set != PlayerColors.active() or not Looks.says(_heads, players) \
-			or not Looks.says_toys(_animals, _faces, players):
+	if not _worn.says(players):
 		var numbers := _numbers_of(players)
 		if _before_card and numbers.any(func(number: int) -> bool: return not _numbers.has(number)):
 			_held_until_ms = clock.call() + HOLD_MS
@@ -90,10 +84,7 @@ func step() -> void:
 
 
 func _queue(players: Array[Player]) -> void:
-	_heads = Looks.heads(players)
-	_animals = Looks.animals(players)
-	_faces = Looks.faces(players)
-	_set = PlayerColors.active()
+	_worn.take(players)
 	# What waited may be for looks nobody wears any more. What is kept is not asked for again, and asking says it is
 	# about to be used, so the stores drop others first.
 	_jobs.clear()

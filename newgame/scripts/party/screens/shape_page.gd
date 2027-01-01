@@ -133,15 +133,16 @@ func _draw_picture() -> void:
 	_warm()
 	if game_match.phase == Match.Phase.OVER:
 		var winner := maxi(game_match.winner, 0)
-		var ink := _host.party_host.party.players[_players_of(winner)[0]].look.ink()
+		var ink := _host.party_host.party.players[_first_of(winner)].look.ink()
 		_end.show(game_match, ahead, ink, shape.ending_left_ms)
 
 
 # What was built is put under the page; its camera takes over as it enters.
 func _adopt() -> void:
-	for node: Node in [ahead.view, ahead.celebration]:
-		if node != null and node.get_parent() == null:
-			add_child(node)
+	if ahead.view != null and ahead.view.get_parent() == null:
+		add_child(ahead.view)
+	if ahead.celebration != null and ahead.celebration.get_parent() == null:
+		add_child(ahead.celebration)
 
 
 func _forget_match() -> void:
@@ -190,6 +191,14 @@ func _players_of(side: int) -> Array[int]:
 		if _match.boards.find(_match.board_of(i)) == side:
 			out.append(i)
 	return out
+
+
+# The side's first player; a side always has one.
+func _first_of(side: int) -> int:
+	for i in _host.party_host.party.players.size():
+		if _match.boards.find(_match.board_of(i)) == side:
+			return i
+	return 0
 
 
 func _show_words(delta_s: float) -> void:

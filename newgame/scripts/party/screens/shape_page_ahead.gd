@@ -13,6 +13,7 @@ const View := preload("res://scripts/shape/shape_view.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Stage := preload("res://scripts/party/screens/shape_page_stage.gd")
+const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 
@@ -25,11 +26,17 @@ var stage: Stage
 var nominal: Big
 
 var _steps: Array[Step] = []
-var _key: Array = []
 var _built := false
 var _puzzle: Puzzle
 var _match: Match
+## What it was begun for: the puzzle ("" for nothing), the game's plan, the players' looks and sides, and the screen.
+var _id := ""
+var _plan := 0
+var _worn := LooksStamp.new()
+var _sides := PackedInt32Array()
 var _size := Vector2.ZERO
+var _safe := Rect2()
+var _phone := false
 
 
 ## Asked in every picture: starts over when the game's plan, the sides or a look changed, else runs one step.
@@ -39,19 +46,41 @@ func follow(host: HostPage) -> void:
 	if id == "":
 		drop()
 		return
-	var players := host.party_host.party.players
-	var looks: Array[PlayerLook] = []
-	for player in players:
-		looks.append(player.look)
-	var sides := _sides_of(host)
-	var painted := looks.map(func(look: PlayerLook) -> String: return "%s %s" % [look.paint_key(), look.hat])
-	var key: Array = [shape.plans_made, id, sides, painted, shape.view, shape.safe, shape.phone]
-	if key != _key:
+	if not _still_for(host, id):
 		drop()
-		_key = key
-		_size = shape.view
-		_begin(host, id, sides, looks)
+		_take(host, id)
+		_begin(host)
 	step()
+
+
+# Whether what is built, or being built, is for what the host has now. Compared in place: it is asked in every picture
+# of the game, and builds nothing while nothing changed.
+func _still_for(host: HostPage, id: String) -> bool:
+	var shape := host.party_host.shape
+	var players := host.party_host.party.players
+	if _id != id or _plan != shape.plans_made or _size != shape.view or _safe != shape.safe \
+			or _phone != shape.phone or not _worn.says(players) or _sides.size() != players.size():
+		return false
+	var told := _sides_told(host)
+	for i in _sides.size():
+		if _sides[i] != _side_of(host, i, told):
+			return false
+	return true
+
+
+func _take(host: HostPage, id: String) -> void:
+	var shape := host.party_host.shape
+	var players := host.party_host.party.players
+	_id = id
+	_plan = shape.plans_made
+	_size = shape.view
+	_safe = shape.safe
+	_phone = shape.phone
+	_worn.take(players)
+	var told := _sides_told(host)
+	_sides.resize(players.size())
+	for i in _sides.size():
+		_sides[i] = _side_of(host, i, told)
 
 
 ## One step; nothing once all are done.
@@ -83,7 +112,7 @@ func show_pieces() -> void:
 ## Frees everything that was built, in the tree or not.
 func drop() -> void:
 	_steps.clear()
-	_key = []
+	_id = ""
 	_built = false
 	if is_instance_valid(celebration):
 		# Out of the tree it never hears that it leaves, so its worker task is joined here.
@@ -109,26 +138,30 @@ static func _free(node: Node) -> void:
 		node.free()
 
 
-# By player, as the match will have them: the party's, or one and one while it has none to tell.
-func _sides_of(host: HostPage) -> PackedInt32Array:
+# Whether the party has sides to tell: one for each player, and both with somebody.
+static func _sides_told(host: HostPage) -> bool:
+	var party := host.party_host.party
+	return party.sides.size() == party.players.size() and party.sides.has(0) and party.sides.has(1)
+
+
+# A player's side as the match has it or will have it: the party's (`told`), or one and one while it has none to tell.
+static func _side_of(host: HostPage, at: int, told: bool) -> int:
 	var shape := host.party_host.shape
 	var party := host.party_host.party
-	var out := PackedInt32Array()
-	out.resize(party.players.size())
-	var game_match := shape.game_match
-	if game_match != null:
-		for i in out.size():
-			out[i] = game_match.boards.find(game_match.board_of(i))
-	elif not shape.one_team and out.size() > 1:
-		if party.sides.size() == out.size() and party.sides.has(0) and party.sides.has(1):
-			return party.sides.duplicate()
-		for i in out.size():
-			out[i] = i % 2
-	return out
+	if shape.game_match != null:
+		return shape.game_match.boards.find(shape.game_match.board_of(at))
+	if shape.one_team or party.players.size() < 2:
+		return 0
+	return party.sides[at] if told else at % 2
 
 
-func _begin(host: HostPage, id: String, sides: PackedInt32Array, looks: Array[PlayerLook]) -> void:
+func _begin(host: HostPage) -> void:
 	var shape := host.party_host.shape
+	var id := _id
+	var sides := _sides.duplicate()
+	var looks: Array[PlayerLook] = []
+	for player in host.party_host.party.players:
+		looks.append(player.look)
 	_match = shape.game_match
 	_steps = [
 		Step.new("puzzle", func() -> void: _puzzle = shape.loader.load_puzzle(id)),

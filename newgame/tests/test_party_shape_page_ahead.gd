@@ -5,6 +5,8 @@ extends "res://tests/shape_page_case.gd"
 const Ahead := preload("res://scripts/party/screens/shape_page_ahead.gd")
 const AheadTimes := preload("res://tests/ahead_times.gd")
 const KeptState := preload("res://tests/kept_state.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## The longest one step of the building may take on this PC.
 const MOST_STEP_MS := 8.0
@@ -151,6 +153,35 @@ func test_a_new_plan_starts_over() -> void:
 	check(ahead.view != first, "another picture")
 	await settle()
 	check(not is_instance_valid(first), "the old one is freed")
+
+
+## Four steps are known before the view is planned (puzzle, room, match, view), and a picture that starts over runs one.
+func test_each_thing_it_is_built_for_starts_it_over_and_nothing_else_does() -> void:
+	await open_host([0, 1, 0, 1])
+	plan_picture("windmill")
+	ahead = Ahead.new()
+	ahead.follow(host)
+	var party := host.party_host.party
+	var look := party.player(1).look
+	var changes: Dictionary[String, Callable] = {
+		"a hat": func() -> void: look.hat = "cap" if look.hat != "cap" else "bow",
+		"an animal": func() -> void: look.animal = party.player(2).look.animal,
+		"a face": func() -> void: look.face = PlayerLook.FACES[1] if look.face != PlayerLook.FACES[1] else PlayerLook.FACES[0],
+		"a color": func() -> void: look.color = 7,
+		"the color set": func() -> void: PlayerColors.use(1),
+		"the sides": func() -> void: party._sides.in_order = PackedInt32Array([1, 0, 1, 0]),
+		"one team": func() -> void: shape.one_team = true,
+		"the screen": func() -> void: shape.view = Vector2(1280, 800),
+		"its safe area": func() -> void: shape.safe = Rect2(10, 10, 1200, 700),
+		"a phone's screen": func() -> void: shape.phone = true,
+		"who is in": func() -> void: party.players.pop_back(),
+	}
+	for what in changes:
+		ahead.follow(host)
+		eq(ahead.left(), 2, what + ": the picture before goes on")
+		changes[what].call()
+		ahead.follow(host)
+		eq(ahead.left(), 3, what + " starts it over")
 
 
 func test_without_a_plan_nothing_is_kept() -> void:
