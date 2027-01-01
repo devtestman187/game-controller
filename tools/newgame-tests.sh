@@ -10,7 +10,8 @@
 #
 #   GODOT=<program> bash tools/newgame-tests.sh
 #   bash tools/newgame-tests.sh --groups        prints the groups, "<label>|<files>" a line, and runs nothing
-#   bash tools/newgame-tests.sh --times <log>   writes TIMES anew from the TIME lines of a whole run's output
+#   bash tools/newgame-tests.sh --times <log>   writes TIMES anew from the TIME lines of a run's output; a file without
+#                                               one keeps its time
 #
 # Each group's output is kept whole in its own temp file and printed, with the time the group took, in the order of
 # the groups, as soon as it and every group before it are done. Before the last line stand how many tests could not
@@ -67,9 +68,11 @@ case "${1:-}" in
     ;;
   --times)
     [ -f "${2:-}" ] || { echo "usage: newgame-tests.sh --times <log>" >&2; exit 2; }
-    rows="$(tr -d '\r' < "$2" | awk '$1 == "TIME" && NF == 3 { print $3, $2 }' | LC_ALL=C sort -k2,2 |
+    grep -qE '^TIME test_[^ ]+ [0-9]+' "$2" || { echo "FAIL newgame: no TIME line of a test file in that log" >&2; exit 1; }
+    # A file the log does not name, as after a run that was stopped, keeps the time it had.
+    rows="$({ awk '{ print "TIME", $2, $1 }' "$TIMES"; tr -d '\r' < "$2"; } |
+      awk '$1 == "TIME" && NF == 3 { ms[$2] = $3 } END { for (file in ms) print ms[file], file }' | LC_ALL=C sort -k2,2 |
       while read -r ms file; do [ -f "newgame/tests/$file" ] && echo "$ms $file"; done)"
-    [ -n "$rows" ] || { echo "FAIL newgame: no TIME line of a test file in that log" >&2; exit 1; }
     printf '%s\n' "$rows" > "$TIMES"
     exit 0
     ;;
