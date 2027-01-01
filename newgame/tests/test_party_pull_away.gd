@@ -63,13 +63,19 @@ func test_a_minute_in_the_lobby_keeps_the_seat_and_name() -> void:
 func test_a_minute_in_a_game_and_on_the_points_keeps_everything() -> void:
 	var both := await two_in_the_lobby()
 	var leo := both[1]
+	# One quick lap is over within the minute.
+	whole_races(big.host)
 	await start_short(both)
 	await to_phase(Party.Phase.GAME)
 	var seat := client(leo).seat()
 	await _left_for(leo, ONE_MINUTE)
 	eq([mine(leo).seat, mine(leo).name], [seat, "Leo"], "the same seat and name")
+	var race := big.host.party_host.race.session
+	check(not race.race_over(), "back while the race is on")
 	check_lands(leo, "after a minute from a game")
+	# Nobody ends it: the cars drive home, the one that was given back too.
 	await to_phase(Party.Phase.RESULTS)
+	eq(race.sim.finish_ticks.size(), race.sim.cars.size(), "cars over the line")
 	await push(big.results_page.next, "results' Next")
 	var before := who()
 	check(mine(leo).points > 0, "points to keep")

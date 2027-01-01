@@ -12,8 +12,7 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 	await press(big, "Done")
 	await press(big, "Start")
 	big.host.set_process(false)
-	big.host.party_host.options.laps = 1
-	big.host.party_host.options.car_speed = 5.0
+	one_quick_lap(big.host)
 	await press(big, "Short")
 	await press(big, "Start")
 	var played: Array[int] = []

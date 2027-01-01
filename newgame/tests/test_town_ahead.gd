@@ -103,10 +103,10 @@ func test_no_piece_is_over_the_limit() -> void:
 		check(best[i] <= MOST_PIECE_MS, "piece %d %s: %.1f ms of %.0f" % [i, kinds[i], best[i], MOST_PIECE_MS])
 
 
-# One go: each piece's time in ms of a town built from the stores as they were, so that every go is a first build. The
-# hats are not the seats' own, which a test before this one may have built.
+# One go: each piece's time in ms of a town built with nothing kept, so that every go is a first build, whatever the
+# files before this one have built. The hats are not the seats' own.
 func _town_ms(stores: KeptState, kinds: Array[String]) -> Array[float]:
-	stores.restore()
+	stores.empty()
 	kinds.clear()
 	var view := await _view()
 	var took: Array[float] = []

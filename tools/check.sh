@@ -150,7 +150,10 @@ print_result() {
   count="$(tr '\r' '\n' < "$log" | grep -oE '\+[0-9]+(: All tests passed| -[0-9]+: Some tests failed)' | tail -1 | grep -oE '^\+[0-9]+' | tr -d '+')"
   [ -n "$count" ] && detail="$count tests, "
   if [ $rc = 0 ]; then
+    # Tests that could not look are in no count of passes, and nobody opens the log of a pass: how many, and which.
+    [ "$name" = newgame ] && detail+="$(sed -nE 's/^newgame: SKIPPED ([0-9]+) .*/\1 skipped, /p' "$log")"
     printf 'PASS  %-11s (%s%ss)\n' "$name" "$detail" "$secs"
+    [ "$name" = newgame ] && tr -d '\r' < "$log" | grep -E '^(SKIP test_|WARNING newgame: )' | sed 's/^/      /'
   elif [ "$name" = newgame ] && [ $rc = 77 ]; then
     # Nothing to run it with: no failure, but said here and in the summary, and never recorded in the cache.
     detail="$(grep -m 1 '^skipped: ' "$log" | tr -d '\r')"

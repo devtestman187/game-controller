@@ -49,13 +49,13 @@ echo "guide" > "$repo/docs/guide.md"
 echo "packages: {}" > "$repo/pubspec.lock"
 echo ".dart_tool/" > "$repo/.gitignore"
 
-# The test files and the seconds they took: a 60, b 50, c 20, d 10; "new" has no time yet and counts as 5; t holds a
-# cost to a limit. A group is full at 70 s, and the files go longest first to the first group with room: a opens one
-# (60), b two (50), c joins b (70, just full), d joins a (70), new opens three. t is timed, so apart.
+# The test files and the seconds they took: a 40, b 30, c 15, d 5; "new" has no time yet and counts as 5; t holds a
+# cost to a limit. A group is full at 45 s, and the files go longest first to the first group with room: a opens one
+# (40), b two (30), c joins b (45, just full), d joins a (45), new opens three. t is timed, so apart.
 for name in a b c d new; do echo "check(true)" > "$repo/newgame/tests/test_$name.gd"; done
 echo "await smallest(_go_ms, 8.0)" > "$repo/newgame/tests/test_t.gd"
 echo "no test" > "$repo/newgame/tests/case.gd"
-printf '60000 test_a.gd\n50000 test_b.gd\n20000 test_c.gd\n10000 test_d.gd\n9 test_gone.gd\n1000 test_t.gd\n' \
+printf '40000 test_a.gd\n30000 test_b.gd\n15000 test_c.gd\n5000 test_d.gd\n9 test_gone.gd\n1000 test_t.gd\n' \
   > "$repo/newgame/tests/file_times.txt"
 git init -q "$repo"
 git -C "$repo" add . > /dev/null 2>&1

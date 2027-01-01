@@ -18,7 +18,7 @@ const SKIP_HEARD_TAPS := 2
 const MOST_WAY_ON := 400
 ## One picture of the Shape Race, within the round's longest step.
 const SHAPE_FRAME_S := 0.05
-## 10 s of a Rally a turn: More's taps may have asked for its longest, slowest race.
+## 10 s of a Rally a turn. Every one is one quick lap, whatever More's taps ask for.
 const RACE_PICTURES := 100
 ## The buttons that leave hosting or the join for good: with one of them pressed there is no party to reach an end.
 const LEAVING: Array[String] = ["LeaveJoin"]
@@ -62,9 +62,6 @@ func _random_taps(seed_value: int) -> void:
 	_rng.seed = seed_value
 	_games = party().games_played
 	for i in TAPS:
-		# More's taps may ask for long, slow races; the next one is one quick lap again, for the test's time.
-		big.host.party_host.options.laps = 1
-		big.host.party_host.options.car_speed = 5.0
 		# A few times the game under way is seen through, so that results and their pages are tapped too.
 		if i % PLAY_OUT_EVERY == PLAY_OUT_EVERY - 1:
 			await _play_out()

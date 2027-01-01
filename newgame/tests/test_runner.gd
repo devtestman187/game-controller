@@ -6,7 +6,8 @@ extends "res://tests/case.gd"
 ## Every run the tests below ask for. They go AT_ONCE at a time and not one by one.
 const RUNS: Array[Array] = [["--fixtures"], ["--fixtures=none"], ["--fixtures=filter"],
 	["--fixtures=filter", "--only=test_", "--skip=test_beta_"], ["--fixtures=leaves"],
-	["--fixtures=slow", "--limit-ms=500"], ["--fixtures=hung", "--limit-ms=500"]]
+	["--fixtures=slow", "--limit-ms=500"], ["--fixtures=hung", "--limit-ms=500"],
+	["--fixtures=seed"], ["--fixtures=seed", "--seed=7"]]
 const AT_ONCE := 4
 
 ## By flags: a run's exit code and what it printed.
@@ -72,6 +73,13 @@ func test_the_flags_reach_the_filter_and_are_said() -> void:
 	var text := _says(["--fixtures=filter", "--only=test_", "--skip=test_beta_"], 0,
 		["PASS test_alpha_one.gd test_passes", "RESULT: PASS 1", "FILTER only=test_ skip=test_beta_"])
 	check(not text.contains("test_beta_two.gd"), "beta ran under --skip=test_beta_")
+
+
+## Without the flag every host draws with 1, and nothing is said of it.
+func test_the_seed_asked_for_is_every_hosts_and_is_said() -> void:
+	_says(["--fixtures=seed", "--seed=7"], 0, ["SEED 7\n", "RESULT: PASS 1"])
+	var usual := _says(["--fixtures=seed"], 1, ["the host's seed: got 1, want 7", "RESULT: FAIL 1 of 1"])
+	check(not usual.contains("SEED"), "a SEED line with no --seed")
 
 
 ## tools/newgame-tests.sh reads these lines for its list of the slowest files.

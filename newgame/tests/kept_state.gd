@@ -55,6 +55,14 @@ func restore() -> void:
 			store._held += cost
 
 
+## Nothing kept, as when the game has just started.
+func empty() -> void:
+	for store in _stores:
+		store.clear()
+	for store in _limited():
+		store.clear()
+
+
 func _limited() -> Array[KeptFew]:
 	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built,
 		TownCup._parts, TownReward._built, TownToy._built, ToyMeshes._built, ToyMeshes._pieces, DollHead._heads,

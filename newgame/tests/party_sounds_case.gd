@@ -1,6 +1,7 @@
 ## Base of the whole parties with every sound: three games (Rally, Shape Race, Rally) from the lobby to the end with
 ## music, sounds, engines and the hosts as a test sets them, what was heard, and that nothing is left behind. No phone
-## is connected: each Rally is driven for a while and then ended by rally_end.gd, and the pieces are set by hand.
+## is connected: the computer drives the first Rally to its line, rally_end.gd ends the other one after a while, and
+## the pieces are set by hand.
 extends "res://tests/music_case.gd"
 
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")

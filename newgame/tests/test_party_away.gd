@@ -185,8 +185,7 @@ func _shell(names: Array[String], screen: Array = SCREENS[1]) -> void:
 	for i in names.size():
 		page.host.party_host.party.join(i + 1, i + 1)
 		page.host.party_host.party.player(i + 1).name = names[i]
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	page.lobby.refresh()
 	await settle()
 

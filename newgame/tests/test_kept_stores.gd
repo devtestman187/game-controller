@@ -172,6 +172,23 @@ func _left_for_the_next() -> Array[int]:
 	return [Toy._trunks.size(), Heads._kept.size(), HeadMesh._tops.size(), HouseStatue._ahead.size()]
 
 
+## For a measurement that must be a first build, whichever files ran before it in the same program.
+func test_emptied_stores_hold_nothing_of_what_was_built_before() -> void:
+	_forget()
+	var look := _look(0)
+	var each := HouseFloor.of("", 1)
+	HousePrizes.raw("", 1, look)
+	for step in HousePrizes.ready_steps(each, look):
+		step.run.call()
+	Toy.new(_kit).make(look).free()
+	var stores := KeptState.new()
+	stores.empty()
+	for store in stores._stores:
+		eq(store.size(), 0, "entries left")
+	eq([HousePrizes._raw.held(), HousePrizes._raw.size()], [0, 0], "what the prizes cost, and their number")
+	check(Toy.calm_body(look, false) == null, "the toy's body is gone")
+
+
 func test_a_dropped_look_still_shows_what_holds_it_and_is_built_anew() -> void:
 	_forget()
 	var first := _look(0)
