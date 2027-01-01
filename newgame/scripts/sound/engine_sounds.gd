@@ -81,6 +81,9 @@ func follow(session: RaceSession, for_one: bool, resume_left_ms: int, paused: bo
 		if fresh:
 			engine.place = engine.target
 			engine.fade = 0.0 if engine.done else 1.0
+		# After a pause the cars stand for the count: they are not heard slowing down into it.
+		if paused:
+			engine.place = 0.0
 	if paused:
 		_silence()
 

@@ -13,6 +13,7 @@ const Told := preload("res://scripts/party/party_told.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
+const Engines := preload("res://scripts/sound/engine_sounds.gd")
 
 ## How long a moment's sound takes to go once its page is left.
 const MOMENT_FADE_S := 0.3
@@ -23,6 +24,7 @@ const MOMENTS: Array[StringName] = [List.FINISH, List.FIREWORK, List.TROPHY, Lis
 static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.new()
 
 var player := Player.new()
+var engines := Engines.new()
 
 var _loading := false
 var _race := RaceSounds.new(player)
@@ -45,6 +47,8 @@ func _init() -> void:
 	name = "EffectsGate"
 	player.loader = default_loader.call()
 	add_child(player)
+	engines.loader = default_loader.call()
+	add_child(engines)
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
@@ -52,6 +56,7 @@ func _init() -> void:
 ## `pages`: where the moment after a game and the party's end are on the screen.
 func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: PointsGate = null) -> void:
 	player.set_volume(0 if joined else volume)
+	engines.set_volume(0 if joined else volume)
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
@@ -59,10 +64,12 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	if not _listening:
 		_race.leave()
 		player.stop_all()
+		engines.stop_all()
 		return
 	if not _loading and volume > 0:
 		_loading = true
 		player.load_ahead()
+		engines.load_ahead()
 	_finger = finger
 	_listen_to(host)
 	player.pause_short(party.paused)
@@ -72,6 +79,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	else:
 		player.hold(party.paused)
 		_race.leave()
+		engines.leave()
 	_follow_winners(host, party)
 	_follow_moment(party, pages)
 	_follow_end(party, pages)
@@ -99,7 +107,9 @@ func _hear_race() -> void:
 	var race := _heard.party_host.race
 	player.hold(party.paused or race.paused)
 	player.pause_short(party.paused)
-	_race.picture(race.session, _heard.draws_race_for_one(_finger), _heard.party_host.resume_left_ms)
+	var for_one := _heard.draws_race_for_one(_finger)
+	_race.picture(race.session, for_one, _heard.party_host.resume_left_ms)
+	engines.follow(race.session, for_one, _heard.party_host.resume_left_ms, party.paused)
 
 
 # Before this picture's sounds start, so that only the page left behind loses its own.
