@@ -61,7 +61,11 @@ var rabbit: MeshInstance3D
 var sign_post: MeshInstance3D
 # The taken list the bolts' visibility was set from.
 var _shown_taken: Array[int] = []
+# What is taken where no car's bolts go: one list, so that it is known again.
+var _none_taken: Array[int] = []
 var _alone: bool
+# The way the rabbit goes, 1 to the right and -1 to the left, that the sign was placed for.
+var _sign_way := 0.0
 
 
 ## `alone` is true for the race for one on a phone, which has its own place for the sign where the road has edges.
@@ -85,8 +89,7 @@ func _init(kit: Kit, track: RallyTrack, parent: Node, alone := false) -> void:
 ## bolts_of is the car whose collected bolts are gone; "" shows them all, for a screen that several players share.
 ## at_s is the race's time of the picture being drawn, between two steps; with none it is the rules' own.
 func place(sim: RallySim, bolts_of := RaceSession.PLAYER_ID, at_s := -1.0) -> void:
-	var none: Array[int] = []
-	var taken := none if bolts_of == "" else sim.car_items[bolts_of].taken_items()
+	var taken := _none_taken if bolts_of == "" else sim.car_items[bolts_of].taken_items()
 	# The same list means nothing changed (and a new race's car has lists of its own).
 	if not is_same(taken, _shown_taken):
 		_shown_taken = taken
@@ -113,6 +116,13 @@ func _place_rabbit(sim: RallySim, time: float) -> void:
 	var hop := absf(sin(time * PI * HOPS_PER_S)) * HOP_HEIGHT
 	# The mesh looks toward +Z, so it looks back along -Z of the basis.
 	rabbit.transform = Transform3D(Basis.looking_at(-right * way), spot + Vector3.UP * hop)
+	# The sign stands still; all that ever moves it is the side the rabbit comes from.
+	if way != _sign_way:
+		_sign_way = way
+		_place_sign(sim, at, way)
+
+
+func _place_sign(sim: RallySim, at: float, way: float) -> void:
 	var tangent := sim.track.tangent_at(at)
 	var turn := Basis.looking_at(Vector3(tangent.x, 0, tangent.y))
 	# Across from where the rabbit starts, or behind the outer side's hedge.

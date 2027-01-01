@@ -174,6 +174,35 @@ func test_a_bolt_the_player_took_is_hidden_until_the_next_lap() -> void:
 	eq(world.bolts[1].visible, true, "next lap")
 
 
+## On the big screen every bolt shows; once that is so, a picture has nothing to write. A bolt hidden from outside tells.
+func test_on_the_shared_screen_the_bolts_are_set_once() -> void:
+	var world := await _world()
+	var session := _session()
+	world._pieces.place(session.sim, "")
+	eq(world.bolts[1].visible, true, "shown")
+	world.bolts[1].visible = false
+	world._pieces.place(session.sim, "")
+	eq(world.bolts[1].visible, false, "written again in the next picture")
+
+
+## The sign stands still while the rabbit crosses, so it is placed once a crossing. Moved from outside, it tells.
+func test_the_sign_is_placed_once_a_crossing() -> void:
+	var world := await _world()
+	var session := _session()
+	session.sim.world.rabbit.first_start_s = 5.0
+	world._pieces.place(session.sim, "", 4.0)
+	var stands := world.sign_post.position
+	check(world.sign_post.visible and stands != Vector3.ZERO, "placed as it warns")
+	world.sign_post.position = Vector3.ZERO
+	world._pieces.place(session.sim, "", 5.2)
+	eq(world.sign_post.position, Vector3.ZERO, "placed again in the same crossing")
+	# A crossing every 12 s: the second, at 17 s, comes from the other side; the third, at 29 s, is as the first.
+	world._pieces.place(session.sim, "", 15.6)
+	check(world.sign_post.position != Vector3.ZERO and world.sign_post.position != stands, "the other side")
+	world._pieces.place(session.sim, "", 27.6)
+	eq(world.sign_post.position, stands, "the first side again")
+
+
 func test_the_rabbit_waits_while_warned_crosses_while_active_and_is_away_otherwise() -> void:
 	var world := await _world()
 	var session := _session()
