@@ -121,12 +121,9 @@ func _listen_to(host: HostPage) -> void:
 	host.podium_burst.connect(_hear_burst)
 
 
-# The ending's first firework, before the party has the result: heard where the results page will name a winner.
+# The ending's first firework is heard as it is seen, whoever won.
 func _hear_burst() -> void:
-	if not _listening or player.held():
-		return
-	var party := _heard.party_host.party
-	if party.ending != null and _names_a_winner(party, party.ending):
+	if _listening and not player.held():
 		player.play(List.FIREWORK)
 
 

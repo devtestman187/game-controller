@@ -141,8 +141,8 @@ func test_ended_or_left_before_the_burst_there_is_no_firework() -> void:
 	eq(_gate().effects.player.sounding(EffectsList.FIREWORK).size(), 0, "nothing left")
 
 
-## As on the results page: where a computer car won, nobody is named and nothing bursts aloud.
-func test_a_computer_car_s_win_has_no_firework() -> void:
+## What bursts is heard, a computer car's win too; the results, which then name nobody, add none.
+func test_a_computer_car_s_win_has_its_burst_heard() -> void:
 	await _to_the_line(1)
 	await _until(func() -> bool: return _clock_ms() >= 500, "the ending")
 	var places: Array[int] = _party().ending.places
@@ -150,7 +150,7 @@ func test_a_computer_car_s_win_has_no_firework() -> void:
 	places.push_front(0)
 	await _in_phase(Party.Phase.RESULTS)
 	await _pictures_on(30)
-	eq(_fireworks(), 0, "none")
+	eq(_fireworks(), 1, "once, with the burst")
 
 
 func test_a_rally_without_an_ending_has_the_firework_at_the_results() -> void:
