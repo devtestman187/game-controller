@@ -38,6 +38,8 @@ func test_no_step_of_a_new_floor_takes_long() -> void:
 	_clear()
 	# The files are read once: what they cost is the model step's, measured with the stores full of nothing else.
 	var took := await smallest(_step_times, STEP_MOST_MS)
+	# Said on a pass too, so that a log shows how near the limit is.
+	print("STEPS %s %s" % [_timed, took])
 	for i in took.size():
 		check(took[i] <= (FILE_MOST_MS if _timed[i] == "model" else STEP_MOST_MS), "step %d (%s) takes %.2f ms" % [i, _timed[i], took[i]])
 	_restore()
@@ -51,6 +53,21 @@ func test_a_statue_is_made_once() -> void:
 	eq(HouseStatue._ahead.size(), 1, "statues made ahead and waiting")
 	_run_until(steps, "prize")
 	eq(HouseStatue._ahead.size(), 0, "the prize step takes it, none is made again")
+	_restore()
+
+
+func test_a_cars_driver_is_made_in_a_step_before_the_car() -> void:
+	_clear()
+	var look := PlayerLook.new(2, "cap")
+	var whole: Array = HouseCups.car(look).arrays
+	_clear()
+	var steps := HousePrizes.ready_steps(HouseFloor.of("", 1), look)
+	eq(steps.slice(0, 2).map(func(step: Step) -> String: return step.kind), ["head", "car"], "the first two steps")
+	steps[0].run.call()
+	eq(HouseCups._built.size(), 1, "the head waits for the car")
+	steps[1].run.call()
+	eq(HouseCups._built.size(), 1, "the car has taken it and stands alone")
+	eq(HouseCups.car(look).arrays, whole, "the same car as made in one go")
 	_restore()
 
 
