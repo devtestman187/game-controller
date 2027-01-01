@@ -13,7 +13,6 @@ const NUMBERS := 16
 ## How one kind of dirt lives.
 class Kind extends RefCounted:
 	var node_name: String
-	var places_a_car: int
 	var life_s: float
 	## Down, in units a second squared.
 	var gravity: float
@@ -62,6 +61,12 @@ func _init(drawn: MultiMeshInstance3D, kind: Kind, room: int) -> void:
 	_shape.resize(room)
 	_buffer.resize(room * NUMBERS)
 	clear()
+
+
+## A value 0..1 for the bit thrown as the `count`th, spread over the bits and the same in every run; each thing chosen
+## has a step of its own.
+static func spread(count: int, step: float) -> float:
+	return fposmod(count * step, 1.0)
 
 
 func clear() -> void:

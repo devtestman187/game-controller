@@ -86,9 +86,8 @@ func _burst(track: RallyTrack, edges: CarEdges, car_scale: float, now: float) ->
 		_pool.add(from, way * car_scale, turned.scaled(Vector3.ONE * size), now)
 
 
-# A spread of values 0..1 that is the same in every run.
 func _chance(step: float) -> float:
-	return fposmod(_thrown * step, 1.0)
+	return Pool.spread(_thrown, step)
 
 
 ## The leaf's mesh, made once and kept.
@@ -118,7 +117,6 @@ static func _leaf() -> ArrayMesh:
 static func _kind() -> Pool.Kind:
 	var out := Pool.Kind.new()
 	out.node_name = "Leaves"
-	out.places_a_car = LEAVES_A_CAR
 	out.life_s = LIFE_S
 	out.gravity = GRAVITY_UNITS_PER_S2
 	out.goes_from = 0.7
