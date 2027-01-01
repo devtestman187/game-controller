@@ -102,16 +102,18 @@ func test_a_new_leader_is_told_once_after_0_8_s() -> void:
 	eq(_ear.answer(), "woman-but-look-out-teals-only-half-a-second-behind", "close behind")
 
 
-func test_half_a_second_is_said_only_from_0_3_to_0_7_s() -> void:
+func test_half_a_second_is_said_only_from_0_2_to_0_9_s() -> void:
 	_make()
 	_order(["p1", "p0", "p2"])
 	_race.gap("p0", 0.5)
 	_run(1.0)
-	for gap: float in [0.2, 0.8, -1.0]:
+	for gap: float in [0.19, 0.91, -1.0]:
 		_race.gap("p0", gap)
 		eq(_ear.answer(), "", "gap %s" % gap)
-	_race.gap("p0", 0.7)
-	check(_ear.answer() != "", "0.7 still")
+	_race.gap("p0", 0.2)
+	check(_ear.answer() != "", "0.2 still")
+	_race.gap("p0", 0.9)
+	check(_ear.answer() != "", "0.9 still")
 	_order(["p1", "p2", "p0"])
 	eq(_ear.answer(), "", "somebody else is behind now")
 
@@ -195,19 +197,19 @@ func test_a_wheel_in_and_out_within_1_s_is_one_trip() -> void:
 	eq(_ear.told.size(), 0, "one trip")
 
 
-func test_a_wall_bump_names_the_car_at_most_once_in_15_s() -> void:
+func test_a_wall_bump_names_the_car_at_most_once_in_10_s() -> void:
 	_make()
 	_bump("p1")
 	_run(0.1)
 	eq(_ear.leads(), ["man-purple-bumps-the-wall"] as Array[String], "told")
-	_run(14.0)
+	_run(9.0)
 	_bump("p2")
 	_run(0.1)
-	eq(_ear.told.size(), 1, "within 15 s")
+	eq(_ear.told.size(), 1, "within 10 s")
 	_run(1.0)
 	_bump("p2")
 	_run(0.1)
-	eq(_ear.leads()[-1], "man-blue-bumps-the-wall", "after 15 s")
+	eq(_ear.leads()[-1], "man-blue-bumps-the-wall", "after 10 s")
 
 
 func test_two_cars_side_by_side_for_1_s_at_most_once_in_20_s() -> void:
@@ -275,14 +277,14 @@ func test_nothing_lesser_is_told_just_before_the_last_lap() -> void:
 	eq(_ear.told.size(), 0, "2 s before it")
 
 
-func test_a_close_finish_is_told_on_the_last_tenth_of_the_last_lap() -> void:
+func test_a_close_finish_is_told_on_the_last_fifth_of_the_last_lap() -> void:
 	_make()
 	var lap := _race.sim.track.length()
 	_race.gap("p1", 0.4)
-	_race.place_at("p0", 2.85 * lap)
+	_race.place_at("p0", 2.75 * lap)
 	_run(0.5)
-	eq(_count_of("man-its-going-to-be-close"), 0, "before the last tenth")
-	_race.place_at("p0", 2.91 * lap)
+	eq(_count_of("man-its-going-to-be-close"), 0, "before the last fifth")
+	_race.place_at("p0", 2.82 * lap)
 	_run(0.5)
 	eq(_count_of("man-its-going-to-be-close"), 1, "once")
 
@@ -329,3 +331,146 @@ func test_every_line_has_its_recording_s_name() -> void:
 			"woman-and-teal-takes-the-lead", "woman-but-look-out-blues-only-half-a-second-behind",
 			"woman-thats-three-trips-into-the-gravel-so-far", "man-green-is-coming-from-behind"]:
 		check(slugs.has(slug), slug)
+
+
+func test_side_by_side_comes_half_as_often_while_somebody_is_close_behind_the_leader() -> void:
+	_make()
+	_race.gap("p1", 0.5)
+	var car: RallyCar = _race.sim.cars["p2"]
+	_race.place_at("p2", 4.0 - 0.1 * car.speed)
+	_run(1.2)
+	_run(38.0)
+	eq(_count_of("man-theyre-side-by-side"), 1, "within 40 s")
+	_run(3.0)
+	eq(_count_of("man-theyre-side-by-side"), 2, "after 40 s")
+
+
+func test_no_line_is_said_twice_within_20_s() -> void:
+	_make()
+	_bump("p1")
+	_run(11.0)
+	_bump("p1")
+	_run(0.1)
+	eq(_count_of("man-purple-bumps-the-wall"), 1, "the same line after 11 s")
+	_bump("p2")
+	_run(10.0)
+	eq(_count_of("man-blue-bumps-the-wall"), 1, "another line")
+	_bump("p1")
+	_run(0.1)
+	eq(_count_of("man-purple-bumps-the-wall"), 2, "after 20 s")
+
+
+func test_a_new_leader_not_yet_said_is_told_again_while_it_is_true() -> void:
+	_make()
+	_order(["p1", "p0", "p2"])
+	_race.gap("p0", 0.5)
+	_ear.deaf = true
+	_run(2.0)
+	_ear.deaf = false
+	_ear.told.clear()
+	_run(0.5)
+	_run(3.0)
+	eq(_ear.leads(), ["man-purple-takes-the-lead"] as Array[String], "told until said, then no more")
+
+
+func test_a_new_leader_not_said_3_s_after_counting_is_old_news() -> void:
+	_make()
+	_order(["p1", "p0", "p2"])
+	_ear.deaf = true
+	# Counts after 0.8 s, old 3 s later.
+	_run(4.0)
+	_ear.told.clear()
+	_run(2.0)
+	eq(_ear.told.size(), 0, "given up")
+
+
+func test_a_new_leader_does_not_push_the_gravel_line_aside() -> void:
+	_make()
+	_ear.deaf = true
+	_gravel("p0", true)
+	_run(0.1)
+	_order(["p1", "p0", "p2"])
+	_run(1.0)
+	eq(_ear.leads()[-1], "man-oh-no-the-leaders-in-the-gravel", "the gravel has its second")
+
+
+func test_the_third_trip_not_yet_said_is_told_again() -> void:
+	_make()
+	for trip in 3:
+		_ear.deaf = trip == 2
+		_gravel("p2", true)
+		_run(0.5)
+		_gravel("p2", false)
+		_run(1.5)
+	_ear.deaf = false
+	_ear.told.clear()
+	_run(3.0)
+	eq(_ear.leads(), ["woman-thats-three-trips-into-the-gravel-so-far"] as Array[String], "once")
+
+
+func test_after_12_s_of_quiet_a_leader_with_somebody_right_behind_is_out_in_front() -> void:
+	_make()
+	_race.gap("p1", 0.5)
+	_run(11.8)
+	eq(_ear.told.size(), 0, "not yet 12 s")
+	_run(0.4)
+	eq(_ear.leads(), ["man-teal-is-out-in-front"] as Array[String], "told")
+	eq(_ear.answer(), "woman-but-look-out-purples-only-half-a-second-behind", "and who is behind")
+
+
+func test_quiet_with_nobody_right_behind_has_no_such_line() -> void:
+	_make()
+	_race.gap("p1", 1.5)
+	_run(15.0)
+	eq(_ear.told.size(), 0, "nothing")
+
+
+func test_a_leader_still_far_ahead_is_told_again_after_20_s() -> void:
+	_make()
+	_race.gap("p1", 2.5)
+	_run(19.0)
+	eq(_count_of("man-teal-is-out-in-front"), 1, "once")
+	_run(3.0)
+	eq(_count_of("man-teal-is-out-in-front"), 2, "again")
+
+
+func test_a_close_finish_not_yet_said_is_told_again_while_it_is_true() -> void:
+	_make()
+	_race.gap("p1", 0.4)
+	_race.place_at("p0", 2.82 * _race.sim.track.length())
+	_ear.deaf = true
+	_run(0.3)
+	_ear.deaf = false
+	_ear.told.clear()
+	_run(0.5)
+	eq(_count_of("man-its-going-to-be-close"), 1, "told until said, then no more")
+
+
+func test_small_things_come_only_6_s_after_the_last_sentence_began() -> void:
+	_make()
+	_ear.started.emit("man-go")
+	_run(5.8)
+	_bump("p1")
+	_run(0.1)
+	eq(_ear.told.size(), 0, "5.9 s after")
+	_run(0.2)
+	_bump("p1")
+	_run(0.1)
+	eq(_ear.leads(), ["man-purple-bumps-the-wall"] as Array[String], "6.2 s after")
+
+
+func test_the_last_lap_line_not_yet_said_is_told_again_for_5_s() -> void:
+	_make()
+	_race.place_at("p0", 2.0 * _race.sim.track.length() + 0.1)
+	_ear.deaf = true
+	_run(2.0)
+	_ear.deaf = false
+	_ear.told.clear()
+	_run(2.0)
+	eq(_count_of("woman-this-is-the-last-lap"), 1, "told until said, then no more")
+	_rally.leave()
+	_ear.deaf = true
+	_run(6.0)
+	_ear.told.clear()
+	_run(1.0)
+	eq(_count_of("woman-this-is-the-last-lap"), 0, "given up after 5 s")

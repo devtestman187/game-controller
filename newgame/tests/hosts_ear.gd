@@ -4,12 +4,17 @@ extends "res://scripts/sound/hosts_talk.gd"
 var told: Array[Moment] = []
 var forgot := 0
 var held_now := false
+## Told, but the talk is busy: nothing is said.
+var deaf := false
 
 
 func say(moment: Moment) -> void:
 	told.append(moment)
+	if deaf:
+		return
 	if moment.said.is_valid():
 		moment.said.call()
+	started.emit(moment.lead.slug())
 
 
 func is_held() -> bool:
