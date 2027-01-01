@@ -83,6 +83,49 @@ func test_no_run_of_blocks_and_no_gap_is_shorter_than_four() -> void:
 				check(run.x >= 4, "%s %.1f: a %s of %d" % [track.id, side, "run" if run.y == 1 else "gap", run.x])
 
 
+# Each run of blocks round the closed side as (first block, how many).
+func _bent_runs(bent: Array[bool]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in bent.size():
+		if not bent[i] or bent[i - 1]:
+			continue
+		var long := 1
+		while bent[(i + long) % bent.size()]:
+			long += 1
+		out.append(Vector2i(i, long))
+	return out
+
+
+# A white block at a run's end lies beside the white line and reads as a longer white piece.
+func test_every_run_of_blocks_is_odd_with_red_at_both_ends() -> void:
+	for track in _tracks():
+		for side: float in [-1.0, 1.0]:
+			var plan := Curbs.new(track).layout(side)
+			for run in _bent_runs(plan.bent):
+				var what := "%s %.1f: the run at block %d" % [track.id, side, run.x]
+				eq(run.y % 2, 1, "%s of %d is odd" % [what, run.y])
+				var wrong := 0
+				for i in run.y:
+					wrong += 0 if plan.red[(run.x + i) % plan.blocks] == (i % 2 == 0) else 1
+				eq(wrong, 0, "%s: blocks not red and white in turn from red" % what)
+
+
+func test_a_red_block_is_drawn_at_each_end_of_every_run() -> void:
+	var track: RallyTrack = RallyTrack.by_id("loop_b")
+	var curbs := Curbs.new(track)
+	var drawn: Dictionary[String, bool] = {}
+	for one in _triangles(track, RED):
+		var spot: Vector2 = one[0]
+		var side := signf(track.lateral_offset(spot.x, spot.y))
+		var k := curbs.layout(side).edges.bsearch(track.nearest_progress(spot.x, spot.y), false) - 1
+		drawn["%.0f %d" % [side, k]] = true
+	for side: float in [-1.0, 1.0]:
+		var plan := curbs.layout(side)
+		for run in _bent_runs(plan.bent):
+			for k: int in [run.x, (run.x + run.y - 1) % plan.blocks]:
+				check(drawn.has("%.0f %d" % [side, k]), "side %.0f: block %d at a run's end is not red" % [side, k])
+
+
 # Loop B's corners as authored (rally_track_loop_b.gd): driven clockwise, all turn right except the three at
 # (10, 2.4), (7.2, 3.2) and (3.8, 3.2). The inside of a right turn is the right side, +1.
 func test_the_inside_of_every_bend_has_blocks() -> void:

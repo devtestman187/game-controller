@@ -38,11 +38,12 @@ const FLAT_RAD_PER_TILE := 0.12
 
 
 ## One side's blocks: `edges` is each block's start and the last one's end, in progress; `bent` which blocks are red
-## and white.
+## and white; `red` which of those are the red ones.
 class Layout extends RefCounted:
 	var blocks := 0
 	var edges := PackedFloat64Array()
 	var bent: Array[bool] = []
+	var red: Array[bool] = []
 
 
 var _track: RallyTrack
@@ -107,7 +108,7 @@ func _draw_side(m: Models.Mesher, span: Vector2, side: float) -> void:
 		var next_far := Map.on_road(_track, to, side * (half + CURB_TILES), HIGH_UNITS)
 		var across: Array[Vector3] = [near, next_near, next_far, far]
 		if plan.bent[k]:
-			_quad(m, across, side, RED if k % 2 == 0 else Kit.WHITE)
+			_quad(m, across, side, RED if plan.red[k] else Kit.WHITE)
 		else:
 			var share := (LINE_TILES + LAP_TILES) / (CURB_TILES + LAP_TILES)
 			var mid := near.lerp(far, share)
@@ -151,6 +152,8 @@ func _work_out(side: float) -> Layout:
 		var i := clampi(roundi((out.edges[k] + out.edges[k + 1]) / 2.0 / step), 0, count - 1)
 		out.bent.append(_bends_here(i, side))
 	_even_out(out.bent)
+	_make_odd(out.bent)
+	out.red = _reds(out.bent)
 	return out
 
 
@@ -200,6 +203,58 @@ static func _even_out(bent: Array[bool]) -> void:
 				for k in short.y:
 					bent[(short.x + k) % bent.size()] = true
 			short = _short_run(bent, want)
+
+
+# A white block at a run's end lies beside the white line and reads as a longer white piece, so every run is odd and can
+# begin and end red. An even run takes a block from a gap beside it that can spare one, else gives its last block back,
+# else (too short for that) joins the next run.
+static func _make_odd(bent: Array[bool]) -> void:
+	var count := bent.size()
+	var run := _even_run(bent)
+	while run.y > 0:
+		var after := run.x + run.y
+		if _length_from(bent, after, 1) > LEAST_BLOCKS:
+			bent[after % count] = true
+		elif _length_from(bent, run.x - 1, -1) > LEAST_BLOCKS:
+			bent[posmod(run.x - 1, count)] = true
+		elif run.y > LEAST_BLOCKS + 1:
+			bent[(after - 1) % count] = false
+		else:
+			for k in _length_from(bent, after, 1):
+				bent[(after + k) % count] = true
+		run = _even_run(bent)
+
+
+# How many blocks from `from` on, going `step` (1 or -1), are like the one there.
+static func _length_from(bent: Array[bool], from: int, step: int) -> int:
+	var count := bent.size()
+	var long := 1
+	while long < count and bent[posmod(from + long * step, count)] == bent[posmod(from, count)]:
+		long += 1
+	return long
+
+
+# (start, length) of a run of blocks with an even length, or (0, 0).
+static func _even_run(bent: Array[bool]) -> Vector2i:
+	for i in bent.size():
+		if bent[i] and not bent[i - 1]:
+			var long := _length_from(bent, i, 1)
+			if long % 2 == 0:
+				return Vector2i(i, long)
+	return Vector2i.ZERO
+
+
+# Red and white in turn along each run, from red.
+static func _reds(bent: Array[bool]) -> Array[bool]:
+	var out: Array[bool] = []
+	out.resize(bent.size())
+	var gap := maxi(0, bent.find(false))
+	var along := 0
+	for off in bent.size():
+		var k := (gap + off) % bent.size()
+		along = along + 1 if bent[k] else 0
+		out[k] = along % 2 == 1
+	return out
 
 
 # (start, length) of a run of `value` shorter than the least, or (0, 0).
