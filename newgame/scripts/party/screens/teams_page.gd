@@ -21,6 +21,7 @@ const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
 const Teams := preload("res://scripts/party/party_teams.gd")
+const Sides := preload("res://scripts/party/screens/team_sides.gd")
 
 const WORDS := "Pick a side!"
 ## Around the boards is the sky blue of the Shape Race's picture.
@@ -60,7 +61,7 @@ var _turn := 0
 var _area := Rect2()
 var _background := ColorRect.new()
 var _title := Parts.line("Title", WORDS)
-var _boards: Array[Board] = [Board.new("Left", "Left"), Board.new("Right", "Right")]
+var _boards: Array[Board] = [Board.new("Left", Sides.WORDS[0]), Board.new("Right", Sides.WORDS[1])]
 ## One head for each seat, made once.
 var _heads: Array[Head] = []
 ## The side of each seat's head; NO_SIDE for a seat nobody has.
@@ -81,7 +82,7 @@ static func ahead_texts(party: Party, safe: Rect2) -> Array[PageAhead.Text]:
 	var font := Style.title_font()
 	var out: Array[PageAhead.Text] = [
 		PageAhead.Text.new(font, int(high * TITLE_TEXT), WORDS),
-		PageAhead.Text.new(font, int(high * Board.WORD_TEXT), "Left Right"),
+		PageAhead.Text.new(font, int(high * Board.WORD_TEXT), " ".join(Sides.WORDS)),
 		PageAhead.Text.new(font, int(high * Parts.MAIN_TEXT), "Start"),
 		PageAhead.Text.new(font, int(high * Parts.CORNER_TEXT), "Pause")]
 	var wide := safe.size.x * (1.0 - 2.0 * SIDE_MARGIN - BETWEEN) / 2.0

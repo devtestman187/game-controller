@@ -12,12 +12,10 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
-const Message := preload("res://scripts/join/message.gd")
+const PhoneReady := preload("res://scripts/party/screens/phone_ready.gd")
 const Names := preload("res://scripts/party/party_names.gd")
 
 const YOURE_IN_WORDS := "You're in!"
-const READY_WORDS := "Ready"
-const NOT_READY_WORDS := "I'm ready"
 ## Shares of the safe height: the title's top and text, the head's top and side, the name's top, height and text, and
 ## the tick's side.
 const TITLE_TOP := 0.04
@@ -36,12 +34,13 @@ const NAME_WIDE := 0.26
 const GAP := 0.02
 
 ## Set before adding to the tree; the lobby asks through it.
-var client: JoinClient
+var client: JoinClient:
+	set(value):
+		client = value
+		_foot.client = value
 var writes := 0
 var refreshes := 0
 
-var _turn := 0
-var _ready_told := false
 var _area := Rect2()
 var _said := ""
 var _title := Parts.line("YoureIn", YOURE_IN_WORDS)
@@ -49,8 +48,7 @@ var _mine := Parts.button("MyHead", "")
 var _head := Parts.head_rect("Head")
 var _tick := PlayerMark.new()
 var _name := Parts.button("MyName", "")
-var _go := Parts.main_button("ImReady", NOT_READY_WORDS)
-var _start := Parts.button("Start", "Start")
+var _foot := PhoneReady.new("ImReady", "Start")
 var _card := TextCard.new(_title)
 
 
@@ -59,13 +57,10 @@ func _init() -> void:
 	_tick.name = "Tick"
 	_tick.visible = false
 	_tick.show_mark(PlayerMark.Mark.READY)
-	_start.visible = false
-	for node: Control in [_card, _title, _mine, _head, _tick, _name, _go, _start]:
+	for node: Control in [_card, _title, _mine, _head, _tick, _name, _foot.go, _foot.start]:
 		add_child(node)
 	_mine.pressed.connect(look_chosen.emit)
 	_name.pressed.connect(name_chosen.emit)
-	_go.pressed.connect(_on_ready_pressed)
-	_start.pressed.connect(_on_start_pressed)
 	visibility_changed.connect(_on_shown)
 
 
@@ -83,11 +78,7 @@ func lay_out(area: Rect2) -> void:
 	var tick := high * TICK_SIDE
 	_tick.position = Vector2(at.x + side + area.size.x * GAP, at.y + (side - tick) / 2.0)
 	_tick.size = Vector2(tick, tick)
-	Parts.place(_go, Parts.main_rect(area), Parts.MAIN_TEXT, area)
-	var main := Parts.main_rect(area)
-	var left := main.end.x + area.size.x * GAP
-	var start := Rect2(left, main.position.y, area.end.x - area.size.x * GAP - left, main.size.y)
-	Parts.place(_start, start, Parts.MAIN_TEXT, area)
+	_foot.lay_out(area, area.size.x * GAP)
 	_place_name()
 
 
@@ -116,49 +107,22 @@ func refresh() -> void:
 	if told == null or seat < 1:
 		return
 	refreshes += 1
-	_turn = told.turn
-	_ready_told = told.ready
 	_put_name()
 	_show_head(Heads.for_look(Heads.own(client.looks(), seat)))
-	_show_ready(told)
-	_show_start(told)
+	_tick.visible = told.ready
+	writes += _foot.show_told(told)
 
 
 func _on_shown() -> void:
 	if is_visible_in_tree():
 		refresh()
-		_go.grab_focus()
+		_foot.go.grab_focus()
 
 
 func _show_head(texture: Texture2D) -> void:
 	if _head.texture != texture:
 		_head.texture = texture
 		writes += 1
-
-
-func _show_ready(told: Message) -> void:
-	var words := READY_WORDS if told.ready else NOT_READY_WORDS
-	if _go.text != words:
-		_go.text = words
-		_tick.visible = told.ready
-		writes += 1
-
-
-func _show_start(told: Message) -> void:
-	if _start.visible != told.lead:
-		_start.visible = told.lead
-		writes += 1
-	if _start.disabled == told.can_start:
-		Parts.set_off(_start, not told.can_start)
-		writes += 1
-
-
-func _on_ready_pressed() -> void:
-	client.ask(Message.WHAT_UNREADY if _ready_told else Message.WHAT_READY, _turn)
-
-
-func _on_start_pressed() -> void:
-	client.ask(Message.WHAT_START, _turn)
 
 
 ## The longest name shrinks to fit its button.

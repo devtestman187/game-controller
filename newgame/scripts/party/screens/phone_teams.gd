@@ -8,14 +8,13 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Style := preload("res://scripts/style.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Teams := preload("res://scripts/party/party_teams.gd")
+const Sides := preload("res://scripts/party/screens/team_sides.gd")
+const PhoneReady := preload("res://scripts/party/screens/phone_ready.gd")
 const Limits := preload("res://scripts/limits.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 
 const TITLE_WORDS := "Pick a side!"
-const SIDE_WORDS: Array[String] = ["Left", "Right"]
-const READY_WORDS := "Ready"
-const NOT_READY_WORDS := "I'm ready"
 ## How long a head is on its way to the other half.
 const HOP_S := 0.25
 ## A nod: how long, and how far down as a share of the head.
@@ -47,14 +46,16 @@ const BOARD_OFF := Color("#8c8c8c")
 const SCREEN_BACK := Color("#3d3d46")
 
 ## Set before adding to the tree; the page asks through it.
-var client: JoinClient
+var client: JoinClient:
+	set(value):
+		client = value
+		_foot.client = value
 
 var _title := Parts.line("PickASide", TITLE_WORDS)
 var _halves: Array[Button] = [Parts.button("HalfLeft", ""), Parts.button("HalfRight", "")]
-var _words: Array[Label] = [Parts.line("SideLeft", SIDE_WORDS[0]), Parts.line("SideRight", SIDE_WORDS[1])]
+var _words: Array[Label] = [Parts.line("SideLeft", Sides.WORDS[0]), Parts.line("SideRight", Sides.WORDS[1])]
 var _tvs: Array[Control] = [Control.new(), Control.new()]
-var _go := Parts.main_button("TeamReady", NOT_READY_WORDS)
-var _start := Parts.button("TeamStart", "Start")
+var _foot := PhoneReady.new("TeamReady", "TeamStart")
 ## One head a color, shown for those who picked a side.
 var _heads: Array[TextureRect] = []
 ## The side shown for each color, NO_SIDE for nobody.
@@ -67,7 +68,6 @@ var _hop: Array[float] = []
 var _nod_s: Array[float] = []
 var _own := -1
 var _turn := 0
-var _ready_told := false
 var _area := Rect2()
 
 
@@ -76,7 +76,7 @@ func _init() -> void:
 	for node: Control in [_title, _halves[0], _halves[1]]:
 		add_child(node)
 	for side in 2:
-		_tvs[side].name = "Tv" + SIDE_WORDS[side]
+		_tvs[side].name = "Tv" + Sides.WORDS[side]
 		_tvs[side].mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tvs[side].draw.connect(_draw_tv.bind(side))
 		add_child(_tvs[side])
@@ -84,11 +84,8 @@ func _init() -> void:
 		_halves[side].pressed.connect(_on_half.bind(side))
 	for color in Limits.PLAYER_COLORS:
 		_add_head(color)
-	_start.visible = false
-	add_child(_go)
-	add_child(_start)
-	_go.pressed.connect(_on_ready_pressed)
-	_start.pressed.connect(_on_start_pressed)
+	add_child(_foot.go)
+	add_child(_foot.start)
 	visibility_changed.connect(_on_shown)
 
 
@@ -106,9 +103,7 @@ func lay_out(area: Rect2) -> void:
 		var half := Rect2(area.position.x + gap + (wide + gap) * side, top, wide, tall)
 		Parts.place(_halves[side], half, SIDE_TEXT, area)
 		_lay_out_half(side, half)
-	Parts.place(_go, main, Parts.MAIN_TEXT, area)
-	var left := main.end.x + gap
-	Parts.place(_start, Rect2(left, main.position.y, area.end.x - gap - left, main.size.y), Parts.MAIN_TEXT, area)
+	_foot.lay_out(area, gap)
 	# What was laid out anew does not hop.
 	_side_of.fill(Teams.NO_SIDE)
 	_show_heads()
@@ -122,11 +117,7 @@ func refresh() -> void:
 	if told == null or client.looks() == null:
 		return
 	_turn = told.turn
-	_ready_told = told.ready
-	_go.text = READY_WORDS if told.ready else NOT_READY_WORDS
-	_start.visible = told.lead
-	if _start.disabled == told.can_start:
-		Parts.set_off(_start, not told.can_start)
+	_foot.show_told(told)
 	_show_heads()
 	_mark()
 
@@ -182,27 +173,16 @@ func _row(side: int) -> Rect2:
 	return row.grow(-half.size.y * AIR)
 
 
-## The side each color stands on by the host's last looks.
-func _picked() -> Array[int]:
-	var sides: Array[int] = []
-	var looks := client.looks() if client != null else null
-	for color in Limits.PLAYER_COLORS:
-		var mark := "" if looks == null else looks.picks.substr(color, 1)
-		var side := int(mark) if mark.is_valid_int() else Teams.NO_SIDE
-		sides.append(side if side == Teams.LEFT or side == Teams.RIGHT else Teams.NO_SIDE)
-	return sides
-
-
 func _show_heads() -> void:
 	if client == null or client.looks() == null or _area.size.x <= 0.0:
 		return
 	var looks := client.looks()
 	_own = looks.color
-	var sides := _picked()
 	for color in _heads.size():
-		var moved := _side_of[color] != Teams.NO_SIDE and sides[color] != _side_of[color]
-		_side_of[color] = sides[color]
-		_heads[color].visible = sides[color] != Teams.NO_SIDE
+		var side := Sides.picked(looks, color)
+		var moved := _side_of[color] != Teams.NO_SIDE and side != _side_of[color]
+		_side_of[color] = side
+		_heads[color].visible = side != Teams.NO_SIDE
 		if not _heads[color].visible:
 			continue
 		var look := Heads.own(looks, client.seat()) if color == _own else Heads.held(looks, color)
@@ -271,18 +251,10 @@ func _on_half(side: int) -> void:
 	client.ask(Message.WHAT_PICK % side, _turn)
 
 
-func _on_ready_pressed() -> void:
-	client.ask(Message.WHAT_UNREADY if _ready_told else Message.WHAT_READY, _turn)
-
-
-func _on_start_pressed() -> void:
-	client.ask(Message.WHAT_START, _turn)
-
-
 func _on_shown() -> void:
 	if is_visible_in_tree():
 		refresh()
-		_go.grab_focus()
+		_foot.go.grab_focus()
 
 
 func _draw_tv(side: int) -> void:
