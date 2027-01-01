@@ -170,8 +170,8 @@ rm -f "$table"
 expect "a missing table gives the whole repo" "." "$(reads_run --deps tools)"
 # Real rows: one reads git's worktree list, one asks git about line ends under newgame/.
 expect "the real git-state and newgame/ rows" \
-  "$(printf 'guard-release-route-test.sh !\nnewgame-check-test.sh tools .gitattributes newgame')" \
-  "$(real_run --script-reads guard-release-route-test.sh newgame-check-test.sh)"
+  "$(printf 'guard-release-route-test.sh !\nnewgame-check-test.sh .gitattributes newgame')" \
+  "$(real_run --script-reads guard-release-route-test.sh newgame-check-test.sh | sed 's, tools/[^ ]*,,g')"
 
 # No paths: git status against HEAD (renames and untracked files included).
 git -C "$repo" init -q && git -C "$repo" add -A
@@ -283,13 +283,13 @@ expect "every _Board in the lighting lint is in --deps look" 1 "$drift_ok"
 expect "a script that scans at run time keys the whole repo" "." "$(real_run --deps tools)"
 star_rows="$(awk -F'|' '$0 !~ /^[[:space:]]*#/ && $2 ~ /(^| )[*]( |$)/ { gsub(/ /, "", $1); print $1 }' \
   "$real/tools/tests/outside-reads.txt" | LC_ALL=C sort)"
-star_want="$(printf '%s-test.sh\n' affected affected-paths brief-check-workers-corpus check-concurrency check-failfast check-summary \
+star_want="$(printf '%s-test.sh\n' affected affected-paths check-concurrency check-failfast check-summary \
   refusals-read refusals replay-identity1 run-wave-refusals run-wave-refusals2 run-wave-refusals3 \
   run-wave-refusals3b run-wave-refusals4 run-wave sim sync-agents tv-word | LC_ALL=C sort)"
 expect "each script that scans at run time has a * row" "$star_want" "$star_rows"
 
-# Drift guard: every tools-suite script has exactly one row, no row names a missing script, and every listed path
-# matches a tracked file.
+# Drift guard: every tools-suite script has exactly one row, no row names a missing script, a runner-suite script's row
+# is -, and every listed path matches a tracked file.
 drift=""
 table_rows="$(grep -vE '^[[:space:]]*(#|$)' "$real/tools/tests/outside-reads.txt" 2>/dev/null)"
 [ -n "$table_rows" ] || drift="no rows;"
@@ -303,8 +303,10 @@ done
 while IFS='|' read -r s paths reason; do
   s="${s// /}"
   [ -n "$s" ] || continue
-  if [ ! -f "$real/tools/tests/$s" ] || grep -qxF "$s" "$real/tools/tests/runner-suite.txt" ||
-    [ "$s" = ios-pack-test.sh ]; then drift+=" $s is no tools-suite script;"; fi
+  if [ ! -f "$real/tools/tests/$s" ] || [ "$s" = ios-pack-test.sh ]; then drift+=" $s is no script of the two suites;"; fi
+  if [ "${paths// /}" != - ] && grep -qxF "$s" "$real/tools/tests/runner-suite.txt"; then
+    drift+=" $s reads outside tools/, which the runner suite's key does not hold;"
+  fi
   [ -n "${reason// /}" ] || drift+=" $s has no reason;"
   read -ra list <<< "$paths"
   for p in ${list[@]+"${list[@]}"}; do

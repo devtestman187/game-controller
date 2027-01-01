@@ -1,0 +1,108 @@
+# What a tools test script reads inside tools/. Its remembered pass (tools/selftest-remember.sh) then lasts until one of
+# these paths changes, and not until anything under tools/ does. What it reads elsewhere is its row in outside-reads.txt.
+#
+# One row per script: name | paths (files or folders, no patterns; space separated) | reason
+# A row named @<name> is a set: its name in a script's row stands for its paths.
+# A missed read is a pass that hides a fault. So a script gets a row only when what it reads is plain: every file it
+# copies, sources or runs is named in it, in a file of its row, or in a file that one runs. When in doubt give it no
+# row: then its key holds all of tools/. Always in the key and never written here: the script itself, selftest.sh,
+# selftest-remember.sh, affected-reads.sh and the check files (key_files in tools/check-cache.sh).
+# inside-reads-test.sh fails when a script with a row, or a file of its row, names a file that the row leaves out. So a
+# file that is only spoken of stands here too.
+# No row on purpose: the guard, hook and privacy scripts, selftest-suite-test.sh (looks at every script of a list),
+# selftest-limits-test.sh, flash-prompt-test.sh (asks git for the repository's folder), inside-reads-test.sh (all of
+# tools/), and those whose outside row is the whole repo anyway.
+@frozen | tools/affected.sh tools/apply-job.sh tools/batch-close.sh tools/batch-report.sh tools/brief-check-imports.sh tools/brief-check-pins.sh tools/brief-check-rules.sh tools/brief-check-testonly.sh tools/brief-check-workers.sh tools/brief-check.sh tools/churn.sh tools/claude-worker.sh tools/commit-job.sh tools/commit-record.sh tools/debug-leftovers.sh tools/fake-flash.sh tools/flash-model.sh tools/flash.sh tools/flash_usage.dart tools/fmt.sh tools/job-metrics.sh tools/log-mask.sh tools/machine-lock.sh tools/mine.sh tools/proc-lib.sh tools/proc-mask.sh tools/proc-sweep.sh tools/refusals.dart tools/refusals_files.dart tools/refusals_options.dart tools/refusals_parse.dart tools/release.sh tools/review-strings.awk tools/review.sh tools/run-base.sh tools/run-gate.sh tools/run-guard.sh tools/run-jobs.sh tools/run-limits.sh tools/run-refusals.sh tools/run-review.sh tools/run-scope.sh tools/run-steps.sh tools/run-stop.sh tools/run-wave.sh tools/tag-to-version.sh tools/verify-batch.sh tools/wait-run.sh tools/web_fetch.dart tools/wsl-fetch.sh tools/wsl-lockcheck.sh tools/wsl-sync.sh tools/tests/brief-check-workers-lib.sh tools/tests/run-affected-test.sh tools/tests/run-limits-wire-test.sh tools/tests/run-stops-lib.sh tools/tests/run-stops-test.sh tools/tests/run-wire-lib.sh tools/tests/run-wire-test.sh tools/tests/run-wire2-test.sh tools/tests/sim-test.sh tools/tests/fixtures | the frozen runner, all it runs, and its tests' kits
+@check | tools/affected.sh tools/machine-lock.sh tools/proc-lib.sh tools/tests/check-cache-lib.sh tools/tests/ios-pack-test.sh | the copy of the check scripts and what its tests speak of
+@newgame | tools/affected.sh tools/newgame-tests.sh tools/tests/newgame-check-lib.sh tools/tests/newgame-check-test.sh tools/tests/outside-reads.txt | the copy with the new game's check
+
+agent-cost-test.sh | tools/agent-cost.sh tools/agent_cost.py tools/wait-run.sh | its tool
+board-gate-test.sh | tools/board-gate.sh | its tool
+brief-check-workers-real-test.sh | tools/brief-check-imports.sh tools/brief-check-pins.sh tools/brief-check-rules.sh tools/brief-check-testonly.sh tools/brief-check-workers.sh tools/brief-check.sh tools/tests/brief-check-workers-lib.sh | its tool and kit
+check-cache-epoch-test.sh | tools/check-cache.sh | its tool
+check-cache-fail-test.sh | @check | the copy
+check-cache-keys-test.sh | @check | the copy
+check-cache-missing-test.sh | @check | the copy
+check-cache-par-test.sh | @check | the copy
+check-cache-rename-test.sh | @check | the copy
+check-cache-test.sh | @check | the copy
+check-cache-tools-reads-test.sh | @check tools/tests/outside-reads.txt | the copy
+check-cache-tools-test.sh | @check | the copy
+check-cache-versions-test.sh | tools/check-cache.sh | its tool
+check-memory-store-test.sh | @check tools/tests/check-memory-lib.sh | the copy
+check-memory-test.sh | @check tools/tests/check-memory-lib.sh | the copy
+check-par-test.sh | @check | the copy
+check-pubget-test.sh | @check | the copy
+check-runner-suite-test.sh | @frozen @check tools/tests/runner-suite.txt | the copy
+check-scope-test.sh | @frozen @check | the runner's combined check
+claude-worker-test.sh | @frozen tools/fake-claude-worker.sh | its tool
+coverage-excerpt-test.sh | tools/coverage.sh tools/coverage_imports.dart tools/coverage_summary.dart | its tool
+debug-leftovers-test.sh | tools/debug-leftovers.sh | its tool
+emu-night-lock-test.sh | tools/emu-night.sh tools/emulator.sh tools/machine-lock.sh tools/tests/emu-night-lib.sh | its tool and kit
+emu-night-test.sh | tools/emu-night.sh tools/emulator.sh tools/machine-lock.sh tools/tests/emu-night-lib.sh | its tool and kit
+emulator-sh-test.sh | tools/emulator.sh | its tool
+flash-model-test.sh | @frozen | the frozen runner's workers
+fmt-check-test.sh | tools/fmt-check.sh | its tool
+fmt-test.sh | tools/fmt.sh | its tool
+godot-ios-engine-test.sh | tools/godot-ios-engine.py tools/tests/godot_ios_engine_test.py | its tool and cases
+godot-phone-night-test.sh | tools/godot-phone-night.sh tools/machine-lock.sh | its tool
+godot-tv-night-test.sh | tools/godot-tv-night.sh | its tool
+h2h-test.sh | tools/apply-job.sh tools/churn.sh tools/commit-job.sh tools/h2h.sh tools/review-strings.awk tools/review.sh | its tool
+log-mask-test.sh | @frozen | its tool, in the frozen runner
+machine-lock-test.sh | tools/machine-lock.sh | its tool
+mine-test.sh | tools/churn.sh tools/mine.sh | its tools
+newgame-check-test.sh | @newgame | the copy
+newgame-check2-test.sh | @newgame | the copy
+newgame-groups-test.sh | @newgame | the copy
+newgame-stamp-test.sh | @newgame | the copy
+proc-guard-test.sh | tools/machine-lock.sh tools/proc-lib.sh | its tool
+proc-mask-test.sh | @frozen | its tool, in the frozen runner
+proc-sweep-test.sh | @frozen | its tool, in the frozen runner
+selftest-lock-test.sh | tools/tests/runner-suite.txt | selftest.sh alone
+selftest-remember-inside-test.sh | @check tools/tests/inside-reads.txt tools/tests/outside-reads.txt tools/tests/selftest-remember-lib.sh | the copy
+selftest-remember-test.sh | @check tools/tests/outside-reads.txt tools/tests/selftest-remember-lib.sh | the copy
+selftest-test.sh | tools/selftest.sh | its tool
+sentry-upload-test.sh | tools/sentry-upload.sh | its tool
+sim-steps-test.sh | @frozen | the frozen runner's steps
+symbols-guard-test.sh | tools/sentry-upload.sh | the step the workflows call
+tag-to-version-test.sh | tools/tag-to-version.sh | its tool
+test-waits-lint-test.sh | tools/test-waits-baseline.txt tools/test-waits-lint.sh | its tool
+
+apply-job-test.sh | @frozen | the frozen runner
+batch-tools-test.sh | @frozen | the frozen runner
+brief-check-pins-test.sh | @frozen | the frozen runner
+brief-check-rules-test.sh | @frozen | the frozen runner
+brief-check-test.sh | @frozen | the frozen runner
+brief-check-testonly-test.sh | @frozen | the frozen runner
+brief-check-workers-paths-test.sh | @frozen | the frozen runner
+brief-check-workers-test.sh | @frozen | the frozen runner
+commit-record-paths-test.sh | @frozen | the frozen runner
+commit-record-test.sh | @frozen | the frozen runner
+fake-flash-test.sh | @frozen | the frozen runner
+job-metrics-test.sh | @frozen | the frozen runner
+job-wall-test.sh | @frozen | the frozen runner
+probe-deps-test.sh | @frozen tools/probe-deps.sh | the frozen runner
+process3-fix1-test.sh | @frozen | the frozen runner
+run-affected-test.sh | @frozen | the frozen runner
+run-base-test.sh | @frozen | the frozen runner
+run-gate-test.sh | @frozen | the frozen runner
+run-jobs-split-test.sh | @frozen | the frozen runner
+run-limits-test.sh | @frozen | the frozen runner
+run-limits-wire-test.sh | @frozen | the frozen runner
+run-pause-test.sh | @frozen | the frozen runner
+run-refusals-test.sh | @frozen | the frozen runner
+run-stop-test.sh | @frozen | the frozen runner
+run-stops-hung-test.sh | @frozen | the frozen runner
+run-stops-overcap-test.sh | @frozen | the frozen runner
+run-stops-overcap2-test.sh | @frozen | the frozen runner
+run-stops-pause-test.sh | @frozen | the frozen runner
+run-stops-test.sh | @frozen | the frozen runner
+run-tune2-test.sh | @frozen | the frozen runner
+run-turn-cap-test.sh | @frozen | the frozen runner
+run-wire-record-test.sh | @frozen | the frozen runner
+run-wire-test.sh | @frozen | the frozen runner
+run-wire2-test.sh | @frozen | the frozen runner
+run-worker-switch-test.sh | @frozen | the frozen runner
+verify-batch-test.sh | @frozen | the frozen runner
+wait-run-test.sh | @frozen | the frozen runner
+wait-run3-test.sh | @frozen | the frozen runner

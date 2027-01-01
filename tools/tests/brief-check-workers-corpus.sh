@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Prints the hits of tools/brief-check-workers.sh over the real briefs (HIT <file>:<line>): a false-hit
-# corpus that does not fail the test. Every brief of the four batches (not the -report or -review files,
+# Prints the hits of tools/brief-check-workers.sh over the real briefs (HIT <file>:<line>): a report
+# of false hits to read by hand after a change to the rule. It cannot fail on a hit, so it is no test. Every brief of the four batches (not the -report or -review files,
 # nor k1 k2 k6, which must fail in brief-check-workers-real-test.sh) runs through the rule, with fail
 # stubbed to print the hit. Shared helpers are in tools/tests/brief-check-workers-lib.sh.
-#   bash tools/tests/brief-check-workers-corpus-test.sh
+#   bash tools/tests/brief-check-workers-corpus.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 . tools/tests/brief-check-workers-lib.sh
