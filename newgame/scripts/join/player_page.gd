@@ -43,7 +43,7 @@ var race := RaceView.new()
 ## The link's numbers, from the first seat until the page closes.
 var stats: LinkStats
 var states_received := 0
-## Off unless the scene turns it on.
+## Off unless the scene turns it on, and the link's lines with it.
 var trial_log := TrialLog.new()
 
 ## The time of the pictures so far.
@@ -338,6 +338,7 @@ func _on_state(state: JoinClient.State) -> void:
 		finder.last_good = _typed_join.last_address
 		if stats == null:
 			stats = LinkStats.new(client.seat())
+			stats.prints = trial_log.on
 		# A rejoin may give another seat.
 		stats.seat = client.seat()
 		play.show_seat(client.seat())
