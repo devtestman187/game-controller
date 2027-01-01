@@ -60,7 +60,7 @@ const BAD_NAMES: Array[String] = ["", "Leo", "!!!!", "PA==", "AA==", "V1dXV1dXV1
 
 ## The packet of a good message of this kind, with some fields changed or added and one dropped.
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 6, "t": kind}
+	var data: Dictionary = {"v": 7, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -101,21 +101,21 @@ func _party(numbers: Array, texts: Array, flags: Array) -> Message:
 
 
 func test_hello() -> void:
-	var read := _round_trip(Message.hello(LEO), '{"v":6,"t":"hello","name":"TGVv"}')
+	var read := _round_trip(Message.hello(LEO), '{"v":7,"t":"hello","name":"TGVv"}')
 	eq([read.type, read.name], ["hello", LEO], "hello")
 
 
 func test_every_ask() -> void:
 	for what: String in ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
 			"pick_0", "pick_1", "pick_2", "pick_3"]:
-		var read := _round_trip(Message.ask(what, 12), '{"v":6,"t":"ask","what":"%s","turn":12}' % what)
+		var read := _round_trip(Message.ask(what, 12), '{"v":7,"t":"ask","what":"%s","turn":12}' % what)
 		eq([read.type, read.what, read.turn], ["ask", what, 12], what)
 
 
 func test_party_in_every_phase() -> void:
 	for phase: String in ["lobby", "card", "game", "results", "board", "end", "reward",
 			"goal"]:
-		var want := ('{"v":6,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
+		var want := ('{"v":7,"t":"party","turn":1004,"phase":"%s","paused":true,"lead":false,"ready":true,'
 				+ '"can_start":false,"game":2,"games":5,"kind":"shape","place":3,"points":7,"gain":2,'
 				+ '"who":"Wm/Dqw==","wc":-1,"ws":0,"colors":2}') % phase
 		var read := _round_trip(_party([1004, 2, 5, 3, 7, 2], [phase, "shape", ZOE], [true, false, true, false]), want)
@@ -128,18 +128,18 @@ func test_party_in_every_phase() -> void:
 
 func test_bye() -> void:
 	for why: String in ["ended", "closing"]:
-		var read := _round_trip(Message.bye(why), '{"v":6,"t":"bye","reason":"%s"}' % why)
+		var read := _round_trip(Message.bye(why), '{"v":7,"t":"bye","reason":"%s"}' % why)
 		eq([read.type, read.reason], ["bye", why], why)
 
 
 func test_party_on_is_a_refusal_reason() -> void:
-	var read := _round_trip(Message.refused("party_on"), '{"v":6,"t":"refused","reason":"party_on"}')
+	var read := _round_trip(Message.refused("party_on"), '{"v":7,"t":"refused","reason":"party_on"}')
 	eq([read.type, read.reason], ["refused", "party_on"], "party_on")
 
 
 # bye's reasons are its own: a refusal can't say them, and a bye can't say a refusal's.
 func test_a_refusal_does_not_take_a_bye_reason() -> void:
-	eq(_refused_on('{"v":6,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
+	eq(_refused_on('{"v":7,"t":"refused","reason":"ended"}'.to_utf8_buffer()), "reason", "refused ended")
 
 
 func test_each_missing_field_is_refused() -> void:
@@ -217,6 +217,9 @@ func _longest_messages() -> Array[Message]:
 		# Four statues and seven floors with the longest puzzle id the codec takes, 12 letters; the last is double.
 		Message.lot(7, ",".join(["statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa", "statue:aaaaaaaaaaaa",
 				"statue:aaaaaaaaaaaa"]), "aaaaaaaaaaaa3,".repeat(6) + "aaaaaaaaaaaa3x"),
+		Message.share(false),
+		# The longest a tally can be is held in test_stats_wire.gd: its sender fills it up to the limit.
+		Message.tally(TOP, "device", "", {"install": "f".repeat(32), "model": "M".repeat(40)}),
 	]
 	return longest
 
@@ -271,6 +274,6 @@ func test_the_longest_message_of_every_kind_stays_under_256_bytes() -> void:
 		kinds.append(message.type)
 		print("SIZE %s %d" % [message.type, packet.size()])
 	for kind: String in ["hello", "ask", "party", "bye", "join", "welcome", "refused", "input", "state", "ping",
-			"race", "look", "looks", "lot", "hand"]:
+			"race", "look", "looks", "lot", "hand", "share", "tally"]:
 		check(kinds.has(kind), "a longest %s is built" % kind)
-	eq(Codec.FIELDS.size(), 15, "kinds of message, each measured here")
+	eq(Codec.FIELDS.size(), 17, "kinds of message, each measured here")
