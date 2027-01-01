@@ -63,16 +63,21 @@ static func silver(ink: Color) -> HouseStatue:
 
 ## The player's car with their toy at the wheel, in their color, animal, face and hat.
 static func car(look: PlayerLook) -> HouseStatue:
-	var key := "car %s %s" % [look.paint_key(), look.hat]
+	var key := _car_key(look)
 	if not _built.has(key):
 		_keep(key, _car(look))
 	return _built.take(key)
 
 
-## Makes the head at the wheel for the next car of that look: a step of its own, a third of the car's work.
+## Makes the head at the wheel for the next car of that look, unless that car is kept: a step of its own, a third of
+## the car's work.
 static func head_ahead(look: PlayerLook) -> void:
-	if not _built.has(_head_key(look)):
+	if not _built.has(_car_key(look)) and not _built.has(_head_key(look)):
 		_keep(_head_key(look), _head(look))
+
+
+static func _car_key(look: PlayerLook) -> String:
+	return "car %s %s" % [look.paint_key(), look.hat]
 
 
 static func _head_key(look: PlayerLook) -> String:

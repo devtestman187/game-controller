@@ -71,6 +71,15 @@ func test_a_cars_driver_is_made_in_a_step_before_the_car() -> void:
 	_restore()
 
 
+func test_no_driver_is_made_for_a_car_that_is_kept() -> void:
+	_clear()
+	var look := PlayerLook.new(2, "cap")
+	HouseCups.car(look)
+	HouseCups.head_ahead(look)
+	eq(HouseCups._built.size(), 1, "kept: the car and no head that nobody takes")
+	_restore()
+
+
 func test_the_step_that_shows_a_floor_finds_its_fit_and_its_sway() -> void:
 	_clear()
 	var house := await _house()
