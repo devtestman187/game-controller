@@ -31,12 +31,11 @@ func repeats(motion: InputEventJoypadMotion) -> bool:
 	return false
 
 
-## For a menu's `_input`: keeps more of a counted push from the engine's own move of the focus, which takes each
-## crossing of the push point for a new push. A page that is not seen hears nothing.
-func hold_back(event: InputEvent, page: Control) -> void:
+## For a menu's input: whether this is more of a counted push, to be kept from the engine's own move of the focus, which
+## takes each crossing of the push point for a new push. A page that is not seen hears nothing.
+func holds_back(event: InputEvent, page: Control) -> bool:
 	var motion := event as InputEventJoypadMotion
-	if motion != null and page.is_visible_in_tree() and repeats(motion):
-		page.get_viewport().set_input_as_handled()
+	return motion != null and page.is_visible_in_tree() and repeats(motion)
 
 
 ## For a menu's `_init`: moves go unheard before the page is in the tree and while it is hidden, so on each of these the

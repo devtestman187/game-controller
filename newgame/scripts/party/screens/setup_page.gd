@@ -13,12 +13,13 @@ signal toy_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
@@ -52,7 +53,6 @@ var _back := Parts.button("Back", "Back")
 var _more := Parts.button("More", "More")
 ## Null until show_toy; a party with phones shows none here.
 var _toy: Button
-var _latch := StickLatch.new()
 
 
 func _init() -> void:
@@ -69,11 +69,7 @@ func _init() -> void:
 	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
 	add_child(_start)
 	visibility_changed.connect(refresh)
-	_latch.follow(self)
-
-
-func _input(event: InputEvent) -> void:
-	_latch.hold_back(event, self)
+	PageStick.new(self)
 
 
 ## Out of the tree the page stops listening to the host, as the host's pictures would still call it.
@@ -232,30 +228,15 @@ func _lay_out_dots(card: Button, games: int) -> void:
 
 ## A row of cards between the two corner buttons above and Start below; the ends stop.
 func _link_focus() -> void:
-	for b: Button in _buttons():
-		var own := b.get_path_to(b)
-		b.focus_neighbor_left = own
-		b.focus_neighbor_right = own
-		b.focus_neighbor_top = own
-		b.focus_neighbor_bottom = own
-	_back.focus_neighbor_right = _back.get_path_to(_more)
-	_back.focus_neighbor_bottom = _back.get_path_to(_cards[0])
-	_more.focus_neighbor_left = _more.get_path_to(_back)
-	_more.focus_neighbor_bottom = _more.get_path_to(_cards[-1])
+	Focus.neighbors(_back, _back, _back, _more, _cards[0])
+	Focus.neighbors(_more, _back, _more, _more, _cards[-1])
 	for i in _cards.size():
-		var card := _cards[i]
-		card.focus_neighbor_left = card.get_path_to(_cards[maxi(i - 1, 0)])
-		card.focus_neighbor_right = card.get_path_to(_cards[mini(i + 1, _cards.size() - 1)])
-		card.focus_neighbor_top = card.get_path_to(_more if i == _cards.size() - 1 else _back)
-		card.focus_neighbor_bottom = card.get_path_to(_start)
+		Focus.neighbors(_cards[i], _cards[maxi(i - 1, 0)], _more if i == _cards.size() - 1 else _back,
+				_cards[mini(i + 1, _cards.size() - 1)], _start)
+	Focus.neighbors(_start, _start if _toy == null else _toy, _start, _start, _start)
 	if _toy != null:
-		_start.focus_neighbor_left = _start.get_path_to(_toy)
-		_toy.focus_neighbor_right = _toy.get_path_to(_start)
-		_toy.focus_neighbor_top = _toy.get_path_to(_cards[0])
-	var all := _buttons()
-	for i in all.size():
-		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
-		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+		Focus.neighbors(_toy, _toy, _cards[0], _start, _toy)
+	Focus.ring(_buttons())
 	_link_start()
 
 
@@ -265,8 +246,8 @@ func _link_start() -> void:
 		_start.focus_neighbor_top = _start.get_path_to(_chosen())
 
 
-func _buttons() -> Array[Button]:
-	var out: Array[Button] = [_back, _more]
+func _buttons() -> Array[Control]:
+	var out: Array[Control] = [_back, _more]
 	out.append_array(_cards)
 	out.append(_start)
 	if _toy != null:

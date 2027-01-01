@@ -8,7 +8,6 @@ signal name_chosen
 signal look_chosen
 
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const SpeedLog := preload("res://scripts/speed_log.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
 const TextCard := preload("res://scripts/party/screens/text_card.gd")
@@ -159,18 +158,18 @@ func _show_start(told: Message) -> void:
 
 
 func _on_ready_pressed() -> void:
-	client.ask("unready" if _ready_told else "ready", _turn)
+	client.ask(Message.WHAT_UNREADY if _ready_told else Message.WHAT_READY, _turn)
 
 
 func _on_start_pressed() -> void:
-	client.ask("start", _turn)
+	client.ask(Message.WHAT_START, _turn)
 
 
 ## The longest name shrinks to fit its button.
 func _place_name() -> void:
 	if _area.size.y <= 0.0:
 		return
-	var size := Vector2(_area.size.x * NAME_WIDE, maxf(_area.size.y * NAME_HIGH, SpeedLog.MIN_TOUCH_PX))
+	var size := Vector2(_area.size.x * NAME_WIDE, maxf(_area.size.y * NAME_HIGH, Parts.Limits.MIN_TOUCH_PX))
 	var at := Vector2(_area.position.x + _area.size.x * GAP, _area.position.y + _area.size.y * NAME_TOP)
 	var px := mini(int(_area.size.y * NAME_TEXT), Parts.name_px(_name.text, size.x))
 	Parts.place(_name, Rect2(at, size), float(px) / _area.size.y, _area)

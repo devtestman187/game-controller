@@ -14,6 +14,7 @@ const Card := preload("res://scripts/party/screens/look_card.gd")
 const Tab := preload("res://scripts/party/screens/look_tab.gd")
 const Sheet := preload("res://scripts/party/screens/look_sheet.gd")
 const Focus := preload("res://scripts/party/screens/look_focus.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const Builder := preload("res://scripts/party/screens/look_builder.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
@@ -91,6 +92,7 @@ func _init() -> void:
 	_rename.pressed.connect(change_name.emit)
 	add_child(_done)
 	visibility_changed.connect(_watch)
+	PageStick.new(self)
 
 
 # Ahead of the GUI, as on the phone's other pages.

@@ -8,6 +8,8 @@ signal test_pages
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
+const StickLatch := preload("res://scripts/stick_latch.gd")
 const TitleName := preload("res://scripts/title/title_name.gd")
 
 ## The approved words and node names of the ways in.
@@ -49,6 +51,17 @@ var _share := 0.0
 var _fill: Control
 var _fill_back: Panel
 var _fill_words: Label
+var _latch := StickLatch.new()
+
+
+func _init() -> void:
+	_latch.follow(self)
+
+
+## Whether this is more of a push of the stick that already moved the focus. The shell asks, and keeps it from the GUI,
+## after the battery's watch has heard it; the other menus have a page_stick.gd for it.
+func holds_back(event: InputEvent) -> bool:
+	return _latch.holds_back(event, self)
 
 
 ## main_choice gets the big button, in the middle of the row; other_choices stand beside it, the first at its left.
@@ -233,22 +246,12 @@ func _link_focus() -> void:
 	var row := _row()
 	for i in row.size():
 		var above: Button = settings if settings != null and i == 0 and row.size() > 1 else _corner
-		_neighbors(row[i], [row[maxi(i - 1, 0)], above, row[mini(i + 1, row.size() - 1)], row[i]])
+		Focus.neighbors(row[i], row[maxi(i - 1, 0)], above, row[mini(i + 1, row.size() - 1)], row[i])
 	var left_corner: Button = _corner if settings == null else settings
-	_neighbors(_corner, [left_corner, _corner, _corner, row[-1]])
-	var order: Array[Button] = [_corner]
+	Focus.neighbors(_corner, left_corner, _corner, _corner, row[-1])
+	var order: Array[Control] = [_corner]
 	order.append_array(row)
 	if settings != null:
-		_neighbors(settings, [settings, settings, _corner, row[0]])
+		Focus.neighbors(settings, settings, settings, _corner, row[0])
 		order.push_front(settings)
-	for i in order.size():
-		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
-		order[i].focus_previous = order[i].get_path_to(order[i - 1])
-
-
-## to: the neighbors to the left, above, to the right and below.
-func _neighbors(b: Button, to: Array[Button]) -> void:
-	b.focus_neighbor_left = b.get_path_to(to[0])
-	b.focus_neighbor_top = b.get_path_to(to[1])
-	b.focus_neighbor_right = b.get_path_to(to[2])
-	b.focus_neighbor_bottom = b.get_path_to(to[3])
+	Focus.ring(order)

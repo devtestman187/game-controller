@@ -10,7 +10,6 @@ const QuietReturn := preload("res://scripts/party/screens/quiet_return.gd")
 const JoinPage := preload("res://scripts/join/join_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
-const SpeedLog := preload("res://scripts/speed_log.gd")
 
 ## Back under today's pages, where the Join scene has it: shares of the safe area. Its text is a share of its height.
 const LOW_TOP := 0.83
@@ -203,7 +202,7 @@ func _place_back() -> void:
 	elif phone.player.race.driving():
 		Parts.place(_back, RaceHud.corner_rect(_area), RaceHud.TEXT_HIGH, _area)
 	else:
-		var size := Vector2(_area.size.x * LOW_WIDE, maxf(_area.size.y * LOW_HIGH, SpeedLog.MIN_TOUCH_PX))
+		var size := Vector2(_area.size.x * LOW_WIDE, maxf(_area.size.y * LOW_HIGH, Parts.Limits.MIN_TOUCH_PX))
 		var at := _area.position + Vector2((_area.size.x - size.x) / 2.0, _area.size.y * LOW_TOP)
 		Parts.place(_back, Rect2(at, size), LOW_TEXT, _area)
 

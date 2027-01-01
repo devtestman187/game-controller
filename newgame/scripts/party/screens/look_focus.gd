@@ -2,6 +2,7 @@
 ## sheet and from the sheet's foot to "Done", with "Change name" left of both. Rows stop at their ends.
 extends RefCounted
 
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Cell := preload("res://scripts/party/screens/look_cell.gd")
 const Sheet := preload("res://scripts/party/screens/look_sheet.gd")
 
@@ -21,7 +22,7 @@ func link() -> void:
 		home = cells[chosen]
 	for i in tabs.size():
 		var left: Control = rename if i == 0 else tabs[i - 1]
-		_neighbors(tabs[i], [left, tabs[mini(i + 1, tabs.size() - 1)], tabs[i], home])
+		Focus.neighbors(tabs[i], left, tabs[i], tabs[mini(i + 1, tabs.size() - 1)], home)
 	for r in rows.size():
 		var row := rows[r]
 		for i in row.size():
@@ -29,9 +30,10 @@ func link() -> void:
 			var up: Control = tabs[open_tab] if r == 0 else _nearest(rows[r - 1], column)
 			var down: Control = done if r == rows.size() - 1 else _nearest(rows[r + 1], column)
 			var left: Control = rename if i == 0 else row[i - 1]
-			_neighbors(row[i], [left, row[mini(i + 1, row.size() - 1)], up, down])
-	_neighbors(rename, [rename, done, home, rename])
-	_neighbors(done, [rename, done, home, done])
+			var right: Control = row[mini(i + 1, row.size() - 1)]
+			Focus.neighbors(row[i], left, up, right, down)
+	Focus.neighbors(rename, rename, home, done, rename)
+	Focus.neighbors(done, rename, home, done, done)
 	_tab_order(rows)
 
 
@@ -59,14 +61,6 @@ func _nearest(row: Array, column: int) -> Control:
 	return best
 
 
-## Left, right, up and down.
-static func _neighbors(from: Control, to: Array[Control]) -> void:
-	from.focus_neighbor_left = from.get_path_to(to[0])
-	from.focus_neighbor_right = from.get_path_to(to[1])
-	from.focus_neighbor_top = from.get_path_to(to[2])
-	from.focus_neighbor_bottom = from.get_path_to(to[3])
-
-
 # The keyboard's Tab key, through everything in reading order.
 func _tab_order(rows: Array[Array]) -> void:
 	var order: Array[Control] = []
@@ -75,6 +69,4 @@ func _tab_order(rows: Array[Array]) -> void:
 		order.append_array(row)
 	order.append(done)
 	order.append(rename)
-	for i in order.size():
-		order[i].focus_next = order[i].get_path_to(order[(i + 1) % order.size()])
-		order[i].focus_previous = order[i].get_path_to(order[i - 1])
+	Focus.ring(order)

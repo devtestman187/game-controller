@@ -217,7 +217,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	_street.touched(event)
 	_watch()
-	if _fresh.swallows(event):
+	if _fresh.swallows(event) or title.holds_back(event):
 		get_viewport().set_input_as_handled()
 
 

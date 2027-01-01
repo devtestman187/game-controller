@@ -6,9 +6,10 @@ signal back_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const Choices := preload("res://scripts/sound/music_choices.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 const TITLE_WORDS := "Sound"
 const CREDIT_WORDS := "Music made with ACE Music - acemusic.ai"
@@ -36,7 +37,6 @@ var _credit := Style.label(CREDIT_WORDS, Style.title_font(), 16)
 var _voices_credit := Style.label(VOICES_CREDIT_WORDS, Style.title_font(), 16)
 var _back := Parts.button("Back", "Back")
 var _rows: Array[MusicRow] = []
-var _latch := StickLatch.new()
 
 
 func _init() -> void:
@@ -54,11 +54,7 @@ func _init() -> void:
 		row.step_least_px = TOUCH_PX
 		add_child(row)
 		_rows.append(row)
-	_latch.follow(self)
-
-
-func _input(event: InputEvent) -> void:
-	_latch.hold_back(event, self)
+	PageStick.new(self)
 
 
 ## Once, in the tree and laid out. The music's loudness has the focus, so that no piece starts by itself.
@@ -107,14 +103,7 @@ func _lay_out_rows(area: Rect2, top: float, bottom: float) -> void:
 
 ## Up and down go through Back and the rows and stop at the ends; Tab goes round them.
 func _link_focus() -> void:
-	var line: Array[Button] = [_back]
+	var line: Array[Control] = [_back]
 	for row in _rows:
 		line.append(row.value)
-	for i in line.size():
-		var b := line[i]
-		b.focus_neighbor_left = NodePath(".")
-		b.focus_neighbor_right = NodePath(".")
-		b.focus_neighbor_top = b.get_path_to(line[maxi(i - 1, 0)])
-		b.focus_neighbor_bottom = b.get_path_to(line[mini(i + 1, line.size() - 1)])
-		b.focus_next = b.get_path_to(line[(i + 1) % line.size()])
-		b.focus_previous = b.get_path_to(line[i - 1])
+	Focus.column(line)

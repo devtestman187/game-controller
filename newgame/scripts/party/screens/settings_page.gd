@@ -9,6 +9,7 @@ signal music_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const Row := preload("res://scripts/party/screens/more_row.gd")
 const ColorRow := preload("res://scripts/party/screens/color_help_row.gd")
 const ColorHelp := preload("res://scripts/party/color_help.gd")
@@ -20,7 +21,7 @@ const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
-const StickLatch := preload("res://scripts/stick_latch.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
@@ -69,7 +70,6 @@ var _tilt: SliderRow
 var _camera_row: Row
 var _tilt_row: Row
 var _stick: Knob
-var _latch := StickLatch.new()
 
 
 func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile, names: NameFile) -> void:
@@ -97,11 +97,7 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
-	_latch.follow(self)
-
-
-func _input(event: InputEvent) -> void:
-	_latch.hold_back(event, self)
+	PageStick.new(self)
 
 
 ## Once, in the tree and laid out. The first thing to change has the focus.
@@ -321,22 +317,20 @@ func _lines() -> Array[Array]:
 ## Left and right stop at a line's ends; up and down go to the nearest of the next line; Tab goes through them all.
 func _link_focus() -> void:
 	var lines := _lines()
-	var all: Array[Button] = []
+	var all: Array[Control] = []
 	for line: Array in lines:
 		all.append_array(line)
 	for r in lines.size():
 		var line: Array = lines[r]
 		for c in line.size():
 			var b: Button = line[c]
-			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
-			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
 			# Up into the corners is always Back, as a child knows it; "Sound" is one press right of it.
 			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
-			b.focus_neighbor_top = b.get_path_to(over)
-			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
-	for i in all.size():
-		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
-		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+			var under: Button = b if r == lines.size() - 1 else _nearest(b, lines[r + 1])
+			var left: Button = line[maxi(c - 1, 0)]
+			var right: Button = line[mini(c + 1, line.size() - 1)]
+			Focus.neighbors(b, left, over, right, under)
+	Focus.ring(all)
 
 
 static func _nearest(from: Button, line: Array) -> Button:

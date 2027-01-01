@@ -26,6 +26,16 @@ func test_every_script_is_within_the_limits() -> void:
 	eq(faults, [] as Array[String], "code rules")
 
 
+## The speed trials' files bring the race's rules with them. speed_kit.gd is no trial: it is the game's own material kit.
+func test_no_party_script_reads_a_speed_trials_file() -> void:
+	var faults: Array[String] = []
+	for path in Rules.scripts("res://scripts/party"):
+		var text := FileAccess.get_file_as_string(path).replace("res://scripts/speed_kit.gd", "")
+		if text.contains("\"res://scripts/speed_"):
+			faults.append(path)
+	eq(faults, [] as Array[String], "party scripts that read a speed trial")
+
+
 func test_a_function_of_40_lines_and_5_parameters_passes() -> void:
 	eq(_planted("at_limit.gd.txt"), [] as Array[String], "at the limits")
 
