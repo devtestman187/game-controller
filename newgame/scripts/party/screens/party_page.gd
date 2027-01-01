@@ -202,7 +202,7 @@ func _exit_tree() -> void:
 ## smoothly, and none during the title's show. The card sees to the rest.
 func _process(delta: float) -> void:
 	_street.step(delta)
-	_music.follow(host, joining.is_open(), _game.finger, _points)
+	_music.follow(host, joining.is_open(), _game.finger, _points, _game.shapes)
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
 		pass_time(delta)

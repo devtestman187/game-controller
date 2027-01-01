@@ -89,6 +89,11 @@ func step(dt_s: float, controls: Array[Controls]) -> Array[ShapeEvent]:
 	return events
 
 
+## How many the match was made for; players are 0 to one less.
+func player_count() -> int:
+	return _side_of.size()
+
+
 func board_of(player: int) -> Board:
 	return boards[_side_of[player]]
 

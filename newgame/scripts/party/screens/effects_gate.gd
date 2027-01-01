@@ -197,6 +197,12 @@ func _follow_end(party: Party, pages: PointsGate) -> void:
 		player.play(List.SHOW)
 
 
+## The hosts' switch, and 1 while somebody talks (0 when not): the sounds and engines make room.
+func under_voices(on: bool, talk_share: float) -> void:
+	player.under_voices(on, talk_share)
+	engines.under_talk(talk_share)
+
+
 ## One sound of `kind` (effects_list.gd), for the moments away from the race. Nothing where effects are off.
 func play(kind: StringName) -> void:
 	player.play(kind)

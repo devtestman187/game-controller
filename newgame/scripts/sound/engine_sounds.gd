@@ -27,6 +27,8 @@ var _volume := 0
 var _paused := false
 var _leaving := false
 var _away := false
+## 1 while the hosts talk, 0 when not.
+var _talk := 0.0
 
 
 func _init() -> void:
@@ -102,7 +104,12 @@ func stop_all() -> void:
 		engine.drop()
 
 
-## The music's loudness in percent: at 0 the effects are off too.
+## While the hosts talk (`talk_share` 0 to 1) the engines go down as the other effects do.
+func under_talk(talk_share: float) -> void:
+	_talk = talk_share
+
+
+## The sounds' loudness in percent: at 0 the engines are off.
 func set_volume(percent: int) -> void:
 	_volume = percent
 	if percent == 0:
@@ -136,7 +143,8 @@ func step(delta_s: float) -> void:
 		var going := engine.done or _leaving
 		engine.fade = maxf(0.0, engine.fade - delta_s / List.FADE_S) if going else 1.0
 		engines += engine.fade
-	var each := db_to_linear(EffectsList.ENGINE_DB) * pow(maxf(engines, 1.0), CROWD_POWER)
+	var db := EffectsList.ENGINE_DB + EffectsList.EFFECTS_UNDER_TALK_DB * _talk
+	var each := db_to_linear(db) * pow(maxf(engines, 1.0), CROWD_POWER)
 	for engine in _cars:
 		if engine.car == null or engine.fade <= SLACK or _paused or _volume == 0:
 			engine.silence()

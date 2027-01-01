@@ -13,6 +13,7 @@ const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const HostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
+const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
 
 ## The title, the lobby and the town; the winners' moment and the party's end.
 const PAGE_FILE := "dance-c.ogg"
@@ -37,8 +38,9 @@ func _init() -> void:
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
-## `pages`: the points pages, for the effects.
-func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = null) -> void:
+## `pages`: the points pages, for the effects. `shapes`: the Shape Race's pages, for the hosts.
+func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = null,
+		shapes: ShapeGate = null) -> void:
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
@@ -48,8 +50,8 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	var row := _chosen_row()
 	if not joined:
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
-	hosts.follow(host, joined, choices.voices)
-	effects.player.under_voices(hosts.talk.is_on(), hosts.talk.duck_share())
+	hosts.follow(host, joined, choices.voices, shapes)
+	effects.under_voices(hosts.talk.is_on(), hosts.talk.duck_share())
 	effects.follow(host, joined, finger, choices.sounds, pages)
 	player.set_volume(choices.volume)
 	# Quieter in a pause, but not while a piece is being picked there.
