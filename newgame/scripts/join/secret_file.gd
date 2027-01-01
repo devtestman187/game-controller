@@ -49,10 +49,11 @@ func write(url: String, secret: String) -> void:
 	_store(url + "\n" + secret)
 
 
-## Only that host's secret: a refusal says nothing about another's.
+## Only that host's secret: a refusal says nothing about another's. What a cut-off write left beside the file goes too.
 func forget(url: String) -> void:
 	if read(url) != "":
 		_store("")
+	_drop_second()
 
 
 static func _is_secret(text: String) -> bool:
@@ -61,6 +62,10 @@ static func _is_secret(text: String) -> bool:
 
 func _load() -> String:
 	return TextFile.new(path).read()
+
+
+func _drop_second() -> void:
+	TextFile.new(path).drop_second()
 
 
 func _store(text: String) -> void:

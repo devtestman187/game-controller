@@ -27,7 +27,8 @@ const ESCAPED_BACKSLASH := "\\\\"
 static func write(path: String, version: int, data: Dictionary) -> Error:
 	var held := data.duplicate()
 	held[VERSION_KEY] = version
-	return TextFile.new(path).put(_plain(JSON.stringify(held)))
+	# read() looks at the second file too, so a save that could not take its place is not lost.
+	return TextFile.new(path).put_or_leave(_plain(JSON.stringify(held)))
 
 
 ## What was written, without the version. Empty when neither file holds a whole save of this version.

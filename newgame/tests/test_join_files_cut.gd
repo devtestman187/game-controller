@@ -4,7 +4,8 @@ extends "res://tests/case.gd"
 
 const LastHostFile := preload("res://scripts/join/last_host_file.gd")
 const SecretFile := preload("res://scripts/join/secret_file.gd")
-const URL := "ws://192.168.1.2:5000"
+const TextFile := preload("res://scripts/text_file.gd")
+const URL :="ws://192.168.1.2:5000"
 const SECRET := "0123456789abcdef0123456789abcdef"
 const NEXT_SECRET := "fedcba9876543210fedcba9876543210"
 
@@ -92,6 +93,28 @@ func test_half_a_second_file_is_neither_read_nor_left() -> void:
 	SecretFile.new(path).write(URL, NEXT_SECRET)
 	check(SecretFile.new(path).read(URL) == NEXT_SECRET, "the next secret")
 	eq(FileAccess.file_exists(path + ".new"), false, "no second file stays")
+
+
+## The app closed after a secret was written beside the file and before it took its place.
+func test_a_forgotten_secret_is_in_no_second_file_either() -> void:
+	var other := "ws://192.168.1.3:5000"
+	for first: String in ["", other + "\n" + NEXT_SECRET]:
+		var path := _fresh()
+		_store(path, first)
+		_store(path + ".new", URL + "\n" + SECRET)
+		SecretFile.new(path).forget(URL)
+		eq(FileAccess.file_exists(path + ".new"), false, "a second file stays")
+		check(FileAccess.get_file_as_string(path) == first, "another host's line is as it was")
+
+
+## A folder with something in it stands where the file goes, so the text is written and cannot take its place.
+func test_a_secret_that_cannot_take_its_place_is_not_left_beside_it() -> void:
+	var path := _fresh()
+	DirAccess.make_dir_recursive_absolute(path.path_join("inside"))
+	eq(TextFile.new(path).put(URL + "\n" + SECRET) != OK, true, "the failure is told")
+	eq(FileAccess.file_exists(path + ".new"), false, "a second file stays")
+	DirAccess.remove_absolute(path.path_join("inside"))
+	DirAccess.remove_absolute(path)
 
 
 func _store(path: String, text: String) -> void:

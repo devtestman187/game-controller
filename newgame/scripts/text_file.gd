@@ -25,8 +25,16 @@ func write(text: String) -> void:
 		push_error("cannot save %s: %s" % [path, error_string(failed)])
 
 
-## Writes the text beside what is there, then takes its place. What is there stays when that fails.
+## Writes the text beside what is there, then takes its place. What is there stays when that fails, and only that.
 func put(text: String) -> Error:
+	var failed := put_or_leave(text)
+	if failed != OK:
+		drop_second()
+	return failed
+
+
+## As put(), but a text that could not take its place stays in the second file, for a reader that looks there too.
+func put_or_leave(text: String) -> Error:
 	var file := FileAccess.open(path + SECOND_SUFFIX, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -35,6 +43,12 @@ func put(text: String) -> Error:
 	if stored != OK:
 		return stored
 	return DirAccess.rename_absolute(path + SECOND_SUFFIX, path)
+
+
+## Removes what a write that was cut off left beside the file.
+func drop_second() -> void:
+	if FileAccess.file_exists(path + SECOND_SUFFIX):
+		DirAccess.remove_absolute(path + SECOND_SUFFIX)
 
 
 func _fill(file: FileAccess, text: String) -> Error:
