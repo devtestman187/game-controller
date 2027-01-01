@@ -110,7 +110,7 @@ func _open_lobby(tv: bool) -> void:
 	town = TownGate.new()
 	town.set_shown(false)
 	_shell.add_child(town)
-	lobby = Lobby.new()
+	lobby = _new_lobby()
 	lobby.tv = tv
 	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.back_chosen.connect(back_chosen.emit)
@@ -120,6 +120,10 @@ func _open_lobby(tv: bool) -> void:
 	_shell.add_child(lobby)
 	added.emit()
 	lobby.show_host(host, town)
+
+
+func _new_lobby() -> Lobby:
+	return Lobby.new()
 
 
 ## With `ask`, a saved party is left to the question: the server takes its seats only before the first step.

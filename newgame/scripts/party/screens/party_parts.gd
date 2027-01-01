@@ -181,6 +181,15 @@ static func line(node_name: String, words: String) -> Label:
 	return l
 
 
+## Writes new words on a label, which hides while it has none. False, and nothing touched, where they stand already.
+static func write(l: Label, words: String) -> bool:
+	if l.text == words:
+		return false
+	l.text = words
+	l.visible = words != ""
+	return true
+
+
 ## Puts a line `top` shares down the safe area, `wide` shares of its width and centered, so that new words stay in the
 ## middle without being placed again.
 static func place_line(l: Label, area: Rect2, top: float, px: int, wide := 1.0) -> void:

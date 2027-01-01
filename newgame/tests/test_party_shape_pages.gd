@@ -137,6 +137,21 @@ func test_the_games_page_is_built_before_it_opens_and_shows_the_match() -> void:
 	check(place.is_visible_in_tree(), "under the results")
 
 
+## No host gets here today: the game is taken away by hand, as a kind in the table without one would be.
+func test_a_shape_race_the_host_has_no_game_for_is_passed_over() -> void:
+	await _to_teams(2)
+	all_ready()
+	go()
+	eq([party().phase, party().games_played], [Party.Phase.CARD, 1], "on its card")
+	var games := page.host.party_host._games
+	games.shape.drop_ahead()
+	games._games.erase(Result.Game.SHAPE_RACE)
+	games.shape = null
+	pictures_to(Party.Phase.BOARD)
+	eq(party().games_played, 2, "the next game's turn")
+	shows(["board"], ["board"], "the party goes on")
+
+
 func test_what_was_built_ahead_goes_with_a_party_that_ends_before_the_game() -> void:
 	await _to_teams(2)
 	go(40)

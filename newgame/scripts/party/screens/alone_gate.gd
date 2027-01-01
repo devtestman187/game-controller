@@ -57,24 +57,17 @@ func _plays_alone() -> bool:
 
 
 ## Hidden until the picking page is done.
-func _open_lobby(_tv: bool) -> void:
-	town = TownGate.new()
-	town.set_shown(false)
-	_shell.add_child(town)
+func _new_lobby() -> Lobby:
 	var page := AloneLobby.new()
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.visible = false
-	page.back_chosen.connect(back_chosen.emit)
-	page.start_chosen.connect(_on_start)
 	page.toy_chosen.connect(_on_lobby_toy)
-	page.settings_chosen.connect(settings_chosen.emit)
 	page.settings_closed.connect(_on_settings_closed)
-	page.town_changed.connect(town_changed.emit)
-	lobby = page
-	_shell.add_child(page)
-	added.emit()
-	page.show_host(host, town)
-	page.show_toy(_alone().me().look)
+	return page
+
+
+func _open_lobby(tv: bool) -> void:
+	super(tv)
+	_lobby().show_toy(_alone().me().look)
 
 
 func _lobby() -> AloneLobby:

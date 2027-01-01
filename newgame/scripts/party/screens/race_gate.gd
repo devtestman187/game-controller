@@ -181,7 +181,8 @@ func _build_ahead(host: HostPage) -> void:
 	if party.phase != Party.Phase.CARD or party.kind() != Result.Game.RALLY or host.draws_race_for_one(finger):
 		_drop_ahead()
 		return
-	if party.paused or card == null or card.ahead.left() > 0:
+	# A card that stood for another game first makes the race's own only in its next picture.
+	if party.paused or card == null or card.ahead == null or card.ahead.left() > 0:
 		return
 	if ahead == null:
 		ahead = RallyPage.Ahead.new()

@@ -119,8 +119,4 @@ func _text(node_name: String) -> Label:
 
 
 func _write(line: Label, words: String) -> void:
-	if line.text == words:
-		return
-	line.text = words
-	line.visible = words != ""
-	writes += 1
+	writes += int(Parts.write(line, words))

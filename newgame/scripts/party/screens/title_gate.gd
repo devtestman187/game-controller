@@ -12,6 +12,7 @@ const HouseSky := preload("res://scripts/house/house_sky.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
+const Message := preload("res://scripts/join/message.gd")
 
 ## How long the sky takes to make way for a street that was built behind it: seen as a change and not as a jump.
 const FADE_S := 0.5
@@ -22,6 +23,8 @@ const STICK_DEAD := 0.3
 
 ## What makes a page's own street; null for none. Tests replace it.
 static var default_world: Callable = func() -> World: return World.new()
+## What reads this device's remembered look from its file; null for none. Tests replace it.
+static var default_look: Callable = JoinParty.saved_look
 
 ## The street; null when there is none. Set before open() to hand one over.
 var world: World
@@ -43,8 +46,16 @@ var _steps: Array[Step] = []
 ## The sky-colored paper over a street still being built; null until one is made.
 var _sky: ColorRect
 var _turn := 0
-## The colors the street was built in (color set and own toy).
-var _painted := ""
+## What uncovers() said when the paper was last seen to.
+var _told := false
+## Whether the title was in front at the last look.
+var _was_front := false
+## This device's remembered toy, null for none, and what tells it from another.
+var _own: PlayerLook
+var _own_key := ""
+## What the street was built in: the color set and the own toy.
+var _painted_set := 0
+var _painted_own := ""
 var _idle_s := 0.0
 var _dozing := false
 
@@ -63,16 +74,29 @@ func open() -> void:
 	follow()
 
 
-## Brings the street in line with what the page shows; asked in every picture and whenever the title comes or goes.
+## Brings the street and the page's paper in line with what the page shows; asked whenever the title comes or goes.
 func follow() -> void:
-	if not _shell.is_inside_tree():
-		return
+	if _shell.is_inside_tree():
+		_bring_in_line()
+		_tell()
+
+
+func _tell() -> void:
+	_told = uncovers()
+	_repaint.call()
+
+
+func _bring_in_line() -> void:
 	var front := _title.is_visible_in_tree()
 	var gone: bool = _gone.call()
+	# A look is picked on pages over the title, so it is read as the title comes back.
+	if front and not _was_front:
+		_read_own()
+	_was_front = front
 	if world != null and gone:
 		_turn = world.turn + 1
 		_drop()
-	elif world != null and front and _painted != _paint():
+	elif world != null and front and (_painted_set != PlayerColors.active() or _painted_own != _own_key):
 		_turn = world.turn
 		_drop()
 	if world == null and front:
@@ -85,12 +109,14 @@ func follow() -> void:
 		_doze(false)
 	if _sky != null:
 		_sky.visible = front and world != null and _sky.modulate.a > 0.0
-	_repaint.call()
 
 
-## One picture: one piece of a street being built, then the sky makes way.
+## One picture: one piece of a street being built, then the sky makes way. The paper's owner sees to every other
+## change of it, so here only the street's own is told.
 func step(delta_s: float) -> void:
-	follow()
+	_bring_in_line()
+	if uncovers() != _told:
+		_tell()
 	if world == null or not world.visible:
 		return
 	if not _steps.is_empty():
@@ -155,7 +181,9 @@ func _take() -> void:
 	else:
 		world.reparent(_shell)
 	_turn = world.turn
-	_painted = _paint()
+	# Before the first follow(): the title may stand in front already.
+	_read_own()
+	_note_paint()
 	world.name_sign = _title.name_sign
 	_title.name_sign.pose(world.time_s)
 	_lay_out_world()
@@ -166,9 +194,9 @@ func _make() -> void:
 	if world == null:
 		return
 	world.turn = _turn
-	world.own_look = _look()
+	world.own_look = _own
 	world.name_sign = _title.name_sign
-	_painted = _paint()
+	_note_paint()
 	_shell.add_child(world)
 	_cover_with_sky()
 	_steps = world.steps()
@@ -208,17 +236,15 @@ func _lay_out_world() -> void:
 		world.lay_out(_area, Title.name_rect(_area).end.y, Title.buttons_top(_area))
 
 
-func _look() -> PlayerLook:
-	if not own_toy:
-		return null
-	var kept := JoinParty.saved_look()
-	return null if kept == null else kept.own_look()
+func _read_own() -> void:
+	var kept: Message = default_look.call() if own_toy else null
+	_own = null if kept == null else kept.own_look()
+	_own_key = "" if _own == null else "%d %s %s %s" % [_own.color, _own.hat, _own.animal, _own.face]
 
 
-func _paint() -> String:
-	var look := _look()
-	var own := "" if look == null else "%s %s" % [look.paint_key(), look.hat]
-	return "%d %s" % [PlayerColors.active(), own]
+func _note_paint() -> void:
+	_painted_set = PlayerColors.active()
+	_painted_own = _own_key
 
 
 func _doze(on: bool) -> void:

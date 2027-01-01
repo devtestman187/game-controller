@@ -20,8 +20,6 @@ const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
-const Player := preload("res://scripts/party/party_player.gd")
-const Told := preload("res://scripts/party/party_told.gd")
 const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseLast := preload("res://scripts/house/house_last.gd")
@@ -65,16 +63,6 @@ var _area := Rect2()
 var _lawn := TownBackdrop.new()
 var _card := Panel.new()
 var _next_line := Parts.line("Next", "")
-
-
-## The players, best place first and in seat order within a place; the places are those the phones are told.
-static func by_place(party: Party) -> Array[Player]:
-	var players: Array[Player] = party.players.duplicate()
-	players.sort_custom(func(a: Player, b: Player) -> bool:
-		var first: int = Told.value("place", party, a)
-		var second: int = Told.value("place", party, b)
-		return a.seat < b.seat if first == second else first < second)
-	return players
 
 
 ## The town's lots for this page and for the moment before it. Alone, the crown hangs at the height to build up to.

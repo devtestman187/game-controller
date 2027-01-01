@@ -238,12 +238,29 @@ func test_the_sides_page_finishes_the_head_the_goal_began() -> void:
 	HeadPicture.forget()
 	var goal := await _goal(SCREENS[0])
 	_until_half_painted()
+	# As the party goes on to its sides.
+	host.party_host.party.phase = Party.Phase.TEAMS
 	# Not unmount(), which takes the host as well.
 	goal.queue_free()
 	await settle()
 	eq(HeadPicture.half_painted(), 1, "half painted once the goal is gone")
 	await _teams(SCREENS[0])
 	eq(HeadPicture.half_painted(), 0, "half painted once the sides show")
+
+
+## Before a Rally's card, or as the party ends on the goal, no page comes that shows the large head.
+func test_the_goal_leaves_no_half_painted_head_where_no_sides_page_comes() -> void:
+	for phase: Party.Phase in [Party.Phase.CARD, Party.Phase.LOBBY]:
+		await _hosted(4)
+		host.party_host.party.kinds = [RALLY, SHAPE] as Array[int]
+		HeadPicture.forget()
+		var goal := await _goal(SCREENS[0])
+		_until_half_painted()
+		host.party_host.party.phase = phase
+		goal.queue_free()
+		await settle()
+		eq(HeadPicture.half_painted(), 0, "half painted, left for phase %d" % phase)
+		unmount()
 
 
 func test_the_card_going_abandons_its_half_painted_heads() -> void:

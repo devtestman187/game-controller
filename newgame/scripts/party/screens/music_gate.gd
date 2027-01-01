@@ -8,6 +8,7 @@ const MusicList := preload("res://scripts/sound/music_list.gd")
 const Choices := preload("res://scripts/sound/music_choices.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const OnScreen := preload("res://scripts/party/game_on_screen.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
@@ -28,6 +29,10 @@ var player := MusicPlayer.new()
 var effects := EffectsGate.new()
 ## The two who talk during the games: on or off by their own choice.
 var hosts := HostsGate.new()
+
+## The piece last wanted and its file's path: a list's pieces are its own, so another list has other ones.
+var _piece: MusicList.Piece
+var _path := ""
 
 
 func _init() -> void:
@@ -63,7 +68,10 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	if piece == null:
 		player.want("")
 	else:
-		player.want(list.path_of(piece), piece.loop_at_s)
+		if piece != _piece:
+			_piece = piece
+			_path = list.path_of(piece)
+		player.want(_path, piece.loop_at_s)
 
 
 ## `party` is null before there is one.
@@ -72,10 +80,7 @@ static func piece_of(party: Party, choices: Choices, list: MusicList) -> MusicLi
 		return list.by_file(PAGE_FILE)
 	match party.phase:
 		Party.Phase.GAME, Party.Phase.RESULTS:
-			# At the results the party's kind is the next game's already.
-			var done := party.phase == Party.Phase.RESULTS and party.last_result != null
-			var kind := party.last_result.kind if done else party.kind()
-			var game := "shape" if kind == Result.Game.SHAPE_RACE else "rally"
+			var game := "shape" if OnScreen.kind(party) == Result.Game.SHAPE_RACE else "rally"
 			return choices.piece_for(game, list)
 		Party.Phase.REWARD, Party.Phase.END:
 			return list.by_file(WIN_FILE)

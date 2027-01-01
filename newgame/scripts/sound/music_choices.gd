@@ -64,11 +64,20 @@ func save() -> Error:
 		{VOLUME_KEY: volume, SOUNDS_KEY: sounds, VOICES_KEY: voices, "rally": rally, "shape": shape})
 
 
-## The piece that plays in `game`; null for Off, or where the list has none.
+## The piece that plays in `game`; null for Off, or where the list has none. Asked in every picture: no list is made.
 func piece_for(game: String, list: MusicList) -> MusicList.Piece:
-	var pieces := list.of_game(game)
-	var at := _index(game, pieces)
-	return pieces[at] if at < pieces.size() else null
+	var chosen := rally if game == "rally" else shape
+	if chosen == OFF:
+		return null
+	var first: MusicList.Piece = null
+	for piece in list.pieces:
+		if piece.game != game:
+			continue
+		if piece.file == chosen:
+			return piece
+		if first == null:
+			first = piece
+	return first
 
 
 ## `key` is "volume", "sounds", "voices", "rally" or "shape": one step on or back, stopping at the ends. Off is the

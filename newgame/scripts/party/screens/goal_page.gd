@@ -17,6 +17,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TownBackdrop := preload("res://scripts/party/screens/town_backdrop.gd")
 const Party := preload("res://scripts/party/party.gd")
+const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
 const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
@@ -35,6 +36,8 @@ const PLATE_WIDE := 0.58
 
 ## Set before show_host: whether a finger can press this screen.
 var finger := false
+## Times the town was asked for: only when what it shows changed.
+var builds := 0
 ## Whether the town is on the screen behind this page.
 var shows_town: bool:
 	get:
@@ -59,6 +62,9 @@ var _plate := Panel.new()
 var _title := Parts.line("Title", WORDS)
 ## Whether the party has one player, on this device or on a phone.
 var _alone := false
+var _shown := ShownParty.new()
+## The first player's lot, which the crown sinks onto.
+var _first := 0
 
 
 func _init() -> void:
@@ -111,6 +117,8 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(go_on, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	_write_plate()
+	# The town is asked again, for the new room.
+	_shown = ShownParty.new()
 	refresh()
 
 
@@ -122,11 +130,18 @@ func refresh() -> void:
 	if party.phase != Party.Phase.GOAL:
 		return
 	_turn = party.turn
+	if _shown.changed(party):
+		_build_town(party)
+	# After the asking, which takes the crown out of the lobby's free sky.
+	_play(party.goal_ms / 1000.0)
+
+
+func _build_town(party: Party) -> void:
+	builds += 1
 	var view := get_viewport_rect().size
 	var lots := _lots(party)
+	_first = _first_taken(lots)
 	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
-	# After the asking, which takes the crown out of the lobby's free sky.
-	_play(party.goal_ms / 1000.0, _first_taken(lots))
 
 
 func _make_ahead() -> void:
@@ -135,9 +150,12 @@ func _make_ahead() -> void:
 		pages.step()
 
 
-# `pages` isn't dropped: the next page shows the same heads and paints only the rest of one that is half done.
 func _exit_tree() -> void:
 	if _host != null:
+		# The sides' page shows the same heads and paints only the rest of one that is half done. Before any other page,
+		# and as the party ends, nobody would.
+		if _host.party_host.party.phase != Party.Phase.TEAMS:
+			pages.drop()
 		_host.stepped.disconnect(refresh)
 		_host.stepped.disconnect(_make_ahead)
 		_host = null
@@ -171,7 +189,7 @@ static func _first_taken(lots: Array[ViewLot]) -> int:
 
 
 # The picture `t` seconds after the page came. A tower built only later takes what was told last.
-func _play(t: float, first: int) -> void:
+func _play(t: float) -> void:
 	if _town == null:
 		return
 	var grown := 0.0
@@ -180,7 +198,7 @@ func _play(t: float, first: int) -> void:
 	_town.view.show_pale(grown, HouseGoal.seen(t))
 	_town.view.lift_toys(HouseGoal.lift(t))
 	# Alone the crown is the height to reach: it stays up there.
-	_town.view.lower_crown(0.0 if _alone else HouseGoal.crown_down(t), first)
+	_town.view.lower_crown(0.0 if _alone else HouseGoal.crown_down(t), _first)
 
 
 func _write_plate() -> void:

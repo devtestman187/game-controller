@@ -14,8 +14,7 @@ const HostRace := preload("res://scripts/join/host_race.gd")
 const Message := preload("res://scripts/join/message.gd")
 const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Player := preload("res://scripts/party/party_player.gd")
-const Looks := preload("res://scripts/party/party_looks.gd")
-const PlayerColors := preload("res://scripts/player_colors.gd")
+const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const FirstDraw := preload("res://scripts/race/race_dirt_first_draw.gd")
 const PodiumAhead := preload("res://scripts/race/race_podium_ahead.gd")
 
@@ -33,18 +32,14 @@ var _holder: Control
 var _steps: Array[Callable] = []
 ## Null until its step has run; the ending is built for it too.
 var _stand_in: RaceSession
-## The players last taken up, as party_looks.gd tells them, their seats and the color set.
-var _heads := ""
-var _animals := ""
-var _faces := ""
+## The looks last taken up, and the players' seats.
+var _worn := LooksStamp.new()
 var _seats := PackedInt32Array()
-var _set := -1
 
 
 ## Asked in every picture: starts over when the players changed, else runs one step.
 func follow(shell: Control, players: Array[Player], area: Rect2) -> void:
-	if _set != PlayerColors.active() or not Looks.says(_heads, players) \
-			or not Looks.says_toys(_animals, _faces, players) or not _seated(players):
+	if not _worn.says(players) or not _seated(players):
 		drop()
 		_begin(shell, players, area)
 	step()
@@ -95,7 +90,7 @@ func hand_over(picture: PartyPicture) -> void:
 func drop() -> void:
 	_steps.clear()
 	_stand_in = null
-	_set = -1
+	_worn.forget()
 	if podium != null:
 		podium.drop()
 	podium = null
@@ -121,10 +116,7 @@ func _seated(players: Array[Player]) -> bool:
 
 
 func _begin(shell: Control, players: Array[Player], area: Rect2) -> void:
-	_heads = Looks.heads(players)
-	_animals = Looks.animals(players)
-	_faces = Looks.faces(players)
-	_set = PlayerColors.active()
+	_worn.take(players)
 	_seats.clear()
 	for player in players:
 		_seats.append(player.seat)
