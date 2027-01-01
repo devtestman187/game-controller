@@ -53,7 +53,8 @@ func _follow_third(lane: bool) -> void:
 func _follow_trips(lane: bool) -> void:
 	for id: String in _view.colors:
 		var car := _view.car(id)
-		if car.finished or car.airborne() or not car.edges.on_grass():
+		# The grass first: most cars are not on it, and then nothing else is asked.
+		if not car.edges.on_grass() or car.finished or car.airborne():
 			continue
 		var new_trip: bool = _view.now() - _gravel_at.get(id, Said.NEVER) >= OUT_OF_GRAVEL_S
 		_gravel_at[id] = _view.now()
