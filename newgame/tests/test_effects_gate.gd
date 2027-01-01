@@ -322,6 +322,26 @@ func test_leaving_the_race_fades_the_cars_and_leaving_the_party_stops_everything
 	eq(left.size(), 0, "no player left")
 
 
+## One host lives at a time in the game; a second connection would be an engine error.
+func test_a_host_that_comes_back_is_heard_through_one_connection() -> void:
+	await _to_card()
+	var gate := _gate_alone()
+	var other := HostPage.new()
+	tree.root.add_child(other)
+	other.start()
+	other.open_party()
+	other.set_process(false)
+	for host: HostPage in [page.host, other, page.host]:
+		gate.follow(host, false, true, 60)
+	var heard := page.host.podium_burst.get_connections().filter(
+		func(one: Dictionary) -> bool:
+			var callable: Callable = one["callable"]
+			return callable.get_object() == gate)
+	eq(heard.size(), 1, "connections")
+	gate.free()
+	other.free()
+
+
 func _lone_session() -> RaceSession:
 	var options := RaceOptions.new()
 	options.laps = 1

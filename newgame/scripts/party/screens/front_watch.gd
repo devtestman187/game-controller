@@ -6,17 +6,29 @@ extends RefCounted
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const HostedPage := preload("res://scripts/party/screens/hosted_page.gd")
 
-## Asked in this order, each for a Control or null.
-var _asked: Array[Callable] = []
+## Asked in this order, each for a Control or null: first what may stand over a game.
+var _over_game: Array[Callable] = []
+var _others: Array[Callable] = []
+## Whether a game is on the screen: its pictures have no time to spare, so the others are not asked then.
+var _playing: Callable
 var _fresh := Fresh.new()
 
 
-func _init(asked: Array[Callable]) -> void:
-	_asked = asked
+func _init(over_game: Array[Callable], playing: Callable, others: Array[Callable]) -> void:
+	_over_game = over_game
+	_playing = playing
+	_others = others
 
 
 func front() -> Control:
-	for ask in _asked:
+	var page := _seen(_over_game)
+	if page != null or _playing.call():
+		return page
+	return _seen(_others)
+
+
+static func _seen(asked: Array[Callable]) -> Control:
+	for ask in asked:
 		var page: Control = ask.call()
 		if page != null and page.is_visible_in_tree():
 			return page

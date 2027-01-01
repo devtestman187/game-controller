@@ -3,7 +3,8 @@
 extends "res://tests/party_pause_case.gd"
 
 const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
-const Result := preload("res://scripts/party/party_result.gd")
+const FrontWatch := preload("res://scripts/party/screens/front_watch.gd")
+const Result :=preload("res://scripts/party/party_result.gd")
 ## Past a page's 0.5 s and a swallowed press's own quiet, and not yet the 1.5 s of the end and the moment.
 const SHORT_S := 1.0
 
@@ -68,6 +69,36 @@ func test_the_pages_of_a_party() -> void:
 	_party().end_party()
 	await _pictures(1)
 	_guarded("the end", true)
+
+
+## Also where another page is seen under the game, as none is today.
+func test_no_page_is_watched_on_a_running_game() -> void:
+	await _to_card()
+	page.host.picture(Party.CARD_MS)
+	check(page.rally != null, "the race is on the screen")
+	page.lobby.visible = true
+	page.pass_time(0.0)
+	check(not page.swallows_back(), "a press counts at once")
+
+
+## A game's picture has no time to spare: only what may stand over the game is asked for.
+func test_a_running_game_asks_no_other_gate() -> void:
+	var asked: Array[int] = [0, 0]
+	var on: Array[bool] = [true]
+	var over := func() -> Control:
+		asked[0] += 1
+		return null
+	var other := func() -> Control:
+		asked[1] += 1
+		return null
+	var watch := FrontWatch.new([over], func() -> bool: return on[0], [other])
+	for i in 60:
+		watch.step(0.0)
+	eq(asked, [60, 0] as Array[int], "asked in 60 pictures of a game")
+	check(watch.front() == null, "no page is in front")
+	on[0] = false
+	watch.step(0.0)
+	eq(asked[1], 1, "asked once the game is over")
 
 
 func test_the_pages_around_the_lobby() -> void:

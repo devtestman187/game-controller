@@ -21,7 +21,8 @@ var _rng: RandomNumberGenerator
 var _page_played: Array[int] = []
 
 
-## `rng` is the chance of each game. `page_played` are kinds the table has a game for that this host leaves to a page.
+## `rng` is the chance of each game. `page_played` are the kinds this host leaves to a page, whether the table has a
+## game for them or not.
 func _init(server: HostServer, rng: RandomNumberGenerator, page_played: Array[int] = []) -> void:
 	_rng = rng
 	_page_played = page_played

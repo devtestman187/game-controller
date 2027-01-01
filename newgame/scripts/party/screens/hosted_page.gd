@@ -1,8 +1,9 @@
 ## A page of the big screen about the party it hosts. It hears each picture of its host from _listen_to, called in its
 ## show_host, until it leaves the tree; no page connects itself to the host.
-## The order in one picture: the lobby, which stands before any other page; then the shell (party_page.gd), which opens
-## and closes the pages of the phase and lets their time pass; then every other page that still stands, in the order
-## they came. A page opened in this picture is shown by its show_host and hears the next one.
+## The order in one picture: the lobby, where it opened together with its host; then the shell (party_page.gd), which
+## opens and closes the pages of the phase and lets their time pass; then every other page that still stands, in the
+## order they came, the lobby too where the question about a saved party came before it. A page opened in this picture
+## is shown by its show_host and hears the next one.
 extends Control
 
 const HostPage := preload("res://scripts/party/screens/host_page.gd")

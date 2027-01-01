@@ -147,7 +147,7 @@ var _points := PointsGate.new(self)
 var _pause := PauseGate.new(self)
 var _music := MusicGate.new()
 ## When a press on the page in front counts.
-var _front_watch := FrontWatch.new([_pause.front_page, _game.front_page, _points.front_page,
+var _front_watch := FrontWatch.new([_pause.front_page, _game.front_page], _game.playing, [_points.front_page,
 	func() -> Control: return _hosting.front_page(), settings.front_page,
 	func() -> Control: return joining.name_page(), func() -> Control: return title])
 

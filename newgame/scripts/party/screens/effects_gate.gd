@@ -90,9 +90,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 			animals.append(one.look.animal)
 		_load(animals)
 	_finger = finger
-	if _burst_host != host:
-		_burst_host = host
-		host.podium_burst.connect(_hear_burst)
+	_listen_for_burst(host)
 	player.pause_short(party.paused)
 	_leave_scene(party.phase)
 	if _ear.follow(host):
@@ -121,6 +119,15 @@ func _sample(joined: bool, loudness: int) -> void:
 	if _sample_due:
 		_load()
 		_sample_due = not player.play(List.BOLT)
+
+
+func _listen_for_burst(host: HostPage) -> void:
+	if _burst_host == host:
+		return
+	_burst_host = host
+	# A host that comes back is still connected.
+	if not host.podium_burst.is_connected(_hear_burst):
+		host.podium_burst.connect(_hear_burst)
 
 
 # The ending's first firework is heard as it is seen, whoever won.
