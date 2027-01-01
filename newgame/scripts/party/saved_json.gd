@@ -40,8 +40,17 @@ static func write(path: String, version: int, data: Dictionary) -> Error:
 ## The second file is tried first: a whole one is always the newer save, since a good write renames it away. The first
 ## file is the fallback for a second file that is missing or broken.
 static func read(path: String, version: int) -> Dictionary:
-	for candidate: String in [path + SECOND_SUFFIX, path]:
-		var held := _read_one(candidate)
+	return of_version(read_both(path), version)
+
+
+## What the two files hold, in the order they count in, for a reader that knows several versions.
+static func read_both(path: String) -> Array[Dictionary]:
+	return [_read_one(path + SECOND_SUFFIX), _read_one(path)]
+
+
+## As read(), of what read_both() gave.
+static func of_version(files: Array[Dictionary], version: int) -> Dictionary:
+	for held in files:
 		var found: Variant = held.get(VERSION_KEY)
 		if typeof(found) == TYPE_FLOAT and found == float(version):
 			held.erase(VERSION_KEY)

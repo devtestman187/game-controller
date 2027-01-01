@@ -4,6 +4,7 @@ extends RefCounted
 
 const Codec := preload("res://scripts/join/codec.gd")
 const FoundHost := preload("res://scripts/join/found_host.gd")
+const Values := preload("res://scripts/join/value_checks.gd")
 
 var path: String
 
@@ -54,12 +55,7 @@ func forget(url: String) -> void:
 
 
 static func _is_secret(text: String) -> bool:
-	if text.length() != Codec.SECRET_CHARS:
-		return false
-	for character in text:
-		if not Codec.HEX_DIGITS.contains(character):
-			return false
-	return true
+	return Values.is_made_of(text, Codec.SECRET_CHARS, Codec.HEX_DIGITS)
 
 
 func _load() -> String:
