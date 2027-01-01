@@ -16,6 +16,7 @@ const Store := preload("res://scripts/stats/record_store.gd")
 const Players := preload("res://scripts/stats/record_players.gd")
 const Round := preload("res://scripts/stats/record_round.gd")
 const SizeTrim := preload("res://scripts/stats/size_trim.gd")
+const PageTimes := preload("res://scripts/stats/page_times.gd")
 
 const SCHEMA := 2
 ## After the pictures of everything else, the host's among them.
@@ -35,6 +36,10 @@ var device: Dictionary = {}
 var host_type := ""
 ## Further keys of the record (pages, scenes, start, errors), put in as it is handed over.
 var extra: Dictionary = {}
+## The pages, scenes and start (main may hand in the app's own, made at app start).
+var times: PageTimes = PageTimes.new()
+## Handed in: -> int, the script errors of the host's device; missing = no key.
+var errors: Callable
 
 var _host: PartyHost
 var _handed: Dictionary[int, Dictionary] = {}
@@ -106,6 +111,7 @@ func step(delta_ms: int) -> void:
 		_meet(party)
 	if _unmet:
 		return
+	times.picture(party, _host.podium, delta_ms)
 	if _record.is_empty() or _held["closed"]:
 		if party.phase == Party.Phase.END or party.phase == Party.Phase.LOBBY:
 			if not _record.is_empty() and party.phase != Party.Phase.END:
@@ -133,6 +139,13 @@ func hand_over() -> void:
 	var out := _record.duplicate(true)
 	var own: Dictionary = _held["own"]
 	out["players"] = _players.entries(_handed, _held["alone"], _held["allowed"], own)
+	out["pages"] = times.take_pages()
+	out["scenes"] = times.take_scenes()
+	if errors.is_valid():
+		out["errors"] = errors.call()
+	var start := times.take_start()
+	if not start.is_empty():
+		out["start"] = start
 	if install != "":
 		out["install"] = install
 	out.merge(extra, true)
@@ -149,11 +162,12 @@ func _load() -> void:
 		return
 	_loaded = true
 	var saved := Store.read(folder, Store.OPEN)
-	if not saved.has_all(["record", "held", "players", "handed", "at_ms", "played", "phase"]):
+	if not saved.has_all(["record", "held", "players", "handed", "at_ms", "played", "phase", "times"]):
 		return
 	_record = saved["record"]
 	_held = saved["held"]
 	_players.state = saved["players"]
+	times.set_state(saved["times"])
 	var handed: Dictionary = saved["handed"]
 	for key: String in handed:
 		_handed[key.to_int()] = handed[key]
@@ -262,7 +276,7 @@ func _close(ended: String, before := Party.Phase.LOBBY) -> void:
 func _save() -> void:
 	Store.write(folder, Store.OPEN, {
 		"record": _record, "held": _held, "players": _players.state, "handed": _handed, "at_ms": _at_ms,
-		"played": _played, "phase": _phase,
+		"played": _played, "phase": _phase, "times": times.state(),
 	})
 
 
