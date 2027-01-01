@@ -11,6 +11,7 @@ const RoundCount := preload("res://scripts/stats/round_count.gd")
 const LATE_MS := 20
 ## The counter of each game, one line each; a game without one gets the base, which counts nothing.
 const COUNTERS: Dictionary[int, GDScript] = {
+	Result.Game.RALLY: preload("res://scripts/stats/rally_count.gd"),
 }
 
 var count: RoundCount
