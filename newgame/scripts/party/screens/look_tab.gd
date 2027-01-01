@@ -16,7 +16,7 @@ const ICON_OVER_WORD := 1.15
 const ICON_MOST := 0.72
 
 var _paper := Paper.new()
-var _icon := TextureRect.new()
+var _icon := Parts.head_rect("Icon", true)
 var _disc := Panel.new()
 var _word := Parts.line("Word", "")
 
@@ -25,10 +25,6 @@ func _init(words := "", color := Style.CARD) -> void:
 	_paper.fill = color
 	_paper.show_behind_parent = true
 	_paper.name = "TabPaper"
-	_icon.name = "Icon"
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_disc.name = "Disc"
 	_disc.visible = false
 	_word.text = words

@@ -59,7 +59,7 @@ var refreshes := 0
 var _kind: Kind
 var _turn := 0
 ## On the results only; the other two pages stand over the lot, where this player's toy already is.
-var _head := TextureRect.new()
+var _head := Parts.head_rect("Head")
 ## The name and points over the lot; null on the results.
 var _card: NameCard
 var _place := Parts.line("Place", "")
@@ -92,10 +92,6 @@ func _init(kind: Kind) -> void:
 
 
 func _add_numbers() -> void:
-	_head.name = "Head"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place.visible = false
 	_outcome.visible = false
 	if _kind == Kind.RESULTS:

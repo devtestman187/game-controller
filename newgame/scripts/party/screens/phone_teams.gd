@@ -146,11 +146,7 @@ func _process(delta: float) -> void:
 
 
 func _add_head(color: int) -> void:
-	var head := TextureRect.new()
-	head.name = "Head%d" % color
-	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := Parts.head_rect("Head%d" % color)
 	head.visible = false
 	add_child(head)
 	_heads.append(head)

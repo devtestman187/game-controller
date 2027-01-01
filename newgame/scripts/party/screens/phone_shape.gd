@@ -32,7 +32,7 @@ var pad := Pad.new()
 
 var _player: PlayerPage
 var _card := Panel.new()
-var _head := TextureRect.new()
+var _head := Parts.head_rect("MyHead")
 var _side := Parts.line("MySide", "")
 var _view := Vector2.ZERO
 var _safe := Rect2()
@@ -44,9 +44,6 @@ func _init() -> void:
 	pad.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(pad)
 	_card.name = "MyCard"
-	_head.name = "MyHead"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	for node: Control in [_card, _head, _side]:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(node)

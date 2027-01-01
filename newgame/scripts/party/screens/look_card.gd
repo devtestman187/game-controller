@@ -17,17 +17,13 @@ const CARD_PALE := 0.75
 
 var _area := Rect2()
 var _card := Panel.new()
-var _toy := TextureRect.new()
+var _toy := Parts.head_rect("Toy", true)
 var _name := Parts.line("ToyName", "")
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.name = "ToyCard"
-	_toy.name = "Toy"
-	_toy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_toy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_toy.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for node: Control in [_card, _toy, _name]:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(node)

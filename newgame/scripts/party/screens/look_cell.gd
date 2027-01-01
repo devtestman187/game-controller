@@ -17,17 +17,13 @@ const BADGE_SHARE := 0.28
 const TICK_SHARE := 0.76
 
 var _swatch := Panel.new()
-var _head := TextureRect.new()
+var _head := Parts.head_rect("Head", true)
 var _badge := Panel.new()
 var _tick := PlayerMark.new()
 
 
 func _init() -> void:
 	_swatch.name = "Swatch"
-	_head.name = "Head"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_head.visible = false
 	_badge.name = "Tick"
 	_badge.visible = false

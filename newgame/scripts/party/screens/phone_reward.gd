@@ -24,7 +24,7 @@ const GAP := 0.02
 ## Set before adding to the tree; the page asks through it.
 var client: JoinClient
 var words := Parts.line("RewardWords", "")
-var head := TextureRect.new()
+var head := Parts.head_rect("WinnerHead")
 ## While the winner's new floor is still in the air their words wait.
 var waiting := false
 
@@ -35,10 +35,6 @@ var _card := TextCard.new(words)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.name = "WinnerHead"
-	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node: Control in [_card, words, head, _go_on]:
 		add_child(node)
 	for node: Control in [words, head, _go_on]:

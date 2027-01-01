@@ -32,7 +32,7 @@ var _animal := ""
 var _face_name := ""
 var _away := false
 var _ready_shown := false
-var _face := TextureRect.new()
+var _face := Parts.head_rect("Face")
 var _card := Panel.new()
 var _name: Label
 var _disc := Panel.new()
@@ -50,10 +50,6 @@ func _init(seat: int) -> void:
 	name = "Head%d" % seat
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_face.name = "Face"
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_face)
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)

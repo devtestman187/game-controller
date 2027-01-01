@@ -46,7 +46,7 @@ var _area := Rect2()
 var _said := ""
 var _title := Parts.line("YoureIn", YOURE_IN_WORDS)
 var _mine := Parts.button("MyHead", "")
-var _head := TextureRect.new()
+var _head := Parts.head_rect("Head")
 var _tick := PlayerMark.new()
 var _name := Parts.button("MyName", "")
 var _go := Parts.main_button("ImReady", NOT_READY_WORDS)
@@ -56,10 +56,6 @@ var _card := TextCard.new(_title)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_head.name = "Head"
-	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tick.name = "Tick"
 	_tick.visible = false
 	_tick.show_mark(PlayerMark.Mark.READY)

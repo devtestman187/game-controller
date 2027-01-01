@@ -15,13 +15,7 @@ const TEXT := 0.075
 
 static func make() -> Button:
 	var toy := Parts.button("MyHead", "")
-	var head := TextureRect.new()
-	head.name = "Head"
-	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toy.add_child(head)
+	toy.add_child(Parts.head_rect("Head", true))
 	return toy
 
 

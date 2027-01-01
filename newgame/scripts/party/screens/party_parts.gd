@@ -62,6 +62,18 @@ static func button(node_name: String, words: String) -> Button:
 	return b
 
 
+## A place for a head's picture, whole at any size; `smooth` for one shown much smaller than it is painted.
+static func head_rect(node_name: String, smooth := false) -> TextureRect:
+	var head := TextureRect.new()
+	head.name = node_name
+	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if smooth:
+		head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return head
+
+
 ## The page's one main button: filled in ink with white words, where the others are white.
 static func main_button(node_name: String, words: String) -> Button:
 	var b := button(node_name, words)
