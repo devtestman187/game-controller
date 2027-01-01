@@ -53,6 +53,8 @@ var _sliding: Array[Hop] = []
 var _nudged: Dictionary[String, float] = {}
 ## How much farther this step's contact may move each car it has moved already, there and back added up.
 var _left: Dictionary[String, float] = {}
+## The cars this step's contact has found stopped by the road's edge or a ramp: asking again costs a search each time.
+var _stopped: Dictionary[String, bool] = {}
 var _step_s := 0.0
 ## The track's cells from which a ramp's side can be met (RallyTrack.cells_reaching); made at the first question.
 var _ramp_cells := PackedByteArray()
@@ -71,6 +73,7 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 		return events
 	_end_pauses(dt)
 	_left.clear()
+	_stopped.clear()
 	_step_s = dt
 	# A pair apart with no hop under way has nothing to do; most pairs in most steps.
 	var reach := 2.0 * Rules.CAR_CONTACT_HALF_LONG_TILES * _settings.car_size
@@ -89,15 +92,21 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 # Parting one pair can push a car into a third: what that leaves is parted again, with no new hop or event.
 func _settle(dt: float, cars: Array[RallyCar], reach: float) -> void:
 	for again in Rules.CONTACT_MORE_PASSES:
+		var parted := false
 		for i in cars.size():
 			var a := cars[i]
 			for j in range(i + 1, cars.size()):
 				var b := cars[j]
 				if a.airborne() or b.airborne() or Vector2(b.x - a.x, b.y - a.y).length() >= reach:
 					continue
+				if _is_done(a) and _is_done(b):
+					continue
 				var touch := RallyContact.touch(a, b, _settings.car_size)
 				if touch != null:
 					_part(dt, a, b, touch)
+					parted = true
+		if not parted:
+			return
 
 
 func _end_pauses(dt: float) -> void:
@@ -225,26 +234,38 @@ func _part(dt: float, a: RallyCar, b: RallyCar, touch: RallyContact.Touch) -> vo
 		return
 	var key := "%s|%s" % [a.id, b.id]
 	var done: float = _nudged.get(key, 0.0)
-	var on := minf(touch.depth * Rules.CONTACT_SEPARATION_SHARE, Rules.BUMP_MAX_GAIN_TILES - done)
+	var front := b if lie.ahead >= 0.0 else a
+	# What this step has no room for comes in the next one: only what is asked for counts as done.
+	var on := minf(minf(touch.depth * Rules.CONTACT_SEPARATION_SHARE, Rules.BUMP_MAX_GAIN_TILES - done), _left_of(front))
 	if on <= 0.0:
 		return
 	_nudged[key] = done + on
-	_move(b if lie.ahead >= 0.0 else a, lie.along * on)
+	_move(front, lie.along * on)
 
 
 # Takes the two `apart` tiles from each other, half each; what one may not go, the other goes.
 func _share(a: RallyCar, b: RallyCar, apart: Vector2) -> void:
 	var rest := apart + _move(a, -apart / 2.0)
 	var short := rest - _move(b, rest)
-	if short.length() > LEFT_OVER_TILES:
+	if short.length() > LEFT_OVER_TILES and not _is_done(a):
 		_move(a, -short)
+
+
+# How much farther this step's contact may move the car: all it may in a step until something has moved it.
+func _left_of(car: RallyCar) -> float:
+	var most := maxf(Rules.CONTACT_MOST_PER_STEP_TILES, Rules.CONTACT_MOST_OF_DRIVE * car.cruise * _step_s)
+	return _left.get(car.id, most)
+
+
+# True when more parting in this step would not move the car.
+func _is_done(car: RallyCar) -> bool:
+	return _stopped.has(car.id) or _left_of(car) <= LEFT_OVER_TILES
 
 
 # Moves a car by `by` as far as it may go, and returns how far it went: nobody is taken back along their way, put past
 # the road's edge or onto a ramp from its side, or moved on once the step's contact has moved it its most.
 func _move(car: RallyCar, by: Vector2) -> Vector2:
-	var most := maxf(Rules.CONTACT_MOST_PER_STEP_TILES, Rules.CONTACT_MOST_OF_DRIVE * car.cruise * _step_s)
-	var left: float = _left.get(car.id, most)
+	var left := _left_of(car)
 	if left <= LEFT_OVER_TILES:
 		return Vector2.ZERO
 	var heading := Vector2.from_angle(car.heading)
@@ -256,6 +277,7 @@ func _move(car: RallyCar, by: Vector2) -> Vector2:
 	var out := _track.distance_to_centerline(car.x, car.y)
 	var past := PushEdge.past_limit(_track, out, car.x, car.y)
 	if not _allowed(car, car.x + dx, car.y + dy, out, past):
+		_stopped[car.id] = true
 		# Every spot the halving asks about lies on this move, so only its few segments need measuring.
 		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
