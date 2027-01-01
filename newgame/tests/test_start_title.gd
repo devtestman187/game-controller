@@ -260,6 +260,32 @@ func test_closing_the_app_while_reading_stops_the_reader() -> void:
 	check(not is_instance_valid(page), "closed while reading")
 
 
+## The engine takes each crossing of the stick's push point for a new push; the title's latch makes them one.
+func test_one_push_of_a_stick_moves_one_button_while_the_title_waits() -> void:
+	var page := await app(TitleFront.Kind.PHONE)
+	if page.front == null:
+		check(false, "no title in front")
+		return
+	# A phone's row, from the left: Play, Join, Host.
+	button(page, "Play").grab_focus()
+	var seen: Array[String] = []
+	for value: float in [0.55, 0.45, 0.55, 0.0]:
+		await _stick(value)
+		var focused := page.get_viewport().gui_get_focus_owner()
+		seen.append("" if focused == null else str(focused.name))
+	eq(seen, ["Join", "Join", "Join", "Join"] as Array[String], "the focus")
+
+
+# Through Input as a real one is, as the engine's own move of the focus asks Input what was just pushed.
+func _stick(value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await tree.process_frame
+
+
 # The real reader, stopped in the middle: what it had asked for is taken, so the engine is left with nothing open.
 func test_a_stopped_reader_takes_what_it_asked_for() -> void:
 	var paths: Array[String] = ["res://scripts/results_view.gd", "res://scripts/speed_log.gd"]
