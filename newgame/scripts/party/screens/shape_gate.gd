@@ -11,6 +11,7 @@ signal added
 
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const OnScreen := preload("res://scripts/party/game_on_screen.gd")
 const AloneHost := preload("res://scripts/party/screens/alone_host.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
@@ -52,19 +53,20 @@ func corner() -> Button:
 ## `safe` replaces the safe area in tests and pictures.
 func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	var party: Party = host.party_host.party
-	var shown := party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE
 	_build_ahead(host, party)
-	# The result counts the game as played, so under the results the kind is already the next one's.
-	if up() and party.phase == Party.Phase.RESULTS:
-		shown = true
+	# Under the results it only stays: a party gone on with at its results has no game to show.
+	var shown := OnScreen.kind(party) == Result.Game.SHAPE_RACE and (up() or party.phase == Party.Phase.GAME)
 	if shown == up():
 		return
 	if not shown:
 		close()
 	elif host.party_host.shape != null:
 		_open_place(host, graphics, finger, safe)
+	elif host is AloneHost:
+		_open_scene(host as AloneHost, graphics, finger, safe)
 	else:
-		_open_scene(host, graphics, finger, safe)
+		# Nobody can play it, and the party would wait for ever: it is passed over like a game that cannot start.
+		party.skip()
 
 
 func cover(covered: bool) -> void:
@@ -128,8 +130,7 @@ func _open_place(host: HostPage, graphics: Graphics, finger: bool, safe: Variant
 	place.show_host(host)
 
 
-func _open_scene(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> void:
-	var alone: AloneHost = host
+func _open_scene(alone: AloneHost, graphics: Graphics, finger: bool, safe: Variant) -> void:
 	scene = SCENE.instantiate()
 	var alone_party: PartyAlone = alone.party_host
 	scene.player_look = alone_party.me().look

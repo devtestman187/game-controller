@@ -9,6 +9,7 @@ signal added
 @warning_ignore("unused_signal")
 signal left
 
+const Same := preload("res://scripts/party/screens/join_gate.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const ON_A_PHONE := "res://scripts/party/screens/phone_gate.gd"
 
@@ -17,11 +18,9 @@ var graphics: Graphics
 
 
 ## The gate of this device; `shell` is the page it opens over.
-static func of(shell: Control, tv: bool, choices: Graphics) -> RefCounted:
-	var path := "res://scripts/party/screens/join_gate.gd" if tv else ON_A_PHONE
-	var script := load(path) as GDScript
-	var gate: RefCounted = script.new() if tv else script.new(shell)
-	gate.set("graphics", choices)
+static func of(shell: Control, tv: bool, choices: Graphics) -> Same:
+	var gate: Same = Same.new() if tv else (load(ON_A_PHONE) as GDScript).new(shell)
+	gate.graphics = choices
 	return gate
 
 
