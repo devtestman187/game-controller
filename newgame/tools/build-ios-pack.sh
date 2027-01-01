@@ -10,7 +10,6 @@
 set -euo pipefail
 
 fail() { echo "FAIL ios pack: $1"; exit 1; }
-win_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
 # Read from stdin: given a Windows path, sha256sum puts a backslash in front of the hash.
 sha_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi <"$1" | cut -d' ' -f1; }
 
@@ -118,22 +117,14 @@ fi
 [ $# = 0 ] || { echo "usage: build-ios-pack.sh [--check [repo]]" >&2; exit 2; }
 out="$repo/newgame/build/ios"
 target="$repo/$pack_in_repo"
-[ -n "${GODOT:-}" ] && [ -f "$GODOT" ] || fail "GODOT must name the Godot console program"
-
-mkdir -p "$out"
-# Godot must not import the build outputs as project files.
-: >"$repo/newgame/build/.gdignore"
 pack="$out/Runner.pck"
-rm -f "$pack"
-timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/import.log")" --import \
-  || fail "import failed (log $out/import.log)"
+. "$repo/newgame/tools/pack-lib.sh"
+
+import_project
 # Taken after the import, which may rewrite .import files, and again after the export: the list must name exactly
 # what went into the pack.
 before="$(source_lines "$repo")"
-timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/export.log")" \
-  --export-pack iOS "$(win_path "$pack")" || fail "export failed (log $out/export.log)"
-[ -s "$pack" ] || fail "no pack written (log $out/export.log)"
-if grep -a -q 'tests/test_' "$pack"; then fail "the pack holds tests"; fi
+export_pack iOS "$pack"
 
 sources="$(source_lines "$repo")"
 if [ "$sources" != "$before" ]; then

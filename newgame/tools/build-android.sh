@@ -16,7 +16,7 @@ app="$repo/tv_test_app"
 out="$repo/newgame/build/step0"
 max_bytes=$((150 * 1000 * 1000))
 
-win_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
+. "$repo/newgame/tools/pack-lib.sh"
 
 find_aapt() {
   local sdk found
@@ -75,18 +75,10 @@ esac
 if [ -z "${STEP0_TIMED:-}" ]; then
   STEP0_TIMED=1 exec timeout "${STEP0_LIMIT_S:-900}" bash "$0" "$abi"
 fi
-[ -n "${GODOT:-}" ] && [ -f "$GODOT" ] || fail "GODOT must name the Godot console program"
 
-mkdir -p "$out"
-# Godot must not import the build outputs as project files.
-: >"$repo/newgame/build/.gdignore"
 pack="$out/newgame.pck"
-rm -f "$pack"
-timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/import.log")" --import \
-  || fail "pack import failed (log $out/import.log)"
-timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/export.log")" \
-  --export-pack Android "$(win_path "$pack")" || fail "pack export failed (log $out/export.log)"
-[ -s "$pack" ] || fail "no pack written (log $out/export.log)"
+import_project
+export_pack Android "$pack"
 
 export GODOT_TEST=true STEP0=true STEP0_ABI="$abi"
 GODOT_TEST_PCK="$(win_path "$pack")"
