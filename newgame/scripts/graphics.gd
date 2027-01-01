@@ -67,11 +67,6 @@ class Picture:
 		out.scale = viewport.scaling_3d_scale
 		return out
 
-	func put(viewport: Viewport) -> void:
-		viewport.msaa_3d = samples
-		viewport.scaling_3d_mode = mode
-		viewport.scaling_3d_scale = scale
-
 
 ## The engine's frame cap, and what is asked of a pacing host.
 class Rate:
@@ -277,7 +272,7 @@ func apply(viewport: Viewport) -> void:
 func restore() -> void:
 	if _viewport == null:
 		return
-	_old_picture.put(_viewport)
+	_put(_viewport, _old_picture.samples, _old_picture.mode, _old_picture.scale)
 	_put_rate(_old_rate)
 	# The engine has no getter for the shadow picture, so it goes back to what the project sets.
 	var size: int = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "size")
@@ -287,12 +282,16 @@ func restore() -> void:
 
 
 func _put_saved(viewport: Viewport) -> void:
-	var wanted := Picture.new()
-	wanted.samples = MSAA_MODES[msaa()]
-	wanted.mode = (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
+	var mode := (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
 		else Viewport.SCALING_3D_MODE_BILINEAR)
-	wanted.scale = drawing_scale()
-	wanted.put(viewport)
+	_put(viewport, MSAA_MODES[msaa()], mode, drawing_scale())
+
+
+# The one place that writes the picture of a screen that is applied or claimed.
+func _put(viewport: Viewport, samples: Viewport.MSAA, mode: Viewport.Scaling3DMode, scale: float) -> void:
+	viewport.msaa_3d = samples
+	viewport.scaling_3d_mode = mode
+	viewport.scaling_3d_scale = scale
 
 
 ## The picture alone, for as long as the party has the screen: the saved smoothing and drawing size under every page,
@@ -318,7 +317,7 @@ func release() -> void:
 		# A game still draws there: its restore() puts back what was before both.
 		_old_picture = _kept_picture
 	else:
-		_kept_picture.put(_kept)
+		_put(_kept, _kept_picture.samples, _kept_picture.mode, _kept_picture.scale)
 	_kept = null
 
 
