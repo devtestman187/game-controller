@@ -17,7 +17,7 @@ func _graphics(hz: float, pacer: FakePacer, args: Array = ["--host-paces"]) -> G
 
 
 func test_the_flag_is_taken_and_the_older_flags_still_work() -> void:
-	var f := Flags.parse(PackedStringArray(["--host-paces", "--fps=max", "--feed-port=1"]))
+	var f := Flags.parse(PackedStringArray(["--host-paces", "--fps=max", "--embedded"]))
 	eq(f.host_paces, true, "paced")
 	eq(f.fps, "max", "fps")
 	eq(f.embedded, true, "embedded")

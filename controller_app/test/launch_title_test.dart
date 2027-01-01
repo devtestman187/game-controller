@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:controller/src/home/home_text.dart';
@@ -67,6 +68,22 @@ void main() {
     final storyboard = File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
     expect(storyboard, isNot(contains('imageView')));
     expect(storyboard, contains('red="0.478'));
+  });
+
+  test("an iPhone's launch picture is the new game's paper, every other iOS device's is still the green", () {
+    final storyboard = File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
+    expect(storyboard, contains('<color key="backgroundColor" name="LaunchColor"/>'));
+    final file = File('ios/Runner/Assets.xcassets/LaunchColor.colorset/Contents.json');
+    final colors = (jsonDecode(file.readAsStringSync()) as Map<String, Object?>)['colors']! as List<Object?>;
+    final byDevice = {
+      for (final entry in colors.cast<Map<String, Object?>>())
+        entry['idiom']: (entry['color']! as Map<String, Object?>)['components'],
+    };
+    // fff6e4 is PAPER in newgame/scripts/style.gd; 7ACB5A is the green of the test above.
+    expect(byDevice, {
+      'universal': {'red': '0x7A', 'green': '0xCB', 'blue': '0x5A', 'alpha': '1.000'},
+      'iphone': {'red': '0xFF', 'green': '0xF6', 'blue': '0xE4', 'alpha': '1.000'},
+    });
   });
 
   testWidgets('the harness zeroes the minimum: no title beat on the pad', (tester) async {

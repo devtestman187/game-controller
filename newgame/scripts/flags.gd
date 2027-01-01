@@ -1,6 +1,6 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
 ## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces --timers --moves=<0|1> --shots=<folder>
-## --parts=<a,b> --rest --shot=<folder> (the same as --shots). A bad value keeps the default and adds one line to errors.
+## --parts=<a,b> --rest --embedded --shot=<folder> (the same as --shots). A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -19,7 +19,7 @@ var fps := ""
 ## The flags that were set on the command line with a good value, so they win over saved graphics choices.
 var given: Array[String] = []
 var errors: Array[String] = []
-## True when the phone app started the pages (it passes its two feed flags).
+## True when the phone app started the game: the engine must never quit there.
 var embedded := false
 ## True when the app around the game sets the display's frame rate itself (the iPhone host).
 var host_paces := false
@@ -42,7 +42,6 @@ static func parse(args: PackedStringArray) -> Flags:
 	return f
 
 
-# --feed-port and --feed-token: the phone app always passes them. There is no feed here, so only who started us is noted.
 func _take(arg: String) -> void:
 	var eq := arg.find("=")
 	var key := arg if eq < 0 else arg.left(eq)
@@ -54,7 +53,7 @@ func _take(arg: String) -> void:
 		"--seconds" when value.is_valid_int() and value.to_int() > 0:
 			seconds = value.to_int()
 		# The switches without a value: each is the variable of the same name.
-		"--quit", "--rest", "--host-paces", "--timers" when eq < 0:
+		"--quit", "--rest", "--host-paces", "--timers", "--embedded" when eq < 0:
 			set(key.trim_prefix("--").replace("-", "_"), true)
 		"--scale" when value.is_valid_float() and value.to_float() >= 0.5 and value.to_float() <= 1.0:
 			scale = value.to_float()
@@ -74,8 +73,6 @@ func _take(arg: String) -> void:
 			shots = value
 		"--parts" when value != "":
 			parts = value.split(",", false)
-		"--feed-port", "--feed-token":
-			embedded = true
 		_:
 			errors.append("bad flag ignored: " + arg)
 	if errors.size() == errors_before:

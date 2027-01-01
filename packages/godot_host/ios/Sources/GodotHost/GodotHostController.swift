@@ -25,6 +25,12 @@ public enum GodotHostNames {
     public static let cover = "cover"
     public static let uncover = "uncover"
     public static let words = "words"
+    // The new game, opened by the app's first page (new_game.dart): whether this run is for the old game, the cover
+    // with the faces, the start, and the answer that comes once the engine has drawn.
+    public static let opensOld = "opensOld"
+    public static let faces = "faces"
+    public static let open = "open"
+    public static let drawn = "drawn"
 }
 
 public enum GodotHostResult {
@@ -33,34 +39,19 @@ public enum GodotHostResult {
     case notImplemented
 }
 
-/// A display link target of our own: counts two ticks, then calls back once and stops.
-private final class ArmTicker: NSObject {
-    private var ticks = 0
-    private let onArmed: () -> Void
-
-    init(onArmed: @escaping () -> Void) {
-        self.onArmed = onArmed
-    }
-
-    @objc func tick(_ link: CADisplayLink) {
-        ticks += 1
-        if ticks >= 2 {
-            link.invalidate()
-            onArmed()
-        }
-    }
-}
-
 /// The one controller of the Godot view. Every method runs on the main thread.
 public final class GodotHostController {
     public static let shared = GodotHostController()
+
+    /// Set by the app before its first page asks: the app was opened with "Old game" at its icon.
+    public var oldGameAsked = false
 
     // Sets the display link's rate, and holds whether the view is hidden.
     private let pacer = GodotRatePacer()
     private var started = false
     private var failureCode: Int32?
     private var armed = false
-    private var ticker: ArmTicker?
+    private let pictures = GodotFirstPictures()
     private var observers: [NSObjectProtocol] = []
     // The native record: nil when the launch call named no record folder (then nothing is logged).
     private var runLog: GodotRunLog?
@@ -81,6 +72,11 @@ public final class GodotHostController {
         switch method {
         case GodotHostNames.launch:
             return launch(arguments)
+        case GodotHostNames.open:
+            return launch(arguments, newGame: true)
+        case GodotHostNames.opensOld:
+            // Only an iPhone opens the new game.
+            return .ok(oldGameAsked || UIDevice.current.userInterfaceIdiom != .phone ? "yes" : "no")
         case GodotHostNames.front:
             if started { showFull() }
             return .ok("ok")
@@ -96,13 +92,21 @@ public final class GodotHostController {
         }
     }
 
-    /// Handles one channel call and answers through `reply`. `cover` answers on the next turn of the main run loop, so
-    /// the cover is on screen before the caller starts the engine; every other call answers at once. MUST be called on
-    /// the main thread.
+    /// Handles one channel call and answers through `reply`. `cover` and `faces` answer on the next turn of the main run
+    /// loop, so the cover is on screen before the caller starts the engine; `drawn` answers once the engine has drawn;
+    /// every other call answers at once. MUST be called on the main thread.
     public func handle(method: String, arguments: Any?, reply: @escaping (GodotHostResult) -> Void) {
         switch method {
         case GodotHostNames.cover:
-            showCover(arguments, reply: reply)
+            showCover(arguments, faces: false, reply: reply)
+        case GodotHostNames.faces:
+            showCover(arguments, faces: true, reply: reply)
+        case GodotHostNames.drawn:
+            if started {
+                pictures.whenDrawn { reply(.ok("ok")) }
+            } else {
+                reply(.error(code: "not_started", message: "the engine does not run"))
+            }
         case GodotHostNames.uncover:
             reply(hideCover())
         default:
@@ -110,12 +114,13 @@ public final class GodotHostController {
         }
     }
 
-    private func showCover(_ arguments: Any?, reply: @escaping (GodotHostResult) -> Void) {
+    private func showCover(_ arguments: Any?, faces: Bool, reply: @escaping (GodotHostResult) -> Void) {
         let map = arguments as? [String: Any]
+        let words: String? = faces ? nil : ((map?[GodotHostNames.words] as? String) ?? "")
         openRunLog(map?[GodotHostNames.record] as? String)
         if cover != nil {
             // A second cover while one is up changes nothing.
-        } else if let made = GodotCoverView(words: (map?[GodotHostNames.words] as? String) ?? "") {
+        } else if let made = GodotCoverView(words: words) {
             cover = made
             made.view.layoutIfNeeded()
             CATransaction.flush()
@@ -126,8 +131,9 @@ public final class GodotHostController {
             runLog?.line("cover", note: "no window")
         }
         // The answer comes on the next turn of the main run loop: the cover is drawn before the engine blocks the thread.
+        let answer = cover == nil ? "no window" : "ok"
         DispatchQueue.main.async {
-            reply(.ok("ok"))
+            reply(.ok(answer))
         }
     }
 
@@ -154,12 +160,17 @@ public final class GodotHostController {
         }
     }
 
-    private func launch(_ arguments: Any?) -> GodotHostResult {
+    private func launch(_ arguments: Any?, newGame: Bool = false) -> GodotHostResult {
         let map = arguments as? [String: Any]
-        guard let port = map?[GodotHostNames.port] as? Int,
-              let secret = map?[GodotHostNames.token] as? String, !secret.isEmpty
-        else {
-            return .error(code: "bad_args", message: "launch needs port and token")
+        // The new game is only told that it runs inside an app, where it must never quit. The old map gets its feed.
+        var hostFlags = ["--embedded"]
+        if !newGame {
+            guard let port = map?[GodotHostNames.port] as? Int,
+                  let secret = map?[GodotHostNames.token] as? String, !secret.isEmpty
+            else {
+                return .error(code: "bad_args", message: "launch needs port and token")
+            }
+            hostFlags = ["--feed-port=\(port)", "--feed-token=\(secret)"]
         }
         guard let mapFile = mapFilePath(), FileManager.default.fileExists(atPath: mapFile) else {
             return .error(code: "no_map", message: "the map file is missing")
@@ -198,8 +209,7 @@ public final class GodotHostController {
         if let look = map?[GodotHostNames.look] as? [String] {
             args.append(contentsOf: look.filter { $0.hasPrefix("--") })
         }
-        args.append("--feed-port=\(port)")
-        args.append("--feed-token=\(secret)")
+        args.append(contentsOf: hostFlags)
 
         // Built once: a retry after "no window" reuses the same argv (the engine copies it on its first start).
         let count = args.count
@@ -347,7 +357,7 @@ public final class GodotHostController {
     // display link of our own has ticked twice (the engine's first tick runs its setup on the main thread without a
     // break, so any later callback runs after it). Events before that are dropped.
     private func arm() {
-        let ticker = ArmTicker { [weak self] in
+        let ticker = TickCounter(2) { [weak self] in
             guard let self = self else { return }
             self.armed = true
             self.runLog?.line("firstFrame", note: "side \(godot_shim_screen_side())")
@@ -356,10 +366,9 @@ public final class GodotHostController {
             if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }
             // The engine's focus-in restarts full speed: set the rate again.
             self.pacer.setRate(onlyIfChanged: false)
+            self.pictures.engineIsSetUp()
         }
-        self.ticker = ticker
-        let link = CADisplayLink(target: ticker, selector: #selector(ArmTicker.tick(_:)))
-        link.add(to: .main, forMode: .common)
+        ticker.start()
     }
 
     private func observeScenes() {

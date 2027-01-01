@@ -1,4 +1,4 @@
-## The pages as they run inside the phone app: the app's feed flags, the safe area (notch and home bar) and Back by
+## The pages as they run inside the phone app: the app's own flag, the safe area (notch and home bar) and Back by
 ## touch.
 extends "res://tests/case.gd"
 
@@ -10,7 +10,7 @@ const FakeResults := preload("res://tests/fake_results_file.gd")
 const PHONE := Vector2i(844, 390)
 ## A landscape phone's safe area at 844x390: 47 px at each side, 21 px at the bottom (390 - 21 = 369).
 const SAFE := Rect2(47, 0, 750, 369)
-const FEED: Array[String] = ["--feed-port=0", "--feed-token=trial"]
+const IN_APP: Array[String] = ["--embedded"]
 
 
 func _start(args: Array, safe: Rect2 = SAFE) -> Start:
@@ -22,15 +22,15 @@ func _start(args: Array, safe: Rect2 = SAFE) -> Start:
 	return page
 
 
-func test_the_feed_flags_are_ignored_without_an_error() -> void:
-	var f := Flags.parse(PackedStringArray(FEED))
+func test_the_phone_app_says_that_it_started_the_game() -> void:
+	var f := Flags.parse(PackedStringArray(IN_APP))
 	eq(f.errors.size(), 0, "errors")
 	eq(f.get("embedded"), true, "embedded")
 	eq(Flags.parse(PackedStringArray([])).get("embedded"), false, "on its own")
 
 
 func test_back_on_the_start_page_never_quits_inside_the_app() -> void:
-	var page := await _start(FEED)
+	var page := await _start(IN_APP)
 	var quits := [0]
 	page.quit_app = func() -> void: quits[0] += 1
 	page.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)

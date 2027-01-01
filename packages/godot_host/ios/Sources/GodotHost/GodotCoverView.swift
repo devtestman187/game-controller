@@ -1,8 +1,10 @@
 // Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // The loading cover: one full-size view added to the app's window (not to the view Godot is shown in, because showing
-// Godot brings its view to the front of that one). It holds a still picture, and in the lower part a dark panel with the
-// words and a spinner. Every method runs on the main thread. If the picture cannot be read, the plain night color shows.
+// Godot brings its view to the front of that one). Every method runs on the main thread. There are two:
+// - The new game's: its loading page as a still picture (four faces on paper), with a turning wheel and no words.
+// - The old map's: a picture, and in the lower part a dark panel with the words and a wheel.
+// If the picture cannot be read, the plain paper or night color shows.
 import UIKit
 
 final class GodotCoverView {
@@ -13,18 +15,63 @@ final class GodotCoverView {
     private static let night = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1)
     private static let panelColor = UIColor(red: 0.04, green: 0.07, blue: 0.16, alpha: 0.85)
 
-    /// Builds the cover on the foreground-active scene's key window. Nil when there is no such window.
-    init?(words: String) {
+    // The game's PAPER and INK (newgame/scripts/style.gd).
+    private static let paper = UIColor(red: 255 / 255, green: 246 / 255, blue: 228 / 255, alpha: 1)
+    private static let ink = UIColor(red: 36 / 255, green: 28 / 255, blue: 58 / 255, alpha: 1)
+
+    /// Builds the cover on the foreground-active scene's key window: the old map's with its words, or the new game's
+    /// when there are none. Nil when there is no such window.
+    init?(words: String?) {
         guard let window = GodotCoverView.foregroundKeyWindow() else { return nil }
-        let isPad = window.traitCollection.userInterfaceIdiom == .pad
-        let fontSize: CGFloat = isPad ? 40 : 28
 
         let root = UIView(frame: window.bounds)
         root.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         root.isUserInteractionEnabled = true  // takes the touches: nothing behind it is reachable
-        root.backgroundColor = GodotCoverView.night
         root.accessibilityViewIsModal = true
+        if let words = words {
+            let isPad = window.traitCollection.userInterfaceIdiom == .pad
+            GodotCoverView.addMap(to: root, words: words, fontSize: isPad ? 40 : 28)
+        } else {
+            GodotCoverView.addFaces(to: root)
+        }
 
+        window.addSubview(root)
+        window.bringSubviewToFront(root)
+        root.layoutIfNeeded()
+        self.view = root
+    }
+
+    // The loading page lays its faces out by the safe height, in the middle of the safe width (loading_screen.gd). The
+    // picture is that page as a square, so over the safe height its faces fall on the page's, on either landscape side.
+    private static func addFaces(to root: UIView) {
+        root.backgroundColor = paper
+        // In the app's own assets; newgame/tools/make_splash.gd draws it.
+        let picture = UIImageView(image: UIImage(named: "LoadingFaces"))
+        picture.translatesAutoresizingMaskIntoConstraints = false
+        picture.contentMode = .scaleToFill
+        root.addSubview(picture)
+
+        let wheel = UIActivityIndicatorView(style: .large)
+        wheel.translatesAutoresizingMaskIntoConstraints = false
+        wheel.color = ink
+        wheel.startAnimating()
+        picture.addSubview(wheel)
+
+        let safe = root.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            picture.topAnchor.constraint(equalTo: safe.topAnchor),
+            picture.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            picture.widthAnchor.constraint(equalTo: picture.heightAnchor),
+            picture.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            wheel.centerXAnchor.constraint(equalTo: picture.centerXAnchor),
+            // Where the page's bar comes later: its middle is at 0.635 of the height, 1.27 times the picture's middle.
+            NSLayoutConstraint(item: wheel, attribute: .centerY, relatedBy: .equal,
+                               toItem: picture, attribute: .centerY, multiplier: 1.27, constant: 0),
+        ])
+    }
+
+    private static func addMap(to root: UIView, words: String, fontSize: CGFloat) {
+        root.backgroundColor = night
         if let image = GodotCoverView.loadPicture() {
             let picture = UIImageView(image: image)
             picture.frame = root.bounds
@@ -78,11 +125,6 @@ final class GodotCoverView {
             stack.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -32),
             label.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
         ])
-
-        window.addSubview(root)
-        window.bringSubviewToFront(root)
-        root.layoutIfNeeded()
-        self.view = root
     }
 
     /// The size the cover was laid out at, in points.
