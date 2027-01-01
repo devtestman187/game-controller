@@ -231,6 +231,7 @@
 5603 test_party_go_on.gd
 101 test_party_goal.gd
 3079 test_party_goal_alone.gd
+553 test_party_goal_early.gd
 185 test_party_goal_on.gd
 363 test_party_goal_page.gd
 8876 test_party_goal_picture.gd

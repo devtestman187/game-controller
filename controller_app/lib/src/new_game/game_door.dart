@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:godot_host/godot_host.dart';
@@ -7,7 +8,14 @@ import 'package:godot_host/new_game.dart';
 import 'package:party_host/party_host.dart' as party;
 
 /// What the app shows after [GameDoor.open].
-enum DoorEnd { newGame, oldGame, notStarted }
+enum DoorEnd {
+  newGame,
+  oldGame,
+  notStarted,
+
+  /// The engine runs but drew nothing in time. Nothing can end it, so the old game would play under its sound.
+  neverDrew,
+}
 
 /// Opens the new game from the app's first page: behind a cover, as the engine's first start holds the whole app up for
 /// seconds, and with the crash reporter's hang watch paused for that time.
@@ -19,9 +27,10 @@ class GameDoor {
     this._inFront = _appInFront,
   });
 
-  /// How long the start may take while the app is in front: far more than the slowest start seen (5.6 s, the old map on
-  /// an iPhone). It ends a wait for an engine that runs and never draws. An engine that holds up the app's main thread
-  /// for good holds up this clock and the cover too; only closing the app ends that.
+  /// How long the app may take to get a window, and then, counted anew, the engine to draw, while the app is in front:
+  /// far more than the slowest start seen (5.6 s, the old map on an iPhone). The start itself has no limit, as nothing
+  /// could end it: an engine that holds up the app's main thread for good holds up this clock and the cover too, and
+  /// only closing the app ends that.
   static const limitS = 30;
 
   /// Between two tries while the app has no window yet.
@@ -35,29 +44,46 @@ class GameDoor {
   /// Never throws. Called once: the engine starts once in a run of the app.
   Future<DoorEnd> open() async {
     if (await _surface.opensOldGame()) return DoorEnd.oldGame;
-    final patience = _Patience(limitS, _inFront);
-    var opened = false;
+    var end = DoorEnd.notStarted;
     try {
-      opened = await _openCovered(patience);
+      if (await _startCovered()) end = await _bringFront();
     } on Object catch (_) {
       // The page that says it did not start is the answer to every error here.
     } finally {
-      patience.stop();
-      if (!opened) await _surface.back();
+      if (end != DoorEnd.newGame) await _surface.back();
       await _surface.uncover();
       await _resumeHangWatch();
     }
-    return opened ? DoorEnd.newGame : DoorEnd.notStarted;
+    return end;
   }
 
-  Future<bool> _openCovered(_Patience patience) async {
-    if (!await _until(patience, _surface.cover)) return false;
-    await _pauseHangWatch();
-    var start = GameStart.noWindow;
-    await _until(patience, () async => (start = await _surface.open()) != GameStart.noWindow);
-    if (start != GameStart.started || !await patience.orFalse(_surface.drawn())) return false;
-    await _surface.front();
-    return true;
+  /// Whether the engine runs, started under the cover.
+  Future<bool> _startCovered() async {
+    final patience = _Patience(limitS, _inFront);
+    try {
+      if (!await _until(patience, _surface.cover)) return false;
+      await _pauseHangWatch();
+      var start = GameStart.noWindow;
+      await _until(patience, () async => (start = await _surface.open()) != GameStart.noWindow);
+      return start == GameStart.started;
+    } finally {
+      patience.stop();
+    }
+  }
+
+  /// The game comes over the app once it has drawn. Its time begins here, however long the start took.
+  Future<DoorEnd> _bringFront() async {
+    final patience = _Patience(limitS, _inFront);
+    try {
+      if (!await patience.orFalse(_surface.drawn())) {
+        // A no before the time is up is the phone's own: no engine runs.
+        return patience.isOver ? DoorEnd.neverDrew : DoorEnd.notStarted;
+      }
+      await _surface.front();
+      return DoorEnd.newGame;
+    } finally {
+      patience.stop();
+    }
   }
 
   /// Tries again until [step] works. False when the time is up first.
@@ -97,7 +123,13 @@ class _Patience {
   void stop() => _timer.cancel();
 }
 
+/// `--dart-define=NEW_GAME_FAILS=true`, in a debug build alone: the phone starts no engine, so that the page that says so
+/// can be looked at.
+bool get newGameFails => kDebugMode && const bool.fromEnvironment('NEW_GAME_FAILS');
+
 /// The door of this app run. With a run record the engine writes its log where the Diagnostics share reads it.
 final gameDoorProvider = Provider<GameDoor>(
-  (ref) => GameDoor(NewGameSurface(record: ref.read(godotRunStoreProvider)?.dir.path)),
+  (ref) => GameDoor(
+    NewGameSurface(record: ref.read(godotRunStoreProvider)?.dir.path, test: newGameFails ? 'noready' : null),
+  ),
 );

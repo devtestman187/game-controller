@@ -15,11 +15,14 @@ enum GameStart {
 /// The phone's own side of opening the new game (GodotHostController.swift), one method per call. No call throws: a
 /// call that fails, or a build with no native side, answers as if the thing had not happened.
 class NewGameSurface {
-  NewGameSurface({MethodChannel? channel, this.record})
+  NewGameSurface({MethodChannel? channel, this.record, this.test})
     : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
 
   /// The run record's folder, where the engine writes its log; null for none.
   final String? record;
+
+  /// A problem the phone's side makes on purpose at the start (`noready`: the engine is not started); null for none.
+  final String? test;
 
   final MethodChannel _channel;
 
@@ -30,7 +33,7 @@ class NewGameSurface {
   Future<bool> cover() async => await _ask('faces', _withRecord) == 'ok';
 
   /// Starts the engine behind the app. This can hold the whole app up for seconds.
-  Future<GameStart> open() async => switch (await _ask('open', _withRecord)) {
+  Future<GameStart> open() async => switch (await _ask('open', {..._withRecord, 'test': ?test})) {
     'ok' => GameStart.started,
     'no_window' => GameStart.noWindow,
     _ => GameStart.failed,

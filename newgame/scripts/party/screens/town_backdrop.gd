@@ -18,6 +18,8 @@ var crowned := false
 var crown_under := 0.0
 ## The house height the town's camera holds at least (house_town.height_held); 0 on every page but a party for one's end.
 var height_held := 0.0
+## The lawn was never seen, as the page lies under a picture until the town stands: the town then does not fade in.
+var at_once := false
 ## Whether the town is on the screen behind the page.
 var shows := false
 ## The town has stood under this page: from then on its changes are seen as they happen.
@@ -90,6 +92,9 @@ func reveal() -> void:
 	if revealed or not shows or not _town.can_be_seen():
 		return
 	revealed = true
+	if at_once:
+		_set_seen(true)
+		return
 	_fade = create_tween().set_parallel()
 	_fade.tween_property(self, "modulate:a", 0.0, FADE_S)
 	_fade.tween_property(_town.view.signs, "modulate:a", 1.0, FADE_S)

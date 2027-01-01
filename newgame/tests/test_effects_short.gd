@@ -150,6 +150,21 @@ func test_the_background_silences_them_for_good() -> void:
 	_end(player)
 
 
+# As the system says it: the whole tree is told, and no node may take a child out of it while it is. The runner fails a
+# test on any engine error.
+func test_the_apps_way_to_the_background_lets_a_short_one_go() -> void:
+	var player := _player()
+	player.play(&"go")
+	var node := player.sounding(&"go")[0]
+	tree.root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	eq(_on(player, &"go"), 0, "stopped")
+	check(not node.playing, "silent at once")
+	await tree.process_frame
+	check(not is_instance_valid(node), "freed with the picture")
+	tree.root.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	_end(player)
+
+
 func test_sounds_at_nothing_have_none() -> void:
 	var player := _player()
 	player.set_volume(0)

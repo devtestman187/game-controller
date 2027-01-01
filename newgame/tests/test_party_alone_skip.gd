@@ -162,6 +162,38 @@ func test_party_ended_in_the_finale_keeps_what_the_puzzle_gave() -> void:
 	_counted(puzzle, 3, 1, "ended")
 
 
+func test_party_ended_on_the_time_up_card_keeps_its_one_star() -> void:
+	await _to_playing()
+	var puzzle := _puzzle()
+	_decide(Round.Phase.TIME_UP)
+	check(_shape().ending.visible, "its card stands")
+	await _end_party()
+	eq(_party().phase, Party.Phase.END, "the end")
+	_counted(puzzle, 1, 0, "ended")
+
+
+## Back again, the results wait for the player, and nothing of the finale comes after them.
+func test_the_app_in_the_background_in_the_finale_counts_the_puzzle_once() -> void:
+	await _to_playing()
+	var puzzle := _puzzle()
+	_decide(Round.Phase.FINISHED)
+	eq(_shape().flow.screen, Flow.Screen.ENDING, "the finale")
+	page.host.party_host.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	eq([_party().phase, _party().paused], [Party.Phase.RESULTS, true], "counted and waiting")
+	_counted(puzzle, 3, 1, "away")
+	page.host.party_host.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	page.host.picture(FRAME_MS)
+	await settle()
+	check(page.pause != null, "Pause is up")
+	page.pause.keep.pressed.emit()
+	await settle()
+	_frames(PAST_ALL)
+	await settle()
+	check(not _shape().ending.visible, "no card under the results")
+	eq([_party().phase, _party().paused], [Party.Phase.RESULTS, false], "its results go on")
+	_counted(puzzle, 3, 1, "back again")
+
+
 func test_left_before_it_is_decided_the_puzzle_gives_nothing() -> void:
 	for leaves: Callable in [_skip, _end_party]:
 		await _to_playing()
