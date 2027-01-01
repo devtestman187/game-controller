@@ -22,6 +22,8 @@ func test_alone_three_games_of_both_kinds_reach_the_end() -> void:
 		played.append(party().kind())
 		if party().kind() == Result.Game.SHAPE_RACE:
 			await _solve()
+		else:
+			await finish_race([0, 1, 0, 0])
 		await to_phase(Party.Phase.RESULTS)
 		await push(big.results_page.next, "results' Next")
 		await go_on_after_moment(big)

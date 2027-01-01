@@ -43,7 +43,7 @@ func test_a_phone_back_on_the_results_the_board_a_later_card_and_the_end() -> vo
 	var both := await two_in_the_lobby()
 	var leo := both[1]
 	await start_short(both)
-	await to_phase(Party.Phase.RESULTS)
+	await to_results([1, 2])
 	check(mine(leo).points > 0, "points to keep")
 	await _out_and_in(leo, "results")
 	await next_after_results()
@@ -51,7 +51,7 @@ func test_a_phone_back_on_the_results_the_board_a_later_card_and_the_end() -> vo
 	await push(big.board.next, "points' Next")
 	await _out_and_in(leo, "the second card")
 	for game_number in 2:
-		await to_phase(Party.Phase.RESULTS)
+		await to_results([2, 1])
 		await next_after_results()
 		if game_number == 0:
 			await push(big.board.next, "points' Next")

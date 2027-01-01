@@ -14,6 +14,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const RallyEnd := preload("res://tests/rally_end.gd")
 
 const STEP_S := FRAME_MS / 1000.0
 const PLAYERS := 2
@@ -113,7 +114,19 @@ func _rally(first: bool) -> void:
 		await _picture()
 	if first:
 		await _drive_by_hand()
+	else:
+		await _end_race()
 	await _in_phase(Party.Phase.RESULTS)
+
+
+# The Rally that is on ends by the rules, not driven: player 1 wins, and the computers' cars come after the players.
+func _end_race() -> void:
+	var places: Array[int] = []
+	for player in _party().players:
+		places.append(player.number)
+	if places.size() == 1:
+		places.append_array([0, 0, 0])
+	check(await RallyEnd.in_order(page.host.party_host.race, places, _picture), "the race is over")
 
 
 func _shape() -> void:

@@ -48,6 +48,8 @@ var _watching := false
 var _seen_phase := Party.Phase.LOBBY
 var _seen_games := 0
 var _jumps: Array[String] = []
+## A Rally has been driven to its end; the ones after it are ended by the rules.
+var _raced := false
 
 
 ## Looked at after every picture, so that no phase goes by between two presses unseen.
@@ -177,6 +179,11 @@ func _watch() -> void:
 	_seen_games = games
 
 
+func _race_runs() -> bool:
+	var session := big.host.party_host.race.session
+	return party().phase == Party.Phase.GAME and session != null and not session.race_over()
+
+
 ## One press on the way on, or time where the party goes on by itself.
 func _step_on() -> void:
 	var way := _way_on()
@@ -186,8 +193,12 @@ func _step_on() -> void:
 		if big.shape.flow.screen == Flow.Screen.PLAY:
 			big.shape.game.phase = Round.Phase.FINISHED
 		_shape_frames(20)
+	elif _raced and _race_runs():
+		await finish_race(places_of(party().games_played + 1))
 	else:
 		pictures(RACE_PICTURES)
+		var session := big.host.party_host.race.session
+		_raced = _raced or (session != null and session.race_over())
 	await tree.process_frame
 	OS.delay_msec(LINE_MS)
 	pictures(HEARD_PICTURES)

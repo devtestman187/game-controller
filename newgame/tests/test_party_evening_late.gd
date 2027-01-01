@@ -20,6 +20,7 @@ func test_a_late_comer_waits_for_the_next_party() -> void:
 			await card_page(at, game)
 		await race_page(at)
 		says(late, PARTY_ON, at + " race, late phone")
+		await finish_race(places_of(game))
 		await results_page(at)
 		says(late, PARTY_ON, at + " results, late phone")
 		await moment_page(at)
@@ -41,7 +42,6 @@ func test_a_late_comer_waits_for_the_next_party() -> void:
 	waiting.erase(late)
 	phones.append(late)
 	await heard()
-	# The picking page stands before the lobby.
 	await press(late, "Done")
 	await lobby_page("late new party")
 	eq(player_of(late).rewards.size(), 0, "an empty lot")

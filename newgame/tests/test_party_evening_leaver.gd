@@ -10,6 +10,7 @@ func test_the_winner_goes_away_during_a_game_and_during_a_moment() -> void:
 	await setup_page("leaver")
 	await _gone_during_game_1()
 	await _gone_during_the_moment_of_game_2()
+	await finish_race(places_of(3))
 	await results_page("leaver game 3")
 	await moment_page("leaver game 3")
 	await end_page("leaver")
@@ -36,6 +37,7 @@ func _gone_during_game_1() -> void:
 func _gone_during_the_moment_of_game_2() -> void:
 	await card_page("leaver game 2", 2)
 	await race_page("leaver game 2")
+	await finish_race(places_of(2))
 	await results_page("leaver game 2")
 	await moment_start("leaver game 2")
 	var winner: int = party().rewarded[0]

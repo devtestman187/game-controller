@@ -13,8 +13,9 @@ const ENGINES_GONE_MS := 500
 var _after: Array[Array] = []
 
 
-# A Rally driven by the computer for `count` players, up to the picture in which the race is over.
-func _to_the_line(count: int, podium := true) -> void:
+# A Rally for `count` players up to the picture in which the race is over: `driven` by the computer, or ended by the
+# rules for a test of what comes after it.
+func _to_the_line(count: int, podium := true, driven := false) -> void:
 	var choices := Choices.current()
 	choices.sounds = 60
 	choices.volume = 60
@@ -27,6 +28,8 @@ func _to_the_line(count: int, podium := true) -> void:
 	_party().kinds = [Result.Game.RALLY] as Array[int]
 	_party().length = 1
 	await _in_phase(Party.Phase.GAME)
+	if not driven:
+		await _end_race()
 	await _until(func() -> bool: return _session().race_over() or (not podium and _party().phase != Party.Phase.GAME),
 		"the race is over")
 	_after.clear()
@@ -73,7 +76,7 @@ func _race_noises() -> void:
 
 
 func test_from_the_line_to_the_results() -> void:
-	await _to_the_line(PLAYERS)
+	await _to_the_line(PLAYERS, true, true)
 	var said_at_line := _said.size()
 	var engines_at_line := _engines()
 	check(engines_at_line > 0, "an engine still runs at the line: it is not cut")

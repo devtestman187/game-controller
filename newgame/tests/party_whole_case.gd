@@ -8,6 +8,7 @@ const Party := preload("res://scripts/party/party.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
+const RallyEnd := preload("res://tests/rally_end.gd")
 
 const BIG_SIZE := Vector2i(1280, 800)
 const PHONE_SIZE := Vector2i(844, 390)
@@ -192,6 +193,32 @@ func to_phase(phase: Party.Phase) -> bool:
 	eq(party().phase, phase, "phase")
 	await heard()
 	return party().phase == phase
+
+
+## Ends the Rally that is on, the players home in this order (0 is a computer's car), without driving it.
+func finish_race(places: Array[int]) -> void:
+	var ended: bool = await RallyEnd.in_order(big.host.party_host.race, places, tick.bind(FRAME_MS))
+	check(ended, "the race is over in the order %s" % [places])
+
+
+## Who comes home where in a race that is not driven: player 1 wins every game but the last, which goes to the next
+## player and sees player 1 last. One player alone races three computer cars (0). Two players end on equal points.
+func places_of(game: int) -> Array[int]:
+	var places: Array[int] = []
+	for player in party().players:
+		places.append(player.number)
+	if places.size() == 1:
+		places.append_array([0, 0, 0])
+	if game == party().length:
+		places.append(places.pop_front())
+	return places
+
+
+## From a card or a Rally to its results, the race ended in this order and not driven.
+func to_results(places: Array[int]) -> void:
+	if await to_phase(Party.Phase.GAME):
+		await finish_race(places)
+		await to_phase(Party.Phase.RESULTS)
 
 
 ## The moment after a won game, watched past its wait and then ended by a finger on this device's "Go on".
