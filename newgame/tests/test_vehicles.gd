@@ -24,7 +24,7 @@ const TAIL_Z := 2.0
 const TRACTOR_WIDER := 1.03
 ## 1.5 times today's body, whose block, roof, cabin, bumper and lamps make 348.
 const MOST_TRIANGLES := 522
-const MOST_BUILD_MS := 8.0
+const MOST_BUILD_MS := 3.5
 const ROUND_OFF := 0.005
 
 

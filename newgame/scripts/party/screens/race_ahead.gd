@@ -1,5 +1,5 @@
-## What a race needs that can be made before it starts: the town, then every car's two faces, its driver in each pose
-## and their outlines. The cars are these players' picked looks and the computer cars' in the colors left, so all of it
+## What a race needs that can be made before it starts: the town, then every car's vehicle body, its two faces, its
+## driver in each pose and their outlines. The cars are these players' picked looks and the computer cars' in the colors left, so all of it
 ## is known before the get-ready card; follow() takes up a new pick. step() makes one small piece, so that a picture
 ## that makes one stays short; what was made before is taken as it is.
 ## Made with `before_card`, it is for the pictures with no game on the screen: of the faces only the players' own.
@@ -15,6 +15,7 @@ const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
@@ -104,6 +105,7 @@ func _queue(players: Array[Player]) -> void:
 	var faced: Array[CarLook] = looks.slice(0, players.size()) if _before_card and not _for_one else looks
 	for i in looks.size():
 		var look := looks[i]
+		_jobs.append_array(Meshes.body_pieces(look.animal, look.ink()))
 		if i < faced.size():
 			_queue_face(look, false)
 		var driven := look if _for_one else PartyView.look_of(look)

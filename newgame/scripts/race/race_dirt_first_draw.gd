@@ -8,6 +8,7 @@ const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const Drift := preload("res://scripts/race/race_drift.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
+const Vehicles := preload("res://scripts/vehicles/vehicle_meshes.gd")
 
 ## Any size draws; a small one costs next to nothing.
 const SIDE_PX := 16
@@ -16,6 +17,8 @@ const EYE_UP_UNITS := 10.0
 
 var _eye := Camera3D.new()
 var _shapes := DirtWarmUp.new()
+## The lit parts of a vehicle wear a material of their own (vehicle_pen.gd).
+var _lit_part := Vehicles.lit_sample()
 
 
 func _init() -> void:
@@ -29,6 +32,8 @@ func _init() -> void:
 	add_child(lit)
 	Light.add(lit)
 	add_child(_shapes)
+	_lit_part.visible = false
+	add_child(_lit_part)
 
 
 ## To run in order, one a picture, once this viewport is in the tree; the last one frees it.
@@ -36,6 +41,7 @@ func steps() -> Array[Callable]:
 	var out: Array[Callable] = [_make]
 	for i in DirtWarmUp.SHAPES:
 		out.append(_show_one.bind(i))
+	out.append(_lit_part.show)
 	out.append(queue_free)
 	return out
 

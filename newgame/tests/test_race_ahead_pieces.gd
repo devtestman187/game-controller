@@ -14,6 +14,8 @@ const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## The measured pieces are at most 1.7 ms on the PC this was written on; twice that, rounded.
 const PIECE_LIMIT_MS := 3.5
@@ -48,6 +50,7 @@ func _forget() -> void:
 	Poses.forget()
 	DriverMesh.forget()
 	HeadPicture.forget()
+	Kept.forget()
 
 
 func _players(count: int) -> Array[Player]:
@@ -159,17 +162,30 @@ func test_the_furthest_points_are_the_rule_s_also_among_repeats_and_ties() -> vo
 		eq(Frame.furthest(points), _furthest_by_the_rule(points), "go %d" % go)
 
 
+# Four players with the four animals from `from` on, so that two lots cover all eight.
+func _animals_from(from: int) -> Array[Player]:
+	var out := _players(4)
+	for i in 4:
+		out[i].look.animal = PlayerLook.ANIMALS[from + i]
+	return out
+
+
 func test_no_piece_takes_longer_than_a_tv_can_hide() -> void:
+	var bodies: Array[int] = []
 	var took := await smallest(func() -> Array[float]:
-		_forget()
-		var ahead := _ahead(true, _players(2))
-		_now_ms += HOLD_MS
 		var out: Array[float] = []
-		while ahead.left() > 0:
-			var from := Time.get_ticks_usec()
-			ahead.step()
-			out.append((Time.get_ticks_usec() - from) / 1000.0)
+		bodies.clear()
+		for from: int in [0, 4]:
+			_forget()
+			var ahead := _ahead(true, _animals_from(from))
+			_now_ms += HOLD_MS
+			while ahead.left() > 0:
+				var started := Time.get_ticks_usec()
+				ahead.step()
+				out.append((Time.get_ticks_usec() - started) / 1000.0)
+			bodies.append(Kept.builds)
 		return out, PIECE_LIMIT_MS)
+	eq(bodies, [4, 4] as Array[int], "vehicle bodies among the pieces, for each four animals")
 	var slowest: float = took.max()
 	check(slowest <= PIECE_LIMIT_MS, "piece %d of %d took %.1f ms" % [took.find(slowest), took.size(), slowest])
 
@@ -230,11 +246,11 @@ func test_five_changes_of_look_leave_no_work_for_the_looks_nobody_wears() -> voi
 		# A new hat too, which the pieces are told apart by.
 		players[0].look.hat = "cap" if players[0].look.hat != "cap" else "bow"
 		ahead.follow(players)
-		# Some way into the face, whose picture is then half painted.
-		ahead.step()
-		ahead.step()
+		# The new vehicle's two pieces, then some way into the face, whose picture is then half painted.
+		for i in 4:
+			ahead.step()
 	var fresh := RaceAhead.new(true, false, players)
-	# Two of the last look's pieces are done by now.
+	# Two of the last look's face pieces are done by now; its body is kept, so the fresh one does not queue it.
 	eq(ahead.left() + 2, fresh.left(), "only the last look's pieces wait")
 	players[0].look.animal = "bear"
 	players[0].look.hat = "party"

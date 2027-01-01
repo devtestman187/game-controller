@@ -128,7 +128,7 @@ func plan(session: RaceSession) -> void:
 	_planned = _key_of(session, looks)
 	_todo.clear()
 	for look in looks:
-		_todo.append(Meshes.body_mesh.bind(look.animal, look.ink()))
+		_todo.append_array(Meshes.body_pieces(look.animal, look.ink()))
 	_todo.append_array([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
 	for look in looks:
 		_todo.append(_outline_car.bind(look.id))

@@ -16,6 +16,9 @@ const UNDER := 0.99
 ## Twice a triangle's area, squared, under which it has none, in units to the fourth.
 const NO_AREA := 1e-10
 
+## Where a plain material keeps its lit copy.
+const GLOWING := &"glowing"
+
 ## For a picture that joins the body to other parts under one plain material: a lit part is then painted its light's
 ## color, as that material reads no light.
 var painted_light := false
@@ -104,7 +107,11 @@ func mesh(material: Material) -> ArrayMesh:
 	return out
 
 
+## The plain material's copy that reads the lights: one for all that wear it, so that its shader is made once and can
+## be drawn ahead. It is kept on the plain material and goes with it.
 static func _glowing(plain: StandardMaterial3D) -> StandardMaterial3D:
+	if plain.has_meta(GLOWING):
+		return plain.get_meta(GLOWING)
 	var image := Image.create_empty(LIGHTS.size(), 1, false, Image.FORMAT_RGB8)
 	for i in LIGHTS.size():
 		image.set_pixel(i, 0, LIGHTS[i])
@@ -113,6 +120,7 @@ static func _glowing(plain: StandardMaterial3D) -> StandardMaterial3D:
 	out.emission = Color.BLACK
 	out.emission_texture = ImageTexture.create_from_image(image)
 	out.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	plain.set_meta(GLOWING, out)
 	return out
 
 
