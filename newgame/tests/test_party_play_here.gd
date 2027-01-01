@@ -16,6 +16,7 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const NoHitLook := preload("res://tests/no_hit_look.gd")
 
 const PHONE := Vector2i(844, 390)
 ## The larger phone, with its notch: the screen, then its safe area.
@@ -157,6 +158,10 @@ func test_the_saved_car_size_sizes_the_cars_and_not_the_rules() -> void:
 	await _title()
 	if not await _to_race_alone():
 		return
+	# The hit look is off (no_hit_look.gd): this test measures the size, and a driven race's bumps would press the cars.
+	# The poses are built by the first picture, so the look goes in after it.
+	_pictures(1)
+	page.rally.world._poses._hits = NoHitLook.new()
 	_drive()
 	# Drawn a tenth under the setting: 0.7 x 0.9 = 0.63.
 	for body: Node3D in page.rally.world.cars.values():
