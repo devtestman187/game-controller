@@ -64,7 +64,8 @@ func test_the_built_model_is_the_one_shown() -> void:
 func _drawn_under_the_board(scene: Scene, board: Rect2, what: String) -> void:
 	var warm := scene.celebration.warm
 	eq(warm.map(func(node: Node3D) -> String: return node.name),
-		["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp", "RingWarmUp"], what + ": all")
+		["WarmUp", "FireworksWarmUp", "GlowWarmUp", "MarksWarmUp", "HeadWarmUp", "RingWarmUp",
+			"WrongWarmUp"], what + ": all")
 	for node in warm:
 		check(node.is_visible_in_tree() and node.get_world_3d() == scene.view.camera.get_world_3d(), what + ": drawn")
 		var at := node.global_position
@@ -83,9 +84,9 @@ func _opened() -> Scene:
 	return scene
 
 
-## The choice page takes two frames alone and then one for each of the five.
+## The choice page takes two frames alone and then one for each of the seven.
 func _warmed() -> void:
-	for i in 8:
+	for i in 2 + 7:
 		await tree.process_frame
 
 
@@ -149,3 +150,20 @@ func test_the_marks_warm_ups_are_of_the_marks_kinds() -> void:
 	_same_kind(scene, "MarksWarmUp", scene.marks.dot)
 	_same_kind(scene, "HeadWarmUp", scene.marks.toy.body)
 	_same_kind(scene, "RingWarmUp", scene.marks.toy.ring)
+
+
+## A wrong piece and its X are drawn see-through first when one has lain for 2 s: in the middle of the play.
+func test_a_wrong_piece_and_its_x_are_drawn_before_the_play_too() -> void:
+	var scene := await _opened()
+	scene.pick("windmill")
+	var crosses := scene.marks.crosses
+	var warm := scene.find_child("WrongWarmUp", true, false) as MeshInstance3D
+	check(warm != null and warm.get_child_count() == 1, "a piece and an X")
+	if warm == null or warm.get_child_count() != 1:
+		return
+	var paint := crosses.multimesh.mesh.surface_get_material(0)
+	eq(warm.mesh.surface_get_material(0), paint, "the piece's paint")
+	var copies := warm.get_child(0) as MultiMeshInstance3D
+	eq(copies.multimesh.mesh.surface_get_material(0), paint, "the X's paint")
+	eq([copies.multimesh.use_colors, copies.multimesh.visible_instance_count], [crosses.multimesh.use_colors, 1], "one copy")
+	eq([warm.cast_shadow, copies.cast_shadow], [crosses.cast_shadow, crosses.cast_shadow], "no shadow")

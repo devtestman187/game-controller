@@ -4,7 +4,6 @@ extends "res://tests/case.gd"
 
 const Statue := preload("res://scripts/house/house_statue.gd")
 const Finished := preload("res://scripts/shape/shape_finished_models.gd")
-const Fit := preload("res://scripts/town/town_fit.gd")
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
 
 const WINNER := Color("#e84393")
@@ -60,7 +59,7 @@ func _lawn(data: ModelData) -> Array:
 		var p := points[i]
 		var number := int(marks[i].x + 0.5)
 		if (data.spin_parts >> number) & 1 == 1:
-			p = data.hub + (p - data.hub).rotated(data.axle.normalized(), -Fit.SAILS)
+			p = data.hub + (p - data.hub).rotated(data.axle.normalized(), -Statue.SAILS)
 		at.append(p + Vector3.UP * data.base_height)
 		var accent := marks[i].y
 		var c := colors[i]

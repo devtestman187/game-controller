@@ -216,7 +216,7 @@ func test_the_name_is_moved_by_the_worlds_clock() -> void:
 
 
 func test_the_daylight_is_the_towns() -> void:
-	var town := preload("res://scripts/town/town_view.gd")
+	var town := preload("res://scripts/house/house_light.gd")
 	var world := await built(SCREENS[0], false)
 	var suns := world.find_children("*", "DirectionalLight3D", true, false)
 	var airs := world.find_children("*", "WorldEnvironment", true, false)

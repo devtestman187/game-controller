@@ -29,6 +29,7 @@ const NEED_NOT_BE_EMPTIED: Dictionary[String, String] = {
 	"res://scripts/rally/rally_track.gd _loop_b": "one track",
 	"res://scripts/shape/shape_draw_log.gd said": "a word for each log line",
 	"res://scripts/shape/shape_loader.gd _hex_color": "one pattern",
+	"res://scripts/shape/shape_wrong_look.gd _material": "one paint",
 	"res://scripts/shape/worker_faces.gd _paint": "one paint",
 	"res://scripts/shape/worker_meshes.gd _flat": "one paint",
 	"res://scripts/shape/worker_meshes.gd _paint": "one paint",
@@ -63,13 +64,6 @@ const UNREACHED: Array[String] = [
 	"res://scripts/shape/rules/rules_tray.gd",
 	"res://scripts/shape/rules/screen_layout.gd",
 	"res://scripts/shape/shape_tray_fit.gd",
-	"res://scripts/town/town_moment.gd",
-	"res://scripts/town/town_moment_headline.gd",
-	"res://scripts/town/town_moment_lot.gd",
-	"res://scripts/town/town_moment_signs.gd",
-	"res://scripts/town/town_moment_time.gd",
-	"res://scripts/town/town_moment_win.gd",
-	"res://scripts/town/town_room.gd",
 ]
 ## Functions that only tests call.
 const UNCALLED: Array[String] = [
@@ -109,8 +103,6 @@ const UNCALLED: Array[String] = [
 	"res://scripts/title/title_name.gd piece_transforms",
 	"res://scripts/title/title_name.gd shown_pieces",
 	"res://scripts/title/title_world.gd is_built",
-	"res://scripts/town/town_signs.gd show_signs",
-	"res://scripts/town/town_view.gd show_town",
 	"res://scripts/toys/head_picture.gd half_painted",
 	"res://scripts/toys/head_picture.gd kept_bytes",
 	"res://scripts/toys/toy_meshes.gd corners_built",
@@ -163,7 +155,6 @@ const USING_TRIALS: Array[String] = [
 	"res://scripts/start.gd -> res://scripts/speed_results.gd",
 	"res://scripts/title/title_drivers.gd -> res://scripts/speed_cars.gd",
 	"res://scripts/town/town_crown.gd -> res://scripts/speed_cars.gd",
-	"res://scripts/town/town_cup.gd -> res://scripts/speed_cars.gd",
 	"res://scripts/town/town_toy.gd -> res://scripts/speed_cars.gd",
 	"res://scripts/toys/doll_head.gd -> res://scripts/speed_cars.gd",
 	"res://scripts/toys/head_mesh.gd -> res://scripts/speed_cars.gd",

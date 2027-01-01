@@ -85,12 +85,12 @@ static func stroke(m: Models.Mesher, a: Vector2, b: Vector2, look: Vector2, colo
 	m.quad(quad, color)
 
 
+## The upper parts first, each at its own height: as it fades (shape_crosses.gd) none then shows through another.
 static func cross_badge(m: Models.Mesher, at: Vector2, height: float) -> void:
-	_disc(m, at, height)
-	var look := Vector2(BADGE_STROKE, height + 2 * PART_STEP)
-	for side: float in [-1.0, 1.0]:
+	for side: float in [1.0, -1.0]:
 		var arm := Vector2(1.7, 1.7 * side)
-		stroke(m, at - arm, at + arm, look, WRONG)
+		stroke(m, at - arm, at + arm, Vector2(BADGE_STROKE, height + PART_STEP * (1.75 + 0.25 * side)), WRONG)
+	_disc(m, at, height)
 
 
 static func check_badge(m: Models.Mesher, at: Vector2, height: float) -> void:
@@ -102,5 +102,5 @@ static func check_badge(m: Models.Mesher, at: Vector2, height: float) -> void:
 
 
 static func _disc(m: Models.Mesher, at: Vector2, height: float) -> void:
-	m.disc(Vector3(at.x, height, at.y), Vector2.ONE * (BADGE_RADIUS + BADGE_RIM), INK, DISC_CORNERS)
 	m.disc(Vector3(at.x, height + PART_STEP, at.y), Vector2.ONE * BADGE_RADIUS, WHITE, DISC_CORNERS)
+	m.disc(Vector3(at.x, height, at.y), Vector2.ONE * (BADGE_RADIUS + BADGE_RIM), INK, DISC_CORNERS)

@@ -7,7 +7,6 @@ const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Party := preload("res://scripts/party/party.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RaceCars := preload("res://scripts/race/race_cars.gd")
-const SignData := preload("res://scripts/town/town_sign_data.gd")
 
 ## By color 0 to 7, from the spec.
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
@@ -72,12 +71,3 @@ func test_the_race_carries_animal_and_face() -> void:
 	eq(_four(looks[0]), [1, "frog", "wink", "cap"], "the player's car")
 	# The computer car takes the first free color, 0.
 	eq(_four(looks[1]), [0, "bear", "smile", "none"], "the computer's car")
-
-
-func test_an_away_card_s_head_has_the_player_s_animal_and_face() -> void:
-	var data: SignData = SignData.of("Ada", 2, 0)
-	data.hat = "none"
-	data.animal = "lion"
-	data.face = "cool"
-	var head := data.head_look()
-	eq([head.animal, head.face, head.hat], ["lion", "cool", "none"], "head")

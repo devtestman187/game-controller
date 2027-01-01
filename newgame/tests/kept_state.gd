@@ -9,9 +9,6 @@ const HouseSight := preload("res://scripts/house/house_sight.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const TownCrown := preload("res://scripts/town/town_crown.gd")
-const TownCup := preload("res://scripts/town/town_cup.gd")
-const TownFit := preload("res://scripts/town/town_fit.gd")
-const TownReward := preload("res://scripts/town/town_reward.gd")
 const TownToy := preload("res://scripts/town/town_toy.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
@@ -27,12 +24,13 @@ var _stores: Array[Dictionary] = []
 var _held: Array[Dictionary] = []
 ## Kept prizes are changed by being measured: those that were not yet.
 var _unmeasured: Array[HousePrize] = []
+## The crown's mesh, kept by itself; null when none has been built.
+var _crown: ArrayMesh = TownCrown._built
 
 
 func _init() -> void:
-	_stores = [HouseStatue._data, TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs,
-		DollHead._wings, TrayFit._scales, TownToy._trunks, HeadMesh._tops, Heads._kept,
-		HouseFree._foundations, HouseSight._kept]
+	_stores = [HouseStatue._data, Faces._built, Head._jobs, DollHead._wings, TrayFit._scales, TownToy._trunks,
+		HeadMesh._tops, Heads._kept, HouseFree._foundations, HouseSight._kept]
 	for store in _limited():
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:
@@ -43,6 +41,7 @@ func _init() -> void:
 
 
 func restore() -> void:
+	TownCrown._built = _crown
 	for i in _stores.size():
 		_stores[i].clear()
 		_stores[i].merge(_held[i])
@@ -60,6 +59,7 @@ func restore() -> void:
 
 ## Nothing kept, as when the game has just started.
 func empty() -> void:
+	TownCrown._built = null
 	for store in _stores:
 		store.clear()
 	for store in _limited():
@@ -67,6 +67,5 @@ func empty() -> void:
 
 
 func _limited() -> Array[KeptFew]:
-	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built,
-		TownCup._parts, TownReward._built, TownToy._built, ToyMeshes._built, ToyMeshes._pieces, DollHead._heads,
-		Head._painted, WorkerMeshes._built, HouseStatue._ahead]
+	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownToy._built,
+		ToyMeshes._built, ToyMeshes._pieces, DollHead._heads, Head._painted, WorkerMeshes._built, HouseStatue._ahead]

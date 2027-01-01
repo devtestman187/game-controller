@@ -6,9 +6,10 @@ extends RefCounted
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const Finished := preload("res://scripts/shape/shape_finished_models.gd")
 const ModelData := preload("res://scripts/shape/models/model_data.gd")
-const Fit := preload("res://scripts/town/town_fit.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 
+## A statue's windmill sails stand as a cross.
+const SAILS := PI / 4.0
 ## A window shines by itself in the toy's shader; the town's paint has no such light, so it is this much paler.
 const WINDOW_PALER := 0.15
 ## Glow above this is a window (toy.gdshader).
@@ -75,8 +76,8 @@ static func _made(data: ModelData, ink: Color) -> HouseStatue:
 		var n := normals[i]
 		if (data.spin_parts >> int(marks[i].x + 0.5)) & 1 == 1:
 			# The shader turns the other way round from ToyModel.sail_angle.
-			p = data.hub + (p - data.hub).rotated(axle, -Fit.SAILS)
-			n = n.rotated(axle, -Fit.SAILS)
+			p = data.hub + (p - data.hub).rotated(axle, -SAILS)
+			n = n.rotated(axle, -SAILS)
 		at.append(p + Vector3.UP * data.base_height)
 		out_of.append(n)
 		paint.append(_painted(colors[i], Vector2(marks[i].y, glows[i].y), ink))

@@ -112,7 +112,7 @@ func show_match(game_match: Match, delta_s: float) -> void:
 		_roomed = game_match
 		_give_rooms()
 	for side in boards.size():
-		boards[side].show_lies(game_match.boards[side])
+		boards[side].show_lies(game_match.boards[side], playing)
 	for player in hands.size():
 		_show_hand(game_match, player, delta_s)
 	_time_s += delta_s

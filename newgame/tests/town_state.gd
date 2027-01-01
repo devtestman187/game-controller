@@ -9,7 +9,7 @@ const PAST_FADE_S := 1.0
 static var _meshes: Dictionary[int, int] = {}
 
 
-## Runs `pieces` pictures' worth of the view's queue, all of it when below 0. Either town: the lawns or the houses.
+## Runs `pieces` pictures' worth of the view's queue, all of it when below 0.
 static func run(view: Node3D, pieces := -1) -> void:
 	var ahead: Ahead = view.get("ahead")
 	var left := pieces
@@ -48,9 +48,6 @@ static func of(view: Node3D) -> Dictionary:
 static func _walk(node: Node, path: String, out: Dictionary) -> void:
 	# The warming specks stay deep under the ground, in whatever paint was warmed first.
 	if node.name.begins_with("Warm"):
-		return
-	# The end's square stays hidden, to be used again.
-	if node.name == "Square" and not (node as Node3D).visible:
 		return
 	var said: Array = []
 	if node is Node3D:
