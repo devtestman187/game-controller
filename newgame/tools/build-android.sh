@@ -85,6 +85,8 @@ export GODOT_TEST=true STEP0=true STEP0_ABI="$abi"
 GODOT_TEST_PCK="$(win_path "$pack")"
 export GODOT_TEST_PCK
 (cd "$app" && flutter pub get --offline) || fail "offline pub get failed"
+# An app file from the last build is changed in place: the old game's room stays in it, empty, and adds its whole size.
+rm -f "$app/build/app/outputs/apk/profile/app-profile.apk" "$app/build/app/outputs/flutter-apk/app-profile.apk"
 (cd "$app" && flutter build apk --profile --no-pub --target-platform "$platform" --dart-define=GODOT_TEST=true) \
   || fail "build failed"
 
