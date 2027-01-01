@@ -5,6 +5,7 @@
 // declared here by hand.
 #import "GodotHostShim.h"
 
+#import <AVFAudio/AVFAudio.h>
 #import <Foundation/Foundation.h>
 #import <MetalFX/MetalFX.h>
 #import <UIKit/UIKit.h>
@@ -108,6 +109,39 @@ static void GodotKeepAppPreferences(void) {
   sGuardState = 1;
 }
 
+// The game makes its own sound. The engine's own launch step, which this app skips, would set the session up: its kind is
+// the engine's default (quiet when the phone is on silent, other apps' music goes on). Before the engine starts, because
+// it reads the sample rate then. An error leaves the session as it was: the game runs all the same.
+static void GodotWakeSound(void) {
+  [[AVAudioSession sharedInstance] setActive:YES error:nil];
+}
+
+static void GodotPrepareSound(void) {
+  [[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryAmbient error:nil];
+  GodotWakeSound();
+}
+
+// A call or an alarm takes the sound away and gives it back. The engine has the answer to both, but adds its observer
+// only in the launch step this app skips.
+static void GodotSoundBreak(NSNotification *note) {
+  if (sService == nil) sService = [[GDTAppDelegateService alloc] init];
+  NSNumber *kind = note.userInfo[AVAudioSessionInterruptionTypeKey];
+  if (kind.unsignedIntegerValue == AVAudioSessionInterruptionTypeEnded) GodotWakeSound();
+  SEL selector = @selector(onAudioInterruption:);
+  if (![sService respondsToSelector:selector]) return;
+  IMP imp = [sService methodForSelector:selector];
+  ((void (*)(id, SEL, id))imp)(sService, selector, note);
+}
+
+static void GodotWatchSoundBreaks(void) {
+  [[NSNotificationCenter defaultCenter] addObserverForName:AVAudioSessionInterruptionNotification
+                                                    object:nil
+                                                     queue:[NSOperationQueue mainQueue]
+                                                usingBlock:^(NSNotification *note) {
+                                                  GodotSoundBreak(note);
+                                                }];
+}
+
 int godot_shim_start(int argc, char *const *argv) {
   if (![NSThread isMainThread]) return -4;
   if (sStarted) return 0;
@@ -130,6 +164,7 @@ int godot_shim_start(int argc, char *const *argv) {
     }
     sController = created;
     GDTAppDelegateService.viewController = created;
+    GodotPrepareSound();
 
     // The engine copies argv; the caller keeps it alive anyway. Never logged.
     int result = apple_embedded_main(argc, const_cast<char **>(argv));
@@ -138,6 +173,7 @@ int godot_shim_start(int argc, char *const *argv) {
       return sStartResult;
     }
     sEngineMainOk = true;
+    GodotWatchSoundBreaks();  // once: this block runs once
   }
 
   // Attach step: a later call retries only this part when no window was ready yet (-2). The engine is never started
@@ -225,6 +261,8 @@ bool godot_shim_scene_event(int kind) {
   }
   if (sService == nil) sService = [[GDTAppDelegateService alloc] init];
   if (![sService respondsToSelector:selector]) return false;
+  // In front again: the system may have put the session to sleep, and the engine only starts its own sound unit.
+  if (kind == 0 || kind == 2) GodotWakeSound();
   // A typed call through the method's implementation: no performSelector warning, no ARC leak guess.
   IMP imp = [sService methodForSelector:selector];
   ((void (*)(id, SEL, id))imp)(sService, selector, nil);
