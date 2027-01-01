@@ -4,8 +4,10 @@
 extends Control
 
 signal chosen(choice: StringName)
+## Asked for here, or in the Settings over this page.
 signal test_pages
 
+const Device := preload("res://scripts/device.gd")
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Focus := preload("res://scripts/party/screens/party_focus.gd")
@@ -42,6 +44,7 @@ var main: Button
 var settings: Button
 
 var _others: Array[Button] = []
+## "Test pages"; null on an iPhone, which has it in Settings.
 var _corner: Button
 var _area := Rect2()
 var _shown := true
@@ -72,9 +75,10 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 	add_child(name_sign)
 	# Whole from the first picture on; only a street with a show moves it.
 	name_sign.pose(INF)
-	_corner = Parts.button("TestPages", "Test pages")
-	_corner.pressed.connect(test_pages.emit)
-	add_child(_corner)
+	if not Device.test_pages_in_settings.call():
+		_corner = Parts.test_pages_button()
+		_corner.pressed.connect(test_pages.emit)
+		add_child(_corner)
 	for choice in other_choices:
 		_others.append(_way_in(choice, Parts.button(NAMES[choice], WORDS[choice])))
 	main = _way_in(main_choice, Parts.main_button(NAMES[main_choice], WORDS[main_choice]))
@@ -97,7 +101,8 @@ func refresh(area: Rect2) -> void:
 	refreshes += 1
 	name_sign.lay_out(name_rect(area))
 	_place_row(area)
-	_place(_corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	if _corner != null:
+		_place(_corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	if settings != null:
 		_place(settings, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	_place_fill()
@@ -253,14 +258,18 @@ func _make_fill() -> void:
 ## Arrows walk the row; up goes to the corners and down back; every edge stops.
 func _link_focus() -> void:
 	var row := _row()
+	var corners: Array[Button] = []
+	for b: Button in [settings, _corner]:
+		if b != null:
+			corners.append(b)
 	for i in row.size():
-		var above: Button = settings if settings != null and i == 0 and row.size() > 1 else _corner
+		var above := row[i]
+		if not corners.is_empty():
+			above = corners[0] if i == 0 and row.size() > 1 else corners[-1]
 		Focus.neighbors(row[i], row[maxi(i - 1, 0)], above, row[mini(i + 1, row.size() - 1)], row[i])
-	var left_corner: Button = _corner if settings == null else settings
-	Focus.neighbors(_corner, left_corner, _corner, _corner, row[-1])
-	var order: Array[Control] = [_corner]
+	for b in corners:
+		Focus.neighbors(b, corners[0], b, corners[-1], row[0] if b == settings else row[-1])
+	var order: Array[Control] = []
+	order.append_array(corners)
 	order.append_array(row)
-	if settings != null:
-		Focus.neighbors(settings, settings, settings, _corner, row[0])
-		order.push_front(settings)
 	Focus.ring(order)

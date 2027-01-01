@@ -1,4 +1,4 @@
-## The start page ("Test pages" on the party's title), and the shell around every scene: a scene is added as a child,
+## The start page ("Test pages" on the title, or in its Settings), and the shell around every scene: a scene is added as a child,
 ## Back (TV remote, Android, Escape) frees it and shows the page again. The app itself opens the party's title over it.
 ## A scene gets `var flags` (flags.gd) and `var safe` set before it enters the tree and has `signal finished`
 ## and `signal back_requested`.

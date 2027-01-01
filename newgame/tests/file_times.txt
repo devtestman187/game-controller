@@ -391,6 +391,7 @@
 1348 test_party_teams_page.gd
 166 test_party_teams_phase.gd
 46 test_party_teams_phones.gd
+3800 test_party_test_pages.gd
 1937 test_party_title.gd
 300 test_party_title_battery.gd
 2247 test_party_title_page.gd
