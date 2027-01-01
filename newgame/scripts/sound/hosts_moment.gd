@@ -23,6 +23,9 @@ var patient := false
 var still := Callable()
 ## Asked when the answer's turn comes: gives the answer's Line, or null where it is not true any more.
 var reply := Callable()
+## Asked while the answer is due: false and it is asked again the next picture. None means at once. Whoever sets it has
+## to let it turn true, or the exchange never ends.
+var answer_ready := Callable()
 ## Asked after the answer, for a third sentence: as `reply`. An answer left out does not take it along.
 var then := Callable()
 var rank := Rank.MINOR

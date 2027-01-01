@@ -189,6 +189,9 @@ func _outranked() -> bool:
 func _answer() -> void:
 	_gap_s = 0.0
 	while not _next.is_empty() and not _outranked():
+		if _current.answer_ready.is_valid() and not _current.answer_ready.call():
+			_gap_s = SLACK_S
+			return
 		var ask: Callable = _next.pop_front()
 		var line: Line = ask.call()
 		if line == null or _silent(line):

@@ -321,7 +321,13 @@ func _tell_winner() -> void:
 	var winner := _view.order[0]
 	var moment := Moment.new(_view.line(Words.WINS, winner), Moment.Rank.WIN)
 	moment.late_s = Moment.ENDING_LATE_S
+	# A second car may still come home in time after her line is due.
+	moment.answer_ready = func() -> bool:
+		var sim := _view.session.sim
+		return sim.finish_times_s.size() > 1 or _view.session.race_over() \
+				or _view.now() - sim.finish_times_s[winner] >= AFTER_WINNER_S
 	moment.reply = func() -> Line:
+		_view.rank()
 		var times := _view.session.sim.finish_times_s
 		var second := _view.order[1]
 		var close: bool = times.has(second) and times[second] - times[winner] <= AFTER_WINNER_S
