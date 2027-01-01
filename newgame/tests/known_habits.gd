@@ -115,6 +115,62 @@ const UNCALLED: Array[String] = [
 	"res://scripts/toys/head_picture.gd kept_bytes",
 	"res://scripts/toys/toy_meshes.gd corners_built",
 ]
+## Scripts that use a folder that stands above or beside theirs.
+const AGAINST_THE_ORDER: Array[String] = [
+	"res://scripts/join/host_rules.gd -> res://scripts/party/party_names.gd",
+	"res://scripts/join/join_client.gd -> res://scripts/party/party_names.gd",
+	"res://scripts/join/join_party.gd -> res://scripts/party/party_names.gd",
+	"res://scripts/join/join_party.gd -> res://scripts/party/saved_json.gd",
+	"res://scripts/join/party_checks.gd -> res://scripts/party/party_names.gd",
+	"res://scripts/race/race_driver_mesh.gd -> res://scripts/shape/worker_faces.gd",
+	"res://scripts/race/race_driver_mesh.gd -> res://scripts/shape/worker_skin.gd",
+	"res://scripts/race/race_podium_sky.gd -> res://scripts/shape/shape_fireworks.gd",
+	"res://scripts/race/race_podium_view.gd -> res://scripts/party/screens/rally_page.gd",
+	"res://scripts/race/race_podium_view.gd -> res://scripts/shape/shape_evening.gd",
+	"res://scripts/shape/shape_count.gd -> res://scripts/race/race_count.gd",
+	"res://scripts/shape/shape_scene.gd -> res://scripts/join/join_party.gd",
+]
+## Scripts of the game that use one named as a trial's or a speed test's. speed_cars, speed_props, speed_town and
+## speed_view are the game's own by now and only want another name.
+const USING_TRIALS: Array[String] = [
+	"res://scripts/join/finder.gd -> res://scripts/join/sweep_trial.gd",
+	"res://scripts/join/host_page.gd -> res://scripts/join/host_rally.gd",
+	"res://scripts/join/host_page.gd -> res://scripts/join/trial_log.gd",
+	"res://scripts/join/join_page.gd -> res://scripts/speed_results.gd",
+	"res://scripts/join/player_page.gd -> res://scripts/join/trial_log.gd",
+	"res://scripts/join/search_result.gd -> res://scripts/speed_result.gd",
+	"res://scripts/race/race_cars.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/race/race_driver_mesh.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/race/race_log.gd -> res://scripts/speed_log.gd",
+	"res://scripts/race/race_party_frame.gd -> res://scripts/speed_view.gd",
+	"res://scripts/race/race_party_light.gd -> res://scripts/speed_view.gd",
+	"res://scripts/race/race_party_surround.gd -> res://scripts/speed_town.gd",
+	"res://scripts/race/race_party_view.gd -> res://scripts/speed_view.gd",
+	"res://scripts/race/race_pieces.gd -> res://scripts/speed_props.gd",
+	"res://scripts/race/race_pieces.gd -> res://scripts/speed_view.gd",
+	"res://scripts/race/race_scenery.gd -> res://scripts/speed_town.gd",
+	"res://scripts/race/race_timers.gd -> res://scripts/speed_log.gd",
+	"res://scripts/race/race_town_loop_b.gd -> res://scripts/speed_town.gd",
+	"res://scripts/race/race_whale.gd -> res://scripts/speed_town.gd",
+	"res://scripts/race/race_world.gd -> res://scripts/speed_view.gd",
+	"res://scripts/results_view.gd -> res://scripts/speed_log.gd",
+	"res://scripts/results_view.gd -> res://scripts/speed_result.gd",
+	"res://scripts/shape/models/toy_model.gd -> res://scripts/speed_view.gd",
+	"res://scripts/shape/shape_big_view.gd -> res://scripts/speed_view.gd",
+	"res://scripts/shape/shape_draw_log.gd -> res://scripts/speed_log.gd",
+	"res://scripts/shape/shape_evening.gd -> res://scripts/speed_view.gd",
+	"res://scripts/shape/shape_view.gd -> res://scripts/speed_view.gd",
+	"res://scripts/start.gd -> res://scripts/speed_results.gd",
+	"res://scripts/title/title_drivers.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/town/town_crown.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/town/town_cup.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/town/town_toy.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/toys/doll_head.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/toys/head_mesh.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/toys/small_head.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/toys/toy_meshes.gd -> res://scripts/speed_cars.gd",
+	"res://scripts/vehicles/vehicle_meshes.gd -> res://scripts/speed_cars.gd",
+]
 
 
 ## One line for each case that is not on the list and for each on the list that is gone: a list only gets shorter.

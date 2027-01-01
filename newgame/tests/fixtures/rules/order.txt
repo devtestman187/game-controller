@@ -1,0 +1,23 @@
+# <script> <what it uses> <bad: against the order; trial: a trial in the game; nothing: fine>
+rally/a race/x bad
+rally/b join/x bad
+race/a rally/x
+race/b shape/x bad
+race/c toys/x
+shape/a race/x bad
+shape/b shape/x
+join/a shape/x
+join/b party/x bad
+party/a party/screens/x bad
+party/b join/x
+party/screens/a party/x
+party/screens/b rally/x
+house/a party/x
+race/d speed_log trial
+race/e speed_kit
+join/c join/host_rally trial
+party/c race/race_scene trial
+title/a toys_trial/stand trial
+house/b join/sweep_trial trial
+speed speed_log
+toys_trial/a toys_trial/stand
