@@ -59,8 +59,15 @@ func test_the_steps_read_gold_silver_and_bronze() -> void:
 	check(bronze.r > bronze.g and bronze.g > bronze.b and bronze.r > 0.7 and bronze.g < 0.62, "bronze: %s" % bronze)
 
 
+static func _foam(t_s: float) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for i in Water.FOAM:
+		out.append(Water.puff(i, t_s))
+	return out
+
+
 func test_the_foam_is_the_same_on_both_sides() -> void:
-	var foam := Water.foam(3.0)
+	var foam := _foam(3.0)
 	check(foam.size() >= 8, "foam")
 	for one: Vector4 in foam:
 		var mirrored := false
@@ -75,6 +82,6 @@ func test_a_third_of_the_whales_height_shows_between_whale_and_raft() -> void:
 	# The foam's lowest edge over the blowhole, at the stream's full height and the bottom of its pulse.
 	var high := Stage.STREAM_GAP - Stage.PULSE_UNITS
 	var low := INF
-	for one: Vector4 in Water.foam(3.0):
+	for one in _foam(3.0):
 		low = minf(low, high + one.y - one.w * 0.5)
 	check(low >= third, "clear stream %.2f of %.2f" % [low, third])

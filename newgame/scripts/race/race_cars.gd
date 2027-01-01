@@ -159,6 +159,11 @@ static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id 
 	return out
 
 
+## The same for all cars of a race, in the grid's order.
+static func looks_in(session: RaceSession) -> Array[CarLook]:
+	return looks_for(session.car_ids(), session.players)
+
+
 ## Each car's color and hat, in the order they were built.
 func car_looks() -> Array[CarLook]:
 	return _looks

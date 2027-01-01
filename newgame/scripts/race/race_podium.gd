@@ -47,6 +47,8 @@ var pad := Node3D.new()
 var water := Water.new()
 ## The toy of each place, first place first; set by arrange().
 var toys: Array[Node3D] = []
+## Each toy's right and left arm, in the toys' order.
+var _arms: Array[Node3D] = []
 
 var _kit := Kit.new()
 ## Kept, as the steps it hands out are its own methods.
@@ -98,6 +100,7 @@ func arrange(ids: Array[String]) -> void:
 		step()
 	var spots := Cast.spots(_steps)
 	toys.clear()
+	_arms.clear()
 	for id: String in _holders:
 		var at := ids.find(id)
 		var holder := _holders[id]
@@ -115,7 +118,9 @@ func arrange(ids: Array[String]) -> void:
 			pad.add_child(holder)
 			holder.position = Vector3(0, 0.19, 0)
 	for id in ids:
-		toys.append(_holders[id].get_child(0) as Node3D)
+		var toy := _holders[id].get_child(0) as Node3D
+		toys.append(toy)
+		_arms.append_array([toy.get_node("ArmRight") as Node3D, toy.get_node("ArmLeft") as Node3D])
 	pad.visible = ids.size() > spots.size()
 
 
@@ -241,7 +246,7 @@ func _cheer(toy: Node3D, place: int, t_s: float) -> void:
 	elif place < _steps:
 		toy.position.y = 0.09 * absf(sin(t_s * 4.0 + place))
 	for side in 2:
-		var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as Node3D
+		var arm := _arms[place * 2 + side]
 		if place < _steps:
 			arm.transform = TownToy.arm_at(side, (0.93 if place == 0 else 0.74) + 0.07 * wave, true)
 		else:

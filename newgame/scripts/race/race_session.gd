@@ -272,6 +272,19 @@ func times_of(id: String) -> CarTimes:
 	return _times.of(id)
 
 
+## All cars' ids, in the grid's order.
+func car_ids() -> Array[String]:
+	return sim.cars.keys()
+
+
+## The players' car ids, in seat order.
+func player_ids() -> Array[String]:
+	var out: Array[String] = []
+	for player in players:
+		out.append(player.id)
+	return out
+
+
 ## Car ids from first place to last.
 func places() -> Array[String]:
 	return _order.ids(sim.cars, sim.track, sim.finish_ticks, sim.tie_winner)

@@ -219,6 +219,27 @@ func _lowest(wheels: MultiMeshInstance3D, id: String) -> float:
 	return out
 
 
+## Counts how often the race's whole scene is searched for its fountain.
+class Counted extends PodiumView:
+	var searches := 0
+
+	func _has_fountain(whole: Node3D) -> bool:
+		searches += 1
+		return super(whole)
+
+
+func test_the_race_is_searched_once_for_its_fountain_and_not_in_every_picture() -> void:
+	await _open(2)
+	_race()
+	var ending := Counted.new(_page)
+	_page.add_child(ending)
+	for i in 60:
+		_host.picture(16)
+		ending.follow()
+	check(ending.stage != null, "the ending is being built")
+	eq(ending.searches, 1, "searches in 60 pictures")
+
+
 func test_two_players_get_two_steps() -> void:
 	await _stands(2, 2, 0)
 
