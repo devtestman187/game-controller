@@ -68,18 +68,26 @@ static func of(puzzle: Puzzle, picture: Vector2, room: Vector2, unit: float, vie
 
 
 static func _with_columns(count: int, across: int, height: float, unit: float, most: float) -> Same:
-	var rows := ceili(count / float(across))
+	return grid(count, across, minf(most, cell_in(height, ceili(count / float(across)), unit)), unit)
+
+
+## The cells of this side, filled row by row, so many across, with their gaps and the wood around them, at (0, 0).
+static func grid(count: int, across: int, side: float, unit: float) -> Same:
 	var pad := PAD_SHARE * unit
-	var gap := GAP_SHARE * unit
+	var step := side + GAP_SHARE * unit
 	var out := Same.new()
 	out.columns = across
-	out.cell = minf(most, (height - 2.0 * pad - (rows - 1) * gap) / rows)
-	var step := out.cell + gap
-	out.rect.size = Vector2(across * step, rows * step) - Vector2.ONE * gap + Vector2.ONE * 2.0 * pad
+	out.cell = side
+	out.rect.size = Vector2(across, ceili(count / float(across))) * step + Vector2.ONE * (2.0 * pad - GAP_SHARE * unit)
 	for i in count:
 		var at := Vector2.ONE * pad + Vector2(i % across, floori(i / float(across))) * step
-		out.cells.append(Rect2(at, Vector2.ONE * out.cell))
+		out.cells.append(Rect2(at, Vector2.ONE * side))
 	return out
+
+
+## The side of a cell when so many of them, their gaps and the wood at both ends fill this length.
+static func cell_in(length: float, many: int, unit: float) -> float:
+	return (length - 2.0 * PAD_SHARE * unit - (many - 1) * GAP_SHARE * unit) / many
 
 
 ## By piece, the units per board unit of its picture in a cell of this side. Within a shape the sizes are true to each

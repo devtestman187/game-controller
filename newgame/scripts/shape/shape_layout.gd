@@ -73,7 +73,7 @@ var origin := Vector2.ZERO
 static func of(view: Vector2, safe: Rect2, size: float = 1.0) -> Same:
 	var out := Same.new()
 	out.stick_size = size
-	var unit := minf(view.y, view.x * UNIT_HEIGHT_PER_WIDTH)
+	var unit := unit_of(view)
 	var margin := MARGIN * unit
 	# Beside the field: only the board and tray need the room between the columns.
 	var right := (2.0 * TURN + TURN_GAP) * unit
@@ -100,6 +100,11 @@ static func of(view: Vector2, safe: Rect2, size: float = 1.0) -> Same:
 		out._place_columns(safe, unit)
 		out.place_landing(view, unit)
 	return out
+
+
+## The control unit of a view, in its px.
+static func unit_of(view: Vector2) -> float:
+	return minf(view.y, view.x * UNIT_HEIGHT_PER_WIDTH)
 
 
 ## The ring's radius and the thumb's travel.
@@ -204,13 +209,20 @@ func _place_columns(safe: Rect2, unit: float) -> void:
 	var margin := MARGIN * unit
 	var corner := safe.end - Vector2.ONE * margin
 	stick = Rect2(safe.position, Vector2(board.position.x - margin - safe.position.x, safe.size.y))
-	grab = Rect2(corner - Vector2.ONE * GRAB * unit, Vector2.ONE * GRAB * unit)
-	var turn := Vector2.ONE * TURN * unit
-	var row := grab.position.y - GRAB_GAP * unit - turn.y
-	turn_cw = Rect2(Vector2(corner.x - turn.x, row), turn)
-	turn_ccw = Rect2(Vector2(turn_cw.position.x - TURN_GAP * unit - turn.x, row), turn)
+	place_corner(corner, Vector3(GRAB, TURN, TURN_GAP), unit)
 	# Halfway from the safe edge to the board: a normal ring has the same margin on both sides.
 	place_rest(safe, margin, (safe.position.x + board.position.x) / 2.0)
+
+
+## Grab in this lower right corner and the two Turns side by side above it. "shares" are of the control unit: Grab's
+## side, a Turn's side and the gap between the Turns.
+func place_corner(corner: Vector2, shares: Vector3, unit: float) -> void:
+	var side := Vector2.ONE * shares.x * unit
+	grab = Rect2(corner - side, side)
+	var turn := Vector2.ONE * shares.y * unit
+	var row := grab.position.y - GRAB_GAP * unit - turn.y
+	turn_cw = Rect2(Vector2(corner.x - turn.x, row), turn)
+	turn_ccw = Rect2(Vector2(turn_cw.position.x - shares.z * unit - turn.x, row), turn)
 
 
 ## Grab in the lower right corner, the two Turns left of it, and the rest of the band for the stick.

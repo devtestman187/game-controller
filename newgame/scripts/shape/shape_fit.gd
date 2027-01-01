@@ -38,7 +38,7 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_si
 	var out := Same.new()
 	out._phone = phone
 	out.layout = _controls(view, safe, phone, stick_size)
-	var unit := unit_of(view)
+	var unit := Layout.unit_of(view)
 	var room := _room(view, safe)
 	var picture := picture_of(puzzle).grow(PICTURE_MARGIN)
 	var sized := Shelf.of(puzzle, picture.size, room.size, unit, view.y)
@@ -80,14 +80,9 @@ static func picture_of(puzzle: Puzzle) -> Rect2:
 	return out
 
 
-## The control unit of a view (shape_layout.gd).
-static func unit_of(view: Vector2) -> float:
-	return minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
-
-
 ## The safe area, a margin clear of the view's own edges at the sides and of the safe edges above and below.
 static func _room(view: Vector2, safe: Rect2) -> Rect2:
-	var margin := MARGIN * unit_of(view)
+	var margin := MARGIN * Layout.unit_of(view)
 	var left := maxf(safe.position.x, margin)
 	var right := minf(safe.end.x, view.x - margin)
 	return Rect2(left, safe.position.y + margin, right - left, safe.size.y - 2.0 * margin)
@@ -112,19 +107,15 @@ func _right_of_shelf(unit: float) -> float:
 static func _controls(view: Vector2, safe: Rect2, phone: bool, stick_size: float) -> Layout:
 	var out := Layout.new()
 	out.stick_size = stick_size
-	var unit := unit_of(view)
+	var unit := Layout.unit_of(view)
 	var margin := MARGIN * unit
 	out.back = Layout.back_rect(safe, unit)
 	# Under Pause, at the height it has beside a whole board, so that its numbers stay as large.
 	out.clock = Rect2(Vector2.ZERO, Vector2(CLOCK_WIDTH, Layout.CLOCK_HEIGHT) * unit)
 	out.clock_under_back(margin)
-	var corner := safe.end - Vector2.ONE * margin
-	var grab_px := (GRAB if phone else TABLET_GRAB) * unit
-	out.grab = Rect2(corner - Vector2.ONE * grab_px, Vector2.ONE * grab_px)
-	var turn := Vector2.ONE * (TURN if phone else TABLET_TURN) * unit
-	var row := out.grab.position.y - Layout.GRAB_GAP * unit - turn.y
-	out.turn_cw = Rect2(Vector2(corner.x - turn.x, row), turn)
-	out.turn_ccw = Rect2(Vector2(out.turn_cw.position.x - TURN_GAP * unit - turn.x, row), turn)
+	var shares := Vector3(GRAB, TURN, TURN_GAP) if phone else Vector3(TABLET_GRAB, TABLET_TURN, TURN_GAP)
+	out.place_corner(safe.end - Vector2.ONE * margin, shares, unit)
+	var grab_px := out.grab.size.x
 	out.place_rest(safe, margin, safe.position.x + margin + grab_px / 2.0)
 	out.stick = Rect2(safe.position,
 		Vector2(maxf(grab_px, 2.0 * out.stick_radius()) + 2.0 * margin, safe.size.y))
@@ -135,7 +126,7 @@ static func _controls(view: Vector2, safe: Rect2, phone: bool, stick_size: float
 ## Puts board and shelf on the view at this scale. With room to spare the shelf stays left of Grab and the puzzle, as
 ## far as that lets it, right of the stick; a wider group takes the whole safe width.
 func _place(view: Vector2, safe: Rect2, scale: float) -> void:
-	var unit := unit_of(view)
+	var unit := Layout.unit_of(view)
 	var room := _room(view, safe)
 	var span := _span()
 	var size := span.size * scale

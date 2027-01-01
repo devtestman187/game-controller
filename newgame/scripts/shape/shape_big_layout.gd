@@ -9,6 +9,7 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Shelf := preload("res://scripts/shape/shape_shelf.gd")
 const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Same := preload("res://scripts/shape/shape_big_layout.gd")
 
 ## Shares of the view's height: the edge left free; the row of the words, which hold "3/9" and three heads; their
@@ -105,7 +106,7 @@ func at_field(side: int, point: Vector2) -> Vector2:
 
 
 func _unit() -> float:
-	return Fit.unit_of(_view)
+	return Layout.unit_of(_view)
 
 
 func _half() -> float:
@@ -162,24 +163,13 @@ func _most_cell(count: int, rows: int, scale: float) -> float:
 	var high := minf(_high() - WORDS_HEIGHT_SHARE * _view.y - scale * _picture.size.y,
 		_high() - scale * (_picture.size.y + CHARACTER.y / 2.0)) - Shelf.BETWEEN_SHARE * unit
 	var down := ceili(count / float(ceili(count / float(rows))))
-	var cell := (high - 2.0 * Shelf.PAD_SHARE * unit - (down - 1) * Shelf.GAP_SHARE * unit) / down
-	return clampf(cell, _least, Shelf.CELL_SHARE * unit)
+	return clampf(Shelf.cell_in(high, down, unit), _least, Shelf.CELL_SHARE * unit)
 
 
 ## Cells in rows, filled row by row, as large as the room's width allows and no larger than its y.
 static func _rows(count: int, rows: int, room: Vector2, unit: float) -> Shelf:
 	var across := ceili(count / float(rows))
-	var pad := Shelf.PAD_SHARE * unit
-	var gap := Shelf.GAP_SHARE * unit
-	var out := Shelf.new()
-	out.columns = across
-	out.cell = minf(room.y, (room.x - 2.0 * pad - (across - 1) * gap) / across)
-	var step := out.cell + gap
-	out.rect.size = Vector2(across, ceili(count / float(across))) * step - Vector2.ONE * gap + Vector2.ONE * 2.0 * pad
-	for i in count:
-		var at := Vector2.ONE * pad + Vector2(i % across, floori(i / float(across))) * step
-		out.cells.append(Rect2(at, Vector2.ONE * out.cell))
-	return out
+	return Shelf.grid(count, across, minf(room.y, Shelf.cell_in(room.x, across, unit)), unit)
 
 
 ## The phone's shelf at the right of one board.

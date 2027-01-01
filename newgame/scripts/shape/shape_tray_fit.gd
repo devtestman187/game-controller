@@ -55,7 +55,7 @@ func is_zoomed() -> bool:
 
 ## Where the frames may lie: between the stick's column and the right column.
 static func _room(view: Vector2, safe: Rect2) -> Rect2:
-	var unit := minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
+	var unit := Layout.unit_of(view)
 	var margin := MARGIN * unit
 	var right := (2.0 * TURN + TURN_GAP) * unit
 	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, margin),
