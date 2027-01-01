@@ -3,6 +3,8 @@ extends "res://tests/case.gd"
 
 const TitleCars := preload("res://scripts/title/title_cars.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 
 const SCRIPT := "res://scripts/title/title_cars.gd"
 ## The trophy house's lowest floor begins here (house_sizes.gd: the foundation's height), and its front is here
@@ -15,6 +17,10 @@ const EYE_Z := 45.9
 ## Half the width the camera sees at the road, on a wide phone, plus half a car: farther out nothing is seen.
 const OUT_X := 24.0
 const CARS: Array[String] = ["Car0", "Car1", "Car2", "Car3"]
+## The animals of the pack's colors 5, 6, 7 and 4; their wheels, first to last: tractor 4, motorcycle 3, jet 4, boat 4.
+const ANIMALS: Array[String] = ["elephant", "lion", "dino", "frog"]
+const FIRST_WHEEL: Array[int] = [0, 4, 7, 11]
+const WHEELS := 15
 
 
 ## One mesh now shown.
@@ -110,7 +116,7 @@ func test_each_car_is_one_mesh_but_for_its_wheels_and_one_waving_arm() -> void:
 			eq(car.get_child_count(), 1 if i == 0 else 0, "parts under " + CARS[i])
 	var wheels := _part(pack, "Wheels") as MultiMeshInstance3D
 	if wheels != null:
-		eq(wheels.multimesh.instance_count, 16, "wheels")
+		eq(wheels.multimesh.instance_count, WHEELS, "wheels")
 
 
 func test_before_and_after_the_race_only_the_road_is_seen() -> void:
@@ -147,22 +153,86 @@ func test_every_car_crosses_the_middle_of_the_picture_toward_the_right() -> void
 		check(crossed, "%s never in the middle" % path)
 
 
-func test_wheels_turn_and_stay_under_their_car_on_the_road() -> void:
+func test_each_computer_car_is_its_animals_vehicle() -> void:
+	var pack := _built()
+	for i in 4:
+		var car := _part(pack, CARS[i]) as MeshInstance3D
+		var colors := _corners(car.mesh)
+		var body := _corners(Meshes.body_mesh(ANIMALS[i], PlayerColors.of([5, 6, 7, 4][i])))
+		var missing := 0
+		for at: Vector3i in body:
+			missing += int(not colors.has(at))
+		eq(missing, 0, "%s: corners of the %s missing" % [CARS[i], ANIMALS[i]])
+
+
+## A vehicle's corners, in hundredths of a car unit.
+func _corners(mesh: Mesh) -> Dictionary:
+	var out := {}
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for p in points:
+		out[Vector3i((p * 100.0).round())] = true
+	return out
+
+
+func test_the_jet_on_the_title_has_its_shining_flame() -> void:
+	var car := _part(_built(), "Car2") as MeshInstance3D
+	var material := car.mesh.surface_get_material(0) as StandardMaterial3D
+	check(material != null and material.emission_enabled, "the jet's car gives no light")
+
+
+func test_wheels_are_the_vehicles_own_and_stay_on_the_road_under_their_car() -> void:
 	var pack := _built()
 	var wheels := _part(pack, "Wheels") as MultiMeshInstance3D
-	if wheels == null or wheels.multimesh.instance_count < 16:
+	if wheels == null or wheels.multimesh.instance_count != WHEELS:
+		check(false, "wheels: %s" % (0 if wheels == null else wheels.multimesh.instance_count))
 		return
-	var turns: Array[Basis] = []
-	for at: float in [1.0, 1.02]:
-		pack.pose(at)
-		var car := _part(pack, "Car0")
-		var wheel := _place(wheels.multimesh, 0)
-		turns.append(wheel.basis)
-		check(Vector2(wheel.origin.x - car.position.x, wheel.origin.z - car.position.z).length() < 1.6,
-			"wheel 0 is %s, its car %s" % [wheel.origin, car.position])
-		# Its middle is one radius (0.55 at the car's size 0.7) over the road at -2.0.
-		check(absf(wheel.origin.y - (-2.0 + 0.385)) < 0.01, "wheel height %.3f" % wheel.origin.y)
-	check(not turns[0].is_equal_approx(turns[1]), "the wheel did not turn")
+	pack.pose(1.0)
+	for i in 4:
+		var car := _part(pack, CARS[i])
+		var own := Table.of(ANIMALS[i]).wheels
+		for w in own.size():
+			var wheel := _place(wheels.multimesh, FIRST_WHEEL[i] + w)
+			var radius := own[w].basis.get_scale().y * 0.385
+			# One radius (0.55 at the car's size 0.7, and the vehicle's own scale) over the road at -2.0.
+			check(absf(wheel.origin.y - (-2.0 + radius)) < 0.01, "%s wheel %d at height %.3f" % [ANIMALS[i], w,
+				wheel.origin.y])
+			check(Vector2(wheel.origin.x - car.position.x, wheel.origin.z - car.position.z).length() < 1.6,
+				"%s wheel %d at %s, its car at %s" % [ANIMALS[i], w, wheel.origin, car.position])
+
+
+## The tractor's front wheel has radius 0.75 of the shared one and its back wheel 1.75: over the same road the front
+## turns 1.75 / 0.75 = 2.333 times as far.
+func test_a_small_wheel_turns_faster_than_a_big_one() -> void:
+	var pack := _built()
+	var wheels := _part(pack, "Wheels") as MultiMeshInstance3D
+	if wheels.multimesh.instance_count != WHEELS:
+		check(false, "wheels: %d" % wheels.multimesh.instance_count)
+		return
+	var turned: Array[float] = []
+	for w: int in [0, 2]:
+		pack.pose(1.0)
+		var before := _place(wheels.multimesh, w).basis.orthonormalized()
+		pack.pose(1.002)
+		var after := _place(wheels.multimesh, w).basis.orthonormalized()
+		turned.append(before.get_rotation_quaternion().angle_to(after.get_rotation_quaternion()))
+	# The car's own slide turns both the same, and is far smaller than the spin over 2 ms.
+	check(turned[1] > 0.01 and absf(turned[0] / turned[1] - 2.333) < 0.15, "front %.4f, back %.4f rad" % turned)
+
+
+func test_each_car_is_built_in_one_step_of_at_most_8_ms() -> void:
+	var took := await smallest(func() -> Array[float]:
+		var out: Array[float] = [0.0]
+		var pack := TitleCars.new()
+		tree.root.add_child(pack)
+		for step in pack.steps():
+			var from := Time.get_ticks_usec()
+			step.run.call()
+			if step.kind == "title_car":
+				out[0] = maxf(out[0], (Time.get_ticks_usec() - from) / 1000.0)
+		pack.free()
+		return out, 8.0)
+	print("TITLE-CARS slowest car ms %.2f" % took[0])
+	check(took[0] < 8.0, "a car takes %.2f ms" % took[0])
 
 
 func test_the_springs_bob_a_little() -> void:

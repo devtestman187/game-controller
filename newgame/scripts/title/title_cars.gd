@@ -1,4 +1,4 @@
-## The four rally cars that race across the title, their drivers and the road they drive on. The road lies below the
+## The four rally cars that race across the title, each the vehicle of its color's animal, their drivers and the road they drive on. The road lies below the
 ## lawn, so that no driver covers a trophy floor: the lawn in front of the towers ends at z = ROAD.x, where this mesh's
 ## grass bank takes over and carries everything from there toward the camera. All of it is worked out from the seconds
 ## since the pack set off.
@@ -62,6 +62,8 @@ const BLOSSOMS: Array[Color] = [Color("#ffffff"), Color("#ffd447"), Color("#ff9e
 
 var _kit := Kit.new()
 var _parts := SpeedCars.new(_kit)
+## Each car's wheels, by the car's number, as its vehicle has them.
+var _wheels_of: Array[Array] = []
 var _drivers: GDScript
 ## Each car's driver, by the car's number.
 var _driver_meshes: Dictionary[int, ArrayMesh] = {}
@@ -130,11 +132,14 @@ func _pose_car(car: MeshInstance3D, i: int, race_s: float) -> void:
 
 
 func _pose_wheels(many: MultiMesh, race_s: float) -> void:
-	var spin := Basis(Vector3.RIGHT, -fposmod(race_s * SPEED / CarParts.WHEEL_RADIUS, TAU))
+	var number := 0
 	for i in COLORS.size():
 		var ground := Transform3D(_heading(i, race_s), Vector3(_car_x(i, race_s), ROAD_Y, LANES[LANE_OF[i]]))
-		for w in 4:
-			_write(_wheel_data, (i * 4 + w) * 12, ground * Transform3D(spin, CarParts.WHEEL_AT[w]))
+		for at: Transform3D in _wheels_of[i]:
+			var radius := CarParts.WHEEL_RADIUS * at.basis.y.y
+			var spin := Basis(Vector3.RIGHT, -fposmod(race_s * SPEED / radius, TAU))
+			_write(_wheel_data, number * 12, ground * Transform3D(spin * at.basis, at.origin))
+			number += 1
 	many.buffer = _wheel_data
 
 
@@ -174,11 +179,11 @@ func _add_car(i: int) -> void:
 	if has_node("Car%d" % i):
 		return
 	var color := PlayerColors.of(COLORS[i])
-	var m := Models.Mesher.new()
-	m.add_mesh(_parts.body_mesh(color), Transform3D.IDENTITY)
+	_read_drivers()
+	var m: Models.Mesher = _drivers.call("vehicle", COLORS[i])
 	_build_driver(i)
 	m.add_mesh(_driver_meshes[i], _driver())
-	_dress(m, color, i == WAVES)
+	_dress(m, i == WAVES)
 	var car := _kit.instance(m.mesh(_kit.material), "Car%d" % i, false, self)
 	car.visible = false
 	if i == WAVES:
@@ -200,16 +205,9 @@ func _build_driver(i: int) -> void:
 	_driver_meshes[i] = driver
 
 
-## What makes it a rally car: round number plates on the doors, a wing at the back, mittens at the front of the seat
-## (one where the other hand is up waving), and the shade painted under it.
-func _dress(m: Models.Mesher, color: Color, one_hand: bool) -> void:
-	var side := Basis(Vector3.BACK, PI / 2.0)
-	for x: float in [-0.95, 0.95]:
-		m.cylinder(Vector3(x, 0.78, 0.05), Vector3(0.38, 0.38, 0.08), Kit.WHITE, 8, side)
-		m.cylinder(Vector3(x * 1.035, 0.78, 0.05), Vector3(0.17, 0.17, 0.05), color.darkened(0.45), 6, side)
-	for x: float in [-0.55, 0.55]:
-		m.box(Vector3(x, 1.4, 1.75), Vector3(0.14, 0.45, 0.14), Kit.INK)
-	m.box(Vector3(0, 1.68, 1.82), Vector3(1.75, 0.13, 0.5), color.darkened(0.3))
+## The driver's mittens at the front of the seat (one where the other hand is up waving), and the shade painted under
+## the car.
+func _dress(m: Models.Mesher, one_hand: bool) -> void:
 	for x: float in ([0.5] if one_hand else [-0.5, 0.5]):
 		m.ball(Vector3(x, 1.38, -0.42), Vector3.ONE * 0.23, Kit.WHITE, Vector2i(6, 3))
 	m.disc(Vector3(0, 0.02, 0), Vector2(1.5, 2.45), Kit.ROAD.darkened(0.22))
@@ -226,8 +224,13 @@ func _arm_mesh(color: Color) -> ArrayMesh:
 func _add_wheels() -> void:
 	if has_node("Wheels"):
 		return
+	_read_drivers()
 	var blank: Array[Transform3D] = []
-	blank.resize(COLORS.size() * 4)
+	for color in COLORS:
+		var own: Array[Transform3D] = _drivers.call("wheels", color)
+		_wheels_of.append(own)
+	for own: Array in _wheels_of:
+		blank.append_array(own)
 	blank.fill(Transform3D.IDENTITY)
 	_kit.multi(_parts.wheel_mesh(), "Wheels", blank, false, self).visible = false
 	_wheel_data.resize(blank.size() * 12)

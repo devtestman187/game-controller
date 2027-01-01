@@ -20,6 +20,12 @@ static func body_mesh(animal: String, ink: Color) -> ArrayMesh:
 
 static func _build(animal: String, ink: Color) -> ArrayMesh:
 	var m := Pen.new()
+	draw(m, animal, ink)
+	return m.mesh(Kept.kit().material)
+
+
+## Adds the animal's body to a pen, for a picture that builds it with other parts; nothing for an unknown animal.
+static func draw(m: Pen, animal: String, ink: Color) -> void:
 	match animal:
 		"bear":
 			Road.truck(m, ink)
@@ -37,4 +43,3 @@ static func _build(animal: String, ink: Color) -> ArrayMesh:
 			Fast.motorcycle(m, ink)
 		"dino":
 			Odd.jet(m, ink)
-	return m.mesh(Kept.kit().material)
