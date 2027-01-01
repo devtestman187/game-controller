@@ -20,6 +20,8 @@ const RISE := 2.4
 ## A crackle that never starts.
 const NEVER_S := 9.0
 
+static var _shared: MultiMesh
+
 ## Which of the finale's bursts this is.
 var _nth := 0
 
@@ -52,6 +54,13 @@ func put(at: Vector2) -> void:
 func set_time(t_s: float) -> void:
 	(material_override as ShaderMaterial).set_shader_parameter("now", t_s)
 	visible = Finale.alive(_nth, t_s)
+
+
+# Every burst has the same sparks: what differs is in its material and its place.
+func _sparks() -> MultiMesh:
+	if _shared == null:
+		_shared = super()
+	return _shared
 
 
 func _write_sparks() -> void:

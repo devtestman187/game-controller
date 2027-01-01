@@ -51,8 +51,7 @@ var _numbers := PackedColorArray()
 
 
 func _init() -> void:
-	_write_sparks()
-	multimesh = _sparks_of(_directions, _numbers)
+	multimesh = _sparks()
 	_paint = _material()
 	material_override = _paint
 	custom_aabb = CULL_BOX
@@ -156,6 +155,12 @@ static func _sparks_of(directions: PackedColorArray, numbers: PackedColorArray) 
 		out.set_instance_custom_data(i, directions[i])
 		out.set_instance_color(i, numbers[i])
 	return out
+
+
+## These fireworks' sparks; house_end_burst.gd has its own and shares them.
+func _sparks() -> MultiMesh:
+	_write_sparks()
+	return _sparks_of(_directions, _numbers)
 
 
 func _write_sparks() -> void:

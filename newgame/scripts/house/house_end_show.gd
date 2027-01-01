@@ -40,6 +40,8 @@ const DUSK_MOST := 0.68
 const DUSK_FALLS_S := 0.4
 const DUSK_LIFTS_S := 0.8
 const DAY_TONE := Vector3(0.6, 0.78, 0.78)
+## From here on nothing moves any more: the crown sits, the last spark is out and the day is back.
+const RESTS_S := HouseEnd.SITS_S + Finale.LASTS_S + DUSK_LIFTS_S
 ## The fireworks burst this far behind the houses, in town units, and in front of the small houses at the back.
 const BEHIND := 8.0
 ## What no burst opens behind: a toy from its feet up, and a winner's with the crown on it (town units).
@@ -61,6 +63,8 @@ var _fireworks: EndFireworks
 var _dusk: MeshInstance3D
 ## The camera and screen the bursts were last placed for.
 var _placed_for: Array = []
+## Whether the last play() left everything as it stays.
+var _rests := false
 
 
 ## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more.
@@ -73,6 +77,7 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 	_winners = winners
 	_kept = kept
 	_placed_for = []
+	_rests = false
 	_ahead.clear()
 	for i in _lots.size():
 		var lot := _lots[i]
@@ -95,6 +100,12 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 
 
 func play(seconds: float) -> void:
+	# The page stays open for as long as the players like: once all has come to rest on a town that stands, nothing is
+	# worked out again until the town builds or setup() is called.
+	var stands := _view.ahead.left() == 0
+	if _rests and stands and seconds >= RESTS_S:
+		return
+	_rests = stands and seconds >= RESTS_S and _ahead.is_empty() and _all_toys_stand()
 	if not _ahead.is_empty():
 		var next: Step = _ahead.pop_front()
 		next.run.call()
@@ -113,6 +124,13 @@ func play(seconds: float) -> void:
 	# Placed only once every toy stands, and hidden where no sky is free for them.
 	fireworks_seen = crown_seen and not _placed_for.is_empty() and _fireworks.visible \
 		and seconds - HouseEnd.SITS_S < Finale.LASTS_S
+
+
+func _all_toys_stand() -> bool:
+	for i in _lots.size():
+		if not _lots[i].free and _view.toy_of(i) == null:
+			return false
+	return true
 
 
 ## The town is every page's: the toys are dressed as they were and the one crown is left.
