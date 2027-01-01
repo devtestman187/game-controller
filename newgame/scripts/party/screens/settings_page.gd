@@ -1,6 +1,7 @@
 ## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Colorblind mode" and the picture
 ## switches this machine offers; on a big screen "Colorblind mode" and the switches. It writes the same files as the
 ## trial pages, with their own code, and only when a value changes. "Sound" in the other corner leads to its own page.
+## An iPhone's has "Test pages" too, quiet on the top line, away from all that a child sets here.
 extends Control
 
 signal back_chosen
@@ -48,6 +49,11 @@ const MOTION_WORDS := "Extra smooth"
 const UPSCALE_WORDS := "Sharper picture"
 ## A switch alone on a big screen: its share of the safe width.
 const SWITCH_WIDE := 0.4
+## "Test pages" between the page's name and "Sound": its gap to each as a share of the safe width, its least height for
+## a finger and the most its text takes of the safe height.
+const TEST_GAP := 0.025
+const TEST_LEAST_PX := 56.0
+const TEST_TEXT := 0.04
 
 var _phone := false
 var _graphics: Graphics
@@ -60,6 +66,8 @@ var music_button := Parts.button("Sound", "Sound")
 var _floating := Parts.button("FloatingStick", "")
 var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
+## Null where the page does not offer it.
+var _test_pages: Button
 ## The cards, two to a line; none on a big screen.
 var _cards: Array[Row] = []
 var _colors := ColorRow.new()
@@ -100,6 +108,13 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	PageStick.new(self)
 
 
+## Before the page is laid out.
+func add_test_pages() -> Button:
+	_test_pages = Parts.test_pages_button()
+	add_child(_test_pages)
+	return _test_pages
+
+
 ## Once, in the tree and laid out. The first thing to change has the focus.
 func show_page() -> void:
 	refresh()
@@ -115,6 +130,8 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(music_button, corner, Parts.CORNER_TEXT, area)
 	Parts.place_title(_title, area, corner)
+	if _test_pages != null:
+		_lay_out_test_pages(area, corner)
 	var top := corner.end.y + area.size.y * TOP_GAP
 	var bottom := area.end.y - area.size.y * FOOT
 	var share := SWITCH_HIGH_UNDER_CARDS if _phone else SWITCH_HIGH
@@ -240,6 +257,23 @@ func _switches() -> Array[Button]:
 	return out
 
 
+## In the room the top line has left, so that nothing else moves or shrinks for it; flat on the paper, as no child needs
+## it.
+func _lay_out_test_pages(area: Rect2, corner: Rect2) -> void:
+	var gap := area.size.x * TEST_GAP
+	var left := _title.position.x + _title.size.x + gap
+	var size := Vector2(corner.position.x - gap - left, maxf(corner.size.y, TEST_LEAST_PX))
+	Parts.place(_test_pages, Rect2(Vector2(left, corner.get_center().y - size.y / 2.0), size), TEST_TEXT, area)
+	var px := mini(int(area.size.y * TEST_TEXT), Parts.name_px(_test_pages.text, size.x))
+	_test_pages.add_theme_font_size_override("font_size", px)
+	# The larger text may have held it wider than its room.
+	_test_pages.size = size
+	# The flat frame that place() has just made for its disabled state, which it never has.
+	var flat := _test_pages.get_theme_stylebox("disabled")
+	for state: String in ["normal", "hover", "pressed"]:
+		_test_pages.add_theme_stylebox_override(state, flat)
+
+
 ## A big screen: the switches stand along the foot, and "Colorblind mode" in the middle of the room over them, as high
 ## as its pictures at their widest, or all that room.
 func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
@@ -329,6 +363,11 @@ func _link_focus() -> void:
 			var left: Button = line[maxi(c - 1, 0)]
 			var right: Button = line[mini(c + 1, line.size() - 1)]
 			Focus.neighbors(b, left, over, right, under)
+	if _test_pages != null:
+		# Right of Back stays "Sound": the way here is one step back from there, and Tab's last.
+		Focus.neighbors(_test_pages, _back, _test_pages, music_button, _nearest(_test_pages, lines[1]))
+		music_button.focus_neighbor_left = music_button.get_path_to(_test_pages)
+		all.append(_test_pages)
 	Focus.ring(all)
 
 

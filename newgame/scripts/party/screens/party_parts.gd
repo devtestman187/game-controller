@@ -89,6 +89,11 @@ static func make_main(b: Button) -> void:
 		b.add_theme_color_override(state, Style.CARD)
 
 
+## "Test pages", on the title or in its Settings (device.gd).
+static func test_pages_button() -> Button:
+	return button("TestPages", "Test pages")
+
+
 ## The corner's "Pause": a finger's button only, so that a key's OK never pauses by chance.
 static func pause_corner(node_name: String) -> Button:
 	var b := button(node_name, "Pause")

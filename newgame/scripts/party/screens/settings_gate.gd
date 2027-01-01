@@ -2,6 +2,7 @@
 ## Every screen has something to set: "Colorblind mode" if nothing else.
 extends RefCounted
 
+const Device := preload("res://scripts/device.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
@@ -77,6 +78,10 @@ func open_over(behind: Control, refocus: Callable) -> void:
 	page.back_chosen.connect(_close)
 	page.name_chosen.connect(_open_namer)
 	page.music_chosen.connect(_open_music)
+	# The test pages take the place of the party's page: over a lobby they would send everybody home.
+	var title := behind as Title
+	if title != null and Device.test_pages_in_settings.call():
+		page.add_test_pages().pressed.connect(title.test_pages.emit)
 	Pages.open(_shell, page)
 	_lay_out()
 	page.show_page()
