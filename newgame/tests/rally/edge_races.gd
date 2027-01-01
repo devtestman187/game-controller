@@ -18,6 +18,8 @@ const LIMIT_S := 400.0
 class Result extends RefCounted:
 	## Steps, added over the four cars, on which a car's middle was at or past the road's edge or it hit a wall.
 	var touch_steps := 0
+	## All steps the cars drove, added over the four cars, each car until it finished.
+	var car_steps := 0
 	## How many separate times that happened.
 	var touches := 0
 	## Cars that finished, and the sum of their mean lap times.
@@ -52,6 +54,7 @@ static func _count(session: RaceSession, events: Array[RallySimEvent], touching:
 	var edge := track.road_width / 2.0 - EDGE_SLACK_TILES
 	for id: String in session.sim.cars:
 		var car: RallyCar = session.sim.cars[id]
+		result.car_steps += 0 if car.finished else 1
 		var now := bumped.has(id) or (not car.finished and track.distance_to_centerline(car.x, car.y) >= edge)
 		if now:
 			result.touch_steps += 1
