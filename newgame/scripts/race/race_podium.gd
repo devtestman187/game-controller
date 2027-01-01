@@ -4,8 +4,6 @@
 extends Node3D
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const Models := preload("res://scripts/models.gd")
-const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Shapes := preload("res://scripts/race/race_whale_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
@@ -135,13 +133,8 @@ func _mesh(parent: Node, mesh: Mesh) -> MeshInstance3D:
 
 func _add_whale() -> void:
 	add_child(whale)
-	var body := Kept.mesh(&"whale_body", func() -> ArrayMesh:
-		var m := Models.Mesher.new()
-		Shapes.body(m)
-		return m.mesh(Kept.kit().material))
-	_mesh(whale, body).material_override = whale_paint
-	whale.basis = Basis(Vector3.UP, Whale.TURN_RAD)
-	whale.position = Basis(Vector3.UP, Whale.TURN_RAD) * Whale.ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT
+	_mesh(whale, Whale.kept_body()).material_override = whale_paint
+	whale.transform = Whale.rest()
 	_blowhole = whale.transform * Shapes.on_skin(Whale.BLOWHOLE)
 
 

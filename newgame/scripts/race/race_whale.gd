@@ -141,11 +141,24 @@ func _init(kit: Kit, track: RallyTrack, built := true) -> void:
 	position = Map.to_world(track, SPOT.x, SPOT.y)
 	scale = Vector3.ONE * SIZE
 	_whale.name = "Whale"
-	_whale.transform = Transform3D(Basis(Vector3.UP, TURN_RAD),
-		Basis(Vector3.UP, TURN_RAD) * ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT)
+	_whale.transform = rest()
 	if built:
 		for step in build_steps(kit):
 			step.call()
+
+
+## How the whale lies in the fountain when it does nothing; the ending's whale lies the same.
+static func rest() -> Transform3D:
+	var turn := Basis(Vector3.UP, TURN_RAD)
+	return Transform3D(turn, turn * ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT)
+
+
+## The whale's body. `m` holds it when its pieces ran just before; else it is kept, or made here at once.
+static func kept_body(m := Models.Mesher.new()) -> ArrayMesh:
+	return Kept.mesh(&"whale_body", func() -> ArrayMesh:
+		if m.triangles() == 0:
+			Shapes.body(m)
+		return m.mesh(Kept.kit().material))
 
 
 ## What is left to build, in short pieces of work. A mesh that is kept is not made again.
@@ -189,13 +202,8 @@ func _add_bushes(kit: Kit) -> void:
 	add_child(_whale)
 
 
-# `m` holds the body when its pieces ran just before; else it is kept, or made here at once.
 func _add_body(kit: Kit, m: Models.Mesher) -> void:
-	var mesh := Kept.mesh(&"whale_body", func() -> ArrayMesh:
-		if m.triangles() == 0:
-			Shapes.body(m)
-		return m.mesh(Kept.kit().material))
-	kit.instance(mesh, "Body", false, _whale)
+	kit.instance(kept_body(m), "Body", false, _whale)
 
 
 func _add_key(kit: Kit) -> void:

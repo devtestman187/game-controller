@@ -18,7 +18,7 @@ const LEAF_LIGHT := Color("#63bd62")
 ## The figure's height in units: at 1080p it is some 100 px high from the pond's camera.
 const NUMBER_HIGH := 1.4
 const NUMBER_PX := 200
-const NUMBER_INK := Color("#241c3a")
+const NUMBER_INK := Style.INK
 
 
 ## The car ids that stand, first place first, out of the race's order. Two or more players stand without computers; a
