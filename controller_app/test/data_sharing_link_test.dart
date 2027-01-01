@@ -257,17 +257,76 @@ void main() {
     expect(file('errors.jsonl').readAsStringSync(), isEmpty);
   });
 
-  linkTest('back on the old game its own answer holds again and the file is no longer heard', (tester) async {
+  linkTest('back on the old game the file is no longer heard', (tester) async {
     for (final answer in [true, false]) {
-      oldYes = answer;
+      oldYes = !answer;
       final made = link();
-      file('data_sharing.json').writeAsStringSync(answer ? _no : _yes);
+      file('data_sharing.json').writeAsStringSync(answer ? _yes : _no);
       await made.start();
       await made.oldGame();
       expect(reporter.enabled, answer);
+      file('data_sharing.json').writeAsStringSync(answer ? _no : _yes);
       await wait(tester, 4);
       expect(reporter.enabled, answer);
     }
+  });
+
+  /// Opens the old game with the reporter the wrong way round, so that the old game has to set it.
+  Future<void> expectOldGame({required bool old, required bool on, required String reason}) async {
+    oldYes = old;
+    await (on ? reporter.disable() : reporter.enable());
+    await link().oldGame();
+    expect(reporter.enabled, on, reason: reason);
+  }
+
+  linkTest('old game: a no given in the new game stays a no', (tester) async {
+    file('data_sharing.json').writeAsStringSync(_no);
+    await expectOldGame(old: true, on: false, reason: 'file no, old yes');
+  });
+
+  linkTest('old game: a yes given in the new game is on', (tester) async {
+    file('data_sharing.json').writeAsStringSync(_yes);
+    await expectOldGame(old: false, on: true, reason: 'file yes, old no');
+  });
+
+  linkTest('old game: with no crash answer in the new game the old answer holds', (tester) async {
+    for (final old in [true, false]) {
+      await expectOldGame(old: old, on: old, reason: 'no file');
+    }
+    for (final notAsked in ['{"version":1}', '{"version":1,"stats":"no"}', '{"version":1,"crash":""}']) {
+      file('data_sharing.json').writeAsStringSync(notAsked);
+      for (final old in [true, false]) {
+        await expectOldGame(old: old, on: old, reason: notAsked);
+      }
+    }
+  });
+
+  linkTest('old game: a file that cannot be read for sure is off', (tester) async {
+    for (final bad in [
+      '',
+      '{"version":1,"crash":"no"',
+      '{"version":2,"crash":"yes"}',
+      '{"crash":"yes"}',
+      '{"version":1,"crash":true}',
+      '{"version":1,"crash":"maybe"}',
+      '["no"]',
+      '{"version":1}\n',
+    ]) {
+      file('data_sharing.json').writeAsStringSync(bad);
+      await expectOldGame(old: true, on: false, reason: bad);
+    }
+    file('data_sharing.json').writeAsStringSync(_yes);
+    file('data_sharing.json.new').writeAsStringSync('{"version":1,');
+    await expectOldGame(old: true, on: false, reason: 'a broken second file');
+    file('data_sharing.json').deleteSync();
+    file('data_sharing.json.new').deleteSync();
+    Directory('${folder.path}/data_sharing.json').createSync();
+    await expectOldGame(old: true, on: false, reason: 'a folder in the file\'s place');
+  });
+
+  linkTest('old game: with no folder it is off', (tester) async {
+    find = () async => throw const FileSystemException('none');
+    await expectOldGame(old: true, on: false, reason: 'no folder');
   });
 
   linkTest('the old game with no DSN stays off', (tester) async {

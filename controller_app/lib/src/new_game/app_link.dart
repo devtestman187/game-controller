@@ -42,7 +42,7 @@ class NewGameError implements Exception {
 }
 
 /// The app's side of the new game's "Data sharing". From [start] on the crash reporter is off until the game's
-/// answers file says yes; [oldGame] gives the old game its own answer back.
+/// answers file says yes; [oldGame] gives the old game its own answer back where that file has none.
 class AppLink {
   AppLink({
     required this._folder,
@@ -95,12 +95,19 @@ class AppLink {
     _busy = null;
   }
 
-  /// The app shows the old game: its own answer holds, as at an ordinary start. Never throws.
+  /// The app shows the old game: a crash answer given in the new game holds here too, and only without one does the
+  /// old game's own. Never throws.
   Future<void> oldGame() async {
     stop();
     await _busy;
+    var yes = false;
     try {
-      await _set(_oldYes());
+      yes = crashSaid(await _folder()) ?? _oldYes();
+    } on Object catch (_) {
+      // No folder: a no may be in it, so nothing says yes.
+    }
+    try {
+      await _set(yes);
     } on Object catch (_) {
       // Reports stay as they are; never a reason to keep the old game away.
     }
@@ -123,7 +130,7 @@ class AppLink {
     var yes = false;
     try {
       folder = await _folder();
-      yes = saysCrashYes(folder);
+      yes = crashSaid(folder) ?? false;
     } on Object catch (_) {
       // No folder: nothing says yes.
     }
