@@ -89,7 +89,7 @@ func test_a_driven_minute_keeps_every_head_and_hat_in_reach_and_on_the_screen() 
 			for id: String in view.cars:
 				var body := view.cars[id]
 				var whole := body.transform * _driver(view, id).transform
-				var reach := view._reach[id].x + 0.001
+				var reach := view._screen.reach[id].x + 0.001
 				for p: Vector3 in whole * points[id]:
 					seen += 1
 					if p.distance_to(body.position) > reach:

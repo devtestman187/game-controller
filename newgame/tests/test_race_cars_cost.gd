@@ -48,8 +48,8 @@ func test_no_outline_holds_a_point_twice() -> void:
 	view.show_session(Same._race(1))
 	var twice := 0
 	for id: String in view.cars:
-		for points: PackedVector3Array in [view._outlines[id][0], view._outlines[id][1], view._poses.shown_outline(id),
-				view._poses.head_outline(id)]:
+		for points: PackedVector3Array in [view._screen.outlines[id][0], view._screen.outlines[id][1],
+				view._poses.shown_outline(id), view._poses.head_outline(id)]:
 			var once: Dictionary[Vector3, bool] = {}
 			for point in points:
 				once[point] = true

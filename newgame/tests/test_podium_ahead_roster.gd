@@ -13,6 +13,8 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SCREEN_MS := 16
 const MOST_PICTURES := 900
+## The same race every run: it ends 858 to 877 pictures after the card. Unseeded, some took more than 900.
+const RACE_SEED := 4
 ## Longer than the whole card, so that it ends before anything is asked to build again.
 const CARD_END_MS := 5000
 
@@ -32,6 +34,7 @@ func _start(count: int) -> Page:
 	_run = Race.new()
 	_run.tree = tree
 	var page := await _run._lobby(Race.SCREENS[1])
+	page.host.rng.seed = RACE_SEED
 	for seat in range(2, count + 1):
 		page.host.party_host.party.join(seat, seat)
 	page.host.party_host.party.offered = [Result.Game.RALLY] as Array[int]

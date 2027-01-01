@@ -204,7 +204,7 @@ func test_skid_marks_start_under_each_vehicles_own_rear_wheels() -> void:
 		session.sim.time_s += STEP_S
 		view.update(STEP_S)
 		# Reason for the private field: where a mark begins is kept there until the car has gone far enough.
-		var ends := view._drift._ends
+		var ends := view._drift._trail._ends
 		var n := 0
 		for id: String in view.cars:
 			var i := int(id.substr(1))

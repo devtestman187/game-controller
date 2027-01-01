@@ -66,7 +66,8 @@ func test_the_race_is_loop_b_with_ramps_no_hazards_and_the_lone_player_in_front(
 	eq(session.place(), 1, "place at the start")
 	eq(session.bolts(), 0, "bolts at the start")
 	eq(session.race_over(), false, "over at the start")
-	eq(session.jumps(), {"cpu1": 0, "cpu2": 0, "cpu3": 0, "you": 0} as Dictionary[String, int], "jumps")
+	for id: String in session.sim.cars:
+		eq(session.sim.cars[id].jumps, 0, "jumps of %s" % id)
 
 
 func test_the_cars_wait_out_a_3_second_countdown() -> void:
@@ -121,10 +122,9 @@ func test_a_5_lap_race_runs_to_last_call_and_places() -> void:
 	eq(sorted, ["cpu1", "cpu2", "cpu3", "you"] as Array[String], "every car has a place")
 	eq(session.place(), order.find("you") + 1, "the player's place")
 	eq(session.last_call_left_s(), 0.0, "no call after the end")
-	var jumps := session.jumps()
 	var total := 0
-	for id in jumps:
-		total += jumps[id]
+	for car: RallyCar in session.sim.cars.values():
+		total += car.jumps
 	check(total > 0, "somebody jumped")
 	eq(story.takeoffs, total, "a takeoff event for every jump")
 

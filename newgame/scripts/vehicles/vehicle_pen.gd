@@ -166,12 +166,12 @@ func slab(low: PackedVector3Array, high: PackedVector3Array, color: Color, under
 			flat(low[0], low[i], low[i + 1], color, -up)
 
 
-## A tapered box along z: each end is (z, half width, low y, high y).
-func taper(front: Vector4, back: Vector4, color: Color) -> void:
+## A tapered box along z: each end is (z, half width, low y, high y). `under` adds its lower face.
+func taper(front: Vector4, back: Vector4, color: Color, under := true) -> void:
 	slab([Vector3(-front.y, front.z, front.x), Vector3(front.y, front.z, front.x),
 		Vector3(back.y, back.z, back.x), Vector3(-back.y, back.z, back.x)],
 		[Vector3(-front.y, front.w, front.x), Vector3(front.y, front.w, front.x),
-		Vector3(back.y, back.w, back.x), Vector3(-back.y, back.w, back.x)], color, true)
+		Vector3(back.y, back.w, back.x), Vector3(-back.y, back.w, back.x)], color, under)
 
 
 ## A mudguard: an arc of flat pieces over a wheel whose axle is at `hub`; reach is (radius, width), arc_deg where it
@@ -184,14 +184,18 @@ func guard(hub: Vector3, reach: Vector2, arc_deg: Vector2, color: Color, pieces 
 		box(at, Vector3(reach.y, 0.14, reach.x * step * 1.12), color, Basis(Vector3.RIGHT, a))
 
 
-## A lightning bolt in three convex slabs lying on a surface: `turn`'s Y is the way it faces, its Z the way the tip
-## points.
-func bolt(at: Vector3, turn: Basis, size: float) -> void:
-	var pieces: Array[PackedVector2Array] = [
+## A lightning bolt's outline as three convex pieces, its tip toward +y.
+static func bolt_outline() -> Array[PackedVector2Array]:
+	return [
 		PackedVector2Array([Vector2(-0.06, -0.76), Vector2(0.46, -0.76), Vector2(0.06, -0.14), Vector2(-0.46, 0.14)]),
 		PackedVector2Array([Vector2(-0.46, 0.14), Vector2(0.06, -0.14), Vector2(0.46, -0.14), Vector2(-0.04, 0.14)]),
 		PackedVector2Array([Vector2(-0.04, 0.14), Vector2(0.46, -0.14), Vector2(-0.26, 0.78)])]
-	for piece in pieces:
+
+
+## A lightning bolt in three convex slabs lying on a surface: `turn`'s Y is the way it faces, its Z the way the tip
+## points.
+func bolt(at: Vector3, turn: Basis, size: float) -> void:
+	for piece in bolt_outline():
 		var low := PackedVector3Array()
 		var high := PackedVector3Array()
 		for p in piece:

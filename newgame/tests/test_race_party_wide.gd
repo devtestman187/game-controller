@@ -154,20 +154,21 @@ func test_a_car_anywhere_on_loop_b_is_wholly_on_the_screen() -> void:
 func test_a_car_called_clear_on_loop_b_has_all_the_room() -> void:
 	var track: RallyTrack = RallyTrack.by_id("loop_b")
 	for size: Vector2 in [Vector2(1920, 1080), Vector2(956, 440)]:
-		var eye := Frame.camera_at(track, size)
+		var eye := Frame.camera_at(track, size).affine_inverse()
 		var clear := 0
 		var short := 0
 		for x in range(-80, 260):
 			for y in range(-80, 220):
 				var at := Vector3((x * 0.1 - MIDDLE_B.x) * UNITS, 0.0, (y * 0.1 - MIDDLE_B.y) * UNITS)
-				if not Frame.clear(eye, size, at, 4.0, 3.0 + Frame.WIDE_CLEAR_EXTRA):
+				if not Frame.clear(eye, Frame.edges(size), at, 4.0, 3.0 + Frame.WIDE_CLEAR_EXTRA):
 					continue
 				clear += 1
 				var points := PackedVector3Array()
 				for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD,
 						Vector3.BACK]:
 					points.append(at + way * 4.0)
-				if Frame.room(eye, size, points, 3.0, Frame.WIDE_FREE_SHARE) != Rect2(-3.0, -3.0, 6.0, 6.0):
+				var screen := Frame.edges(size, Frame.WIDE_FREE_SHARE)
+				if Frame.room(eye, screen, points, 3.0) != Rect2(-3.0, -3.0, 6.0, 6.0):
 					short += 1
 		check(clear > 1000, "%s: places called clear: %d" % [size, clear])
 		eq(short, 0, "%s: clear places with less than all the room" % size)
@@ -214,12 +215,12 @@ func test_every_pose_stands_alike_with_the_head_clear() -> void:
 			for kind: DriverState.Kind in [DriverState.Kind.WIN, DriverState.Kind.BUMPED, DriverState.Kind.GAIN]:
 				var rooms: Dictionary[String, Rect2] = {}
 				for id: String in view.cars:
-					rooms[id] = view._room_of(id, Vector2(size), 3.0)
+					rooms[id] = view._screen.room_of(id, 3.0)
 					view._poses.of(id).kind = kind
 				view._poses.dress()
 				# The new mesh alone, before anything has moved with it: the car has the room it had.
 				for id: String in view.cars:
-					moved += 0 if view._room_of(id, Vector2(size), 3.0) == rooms[id] else 1
+					moved += 0 if view._screen.room_of(id, 3.0) == rooms[id] else 1
 				view._draw(INF)
 				for id: String in view.cars:
 					var driver := view.cars[id].get_node("Driver") as MeshInstance3D

@@ -6,6 +6,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
+const ScreenRoom := preload("res://scripts/race/race_screen_room.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Map := preload("res://scripts/race/race_map.gd")
@@ -36,12 +37,12 @@ class Always extends Spread:
 		return false
 
 
-class Watched extends PartyView:
+class Watched extends ScreenRoom:
 	var outlined := 0
 
-	func _outlined_room(id: String, size: Vector2, most: float) -> Rect2:
+	func _outlined_room(id: String, most: float) -> Rect2:
 		outlined += 1
-		return super(id, size, most)
+		return super(id, most)
 
 
 func _session() -> RaceSession:
@@ -59,7 +60,7 @@ func _session() -> RaceSession:
 # A view as it is and one of the old way, each with a race of its own, alike.
 func _pair(size: Vector2i) -> Array[PartyView]:
 	var out: Array[PartyView] = [PartyView.new(), PartyView.new()]
-	out[1]._spread = Always.new()
+	out[1]._screen.spread = Always.new()
 	for view in out:
 		await mount(view, size)
 		view.show_session(_session())
@@ -96,7 +97,7 @@ func test_a_driven_race_is_drawn_bit_for_bit_as_when_the_spread_is_always_asked(
 	for size in SCREENS:
 		var views := await _pair(size)
 		var counted := Counted.new()
-		views[0]._spread = counted
+		views[0]._screen.spread = counted
 		var unlike := 0
 		var aside := 0
 		for i in PICTURES:
@@ -134,9 +135,11 @@ func test_bunching_parting_and_leaving_the_screen_are_drawn_bit_for_bit_as_befor
 
 func test_nothing_is_worked_out_when_nobody_is_near_anything() -> void:
 	for size in SCREENS:
-		var view := Watched.new()
+		var view := PartyView.new()
+		var watched := Watched.new(PartyView.CAR_SCALE, PartyView.DRIVER_SCALE)
 		var spread := Counted.new()
-		view._spread = spread
+		view._screen = watched
+		watched.spread = spread
 		await mount(view, size)
 		view.show_session(_session())
 		_put(view, APART_PLACES)
@@ -144,11 +147,11 @@ func test_nothing_is_worked_out_when_nobody_is_near_anything() -> void:
 		for frame in 120:
 			view.update(STEP_S)
 		spread.asked = 0
-		view.outlined = 0
+		watched.outlined = 0
 		for frame in 60:
 			view.update(STEP_S)
 		eq(spread.asked, 0, "%s: pictures that asked the spread" % size)
-		eq(view.outlined, 0, "%s: outlines worked through" % size)
+		eq(watched.outlined, 0, "%s: outlines worked through" % size)
 		for id: String in view.cars:
 			eq(_aside(view, id), 0.0, "%s: %s aside" % [size, id])
 		unmount()

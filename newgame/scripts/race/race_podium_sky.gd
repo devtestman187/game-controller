@@ -5,6 +5,7 @@ extends Node3D
 const Models := preload("res://scripts/models.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 const ToyPaint := preload("res://scripts/toy_paint.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 ## The bursts stand this far ahead of the camera, in the fireworks' own stage of 31 units from middle to top.
 const AHEAD := 52.0
@@ -14,6 +15,16 @@ const PLACES: Array[Vector4] = [Vector4(-37, 19, 2.1, 9), Vector4(37, 20, 2.72, 
 const CONFETTI := 150
 const CONFETTI_AHEAD := 12.0
 const CONFETTI_FROM_S := 1.6
+const BIT_UNITS := 0.11
+## How many times a piece of speed 1 crosses the picture in a second, and how many falls the last one waits.
+const FALLS_PER_S := 0.24
+const LATEST_START := 0.9
+const SWAY_UNITS := 0.2
+const SWAY_RAD_PER_S := 2.3
+const TURN_RAD_PER_S := 4.0
+## A piece in the MultiMesh's buffer: three rows of four numbers for its place, and one for its color.
+const PLACE_ROWS := 3
+const BIT_ROWS := 4
 ## Paint that names no player; the blue is the toys' own.
 const CONFETTI_INKS: Array[Color] = [ToyPaint.COLORS[0], Color("#b35cf0"), Color("#ff69bd"), Color("#ffd23f"),
 	Color.WHITE]
@@ -22,6 +33,11 @@ var _works := Fireworks.new()
 var _confetti := MultiMesh.new()
 ## For each piece: across (-1..1), start, speed, turn.
 var _bits: Array[Vector4] = []
+## What each piece turns about.
+var _axes := PackedVector3Array()
+var _falling: MultiMeshInstance3D
+## The confetti's buffer, a row of four numbers at a time, written whole once a picture; the colors only at the start.
+var _rows := PackedVector4Array()
 var _fov := 30.0
 
 
@@ -58,41 +74,50 @@ func build_confetti() -> void:
 	var m := Models.Mesher.new()
 	m.quad(PackedVector3Array([Vector3(-0.5, -0.32, 0), Vector3(0.5, -0.32, 0), Vector3(0.5, 0.32, 0),
 		Vector3(-0.5, 0.32, 0)]), Color.WHITE, Vector3.BACK)
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_confetti.transform_format = MultiMesh.TRANSFORM_3D
 	_confetti.use_colors = true
-	_confetti.mesh = m.mesh(paint)
+	_confetti.mesh = m.mesh(Flat.paint())
 	_confetti.instance_count = CONFETTI
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
+	_rows.resize(CONFETTI * BIT_ROWS)
 	for i in CONFETTI:
-		_confetti.set_instance_color(i, CONFETTI_INKS[i % CONFETTI_INKS.size()])
+		var ink := CONFETTI_INKS[i % CONFETTI_INKS.size()]
+		_rows[i * BIT_ROWS + PLACE_ROWS] = Vector4(ink.r, ink.g, ink.b, ink.a)
 		var across := random.randf_range(-1.0, 1.0)
 		# Fewer pieces over the middle, where the faces and numbers are.
 		if i % 6 != 0:
 			across = signf(across) * lerpf(0.45, 1.0, absf(across))
 		_bits.append(Vector4(across, random.randf(), random.randf_range(0.7, 1.4), random.randf_range(0.0, TAU)))
-	var many := MultiMeshInstance3D.new()
-	many.multimesh = _confetti
-	many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(many)
+		_axes.append(Vector3(sin(_bits[i].w), cos(_bits[i].w), 0.3).normalized())
+	_falling = MultiMeshInstance3D.new()
+	_falling.multimesh = _confetti
+	_falling.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_falling)
 
 
 ## `aspect` is the screen's width over its height.
 func pose(t_s: float, aspect: float) -> void:
 	_works.set_time(t_s)
+	_falling.visible = t_s > CONFETTI_FROM_S
+	if not _falling.visible:
+		return
 	var half := CONFETTI_AHEAD * tan(deg_to_rad(_fov * 0.5))
 	for i in CONFETTI:
 		var b := _bits[i]
-		var fall := (t_s - CONFETTI_FROM_S) * 0.24 * b.z - b.y * 0.9
-		var shown := t_s > CONFETTI_FROM_S and fall > 0.0
+		var fall := (t_s - CONFETTI_FROM_S) * FALLS_PER_S * b.z - b.y * LATEST_START
+		var row := i * BIT_ROWS
+		if fall <= 0.0:
+			# Still to come: no size.
+			for axis in PLACE_ROWS:
+				_rows[row + axis] = Vector4.ZERO
+			continue
+		# From a little over the picture to a little under it.
 		var y := half * (1.08 - 2.16 * fposmod(fall, 1.0))
-		var x := b.x * half * aspect + 0.2 * sin(t_s * 2.3 + b.w)
-		var turn := Basis(Vector3(sin(b.w), cos(b.w), 0.3).normalized(), t_s * 4.0 * b.z + b.w)
-		var size := 0.11 if shown else 0.0
-		_confetti.set_instance_transform(i,
-			Transform3D(turn.scaled_local(Vector3.ONE * size), Vector3(x, y, -CONFETTI_AHEAD)))
+		var x := b.x * half * aspect + SWAY_UNITS * sin(t_s * SWAY_RAD_PER_S + b.w)
+		var turn := Basis(_axes[i], t_s * TURN_RAD_PER_S * b.z + b.w)
+		var turned := turn.scaled_local(Vector3.ONE * BIT_UNITS).transposed()
+		_rows[row] = Vector4(turned.x.x, turned.x.y, turned.x.z, x)
+		_rows[row + 1] = Vector4(turned.y.x, turned.y.y, turned.y.z, y)
+		_rows[row + 2] = Vector4(turned.z.x, turned.z.y, turned.z.z, -CONFETTI_AHEAD)
+	_confetti.buffer = _rows.to_byte_array().to_float32_array()

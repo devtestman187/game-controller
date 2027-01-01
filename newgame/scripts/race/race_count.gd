@@ -9,6 +9,10 @@ const Ink := preload("res://scripts/ink.gd")
 ## same font size, so its capital is as high as a digit and its card as high as theirs: no jump, and no more road hidden.
 const DIGIT_HIGH := 1.0 / 3.0
 const GO := "Go!"
+## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
+const GO_SHOW_S := 1.0
+## Float slack, so that pictures adding up to exactly that long count as that long.
+const TIMER_SLACK_S := 1e-9
 ## The digit that sizes them all and their card, so that neither changes between 3, 2 and 1.
 const SIZING_DIGIT := "3"
 ## Clear card round the ink, as a share of the font size.
@@ -29,6 +33,9 @@ var _screen := Vector2.ZERO
 var _safe := Rect2()
 var _place_px := 0
 var _covered := false
+# Whether a race's count ran when it was last followed, and what is left of its "Go!".
+var _counting := false
+var _go_left_s := 0.0
 
 
 func _init() -> void:
@@ -44,6 +51,27 @@ func lay_out_count(screen: Vector2, safe: Rect2, place_px := 0) -> void:
 	_place_px = place_px
 	if not label.text.is_empty():
 		_fit()
+
+
+## A race's start: the digits while `left_s` of its count is left, then "Go!", then nothing. delta_s: the race time
+## since the last call.
+func follow(left_s: float, delta_s: float) -> void:
+	if left_s > 0.0:
+		_counting = true
+		show_count(str(ceili(left_s)))
+	elif _counting:
+		_counting = false
+		_go_left_s = GO_SHOW_S
+		show_count(GO)
+	else:
+		_go_left_s = maxf(0.0, _go_left_s - delta_s)
+	visible = _counting or _go_left_s > TIMER_SLACK_S
+
+
+## The race it followed is over or another begins: no "Go!" is left of it.
+func stop() -> void:
+	_counting = false
+	_go_left_s = 0.0
 
 
 func show_count(text: String) -> void:

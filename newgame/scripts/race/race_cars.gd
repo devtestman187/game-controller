@@ -25,6 +25,7 @@ const Limits := preload("res://scripts/limits.gd")
 const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const EffectMeshes := preload("res://scripts/race/race_effect_meshes.gd")
 
 ## Both screens draw the cars this much under the size they were made for: a tenth smaller, so that they have room.
 const SMALLER := 0.9
@@ -159,6 +160,11 @@ static func looks_for(ids: Array[String], players: Array[RacePlayer], marked_id 
 	return out
 
 
+## The same for all cars of a race, in the grid's order.
+static func looks_in(session: RaceSession) -> Array[CarLook]:
+	return looks_for(session.car_ids(), session.players)
+
+
 ## Each car's color and hat, in the order they were built.
 func car_looks() -> Array[CarLook]:
 	return _looks
@@ -255,7 +261,7 @@ static func _shift_rows(rows: PackedVector4Array, index: int, by: Vector3) -> vo
 # A pointer over the player's car.
 func _mark(kit: Kit, body: Node3D) -> void:
 	var m := Models.Mesher.new()
-	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.38, 0.65), Color("#ffd23f"), 8)
+	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.38, 0.65), EffectMeshes.GOLD, 8)
 	m.cylinder(Vector3(0, 0.355, 0), Vector3(0.38, 0.38, 0.06), Kit.WHITE, 8)
 	_marker = kit.instance(m.mesh(kit.material), "Marker", false, body)
 	_marker_crown = crown_of(body)

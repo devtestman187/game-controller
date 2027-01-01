@@ -45,6 +45,9 @@ var _trees: MultiMeshInstance3D
 var _tree_places: Array[Transform3D] = []
 var _seen := MultiMesh.new()
 var _all_trees: MultiMesh
+## Where the camera stood when the trees were last picked, and its opening and screen.
+var _trimmed_from: Transform3D
+var _trimmed_lens: Projection
 var _view: Node
 var _scene: Node3D
 var _session: RaceSession
@@ -87,13 +90,17 @@ func step(drawing := true) -> void:
 
 
 ## Draws only the trees `eye` can see as it stands now: they are the town's most triangles, and a MultiMesh is drawn
-## whole. The race's own trees come back with restore_trees().
+## whole. The race's own trees come back with restore_trees(). While the camera stands, they are the same ones.
 func trim_trees(eye: Camera3D) -> void:
 	if _trees == null:
 		return
 	if _all_trees == null:
 		_all_trees = _trees.multimesh
 		_trees.multimesh = _seen
+	elif eye.global_transform == _trimmed_from and eye.get_camera_projection() == _trimmed_lens:
+		return
+	_trimmed_from = eye.global_transform
+	_trimmed_lens = eye.get_camera_projection()
 	var shown := 0
 	for at in _tree_places:
 		if _sees(eye, at):
@@ -129,8 +136,9 @@ func building() -> bool:
 	return not _todo.is_empty() or (stage != null and stage.left() > 0)
 
 
+## Everything at once; with no view yet, all but the first drawings, which adopt() makes possible.
 func finish() -> void:
-	while left() > 0:
+	while building() or (_view != null and left() > 0):
 		step()
 
 
@@ -148,10 +156,8 @@ func adopt(view: Node, session: RaceSession) -> bool:
 
 # The color set in use and each car with its look: what the toys and vehicles are made from.
 static func _made_for_of(session: RaceSession) -> Array[String]:
-	var ids: Array[String] = []
-	ids.assign(session.sim.cars.keys())
 	var out: Array[String] = []
-	for look in Cars.looks_for(ids, session.players):
+	for look in Cars.looks_in(session):
 		out.append("%s %s %s %s %s" % [look.id, look.paint_key(), look.hat, look.animal, look.face])
 	out.sort()
 	out.append(str(PlayerColors.active()))
@@ -172,22 +178,9 @@ func drop() -> void:
 	sky = null
 
 
-func _humans() -> Array[String]:
-	var out: Array[String] = []
-	for player in _session.players:
-		out.append(player.id)
-	return out
-
-
-func _ids() -> Array[String]:
-	var out: Array[String] = []
-	out.assign(_session.sim.cars.keys())
-	return out
-
-
 func _make_stage() -> void:
-	var standing := Cast.who(_ids(), _humans()).size()
-	stage = Stage.new(Cars.looks_for(_ids(), _session.players), clampi(standing, 2, 3))
+	var standing := Cast.who(_session.car_ids(), _session.player_ids()).size()
+	stage = Stage.new(Cars.looks_in(_session), clampi(standing, 2, 3))
 	stage.visible = false
 	_scene.find_child("Fountain", true, false).add_child(stage)
 
@@ -226,7 +219,7 @@ func _find_town() -> void:
 
 
 func _warm_on() -> void:
-	stage.arrange(Cast.who(_ids(), _humans()))
+	stage.arrange(Cast.who(_session.car_ids(), _session.player_ids()))
 	stage.position = WARM_AT
 	stage.scale = Vector3.ONE * WARM_SIZE
 	stage.visible = true

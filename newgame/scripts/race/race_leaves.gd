@@ -13,6 +13,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceMap := preload("res://scripts/race/race_map.gd")
 const Town := preload("res://scripts/race/race_town_loop_b.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
+const Flat := preload("res://scripts/race/race_flat.gd")
 
 const LEAVES_A_BURST := 22
 ## Room for two bursts of a car: a second hit can come before the first has gone.
@@ -86,9 +87,8 @@ func _burst(track: RallyTrack, edges: CarEdges, car_scale: float, now: float) ->
 		_pool.add(from, way * car_scale, turned.scaled(Vector3.ONE * size), now)
 
 
-# A spread of values 0..1 that is the same in every run.
 func _chance(step: float) -> float:
-	return fposmod(_thrown * step, 1.0)
+	return Pool.spread(_thrown, step)
 
 
 ## The leaf's mesh, made once and kept.
@@ -107,18 +107,12 @@ static func _leaf() -> ArrayMesh:
 		var near_tip := Vector3(0.12, 0.0, 0.27 * side)
 		m.flat(stem, near_stem, near_tip, color, Vector3.UP)
 		m.flat(stem, near_tip, tip, color, Vector3.UP)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m.mesh(material)
+	return m.mesh(Flat.paint())
 
 
 static func _kind() -> Pool.Kind:
 	var out := Pool.Kind.new()
 	out.node_name = "Leaves"
-	out.places_a_car = LEAVES_A_CAR
 	out.life_s = LIFE_S
 	out.gravity = GRAVITY_UNITS_PER_S2
 	out.goes_from = 0.7

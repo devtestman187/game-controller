@@ -125,8 +125,8 @@ func test_the_box_on_the_screen_follows_the_pose_shown() -> void:
 		session.run_for(STEP_S)
 		view.update(STEP_S)
 	# Without the car and its shadow, so that the box is the driver's (and the car's own place under them).
-	view._outlines["p0"][0] = PackedVector3Array()
-	view._outlines["p0"][1] = PackedVector3Array()
+	view._screen.outlines["p0"][0] = PackedVector3Array()
+	view._screen.outlines["p0"][1] = PackedVector3Array()
 	var hands: Array[Vector2] = []
 	for hand: Vector3 in _hands(Vector2i(DriverState.Kind.BUMPED, 0)):
 		# The outer side of each hand, 0.3 of its 0.42 out from its middle: well past a plain head's side.
@@ -135,7 +135,7 @@ func test_the_box_on_the_screen_follows_the_pose_shown() -> void:
 	var held: Dictionary[int, int] = {}
 	for kind: int in [DriverState.Kind.PLAIN, DriverState.Kind.BUMPED]:
 		_force(view, "p0", Vector2i(kind, 0))
-		view._box_cars()
+		view._screen.box_cars()
 		held[kind] = int(view.car_boxes[0].has_point(hands[0])) + int(view.car_boxes[0].has_point(hands[1]))
 		if kind == DriverState.Kind.PLAIN:
 			check(not view.car_boxes[0].has_point(hands[0]), "the driver's right hand lies inside a plain driver's box")
@@ -301,7 +301,7 @@ func test_a_driven_minute_keeps_every_pose_in_reach_on_the_screen_and_off_the_ne
 				var furthest: Array = FURTHEST_S[pose.x]
 				_move(view, id, furthest[int(step / float(LOOK_EVERY)) % furthest.size()])
 				var body := view.cars[id]
-				var reach := view._reach[id].x + 0.001
+				var reach := view._screen.reach[id].x + 0.001
 				for p: Vector3 in body.transform * _driver(view, id).transform * points[id]:
 					if p.distance_to(body.position) > reach:
 						beyond += 1

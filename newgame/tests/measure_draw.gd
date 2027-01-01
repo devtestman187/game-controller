@@ -11,7 +11,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const PartyHud := preload("res://scripts/race/race_party_hud.gd")
-const Frame := preload("res://scripts/race/race_party_frame.gd")
+const ScreenRoom := preload("res://scripts/race/race_screen_room.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Acts := preload("res://scripts/race/race_whale_acts.gd")
@@ -120,7 +120,7 @@ func _picture(busy: String, i: int) -> void:
 	marks.append(Time.get_ticks_usec())
 	_part_and_write()
 	marks.append(Time.get_ticks_usec())
-	_view._box_cars()
+	_view._screen.box_cars()
 	marks.append(Time.get_ticks_usec())
 	_view._pieces.place(_session.sim, "")
 	marks.append(Time.get_ticks_usec())
@@ -141,7 +141,9 @@ func _picture(busy: String, i: int) -> void:
 
 # Parting the cars ends with their one write; older drawing code writes them as it places and parts them.
 func _part_and_write() -> void:
-	_view._part_cars(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
+	var moves := _view._screen.moves(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
+	for id in moves:
+		_view._cars.shift(id, moves[id])
 	if _view._cars.has_method("write"):
 		_view._cars.call("write")
 
@@ -182,9 +184,9 @@ func _stars_us() -> int:
 
 func _room_us() -> int:
 	var from := Time.get_ticks_usec()
-	var most := Spread.MOST * PartyView.HEAD_UNITS * PartyView.CAR_SCALE * PartyView.DRIVER_SCALE
+	var most := Spread.MOST * ScreenRoom.HEAD_UNITS * PartyView.CAR_SCALE * PartyView.DRIVER_SCALE
 	for id: String in _view.cars:
-		Frame.room(_view.camera.transform, Vector2(SIZE), _view._drawn_outline(id), most)
+		_view._screen._outlined_room(id, most)
 	return Time.get_ticks_usec() - from
 
 
