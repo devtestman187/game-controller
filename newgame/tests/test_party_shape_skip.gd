@@ -212,6 +212,24 @@ func test_everybody_gone_inside_the_look_the_race_counts() -> void:
 	_counted([3, 1], [1, 0], "all gone")
 
 
+## The system may close the big screen's app there, so the race is counted and saved first. Back again, the results are
+## there, paused until somebody goes on.
+func test_the_host_in_the_background_inside_the_look_counts_and_saves_the_race_once() -> void:
+	await to_shape_match(2)
+	_won()
+	var saves: Array[int] = [0]
+	party().save_due.connect(func() -> void: saves[0] += 1)
+	page.host.party_host.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	eq([party().phase, party().paused, saves[0]], [Party.Phase.RESULTS, true, 1], "counted, waiting and saved")
+	page.host.party_host.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	go()
+	check(party().paused, "still waits")
+	screen(Asks.What.GO_ON)
+	shows(["shape", "results"], ["results"], "back again")
+	_counted([3, 1], [1, 0], "in the background")
+	eq(saves[0], 1, "saved once")
+
+
 ## The evening of the finished picture is over under the results, as when nobody skips.
 func test_skipped_at_dusk_the_results_stand_over_the_day() -> void:
 	await to_shape_match(2)
