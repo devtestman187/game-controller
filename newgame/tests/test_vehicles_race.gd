@@ -10,6 +10,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
@@ -220,6 +221,17 @@ func test_skid_marks_start_under_each_vehicles_own_rear_wheels() -> void:
 func test_three_races_leave_nothing_behind() -> void:
 	var view := View.new()
 	await mount(view, SIZE)
+	# The first round makes what is kept for later ones. Forgetting the meshes before each round after it makes every
+	# body and material anew, so that one that is held on to shows in the count.
+	var objects: Array[float] = []
+	for round_number in 3:
+		Kept.forget()
+		await _three_races(view)
+		objects.append(Performance.get_monitor(Performance.OBJECT_COUNT))
+	eq(objects[2], objects[1], "objects, meshes and materials among them, after a third round")
+
+
+func _three_races(view: View) -> void:
 	var before := 0.0
 	# Two players race alone: bear and cat have 10 wheels, frog and lion 7, bunny and dino 8.
 	for animals: Array in [["bear", "cat"], ["frog", "lion"], ["bunny", "dino"]]:
