@@ -40,7 +40,9 @@ var _current: Moment
 var _voice: AudioStreamPlayer
 var _left_s := 0.0
 var _gap_s := 0.0
-var _answering := false
+var _answered := false
+## What is still to be asked after the running sentence: the answer, then a third one.
+var _next: Array[Callable] = []
 var _pending: Moment
 var _pending_age_s := 0.0
 var _clock_s := 0.0
@@ -116,6 +118,7 @@ func forget() -> void:
 	_pending = null
 	_drop_voice()
 	_current = null
+	_next.clear()
 	_left_s = 0.0
 	_gap_s = 0.0
 
@@ -147,7 +150,7 @@ func music_duck_db() -> float:
 
 # Also through the short gap before an answer, so that nothing swells between the two.
 func _talks_on() -> bool:
-	return _voice != null or (_gap_s > 0.0 and not _answering and _current != null and not _silent(_current.lead))
+	return _voice != null or (_gap_s > 0.0 and _current != null and (_answered or not _silent(_current.lead)))
 
 
 func _advance(delta_s: float) -> void:
@@ -166,7 +169,7 @@ func _advance(delta_s: float) -> void:
 func _end_sentence() -> void:
 	_drop_voice()
 	_left_s = 0.0
-	if _answering or not _current.reply.is_valid() or _outranked():
+	if _next.is_empty() or _outranked():
 		_close()
 	else:
 		_gap_s = ANSWER_AFTER_S
@@ -176,20 +179,21 @@ func _outranked() -> bool:
 	return _pending != null and _pending.rank > _current.rank
 
 
+# The next sentence of the exchange that holds and can be played: one left out does not take the rest along.
 func _answer() -> void:
 	_gap_s = 0.0
-	if _outranked():
-		_close()
+	while not _next.is_empty() and not _outranked():
+		var ask: Callable = _next.pop_front()
+		var line: Line = ask.call()
+		if line == null or _silent(line):
+			continue
+		var stream: AudioStream = takes.take(line.slug())
+		if stream == null or not (_current.free or _has_room(stream.get_length())):
+			continue
+		_answered = true
+		_speak(line.slug(), stream)
 		return
-	var line: Line = _current.reply.call()
-	var stream: AudioStream = null
-	if line != null and not _silent(line):
-		stream = takes.take(line.slug())
-	if stream == null or not (_current.free or _has_room(stream.get_length())):
-		_close()
-		return
-	_answering = true
-	_speak(line.slug(), stream)
+	_close()
 
 
 func _close() -> void:
@@ -224,7 +228,8 @@ func _begin(moment: Moment) -> void:
 		if stream == null or not (moment.free or _has_room(stream.get_length())):
 			return
 	_current = moment
-	_answering = false
+	_answered = false
+	_next.assign([moment.reply, moment.then].filter(func(ask: Callable) -> bool: return ask.is_valid()))
 	if moment.said.is_valid():
 		moment.said.call()
 	if stream == null:

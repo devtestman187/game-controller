@@ -12,6 +12,8 @@ var lead: Line
 var still := Callable()
 ## Asked when the answer's turn comes: gives the answer's Line, or null where it is not true any more.
 var reply := Callable()
+## Asked after the answer, for a third sentence: as `reply`. An answer left out does not take it along.
+var then := Callable()
 var rank := Rank.MINOR
 ## Free of the quiet rules: the count, the last lap and the win.
 var free := false
