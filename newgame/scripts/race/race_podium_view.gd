@@ -89,6 +89,8 @@ func follow() -> void:
 		_end()
 		_drop()
 		_session = race
+		# The same picture may be planned anew for a track without one.
+		_with_fountain = null
 		if race == null:
 			return
 	var clock := _page.clock_now()
@@ -121,7 +123,7 @@ func _exit_tree() -> void:
 		_given = null
 
 
-# The race's picture, once it has its fountain. It is searched only until then: every picture asks.
+# The race's picture, once it has its fountain. In each race it is searched only until then: every picture asks.
 func _scene() -> Node3D:
 	var whole: Node3D = _page.view if _page.view != null else _page.world
 	if whole != null and whole != _with_fountain:

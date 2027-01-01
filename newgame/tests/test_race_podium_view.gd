@@ -35,8 +35,8 @@ func _open(count: int) -> void:
 	_host.party_host.options.car_speed = 5.0
 
 
-# From the lobby or the board into a race with its page up.
-func _race() -> void:
+# From the lobby or the board into a race.
+func _to_game() -> void:
 	var party: Party = _host.party_host.party
 	if party.phase == Party.Phase.LOBBY:
 		_host.party_host.ask(Asks.What.START, party.turn)
@@ -48,6 +48,11 @@ func _race() -> void:
 			break
 		past_goal(party)
 		_host.picture(100)
+
+
+# The same with its page up.
+func _race() -> void:
+	_to_game()
 	_page = RallyPage.new()
 	_page.graphics = Graphics.new(FakeGraphicsFile.new())
 	_page.finger = true
@@ -238,6 +243,28 @@ func test_the_race_is_searched_once_for_its_fountain_and_not_in_every_picture() 
 		ending.follow()
 	check(ending.stage != null, "the ending is being built")
 	eq(ending.searches, 1, "searches in 60 pictures")
+
+
+## The next race may be on a track with no fountain, in the same picture node.
+func test_the_next_race_is_searched_for_its_own_fountain() -> void:
+	await _open(2)
+	_race()
+	var ending := Counted.new(_page)
+	_page.add_child(ending)
+	_host.picture(16)
+	ending.follow()
+	eq(ending.searches, 1, "searches in the first race")
+	var first := _page.view
+	_to_ending(100)
+	_out_of_game()
+	_host.party_host.ask(Asks.What.NEXT, _host.party_host.party.turn)
+	_host.picture(8000)
+	_to_game()
+	for i in 3:
+		_host.picture(16)
+		ending.follow()
+	check(_page.view == first and _page.race_now() != null, "another race in the same picture")
+	eq(ending.searches, 2, "searches after the second race began")
 
 
 func test_two_players_get_two_steps() -> void:
