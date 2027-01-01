@@ -227,6 +227,8 @@ func _gone(nodes_before: int, orphans_before: int) -> void:
 	again.pressed.emit()
 	await settle()
 	check(page.go_back(), "back from the lobby")
+	# The title asks for its own piece in its first picture; only then does the lobby's fade.
+	await settle()
 	await _sounds_go_on(2.0)
 	check(page.host == null, "at the title")
 	_only_the_music("dance-c.ogg", "at the title")
