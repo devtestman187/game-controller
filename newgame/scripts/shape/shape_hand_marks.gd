@@ -10,6 +10,7 @@ const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Hand := preload("res://scripts/shape/shape_hand.gd")
 const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
+const Crosses := preload("res://scripts/shape/shape_crosses.gd")
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 const PieceModels := preload("res://scripts/shape/shape_models.gd")
 const Models := preload("res://scripts/models.gd")
@@ -36,7 +37,7 @@ var lit: Array[MeshInstance3D] = []
 var outlines: Array[MeshInstance3D] = []
 ## One mesh for every wrong piece's outline, and one draw for all badges of a kind.
 var wrong := MeshInstance3D.new()
-var crosses := MultiMeshInstance3D.new()
+var crosses := Crosses.new()
 var checks := MultiMeshInstance3D.new()
 ## By piece: the outline it had when it last lay wrong. Worked out again only when it lies somewhere else.
 var wrong_parts: Dictionary[int, Models.Mesher] = {}
@@ -98,6 +99,7 @@ func show_board(board: Board, delta_s: float, playing: bool, covered: Array[Rect
 		sizes := PackedFloat64Array()) -> void:
 	_time_s += delta_s
 	_show_wrong(board, covered)
+	crosses.fade(board)
 	var fitting := 0
 	for i in mini(board.hands.size(), outlines.size()):
 		var hand := board.hands[i]
@@ -159,7 +161,7 @@ func _show_wrong(board: Board, covered: Array[Rect2]) -> void:
 	_covered.assign(covered)
 	var high := BoardNode.lying_top(board.lies.size()) + Marks.SIGN_OVER + Shapes.PART_STEP
 	for n in _wrong.size():
-		_set_badge(crosses, n, Marks.badge_at(board, _wrong[n], covered), high)
+		crosses.put(n, BoardNode.world_at(Marks.badge_at(board, _wrong[n], covered), high))
 
 
 ## Looks which pieces lie wrong, and builds their outlines if they are others than before or lie elsewhere.
@@ -175,7 +177,7 @@ func _find_wrong(board: Board) -> void:
 		return
 	_wrong = found
 	_wrong_places = places
-	crosses.multimesh.visible_instance_count = found.size()
+	crosses.mark(found)
 	var m := Models.Mesher.new()
 	for n in found.size():
 		m.add_shifted(_wrong_part(board, found[n], places[n]))
@@ -198,14 +200,13 @@ static func _set_badge(into: MultiMeshInstance3D, index: int, at: Vector2, heigh
 
 
 func _build_badges(all: Array[Same], count: int) -> void:
-	var cross := Models.Mesher.new()
-	Shapes.cross_badge(cross, Vector2.ZERO, 0.0)
+	var cross := Crosses.badge()
 	var check := Models.Mesher.new()
 	Shapes.check_badge(check, Vector2.ZERO, 0.0)
-	var meshes: Array[ArrayMesh] = [cross.mesh(_flat), check.mesh(_flat)]
+	var fits := check.mesh(_flat)
 	for node in all:
-		node.crosses.multimesh = _many(meshes[0], count)
-		node.checks.multimesh = _many(meshes[1], count)
+		node.crosses.fill(cross, count)
+		node.checks.multimesh = _many(fits, count)
 
 
 static func _many(mesh: ArrayMesh, count: int) -> MultiMesh:

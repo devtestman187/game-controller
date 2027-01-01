@@ -107,6 +107,19 @@ func test_the_held_piece_is_lifted_and_bigger() -> void:
 
 
 ## Lets the screen's time pass, so that the toy gets where it is going.
+## The field box of the white disc of the one X.
+func _badge(scene: Scene) -> Rect2:
+	eq(scene.marks.crosses.pieces.size(), 1, "one X")
+	check(scene.marks.crosses.is_visible_in_tree(), "and it shows")
+	var mesh := scene.marks.crosses.multimesh.mesh
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = scene.marks.crosses.places[0]
+	var out := _box(node, WHITE)
+	node.free()
+	return out
+
+
 func _pass(scene: Scene, seconds: float) -> void:
 	for i in roundi(seconds / 0.05):
 		scene.time_s += 0.05
@@ -151,7 +164,7 @@ func test_a_wrong_piece_has_a_red_edge_and_a_badge_at_its_corner() -> void:
 	var red := _box(scene.marks.signs, RED)
 	check(red.encloses(Rect2(55, 45, 10, 10)), "red edge around the piece: %s" % red)
 	# The badge is a white disc on the top right corner.
-	var badge := _box(scene.marks.signs, WHITE)
+	var badge := _badge(scene)
 	check(badge.get_center().distance_to(Vector2(65, 45)) < 0.2, "badge at %s" % badge.get_center())
 	check(badge.size.x >= 7.0, "badge big enough: %s" % badge.size.x)
 
@@ -164,7 +177,7 @@ func test_the_badge_goes_to_another_corner_when_the_toy_is_on_it() -> void:
 	scene.game.board.pointer = Vector2(72, 50)
 	_pass(scene, 1.0)
 	check(absf(scene.marks.toy.spot().x - 65.0) < 0.2, "the toy is there: %s" % scene.marks.toy.spot())
-	var badge := _box(scene.marks.signs, WHITE)
+	var badge := _badge(scene)
 	check(badge.get_center().distance_to(Vector2(55, 45)) < 0.2, "badge at %s" % badge.get_center())
 
 

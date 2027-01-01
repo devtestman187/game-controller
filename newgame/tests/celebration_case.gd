@@ -73,6 +73,7 @@ func _nothing_left(scene: Scene, day: Array) -> void:
 	var outlines: Node = scene.view.shelf.lines
 	eq(scene.find_children("*", "MultiMeshInstance3D", true, false).filter(
 		func(node: Node3D) -> bool: return node != outlines and not scene.celebration.warm.has(node) \
+			and not scene.celebration.warm.has(node.get_parent()) \
 			and not scene.marks.is_ancestor_of(node)).size(), 0, "no fireworks left")
 	eq(_light(scene), day, "the day's light to the last number")
 	check(not scene.celebration.job.working(), "the task is joined")
