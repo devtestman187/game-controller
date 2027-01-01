@@ -1,5 +1,5 @@
 extends "res://tests/case.gd"
-## The settings panel's eight rows: two columns of four, what a child can hit and read, the walk with a remote or pad,
+## The settings panel's nine rows: a column of five and one of four, what a child can hit and read, the walk with a remote or pad,
 ## and the camera that moves behind it.
 
 const Readability := preload("res://tests/readability.gd")
@@ -18,9 +18,11 @@ const PHONE := Vector2i(844, 390)
 const PHONE_SAFE := Rect2(47, 0, 750, 369)
 const TABLET := Vector2i(1024, 768)
 ## Rows in the order of the panel: the left column, then the right.
-const LAPS := 5
-const CAMERA := 6
-const TILT := 7
+const LAPS := 6
+const CAMERA := 7
+const TILT := 8
+## The left column's rows; the right column starts at this index and has one fewer.
+const LEFT := 5
 ## The words' and the title's size before there were two columns: 0.055 and 0.08 of the safe height (369 and 768).
 const PHONE_TEXT_PX := 20
 const PHONE_TITLE_PX := 30
@@ -43,12 +45,12 @@ func _race(saved := "", size := PHONE, safe: Variant = PHONE_SAFE) -> RaceScene:
 	return scene
 
 
-## The open panel, or null when it has not its eight rows.
+## The open panel, or null when it has not its nine rows.
 func _open(scene: RaceScene) -> Panel_:
 	scene.start_card.sliders_pressed.emit()
 	await settle()
-	eq(scene.sliders.minus.size(), 8, "rows in the panel")
-	return scene.sliders if scene.sliders.minus.size() == 8 else null
+	eq(scene.sliders.minus.size(), 9, "rows in the panel")
+	return scene.sliders if scene.sliders.minus.size() == 9 else null
 
 
 func _key(scene: RaceScene, code: Key) -> void:
@@ -89,8 +91,8 @@ func _check_sizes(panel: Panel_, safe: Rect2, text_px: int, title_px: int) -> vo
 	var things: Array[Control] = []
 	things.append_array(_buttons(panel))
 	things.append_array(_labels(panel))
-	# Reset, Back, 8 minus, 8 plus, the title, 8 names and 8 values.
-	eq(things.size(), 35, "things")
+	# Reset, Back, 9 minus, 9 plus, the title, 9 names and 9 values.
+	eq(things.size(), 39, "things")
 	for i in things.size():
 		var box := things[i].get_global_rect()
 		check(safe.grow(0.5).encloses(box), "%s %s outside %s" % [things[i].name, box, safe])
@@ -112,36 +114,38 @@ func _check_sizes(panel: Panel_, safe: Rect2, text_px: int, title_px: int) -> vo
 
 
 func _check_columns(panel: Panel_) -> void:
-	for i in 4:
+	for i in LEFT:
 		var left := panel.names[i].get_global_rect()
-		var right := panel.names[i + 4].get_global_rect()
 		eq(left.position.x, panel.names[0].get_global_rect().position.x, "left column, row %d" % i)
-		eq(right.position.x, panel.names[4].get_global_rect().position.x, "right column, row %d" % i)
-		eq(right.position.y, left.position.y, "the two columns' row %d is one line" % i)
-		check(right.position.x > panel.plus[i].get_global_rect().end.x, "row %d: right of the left column" % i)
 		if i > 0:
 			check(left.position.y > panel.minus[i - 1].get_global_rect().position.y, "row %d is under row above" % i)
+		if i == LEFT - 1:
+			continue
+		var right := panel.names[i + LEFT].get_global_rect()
+		eq(right.position.x, panel.names[LEFT].get_global_rect().position.x, "right column, row %d" % i)
+		eq(right.position.y, left.position.y, "the two columns' row %d is one line" % i)
+		check(right.position.x > panel.plus[i].get_global_rect().end.x, "row %d: right of the left column" % i)
 
 
-## The words of the eight rows, and each row's longest value: the top of every row, then "1.25 tiles".
+## The words of the nine rows, and each row's longest value: the top of every row, then "1.25 tiles".
 func _check_case(size: Vector2i, safe: Rect2, text_px: int, title_px: int) -> void:
 	var scene := await _race("", size, safe)
 	var panel := await _open(scene)
 	if panel == null:
 		return
-	eq(panel.names.map(func(l: Label) -> String: return l.text), ["Car speed", "Car size", "Jump length",
+	eq(panel.names.map(func(l: Label) -> String: return l.text), ["Car speed", "Bump strength", "Car size", "Jump length",
 		"Other drivers", "Steering help", "Laps", "Camera", "Camera tilt"], "the words")
 	for long_values: bool in [false, true]:
 		if long_values:
-			for row in 8:
+			for row in 9:
 				for i in 20:
 					# The camera stays on Near, so that the tilt row is measured lit as well.
 					if row != CAMERA:
 						panel.plus[row].pressed.emit()
 			for i in 3:
-				panel.minus[2].pressed.emit()
+				panel.minus[3].pressed.emit()
 			await settle()
-			eq([panel.shown[2].text, panel.shown[LAPS].text, panel.shown[TILT].text],
+			eq([panel.shown[3].text, panel.shown[LAPS].text, panel.shown[TILT].text],
 				["1.25 tiles", "10", "80°"], "long values")
 		var found: Dictionary = Readability.check(panel, Vector2(size))
 		eq(found.faults, [] as Array[String], "faults at %s" % size)
@@ -155,7 +159,7 @@ func _check_case(size: Vector2i, safe: Rect2, text_px: int, title_px: int) -> vo
 	_check_sizes(panel, safe, text_px, title_px)
 
 
-func test_the_smallest_phone_holds_two_columns_of_four() -> void:
+func test_the_smallest_phone_holds_both_columns() -> void:
 	await _check_case(PHONE, PHONE_SAFE, PHONE_TEXT_PX, PHONE_TITLE_PX)
 
 
@@ -184,7 +188,7 @@ func test_a_remote_walks_both_columns_and_is_never_stuck() -> void:
 			return
 		var open_buttons: Array[Button] = _buttons(panel).filter(func(b: Button) -> bool: return not b.disabled)
 		# Behind greys the tilt's minus and plus.
-		eq(open_buttons.size(), 18 if saved == "" else 16, "buttons to walk")
+		eq(open_buttons.size(), 20 if saved == "" else 18, "buttons to walk")
 		var reached := _reached(panel)
 		eq(reached.size(), open_buttons.size(), "reached with '%s'" % saved)
 		for b in open_buttons:
@@ -204,10 +208,12 @@ func test_the_arrow_keys_cross_from_column_to_column() -> void:
 	if panel == null:
 		return
 	var viewport := scene.get_viewport()
-	var steps: Array[Array] = [[KEY_RIGHT, panel.plus[0]], [KEY_RIGHT, panel.minus[4]], [KEY_RIGHT, panel.plus[4]],
-		[KEY_DOWN, panel.plus[LAPS]], [KEY_DOWN, panel.plus[CAMERA]], [KEY_DOWN, panel.plus[TILT]],
-		[KEY_LEFT, panel.minus[TILT]], [KEY_LEFT, panel.plus[3]], [KEY_UP, panel.plus[2]], [KEY_UP, panel.plus[1]],
-		[KEY_UP, panel.plus[0]], [KEY_UP, panel.reset], [KEY_RIGHT, panel.back], [KEY_DOWN, panel.plus[4]],
+	# The right column begins with Steering help, at index LEFT. The left column's fifth row is reached by going down.
+	var steps: Array[Array] = [[KEY_RIGHT, panel.plus[0]], [KEY_RIGHT, panel.minus[LEFT]],
+		[KEY_RIGHT, panel.plus[LEFT]], [KEY_DOWN, panel.plus[LAPS]], [KEY_DOWN, panel.plus[CAMERA]],
+		[KEY_DOWN, panel.plus[TILT]], [KEY_LEFT, panel.minus[TILT]], [KEY_LEFT, panel.plus[3]],
+		[KEY_DOWN, panel.plus[4]], [KEY_UP, panel.plus[3]], [KEY_UP, panel.plus[2]], [KEY_UP, panel.plus[1]],
+		[KEY_UP, panel.plus[0]], [KEY_UP, panel.reset], [KEY_RIGHT, panel.back], [KEY_DOWN, panel.plus[LEFT]],
 		[KEY_UP, panel.back], [KEY_LEFT, panel.reset], [KEY_DOWN, panel.minus[0]]]
 	for i in steps.size():
 		await _key(scene, steps[i][0])

@@ -115,4 +115,5 @@ func read_choices() -> void:
 	var saved := Sliders.load_from(race_file)
 	options.laps = saved.laps
 	options.car_speed = saved.car_speed
+	options.bump_strength = saved.bump_strength
 	options.help = saved.help

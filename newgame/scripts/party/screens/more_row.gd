@@ -1,5 +1,5 @@
 ## One row of More: a card with the setting's name and, under it, either one button a choice with the chosen one marked,
-## or minus, the value and plus. It holds no setting: the page says which step is shown, and hears what was pressed.
+## or minus, the value and plus. A card too low for that has them beside the name, on one line. It holds no setting: the page says which step is shown, and hears what was pressed.
 extends Panel
 
 ## A choice was pressed: its step.
@@ -87,7 +87,13 @@ func lay_out(rect: Rect2, area: Rect2) -> void:
 	Style.fit(_name)
 	_name.position = Vector2(side, _high * PAD_OVER)
 	var top := _name.position.y + _name.size.y
-	var room := Rect2(side, top, rect.size.x - side * 2.0, rect.size.y - top - _high * PAD_UNDER)
+	var left := side
+	if rect.size.y < least_high(area):
+		# One line: the name at the left, the buttons in what is left of the width, over the card's whole height.
+		top = _high * PAD_OVER * 2.0
+		left = ceilf(side * 2.0 + _name.size.x)
+		_name.position.y = (rect.size.y - _name.size.y) / 2.0
+	var room := Rect2(left, top, rect.size.x - side - left, rect.size.y - top - _high * PAD_UNDER)
 	if _value != null:
 		_lay_out_steps(room, area)
 	else:
@@ -125,12 +131,14 @@ func _choice_wides(room: float, area: Rect2) -> PackedFloat32Array:
 
 
 func _lay_out_steps(room: Rect2, area: Rect2) -> void:
-	var step := Vector2(room.size.x * STEP_WIDE, room.size.y)
+	# Never narrower than a finger, also where the name took part of the line.
+	var step := Vector2(maxf(room.size.x * STEP_WIDE, Parts.Limits.MIN_TOUCH_PX), room.size.y)
 	Parts.place(buttons[0], Rect2(room.position, step), CHOICE_TEXT, area)
 	Parts.place(buttons[1], Rect2(Vector2(room.end.x - step.x, room.position.y), step), CHOICE_TEXT, area)
 	_value.add_theme_font_size_override("font_size", int(_high * CHOICE_TEXT))
-	_value.position = Vector2(room.position.x + step.x, room.position.y)
-	_value.size = Vector2(room.size.x - step.x * 2.0, room.size.y)
+	# A pixel clear of both buttons, so that rounding never makes the value and one of them overlap.
+	_value.position = Vector2(room.position.x + step.x + 1.0, room.position.y)
+	_value.size = Vector2(room.size.x - step.x * 2.0 - 2.0, room.size.y)
 
 
 ## A minus or plus with nowhere to go is greyed; it keeps the focus.

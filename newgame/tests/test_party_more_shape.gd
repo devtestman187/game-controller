@@ -38,15 +38,15 @@ func test_a_party_with_phones_has_the_shape_rows_as_the_page_is_made() -> void:
 	for name: String in ["games_0", "puzzles_0", "time_0"]:
 		var found := more.find_child(name, true, false) as Button
 		check(found != null and found.is_visible_in_tree(), name + " shown")
-	# The 28 of playing alone and the switch.
-	eq(_texts().size(), 29, "the race's and the Shape Race's")
+	# The 32 of playing alone and the switch.
+	eq(_texts().size(), 33, "the race's and the Shape Race's")
 
 
 func test_a_party_with_phones_has_the_shape_rows_and_only_the_approved_words() -> void:
 	phone_rows = true
 	await _more(false)
-	var want: Array[String] = ["+", "-", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
-			"Both", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
+	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+			"Both", "Bump strength", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 	eq(_marked(), ["games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "start values")
@@ -114,7 +114,7 @@ func test_the_shape_rows_read_and_fit_at_every_screen() -> void:
 			var at := "at %s, alone %s" % [size, alone]
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# 16 as without the shape rows, Games' 4, the puzzle rows' 8 and, with phones, the switch.
-			eq(r.seen, 28 if alone else 29, "texts seen " + at)
+			# 20 as without the shape rows, Games' 4, the puzzle rows' 8 and, with phones, the switch.
+			eq(r.seen, 32 if alone else 33, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()

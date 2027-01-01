@@ -1,6 +1,6 @@
-## The sliders panel, in the middle of the safe area: Reset, the title and Back, then two columns of four rows, each
+## The sliders panel, in the middle of the safe area: Reset, the title and Back, then two columns of rows, each
 ## with its label, minus, the value and plus (big_slider.gd). Where a column is too narrow for one line, the label
-## stands over its buttons, so that the text never gets smaller. Touch, mouse, keys, remote and pad all press the same
+## stands over the value between the two buttons, so that the text never gets smaller. Touch, mouse, keys, remote and pad all press the same
 ## buttons.
 extends Control
 
@@ -24,10 +24,11 @@ const TEXT_HIGH := 0.055
 const TITLE_HIGH := 0.08
 ## Minus and plus at their widest, as a share of a row's height: wider than high, so that a small finger does not miss.
 const STEP_WIDE := 1.5
-## The least width of minus and plus on one line; narrower than this, the labels go over the buttons.
+## The least width of minus and plus on one line; narrower than this, the labels go between the buttons.
 const STEP_LEAST_PX := 48.0
-## Rows in each column, and the space between the columns in gaps, so that a row is not read across into the next.
-const ROWS := 4
+## Rows in the left column (the right one has the rest), and the space between the columns in gaps, so that a row is
+## not read across into the next.
+const ROWS := 5
 const BETWEEN_GAPS := 3.0
 
 var title: Label
@@ -94,22 +95,24 @@ func lay_out(safe: Rect2) -> void:
 	var step_room := (safe.size.x - words[0].x - words[0].y - words[1].x - words[1].y
 		- gap * (10.0 + BETWEEN_GAPS)) / 4.0
 	var stacked := step_room < STEP_LEAST_PX
-	var step := _stacked_step(safe, words) if stacked else Vector2(minf(step_room, tall * STEP_WIDE), tall)
-	var line := names[0].size.y + step.y if stacked else tall
+	var step := Vector2(minf(_stacked_room(safe, words) if stacked else step_room, tall * STEP_WIDE), tall)
+	var line := maxf(names[0].size.y + shown[0].size.y, tall) if stacked else tall
 	var wide := PackedFloat64Array()
 	for column in words:
-		var buttons := step.x * 2.0 + column.y
-		wide.append(maxf(column.x, buttons + gap * 2.0) if stacked else column.x + buttons + gap * 3.0)
-	_panel.size = Vector2(gap * (2.0 + BETWEEN_GAPS) + wide[0] + wide[1], gap * 2.0 + tall + (line + gap) * ROWS)
+		wide.append(step.x * 2.0 + (maxf(column.x, column.y) + gap * 2.0 if stacked else column.x + column.y + gap * 3.0))
+	# Where two texts on each row leave less than a gap between the rows, the rows close up.
+	var between_rows := minf(gap, (high - gap * 2.0 - tall - line * ROWS) / ROWS)
+	_panel.size = Vector2(gap * (2.0 + BETWEEN_GAPS) + wide[0] + wide[1],
+		gap * 2.0 + tall + (line + between_rows) * ROWS)
 	_panel.position = safe.get_center() - _panel.size / 2.0
 	_place_header(gap, high * TEXT_HIGH, Vector2(step.x, tall))
 	for i in _rows.size():
 		var column := floori(i / float(ROWS))
 		var left := gap if column == 0 else gap * (1.0 + BETWEEN_GAPS) + wide[0]
-		_sliders[i].position = Vector2(left, gap * 2.0 + tall + (line + gap) * (i % ROWS))
+		_sliders[i].position = Vector2(left, gap * 2.0 + tall + (line + between_rows) * (i % ROWS))
 		_sliders[i].size = Vector2(wide[column], line)
 		if stacked:
-			_sliders[i].lay_stacked(words[column].y, step, gap)
+			_sliders[i].lay_beside(step, gap)
 		else:
 			_sliders[i].lay_line(words[column].y, step, gap)
 
@@ -125,15 +128,10 @@ func _column_words(px: float) -> Array[Vector2]:
 	return out
 
 
-# Minus and plus with the label over them: as high as four rows leave room for under the header, with the card's edges
-# and a gap of paper above and below it, and as wide as half the safe width allows beside the value.
-func _stacked_step(safe: Rect2, words: Array[Vector2]) -> Vector2:
-	var high := safe.size.y
-	var gap := high * GAP
-	var tall := high * ROW_TALL
-	var column_room := (safe.size.x - gap * (4.0 + BETWEEN_GAPS)) / 2.0
-	var wide := (column_room - maxf(words[0].y, words[1].y) - gap * 2.0) / 2.0
-	return Vector2(minf(wide, tall * STEP_WIDE), minf(tall, (high - tall - gap * 4.0) / ROWS - names[0].size.y - gap))
+# The width of minus and plus with the texts between them: what the safe width leaves beside each column's widest text.
+func _stacked_room(safe: Rect2, words: Array[Vector2]) -> float:
+	var texts := maxf(words[0].x, words[0].y) + maxf(words[1].x, words[1].y)
+	return (safe.size.x - texts - safe.size.y * GAP * (6.0 + BETWEEN_GAPS)) / 4.0
 
 
 # Reset at the left, the title in the middle, Back at the right.
@@ -188,8 +186,11 @@ func _link_focus() -> void:
 	var lines: Array[Array] = []
 	for r in ROWS:
 		var line: Array[Button] = []
-		for b: Button in [minus[r], plus[r], minus[r + ROWS], plus[r + ROWS]]:
-			line.append(null if b.disabled else b)
+		for i: int in [r, r + ROWS]:
+			for column: Array[Button] in [minus, plus]:
+				# The right column is a row short.
+				var b: Button = column[i] if i < column.size() else null
+				line.append(null if b == null or b.disabled else b)
 		lines.append(line)
 	for r in ROWS:
 		for c in lines[r].size():

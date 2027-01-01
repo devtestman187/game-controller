@@ -76,20 +76,24 @@ func lay_line(value_wide: float, button: Vector2, gap: float) -> void:
 	number_label.size = Vector2(value_wide, number_label.size.y)
 	number_label.position = Vector2(plus.position.x - gap - value_wide, (button.y - number_label.size.y) / 2.0)
 	minus.position = Vector2(number_label.position.x - gap - button.x, 0)
+	word_label.size = word_label.get_minimum_size()
 	word_label.position = Vector2(0, (button.y - word_label.size.y) / 2.0)
 	for b: Button in [minus, plus]:
 		b.size = button
 
 
-## The same parts on two lines, for a column too narrow for one: the word on top, under it minus at the left, the value
-## in the middle and plus at the right.
-func lay_stacked(value_wide: float, button: Vector2, gap: float) -> void:
-	word_label.position = Vector2.ZERO
-	var top := word_label.size.y
-	minus.position = Vector2(0, top)
-	plus.position = Vector2(size.x - button.x, top)
-	number_label.size = Vector2(maxf(value_wide, plus.position.x - button.x - gap * 2.0), number_label.size.y)
-	number_label.position = Vector2(button.x + gap, top + (button.y - number_label.size.y) / 2.0)
+## For a column too narrow for one line: minus at the left, plus at the right and, between them, the word over the
+## value. As high as the two texts, or as a button where that is more.
+func lay_beside(button: Vector2, gap: float) -> void:
+	minus.position = Vector2(0, (size.y - button.y) / 2.0)
+	plus.position = Vector2(size.x - button.x, minus.position.y)
+	var top := (size.y - word_label.size.y - number_label.size.y) / 2.0
+	var wide := size.x - (button.x + gap) * 2.0
+	for label: Label in [word_label, number_label]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.position = Vector2(button.x + gap, top)
+		label.size = Vector2(wide, label.size.y)
+		top += label.size.y
 	for b: Button in [minus, plus]:
 		b.size = button
 
