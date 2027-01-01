@@ -9,7 +9,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
-const Town := preload("res://scripts/town/town_view.gd")
+const Light := preload("res://scripts/house/house_light.gd")
 const Ground := preload("res://scripts/town/town_ground.gd")
 const Plants := preload("res://scripts/town/town_plants.gd")
 
@@ -109,8 +109,8 @@ static func _camera() -> Camera3D:
 static func _sun() -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_color = Town.SUN_COLOR
-	sun.light_energy = Town.SUN_ENERGY
+	sun.light_color = Light.SUN_COLOR
+	sun.light_energy = Light.SUN_ENERGY
 	sun.shadow_enabled = false
 	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
 	return sun
@@ -121,8 +121,8 @@ static func _air() -> WorldEnvironment:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Ground.LAWN
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Town.AIR_COLOR
-	env.ambient_light_energy = Town.AIR_ENERGY
+	env.ambient_light_color = Light.AIR_COLOR
+	env.ambient_light_energy = Light.AIR_ENERGY
 	var out := WorldEnvironment.new()
 	out.name = "Air"
 	out.environment = env

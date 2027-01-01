@@ -240,6 +240,17 @@ func test_the_toys_are_the_towns_with_ears_and_arms_down() -> void:
 	view.free()
 
 
+## The daylight of the approved pictures of the town: a warm sun without shadows and a cool light from all around.
+func test_the_toys_stand_in_the_towns_daylight() -> void:
+	var view := Scene.build(0)
+	var sun := view.get_node("Sun") as DirectionalLight3D
+	eq([sun.light_color.to_html(false), snappedf(sun.light_energy, 0.001), sun.shadow_enabled], ["fff2da", 0.62, false],
+		"the sun")
+	var air := (view.get_node("Air") as WorldEnvironment).environment
+	eq([air.ambient_light_color.to_html(false), snappedf(air.ambient_light_energy, 0.001)], ["e8eeff", 0.5], "the air")
+	view.free()
+
+
 func test_two_rows_of_four_back_on_the_lawn_and_front_on_the_road() -> void:
 	var view := Scene.build(0)
 	eq(view.render_target_update_mode, SubViewport.UPDATE_ONCE, "drawn one time")

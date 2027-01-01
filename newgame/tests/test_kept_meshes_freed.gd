@@ -6,7 +6,7 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
-const TownFit := preload("res://scripts/town/town_fit.gd")
+const Crown := preload("res://scripts/town/town_crown.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
@@ -31,17 +31,18 @@ func test_outlines_do_not_hold_a_dropped_driver() -> void:
 	check(mesh.get_ref() == null, "freed with the store's entry")
 
 
-func _measured() -> WeakRef:
-	var toy := Toy.new(Kit.new()).make(PlayerLook.new(0))
-	TownFit.size_on_lot(toy, 0.0, 1.0, 0.0, 10.0)
+func _crowned() -> WeakRef:
+	var maker := Toy.new(Kit.new())
+	var toy := maker.make(PlayerLook.new(0), false, false, true)
+	Crown.put_on(toy, maker.material()).visible = true
 	var out: WeakRef = weakref((toy.get_node("Body") as MeshInstance3D).mesh)
 	toy.free()
 	return out
 
 
-func test_the_towns_measure_does_not_hold_a_dropped_toy() -> void:
+func test_a_crown_does_not_hold_a_dropped_toy() -> void:
 	Toy._built.clear()
-	var mesh := _measured()
+	var mesh := _crowned()
 	check(mesh.get_ref() != null, "kept while the store has it")
 	Toy._built.clear()
 	check(mesh.get_ref() == null, "freed with the store's entry")

@@ -4,7 +4,6 @@ extends "res://tests/case.gd"
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
-const Cup := preload("res://scripts/town/town_cup.gd")
 const Cups := preload("res://scripts/house/house_cups.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Angel := preload("res://scripts/toys/angel.gd")
@@ -27,8 +26,7 @@ const ELEPHANT_HALF := 1.4
 const BEAR_HALF := 1.2
 ## The toy's body is at most this far from its middle line.
 const BODY_RADIUS := 0.78
-## The light cup's and a house prize's triangles (test_town_reward.gd, test_house_cups.gd).
-const LIGHT_MOST := 1000
+## A house prize's triangles (test_house_cups.gd).
 const HOUSE_MOST := 500
 
 
@@ -141,42 +139,30 @@ func test_a_lions_wings_come_to_its_body() -> void:
 	check(nearest <= BODY_RADIUS, "the nearest of the wings is %.2f from the middle" % nearest)
 
 
-func _prizes(look: PlayerLook) -> Dictionary[String, PackedVector3Array]:
-	var cups := Cup.new(Kit.new())
-	var house: PackedVector3Array = Cups.car(look).arrays[Mesh.ARRAY_VERTEX]
-	return {"the cup's car": _points(cups.car(look)), "the light cup": _points(cups.light(look)), "a house's car": house}
+func _prize(look: PlayerLook) -> PackedVector3Array:
+	return Cups.car(look).arrays[Mesh.ARRAY_VERTEX]
 
 
 func test_each_face_is_another_prize() -> void:
-	var seen := {}
+	var seen: Array[PackedVector3Array] = []
 	for face in PlayerLook.FACES:
-		var prizes := _prizes(_look("bear", "none", face))
-		for prize in prizes:
-			var before: Array = seen.get_or_add(prize, [])
-			check(not before.has(prizes[prize]), "%s: %s is a face of its own" % [prize, face])
-			before.append(prizes[prize])
+		var prize := _prize(_look("bear", "none", face))
+		check(not seen.has(prize), "a house's car: %s is a face of its own" % face)
+		seen.append(prize)
 
 
 func test_each_animal_is_another_prize() -> void:
-	var seen := {}
+	var seen: Array[PackedVector3Array] = []
 	for animal in PlayerLook.ANIMALS:
-		var prizes := _prizes(_look(animal))
-		for prize in prizes:
-			var before: Array = seen.get_or_add(prize, [])
-			check(not before.has(prizes[prize]), "%s: the %s has its own shape" % [prize, animal])
-			before.append(prizes[prize])
+		var prize := _prize(_look(animal))
+		check(not seen.has(prize), "a house's car: the %s has its own shape" % animal)
+		seen.append(prize)
 
 
 func test_the_small_prizes_stay_small_for_every_animal_face_and_hat() -> void:
-	var cups := Cup.new(Kit.new())
-	var light := 0
 	var house := 0
 	for animal in PlayerLook.ANIMALS:
 		for hat: String in ["none", "party", "antenna", "bow", "cap", "tuft"]:
 			for face in PlayerLook.FACES:
-				var look := _look(animal, hat, face)
-				light = maxi(light, _points(cups.light(look)).size() / 3)
-				var points: PackedVector3Array = Cups.car(look).arrays[Mesh.ARRAY_VERTEX]
-				house = maxi(house, points.size() / 3)
-	check(light <= LIGHT_MOST, "the largest light cup: %d" % light)
+				house = maxi(house, _prize(_look(animal, hat, face)).size() / 3)
 	check(house <= HOUSE_MOST, "the largest house car: %d" % house)

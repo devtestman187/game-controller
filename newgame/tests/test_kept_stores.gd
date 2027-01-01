@@ -3,9 +3,6 @@
 extends "res://tests/case.gd"
 
 const Toy := preload("res://scripts/town/town_toy.gd")
-const Cup := preload("res://scripts/town/town_cup.gd")
-const Reward := preload("res://scripts/town/town_reward.gd")
-const PartyReward := preload("res://scripts/party/party_reward.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
@@ -26,11 +23,11 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 const LOOKS := 100
-## What each store may hold, in bytes; with the faces (2.44 MB, never more) and the wings (0.37 MB) under 47 MB.
+## What each store may hold, in bytes; with the faces (2.44 MB, never more) and the wings (0.37 MB) under 38 MB.
 ## The house prizes had no limit and were not counted here before.
-const MOST: Dictionary[String, int] = {"town toys": 10000000, "cup cars": 1600000, "cup parts": 2700000,
-	"rewards": 5000000, "house cups": 2500000, "drivers": 8600000, "toy bodies": 3200000, "toy pieces": 1000000,
-	"worker meshes": 300000, "doll heads": 1600000, "house prizes": 7500000}
+const MOST: Dictionary[String, int] = {"town toys": 10000000, "house cups": 2500000, "drivers": 8600000,
+	"toy bodies": 3200000, "toy pieces": 1000000, "worker meshes": 300000, "doll heads": 1600000,
+	"house prizes": 7500000}
 ## A full house's seven prizes: puzzle ("" is Rally), stars, and whether it is the last game's.
 const FULL_HOUSE: Array[Array] = [["", 3, false], ["", 2, false], ["", 1, false], ["castle", 3, false],
 	["dragon", 2, false], ["windmill", 1, false], ["", 3, true]]
@@ -40,9 +37,6 @@ var _kit := Kit.new()
 
 func _forget() -> void:
 	Toy.forget()
-	Cup._cars_built.clear()
-	Cup._parts.clear()
-	Reward._built.clear()
 	HouseCups._built.clear()
 	DriverMesh.forget()
 	ToyMeshes.forget()
@@ -52,8 +46,7 @@ func _forget() -> void:
 
 
 func _held() -> Dictionary[String, int]:
-	return {"town toys": Toy._built.held(), "cup cars": Cup._cars_built.held(), "cup parts": Cup._parts.held(),
-		"rewards": Reward._built.held(), "house cups": HouseCups._built.held(), "drivers": DriverMesh._built.held(),
+	return {"town toys": Toy._built.held(), "house cups": HouseCups._built.held(), "drivers": DriverMesh._built.held(),
 		"toy bodies": ToyMeshes._built.held(), "toy pieces": ToyMeshes._pieces.held(),
 		"worker meshes": WorkerMeshes._built.held(), "doll heads": DollHead._heads.held(),
 		"house prizes": HousePrizes._raw.held()}
@@ -66,11 +59,6 @@ func _wear(look: PlayerLook) -> void:
 		for arms: bool in [false, true]:
 			for step in toy.ready_steps(look, arms, away, true):
 				step.run.call()
-	var maker := Reward.new(_kit)
-	for kind: String in ["cup", "car"]:
-		for newest: bool in [true, false]:
-			maker.make(PartyReward.new(kind), look, newest).free()
-	maker.champion_cup_mesh(look)
 	HouseCups.of(3, look)
 	HousePrizes.raw("", 3, look)
 	HousePrizes.raw("castle", 3, look)
@@ -115,7 +103,7 @@ func test_eight_players_stay_kept_in_every_store_that_draws_a_game() -> void:
 	for look in looks:
 		check(Toy.calm_body(look, false) != null and Toy.calm_body(look, true) != null, "town toy " + look.animal)
 		check(DriverMesh.holds(CarLook.of("a", look)), "drivers " + look.animal)
-		check(Cup._cars_built.has("%s %s" % [look.paint_key(), look.hat]), "car " + look.animal)
+		check(HouseCups._built.has(HouseCups._car_key(look)), "car " + look.animal)
 	eq([toys, drivers, bodies], [8 * 16, 8 * DriverMesh.SLOTS, 8 * 2], "nothing was dropped")
 
 
