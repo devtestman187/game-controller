@@ -122,7 +122,7 @@ func covered_px(arms: Array[Rect2]) -> Array[Rect2]:
 			hops.append(Act.HOP_HIGH)
 		for act in _acts:
 			act.see_cheer(hops, see)
-			out.append_array(act.signs_px(camera, float(step) / GLIDE_STEPS))
+			out.append(act.sign_px(camera, float(step) / GLIDE_STEPS))
 	camera.transform = stood
 	return out
 

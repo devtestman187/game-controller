@@ -115,6 +115,30 @@ func test_eight_seconds_and_finish_leave_the_town_as_it_stood() -> void:
 	eq(_seen(town, 3), before, "a pose after finish")
 
 
+## Nothing can be posed out of the tree, and the town may come back.
+func test_a_town_out_of_the_tree_is_left_as_it_stood() -> void:
+	var lots := _lots(["-3", "-1"])
+	var town := await _town(lots)
+	var before := _places(town)
+	var show := Show.new(town, lots)
+	show.pose(1.0)
+	check(_places(town) != before, "something moved at 1 s")
+	var parent := town.get_parent()
+	parent.remove_child(town)
+	show.finish()
+	eq(_places(town), before, "after finish")
+	parent.add_child(town)
+
+
+static func _places(town: HouseTown) -> Array:
+	var out: Array = []
+	for i in 2:
+		var newest := _part(town, i, "Newest")
+		out.append([newest.visible, newest.position, _part(town, i, "Roof").position, town.toy_of(i).position,
+			(town.toy_of(i).get_node("ArmLeft") as Node3D).transform])
+	return out
+
+
 func test_a_pose_does_not_depend_on_the_one_before() -> void:
 	var lots := _lots(["-1", "-3"])
 	var town := await _town(lots)
