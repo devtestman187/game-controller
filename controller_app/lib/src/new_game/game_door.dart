@@ -6,6 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:godot_host/godot_host.dart';
 import 'package:godot_host/new_game.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:path_provider/path_provider.dart';
+import 'package:protocol/protocol.dart';
+
+import '../app_info.dart';
+import '../host/phone_host_setup.dart';
+import '../providers.dart';
+import 'app_link.dart';
 
 /// What the app shows after [GameDoor.open].
 enum DoorEnd {
@@ -25,7 +32,11 @@ class GameDoor {
     this._pauseHangWatch = party.pauseAppHangTracking,
     this._resumeHangWatch = party.resumeAppHangTracking,
     this._inFront = _appInFront,
+    this._link,
   });
+
+  /// The app's side of the new game's data sharing; none in a test that has no use for it.
+  final AppLink? _link;
 
   /// How long the app may take to get a window, and then, counted anew, the engine to draw, while the app is in front:
   /// far more than the slowest start seen (5.6 s, the old map on an iPhone). The start itself has no limit, as nothing
@@ -43,9 +54,13 @@ class GameDoor {
 
   /// Never throws. Called once: the engine starts once in a run of the app.
   Future<DoorEnd> open() async {
-    if (await _surface.opensOldGame()) return DoorEnd.oldGame;
+    if (await _surface.opensOldGame()) {
+      await _link?.oldGame();
+      return DoorEnd.oldGame;
+    }
     var end = DoorEnd.notStarted;
     try {
+      await _link?.start();
       if (await _startCovered()) end = await _bringFront();
     } on Object catch (_) {
       // The page that says it did not start is the answer to every error here.
@@ -53,6 +68,7 @@ class GameDoor {
       if (end != DoorEnd.newGame) await _surface.back();
       await _surface.uncover();
       await _resumeHangWatch();
+      if (end == DoorEnd.notStarted) await _link?.oldGame();
     }
     return end;
   }
@@ -131,5 +147,40 @@ bool get newGameFails => kDebugMode && const bool.fromEnvironment('NEW_GAME_FAIL
 final gameDoorProvider = Provider<GameDoor>(
   (ref) => GameDoor(
     NewGameSurface(record: ref.read(godotRunStoreProvider)?.dir.path, test: newGameFails ? 'noready' : null),
+    link: ref.read(appLinkProvider),
   ),
 );
+
+/// Reads nothing until it is used, so that it costs an old game nothing.
+final appLinkProvider = Provider<AppLink>((ref) {
+  final link = AppLink(
+    folder: getApplicationDocumentsDirectory,
+    facts: () async {
+      final details = await ref.read(deviceDetailsProvider.future);
+      return AppFacts(
+        kind: ref.read(isTabletProvider) ? DeviceInfo.tablet : DeviceInfo.phone,
+        model: details.model,
+        os: details.os,
+        screen: _screenPixels(),
+        id: ref.read(identityProvider).controllerId,
+      );
+    },
+    status: () => ref.read(deviceStatusSourceProvider).read(),
+    reporter: () => ref.read(party.crashReporterProvider),
+    oldYes: () => ref.read(prefsProvider).getBool(party.crashConsentKey) == true,
+    log: (line) => ref.read(logProvider).add('new game', line),
+    dsn: sentryDsn,
+    project: firestoreProject,
+    apiKey: firestoreApiKey,
+    version: appVersion,
+    build: buildNumber,
+  );
+  ref.onDispose(link.stop);
+  return link;
+});
+
+String? _screenPixels() {
+  final size = WidgetsBinding.instance.platformDispatcher.displays.firstOrNull?.size;
+  if (size == null || size.isEmpty) return null;
+  return '${size.longestSide.round()}x${size.shortestSide.round()}';
+}

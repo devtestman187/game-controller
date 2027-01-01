@@ -26,7 +26,7 @@ Future<void> main() async {
   // Full screen, so the status bar doesn't take room from the pad.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final prefs = await SharedPreferences.getInstance();
-  final crashReporter = await _consentAtStartup(prefs);
+  final crashReporter = await consentAtStartup(prefs, opensNewGame: _opensNewGame());
   // The look's shader, loaded before the first screen (M13 design section 6):
   // a slow device shows its splash a little longer rather than a stalled first
   // menu, and the Canvas fallback draws everything if it doesn't arrive.
@@ -73,18 +73,34 @@ Future<void> main() async {
   );
 }
 
+/// Whether this phone goes to the new game, asked before there is an app: the first page asks the same a moment later.
+bool _opensNewGame() {
+  final probe = ProviderContainer();
+  final answer = probe.read(opensNewGameProvider);
+  probe.dispose();
+  return answer;
+}
+
 /// This phone's consent answers before its first screen (design
 /// sentry-consent.md): an older build's stats answer is carried over to today's
 /// question, and the crash reporter is made — off until this phone says yes,
 /// and only a build with a DSN can send a report. Returns the reporter, which
 /// the root scope provides so the Settings switch turns it on and off live.
-Future<party.CrashReporter> _consentAtStartup(SharedPreferences prefs) async {
+Future<party.CrashReporter> consentAtStartup(
+  SharedPreferences prefs, {
+  required bool opensNewGame,
+  party.CrashReporter? reporter,
+  String dsn = sentryDsn,
+}) async {
   await migrateLegacyStats(prefs);
   return party.startCrashReporting(
     prefs: prefs,
-    dsn: sentryDsn,
+    reporter: reporter,
+    dsn: dsn,
     release: appWithBuild(appVersion, buildNumber),
     environment: kDebugMode ? 'debug' : 'production',
+    // A phone that goes to the new game stays off here: its answers are the game's own (AppLink).
+    start: !opensNewGame,
   );
 }
 

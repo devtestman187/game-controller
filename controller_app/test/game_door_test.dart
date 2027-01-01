@@ -1,6 +1,7 @@
 // The door to the new game: what it asks of the phone, in which order, and what it does when a step fails.
 import 'dart:async';
 
+import 'package:controller/src/new_game/app_link.dart';
 import 'package:controller/src/new_game/game_door.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,6 +64,17 @@ class _FakeSurface implements NewGameSurface {
 
   @override
   Future<void> uncover() async => calls.add('uncover');
+}
+
+class _NoLink implements AppLink {
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> oldGame() async {}
+
+  @override
+  void stop() {}
 }
 
 void main() {
@@ -211,7 +223,8 @@ void main() {
       if (call.method == 'drawn' && asked) throw PlatformException(code: 'not_started');
       return call.method == 'opensOld' ? 'no' : 'ok';
     });
-    final container = ProviderContainer();
+    // Its link to the game writes to the phone's own folder; data_sharing_link_test has it.
+    final container = ProviderContainer(overrides: [appLinkProvider.overrideWithValue(_NoLink())]);
     addTearDown(container.dispose);
     unawaited(container.read(gameDoorProvider).open().then((value) => end = value));
     await tester.pump();
