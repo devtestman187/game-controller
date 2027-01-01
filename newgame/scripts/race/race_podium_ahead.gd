@@ -1,6 +1,7 @@
-## Everything the Rally's ending needs, built while the count runs, one step a picture, and then drawn once under the
-## ground, where the race's camera looks and nothing shows: the renderer compiles there what it has not seen, so the
-## ending's first picture builds and compiles nothing. Its nodes are its own to free: drop() must be called.
+## Everything the Rally's ending needs, built one short step a picture (on the get-ready card, else over the count and
+## into the race), and then drawn once under the ground, where the race's camera looks and nothing shows: the renderer
+## compiles there what it has not seen, so the ending's first picture builds and compiles nothing. Its nodes are its
+## own to free: drop() must be called.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -26,6 +27,8 @@ const TREE_HIGH := 3.8
 const WARM_S := 3.0
 ## How many pictures it stays under the ground.
 const WARM_PICTURES := 2
+## The ending's camera's opening.
+const FOV := 30.0
 
 var stage: Stage
 var camera: Camera3D
@@ -33,6 +36,8 @@ var sky: SkyShow
 ## One paint for all of the town's things.
 var town := Look.town_paint()
 var town_nodes: Array[MultiMeshInstance3D] = []
+## The things drawn for the first time so far.
+var drawn := 0
 
 ## The race's trees, their places, the ending's own MultiMesh of them and, while it stands in, the race's.
 var _trees: MultiMeshInstance3D
@@ -43,29 +48,37 @@ var _view: Node
 var _scene: Node3D
 var _session: RaceSession
 var _fov: float
+## What is made, then what is first drawn under the ground.
 var _todo: Array[Callable] = []
+var _warm: Array[Callable] = []
 ## The town's things as drawn in hiding.
 var _stand_ins: Array[Node] = []
 
 
+## With no `view` yet nothing is drawn: adopt() gives it one.
 func _init(view: Node, scene: Node3D, session: RaceSession, fov: float) -> void:
 	_view = view
 	_scene = scene
 	_session = session
 	_fov = fov
-	_todo = [_make_stage, _make_camera, _make_sky, _make_confetti, _find_town, _warm_on]
+	_todo = [_make_stage, _make_camera, _make_sky, _make_confetti, _find_town]
+	_warm = [_warm_on]
 	for i in WARM_PICTURES:
-		_todo.append(func() -> void: pass)
-	_todo.append(_warm_off)
+		_warm.append(func() -> void: pass)
+	_warm.append(_warm_off)
 
 
-## One piece of what is left; nothing once all is done. The stage's own pieces come straight after it is made.
-func step() -> void:
+## One piece of what is left; nothing once all is done. The stage's own pieces come straight after it is made. With
+## `drawing` off, what is first drawn waits.
+func step(drawing := true) -> void:
 	if stage != null and stage.left() > 0:
 		stage.step()
 	elif not _todo.is_empty():
 		var piece: Callable = _todo.pop_front()
 		piece.call()
+	elif drawing and _view != null and not _warm.is_empty():
+		var turn: Callable = _warm.pop_front()
+		turn.call()
 
 
 ## Draws only the trees `eye` can see as it stands now: they are the town's most triangles, and a MultiMesh is drawn
@@ -101,13 +114,46 @@ func _sees(eye: Camera3D, at: Transform3D) -> bool:
 	return false
 
 
+## The pieces queued and not yet run; a piece may queue more.
+func left() -> int:
+	return _todo.size() + _warm.size() + (0 if stage == null else stage.left())
+
+
+## Whether something is still to be made; else only the first drawings are left.
+func building() -> bool:
+	return not _todo.is_empty() or (stage != null and stage.left() > 0)
+
+
 func finish() -> void:
-	while not _todo.is_empty() or (stage != null and stage.left() > 0):
+	while left() > 0:
 		step()
+
+
+## Takes over what was built for a stand-in of `session`, under the ending's view. False, with nothing taken, when the
+## real race's cars are not the ones it was built for.
+func adopt(view: Node, session: RaceSession) -> bool:
+	if _looks_of(session) != _looks_of(_session):
+		return false
+	_view = view
+	_session = session
+	if camera != null and camera.get_parent() == null:
+		view.add_child(camera)
+	return true
+
+
+static func _looks_of(session: RaceSession) -> Array[String]:
+	var ids: Array[String] = []
+	ids.assign(session.sim.cars.keys())
+	var out: Array[String] = []
+	for look in Cars.looks_for(ids, session.players):
+		out.append("%s %s %s %s %s" % [look.id, look.paint_key(), look.hat, look.animal, look.face])
+	out.sort()
+	return out
 
 
 func drop() -> void:
 	_todo.clear()
+	_warm.clear()
 	_clear_stand_ins()
 	for node: Node in [stage, camera, sky]:
 		if is_instance_valid(node):
@@ -143,7 +189,8 @@ func _make_camera() -> void:
 	camera = Camera3D.new()
 	camera.near = 1.0
 	camera.far = 600.0
-	_view.add_child(camera)
+	if _view != null:
+		_view.add_child(camera)
 
 
 # The fireworks get the winners' colors when they are known.
@@ -202,9 +249,14 @@ func _reveal_in_turn() -> void:
 		var part := child as Node3D
 		if part.visible:
 			part.visible = false
-			turns.append(part.show)
-	turns.append_array(_todo)
-	_todo = turns
+			turns.append(_show.bind(part))
+	turns.append_array(_warm)
+	_warm = turns
+
+
+func _show(part: Node3D) -> void:
+	part.show()
+	drawn += 1
 
 
 func _warm_off() -> void:

@@ -52,7 +52,14 @@ static var _trunks: Dictionary[String, Trunk] = {}
 class Trunk:
 	var mesher := Inked.new()
 	var from := 0
+	## Of DRESS_STEPS; `head_from` is the corner where the head begins.
+	var done := 0
+	var head_from := 0
 
+
+## For fine_steps(): the head's parts in this many runs, and the body's dressing in this many steps.
+const HEAD_RUNS := 4
+const DRESS_STEPS := 3
 
 ## One paint for every toy, the first one's: a mesh is shared while it is kept (kept_few.gd drops the longest unused),
 ## so each would else carry the paint of whoever made it first, and a screen's draws would depend on who had cheered
@@ -63,6 +70,12 @@ static var _paint: Material
 func _init(kit: Kit) -> void:
 	if _paint == null:
 		_paint = kit.material
+
+
+## Drops the kept toys, so that a test sees what gets built from then on.
+static func forget() -> void:
+	_built.clear()
+	_trunks.clear()
 
 
 ## The toy's meshes ahead of make(), in pieces: the head, the trunk, the body, the arms. None for what is made.
@@ -79,6 +92,30 @@ func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
 		out.append(Step.new("toy body", _body_mesh.bind(under, arms_up, away, CROWN_HALO)))
 	out.append_array([Step.new("toy arm", _arm_mesh.bind(look, 0, arms_up, away)),
 		Step.new("toy arm", _arm_mesh.bind(look, 1, arms_up, away))])
+	return out
+
+
+## ready_steps() cut finer, for who must fit them into a running race: the head in its own pieces, and the body's
+## face apart from its mesh. The head's code has to be loaded first.
+func fine_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Callable]:
+	var out: Array[Callable] = []
+	if _built.has(_body_key(look, arms_up, away)):
+		return out
+	var wears: Array = [[look, HALO]]
+	if _changes_under_crown(look):
+		wears.append([_under_crown(look), CROWN_HALO])
+	for wear: Array in wears:
+		var worn: PlayerLook = wear[0]
+		var halo: Vector2 = wear[1]
+		var head: Array[Callable] = []
+		head.assign(_head_code().call("head_pieces", worn, halo, HEAD_RUNS))
+		out.append_array(head)
+		out.append(_trunk_ahead.bind(worn, arms_up, away, halo))
+		for i in DRESS_STEPS:
+			out.append(_dress_ahead.bind(worn, arms_up, away, halo))
+		out.append(_body_mesh.bind(worn, arms_up, away, halo))
+	out.append(_arm_mesh.bind(look, 0, arms_up, away))
+	out.append(_arm_mesh.bind(look, 1, arms_up, away))
 	return out
 
 
@@ -223,10 +260,29 @@ func _body(look: PlayerLook, wins: bool, halo: Vector2, key: String) -> ArrayMes
 	_trunks.erase(key)
 	if trunk == null:
 		trunk = _trunk(look.ink())
+	while trunk.done < DRESS_STEPS:
+		_dress(trunk, look, wins, halo)
+	return trunk.mesher.mesh(_paint)
+
+
+func _dress_ahead(look: PlayerLook, arms_up: bool, away: bool, halo: Vector2) -> void:
+	var trunk: Trunk = _trunks.get(_body_key(look, arms_up, away, halo))
+	if trunk != null and trunk.done < DRESS_STEPS:
+		_dress(trunk, look, arms_up, halo)
+
+
+# The next of the dressing's steps: the head goes on the trunk, then its face, then both go up to the neck.
+func _dress(trunk: Trunk, look: PlayerLook, wins: bool, halo: Vector2) -> void:
 	var m := trunk.mesher
-	_head_code().call("add_to_toy", m, look, wins, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT), halo)
-	m.move(trunk.from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
-	return m.mesh(_paint)
+	match trunk.done:
+		0:
+			trunk.head_from = _head_code().call("add_to_toy", m, look, halo)
+		1:
+			_head_code().call("face_toy", m, look, wins)
+		_:
+			m.move(trunk.head_from, Transform3D(Basis.IDENTITY, SpeedCars.HEAD_AT))
+			m.move(trunk.from, Transform3D(Basis.IDENTITY, Vector3(0, NECK_HIGH, 0)))
+	trunk.done += 1
 
 
 func _arm(look: PlayerLook, length: float, radii: Vector3) -> ArrayMesh:

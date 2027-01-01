@@ -62,13 +62,12 @@ var _blowhole := Vector3.ZERO
 func _init(looks: Array[CarLook], steps: int) -> void:
 	name = "Podium"
 	_steps = steps
-	# The toys' head code is read in its own picture: with a head it is too much for one.
-	_todo = [_add_whale, _add_raft, _add_water, func() -> void: load(TownToy.HEAD_CODE)]
-	# A toy is too much for one picture: its meshes are made in pieces first.
-	for look in looks:
-		for piece in _maker.ready_steps(look, true, false):
-			_todo.append(piece.run)
-		_todo.append_array([_add_toy.bind(look), _add_vehicle.bind(look)])
+	# The raft, its figures and the pad are one each: a figure's letters are costly to draw up.
+	_todo = [_add_whale, _add_raft]
+	for i in Cast.spots(steps).size():
+		_todo.append(_add_number.bind(i))
+	# The toys' head code is read in its own picture; only then can a toy's pieces be listed.
+	_todo.append_array([_add_pad, _add_water, func() -> void: load(TownToy.HEAD_CODE), _queue_toys.bind(looks)])
 
 
 ## One piece of what is left to build.
@@ -144,12 +143,29 @@ func _add_whale() -> void:
 func _add_raft() -> void:
 	add_child(raft)
 	_mesh(raft, Cast.raft(_steps, paint))
-	var spots := Cast.spots(_steps)
-	for i in spots.size():
-		raft.add_child(Cast.number(i, spots[i]))
+
+
+func _add_number(place: int) -> void:
+	raft.add_child(Cast.number(place, Cast.spots(_steps)[place]))
+
+
+func _add_pad() -> void:
 	add_child(pad)
 	pad.position = PAD_AT
 	_mesh(pad, Cast.pad(paint))
+
+
+# A toy is too much for one picture, so its meshes are made in pieces first; the vehicle's body is the race's own,
+# made here only where the race has not kept it.
+func _queue_toys(looks: Array[CarLook]) -> void:
+	var pieces: Array[Callable] = []
+	for look in looks:
+		pieces.append_array(_maker.fine_steps(look, true, false))
+		pieces.append(_add_toy.bind(look))
+		pieces.append_array(Vehicles.body_pieces(look.animal, look.ink()))
+		pieces.append(_add_vehicle.bind(look))
+	pieces.append_array(_todo)
+	_todo = pieces
 
 
 func _add_water() -> void:

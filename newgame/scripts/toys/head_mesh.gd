@@ -58,10 +58,13 @@ static func color_of(paint: Part.Paint, color: Color) -> Color:
 			return Kit.WHITE
 
 
-## The parts of the head that get the ink outline, without it.
-static func add(m: Inked, head: Head, color: Color) -> void:
-	for part in head.parts:
-		_part(m, part, color_of(part.paint, color))
+## The parts of the head that get the ink outline, without it. `shares` cuts them into that many runs, of which this
+## adds run `share`, for who has a picture to spare for only part of them.
+static func add(m: Inked, head: Head, color: Color, share := 0, shares := 1) -> void:
+	var count := head.parts.size()
+	@warning_ignore("integer_division")
+	for i in range(count * share / shares, count * (share + 1) / shares):
+		_part(m, head.parts[i], color_of(head.parts[i].paint, color))
 
 
 ## What gets no outline: the flat things laid on the parts, and the trunk, which draws its own.

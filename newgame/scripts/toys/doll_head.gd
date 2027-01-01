@@ -40,19 +40,30 @@ static func forget() -> void:
 static func add(m: Inked, look: PlayerLook, face: int, at: Transform3D, halo := ANY_HIGH) -> void:
 	var from := m.corners()
 	m.take(head(look, halo))
-	var pen := Pen.new(Heads.of(look.animal))
-	Faces.draw(pen, look.face, face)
-	m.take(pen)
+	_draw_face(m, look, face)
 	m.move(from, at)
 
 
-## What the town's toy (town_toy.gd) wears on its neck at `at`: the head with its calm or, for a winner, delighted
-## face, and before it an angel's wings. `halo` is as in head().
-static func add_to_toy(m: Inked, look: PlayerLook, wins: bool, at: Transform3D, halo: Vector2) -> void:
+static func _draw_face(m: Inked, look: PlayerLook, face: int) -> void:
+	var pen := Pen.new(Heads.of(look.animal))
+	Faces.draw(pen, look.face, face)
+	m.take(pen)
+
+
+## What the town's toy (town_toy.gd) wears on its neck, up to where it is put at its place: an angel's wings, then the
+## head without its face. Returns where the head begins. `halo` is as in head().
+static func add_to_toy(m: Inked, look: PlayerLook, halo: Vector2) -> int:
 	if look.face == "angel":
 		var animal := Heads.of(look.animal)
 		m.take(wings(maxf(0.0, animal.wings_back - WINGS_NEARER), animal.wings_drop, 0.0))
-	add(m, look, Moment.Face.DELIGHTED if wins else Moment.Face.CALM, at, halo)
+	var from := m.corners()
+	m.take(head(look, halo))
+	return from
+
+
+## The toy's face, calm or, for a winner, delighted: after add_to_toy().
+static func face_toy(m: Inked, look: PlayerLook, wins: bool) -> void:
+	_draw_face(m, look, Moment.Face.DELIGHTED if wins else Moment.Face.CALM)
 
 
 ## Where this animal's head wants the crown, against the usual place.
@@ -68,8 +79,9 @@ static func head(look: PlayerLook, halo := ANY_HIGH) -> Inked:
 	return _heads.take(_key(look, halo))
 
 
-## head() in pieces, to be called in turn: the last one keeps the head. None when it is kept already.
-static func head_pieces(look: PlayerLook, halo := ANY_HIGH) -> Array[Callable]:
+## head() in pieces, to be called in turn: the last one keeps the head. None when it is kept already. The head's parts
+## are one piece, or `runs` of them where a piece has to be shorter still.
+static func head_pieces(look: PlayerLook, halo := ANY_HIGH, runs := 1) -> Array[Callable]:
 	var key := _key(look, halo)
 	var out: Array[Callable] = []
 	if _heads.has(key):
@@ -81,12 +93,20 @@ static func head_pieces(look: PlayerLook, halo := ANY_HIGH) -> Array[Callable]:
 	var m := Inked.new()
 	out.append(func() -> void:
 		m.ball(Vector3.ZERO, SpeedCars.SKULL, color.lightened(HeadMesh.PALER), SKULL_DETAIL))
-	out.append(func() -> void: HeadMesh.add(m, animal, color))
-	out.append(func() -> void:
-		HeadMesh.add_hat(m, animal, color, hat)
+	for run in runs:
+		out.append(HeadMesh.add.bind(m, animal, color, run, runs))
+	var hat_on := func() -> void: HeadMesh.add_hat(m, animal, color, hat)
+	var halo_on := func() -> void:
 		if angel:
 			var over := maxf(maxf(animal.halo_high, halo.x), HeadMesh.hat_top(animal, color, hat) + Angel.HALO_GAP)
-			Angel.halo(m, minf(over, halo.y), -Angel.HALO_GAP))
+			Angel.halo(m, minf(over, halo.y), -Angel.HALO_GAP)
+	# A hat and halo are one piece, or two where the head is cut finer.
+	if runs > 1:
+		out.append_array([hat_on, halo_on])
+	else:
+		out.append(func() -> void:
+			hat_on.call()
+			halo_on.call())
 	out.append(func() -> void:
 		HeadMesh.add_details(m, animal, color)
 		_heads.put(key, m, m.corners() * 40))
