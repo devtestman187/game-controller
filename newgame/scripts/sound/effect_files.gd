@@ -30,7 +30,7 @@ func collect() -> void:
 			continue
 		var taken := loader.take(path)
 		if path.get_file().begins_with(String(List.GRAVEL)):
-			_loop(taken)
+			loop_whole(taken)
 		_streams[path] = taken
 
 
@@ -39,7 +39,8 @@ func stream(path: String) -> AudioStream:
 	return _streams.get(path)
 
 
-static func _loop(stream_to_loop: AudioStream) -> void:
+## The whole of it, on and on.
+static func loop_whole(stream_to_loop: AudioStream) -> void:
 	var ogg := stream_to_loop as AudioStreamOggVorbis
 	if ogg != null:
 		ogg.loop = true

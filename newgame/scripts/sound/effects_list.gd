@@ -36,6 +36,7 @@ const BOOST_DB := -10.0
 const BOLT_DB := -14.0 # many in a lap
 const COUNT_DB := -10.0
 const GO_DB := -8.0
+const ENGINE_DB := -9.0 # one engine alone; more are each lower (engine_sounds.gd)
 
 ## Never a noise: the short ones. One kind at most once in SHORT_GAP_S on the whole screen (bolts lie close together:
 ## BOLT_GAP_S), at most KIND_VOICES_MOST of a kind and SHORT_VOICES_MOST in all at once. What is over is left out.
