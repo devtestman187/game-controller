@@ -181,7 +181,7 @@ fake_pack "$tmp/new.pck" "${names[@]}" extra
 
 # export_in <repository> [file to change during the export]: sets out and rc.
 export_in() {
-  cp "$script" "$1/newgame/tools/build-ios-pack.sh"
+  cp "$script" "${script%/*}/pack-lib.sh" "$1/newgame/tools/"
   out="$(GODOT="$tmp/godot" STUB_PACK="$tmp/new.pck" STUB_EDIT="${2:-}" \
     bash "$1/newgame/tools/build-ios-pack.sh" 2>&1)"
   rc=$?
@@ -207,6 +207,41 @@ if [ "$rc" = 1 ] && [ "$out" = "$want" ] && [ "$now" = "$kept" ]; then
 else
   echo "FAIL a source changed during the export: want exit 1 '$want' and the old files," \
     "got exit $rc '${out//$'\n'/ | }'"
+  failed=1
+fi
+
+# A pack with the tests in it is refused, for the iPhone and for Android (before the app's build starts).
+fake_pack "$tmp/new.pck" "${names[@]}" tests/test_a.gdc
+d="$(fake holds '\n')"
+kept="$(sha_of "$d/controller_app/ios/GodotMap/Runner.pck")"
+export_in "$d"
+if [ "$rc" = 1 ] && [ "$out" = "FAIL ios pack: the pack holds tests" ] &&
+  [ "$(sha_of "$d/controller_app/ios/GodotMap/Runner.pck")" = "$kept" ]; then
+  echo "PASS an iPhone pack that holds tests is refused, and the old one stays"
+else
+  echo "FAIL an iPhone pack that holds tests is refused: exit $rc '${out//$'\n'/ | }'"
+  failed=1
+fi
+cp "${script%/*}/build-android.sh" "$d/newgame/tools/"
+mkdir -p "$d/tv_test_app" "$tmp/bin"
+printf '#!/usr/bin/env bash\necho "flutter $*"\nexit 1\n' >"$tmp/bin/flutter"
+chmod +x "$tmp/bin/flutter"
+out="$(PATH="$tmp/bin:$PATH" GODOT="$tmp/godot" STUB_PACK="$tmp/new.pck" \
+  bash "$d/newgame/tools/build-android.sh" arm64-v8a 2>&1)"
+rc=$?
+if [ "$rc" = 1 ] && [ "$out" = "FAIL step0 apk: the pack holds tests" ]; then
+  echo "PASS an Android pack that holds tests is refused before the app is built"
+else
+  echo "FAIL an Android pack that holds tests is refused before the app is built: exit $rc '${out//$'\n'/ | }'"
+  failed=1
+fi
+
+# Both presets say what goes into a pack: they must say the same.
+filters="$(tr -d '\r' <newgame/export_presets.cfg | grep -E '^(export_filter|include_filter|exclude_filter)=' | LC_ALL=C sort)"
+if [ "$(wc -l <<<"$filters")" = 6 ] && [ "$(LC_ALL=C sort -u <<<"$filters" | wc -l)" = 3 ]; then
+  echo "PASS the Android and the iPhone preset pack the same files"
+else
+  echo "FAIL the Android and the iPhone preset pack the same files: ${filters//$'\n'/ | }"
   failed=1
 fi
 

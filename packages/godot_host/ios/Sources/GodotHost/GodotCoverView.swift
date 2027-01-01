@@ -1,4 +1,4 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode. Check it with a real iOS build before relying on it.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // The loading cover: one full-size view added to the app's window (not to the view Godot is shown in, because showing
 // Godot brings its view to the front of that one). It holds a still picture, and in the lower part a dark panel with the

@@ -13,40 +13,8 @@
 # filled cache calls prime first (a run whose result no case asserts).
 set -u
 
-cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
-src="$(pwd)"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-cache-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
-mkdir -p "$TMPDIR" || exit 2
-
-fails=0
-cases=0
-pass() { echo "PASS $1"; }
-fail() { echo "FAIL $1"; fails=$((fails + 1)); }
-
-# report <case> <0 passed | 1 failed>: on a failure, show what check.sh printed.
-report() {
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    pass "$1"
-  else
-    fail "$1"
-    sed 's/^/    | /' "$out"
-  fi
-}
-
-# finish: the RESULT line and the exit code, as the last line of a test file.
-finish() {
-  if [ "$fails" -gt 0 ]; then
-    echo "RESULT: $fails of $cases case(s) failed"
-    exit 1
-  fi
-  echo "RESULT: ok: $cases case(s) passed"
-  exit 0
-}
-
-out="$tmp/out.txt"
+. "$(dirname "${BASH_SOURCE[0]}")/check-stub-lib.sh"
+export STUB_SAYS=folder
 repo="$tmp/repo"
 cache="$repo/.git/check-memory.tsv" # the memory every worktree of the copy shares
 SUITES="protocol connection metrics kit look arena puzzle host phone tv"
@@ -88,42 +56,11 @@ mk_pkg controller_app
 mk_pkg tv_test_app
 echo "packages: {}" > "$repo/pubspec.lock"
 
-# The stubs: a format or analyze call passes; a test call passes, or fails for STUB_FAIL_SUITE.
-cat > "$tmp/stub-body.sh" <<'FIXTURE'
-echo "$(basename "$PWD") $*" >> "${STUB_LOG:?}"
-case "${1:-}" in
-  format | analyze) rc=0 ;;
-  *)
-    if [ "$(basename "$PWD")" = "${STUB_HANG_SUITE:-none}" ]; then sleep 120; fi # STUB_HANG_SUITE: this suite never ends
-    if [ "$(basename "$PWD")" = "${STUB_FAIL_SUITE:-none}" ]; then
-      echo "+1 -1: Some tests failed."
-      echo "  Expected: the stub's rule"
-      rc=1
-    else
-      echo "+1: All tests passed!"
-      rc=0
-    fi
-    ;;
-esac
-exit "$rc"
-FIXTURE
-for tool in dart flutter; do
-  printf '#!/usr/bin/env bash\n. "$(dirname "$0")/stub-body.sh"\n' > "$tmp/$tool"
-  chmod +x "$tmp/$tool"
-done
-
 set_env() { # set_env [NAME=value ...]: a fresh stub environment, then these overrides
-  unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_CACHE
-  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter" STUB_FAIL_SUITE=none STUB_HANG_SUITE=none
-  for assignment in "$@"; do export "$assignment"; done
+  unset CHECK_CACHE
+  fresh_stubs "$@"
 }
-
-rc=0
-run() { # run <check.sh args>: runs the copy on the stubs, storing rc and the output in $out
-  : > "$STUB_LOG"
-  rc=0
-  bash "$repo/tools/check.sh" "$@" > "$out" 2>&1 || rc=$?
-}
+run() { run_check "$repo/tools/check.sh" "$@"; } # run <check.sh args>: runs the copy on the stubs
 prime() { # prime: a plain run of all ten suites, so the cache is full before the case's own steps
   set_env
   run $SUITES

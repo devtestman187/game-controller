@@ -12,30 +12,8 @@
 # Prints PASS <case> / FAIL <case> and exits 1 if any case failed.
 set -u
 
-cd "$(dirname "$0")/../.." || exit 2
-src="$(pwd)"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-par-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
-mkdir -p "$TMPDIR" || exit 2
-
-fails=0
-cases=0
-pass() { echo "PASS $1"; }
-fail() { echo "FAIL $1"; fails=$((fails + 1)); }
-
-# report <case> <0 passed | 1 failed>: on a failure, show what check.sh printed.
-report() {
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    pass "$1"
-  else
-    fail "$1"
-    sed 's/^/    | /' "$out"
-  fi
-}
-
-out="$tmp/out.txt"
+. "$(dirname "$0")/check-stub-lib.sh"
+export STUB_SAYS=folder
 SUITES="protocol connection metrics kit look arena puzzle host"
 EXPECTED_PASS="$(for s in $SUITES; do echo "PASS $s"; done)"
 
@@ -49,49 +27,14 @@ mkdir -p "$tmp/repo/.dart_tool" && printf '{}\n' > "$tmp/repo/.dart_tool/package
 cp "$src/tools/check.sh" "$check"
 [ -f "$src/tools/check-par.sh" ] && cp "$src/tools/check-par.sh" "$par"
 
-# The stubs: a test call sleeps 1 s and prints a suite's last line (a failing one for STUB_FAIL_SUITE).
-cat > "$tmp/stub-body.sh" <<'FIXTURE'
-echo "$(basename "$PWD") $*" >> "${STUB_LOG:?}"
-case "${1:-}" in
-  format) rc="${STUB_FORMAT_RC:-0}" ;;
-  analyze) rc="${STUB_ANALYZE_RC:-0}" ;;
-  *)
-    if [ -n "${STUB_SPAN_LOG:-}" ]; then echo "S $(basename "$PWD") $(date +%s%N)" >> "$STUB_SPAN_LOG"; fi
-    sleep "${STUB_SLEEP:-1}"
-    if [ -n "${STUB_SPAN_LOG:-}" ]; then echo "E $(basename "$PWD") $(date +%s%N)" >> "$STUB_SPAN_LOG"; fi
-    if [ "$(basename "$PWD")" = "${STUB_FAIL_SUITE:-none}" ]; then
-      echo "+1 -1: Some tests failed."
-      echo "  Expected: the stub's rule"
-      rc=1
-    else
-      echo "+1: All tests passed!"
-      rc=0
-    fi
-    ;;
-esac
-exit "$rc"
-FIXTURE
-for tool in dart flutter; do
-  printf '#!/usr/bin/env bash\n. "$(dirname "$0")/stub-body.sh"\n' > "$tmp/$tool"
-  chmod +x "$tmp/$tool"
-done
+set_env() { fresh_stubs STUB_SLEEP=1 STUB_SPAN_LOG="$tmp/spans.txt" "$@"; }
 
-set_env() { # set_env [NAME=value ...]: a fresh stub environment, then these overrides
-  unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_HEARTBEAT_S STUB_SLEEP
-  export STUB_LOG="$tmp/calls.txt" STUB_SPAN_LOG="$tmp/spans.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
-  export STUB_FORMAT_RC=0 STUB_ANALYZE_RC=0 STUB_FAIL_SUITE=none
-  for assignment in "$@"; do export "$assignment"; done
-}
-
-rc=0
 secs=0
 run() { # run <check.sh args>: runs the copy on the stubs, storing rc, out and the seconds it took
-  : > "$STUB_LOG"
   : > "$STUB_SPAN_LOG"
   local start
   start=$(date +%s)
-  rc=0
-  bash "$check" "$@" > "$out" 2>&1 || rc=$?
+  run_check "$check" "$@"
   secs=$(($(date +%s) - start))
 }
 calls() { wc -l < "$STUB_LOG" | tr -d ' '; } # how many stub calls ran
@@ -208,9 +151,4 @@ run -j 2 protocol kit
 if [ "$rc" = 0 ] && ! grep -q HEARTBEAT "$out"; then r=0; else r=1; fi
 report "CHECK_HEARTBEAT_S=0 prints no HEARTBEAT line" "$r"
 
-if [ "$fails" -gt 0 ]; then
-  echo "RESULT: FAILED: $fails of $cases case(s) failed"
-  exit 1
-fi
-echo "RESULT: ok: $cases case(s) passed"
-exit 0
+finish

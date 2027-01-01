@@ -12,67 +12,13 @@
 set -u
 export CHECK_CACHE=0 # these cases rerun the same stub tree: no result cache
 
-cd "$(dirname "$0")/../.." || exit 2
-check="$(pwd)/tools/check.sh"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-concurrency-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
-mkdir -p "$TMPDIR" || exit 2
+. "$(dirname "$0")/check-stub-lib.sh"
 # The heavy lock lives under $tmp too: never wait on (or take) the real machine lock.
 export MACHINE_LOCK_DIR="$tmp/locks/heavy" MACHINE_LOCK_POLL_S=1
 unset MACHINE_LOCK_SKIP MACHINE_LOCK_OWNER MACHINE_LOCK_MAX_S CHECK_LOCK_MAX_S CHECK_MAX_S
 
-fails=0
-cases=0
-pass() { echo "PASS $1"; }
-fail() { echo "FAIL $1"; fails=$((fails + 1)); }
-
-out="$tmp/out.txt"
-
-# report <case> <0 passed | 1 failed>: on a failure, show what check.sh printed and the stub calls.
-report() {
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    pass "$1"
-  else
-    fail "$1"
-    sed 's/^/    | /' "$out"
-    sed 's/^/    > /' "$STUB_LOG"
-  fi
-}
-
-# The stubs: each logs "<command> <args>" and prints a suite's last line so check.sh counts it.
-cat > "$tmp/stub-body.sh" <<'FIXTURE'
-echo "$stub_name $*" >> "${STUB_LOG:?}"
-echo "+1: All tests passed!"
-exit 0
-FIXTURE
-cat > "$tmp/dart" <<'FIXTURE'
-#!/usr/bin/env bash
-stub_name=dart
-. "$(dirname "$0")/stub-body.sh"
-FIXTURE
-cat > "$tmp/flutter" <<'FIXTURE'
-#!/usr/bin/env bash
-stub_name=flutter
-. "$(dirname "$0")/stub-body.sh"
-FIXTURE
-chmod +x "$tmp/dart" "$tmp/flutter"
-
-# set_env [NAME=value ...]: the stub environment for the next run, then these overrides
-# (CHECK_TEST_CONCURRENCY is unset unless the case names it).
-set_env() {
-  unset CHECK_TEST_CONCURRENCY
-  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
-  for assignment in "$@"; do export "$assignment"; done
-}
-
-rc=0
-run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
-  : > "$STUB_LOG"
-  rc=0
-  bash "$check" "$@" > "$out" 2>&1 || rc=$?
-}
+set_env() { fresh_stubs "$@"; }
+run() { run_check "$src/tools/check.sh" "$@"; }
 total() { grep -cE '^(dart|flutter) test' "$STUB_LOG" 2> /dev/null; }
 with_flag() { grep -cE '^(dart|flutter) test.*--concurrency' "$STUB_LOG" 2> /dev/null; }
 
@@ -147,9 +93,4 @@ run kit arena
 if [ "$rc" = 0 ] && [ ! -e "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
 report "the lock dir is gone after the check exits" "$r"
 
-if [ "$fails" -gt 0 ]; then
-  echo "RESULT: FAILED: $fails of $cases case(s) failed"
-  exit 1
-fi
-echo "RESULT: ok: $cases case(s) passed"
-exit 0
+finish

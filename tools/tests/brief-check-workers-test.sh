@@ -3,7 +3,7 @@
 # asks a worker for something it may not run (git writes, export or VAR=value, rm/mv/cp/tee, a redirect
 # to a file, sed -i, patch, print) FAILs as `FAIL worker <job>`. The path, kill, negated, quoted and
 # worker-cmd rows are in brief-check-workers-paths-test.sh; the real briefs (k1 k2 k6) in
-# brief-check-workers-real-test.sh; the false-hit corpus in brief-check-workers-corpus-test.sh.
+# brief-check-workers-real-test.sh.
 # Shared helpers are in tools/tests/brief-check-workers-lib.sh.
 #   bash tools/tests/brief-check-workers-test.sh
 set -u

@@ -1,4 +1,4 @@
-// NOT COMPILED: written on a PC with no Swift or Xcode. Check it with a real iOS build before relying on it.
+// Built and run on an iPhone. No test on a PC runs it, so a change needs a device check.
 //
 // The native run record: one text file, one line per step, each line written and synced at once so a crash or a kill
 // keeps everything up to the last line. Format (the Dart side reads it): `<ISO time UTC, Z> <step> mem=<MB> free=<MB>

@@ -56,9 +56,11 @@ List<String> godotLaunchArgs(String look, {required bool touch, bool keepRunning
   if (keepRunning) '--keep-running=1',
 ];
 
-/// The Godot activity, driven over the platform channel to MainActivity. `launch` carries the feed's port and token
-/// (and, when [lookArgs] is not empty, the Godot look switches as `look`) as intent extras; `front` and `back` swap the
-/// two activities with REORDER_TO_FRONT; `finish` ends Godot.
+/// Godot's screen, driven over the platform channel. `launch` carries the feed's port and token (and, when [lookArgs] is
+/// not empty, the Godot look switches as `look`). On Android the channel ends in MainActivity: Godot is an activity of
+/// its own, the arguments are intent extras, `front` and `back` swap the two activities with REORDER_TO_FRONT and
+/// `finish` ends Godot. On iOS it ends in GodotHostController.swift: Godot is a view over the app's own, started once
+/// and never ended; [cover], [uncover] and [park] are for iOS alone.
 /// A build without the Godot module answers nothing useful: every call is then a quiet no-op, and the night falls
 /// back to the 2D map home when Godot never says `ready`.
 class ChannelGodotSurface implements GodotSurface, GodotPrepareSurface {

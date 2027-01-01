@@ -1,21 +1,49 @@
-# The tools suite's outside reads (tools/tests/outside-reads.txt), for tools/affected.sh: sourced by it, never run on
-# its own. The one parser of the table, the paths of one test script's row and of the whole tools suite, the
-# --script-reads lines and the rule that selects the tools suite for a change to a listed path.
+# What the tools test scripts read, outside tools/ (tools/tests/outside-reads.txt) and inside it
+# (tools/tests/inside-reads.txt), for tools/affected.sh: sourced by it, never run on its own. The one parser of the two
+# tables, the paths of one test script's rows and of the whole tools suite, the --script-reads lines and the rule that
+# selects the tools suite for a change to a listed path.
 # Uses affected.sh's variables (the current directory is the repository root): n, names, sel.
 
-# tool_rows_load: the one parser of tools/tests/outside-reads.txt. Sets tool_row[<script>] to the paths field of its
-# rows. Fails when the table is missing.
-tool_rows_load() {
-  local table=tools/tests/outside-reads.txt name paths reason
-  declare -gA tool_row=()
-  [ -f "$table" ] || return 1
+declare -A tool_row=() inside_row=()
+
+# rows_load <table> <array>: the one parser of both tables. Sets <array>[<script>] to the paths field of its rows.
+# Fails when the table is missing.
+rows_load() {
+  local name paths reason
+  local -n into="$2"
+  into=()
+  [ -f "$1" ] || return 1
   while IFS='|' read -r name paths reason || [ -n "$name" ]; do
     name="${name//[[:space:]]/}"
     case "$name" in '' | \#*) continue ;; esac
     paths="${paths//$'\r'/}"
     [ -n "${paths//[[:space:]]/}" ] || paths='*'
-    tool_row[$name]+=" $paths"
-  done < "$table"
+    into[$name]+=" $paths"
+  done < "$1"
+}
+
+tool_rows_load() { rows_load tools/tests/outside-reads.txt tool_row; }
+
+# inside_reads <script>: sets inside to what one script reads inside tools/: itself, what runs and remembers it and the
+# paths of its row (a @name stands for the paths of that row), or all of tools/, the safe side, when it has no row, a
+# *, or a set, file or folder that is not there (the key would leave it out without a word).
+inside=()
+inside_reads() {
+  local p
+  local -a list=()
+  inside=(tools)
+  read -ra list <<< "${inside_row[$1]:-}"
+  [ "${#list[@]}" -gt 0 ] || return 0
+  local -a found=("tools/tests/$1" tools/selftest.sh tools/selftest-remember.sh tools/affected-reads.sh) set=()
+  for p in "${list[@]}"; do
+    case "$p" in
+      @*) read -ra set <<< "${inside_row[$p]:-*}" ;;
+      *) set=("$p") ;;
+    esac
+    for p in "${set[@]}"; do [ -e "$p" ] || return 0; done # a * or a set within a set is no file either
+    found+=("${set[@]}")
+  done
+  inside=("${found[@]}")
 }
 
 # script_reads <script>: sets reads to the outside paths of one script's row (none for -), or to "." when it has no
@@ -37,11 +65,12 @@ script_reads() {
 }
 
 # print_script_reads <script>...: --script-reads. One "<script> <folder>..." line per tools test script, what its own
-# key covers: tools and its row's paths, or "." (selftest-remember.sh), or "!" for a ! row (no key). A missing table
-# gives "." for all.
+# key covers (selftest-remember.sh): what it reads inside tools/ and its outside row's paths, or "." for the whole repo,
+# or "!" for a ! row (no key). Without the outside table that is "." for all, without the inside one all of tools/.
 print_script_reads() {
   local s
-  tool_rows_load || tool_row=()
+  tool_rows_load || true
+  rows_load tools/tests/inside-reads.txt inside_row || true
   for s in "$@"; do
     script_reads "$s"
     if [[ " ${tool_row[$s]:-} " == *[[:space:]]'!'[[:space:]]* ]]; then
@@ -49,7 +78,8 @@ print_script_reads() {
     elif [ "${reads[*]:-}" = . ]; then
       echo "$s ."
     else
-      echo "$s tools${reads[*]:+ ${reads[*]}}"
+      inside_reads "$s"
+      echo "$s ${inside[*]}${reads[*]:+ ${reads[*]}}"
     fi
   done
 }

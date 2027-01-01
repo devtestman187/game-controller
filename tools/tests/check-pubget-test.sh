@@ -11,39 +11,19 @@
 set -u
 export CHECK_CACHE=0
 
-cd "$(dirname "$0")/../.." || exit 2
-src="$(pwd)/tools/check.sh"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-pubget-XXXXXX")" || exit 2
+. "$(dirname "$0")/check-stub-lib.sh"
 child_file="$tmp/child.txt" # the hung stub's ping: "<pid> <winpid>", written by the stub
 trap 'kill_child; rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
-mkdir -p "$TMPDIR" "$tmp/repo/tools" || exit 2
+mkdir -p "$tmp/repo/tools" || exit 2
 export MACHINE_LOCK_DIR="$tmp/locks/heavy" MACHINE_LOCK_POLL_S=1
 unset MACHINE_LOCK_SKIP MACHINE_LOCK_OWNER MACHINE_LOCK_MAX_S CHECK_LOCK_MAX_S CHECK_MAX_S
-cp "$src" "$tmp/repo/tools/check.sh" || exit 2
+cp "$src/tools/check.sh" "$tmp/repo/tools/check.sh" || exit 2
 for f in machine-lock.sh proc-lib.sh; do # the real lock and guard, so the order and the release are real
-  [ -f "$(dirname "$src")/$f" ] && cp "$(dirname "$src")/$f" "$tmp/repo/tools/$f"
+  [ -f "$src/tools/$f" ] && cp "$src/tools/$f" "$tmp/repo/tools/$f"
 done
 check="$tmp/repo/tools/check.sh"
 
-fails=0
-cases=0
-pass() { echo "PASS $1"; }
-fail() { echo "FAIL $1"; fails=$((fails + 1)); }
-out="$tmp/out.txt"
-
-report() { # <case> <0 passed | 1 failed>
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    pass "$1"
-  else
-    fail "$1"
-    sed 's/^/    | /' "$out"
-    sed 's/^/    > /' "$STUB_LOG"
-  fi
-}
-
-# The stubs: dart logs its call; "pub get" fails when STUB_PUBGET_FAIL=1.
+# A dart of its own (the kit's flutter stays): "pub get" can fail, hang, be slow or leave a child.
 cat > "$tmp/dart" <<'FIXTURE'
 #!/usr/bin/env bash
 echo "dart $*" >> "${STUB_LOG:?}"
@@ -64,21 +44,9 @@ esac
 echo "+1: All tests passed!"
 exit 0
 FIXTURE
-cat > "$tmp/flutter" <<'FIXTURE'
-#!/usr/bin/env bash
-echo "flutter $*" >> "${STUB_LOG:?}"
-echo "+1: All tests passed!"
-exit 0
-FIXTURE
-chmod +x "$tmp/dart" "$tmp/flutter"
 
-export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
-rc=0
-run() { # <check.sh args>
-  : > "$STUB_LOG"
-  rc=0
-  bash "$check" "$@" > "$out" 2>&1 || rc=$?
-}
+fresh_stubs
+run() { run_check "$check" "$@"; }
 pub_count() { grep -cxF 'dart pub get' "$STUB_LOG" 2> /dev/null; }
 line_of() { grep -nE "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 pkg="$tmp/repo/.dart_tool/package_config.json"
@@ -203,9 +171,4 @@ kill_child
 rm -f "$child_file"
 unset STUB_PUBGET_CHILD CHECK_PUBGET_MAX_S
 
-if [ "$fails" -gt 0 ]; then
-  echo "RESULT: FAILED: $fails of $cases case(s) failed"
-  exit 1
-fi
-echo "RESULT: ok: $cases case(s) passed"
-exit 0
+finish

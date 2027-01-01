@@ -9,11 +9,13 @@
 # affected-test.sh still tries each of them.
 # A script that reads git state no content key holds (the worktree list, the log, tags, branches, config) gets !: its
 # pass is never remembered, nor is the tools suite's, and it counts as the whole repo.
+# The scripts of runner-suite.txt may have a row too, at the end here, and only -: the runner suite's key holds tools/
+# alone. It lets their passes be remembered one by one; without it a script's own key is the whole repo.
+# What a script reads inside tools/ is its row in inside-reads.txt.
 affected-test.sh | * *pubspec.yaml pubspec.lock packages/toy_look/test/lighting_lints_test.dart | affected.sh with no paths runs git status on the real repo; git ls-files over the paths this table names
 affected-paths-test.sh | * *pubspec.yaml | copies every real pubspec (git ls-files) and lists files for the paths this table names
 agent-cost-test.sh | - | its own fixtures
 board-gate-test.sh | - | its own fixtures
-brief-check-workers-corpus-test.sh | * docs/briefs/m17/remoteshop1a2 docs/briefs/m17/remoteshop1a docs/briefs/m17/cityS1 docs/briefs/m17/hud4c | globs the real briefs (*.md)
 brief-check-workers-real-test.sh | docs/briefs/m17/remoteshop1a2 | three named briefs; brief-check searches a temp root
 check-cache-epoch-test.sh | - | a temp copy
 check-cache-fail-test.sh | - | a temp copy
@@ -50,6 +52,7 @@ godot-tv-night-test.sh | - | stubs
 guard-cases-test.sh | - | the hooks under tools/, fed written-out commands
 guard-release-route-test.sh | ! | the hooks under tools/; reads git's worktree list to find the m17 worktree
 h2h-test.sh | - | stubs
+inside-reads-test.sh | - | a made-up table and the one under tools/
 log-mask-test.sh | - | its own fixtures
 machine-lock-test.sh | - | temp folders
 mine-test.sh | - | a temp copy
@@ -74,6 +77,7 @@ run-wave-refusals4-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock 
 run-wave-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
 selftest-limits-test.sh | - | a temp copy
 selftest-lock-test.sh | - | a temp copy
+selftest-remember-inside-test.sh | - | a temp copy
 selftest-remember-test.sh | - | a temp copy
 selftest-suite-test.sh | - | a temp copy and runner-suite.txt
 selftest-test.sh | - | a temp copy
@@ -85,3 +89,42 @@ sync-agents-test.sh | * .claude/agents .claude/skills | globs the real agent fil
 tag-to-version-test.sh | - | its own cases
 test-waits-lint-test.sh | - | its own fixtures
 tv-word-test.sh | * controller_app/lib packages/*/lib | grep -r over the real Dart files
+
+# The runner suite: each passes in a folder that holds only the files of its inside row and the check files.
+apply-job-test.sh | - | its own fixtures
+batch-tools-test.sh | - | its own fixtures
+brief-check-pins-test.sh | - | its own fixtures
+brief-check-rules-test.sh | - | its own fixtures
+brief-check-test.sh | - | the fixtures under tools/
+brief-check-testonly-test.sh | - | its own fixtures
+brief-check-workers-paths-test.sh | - | its own fixtures
+brief-check-workers-test.sh | - | its own fixtures
+commit-record-paths-test.sh | - | its own fixtures
+commit-record-test.sh | - | its own fixtures
+fake-flash-test.sh | - | its own fixtures
+job-metrics-test.sh | - | its own fixtures
+job-wall-test.sh | - | its own fixtures
+process3-fix1-test.sh | - | a temp repo
+run-affected-test.sh | - | a temp repo
+run-base-test.sh | - | a temp repo
+run-gate-test.sh | - | a temp repo
+run-jobs-split-test.sh | - | a temp repo
+run-limits-test.sh | - | a temp repo
+run-limits-wire-test.sh | - | a temp repo
+run-pause-test.sh | - | its own fixtures
+run-refusals-test.sh | - | its own fixtures
+run-stop-test.sh | - | its own fixtures
+run-stops-hung-test.sh | - | a temp repo
+run-stops-overcap-test.sh | - | a temp repo
+run-stops-overcap2-test.sh | - | a temp repo
+run-stops-pause-test.sh | - | a temp repo
+run-stops-test.sh | - | a temp repo
+run-tune2-test.sh | - | its own fixtures
+run-turn-cap-test.sh | - | a temp repo
+run-wire-record-test.sh | - | a temp repo
+run-wire-test.sh | - | a temp repo
+run-wire2-test.sh | - | a temp repo
+run-worker-switch-test.sh | - | a temp repo
+verify-batch-test.sh | - | a temp repo
+wait-run-test.sh | - | its own fixtures
+wait-run3-test.sh | - | its own fixtures
