@@ -1,6 +1,6 @@
 ## When which sound effect plays: it reads the party, its games and the points pages every picture and tells the
-## player. It only reads, so a race is the same with and without it. A device that joined somebody, and one whose music
-## is off, plays none.
+## player. It only reads, so a race is the same with and without it. A device that joined somebody, and one whose
+## sounds are off, plays none.
 extends Node
 
 const Player := preload("res://scripts/sound/effects_player.gd")
@@ -25,6 +25,9 @@ static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.
 var player := Player.new()
 
 var _loading := false
+## The loudness last followed, -1 before the first picture, and whether its sample is still to sound.
+var _loudness := -1
+var _sample_due := false
 var _race := RaceSounds.new(player)
 ## The host whose race is listened to, and whether this screen plays any of it.
 var _heard: HostPage
@@ -48,21 +51,25 @@ func _init() -> void:
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
-## `volume`: the music's, in percent. The files are asked for with the first party, never while the title comes up.
-## `pages`: where the moment after a game and the party's end are on the screen.
+## `volume`: the sounds', in percent. The files are asked for with the first party or the first new loudness, never
+## while the title comes up. `pages`: where the moment after a game and the party's end are on the screen.
 func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: PointsGate = null) -> void:
 	player.set_volume(0 if joined else volume)
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
+	var was_listening := _listening
 	_listening = not joined and party != null
-	if not _listening:
+	# Once, as the party is left: Settings' sample on the title goes on.
+	if was_listening and not _listening:
 		_race.leave()
 		player.stop_all()
+		player.pause_short(false)
+	_sample(joined, volume)
+	if not _listening:
 		return
-	if not _loading and volume > 0:
-		_loading = true
-		player.load_ahead()
+	if volume > 0:
+		_load()
 	_finger = finger
 	_listen_to(host)
 	player.pause_short(party.paused)
@@ -75,6 +82,22 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	_follow_winners(host, party)
 	_follow_moment(party, pages)
 	_follow_end(party, pages)
+
+
+func _load() -> void:
+	if not _loading:
+		_loading = true
+		player.load_ahead()
+
+
+# One short sound at each new loudness, so that it is heard as it is picked; it waits for its file.
+func _sample(joined: bool, loudness: int) -> void:
+	if loudness != _loudness:
+		_sample_due = _loudness >= 0 and loudness > 0 and not joined
+		_loudness = loudness
+	if _sample_due:
+		_load()
+		_sample_due = not player.play(List.BOLT)
 
 
 # The race is heard again right after each of the host's pictures, so that a count sounds with the number it shows.

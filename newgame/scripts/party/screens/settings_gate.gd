@@ -49,7 +49,7 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	return _graphics
 
 
-## One step back: from the typed name to the list, from the name page or "Music" to Settings, from Settings to the page
+## One step back: from the typed name to the list, from the name page or "Sound" to Settings, from Settings to the page
 ## under it. False when Settings is not open.
 func go_back() -> bool:
 	if namer != null:

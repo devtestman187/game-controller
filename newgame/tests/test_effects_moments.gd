@@ -231,10 +231,10 @@ func test_leaving_the_party_stops_the_moment_s_sounds() -> void:
 	eq(_effects().player.sounding(&"show").size() + _effects().player.sounding(&"crowd_crown").size(), 0, "stopped")
 
 
-func test_a_phone_that_joined_and_music_at_nothing_hear_no_moment() -> void:
-	Choices.current().volume = 0
+func test_a_phone_that_joined_and_sounds_at_nothing_hear_no_moment() -> void:
+	Choices.current().sounds = 0
 	await _rally_over()
-	Choices.current().volume = 60
+	Choices.current().sounds = 60
 	await _pictures(3)
 	eq(_times("firework"), 0, "off then, and nothing late")
 

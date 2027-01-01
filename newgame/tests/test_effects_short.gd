@@ -150,7 +150,7 @@ func test_the_background_silences_them_for_good() -> void:
 	_end(player)
 
 
-func test_music_at_nothing_has_none() -> void:
+func test_sounds_at_nothing_have_none() -> void:
 	var player := _player()
 	player.set_volume(0)
 	for kind in SHORT:

@@ -251,8 +251,8 @@ func test_a_phone_that_joined_somebody_plays_nothing() -> void:
 	eq((_effects().player.loader as FakeLoader).asked.size(), 0, "nothing loaded")
 
 
-func test_music_at_nothing_turns_the_effects_off() -> void:
-	Choices.current().volume = 0
+func test_sounds_at_nothing_turns_the_effects_off() -> void:
+	Choices.current().sounds = 0
 	await _to_card()
 	_listen()
 	await _to_phase(Party.Phase.GAME)

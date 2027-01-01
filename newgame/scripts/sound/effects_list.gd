@@ -21,9 +21,9 @@ const BOLT := &"bolt"
 const COUNT := &"count"
 const GO := &"go"
 
-## The bus of all effects stands where the music does at its first loudness, 60%; each kind is this far under it.
-const BUS_SHARE := 0.6
-const FIREWORK_DB := 0.0 # as loud as the music
+## The bus of all effects stands at the "Sounds" loudness, 60% at first as the music does; each kind is this far under
+## it.
+const FIREWORK_DB := 0.0 # as loud as the music at the same step
 const CROWN_DB := 0.0 # the crown's crowd too
 const CROWD_DB := -6.0 # the other crowds
 const TIRE_DB := -10.0

@@ -42,10 +42,13 @@ func hear(events: Array[RallySimEvent]) -> void:
 	_events.append_array(events)
 
 
-## No race is on the screen.
+## No race is on the screen. Asked at every such picture, so it ends a race's sounds once: a short sound played on
+## another page goes on.
 func leave() -> void:
-	_session = null
 	_events.clear()
+	if _session == null:
+		return
+	_session = null
 	_player.crowd(false)
 	_player.rest()
 	_player.fade_out(List.OPENING, OPENING_FADE_S)

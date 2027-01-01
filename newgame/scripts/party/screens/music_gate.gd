@@ -21,7 +21,7 @@ const WIN_FILE := "pop-a.ogg"
 static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.new()
 
 var player := MusicPlayer.new()
-## The sound effects' gate: they are off and on with the music.
+## The sound effects' gate, which follows the "Sounds" loudness.
 var effects := EffectsGate.new()
 
 
@@ -44,7 +44,7 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	var row := _chosen_row()
 	if not joined:
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
-	effects.follow(host, joined, finger, choices.volume, pages)
+	effects.follow(host, joined, finger, choices.sounds, pages)
 	player.set_volume(choices.volume)
 	# Quieter in a pause, but not while a piece is being picked there.
 	player.set_quiet(party != null and party.paused and row == "")

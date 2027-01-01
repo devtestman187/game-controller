@@ -70,9 +70,9 @@ func crowd(many: bool) -> void:
 	_crowded = many
 
 
-## One sound of `kind`, once.
-func play(kind: StringName) -> void:
-	_start(kind)
+## One sound of `kind`, once. False where none started: off, too soon, or its file is not there yet.
+func play(kind: StringName) -> bool:
+	return _start(kind) != null
 
 
 ## The cars stand or are gone: the tires and the gravel fade out, a crowd or fireworks go on.
@@ -179,11 +179,12 @@ func set_away(away: bool) -> void:
 		voice.node.stream_paused = away
 
 
-## The music's loudness in percent: at 0 the effects are off too.
+## The sounds' loudness in percent, which the bus stands at; at 0 the effects are off.
 func set_volume(percent: int) -> void:
 	if percent == _volume:
 		return
 	_volume = percent
+	_set_bus()
 	if percent == 0:
 		for voice: Voice in _voices.duplicate():
 			_drop(voice)
@@ -304,5 +305,5 @@ func _set_bus() -> void:
 		bus = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(bus, BUS)
 		AudioServer.set_bus_send(bus, "Master")
-	AudioServer.set_bus_volume_linear(bus, List.BUS_SHARE)
+	AudioServer.set_bus_volume_linear(bus, _volume / 100.0)
 	AudioServer.set_bus_mute(bus, _away)

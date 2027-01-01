@@ -183,7 +183,7 @@ func test_a_pause_stops_tires_and_gravel() -> void:
 	_end(player)
 
 
-func test_the_background_is_silent_and_so_is_the_music_at_nothing() -> void:
+func test_the_background_is_silent_and_so_are_sounds_at_nothing() -> void:
 	var player := _player()
 	player.play(&"firework")
 	player.set_away(true)

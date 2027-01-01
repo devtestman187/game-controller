@@ -1,6 +1,6 @@
 ## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Colorblind mode" and the picture
 ## switches this machine offers; on a big screen "Colorblind mode" and the switches. It writes the same files as the
-## trial pages, with their own code, and only when a value changes. "Music" in the other corner leads to its own page.
+## trial pages, with their own code, and only when a value changes. "Sound" in the other corner leads to its own page.
 extends Control
 
 signal back_chosen
@@ -55,7 +55,7 @@ var _tuning: GraphicsFile
 var _names: NameFile
 var _title := Style.label("Settings", Style.title_font(), 16)
 var _back := Parts.button("Back", "Back")
-var music_button := Parts.button("Music", "Music")
+var music_button := Parts.button("Sound", "Sound")
 var _floating := Parts.button("FloatingStick", "")
 var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
@@ -330,7 +330,7 @@ func _link_focus() -> void:
 			var b: Button = line[c]
 			b.focus_neighbor_left = b.get_path_to(line[maxi(c - 1, 0)])
 			b.focus_neighbor_right = b.get_path_to(line[mini(c + 1, line.size() - 1)])
-			# Up into the corners is always Back, as a child knows it; "Music" is one press right of it.
+			# Up into the corners is always Back, as a child knows it; "Sound" is one press right of it.
 			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
 			b.focus_neighbor_top = b.get_path_to(over)
 			b.focus_neighbor_bottom = b.get_path_to(b if r == lines.size() - 1 else _nearest(b, lines[r + 1]))
