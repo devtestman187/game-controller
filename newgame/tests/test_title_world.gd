@@ -217,8 +217,18 @@ func test_the_name_is_moved_by_the_worlds_clock() -> void:
 
 func test_the_daylight_is_the_towns() -> void:
 	var town := preload("res://scripts/town/town_view.gd")
-	eq([TitleWorld.SUN_COLOR, TitleWorld.SUN_ENERGY, TitleWorld.AIR_COLOR, TitleWorld.AIR_ENERGY],
-		[town.SUN_COLOR, town.SUN_ENERGY, town.AIR_COLOR, town.AIR_ENERGY], "daylight")
+	var world := await built(SCREENS[0], false)
+	var suns := world.find_children("*", "DirectionalLight3D", true, false)
+	var airs := world.find_children("*", "WorldEnvironment", true, false)
+	eq([suns.size(), airs.size()], [1, 1], "a sun and the air")
+	if suns.size() == 1 and airs.size() == 1:
+		var sun := suns[0] as DirectionalLight3D
+		var air := (airs[0] as WorldEnvironment).environment
+		eq(sun.light_color, town.SUN_COLOR, "the sun's color")
+		check(is_equal_approx(sun.light_energy, town.SUN_ENERGY), "the sun's strength: %f" % sun.light_energy)
+		eq(air.ambient_light_color, town.AIR_COLOR, "the air's color")
+		check(is_equal_approx(air.ambient_light_energy, town.AIR_ENERGY), "the air's: %f" % air.ambient_light_energy)
+	unmount()
 
 
 func _body(world: TitleWorld) -> Mesh:

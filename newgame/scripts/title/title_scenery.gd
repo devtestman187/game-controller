@@ -1,6 +1,6 @@
 ## What stands around the title's towers, in one mesh: two rows of hills with trees, a row of small houses, the towers'
-## lawn with its trees and painted shades, and flowers and bushes. The lawn ends where the cars' own mesh takes over
-## (bank, road and verge). Behind it the sky as a mesh and the clouds as one that drifts. Nothing casts a shadow.
+## lawn with its trees and painted shades, and flowers and bushes. The lawn ends where the road's own mesh takes over
+## (title_road.gd: bank, road and verge). Behind it the sky as a mesh and the clouds as one that drifts. Nothing casts a shadow.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -9,12 +9,12 @@ const Plants := preload("res://scripts/town/town_plants.gd")
 const HouseSky := preload("res://scripts/house/house_sky.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const Batch := preload("res://scripts/title/title_batch.gd")
-const TitleCars := preload("res://scripts/title/title_cars.gd")
+const TitleRoad := preload("res://scripts/title/title_road.gd")
 
 ## Half the width of the ground, past every picture, and its far edge.
 const HALF := 110.0
 const BACK_Z := -60.0
-## The flower beds in front of the road: how far past the cars' mesh begins they stand, and over how much depth.
+## The flower beds in front of the road: how far past the road's mesh they stand, and over how much depth.
 const BEDS_IN := 2.6
 const BEDS_DEEP := 3.0
 const HILL_DETAIL := Vector2i(12, 3)
@@ -57,7 +57,7 @@ static func steps(parent: Node3D, kit: Kit, towers_x: PackedFloat32Array) -> Arr
 	out.append(Step.new("garden", _garden.bind(kit, land)))
 	out.append(Step.new("land", func() -> void: _add(parent, "Land", land.mesh(kit.material))))
 	var flat := HouseSky.unshaded(kit, false)
-	out.append(Step.new("sky", func() -> void: _add(parent, "Sky", _sky(flat))))
+	out.append(Step.new("sky", func() -> void: _add(parent, "Sky", HouseSky.wall(SKY_ROWS, SKY_HALF, SKY_Z, flat))))
 	out.append(Step.new("clouds", func() -> void: _add(parent, "Clouds", _clouds(flat))))
 	return out
 
@@ -78,8 +78,8 @@ static func _richer(color: Color) -> Color:
 static func _ground(kit: Kit, land: Batch) -> void:
 	var m := Models.Mesher.new()
 	var grass := _richer(Kit.GRASS)
-	m.quad([Vector3(-HALF, 0, BACK_Z), Vector3(HALF, 0, BACK_Z), Vector3(HALF, 0, TitleCars.ROAD.x),
-		Vector3(-HALF, 0, TitleCars.ROAD.x)], grass)
+	m.quad([Vector3(-HALF, 0, BACK_Z), Vector3(HALF, 0, BACK_Z), Vector3(HALF, 0, TitleRoad.SPAN.x),
+		Vector3(-HALF, 0, TitleRoad.SPAN.x)], grass)
 	land.add(m.mesh(kit.material))
 
 
@@ -94,7 +94,7 @@ static func _far_hills(kit: Kit, land: Batch, side: int) -> void:
 
 static func _near_hills(kit: Kit, land: Batch, side: int) -> void:
 	var m := Models.Mesher.new()
-	var tree := _pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
+	var tree := HouseSky.pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
 	for k in range(0 if side > 0 else 1, NEAR_EACH_SIDE + 1):
 		var i := k * side
 		var at := Vector3(i * 12.5 - 4.0 + posmod(i, 3), -1.0, -34.0 - posmod(i, 2) * 3.0)
@@ -110,8 +110,8 @@ static func _near_hills(kit: Kit, land: Batch, side: int) -> void:
 static func _row(kit: Kit, land: Batch, side: int) -> void:
 	var houses: Array[ArrayMesh] = []
 	for roof in ROOFS:
-		houses.append(_pale(_house(kit, roof), kit.material, PALE))
-	var tree := _pale(Plants.far_tree(kit), kit.material, PALE)
+		houses.append(HouseSky.pale(_house(kit, roof), kit.material, PALE))
+	var tree := HouseSky.pale(Plants.far_tree(kit), kit.material, PALE)
 	var size := Basis.from_scale(Vector3.ONE * ROW_SCALE)
 	for k in range(0 if side > 0 else 1, ROW_EACH_SIDE + 1):
 		var i := k * side
@@ -162,7 +162,7 @@ static func _garden(kit: Kit, land: Batch) -> void:
 		_bed(m, Vector3(-32.0 + i * 8.0, 0.0, 2.5), i)
 	for i in 22:
 		var x := -32.0 + i * 3.05
-		var at := Vector3(x, TitleCars.ROAD_Y, TitleCars.ROAD.y + BEDS_IN + fposmod(i * 1.7, BEDS_DEEP))
+		var at := Vector3(x, TitleRoad.Y, TitleRoad.SPAN.y + BEDS_IN + fposmod(i * 1.7, BEDS_DEEP))
 		if i % 5 == 3:
 			land.add(bush, Transform3D(Basis.from_scale(Vector3.ONE * 0.95), at))
 		else:
@@ -190,42 +190,6 @@ static func _bed(m: Models.Mesher, at: Vector3, kind: int) -> void:
 			var b := TAU * (p + 1) / 3.0
 			m.flat(heart, heart + lean * Vector3(cos(a), 0, sin(a)) * 0.13, heart + lean * Vector3(cos(b), 0, sin(b)) * 0.13,
 				Plants.BLOOM_HEART, lean.y)
-
-
-static func _pale(mesh: ArrayMesh, material: Material, share: float) -> ArrayMesh:
-	var arrays := mesh.surface_get_arrays(0)
-	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	for i in colors.size():
-		colors[i] = colors[i].lerp(HouseSky.SKY_LOW, share)
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(0, material)
-	return out
-
-
-# The wall of sky, pale low down and blue above.
-static func _sky(material: Material) -> ArrayMesh:
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	for i in SKY_ROWS.size() - 1:
-		# Two triangles, clockwise as seen from the front.
-		for corner: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1),
-				Vector2(1, 1)]:
-			var row := SKY_ROWS[i + int(corner.y)]
-			points.append(Vector3(corner.x * SKY_HALF, row.x, SKY_Z))
-			normals.append(Vector3.BACK)
-			colors.append(HouseSky.SKY_LOW.lerp(HouseSky.SKY, row.y))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(0, material)
-	return out
 
 
 static func _clouds(material: Material) -> ArrayMesh:

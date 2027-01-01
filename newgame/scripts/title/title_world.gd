@@ -4,14 +4,14 @@ extends Node3D
 
 const Step := preload("res://scripts/town/town_step.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const Plants := preload("res://scripts/town/town_plants.gd")
-const HouseSky := preload("res://scripts/house/house_sky.gd")
+const HouseLight := preload("res://scripts/house/house_light.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const TitleName := preload("res://scripts/title/title_name.gd")
 const TitleActs := preload("res://scripts/title/title_acts.gd")
 const TitleStreet := preload("res://scripts/title/title_street.gd")
 const TitleToys := preload("res://scripts/title/title_toys.gd")
 const TitleCars := preload("res://scripts/title/title_cars.gd")
+const TitleRoad := preload("res://scripts/title/title_road.gd")
 const TitleShow := preload("res://scripts/title/title_show.gd")
 const TitleCamera := preload("res://scripts/title/title_camera.gd")
 const TitleAhead := preload("res://scripts/title/title_ahead.gd")
@@ -24,12 +24,6 @@ const SHOW_S := TitleActs.SHOW_S
 ## Where the name and the buttons are taken to be until a page says, as shares of the screen.
 const NAME_FOOT := 0.22
 const BUTTONS_TOP := 0.84
-## The town's daylight (town_view.gd, which is not loaded here: it brings the signs and the rally with it; a test
-## holds these equal to its own).
-const SUN_COLOR := Color("#fff2da")
-const SUN_ENERGY := 0.62
-const AIR_COLOR := Color("#e8eeff")
-const AIR_ENERGY := 0.5
 ## How high the toys reach over their roofs: standing, and hopping with their arms up.
 const TOY_HIGH := 3.5
 const CHEER_HIGH := 4.6
@@ -77,7 +71,7 @@ func steps() -> Array[Step]:
 	add_child(_camera)
 	_make_parts()
 	TitleAhead.ask()
-	var out: Array[Step] = [Step.new("light", _light)]
+	var out: Array[Step] = [Step.new("light", HouseLight.add.bind(self))]
 	# The street and the show first, which need none of the code the thread reads; then a wait for it.
 	out.append_array(_street.steps())
 	out.append_array(_show.steps())
@@ -153,24 +147,6 @@ func _make_parts() -> void:
 		add_child(part)
 
 
-func _light() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = HouseSky.SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = AIR_COLOR
-	env.ambient_light_energy = AIR_ENERGY
-	var world := WorldEnvironment.new()
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = SUN_COLOR
-	sun.light_energy = SUN_ENERGY
-	sun.shadow_enabled = false
-	sun.basis = Basis.looking_at(Plants.SUN_WAY.normalized())
-	add_child(sun)
-
-
 func _finish() -> void:
 	_built = true
 	visible = true
@@ -203,7 +179,7 @@ func _frame() -> void:
 	# The cars' wheels on the road, in the near lane.
 	var near: float = TitleCars.LANES.max() + CAR_NEAR_SIDE
 	for x: float in [-TitleStreet.APART, 0.0, TitleStreet.APART]:
-		low.append(Vector3(x, TitleCars.ROAD_Y, near))
+		low.append(Vector3(x, TitleRoad.Y, near))
 	var band := Rect2(_area.position.x, _lines.x, _area.size.x, _lines.y - _lines.x)
 	TitleCamera.frame(_camera, view.aspect(), Rect2(band.position / view, band.size / view), high, low)
 	_hang_crown(view)

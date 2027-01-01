@@ -155,7 +155,6 @@ func _build_crown() -> void:
 # A glow that fades to nothing at its rim, with every other wedge longer: the rays.
 func _rays() -> ArrayMesh:
 	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var wedges := RAYS * 2
 	for i in wedges:
@@ -163,15 +162,6 @@ func _rays() -> ArrayMesh:
 		var from := Vector3(cos(TAU * i / wedges), sin(TAU * i / wedges), 0)
 		var to := Vector3(cos(TAU * (i + 1) / wedges), sin(TAU * (i + 1) / wedges), 0)
 		points.append_array(PackedVector3Array([Vector3.ZERO, to * reach, from * reach]))
-		normals.append_array(PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]))
 		var clear := Color(HouseSky.LIGHT, 0.0)
 		colors.append_array(PackedColorArray([HouseSky.LIGHT, clear, clear]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(0, HouseSky.unshaded(_kit, true))
-	return out
+	return HouseSky.painted_mesh(points, colors, HouseSky.unshaded(_kit, true))

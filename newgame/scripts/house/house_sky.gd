@@ -256,7 +256,7 @@ static func _near_hills(kit: Kit, from: int, meshes: Array[Mesh], places: Array[
 
 
 static func _hill_trees(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -> void:
-	var tree := _pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
+	var tree := pale(Plants.far_tree(kit), kit.material, HILL_TREE_PALE)
 	for i in range(-NEAR_EACH_SIDE, NEAR_EACH_SIDE + 1):
 		var radii := _near_hill_radii(i)
 		# On the dome's surface: its height there, from the ellipsoid.
@@ -276,13 +276,13 @@ static func _street(kit: Kit, meshes: Array[Mesh], places: Array[Transform3D]) -
 
 
 static func _row_house(kit: Kit, roof: Color, houses: Array[Mesh]) -> void:
-	houses.append(_pale(Houses.mesh(kit, roof), kit.material, PALE))
+	houses.append(pale(Houses.mesh(kit, roof), kit.material, PALE))
 
 
 # The small houses with a tree or a bush between two of them, added to the lists to be joined.
 static func _row(kit: Kit, houses: Array[Mesh], meshes: Array[Mesh], places: Array[Transform3D]) -> void:
-	var tree := _pale(Plants.far_tree(kit), kit.material, PALE)
-	var bush := _pale(Plants.bush(kit), kit.material, PALE)
+	var tree := pale(Plants.far_tree(kit), kit.material, PALE)
+	var bush := pale(Plants.bush(kit), kit.material, PALE)
 	var size := Basis.from_scale(Vector3.ONE * ROW_SCALE)
 	for i in range(-ROW_EACH_SIDE, ROW_EACH_SIDE + 1):
 		var x := i * ROW_APART
@@ -295,7 +295,8 @@ static func _row(kit: Kit, houses: Array[Mesh], meshes: Array[Mesh], places: Arr
 			places.append(Transform3D(size, Vector3(x + ROW_APART * 0.4, 0, ROW_Z + 7.0)))
 
 
-static func _pale(mesh: ArrayMesh, material: Material, share: float) -> ArrayMesh:
+## A copy of a mesh with that share of the sky's low color in every corner's: what stands far off.
+static func pale(mesh: ArrayMesh, material: Material, share: float) -> ArrayMesh:
 	return _recolored(mesh, material, func(color: Color) -> Color: return color.lerp(SKY_LOW, share))
 
 
@@ -320,20 +321,25 @@ static func _recolored(mesh: ArrayMesh, material: Material, change: Callable) ->
 	return out
 
 
-# The wall of sky, pale low down and blue above, with the clouds before it.
-static func _sky(material: Material, clouds: Array[Mesh]) -> ArrayMesh:
+## A wall of sky at depth `z`, `half` wide each side, pale low down and blue above: by row its height and how blue.
+static func wall(rows: Array[Vector2], half: float, z: float, material: Material) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
-	for i in SKY_ROWS.size() - 1:
-		var low := SKY_ROWS[i]
-		var high := SKY_ROWS[i + 1]
+	for i in rows.size() - 1:
+		var low := rows[i]
+		var high := rows[i + 1]
 		# Two triangles, clockwise as seen from the front.
 		for corner: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1),
 				Vector2(1, 1)]:
 			var row := high if corner.y > 0.0 else low
-			points.append(Vector3(corner.x * SKY_HALF, row.x, SKY_Z))
+			points.append(Vector3(corner.x * half, row.x, z))
 			colors.append(SKY_LOW.lerp(SKY, row.y))
-	var parts: Array[Mesh] = [_painted(points, colors, material)]
+	return painted_mesh(points, colors, material)
+
+
+# The wall of sky with the clouds before it.
+static func _sky(material: Material, clouds: Array[Mesh]) -> ArrayMesh:
+	var parts: Array[Mesh] = [wall(SKY_ROWS, SKY_HALF, SKY_Z, material)]
 	parts.append_array(clouds)
 	var places: Array[Transform3D] = []
 	places.resize(parts.size())
@@ -341,8 +347,8 @@ static func _sky(material: Material, clouds: Array[Mesh]) -> ArrayMesh:
 	return TownMesh.joined(parts, places, material)
 
 
-# A flat mesh facing the front with a color at each corner, for what fades from one to another.
-static func _painted(points: PackedVector3Array, colors: PackedColorArray, material: Material) -> ArrayMesh:
+## A flat mesh facing the front with a color at each corner, for what fades from one to another.
+static func painted_mesh(points: PackedVector3Array, colors: PackedColorArray, material: Material) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	normals.resize(points.size())
 	normals.fill(Vector3.BACK)
@@ -383,4 +389,4 @@ static func _light(material: Material) -> ArrayMesh:
 		# Clockwise as seen from the front.
 		points.append_array(PackedVector3Array([middle, middle + to * reach, middle + from * reach]))
 		colors.append_array(PackedColorArray([LIGHT, clear, clear]))
-	return _painted(points, colors, material)
+	return painted_mesh(points, colors, material)
