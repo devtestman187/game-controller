@@ -144,6 +144,28 @@ func front_page() -> Control:
 	return Pages.in_front([ending, reward, goal, board])
 
 
+## Whether one of these pages is open, so that the lobby is covered.
+func up() -> bool:
+	return goal != null or reward != null or board != null or ending != null
+
+
+## Whether one of these pages shows the town, which takes the paper away.
+func shows_town() -> bool:
+	return (board != null and board.shows_town) or (goal != null and goal.shows_town) \
+		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
+
+
+## The button Pause stands before: that of the goal, the moment or the board, else `other`.
+func behind(other: Control) -> Control:
+	if goal != null:
+		return goal.go_on
+	if reward != null:
+		return reward.go_on
+	if board != null:
+		return board.next
+	return other
+
+
 ## Back on the goal, the board or the moment asks for Pause, as its button does. False where there is none of them.
 func ask_pause() -> bool:
 	if reward != null:

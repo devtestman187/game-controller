@@ -7,6 +7,7 @@ extends Control
 signal back_chosen
 signal name_chosen
 signal music_chosen
+signal sharing_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -24,9 +25,11 @@ const Options := preload("res://scripts/race/race_options.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
 const PageStick := preload("res://scripts/party/screens/page_stick.gd")
+const SharingPage := preload("res://scripts/party/screens/sharing_page.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
+const SHARING_WORDS := "Data sharing"
 ## Shares of the safe area: the room under the corner button, at the foot and between cards; the sides and the gap
 ## between columns; the switches' height and text. Under cards the switches and the gaps are smaller, so that three
 ## lines of cards fit a phone with a finger's room for every button.
@@ -66,6 +69,8 @@ var music_button := Parts.button("Sound", "Sound")
 var _floating := Parts.button("FloatingStick", "")
 var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
+## A big screen's, with the switches; a phone's is in the name's card. Null where there is nothing to ask.
+var _sharing: Button
 ## Null where the page does not offer it.
 var _test_pages: Button
 ## The cards, two to a line; none on a big screen.
@@ -102,10 +107,19 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 	_upscale.pressed.connect(_switch_upscale)
 	for b: Button in [_floating, _motion, _upscale]:
 		add_child(b)
+	if not phone and SharingPage.offered():
+		_sharing = Parts.button("DataSharing", SHARING_WORDS)
+		_sharing.pressed.connect(sharing_chosen.emit)
+		add_child(_sharing)
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
 	PageStick.new(self)
+
+
+## Back from "Data sharing".
+func focus_sharing() -> void:
+	(find_child("DataSharing", true, false) as Button).grab_focus()
 
 
 ## Before the page is laid out.
@@ -165,8 +179,14 @@ func _build_cards() -> void:
 	for knob in Tuning.knobs():
 		if knob.key == STICK_KEY:
 			_stick = knob
-	_name_row = _add_card("name", NAME_WORDS, PackedStringArray([""]), false)
-	_name_row.picked.connect(func(_index: int) -> void: name_chosen.emit())
+	var first := PackedStringArray([""])
+	if SharingPage.offered():
+		first.append(SHARING_WORDS)
+	_name_row = _add_card("name", NAME_WORDS, first, false)
+	_name_row.picked.connect(func(index: int) -> void: (name_chosen if index == 0 else sharing_chosen).emit())
+	if first.size() > 1:
+		_name_row.buttons[1].name = "DataSharing"
+		_name_row.fits_words = true
 	_camera_row = _add_card(_camera.key, _camera.words, _camera.texts, false)
 	_camera_row.picked.connect(func(index: int) -> void: _keep(Sliders.load_from(_race), _camera, index))
 	_stick_row = _add_card(_stick.key, _stick.word, _stick_texts(), true)
@@ -202,7 +222,7 @@ func _refresh_cards(tuning: Tuning) -> void:
 	_stick_row.put(roundi((tuning.shown(_stick) - _stick.low) / _stick.step))
 	# A phone with no name yet shows the asking words on the button, once.
 	var name := _names.saved()
-	_name_row.buttons[0].text = name if name != "" else NAME_WORDS
+	_name_row.set_words(0, name if name != "" else NAME_WORDS)
 	(_name_row.find_child("name_name", false, false) as Label).visible = name != ""
 
 
@@ -251,8 +271,8 @@ func _switch_upscale() -> void:
 
 func _switches() -> Array[Button]:
 	var out: Array[Button] = []
-	for b: Button in [_floating, _motion, _upscale]:
-		if b.visible:
+	for b: Button in [_floating, _motion, _upscale, _sharing]:
+		if b != null and b.visible:
 			out.append(b)
 	return out
 
@@ -308,9 +328,10 @@ func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
 ## One text size for all the switches: the largest, up to px, that leaves every one its room in its longer state.
 func _fit_switches(shown: Array[Button], px: int) -> void:
 	for b in shown:
-		var words: String = {_floating: FLOATING_WORDS, _motion: MOTION_WORDS, _upscale: UPSCALE_WORDS}[b]
+		var longest: String = b.text if b == _sharing else \
+			{_floating: FLOATING_WORDS, _motion: MOTION_WORDS, _upscale: UPSCALE_WORDS}[b] + ": Off"
 		var font := b.get_theme_font("font")
-		while px > 1 and font.get_string_size(words + ": Off", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+		while px > 1 and font.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
 				> b.size.x * (1.0 - SWITCH_ROOM * 2.0):
 			px -= 1
 	for b in shown:
@@ -347,34 +368,13 @@ func _lines() -> Array[Array]:
 	return out
 
 
-## Left and right stop at a line's ends; up and down go to the nearest of the next line; Tab goes through them all.
+## Up into the corners is always Back, as a child knows it; "Sound" is one press right of it. Tab goes through them all.
 func _link_focus() -> void:
 	var lines := _lines()
-	var all: Array[Control] = []
-	for line: Array in lines:
-		all.append_array(line)
-	for r in lines.size():
-		var line: Array = lines[r]
-		for c in line.size():
-			var b: Button = line[c]
-			# Up into the corners is always Back, as a child knows it; "Sound" is one press right of it.
-			var over: Button = b if r == 0 else (_back if r == 1 else _nearest(b, lines[r - 1]))
-			var under: Button = b if r == lines.size() - 1 else _nearest(b, lines[r + 1])
-			var left: Button = line[maxi(c - 1, 0)]
-			var right: Button = line[mini(c + 1, line.size() - 1)]
-			Focus.neighbors(b, left, over, right, under)
+	var all := Focus.lines(lines, _back)
 	if _test_pages != null:
 		# Right of Back stays "Sound": the way here is one step back from there, and Tab's last.
-		Focus.neighbors(_test_pages, _back, _test_pages, music_button, _nearest(_test_pages, lines[1]))
+		Focus.neighbors(_test_pages, _back, _test_pages, music_button, Focus.nearest(_test_pages, lines[1]))
 		music_button.focus_neighbor_left = music_button.get_path_to(_test_pages)
 		all.append(_test_pages)
 	Focus.ring(all)
-
-
-static func _nearest(from: Button, line: Array) -> Button:
-	var x := from.get_global_rect().get_center().x
-	var best: Button = line[0]
-	for b: Button in line:
-		if absf(b.get_global_rect().get_center().x - x) < absf(best.get_global_rect().get_center().x - x):
-			best = b
-	return best

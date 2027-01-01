@@ -1,5 +1,5 @@
 ## "Settings": it adds the title's button, opens the page over the hidden title or lobby, and the name page from there.
-## Every screen has something to set: "Colorblind mode" if nothing else.
+## "Data sharing" is its own gate's (sharing_gate.gd), reached from here, as are its Back and its place. Every screen has something to set: "Colorblind mode" if nothing else.
 extends RefCounted
 
 const Device := preload("res://scripts/device.gd")
@@ -15,6 +15,7 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const AloneLobby := preload("res://scripts/party/screens/alone_lobby.gd")
 const Pages := preload("res://scripts/party/screens/shell_pages.gd")
+const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
 
 ## Tests replace it, so none touches the player's stick.
 static var default_tuning_path := "user://shape_tuning.json"
@@ -24,6 +25,8 @@ static var default_graphics_path := "user://graphics.json"
 var page: SettingsPage
 var namer: NamePage
 var music: MusicPage
+## "Data sharing", also the one of the first start.
+var sharing: SharingGate
 
 var _shell: Control
 ## The page Settings covers, and what takes the focus back there; unset unless open.
@@ -37,6 +40,8 @@ var _race: RaceFile
 
 func _init(shell: Control) -> void:
 	_shell = shell
+	sharing = SharingGate.new(shell)
+	sharing.added.connect(_lay_out)
 
 
 ## Returns the graphics choices to share with the rest of the party: the given ones, else the saved ones.
@@ -45,15 +50,18 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	_graphics = graphics if graphics != null else Graphics.new(GraphicsFile.new(default_graphics_path))
 	_safe = safe
 	_race = race
+	sharing.title = title
 	var button := title.add_settings()
 	button.pressed.connect(open_over.bind(title, button.grab_focus))
 	_shell.resized.connect(_lay_out)
 	return _graphics
 
 
-## One step back: from the typed name to the list, from the name page or "Sound" to Settings, from Settings to the page
-## under it. False when Settings is not open.
+## One step back: from the typed name to the list, from the name page, "Sound" or "Data sharing" to Settings, from
+## Settings to the page under it; at the first start "Data sharing" to the title. False when none of them is open.
 func go_back() -> bool:
+	if sharing.go_back():
+		return true
 	if namer != null:
 		namer.go_back()
 	elif music != null:
@@ -67,7 +75,7 @@ func go_back() -> bool:
 
 ## The page a press would land on; null where Settings is not open.
 func front_page() -> Control:
-	return Pages.in_front([namer, music, page])
+	return Pages.in_front([sharing.page, namer, music, page])
 
 
 func open_over(behind: Control, refocus: Callable) -> void:
@@ -78,6 +86,7 @@ func open_over(behind: Control, refocus: Callable) -> void:
 	page.back_chosen.connect(_close)
 	page.name_chosen.connect(_open_namer)
 	page.music_chosen.connect(_open_music)
+	page.sharing_chosen.connect(func() -> void: sharing.open(page, page.focus_sharing, true))
 	# The test pages take the place of the party's page: over a lobby they would send everybody home.
 	var title := behind as Title
 	if title != null and Device.test_pages_in_settings.call():
@@ -89,6 +98,7 @@ func open_over(behind: Control, refocus: Callable) -> void:
 
 ## The party starts under it: the pages go, and what they covered stays hidden.
 func drop() -> void:
+	sharing.drop()
 	if namer != null:
 		_drop_namer()
 	if music != null:
@@ -162,6 +172,7 @@ func _drop_music() -> void:
 
 func _lay_out() -> void:
 	var area := SafeArea.of(_shell.get_viewport(), _safe)
+	sharing.lay_out(area)
 	if music != null:
 		music.lay_out(area)
 	if page != null:

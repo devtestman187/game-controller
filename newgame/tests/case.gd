@@ -21,6 +21,7 @@ const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
 const NetSharingFile := preload("res://scripts/stats/sharing_file.gd")
 const NetSharingPage := preload("res://scripts/party/screens/sharing_page.gd")
+const NetSharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 const NetPhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
@@ -124,6 +125,8 @@ static func _own_run_folder() -> void:
 	NetSharingPage.can_crash = func() -> bool: return true
 	NetSharingPage.can_stats = func() -> bool: return true
 	NetSharingPage.open_url = func(_url: String) -> void: pass
+	# As after "Later": no test of another page meets "Data sharing" at its start.
+	NetSharingGate.later_said = true
 
 
 static func _no_street() -> void:

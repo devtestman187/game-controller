@@ -119,6 +119,9 @@ func test_a_tablet_with_a_finger_keyboard_walks_settings_stick_back_and_play() -
 	await settle()
 	if not await _remote_presses("Settings"):
 		return
+	# Plus is right of the row's first button, which the round-and-round walk steps past: down, then right.
+	await _key(KEY_DOWN)
+	await _key(KEY_RIGHT)
 	if not await _remote_presses("stick_size_plus"):
 		return
 	# A new player's stick is 200%, a step is 10 points.
