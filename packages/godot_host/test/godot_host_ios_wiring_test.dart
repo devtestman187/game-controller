@@ -143,10 +143,42 @@ void main() {
       final logFlag = launchBody.indexOf('"--log-file"');
       final separator = launchBody.indexOf('args.append("--")');
       final look = launchBody.indexOf('args.append(contentsOf: look');
-      expect(logFlag, greaterThan(launchBody.indexOf('"--audio-driver"')));
+      expect(logFlag, greaterThan(launchBody.indexOf('"--rendering-driver"')));
       expect(separator, greaterThan(logFlag));
       expect(look, greaterThan(separator));
       expect(launchBody, contains('godot.log'));
+    });
+
+    test('the game makes its own sound: no silent driver, and the session is ready before the engine reads it', () {
+      final shim = File('ios/Sources/GodotHostShim/GodotHostShim.mm').readAsStringSync();
+      expect(swift, isNot(contains('"Dummy"')));
+      expect(swift, isNot(contains('"--audio-driver"')));
+      expect(shim, contains('#import <AVFAudio/AVFAudio.h>'));
+      final start = shim.substring(shim.indexOf('int godot_shim_start('), shim.indexOf('bool godot_shim_started('));
+      final session = start.indexOf('GodotPrepareSound();');
+      final engine = start.indexOf('= apple_embedded_main(');
+      expect(session, greaterThan(0));
+      expect(engine, greaterThan(session));
+      // after the start: the observer the engine's own launch step would add
+      expect(start.indexOf('GodotWatchSoundBreaks();'), greaterThan(engine));
+    });
+
+    test('sound comes back with the app and after a call: the session is woken before the engine is told', () {
+      final shim = File('ios/Sources/GodotHostShim/GodotHostShim.mm').readAsStringSync();
+      final event = shim.substring(
+        shim.indexOf('bool godot_shim_scene_event('),
+        shim.indexOf('static void GodotExitHook'),
+      );
+      final woken = event.indexOf('if (kind == 0 || kind == 2) GodotWakeSound();');
+      expect(woken, greaterThan(0));
+      expect(event.indexOf('((void (*)(id, SEL, id))imp)'), greaterThan(woken));
+      final breaks = shim.substring(
+        shim.indexOf('static void GodotSoundBreak('),
+        shim.indexOf('static void GodotWatchSoundBreaks('),
+      );
+      final ended = breaks.indexOf('AVAudioSessionInterruptionTypeEnded) GodotWakeSound();');
+      expect(ended, greaterThan(0));
+      expect(breaks.indexOf('@selector(onAudioInterruption:)'), greaterThan(ended));
     });
 
     test('argv is built once and reused after "no window"', () {

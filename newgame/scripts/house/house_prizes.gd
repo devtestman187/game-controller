@@ -86,6 +86,7 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 			out.append(Step.new("model", HouseStatue.read.bind(each.puzzle)))
 			out.append(Step.new("statue", HouseStatue.ahead.bind(each.puzzle, look.ink())))
 		else:
+			out.append(Step.new("head", HouseCups.head_ahead.bind(look)))
 			out.append(Step.new("car", HouseCups.car.bind(look)))
 			if each.stars > HouseFloor.STARS_LEAST:
 				var cup := HouseCups.gold if each.stars == HouseFloor.STARS_MOST else HouseCups.silver
