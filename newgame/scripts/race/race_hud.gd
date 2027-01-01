@@ -13,14 +13,12 @@ const RaceCount := preload("res://scripts/race/race_count.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 
-## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
-const GO_SHOW_S := 1.0
 ## How long the player's place stays large after their finish: long enough to read one word.
 const FINISH_SHOW_S := 2.0
 ## The standings are asked for this often: working them out each picture costs time and no child reads faster.
 const RANK_EVERY_S := 0.1
 ## Float slack, so that pictures adding up to exactly that long count as that long.
-const TIMER_SLACK_S := 1e-9
+const TIMER_SLACK_S := RaceCount.TIMER_SLACK_S
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
 ## The numbers beside the marks' pictures, as shares of the text's size: the lap's and the last call's lead, the bolts'
@@ -76,8 +74,6 @@ var arrows := Arrows.new()
 var tv := false
 
 var _safe := Rect2()
-var _counting := false
-var _go_left_s := 0.0
 var _finished := false
 var _finish_left_s := 0.0
 # The race shown, and the values its texts were made from: a text is made anew only when its value changes.
@@ -88,7 +84,6 @@ var _rank_in_s := 0.0
 var _place := 0
 var _lap := 0
 var _bolts := -1
-var _count := 0
 var _call := 0
 # What is left of the place number's pop.
 var _pop_left_s := 0.0
@@ -180,7 +175,7 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 	if finished:
 		_show_finish(_place, delta_s)
 	else:
-		_show_countdown(session.countdown_left_s(), delta_s)
+		count_chip.follow(session.countdown_left_s(), delta_s)
 	_finished = finished
 	arrows.visible = not finished and not tv
 	var call_s := session.last_call_left_s()
@@ -209,14 +204,12 @@ func _start_over(session: RaceSession) -> void:
 	_session = session
 	_board = session.sim.track.board_tiles
 	_place_map()
-	_counting = false
-	_go_left_s = 0.0
+	count_chip.stop()
 	_finished = false
 	_rank_in_s = 0.0
 	_place = 0
 	_lap = 0
 	_bolts = -1
-	_count = 0
 	_call = 0
 	_pop_left_s = 0.0
 	# A size set back is no change the picture hears of, and the new race may say the same on every mark.
@@ -253,26 +246,10 @@ func _show_lap_and_bolts(session: RaceSession) -> void:
 		bolts_chip.show_parts("", str(_bolts))
 
 
-func _show_countdown(left_s: float, delta_s: float) -> void:
-	if left_s > 0.0:
-		_counting = true
-		if ceili(left_s) != _count:
-			_count = ceili(left_s)
-			count_chip.show_count(str(_count))
-	elif _counting:
-		_counting = false
-		_go_left_s = GO_SHOW_S
-		count_chip.show_count(RaceCount.GO)
-	else:
-		_go_left_s = maxf(0.0, _go_left_s - delta_s)
-	count_chip.visible = _counting or _go_left_s > 0.0
-
-
 ## The player's place, large under the chips from their finish on: in the middle it would cover their car.
 func _show_finish(place: int, delta_s: float) -> void:
 	if not _finished:
-		_counting = false
-		_go_left_s = 0.0
+		count_chip.stop()
 		_finish_left_s = FINISH_SHOW_S
 		count_chip.show_place("%s!" % Words.ordinal(place))
 	else:

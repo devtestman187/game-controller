@@ -42,11 +42,9 @@ var _safe := Rect2()
 var _call_font := Style.number_font() as FontVariation
 # What else holds a corner of the screen: a touch host's Back.
 var _taken := Rect2()
-# The race shown, each of its cars' faces, and the values the count was made from.
+# The race shown and each of its cars' faces.
 var _session: RaceSession
 var _faces: Dictionary[String, Texture2D] = {}
-var _go_left_s := 0.0
-var _counting := false
 
 
 func _init() -> void:
@@ -120,7 +118,7 @@ func take_up(session: RaceSession) -> void:
 
 
 func count_up(session: RaceSession) -> void:
-	_show_count(session.countdown_left_s(), 0.0)
+	count_chip.follow(session.countdown_left_s(), 0.0)
 
 
 ## delta_s: the race time since the last call.
@@ -131,7 +129,7 @@ func refresh(session: RaceSession, delta_s: float) -> void:
 	if over and places_card:
 		_show_card(session)
 	else:
-		_show_count(session.countdown_left_s(), delta_s)
+		count_chip.follow(session.countdown_left_s(), delta_s)
 		ranking.refresh(session, delta_s)
 		# A finished race has no last call left to make, even when every car was home before its end.
 		_show_call(0.0 if over else session.last_call_left_s())
@@ -145,8 +143,7 @@ func refresh(session: RaceSession, delta_s: float) -> void:
 
 func _start_over(session: RaceSession) -> void:
 	_session = session
-	_go_left_s = 0.0
-	_counting = false
+	count_chip.stop()
 	card.hide()
 	_faces.clear()
 	var happy_faces: Dictionary[String, Texture2D] = {}
@@ -155,19 +152,6 @@ func _start_over(session: RaceSession) -> void:
 		_faces[look.id] = HeadPicture.paint(look.ink(), drawn)
 		happy_faces[look.id] = HeadPicture.paint(look.ink(), drawn, true)
 	ranking.start(session, _faces, happy_faces)
-
-
-func _show_count(left_s: float, delta_s: float) -> void:
-	if left_s > 0.0:
-		_counting = true
-		count_chip.show_count(str(ceili(left_s)))
-	elif _counting:
-		_counting = false
-		_go_left_s = RaceHud.GO_SHOW_S
-		count_chip.show_count(RaceCount.GO)
-	else:
-		_go_left_s = maxf(0.0, _go_left_s - delta_s)
-	count_chip.visible = _counting or _go_left_s > RaceHud.TIMER_SLACK_S
 
 
 func _show_call(left_s: float) -> void:

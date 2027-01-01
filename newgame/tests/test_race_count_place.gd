@@ -304,6 +304,28 @@ func test_the_finish_place_keeps_clear_at_car_speed_5() -> void:
 	await _place_faults_at(5.0)
 
 
+# "Go!" stays 1 s of race time: with pictures of 0.1 s it is in the one that starts the race and in nine more.
+func test_go_stays_a_second_in_the_race_for_one_and_on_the_partys_screen() -> void:
+	var alone := Hud.new()
+	await mount(alone, SCREENS[0])
+	alone.lay_out(_safe(0))
+	var party := PartyHud.new()
+	alone.get_parent().add_child(party)
+	party.lay_out(_safe(0))
+	var one := _race("loop_b", 0)
+	var four := _race("loop_b", 4)
+	var shown := Vector2i.ZERO
+	for n in 20:
+		one.countdown_s = 0.05 if n == 0 else 0.0
+		four.countdown_s = one.countdown_s
+		alone.refresh(one, Steer.Kind.NONE, 0.1)
+		party.refresh(four, 0.1)
+		if n > 0:
+			shown.x += int(alone.count_chip.visible and alone.count_chip.label.text == "Go!")
+			shown.y += int(party.count_chip.visible and party.count_chip.label.text == "Go!")
+	eq(shown, Vector2i(10, 10), "pictures with Go!, for one and for the party")
+
+
 # The finish place stays 2 s; a little more shows that it has left.
 func test_the_last_call_waits_while_the_finish_place_shows() -> void:
 	for i in SCREENS.size():
