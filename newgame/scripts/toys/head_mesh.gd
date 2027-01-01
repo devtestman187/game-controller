@@ -41,6 +41,9 @@ const CREASE_REACH_DEG := 50.0
 const CREASE_THICK := 0.018
 const CREASE_STEPS := 4
 
+## hat_top()'s heights by animal and hat: the whole hat is built to learn one.
+static var _tops: Dictionary[String, float] = {}
+
 
 static func color_of(paint: Part.Paint, color: Color) -> Color:
 	match paint:
@@ -161,11 +164,14 @@ static func add_hat(m: Inked, head: Head, color: Color, named: String) -> void:
 	m.move(from, moved * Transform3D(Basis.IDENTITY, -SpeedCars.HEAD_AT))
 
 
-## How high this hat reaches on this head; 0 with no hat.
+## How high this hat reaches on this head, in any color; 0 with no hat.
 static func hat_top(head: Head, color: Color, hat_name: String) -> float:
-	var m := Inked.new()
-	add_hat(m, head, color, hat_name)
-	return m.top()
+	var key := "%s %s" % [head.animal, hat_name]
+	if not _tops.has(key):
+		var m := Inked.new()
+		add_hat(m, head, color, hat_name)
+		_tops[key] = m.top()
+	return _tops[key]
 
 
 static func _middle(ring: Vector4) -> Vector3:

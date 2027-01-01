@@ -54,6 +54,8 @@ func test_a_hat_is_as_high_in_every_color() -> void:
 			var head := Heads.of(animal)
 			var want := HeadMesh.hat_top(head, PlayerColors.of(0), hat)
 			for color in range(1, 8):
+				# The height is kept from the color before; forgotten, it is worked out in this one.
+				HeadMesh._tops.clear()
 				eq(HeadMesh.hat_top(head, PlayerColors.of(color), hat), want, "%s %s %d" % [animal, hat, color])
 
 

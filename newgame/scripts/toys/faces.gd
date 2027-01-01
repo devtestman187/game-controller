@@ -2,6 +2,7 @@
 ## once and kept. The angel's halo and wings are part of the body (angel.gd), so a moment keeps them.
 extends RefCounted
 
+const PlayerLook := preload("res://scripts/player_look.gd")
 const Heads := preload("res://scripts/toys/heads.gd")
 const Head := preload("res://scripts/toys/head.gd")
 const Pen := preload("res://scripts/toys/face_pen.gd")
@@ -9,7 +10,7 @@ const Shapes := preload("res://scripts/toys/face_shapes.gd")
 const Today := preload("res://scripts/shape/worker_faces.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 
-const NAMES: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "star", "cool", "angel"]
+const NAMES := PlayerLook.FACES
 ## The picked faces whose eyes stay through a moment: they are worn, like a thing.
 const KEPT_EYES: Array[String] = ["cool", "star"]
 
@@ -86,7 +87,7 @@ static func away(animal: String) -> ArrayMesh:
 
 ## The faces of a toy that are still to be built, one a step.
 static func steps(animal: String, face_name: String) -> Array[Step]:
-	var head := Heads.of(animal).animal
+	var head := Heads.known(animal)
 	var picked := known(face_name)
 	var kept_eyes := picked if KEPT_EYES.has(picked) else ""
 	var out: Array[Step] = []
