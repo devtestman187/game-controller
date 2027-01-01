@@ -360,12 +360,15 @@ func _follow_end() -> void:
 	# A race of one lap is on its last from the start: nothing to tell.
 	if not _lap_said and laps > 1:
 		_lap_said = true
-		_talk.say(Moment.new(Line.new(LAST_LAP), Moment.Rank.MUST))
+		var moment := Moment.new(Line.new(LAST_LAP), Moment.Rank.MUST)
+		moment.late_s = Moment.ENDING_LATE_S
+		_talk.say(moment)
 
 
 func _tell_winner() -> void:
 	var winner := _order[0]
 	var moment := Moment.new(_line(WINS, winner), Moment.Rank.WIN)
+	moment.late_s = Moment.ENDING_LATE_S
 	moment.reply = func() -> Line:
 		var times := _session.sim.finish_times_s
 		var second := _order[1]

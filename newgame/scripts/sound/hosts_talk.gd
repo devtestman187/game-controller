@@ -10,8 +10,6 @@ const Line := preload("res://scripts/sound/hosts_line.gd")
 const BUS := "Voices"
 const BUS_SHARE := 1.0
 const ANSWER_AFTER_S := 0.35
-## A lead that would start more than this after its moment is dropped.
-const LATE_S := 1.0
 ## Between two exchanges, and the most they talk: TALK_SHARE of any WINDOW_S. Free moments are not bound by either.
 const QUIET_S := 3.0
 const WINDOW_S := 30.0
@@ -40,7 +38,9 @@ var _current: Moment
 var _voice: AudioStreamPlayer
 var _left_s := 0.0
 var _gap_s := 0.0
-var _answering := false
+var _answered := false
+## What is still to be asked after the running sentence: the answer, then a third one.
+var _next: Array[Callable] = []
 var _pending: Moment
 var _pending_age_s := 0.0
 var _clock_s := 0.0
@@ -82,18 +82,24 @@ func load_ahead(slugs: Array[String]) -> void:
 
 
 func say(moment: Moment) -> void:
-	if not _on or _held or _away or (_pending != null and moment.rank < _pending.rank):
+	if not _on or _held or _away or (_pending != null and _keeps_its_place(_pending, moment)):
 		return
 	_pending = moment
 	_pending_age_s = 0.0
 	_try_start()
 
 
+# Against what is more important, and against its equal that has less time to wait.
+func _keeps_its_place(waiting: Moment, next: Moment) -> bool:
+	return next.rank < waiting.rank or (next.rank == waiting.rank and next.late_s < waiting.late_s)
+
+
 func step(delta_s: float) -> void:
 	takes.collect()
 	if _on and not _held and not _away:
 		_clock_s += delta_s
-		_pending_age_s += delta_s
+		if _pending != null and not (_pending.patient and _current != null):
+			_pending_age_s += delta_s
 		_advance(delta_s)
 		_try_start()
 	_duck = 1.0 if _talks_on() else maxf(0.0, _duck - delta_s / BACK_S)
@@ -116,6 +122,7 @@ func forget() -> void:
 	_pending = null
 	_drop_voice()
 	_current = null
+	_next.clear()
 	_left_s = 0.0
 	_gap_s = 0.0
 
@@ -147,7 +154,7 @@ func music_duck_db() -> float:
 
 # Also through the short gap before an answer, so that nothing swells between the two.
 func _talks_on() -> bool:
-	return _voice != null or (_gap_s > 0.0 and not _answering and _current != null and not _silent(_current.lead))
+	return _voice != null or (_gap_s > 0.0 and _current != null and (_answered or not _silent(_current.lead)))
 
 
 func _advance(delta_s: float) -> void:
@@ -166,7 +173,7 @@ func _advance(delta_s: float) -> void:
 func _end_sentence() -> void:
 	_drop_voice()
 	_left_s = 0.0
-	if _answering or not _current.reply.is_valid() or _outranked():
+	if _next.is_empty() or _outranked():
 		_close()
 	else:
 		_gap_s = ANSWER_AFTER_S
@@ -176,20 +183,21 @@ func _outranked() -> bool:
 	return _pending != null and _pending.rank > _current.rank
 
 
+# The next sentence of the exchange that holds and can be played: one left out does not take the rest along.
 func _answer() -> void:
 	_gap_s = 0.0
-	if _outranked():
-		_close()
+	while not _next.is_empty() and not _outranked():
+		var ask: Callable = _next.pop_front()
+		var line: Line = ask.call()
+		if line == null or _silent(line):
+			continue
+		var stream: AudioStream = takes.take(line.slug())
+		if stream == null or not (_current.free or _has_room(stream.get_length())):
+			continue
+		_answered = true
+		_speak(line.slug(), stream)
 		return
-	var line: Line = _current.reply.call()
-	var stream: AudioStream = null
-	if line != null and not _silent(line):
-		stream = takes.take(line.slug())
-	if stream == null or not (_current.free or _has_room(stream.get_length())):
-		_close()
-		return
-	_answering = true
-	_speak(line.slug(), stream)
+	_close()
 
 
 func _close() -> void:
@@ -202,7 +210,7 @@ func _close() -> void:
 func _try_start() -> void:
 	if _pending == null or _current != null:
 		return
-	if _pending_age_s > LATE_S + SLACK_S:
+	if _pending_age_s > _pending.late_s + SLACK_S:
 		_pending = null
 		return
 	if not _pending.free and _clock_s < _ended_s + QUIET_S - SLACK_S:
@@ -224,7 +232,8 @@ func _begin(moment: Moment) -> void:
 		if stream == null or not (moment.free or _has_room(stream.get_length())):
 			return
 	_current = moment
-	_answering = false
+	_answered = false
+	_next.assign([moment.reply, moment.then].filter(func(ask: Callable) -> bool: return ask.is_valid()))
 	if moment.said.is_valid():
 		moment.said.call()
 	if stream == null:
