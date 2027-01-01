@@ -8,6 +8,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const OldSpread := preload("res://tests/old_spread.gd")
+const NoHitLook := preload("res://tests/no_hit_look.gd")
 
 const FIXTURE := "res://tests/fixtures/race_cars_jumps.json"
 const STEP_S := 1.0 / 60.0
@@ -30,6 +31,8 @@ func stretch() -> Dictionary:
 	# The fixture predates the early stop; test_race_party_settle bounds its difference at half a pixel.
 	view._screen.spread = OldSpread.new()
 	view.show_session(session)
+	# The hit look is off: the fixture records where cars are seen without a hit (no_hit_look.gd).
+	view._poses._hits = NoHitLook.new()
 	for i in PICTURES:
 		session.run_for(STEP_S)
 		view.update(STEP_S)

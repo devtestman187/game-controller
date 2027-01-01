@@ -104,7 +104,6 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	if _whale != null:
 		_whale.update(step_s, session, _cars.car_looks())
 	_cars.place(session)
-	_cars.write()
 	_marker_stood = _marker().transform
 	if session != _session:
 		_above.restart()
@@ -115,6 +114,9 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 		_dirt.update(session, step_s)
 		_drift.update(session, step_s)
 	_pose_drivers(session, step_s)
+	# After the drivers take the race's events, so the picture that shows a hit shows its look.
+	_cars.press(_poses.hits())
+	_cars.write()
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
 	_pieces.place(session.sim, _mine, time_s)

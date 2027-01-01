@@ -26,6 +26,7 @@ const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const Pointer := preload("res://scripts/race/race_car_pointer.gd")
+const HitLook := preload("res://scripts/race/race_hit_look.gd")
 
 ## Both screens draw the cars this much under the size they were made for: a tenth smaller, so that they have room.
 const SMALLER := 0.9
@@ -193,6 +194,15 @@ func shift(id: String, by: Vector3) -> void:
 	_shift_rows(_key_rows, i, by)
 
 
+## Leans and presses each hit car in its own body, as the hit look says for this picture, after place() and shift(). The
+## wheels and shadows stay where they are; the wind-up key is stored again from the pressed body. No looks, nothing done.
+func press(hits: HitLook) -> void:
+	for id: String in hits.looks:
+		if _index.has(id):
+			bodies[id].transform = bodies[id].transform * Transform3D(hits.basis_of(id), Vector3.ZERO)
+			_store_key(_index[id], bodies[id].transform)
+
+
 ## Hands what place() and shift() have worked out to the renderer, once a picture: each draw's whole buffer.
 func write() -> void:
 	wheels.multimesh.buffer = _wheel_rows.to_byte_array().to_float32_array()
@@ -277,8 +287,13 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	if not jumping and ride.x > 0.0 and not is_nan(vehicle.middle_z):
 		sag = _sag(track, at, yaw, ride, vehicle)
 	_store_wheels(i, whole, lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE, sag)
+	_store_key(i, whole)
+
+
+# Car i's wind-up key, turning with the time, on its body as `whole` stands.
+func _store_key(i: int, whole: Transform3D) -> void:
 	var wind := Basis(Vector3.BACK, fposmod(_time_s * KEY_TURN_RAD_PER_S + i, TAU))
-	_store(_key_rows, i, whole * Transform3D(wind, vehicle.key_at))
+	_store(_key_rows, i, whole * Transform3D(wind, _vehicles[i].key_at))
 
 
 func _yaw(from: Pose, to: Pose, share: float) -> float:

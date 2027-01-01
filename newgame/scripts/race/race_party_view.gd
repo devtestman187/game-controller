@@ -193,8 +193,9 @@ func _draw(max_aside_step: float) -> void:
 	var moves := _screen.moves(max_aside_step)
 	for id in moves:
 		_cars.shift(id, moves[id])
-	_cars.write()
 	_screen.box_cars()
+	_cars.press(_poses.hits())
+	_cars.write()
 	var alone := _session.players.size() == 1
 	_pieces.place(_session.sim, _session.players[0].id if alone else "",
 		_session.blend.time_s(_session.sim, _session.draw_share()))
