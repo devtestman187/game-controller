@@ -173,11 +173,12 @@ func _follow_race() -> void:
 func _in_the_lane() -> bool:
 	var lap := _view.session.sim.track.length()
 	var laps := _view.session.sim.settings.laps
-	for at: int in [laps - 1, laps]:
-		var left_s := _view.seconds_to(at * lap)
-		if at > 0 and left_s > 0.0 and left_s <= LANE_S:
-			return true
-	return false
+	return (laps > 1 and _is_near((laps - 1) * lap)) or _is_near(laps * lap)
+
+
+func _is_near(tiles: float) -> bool:
+	var left_s := _view.seconds_to(tiles)
+	return left_s > 0.0 and left_s <= LANE_S
 
 
 func _follow_beside(lane: bool) -> void:

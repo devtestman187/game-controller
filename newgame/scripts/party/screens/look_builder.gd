@@ -55,7 +55,8 @@ func want_at_once(look: PlayerLook, times: int, put: Callable) -> void:
 
 
 func busy() -> bool:
-	return _current != null or _queues.any(func(queue: Array) -> bool: return not queue.is_empty())
+	return _current != null or not (_queues[Turn.SMALL].is_empty() and _queues[Turn.SHARP].is_empty() \
+			and _queues[Turn.LATER].is_empty())
 
 
 ## One picture's share of the painting.
