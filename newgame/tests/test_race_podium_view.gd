@@ -1,0 +1,184 @@
+## The Rally's ending on the party's race page: who stands where, the skipping press, and nothing left behind.
+extends "res://tests/case.gd"
+
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
+const PodiumView := preload("res://scripts/race/race_podium_view.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
+const Party := preload("res://scripts/party/party.gd")
+
+const SIZE := Vector2i(1280, 720)
+## Far past the end of a one-lap race, so a race that hangs fails.
+const MOST_PICTURES := 900
+
+var _view: SubViewport
+var _host: HostPage
+var _page: RallyPage
+
+
+func _open(count: int) -> void:
+	_host = HostPage.new()
+	_host.bind_address = "127.0.0.1"
+	_host.save_path = run_path("podium_view") + ".json"
+	_view = await mount(_host, SIZE)
+	check(_host.start(), "hosting")
+	_host.open_party()
+	_host.set_process(false)
+	var party: Party = _host.party_host.party
+	for i in count:
+		party.join(i + 1, i + 1)
+	_host.party_host.options.laps = 1
+	_host.party_host.options.car_speed = 5.0
+
+
+# From the lobby or the board into a race with its page up.
+func _race() -> void:
+	var party: Party = _host.party_host.party
+	if party.phase == Party.Phase.LOBBY:
+		_host.party_host.ask(Asks.What.START, party.turn)
+	past_goal(party)
+	while party.phase == Party.Phase.BOARD:
+		party.next_step()
+	for i in MOST_PICTURES:
+		if party.phase == Party.Phase.GAME:
+			break
+		past_goal(party)
+		_host.picture(100)
+	_page = RallyPage.new()
+	_page.graphics = Graphics.new(FakeGraphicsFile.new())
+	_page.finger = true
+	_view.add_child(_page)
+	_page.lay_out(Rect2(Vector2.ZERO, SIZE))
+	_page.show_host(_host)
+
+
+func _close_race() -> void:
+	_view.remove_child(_page)
+	_page.queue_free()
+	_page = null
+
+
+# Pictures of 100 ms until the ending is `ms` in.
+func _to_ending(ms: int) -> bool:
+	for i in MOST_PICTURES:
+		var clock := _host.party_host.podium
+		if clock != null and clock.at_ms >= ms:
+			return true
+		_host.picture(100)
+	check(false, "no ending")
+	return false
+
+
+func _out_of_game() -> void:
+	for i in MOST_PICTURES:
+		if _host.party_host.party.phase != Party.Phase.GAME:
+			return
+		_host.picture(100)
+
+
+func _ending() -> PodiumView:
+	var found := _page.find_children("PodiumView", "", true, false)
+	return null if found.is_empty() else found[0] as PodiumView
+
+
+# Every player's place is the race's: the step it stands on, or the pad. Returns the podium's stage.
+func _stands(count: int, on_steps: int, on_pad: int) -> void:
+	await _open(count)
+	_race()
+	if not _to_ending(1500):
+		return
+	var ending := _ending()
+	check(ending != null and ending.showing, "shown, %d players" % count)
+	if ending == null or ending.stage == null:
+		return
+	var stage := ending.stage
+	eq(stage.toys.size(), on_steps + on_pad, "toys, %d players" % count)
+	eq(stage.raft.find_children("Number*", "Label3D", false, false).size(), on_steps, "numbers, %d players" % count)
+	eq(stage.pad.visible, on_pad > 0, "the pad, %d players" % count)
+	if stage.toys.size() < 2:
+		return
+	var first := stage.toys[0].get_parent() as Node3D
+	var second := stage.toys[1].get_parent() as Node3D
+	check(first.position.y > second.position.y, "first stands higher than second")
+	check(second.position.x < first.position.x, "second is at the left")
+	var session := _host.party_host.race.session
+	var humans := session.places().filter(func(id: String) -> bool: return count == 1 or id.begins_with("s"))
+	check(stage.toys[0].get_parent() == stage.holder_of(humans[0]), "the winner is on 1, %d players" % count)
+
+
+func test_two_players_get_two_steps() -> void:
+	await _stands(2, 2, 0)
+
+
+func test_three_players_get_three_steps_and_no_pad() -> void:
+	await _stands(3, 3, 0)
+
+
+func test_four_players_get_three_steps_and_the_fourth_the_pad() -> void:
+	await _stands(4, 3, 1)
+
+
+func test_a_lone_player_stands_with_the_computers() -> void:
+	await _stands(1, 3, 1)
+
+
+func _press(at: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = at
+	_view.push_input(press, true)
+
+
+func test_a_press_skips_after_1200_ms_but_not_on_the_pause_button() -> void:
+	await _open(2)
+	_race()
+	if not _to_ending(500):
+		return
+	_press(Vector2(SIZE) * 0.5)
+	check(not _host.party_host.podium.over(), "0.5 s: nothing")
+	_to_ending(1500)
+	_press(_page.corner.get_global_rect().get_center())
+	check(not _host.party_host.podium.over(), "a press on Pause is Pause's")
+	_press(Vector2(SIZE) * 0.5)
+	check(_host.party_host.podium.over(), "1.5 s: skipped")
+	_host.picture(100)
+	eq(_host.party_host.party.phase, Party.Phase.RESULTS, "the results")
+
+
+# What the ending borrows from the race's picture: what is shown, its camera and its light.
+func _state() -> Array:
+	var parts: Array[Node] = _page.view.get_children()
+	parts.append_array(_page.view.find_child("Fountain", true, false).get_children())
+	parts.append(_page.hud)
+	var shown := parts.map(func(node: Node) -> bool: return node.get("visible") != false)
+	var sun := _page.view.find_children("*", "DirectionalLight3D", true, false)[0] as DirectionalLight3D
+	var world := _page.view.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment
+	return [shown, _view.get_camera_3d() == _page.view.camera, sun.basis.is_equal_approx(Basis.looking_at(
+		preload("res://scripts/speed_view.gd").SUN.normalized())), world.environment.ambient_light_energy,
+		world.environment.background_color, _page.find_children("Podium", "", true, false).size(),
+		_ending().get_child_count()]
+
+
+func test_after_three_races_in_a_row_nothing_is_left_behind() -> void:
+	await _open(4)
+	var counts: Array[int] = []
+	for game in 3:
+		_race()
+		# Well into the race, past what the start itself shows and hides.
+		for i in 60:
+			_host.picture(100)
+		var before := _state()
+		if not _to_ending(3000):
+			return
+		_out_of_game()
+		_host.picture(100)
+		eq(_state(), before, "race %d: as before the ending" % (game + 1))
+		counts.append(Performance.get_monitor(Performance.OBJECT_NODE_COUNT) as int)
+		_close_race()
+		var party: Party = _host.party_host.party
+		_host.party_host.ask(Asks.What.NEXT, party.turn)
+		_host.picture(8000)
+	check(counts.size() == 3 and counts[2] <= counts[1], "no more nodes after the third race: %s" % [counts])

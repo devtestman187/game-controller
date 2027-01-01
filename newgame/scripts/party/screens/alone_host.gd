@@ -47,6 +47,7 @@ func draws_race_for_one(finger: bool) -> bool:
 func start() -> bool:
 	var alone := PartyAlone.new(server, rng)
 	alone.race_file = race_file
+	alone.podium_ms = PodiumClock.LENGTH_MS
 	alone.save_path = save_path
 	party_host = alone
 	add_child(party_host)

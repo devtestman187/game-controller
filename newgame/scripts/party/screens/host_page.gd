@@ -7,6 +7,7 @@ extends Node
 const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
+const PodiumClock := preload("res://scripts/race/race_podium_clock.gd")
 const PartyHost := preload("res://scripts/party/party_host.gd")
 ## Not `Party`: the subclass alone_host.gd declares that name itself.
 const PartyRules := preload("res://scripts/party/party.gd")
@@ -70,6 +71,7 @@ func start() -> bool:
 	party_host = PartyHost.new(server, rng)
 	party_host.save_path = save_path
 	party_host.race_file = race_file
+	party_host.podium_ms = PodiumClock.LENGTH_MS
 	party_host.save_failed.connect(_on_save_failed)
 	add_child(party_host)
 	# Children leave the tree last added first, so this comes while the server still listens: the bye gives the reason
