@@ -272,6 +272,7 @@ func _pick_up(hand: Hand, events: Array[ShapeEvent]) -> void:
 		best = frames.shelf.pieces[choice.y]
 		lies[best].pos = _inside_field(best, hand.pointer)
 	if best < 0:
+		hand.empty_grabs += 1
 		return
 	hand.held = best
 	hand.weight = Hand.weight_of(Hand.area_of(puzzle.pieces[best].outline))

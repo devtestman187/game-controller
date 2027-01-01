@@ -13,6 +13,9 @@ const Result := preload("res://scripts/party/party_result.gd")
 ## The one player: their seat, which is their number too.
 const SEAT := 1
 
+## The page's own Shape Race while it is on the screen, for the play stats; set by the page, only read.
+var shape_scene: Node
+
 
 ## Opens the party with its player in it, their car kept for this device.
 func open_alone(player_name: String) -> void:

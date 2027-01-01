@@ -142,6 +142,7 @@ func _open_scene(alone: AloneHost, graphics: Graphics, finger: bool, safe: Varia
 	scene.party_decided.connect(alone.shape_decided)
 	scene.party_over.connect(alone.shape_done)
 	_shell.add_child(scene)
+	alone_party.shape_scene = scene
 	# Entering the tree dealt the round; the reward names what is on the board, which a broken file can change.
 	if scene.game != null:
 		alone.last_puzzle = scene.game.board.puzzle.id
