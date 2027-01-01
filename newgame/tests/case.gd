@@ -19,6 +19,8 @@ const NetPartyPage := preload("res://scripts/party/screens/party_page.gd")
 const NetRaceFile := preload("res://scripts/race/race_file.gd")
 const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
 const NetNameFile := preload("res://scripts/party/name_file.gd")
+const NetSharingFile := preload("res://scripts/stats/sharing_file.gd")
+const NetSharingPage := preload("res://scripts/party/screens/sharing_page.gd")
 const NetSettings := preload("res://scripts/party/screens/settings_gate.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
 const NetPhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
@@ -76,7 +78,7 @@ func _init() -> void:
 	NetPlayerColors.use(0)
 	NetColorPictures.kept.clear()
 	NetColorPictures.grab = func(_view: SubViewport) -> Image: return null
-	DirAccess.make_dir_recursive_absolute(RunFolder.path)
+	_own_run_folder()
 	NetColorHelp.default_path = run_path("color_help.json")
 	NetSavedJson.remove(NetColorHelp.default_path)
 	NetColorHelp.follow_own()
@@ -111,6 +113,17 @@ func _init() -> void:
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()
 	NetPage.default_graphics = func() -> NetGraphics: return NetGraphics.new(NetFakeGraphicsFile.new())
 	NetClient.default_secret_file = func() -> NetSecretFile: return NetFakeSecretFile.new()
+
+
+## This run's folder, and in it data sharing: the player's answers are never read or written.
+static func _own_run_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(RunFolder.path)
+	NetSharingFile.default_path = run_path("data_sharing.json")
+	NetSavedJson.remove(NetSharingFile.default_path)
+	# A build with crash reports, so that both questions are there to test.
+	NetSharingPage.can_crash = func() -> bool: return true
+	NetSharingPage.can_stats = func() -> bool: return true
+	NetSharingPage.open_url = func(_url: String) -> void: pass
 
 
 static func _no_street() -> void:
