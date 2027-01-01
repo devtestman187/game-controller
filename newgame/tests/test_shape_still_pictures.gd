@@ -122,6 +122,126 @@ func test_a_ring_stays_under_its_toy_and_goes_with_it() -> void:
 	eq(_view.rings[0].places[0].z, 0.0, "no size with its toy gone")
 
 
+## What the rings' multimesh holds is no use here: without a window the engine keeps nothing of it. So these rings keep
+## what is sent to it instead.
+class Sent:
+	extends "res://scripts/shape/worker_rings.gd"
+	var places_sent: Dictionary[int, Transform3D] = {}
+	var colors_sent: Dictionary[int, Color] = {}
+	var times := 0
+
+	func write(index: int, place: Transform3D, color: Color) -> void:
+		places_sent[index] = place
+		colors_sent[index] = color
+		times += 1
+		super(index, place, color)
+
+
+## Rings that keep what they send, in place of the left board's.
+func _sent_rings() -> Sent:
+	var sent := Sent.new()
+	_view.boards[0].add_child(sent)
+	sent.fill(2)
+	_view.rings[0] = sent
+	_pictures(1)
+	return sent
+
+
+func _check_sent(sent: Sent, when: String) -> void:
+	for seat in 2:
+		var toy := _view.hands[seat * 2].toy
+		eq(flat_xz(sent.places_sent[seat].origin), toy.spot(), "place %d %s" % [seat, when])
+		eq(sent.places_sent[seat].basis, Basis.IDENTITY, "size %d %s" % [seat, when])
+
+
+func test_the_rings_send_where_their_toys_went_and_nothing_else() -> void:
+	_set_up()
+	var sent := _sent_rings()
+	eq(sent.times, 2, "both at first")
+	_check_sent(sent, "at first")
+	_pictures(200)
+	sent.times = 0
+	_pictures(PICTURES)
+	eq(sent.times, 0, "nothing for toys that stand")
+	_game.hand_of(0).pointer.y -= 6.0
+	_pictures(3)
+	check(sent.times >= 3, "each step of the toy")
+	_check_sent(sent, "on the way")
+	_pictures(PICTURES)
+	_check_sent(sent, "there")
+
+
+func test_the_rings_send_their_players_colors() -> void:
+	_set_up()
+	var sent := _sent_rings()
+	var feet := sent.places_sent[0]
+	for set_number: int in [1, 2, 0]:
+		PlayerColors.use(set_number)
+		_pictures(1)
+		for seat in 2:
+			eq(sent.colors_sent[seat], PlayerColors.of(seat * 2), "ring %d in color set %d" % [seat, set_number])
+	_game.leave(0)
+	_pictures(1)
+	var gray := sent.colors_sent[0]
+	check(absf(gray.r - gray.g) < 0.01 and absf(gray.g - gray.b) < 0.01, "gray while away: %s" % gray)
+	_game.come_back(0)
+	_pictures(1)
+	eq(sent.colors_sent[0], PlayerColors.of(0), "its color again")
+	check(sent.places_sent[0].origin.distance_to(feet.origin) < 1.0, "where it was")
+
+
+func test_a_ring_goes_and_comes_back_with_its_toy() -> void:
+	_set_up()
+	var sent := _sent_rings()
+	_game.phase = Match.Phase.OVER
+	_pictures(1)
+	eq(sent.places_sent[0].basis.get_scale(), Vector3.ZERO, "no size without its toy")
+	_game.phase = Match.Phase.PLAYING
+	_pictures(1)
+	_check_sent(sent, "back")
+
+
+func test_an_away_toy_that_stands_where_it_was_sent_is_not_drawn_again() -> void:
+	_set_up()
+	_game.leave(0)
+	var toy := _view.hands[0].toy
+	toy.stand_at(toy.spot() + Vector2(6, 0))
+	_view.show_match(_game, FRAME_S)
+	for i in 300:
+		toy.pose(_game.hand_of(0), PackedVector2Array(), FRAME_S)
+	toy.body.position = ELSEWHERE
+	toy.pose(_game.hand_of(0), PackedVector2Array(), FRAME_S)
+	eq(toy.body.position, ELSEWHERE, "not drawn")
+	toy.stand_at(toy.spot() + Vector2(0, 6))
+	toy.pose(_game.hand_of(0), PackedVector2Array(), FRAME_S)
+	check(toy.body.position.distance_to(ELSEWHERE) > 1.0, "drawn when it is sent on")
+
+
+func test_new_signs_have_no_old_outline() -> void:
+	_set_up()
+	_game.boards[0].lies[1].state = Lie.State.WRONG
+	_pictures(1)
+	var signs := _view.marks[0]
+	check(signs.wrong.mesh != null, "marked")
+	for step in signs.steps(_game.boards[0].puzzle):
+		step.run.call()
+	_game = new_match(layout_for(TV, 2))
+	_pictures(1)
+	check(signs.wrong.mesh == null, "nothing is wrong on the new board")
+
+
+func test_a_frame_changes_color_also_when_the_same_list_is_used_again() -> void:
+	_set_up()
+	var board := _game.boards[0]
+	var inks := PackedColorArray([Color.RED, Color.BLUE])
+	var node := _view.boards[0]
+	node.show_shelf(board, inks, 1.0)
+	var was := node.shelf.mesh
+	inks[0] = Color.GREEN
+	node.show_shelf(board, inks, 1.0)
+	check(node.shelf.mesh != was, "drawn in the new color")
+
+
 func test_a_held_circle_has_its_corners_worked_out_once() -> void:
 	var circle := Outline.new(Outline.Kind.CIRCLE, PackedVector2Array(), 6.0)
 	var rim := PieceModels.rim_of(circle)

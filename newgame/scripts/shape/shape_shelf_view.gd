@@ -134,7 +134,8 @@ func _show_marks(board: Board, inks: PackedColorArray) -> void:
 	var shelf := board.frames.shelf
 	var differs := _look_at_cells(board)
 	if inks != _inks or _takes.size() != board.hands.size():
-		_inks = inks
+		# A copy: the caller's own list would change along with what it is compared to.
+		_inks = inks.duplicate()
 		_takes.resize(board.hands.size())
 		differs = true
 	for hand in _takes.size():

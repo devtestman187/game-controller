@@ -84,6 +84,7 @@ func steps(puzzle: Puzzle, twins: Array[Same] = []) -> Array[Step]:
 		node._wrong_at.clear()
 		node._wrong.clear()
 		node._wrong_places.clear()
+		node.wrong.mesh = null
 		node._changes = -1
 	var out: Array[Step] = [Step.new("badges", func() -> void: _build_badges(all, count))]
 	for i in count:

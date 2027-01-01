@@ -38,10 +38,14 @@ func follow(toys: Array[Toy], shown: Array[bool]) -> void:
 		var feet := toys[i].spot()
 		var place := Vector3(feet.x, feet.y, float(shown[i]))
 		var color := toys[i].ring_color()
-		if color != colors[i] or places[i] == Vector3.INF:
-			colors[i] = color
-			multimesh.set_instance_color(i, color)
-		if place != places[i]:
-			places[i] = place
-			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * place.z),
-				Vector3(feet.x, Toy.GROUND_HIGH, feet.y)))
+		if color == colors[i] and place == places[i]:
+			continue
+		colors[i] = color
+		places[i] = place
+		write(i, Transform3D(Basis.from_scale(Vector3.ONE * place.z), Vector3(feet.x, Toy.GROUND_HIGH, feet.y)), color)
+
+
+## The only way to the multimesh: without a window nothing can be read back from it, so the tests listen here.
+func write(index: int, place: Transform3D, color: Color) -> void:
+	multimesh.set_instance_transform(index, place)
+	multimesh.set_instance_color(index, color)

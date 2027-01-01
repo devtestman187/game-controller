@@ -116,8 +116,12 @@ func pose(hand: Hand, held: PackedVector2Array, delta_s: float) -> void:
 			moments.rest()
 		# Gone before its first picture: it still needs a place.
 		if not _stance.placed or _stance.sent_to.is_finite():
+			var moves := going or not _stance.placed or _stance.hopping()
+			var from := _stance.feet
 			_stance.step(hand.pointer, held, delta_s)
-			_draw()
+			# Once there it stands for the whole celebration.
+			if moves or _stance.feet != from:
+				_draw()
 		elif going:
 			if held.is_empty():
 				_stance.let_go()
