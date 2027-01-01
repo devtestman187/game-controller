@@ -43,10 +43,11 @@ var wrong_parts: Dictionary[int, Models.Mesher] = {}
 
 ## By piece: the place (x, y) and angle (z) its outline was worked out for.
 var _wrong_at: Dictionary[int, Vector3] = {}
-## The pieces marked wrong with their places and angles, the board's changes() they were found at, and where the toys
-## stood when their badges were last placed.
+## The pieces marked wrong with their places and angles, the board and its changes() they were found at, and where the
+## toys stood when their badges were last placed.
 var _wrong := PackedInt32Array()
 var _wrong_places := PackedVector3Array()
+var _board: Board
 var _changes := -1
 var _covered: Array[Rect2] = []
 var _meshes := Meshes.new()
@@ -147,9 +148,11 @@ func _show_held(board: Board, hand: int, piece: int, fits: bool) -> void:
 
 func _show_wrong(board: Board, covered: Array[Rect2]) -> void:
 	var now := board.changes()
-	if now == _changes and covered == _covered:
+	var same := board == _board and now == _changes
+	if same and covered == _covered:
 		return
-	if now != _changes:
+	if not same:
+		_board = board
 		_changes = now
 		_find_wrong(board)
 	_covered.assign(covered)

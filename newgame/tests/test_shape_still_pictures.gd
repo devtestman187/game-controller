@@ -96,6 +96,17 @@ func test_a_piece_is_as_large_whether_it_is_lifted_before_or_after_the_shelf_is_
 	check(drawn[0].basis.get_scale().x < 1.04, "on its way: %s" % drawn[0].basis.get_scale())
 
 
+## Two boards after as many changes each: that many changes alone do not say that it is the same picture.
+func test_another_round_as_far_on_gets_its_own_signs() -> void:
+	_set_up()
+	var layout := layout_for(TV, 2)
+	for piece: int in [1, 2]:
+		_game = new_match(layout)
+		_game.boards[0].lies[piece].state = Lie.State.WRONG
+		_pictures(1)
+		check(_view.marks[0].wrong_parts.has(piece), "piece %d is marked wrong" % piece)
+
+
 ## Places are (x, z, size).
 func test_a_ring_stays_under_its_toy_and_goes_with_it() -> void:
 	_set_up()
