@@ -78,8 +78,10 @@ static func truck(m: Pen, c: Color) -> void:
 	_grille(m, Vector2(0.48, 1.1), -1.94, Vector2(0.72, 1.48))
 	box(m, Vector3(0, 0.62, -1.9), Vector3(2.2, 0.28, 0.2), Pen.METAL)
 	prism(m, cut(Vector2(1.05, 0.72), 0.22, -0.2), Vector2(0.75, 1.5), c)
-	for x: float in [-1.06, 1.06]:
-		box(m, Vector3(x, 1.65, -0.95), Vector3(0.24, 1.7, 0.24), Pen.METAL)
+	# The two exhaust pipes stand behind the cab and well out: ahead of it they crossed the toy's muzzle.
+	for x: float in [-1.26, 1.26]:
+		box(m, Vector3(x, 1.55, 0.92), Vector3(0.24, 1.5, 0.22), Pen.METAL)
+	box(m, Vector3(0, 0.85, 0.92), Vector3(2.52, 0.14, 0.14), Pen.METAL)
 	# The trailer with its cream roof, clear of the driver's head.
 	box(m, Vector3(0, 0.79, 1.5), Vector3(2.34, 0.22, 0.94), Pen.DARK)
 	box(m, Vector3(0, 1.08, 1.53), Vector3(2.34, 0.42, 0.9), c)
@@ -106,9 +108,10 @@ static func car(m: Pen, c: Color) -> void:
 	for z: float in [-1.25, 1.25]:
 		for x: float in [-0.96, 0.96]:
 			_guard(m, Vector3(x, 0.55, z), c)
+	# The windshield's frame, ahead of the toy's head.
 	for x: float in [-0.76, 0.76]:
-		box(m, Vector3(x, 1.36, -0.9), Vector3(0.1, 0.5, 0.1), Pen.METAL)
-	box(m, Vector3(0, 1.58, -0.9), Vector3(1.64, 0.11, 0.11), Pen.METAL)
+		box(m, Vector3(x, 1.36, -1.1), Vector3(0.1, 0.5, 0.1), Pen.METAL)
+	box(m, Vector3(0, 1.58, -1.1), Vector3(1.64, 0.11, 0.11), Pen.METAL)
 	_grille(m, Vector2(0.3, 0.95), -1.93, Vector2(0.62, 1.12))
 	for z: float in [-1.9, 1.9]:
 		box(m, Vector3(0, 0.56, z), Vector3(1.9, 0.18, 0.18), Pen.METAL)

@@ -48,16 +48,17 @@ static func tractor(m: Pen, c: Color) -> void:
 	Shapes.box(m, Vector3(0, 0.41, -1.5), Vector3(1.4, 0.14, 0.16), Pen.METAL)
 	Shapes.box(m, Vector3(0, 0.9, 0.98), Vector3(1.6, 0.18, 0.18), Pen.METAL)
 	# The narrow high hood with its grille, lamps and smoke pipe.
-	Shapes.box(m, Vector3(0, 1.185, -1.25), Vector3(0.98, 0.87, 1.4), c)
-	m.quad([Vector3(-0.33, 0.86, -1.96), Vector3(0.33, 0.86, -1.96), Vector3(0.33, 1.58, -1.96),
-		Vector3(-0.33, 1.58, -1.96)], Pen.METAL, Vector3.FORWARD)
+	# A little lower than the full tractor's: the prize's larger head reaches down to here.
+	Shapes.box(m, Vector3(0, 1.115, -1.25), Vector3(0.98, 0.73, 1.4), c)
+	m.quad([Vector3(-0.33, 0.86, -1.96), Vector3(0.33, 0.86, -1.96), Vector3(0.33, 1.44, -1.96),
+		Vector3(-0.33, 1.44, -1.96)], Pen.METAL, Vector3.FORWARD)
 	for x: float in [-0.34, 0.34]:
-		Shapes.box(m, Vector3(x, 1.68, -1.8), Vector3(0.28, 0.28, 0.2), Pen.CREAM)
-	Shapes.box(m, Vector3(0.28, 1.99, -1.55), Vector3(0.24, 0.78, 0.24), Pen.DARK)
+		Shapes.box(m, Vector3(x, 1.54, -1.8), Vector3(0.28, 0.28, 0.2), Pen.CREAM)
+	Shapes.box(m, Vector3(0.28, 1.93, -1.55), Vector3(0.24, 0.9, 0.24), Pen.DARK)
 	Shapes.box(m, Vector3(0.28, 2.47, -1.55), Vector3(0.34, 0.18, 0.34), Pen.METAL)
 	Shapes.box(m, Vector3(0, 0.97, 0.35), Vector3(1.24, 0.5, 1.6), c)
 	for x: float in [-0.72, 0.72]:
-		_fender(m, Vector3(x, 0.96, 0.98), 1.06, c)
+		_fender(m, Vector3(x, 0.75, 0.98), 0.85, c)
 		Shapes.box(m, Vector3(x * 0.8, 1.0, 0.1), Vector3(0.34, 0.14, 0.14), c.darkened(0.3))
 	Shapes.box(m, Vector3(0, 0.92, 1.52), Vector3(0.34, 0.24, 0.96), Pen.DARK)
 
@@ -77,11 +78,12 @@ static func _fender(m: Pen, hub: Vector3, radius: float, color: Color) -> void:
 static func motorcycle(m: Pen, c: Color) -> void:
 	var hub := Vector3(0, 0.853, -1.15)
 	for x: float in [-0.45, 0.45]:
-		Shapes.tube(m, [Vector3(x, 0.853, -1.15), Vector3(x * 0.8, 1.6, -0.98)], Vector2(0.12, 0.12), Pen.METAL, 4)
+		Shapes.tube(m, [Vector3(x, 0.853, -1.15), Vector3(x * 0.8, 1.25, -1.04)], Vector2(0.12, 0.12), Pen.METAL, 4)
 	Shapes.box(m, hub, Vector3(1.02, 0.18, 0.18), Pen.METAL)
-	Shapes.box(m, Vector3(0, 1.6, -1.0), Vector3(2.0, 0.16, 0.16), Pen.METAL)
+	# The handlebar, low enough to be under the toy's chin in the picture.
+	Shapes.box(m, Vector3(0, 1.25, -1.02), Vector3(2.0, 0.16, 0.16), Pen.METAL)
 	for x: float in [-1.02, 1.02]:
-		Shapes.box(m, Vector3(x, 1.6, -1.0), Vector3(0.34, 0.26, 0.26), Pen.DARK)
+		Shapes.box(m, Vector3(x, 1.25, -1.02), Vector3(0.34, 0.26, 0.26), Pen.DARK)
 	Shapes.box(m, Vector3(0, 1.38, -1.32), Vector3(0.56, 0.52, 0.46), c)
 	Shapes.cap(m, Vector3(0, 1.38, -1.61), Vector3.FORWARD, Vector2(0.22, 6), Pen.CREAM)
 	# The fender: flat pieces over the front wheel.
@@ -96,7 +98,8 @@ static func motorcycle(m: Pen, c: Color) -> void:
 
 
 static func _bike_rear(m: Pen, c: Color) -> void:
-	m.ball(Vector3(0, 1.08, -0.22), Vector3(0.66, 0.46, 0.78), c, Vector2i(6, 3))
+	# The tank, its top under the toy's chin.
+	m.ball(Vector3(0, 1.08, -0.22), Vector3(0.66, 0.4, 0.78), c, Vector2i(6, 3))
 	Shapes.box(m, Vector3(0, 0.66, 0.15), Vector3(0.74, 0.5, 0.74), Pen.METAL)
 	for x: float in [-0.44, 0.44]:
 		Shapes.box(m, Vector3(x, 0.72, 0.15), Vector3(0.16, 0.5, 1.0), c)

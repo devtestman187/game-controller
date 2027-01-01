@@ -17,6 +17,8 @@ const WHEEL_WIDE := 0.5
 const SIDES := 7
 const SIDES_BIG := 9
 const BIG_RADIUS := 0.7
+## The tractor's back wheels on a prize, against its full ones: at full size they reach into the toy's larger ears.
+const REAR_TRACTOR := 0.78
 
 
 ## The animal's body and its wheels, placed as vehicle_table.gd says, in the race's car units.
@@ -24,7 +26,7 @@ static func add(m: Models.Mesher, animal: String, ink: Color) -> void:
 	body(m, animal, ink)
 	var p := Pen.new()
 	for at in Table.of(animal).wheels:
-		_wheel(p, at)
+		_wheel(p, _smaller(at) if animal == "elephant" and at.origin.z > 0.0 else at)
 	m.add_shifted(p)
 
 
@@ -49,6 +51,12 @@ static func body(m: Models.Mesher, animal: String, ink: Color) -> void:
 		_:
 			Road.car(p, ink)
 	m.add_shifted(p)
+
+
+# A wheel shrunk about the point where it meets the road, so that it still stands on it.
+static func _smaller(at: Transform3D) -> Transform3D:
+	var size := at.basis.get_scale() * Vector3(1, REAR_TRACTOR, REAR_TRACTOR)
+	return Transform3D(Basis.from_scale(size), Vector3(at.origin.x, at.origin.y * REAR_TRACTOR, at.origin.z))
 
 
 # A dark tire, closed at both ends as the far wheels are seen from inside, with a pale hub on its outer side; a wheel

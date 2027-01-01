@@ -12,6 +12,7 @@ const SpeedCars := preload("res://scripts/speed_cars.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Models := preload("res://scripts/models.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const SeenPaint := preload("res://tests/seen_paint.gd")
 
 ## The brief's limits.
@@ -105,7 +106,7 @@ func test_each_animals_prize_car_is_its_vehicle() -> void:
 
 func test_the_heaviest_car_of_every_animal_has_at_most_500_triangles() -> void:
 	for animal: String in PlayerLook.ANIMALS:
-		for hat: String in ["party", "cap", "tuft", "antenna"]:
+		for hat: String in CarParts.PICKABLE_HATS:
 			var look := PlayerLook.new(0, hat, animal, "angel")
 			var points: PackedVector3Array = Cups.car(look).arrays[Mesh.ARRAY_VERTEX]
 			check(points.size() / 3 <= MOST_CAR, "%s %s angel: %d triangles" % [animal, hat, points.size() / 3])
@@ -113,9 +114,10 @@ func test_the_heaviest_car_of_every_animal_has_at_most_500_triangles() -> void:
 
 func test_a_cup_and_car_floor_of_every_animal_has_at_most_1100_triangles() -> void:
 	for animal: String in PlayerLook.ANIMALS:
-		var look := PlayerLook.new(0, "party", animal, "angel")
-		var sum := 0
-		for stars in range(1, 4):
-			var mesh := Prizes.floor_with_prize(HouseFloor.of("", stars), look, 4, StandardMaterial3D.new())
-			sum += _points(mesh).size() / 3
-		check(sum / 3 <= MOST_FLOOR, "%s: %d triangles a floor on average" % [animal, sum / 3])
+		for hat: String in CarParts.PICKABLE_HATS:
+			var look := PlayerLook.new(0, hat, animal, "angel")
+			var sum := 0
+			for stars in range(1, 4):
+				var mesh := Prizes.floor_with_prize(HouseFloor.of("", stars), look, 4, StandardMaterial3D.new())
+				sum += _points(mesh).size() / 3
+			check(sum / 3 <= MOST_FLOOR, "%s %s: %d triangles a floor on average" % [animal, hat, sum / 3])
