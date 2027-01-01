@@ -36,8 +36,8 @@ func _check_lap(speed: float) -> void:
 	await mount(world, SCREENS[0])
 	var options := Options.new()
 	options.car_speed = speed
-	# A seed whose lap from the grid takes a ramp (2; with 1 the car passes both on the other half).
-	var session := RaceSession.new(options, 2)
+	# A seed whose lap from the grid takes a ramp (3; with 2 the car passes both on the other half at speed 1).
+	var session := RaceSession.new(options, 3)
 	var script := RallyDriver.new("you", 1.0, 99)
 	var you: RallyCar = session.sim.cars["you"]
 	var faults := {}

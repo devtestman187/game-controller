@@ -10,7 +10,8 @@ const Options := preload("res://scripts/race/race_options.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 
 const PATH := "res://tests/traces/place_messages.txt"
-const SEED := 11
+## A race in which the first phone's place changes often: 19 times.
+const SEED := 12
 const PICTURE_MS := 8
 const SEATS: Array[int] = [1, 2, 3, 4]
 ## Each phone says what it holds this often, within the host's 500 ms of silence.
