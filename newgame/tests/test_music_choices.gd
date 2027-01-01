@@ -117,6 +117,16 @@ func test_a_saved_piece_that_is_gone_or_a_strange_loudness_gives_the_first_ones(
 	eq(choices.shown("shape", _list()), "1 Marimba", "shape")
 
 
+func test_the_voices_are_on_at_first_and_stay_off_once_saved_off() -> void:
+	var path := run_path("music_voices.json")
+	NetSavedJson.remove(path)
+	var choices: Choices = Choices.load_from(path)
+	eq(choices.voices, true, "on at first")
+	choices.voices = false
+	eq(choices.save(), OK, "saved")
+	eq(Choices.load_from(path).voices, false, "off at the next start")
+
+
 func test_with_no_pieces_a_game_shows_off() -> void:
 	var none := MusicList.from_text("[]", "res://x")
 	eq(_choices().shown("rally", none), "Off", "shown")

@@ -36,6 +36,11 @@ const BOOST_DB := -10.0
 const BOLT_DB := -14.0 # many in a lap
 const COUNT_DB := -10.0
 const GO_DB := -8.0
+## For the hosts: while their voices are on, the count's beeps are this much lower; while somebody talks, crowds and
+## the other effects go down this far.
+const BEEPS_UNDER_VOICES_DB := -4.0
+const CROWDS_UNDER_TALK_DB := -5.0
+const EFFECTS_UNDER_TALK_DB := -3.0
 
 ## Never a noise: the short ones. One kind at most once in SHORT_GAP_S on the whole screen (bolts lie close together:
 ## BOLT_GAP_S), at most KIND_VOICES_MOST of a kind and SHORT_VOICES_MOST in all at once. What is over is left out.
@@ -86,6 +91,15 @@ static func dips_music(kind: StringName) -> bool:
 ## What sounds while cars move: a race that stands has none of it.
 static func moves_with_cars(kind: StringName) -> bool:
 	return kind == TIRE or kind == GRAVEL
+
+
+## What the hosts take from a kind's level. `on`: their switch; `talk`: 1 while somebody talks, 0 when not. The
+## beeps have their own amount and no more under a sentence.
+static func voices_db(kind: StringName, on: bool, talk: float) -> float:
+	if kind in [COUNT, GO]:
+		return BEEPS_UNDER_VOICES_DB if on else 0.0
+	var crowd := kind in [CROWN, TROPHY, FINISH, OPENING]
+	return talk * (CROWDS_UNDER_TALK_DB if crowd else EFFECTS_UNDER_TALK_DB)
 
 
 ## `crowded`: on a shared picture of two or more people.

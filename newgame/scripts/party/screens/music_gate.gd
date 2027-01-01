@@ -11,6 +11,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
+const HostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 
 ## The title, the lobby and the town; the winners' moment and the party's end.
@@ -23,6 +24,8 @@ static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.
 var player := MusicPlayer.new()
 ## The sound effects' gate, which follows the "Sounds" loudness.
 var effects := EffectsGate.new()
+## The two who talk during the games: on or off by their own choice.
+var hosts := HostsGate.new()
 
 
 func _init() -> void:
@@ -30,6 +33,7 @@ func _init() -> void:
 	player.loader = default_loader.call()
 	add_child(player)
 	add_child(effects)
+	add_child(hosts)
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
@@ -44,11 +48,14 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	var row := _chosen_row()
 	if not joined:
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
+	hosts.follow(host, joined, choices.voices)
+	effects.player.under_voices(hosts.talk.is_on(), hosts.talk.duck_share())
 	effects.follow(host, joined, finger, choices.sounds, pages)
 	player.set_volume(choices.volume)
 	# Quieter in a pause, but not while a piece is being picked there.
 	player.set_quiet(party != null and party.paused and row == "")
-	player.set_duck(effects.player.duck_db())
+	# The deeper of the two: under a crowd and a sentence at once the music does not go down twice.
+	player.set_duck(minf(effects.player.duck_db(), hosts.talk.music_duck_db()))
 	if piece == null:
 		player.want("")
 	else:

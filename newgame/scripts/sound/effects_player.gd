@@ -39,6 +39,8 @@ var _bags: Dictionary[StringName, Bag] = {}
 var _voices: Array[Voice] = []
 var _rng := RandomNumberGenerator.new()
 var _dip := 0.0
+var _voices_on := false
+var _talk := 0.0
 var _volume := 0
 var _held := false
 var _away := false
@@ -198,6 +200,12 @@ func sounding(kind: StringName) -> Array[AudioStreamPlayer]:
 	return out
 
 
+## While the voices are on the count's beeps are lower, and under a sentence everything else too (`talk_share` 0 to 1).
+func under_voices(on: bool, talk_share: float) -> void:
+	_voices_on = on
+	_talk = talk_share
+
+
 ## What the music is to be turned by.
 func duck_db() -> float:
 	return DIP_DB * _dip
@@ -288,7 +296,8 @@ func _may_start_short(kind: StringName) -> bool:
 
 
 func _show(voice: Voice) -> void:
-	voice.node.volume_linear = voice.share * db_to_linear(voice.level_db)
+	var db := voice.level_db + List.voices_db(voice.kind, _voices_on, _talk)
+	voice.node.volume_linear = voice.share * db_to_linear(db)
 
 
 func _drop(voice: Voice) -> void:

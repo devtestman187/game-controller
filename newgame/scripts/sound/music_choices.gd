@@ -23,8 +23,9 @@ static var _current: Same
 
 var path := ""
 var volume := FIRST_VOLUME
-## The sound effects' loudness, in the music's steps, and whether voices speak.
+## The sound effects' loudness, in the music's steps.
 var sounds := FIRST_VOLUME
+## The two hosts who talk during the games.
 var voices := true
 ## Each a file of the list, OFF, or "" for the list's first piece of that game.
 var rally := ""
