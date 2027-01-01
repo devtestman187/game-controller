@@ -199,8 +199,13 @@ func test_prints_no_code_and_no_secret() -> void:
 	var code := server.code()
 	client.socket.close()
 	check(until(func() -> bool: return server.connection_of(1) == -1), "gone")
+	# Leaving prints the last lines of the trial's two logs, so that they are looked through as well.
+	page.get_parent().remove_child(page)
+	page.free()
 	OS.remove_logger(printed)
 	var all := "".join(printed.lines)
+	for start_of: String in ["FIND-HOST ms=", "LINK-FINAL side=host seat=1 "]:
+		check(all.contains(start_of), "the host page prints its line %s" % start_of)
 	eq(welcome.secret.length(), 32, "a secret was given")
 	check(not all.contains(welcome.secret), "secret not printed")
 	check(not all.contains(code), "code not printed")
