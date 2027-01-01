@@ -4,7 +4,7 @@ extends RefCounted
 
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HousePrize := preload("res://scripts/house/house_prize.gd")
-const HouseCups :=preload("res://scripts/house/house_cups.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const TownCrown := preload("res://scripts/town/town_crown.gd")
 const TownCup := preload("res://scripts/town/town_cup.gd")

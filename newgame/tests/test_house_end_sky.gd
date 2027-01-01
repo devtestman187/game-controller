@@ -2,6 +2,7 @@
 extends "res://tests/case.gd"
 
 const Finale := preload("res://scripts/house/house_end_sky.gd")
+const Burst := preload("res://scripts/house/house_end_burst.gd")
 
 const SCREEN := Vector2(1920, 1080)
 ## A quarter of the screen's height wide.
@@ -15,12 +16,13 @@ func _alive(t: float) -> int:
 	return out
 
 
-# The most sparks that can be in the picture at `t`: a burst on its way up is the rocket and its 26 of litter, an open
+# The most sparks that can be in the picture at `t`: a burst on its way up is the rocket and its litter, an open
 # one its two balls and the core of the pop.
 func _sparks_at(t: float) -> int:
 	var out := 0
 	for n in Finale.BURSTS:
-		out += 27 * int(Finale.climbing(n, t)) + (Finale.OUTER + Finale.INNER + 1) * int(Finale.burning(n, t))
+		out += (1 + Burst.LITTER_PER_ROCKET) * int(Finale.climbing(n, t))
+		out += (Finale.OUTER + Finale.INNER + 1) * int(Finale.burning(n, t))
 	return out
 
 

@@ -1,5 +1,6 @@
 ## The big screen's town of trophy houses, from plain data (town_view_lot.gd): for each taken lot a house with its
-## newest floor apart, the toy on its roof and the writing on its foundation; a free place shows a pale foundation in the lobby and nothing after it. It is built as
+## newest floor apart, the toy on its roof and the writing on its foundation; a free place shows a pale foundation in
+## the lobby and nothing after it. It is built as
 ## a list of small steps, and a house that stands keeps what it has: one more entry builds one more floor.
 extends Node3D
 
@@ -288,7 +289,7 @@ func _place_crown() -> void:
 
 # The height the sky's crown hangs over: the tallest house, or so high that the crown's foot is on the goal line.
 func _sky_height() -> float:
-	return maxf(tallest(), _row.crown_at() -Layout.TOY_HIGH - HouseCrown.GAP)
+	return maxf(tallest(), _row.crown_at() - Layout.TOY_HIGH - HouseCrown.GAP)
 
 
 func _holder(index: int) -> Node3D:

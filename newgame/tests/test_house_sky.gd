@@ -3,7 +3,7 @@
 extends "res://tests/case.gd"
 
 const HouseCrown := preload("res://scripts/house/house_crown.gd")
-const HouseSky :=preload("res://scripts/house/house_sky.gd")
+const HouseSky := preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Kit := preload("res://scripts/speed_kit.gd")

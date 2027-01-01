@@ -6,7 +6,7 @@ extends RefCounted
 
 const Crown := preload("res://scripts/town/town_crown.gd")
 const HouseCrown := preload("res://scripts/house/house_crown.gd")
-const Surround :=preload("res://scripts/house/house_sky.gd")
+const Surround := preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
