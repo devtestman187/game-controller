@@ -32,7 +32,8 @@
 # script that passed and whose inputs have not changed is not run again. Unset (--no-cache, a direct run), all run.
 #
 # Output: one PASS|FAIL|TIMEOUT <script> (<n>s) line per script, the failing
-# script's FAIL lines indented under it, and a RESULT line last.
+# script's FAIL lines and the place of its log (kept; a passing script's is not)
+# indented under it, and a RESULT line last.
 # Exit codes: 0 all passed · 1 any failed · 2 any timed out · 3 bad arguments
 # or setup (missing folder, no *-test.sh, another copy running).
 # Works in Git Bash on Windows and bash on macOS/Linux.
@@ -59,7 +60,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -207,6 +208,7 @@ tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-selftest-XXXXXX")" || {
   bad_input "can't create a temp folder"
 }
 child=""
+failed_logs="/" # the file names of the logs to keep, each between slashes
 # The parallel run's scripts: par_pid[k] is script k's timeout process while it runs
 # (unset once reaped), par_rc[k] and par_secs[k] are set when it ends.
 par_pid=()
@@ -223,7 +225,14 @@ cleanup() {
     kill "$p" 2> /dev/null
     wait "$p" 2> /dev/null
   done
-  rm -rf "$tmp"
+  # A failed script's log stays, in its folder, for whoever looks into it.
+  for log in "$tmp"/*; do
+    case "$failed_logs" in
+      *"/${log##*/}/"*) ;;
+      *) rm -rf "$log" ;;
+    esac
+  done
+  rmdir "$tmp" 2> /dev/null
   if [ "$(cat "$lock" 2> /dev/null)" = "$$" ]; then
     rm -f "$lock"
   fi
@@ -286,6 +295,7 @@ show_result() {
     printf 'TIMEOUT %s (%ss)\n' "$script" "$secs"
     echo "TIMEOUT: $script exceeded $(limit_for "$base")s"
     timed_out=$((timed_out + 1))
+    keep_log TIMEOUT "$base"
   else
     printf 'FAIL  %s (%ss)\n' "$script" "$secs"
     failed=$((failed + 1))
@@ -294,7 +304,15 @@ show_result() {
     else
       echo "  (exit $rc, no FAIL line)"
     fi
+    keep_log FAIL "$base"
   fi
+}
+
+# keep_log <FAIL|TIMEOUT> <script's basename>: says where its log is, and keeps it. Like check.sh it names no path; the
+# first word makes check.sh show the line.
+keep_log() {
+  failed_logs="$failed_logs$2.log/"
+  echo "  $1 log: $2.log in the newest thumbparty-selftest-* folder under the system temp dir"
 }
 
 # run_parallel: keeps up to $jobs scripts running, and prints each script's result
