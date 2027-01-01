@@ -6,6 +6,9 @@ extends RefCounted
 ## Three of these run at once (effects, engines, hosts), each past its time by at most one file: under 2 ms together.
 const PICTURE_US := 200
 
+## Tests make it endless, so that what they listen to does not hang on how busy the computer is.
+static var picture_us := PICTURE_US
+
 var _start: Callable
 var _queue: Array[String] = []
 var _queued: Dictionary[String, bool] = {}
@@ -37,7 +40,7 @@ func is_empty() -> bool:
 
 
 func _go() -> void:
-	while not _queue.is_empty() and _spent_us < PICTURE_US:
+	while not _queue.is_empty() and _spent_us < picture_us:
 		var from := Time.get_ticks_usec()
 		var item: String = _queue.pop_front()
 		_queued.erase(item)

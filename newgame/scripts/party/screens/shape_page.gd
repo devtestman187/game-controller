@@ -117,6 +117,9 @@ func _draw_picture() -> void:
 	if _match != null and game_match != _match:
 		_forget_match()
 	ahead.follow(_host)
+	# Its boards are being built anew (other colors): the match is shown again once they are there.
+	if _match != null and not ahead.built():
+		_forget_match()
 	_adopt()
 	if _match == null:
 		if game_match == null or not ahead.built():

@@ -157,6 +157,8 @@ func test_a_pause_stops_them_and_colorblind_mode_leaves_out_colors() -> void:
 	PlayerColors.use(PlayerColors.RED_GREEN)
 	await _to_match()
 	eq(_talk().colorblind, true, "colorblind")
+	# The match is on the screen by now, so the page builds its boards anew with the other colors.
+	await _run_for(60)
 	PlayerColors.use(PlayerColors.EVERYONE)
 	await _past_count()
 	_talk().say(Moment.new(Line.new("man-go"), Moment.Rank.WIN))

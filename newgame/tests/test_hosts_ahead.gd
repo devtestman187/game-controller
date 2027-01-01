@@ -8,6 +8,7 @@ const Talk := preload("res://scripts/sound/hosts_talk.gd")
 const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
 const Shape := preload("res://scripts/sound/hosts_shape.gd")
 const FakeLoader := preload("res://tests/fake_music_loader.gd")
+const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
 const STEP_S := 0.016
 ## The effects' files by kind (2 firework, 1 show, 4 + 6 + 4 + 4 crowds, 3 tire, 2 gravel, 2 bump, 1 hedge, 1 takeoff,
@@ -40,6 +41,7 @@ var _looked := 0
 
 # The three players, off the clock: each picture is stepped by hand.
 func _players(real: bool) -> Array[Node]:
+	AskAhead.picture_us = AskAhead.PICTURE_US
 	var player := Player.new()
 	var engines := Engines.new()
 	var talk := Talk.new()
