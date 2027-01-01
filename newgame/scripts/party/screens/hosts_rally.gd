@@ -238,7 +238,7 @@ func _follow_bumps(lane: bool) -> void:
 		_said.tell(moment, _view.now())
 
 
-# "So far" stays true, so it may follow the leader's own trip into the gravel.
+# Told again for a while, so that it may follow the leader's own trip into the gravel.
 func _follow_third(lane: bool) -> void:
 	var now := _view.now()
 	if not lane and not _third_said and now <= _third_until_s and not _said.held_off(now):
@@ -259,17 +259,19 @@ func _follow_gravel(lane: bool) -> void:
 			continue
 		if _trips[id] == TRIPS_TOLD and not _third_said:
 			_third = Moment.new(Line.new(Words.THIRD_TRIP), Moment.Rank.NEWS)
+			_third.still = func() -> bool: return _trips.get(id, 0) == TRIPS_TOLD
 			_third.said = func() -> void: _third_said = true
 			_third_until_s = _view.now() + THIRD_WAITS_S
 			# Without holding off: the leader's gravel line of this same picture may take its place.
 			_said.again(_third, _view.now())
-		# The leader of the picture before: the gravel may have cost the place already.
+		# The leader of the picture before; it is said only if that car still leads as it starts.
 		if id == _lead.leader:
 			_tell_leader_in_gravel(id)
 
 
 func _tell_leader_in_gravel(id: String) -> void:
 	var moment := Moment.new(Line.new(Words.IN_GRAVEL), Moment.Rank.NEWS)
+	moment.still = func() -> bool: return _view.order[0] == id
 	moment.reply = func() -> Line:
 		_view.rank()
 		var first := _view.order[0]
@@ -288,16 +290,21 @@ func _follow_end() -> void:
 	if car.finished or car.laps_completed != laps - 1:
 		return
 	var lap := _view.session.sim.track.length()
-	var gap_s := _view.second_gap_s()
-	if not _close_said and _view.distance(_view.order[0]) >= (laps - 1 + LAST_PART) * lap and gap_s >= 0.0 \
-			and gap_s <= CLOSE_FINISH_S and _view.seconds_to(laps * lap) >= CLOSE_ROOM_S:
+	if not _close_said and _view.distance(_view.order[0]) >= (laps - 1 + LAST_PART) * lap and _close_gap() \
+			and _view.seconds_to(laps * lap) >= CLOSE_ROOM_S:
 		if _close == null:
 			_close = Moment.new(Line.new(Words.CLOSE), Moment.Rank.CLOSE)
+			_close.still = _close_gap
 			_close.said = func() -> void: _close_said = true
 		_talk.say(_close)
 	# A race of one lap is on its last from the start: nothing to tell.
 	if laps > 1:
 		_follow_last_lap()
+
+
+func _close_gap() -> bool:
+	var gap_s := _view.second_gap_s()
+	return gap_s >= 0.0 and gap_s <= CLOSE_FINISH_S
 
 
 func _follow_last_lap() -> void:
