@@ -22,6 +22,7 @@ const HouseGoal := preload("res://scripts/house/house_goal.gd")
 const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const TeamsPage := preload("res://scripts/party/screens/teams_page.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
+const LastPicture := preload("res://scripts/party/screens/last_picture.gd")
 
 const WORDS := "Build the tallest trophy tower!"
 ## Alone there is no other tower to beat: the crown's height is the goal.
@@ -55,6 +56,8 @@ var _alone := false
 var _shown := ShownParty.new()
 ## The first player's lot, which the crown sinks onto.
 var _first := 0
+## The page before this one, over everything here while the town is built; null without it.
+var _still: LastPicture
 
 
 func _init() -> void:
@@ -89,6 +92,7 @@ func show_host(host: HostPage, town: TownGate) -> void:
 	TeamsPage.ahead(pages, host.party_host.party, _area)
 	pages.add_later(CardPage.ahead_texts.bind(host.party_host.party, _area))
 	refresh()
+	_keep_last_picture()
 	go_on.grab_focus()
 
 
@@ -96,6 +100,8 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
+	# It was made for the old size.
+	_drop_last_picture()
 	_lawn.size = get_viewport_rect().size
 	Parts.place(go_on, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 	Parts.place(corner, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
@@ -127,7 +133,29 @@ func _build_town(party: Party) -> void:
 	_lawn.ask(lots, _plate.position.y + _plate.size.y, view.y - go_on.position.y, TownGate.sides_of(_area, view.x))
 
 
+# A party that starts before its town stands would see the words on plain green for a moment.
+func _keep_last_picture() -> void:
+	if _town == null or _lawn.revealed:
+		return
+	var image: Image = LastPicture.grab.call(get_viewport())
+	if image == null or image.is_empty():
+		return
+	_lawn.at_once = true
+	_still = LastPicture.new(image)
+	add_child(_still)
+
+
+func _drop_last_picture() -> void:
+	if _still == null:
+		return
+	remove_child(_still)
+	_still.queue_free()
+	_still = null
+
+
 func _on_step() -> void:
+	if _still != null and _lawn.revealed:
+		_drop_last_picture()
 	refresh()
 	if not covered:
 		pages.step()
