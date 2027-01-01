@@ -25,6 +25,7 @@ Usage: dart run metrics:report [options] [folder or .json files ...]
   --firestore <project>  Download the uploaded sessions from this Firebase project
   --token <token>        OAuth access token for --firestore (gcloud auth print-access-token)
   --paste <file>         Read the sessions in a pasted text, such as a phone host's Diagnostics
+  --new-game             The new game's tables (schema 2) from the folder or --firestore
   --csv <file>           Also write one CSV row per player and input mode
   --csv-rounds <file>    Also write one CSV row per round
   --help                 This text
@@ -39,6 +40,7 @@ Future<void> main(List<String> args) async {
   String? csvPath;
   String? roundsPath;
   String? pastePath;
+  var newGame = false;
   final paths = <String>[];
   for (var i = 0; i < args.length; i++) {
     String value() => i + 1 < args.length ? args[++i] : (throw FormatException('${args[i]} needs a value'));
@@ -53,12 +55,18 @@ Future<void> main(List<String> args) async {
         csvPath = value();
       case '--csv-rounds':
         roundsPath = value();
+      case '--new-game':
+        newGame = true;
       case '--help' || '-h':
         stdout.writeln(_usage);
         return;
       default:
         paths.add(args[i]);
     }
+  }
+  if (newGame) {
+    await _printNewGame(paths, project, token);
+    return;
   }
   if (project == null && pastePath == null && paths.isEmpty) {
     stderr.writeln('Give a folder of session files, --paste, or --firestore.\n\n$_usage');
@@ -101,6 +109,32 @@ Future<void> main(List<String> args) async {
     await File(roundsPath).writeAsString('${csvRounds(unique)}\n');
     stdout.writeln('Round CSV written to $roundsPath');
   }
+  if (skipped > 0) stderr.writeln("Skipped $skipped summaries that couldn't be read");
+}
+
+/// The new game's tables (schema 2) from the folders or files, or Firestore.
+Future<void> _printNewGame(List<String> paths, String? project, String? token) async {
+  if (project == null && paths.isEmpty) {
+    stderr.writeln('--new-game needs a folder of session files or --firestore.\n\n$_usage');
+    exit(64);
+  }
+  if (project != null && token == null) {
+    stderr.writeln('--firestore needs --token (run: gcloud auth print-access-token)');
+    exit(64);
+  }
+  final records = <Map<String, Object?>>[];
+  for (final path in paths) {
+    records.addAll(await readNewGameRecords(path));
+  }
+  var skipped = 0;
+  if (project != null) {
+    final downloaded = await downloadNewGameRecords(project, token!);
+    records.addAll(downloaded.records);
+    skipped = downloaded.skipped;
+  }
+  // The same session can be both exported and uploaded.
+  final unique = {for (final r in records) r['id']: r}.values.toList();
+  stdout.writeln(newGameReport(unique));
   if (skipped > 0) stderr.writeln("Skipped $skipped summaries that couldn't be read");
 }
 
