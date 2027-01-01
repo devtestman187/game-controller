@@ -253,6 +253,8 @@ func last_call_remaining_s() -> float:
 func mark_dropped(id: String) -> void:
 	if not _dropped.has(id):
 		_dropped.append(id)
+		if cars.has(id):
+			cars[id].stand_in = true
 
 
 func is_dropped(id: String) -> bool:

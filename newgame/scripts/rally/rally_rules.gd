@@ -172,6 +172,23 @@ const BUMP_PAUSE_S := 0.9
 const BUMP_APART_AGAIN_S := 0.15
 ## The most a bump moves a car forward along its own heading, so running into someone is no way to send them ahead.
 const BUMP_MAX_GAIN_TILES := 0.05
+## The kick of a hard bump (rally_kick.gd), at the setting 1. How hard a hit is grows with the closing speed from
+## nothing at BUMP_MIN_CLOSING_TILES_PER_S to full here: a boosting car that runs into one at the usual pace, at speed 2.
+const KICK_FULL_CLOSING_TILES_PER_S := 1.4
+## How far the hardest hit moves a car, and how long that takes, fading.
+const KICK_TILES := 0.6
+const KICK_S := 0.4
+## The most of it along the car's own way, so that a hit from behind hands out little ground, and across it.
+const KICK_MOST_AHEAD_TILES := 0.2
+const KICK_MOST_ASIDE_TILES := 0.35
+## No kick for either car of a pair for this long after one.
+const KICK_REST_S := 1.0
+## A car slowed by gravel, a cone or a puddle is kicked this share as far.
+const KICK_SLOWED_SHARE := 0.5
+## What the hardest hit costs the one who runs in: this share of the speed from behind and from the side, for this long.
+const KICK_LOSS_BEHIND := 0.1
+const KICK_LOSS_SIDE := 0.2
+const KICK_LOSS_S := 0.5
 ## A ramp's length before its lip, as it is drawn: no contact may move a car onto it from the side.
 const BUMP_RAMP_LONG_TILES := 0.9375
 

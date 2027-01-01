@@ -1,8 +1,9 @@
 ## The cars' contact of one step. Without the bump setting it is today's soft push alone. With it, cars bump by the
 ## shape of their bodies (rally_contact.gd): what overlaps sideways parts in a few small steps, a car that runs into one
 ## ahead slides past it, and the one ahead is nudged on a little. A pair that touches at more than a gentle closing
-## speed also hops apart. Nobody is taken back along their way or pushed past the road's edge, and headings and speeds are never
-## touched. Keeps each pair's hop, pause and nudge between steps.
+## speed also hops apart. Nobody is taken back along their way or pushed past the road's edge, and headings and speeds
+## are never touched. With a kick strength (rally_kick.gd) a hard bump also throws the car that is hit, as far as the
+## gravel, and slows the one that ran in for a moment. Keeps each pair's hop, pause and nudge between steps.
 ## Places are 64-bit, as all the rules' are. The pushes here and in rally_contact.gd are worked out in the engine's
 ## 32-bit Vector2 and then added to them, and a pair's reach is asked once in each. One device runs a race, so that is
 ## safe; but every recorded race holds these exact numbers, so neither side is to be turned into the other.
@@ -13,6 +14,7 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyContact := preload("res://scripts/rally/rally_contact.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
+const Kicks := preload("res://scripts/rally/rally_kick.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const PushEdge := preload("res://scripts/rally/rally_push_edge.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
@@ -58,11 +60,13 @@ var _stopped: Dictionary[String, bool] = {}
 var _step_s := 0.0
 ## The track's cells from which a ramp's side can be met (RallyTrack.cells_reaching); made at the first question.
 var _ramp_cells := PackedByteArray()
+var _kicks: Kicks
 
 
 func _init(track: RallyTrack, settings: RallySettings) -> void:
 	_track = track
 	_settings = settings
+	_kicks = Kicks.new(settings.kick_strength)
 
 
 ## Moves the running cars apart and returns a BUMP event for each bumper, pairs in seat order.
@@ -75,6 +79,7 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 	_left.clear()
 	_stopped.clear()
 	_step_s = dt
+	_throw(dt, cars)
 	# A pair apart with no hop under way has nothing to do; most pairs in most steps.
 	var reach := 2.0 * Rules.CAR_CONTACT_HALF_LONG_TILES * _settings.car_size
 	for i in cars.size():
@@ -87,6 +92,17 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 				events.append_array(_touch(dt, a, b))
 	_settle(dt, cars, reach)
 	return events
+
+
+# The kicks under way, before the pairs are looked at: who is thrown into a third car is parted from it in this step.
+# A throw is no part of the step's contact limit.
+func _throw(dt: float, cars: Array[RallyCar]) -> void:
+	if _settings.kick_strength <= 0.0:
+		return
+	_kicks.pass_time(dt, cars)
+	for car in cars:
+		if _kicks.throws(car.id):
+			_go(car, _forward(car, _kicks.take(dt, car)), true)
 
 
 # Parting one pair can push a car into a third: what that leaves is parted again, with no new hop or event.
@@ -168,6 +184,7 @@ func _bump(a: RallyCar, b: RallyCar, touch: RallyContact.Touch) -> Array[RallySi
 	var from_b := -b.speed * (cos(b.heading) * n.x + sin(b.heading) * n.y)
 	if from_a + from_b <= Rules.BUMP_MIN_CLOSING_TILES_PER_S:
 		return events
+	_kicks.hit(a, b, n, from_a, from_b)
 	var lie := _lie(a, b)
 	var way := lie.right * _side(a, b, lie) * Rules.BUMP_APART_TILES / 2.0
 	var hop := Hop.new()
@@ -230,7 +247,8 @@ func _part(dt: float, a: RallyCar, b: RallyCar, touch: RallyContact.Touch) -> vo
 	var sideways := past == 0.0 or across > Rules.CONTACT_SIDEWAYS_SHARE
 	var apart := lack if sideways else minf(lack, Rules.SLIDE_PAST_TILES_PER_S * dt)
 	_share(a, b, lie.right * _side(a, b, lie) * apart)
-	if past == 0.0:
+	# A kick is all the way on that a car gets from a bump.
+	if past == 0.0 or _kicks.throws(b.id if lie.ahead >= 0.0 else a.id):
 		return
 	var key := "%s|%s" % [a.id, b.id]
 	var done: float = _nudged.get(key, 0.0)
@@ -262,22 +280,40 @@ func _is_done(car: RallyCar) -> bool:
 	return _stopped.has(car.id) or _left_of(car) <= LEFT_OVER_TILES
 
 
-# Moves a car by `by` as far as it may go, and returns how far it went: nobody is taken back along their way, put past
-# the road's edge or onto a ramp from its side, or moved on once the step's contact has moved it its most.
+# Moves a car by `by` as far as it may go, and returns how far it went: nobody is moved on once the step's contact has
+# moved it its most, and what _forward and _go hold back holds here.
 func _move(car: RallyCar, by: Vector2) -> Vector2:
 	var left := _left_of(car)
 	if left <= LEFT_OVER_TILES:
 		return Vector2.ZERO
+	var wanted := _forward(car, by).limit_length(left)
+	var reached := _go(car, wanted)
+	if reached < 1.0:
+		_stopped[car.id] = true
+	var went := wanted * reached
+	_left[car.id] = left - went.length()
+	return went
+
+
+# `by` with no part of it back along the car's way.
+func _forward(car: RallyCar, by: Vector2) -> Vector2:
 	var heading := Vector2.from_angle(car.heading)
-	var wanted := (by - heading * minf(0.0, by.dot(heading))).limit_length(left)
+	return by - heading * minf(0.0, by.dot(heading))
+
+
+# Takes a car along `wanted` as far as the road lets a push: never past the road's edge or onto a ramp from its side.
+# Returns the share of the way it went. `onto_gravel` lets it go as far out as its own driving may.
+func _go(car: RallyCar, wanted: Vector2, onto_gravel := false) -> float:
 	var dx := wanted.x
 	var dy := wanted.y
 	var reached := 1.0
 	# The car's own distance, once: the halvings of a stopped move would search for it again and again.
 	var out := _track.distance_to_centerline(car.x, car.y)
 	var past := PushEdge.past_limit(_track, out, car.x, car.y)
+	if onto_gravel and _track.edges != null:
+		past = PushEdge.past_ground(_track, out, car.x, car.y)
+		out = PushEdge.as_on_gravel(_track, out)
 	if not _allowed(car, car.x + dx, car.y + dy, out, past):
-		_stopped[car.id] = true
 		# Every spot the halving asks about lies on this move, so only its few segments need measuring.
 		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
@@ -293,9 +329,7 @@ func _move(car: RallyCar, by: Vector2) -> Vector2:
 		_track.widen()
 	car.x += dx * reached
 	car.y += dy * reached
-	var went := wanted * reached
-	_left[car.id] = left - went.length()
-	return went
+	return reached
 
 
 func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float, past: float) -> bool:
