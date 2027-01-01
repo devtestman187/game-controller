@@ -4,6 +4,8 @@ extends RefCounted
 
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HousePrize := preload("res://scripts/house/house_prize.gd")
+const HouseFree := preload("res://scripts/house/house_free.gd")
+const HouseSight := preload("res://scripts/house/house_sight.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const TownCrown := preload("res://scripts/town/town_crown.gd")
@@ -29,7 +31,8 @@ var _unmeasured: Array[HousePrize] = []
 
 func _init() -> void:
 	_stores = [HouseStatue._data, TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs,
-		DollHead._wings, TrayFit._scales, TownToy._trunks, HeadMesh._tops, Heads._kept]
+		DollHead._wings, TrayFit._scales, TownToy._trunks, HeadMesh._tops, Heads._kept,
+		HouseFree._foundations, HouseSight._kept]
 	for store in _limited():
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:

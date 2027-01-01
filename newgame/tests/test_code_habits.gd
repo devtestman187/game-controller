@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Habits := preload("res://tests/code_habits.gd")
 const CodeText := preload("res://tests/code_text.gd")
+const Known := preload("res://tests/known_habits.gd")
 const PLANTED := "res://tests/fixtures/rules/"
 
 ## Read once for all tests of this file: path and text without comments.
@@ -48,3 +49,39 @@ func test_writing_and_an_unknown_way_to_open_are_reported() -> void:
 
 func test_reading_is_no_saving() -> void:
 	eq(Habits.saving("good.gd", _planted("saving_good.gd.txt")), [] as Array[String], "good")
+
+
+func test_a_list_tells_what_is_new_and_what_is_gone() -> void:
+	var known: Array[String] = ["a", "b"]
+	eq(Known.changes(["b", "a"] as Array[String], known), [] as Array[String], "the same")
+	eq(Known.changes(["a", "c"] as Array[String], known),
+		["new: c", "gone, take it off the list: b"] as Array[String], "one new, one gone")
+	eq(Known.changes(["a", "a", "b"] as Array[String], known), ["new: a"] as Array[String], "a second one")
+
+
+## Who lets it go is written down for each: tests/kept_state.gd empties it, or the list says why nobody need.
+func test_every_store_is_emptied_or_says_why_not() -> void:
+	var found: Array[String] = []
+	var code := _scripts()
+	for path in code:
+		found.append_array(Habits.stores(path, code[path]))
+	check(found.size() > 50, "stores found: %d" % found.size())
+	var emptied := Habits.emptied(CodeText.without_comments(FileAccess.get_file_as_string("res://tests/kept_state.gd")))
+	check(emptied.size() > 20, "stores emptied: %d" % emptied.size())
+	var left: Array[String] = []
+	for store in found:
+		if not emptied.has(store):
+			left.append(store)
+	eq(Known.changes(left, Known.NEED_NOT_BE_EMPTIED.keys()), [] as Array[String], "stores nobody empties")
+	for store in Known.NEED_NOT_BE_EMPTIED:
+		check(Known.NEED_NOT_BE_EMPTIED[store] != "", "a reason for " + store)
+
+
+func test_what_holds_objects_or_grows_is_a_store() -> void:
+	eq(Habits.stores("s.gd", _planted("stores.gd.txt")), ["s.gd by_name", "s.gd row", "s.gd mesh", "s.gd few",
+		"s.gd listed", "s.gd packed", "s.gd found"] as Array[String], "stores")
+
+
+func test_a_store_is_emptied_when_its_own_script_is_named() -> void:
+	eq(Habits.emptied(_planted("kept_state.gd.txt")),
+		["res://scripts/cups.gd _built", "res://scripts/toys.gd _built"] as Array[String], "named")

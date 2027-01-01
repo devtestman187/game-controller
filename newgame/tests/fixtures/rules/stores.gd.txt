@@ -1,0 +1,22 @@
+## Planted: what is kept for the run. The first seven hold objects or grow, the others are plain values.
+
+static var by_name: Dictionary[String, int] = {}
+static var row: Array[int]
+static var mesh: ArrayMesh
+static var few := KeptFew.new(4)
+static var listed := [1, 2]
+static var packed := PackedByteArray()
+static var found := make_one()
+
+static var count := 0
+static var share: float = 1.0
+static var place := Vector3(1, 2, 3)
+static var way := -Plants.SUN.normalized()
+static var limit := MOST_US
+static var words := "a = {} (b)"
+static var maker := func() -> Node: return Node.new()
+static var typed_maker: Callable = func() -> Node:
+	return Node.new()
+# static var in_a_comment := {}
+const TABLE: Dictionary[String, int] = {}
+var own: Dictionary[String, int] = {}
