@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Player := preload("res://scripts/sound/music_player.gd")
 const FakeLoader := preload("res://tests/fake_music_loader.gd")
+const Voice := preload("res://scripts/sound/music_voice.gd")
 
 var player: Player
 var loader: FakeLoader
@@ -169,7 +170,8 @@ func _started_at() -> float:
 	var voices := _voices()
 	if voices.is_empty():
 		return -1.0
-	return voices[voices.size() - 1].get_meta("from_s", -1.0)
+	var voice := voices[voices.size() - 1] as Voice
+	return voice.from_s
 
 
 func test_wanting_silence_fades_out_and_lets_the_piece_go() -> void:

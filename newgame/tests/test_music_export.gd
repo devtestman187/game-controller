@@ -2,6 +2,8 @@
 ## credits. The sound files themselves are resources, which both take by themselves.
 extends "res://tests/case.gd"
 
+const MusicList := preload("res://scripts/sound/music_list.gd")
+
 const PRESETS := "res://export_presets.cfg"
 
 
@@ -36,6 +38,20 @@ func test_all_music_is_at_most_16_5_mb_and_listed_files_are_there() -> void:
 		check(names.has(file), "listed, and there: " + file)
 	for file: String in ["town-1.ogg", "calm-1.ogg", "shape-1-drums.ogg", "shape-2-drums.ogg", "shape-3-drums.ogg"]:
 		check(listed.has(file), "in the list: " + file)
+
+
+## Played side by side from the start, so a layer is as long as its piece to the sample (1/44100 s).
+func test_every_shape_race_piece_has_a_drum_layer_of_its_own_length() -> void:
+	var list := MusicList.from_text(FileAccess.get_file_as_string("res://assets/music/list.json"), "res://assets/music")
+	var pieces := list.of_game("shape")
+	eq(pieces.size(), 3, "pieces")
+	for piece in pieces:
+		check(piece.layer != null, piece.file + " has a layer")
+		if piece.layer != null:
+			var whole := load(list.path_of(piece)) as AudioStream
+			var drums := load(list.folder.path_join(piece.layer.file)) as AudioStream
+			var apart := absf(whole.get_length() - drums.get_length())
+			check(apart < 1.0 / 44100.0, "%s: %f s apart" % [piece.file, apart])
 
 
 func test_the_credits_stand_beside_the_music_and_name_its_maker() -> void:

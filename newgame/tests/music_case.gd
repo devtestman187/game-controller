@@ -15,7 +15,10 @@ const PIECES := """[
  {"file": "calm-1.ogg", "game": "calm", "name": "Cloud", "seconds": 1.0, "loop_start_s": 0.1, "loop_end_s": 0.9},
  {"file": "rally-1.ogg", "game": "rally", "name": "Big Beat", "seconds": 1.0, "loop_start_s": 0.1},
  {"file": "rally-2.ogg", "game": "rally", "name": "Long Race", "seconds": 1.0, "loop_start_s": 0.1},
- {"file": "shape-1.ogg", "game": "shape", "name": "Marimba", "seconds": 1.0, "loop_start_s": 0.1}
+ {"file": "shape-1.ogg", "game": "shape", "name": "Marimba", "seconds": 1.0, "loop_start_s": 0.1,
+  "busy": {"file": "shape-1-drums.ogg", "tune_db": -1.5, "beats": [[0.0, 0.5]]}},
+ {"file": "shape-2.ogg", "game": "shape", "name": "Whistle", "seconds": 1.0, "loop_start_s": 0.1,
+  "busy": {"file": "shape-2-drums.ogg", "tune_db": -1.5, "beats": [[0.0, 0.5]]}}
 ]"""
 
 
