@@ -12,7 +12,7 @@ const MOMENT_OVER_MS := 8000
 const LONG_REWARD_MS := 60000
 const Names := preload("res://scripts/party/party_names.gd")
 const Paint := preload("res://scripts/house/house_paint.gd")
-const Motion := preload("res://scripts/house/house_motion.gd")
+const Motion := preload("res://tests/house_motion_seen.gd")
 ## A corner this far from its prize's axis moves visibly when the prize turns, in mesh units.
 const OFF_AXIS := 0.05
 
@@ -32,8 +32,8 @@ func _picture_of_town() -> Array:
 	return out
 
 
-## How far one moving corner of each prize mesh is from its rest, by the paint's clock and hop (house_motion.gd does
-## the shader's sums). The nodes stand still in the moment, so this is what shows that the prizes move.
+## How far one moving corner of each prize mesh is from its rest, by the paint's clock and hop
+## (house_motion_seen.gd does the shader's sums). The nodes stand still in the moment, so this is what shows that the prizes move.
 func _prize_offsets(picture_of: Node3D) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for node: Node in picture_of.find_children("*", "MeshInstance3D", true, false):

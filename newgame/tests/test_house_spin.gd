@@ -2,7 +2,7 @@
 ## as its front half again (the angle less half a turn). The angles are worked out by hand.
 extends "res://tests/case.gd"
 
-const Motion := preload("res://scripts/house/house_motion.gd")
+const Motion := preload("res://tests/house_motion_seen.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")

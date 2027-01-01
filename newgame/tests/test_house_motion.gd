@@ -3,7 +3,7 @@
 ## full turn, and a house stays one mesh and one draw with one material. The times and distances are worked out by hand.
 extends "res://tests/case.gd"
 
-const Motion := preload("res://scripts/house/house_motion.gd")
+const Motion := preload("res://tests/house_motion_seen.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
 const House := preload("res://scripts/house/house.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
