@@ -23,6 +23,7 @@ const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
+const HullPoints := preload("res://tests/hull_points.gd")
 
 
 func _session() -> RaceSession:
@@ -74,11 +75,13 @@ func test_a_driven_minute_keeps_every_head_and_hat_in_reach_and_on_the_screen() 
 			session.set_away("p%d" % i, true)
 		var view := await _view(session, size)
 		var points: Dictionary[String, PackedVector3Array] = {}
+		var stands_for: Dictionary[String, int] = {}
 		for id: String in view.cars:
 			var unique: Dictionary[Vector3, bool] = {}
 			for p in _vertices(_driver(view, id).mesh):
 				unique[p] = true
-			points[id] = PackedVector3Array(unique.keys())
+			stands_for[id] = unique.size()
+			points[id] = HullPoints.of(_driver(view, id).mesh as ArrayMesh)
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
 		var beyond := 0
 		var outside := 0
@@ -90,8 +93,8 @@ func test_a_driven_minute_keeps_every_head_and_hat_in_reach_and_on_the_screen() 
 				var body := view.cars[id]
 				var whole := body.transform * _driver(view, id).transform
 				var reach := view._reach[id].x + 0.001
+				seen += stands_for[id]
 				for p: Vector3 in whole * points[id]:
-					seen += 1
 					if p.distance_to(body.position) > reach:
 						beyond += 1
 					if not screen.has_point(view.camera.unproject_position(p)):
