@@ -6,11 +6,12 @@ const Frame := preload("res://scripts/race/race_party_frame.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 
-## The head is a ball in the driver's mesh: its middle over the neck and its height, in the driver's units.
-const HEAD_MIDDLE := Vector3(0, 1.25, 0)
-const HEAD_UNITS := 1.9
+## A head's middle over the neck and its whole width, in the driver's units.
+const HEAD_MIDDLE := DriverMesh.HEAD_MIDDLE
+const HEAD_UNITS := DriverMesh.HEAD_HALF * 2.0
 ## The pushing apart ends once no car would move further than this on a screen this tall, whatever the screen is.
 const STILL_PX := 0.25
 const STILL_SCREEN_HEIGHT_PX := 1080.0

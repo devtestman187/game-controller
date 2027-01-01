@@ -25,9 +25,9 @@ const PLACE_NUMBERS := 12
 ## The reaction each shape stands for, by Shape.
 const REACTION: Array[DriverState.Kind] = [DriverState.Kind.GAIN, DriverState.Kind.BUMPED, DriverState.Kind.WIN,
 	DriverState.Kind.BUMP]
-## Where a driver's head is in the driver's mesh, and its half width: everything round a head is measured by it.
-const HEAD_MIDDLE := Vector3(0, 1.25, 0)
-const HEAD_HALF := 0.95
+## Everything round a head is measured by these.
+const HEAD_MIDDLE := DriverMesh.HEAD_MIDDLE
+const HEAD_HALF := DriverMesh.HEAD_HALF
 ## From the head's middle, in head half widths, x to the right and y up on the screen (from the sketch).
 const ARROW_AT: Array[Vector2] = [Vector2(1.85, 0.35)]
 const KNOCK_AT: Array[Vector2] = [Vector2(-1.35, 0.95), Vector2(0.0, 1.45), Vector2(1.35, 0.95)]

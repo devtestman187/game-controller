@@ -16,6 +16,10 @@ const Faces := preload("res://scripts/toys/faces.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 
+## The head's middle over the neck and its half width, as everything drawn round a head or beside it measures it: a
+## little less than the ball's radius.
+const HEAD_MIDDLE := SpeedCars.HEAD_AT
+const HEAD_HALF := 0.95
 ## Where the arms start: inside the torso, the driver's right one mirrored.
 const SHOULDER := Vector3(0.5, 0.45, 0.0)
 const HAND_RADIUS := 0.42
