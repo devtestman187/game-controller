@@ -95,6 +95,39 @@ func test_the_answer_waits_no_longer_than_1_5_s_after_the_winner() -> void:
 	eq(_said, [WINS, "man-go"] as Array[String], "and no answer comes later")
 
 
+## Once the race is over the podium stands: a line that had not begun is dropped, the winner's exchange runs on.
+func test_a_race_that_is_over_says_no_race_line_that_had_not_begun() -> void:
+	for rank: Moment.Rank in [Moment.Rank.NEWS, Moment.Rank.MUST]:
+		_make()
+		var late := Moment.new(Line.new("man-theyre-side-by-side"), rank)
+		late.late_s = 20.0
+		_talk.say(late)
+		_race.finish("p1", WINNER_HOME_S + 0.5)
+		_race.sim.phase = RallySim.Phase.FINISHED
+		_rally.picture(_race, 0)
+		for i in 160:
+			_talk.step(STEP_S)
+		eq(_said, [WINS, WHAT_A_RACE] as Array[String], "the winner's exchange alone, rank %d" % rank)
+		_talk.free()
+		_talk = null
+
+
+## "X wins!" that still waits behind a running sentence is the winner's own: it stays.
+func test_a_winner_line_still_waiting_at_the_end_of_the_race_is_said() -> void:
+	_make()
+	_talk.forget()
+	_said.clear()
+	_say_go()
+	var wins := Moment.new(Line.new(WINS), Moment.Rank.WIN)
+	wins.late_s = Moment.ENDING_LATE_S
+	_talk.say(wins)
+	_race.sim.phase = RallySim.Phase.FINISHED
+	_rally.picture(_race, 0)
+	for i in 60:
+		_talk.step(STEP_S)
+	eq(_said, ["man-go", WINS] as Array[String], "after the running sentence")
+
+
 func test_a_race_that_is_over_keeps_no_answer_waiting() -> void:
 	_make()
 	_run(1.2)

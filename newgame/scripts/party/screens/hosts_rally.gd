@@ -156,6 +156,8 @@ func _follow_race() -> void:
 		_won = true
 		_tell_winner()
 	if _view.session.race_over():
+		# The ending's podium stands now: only the winner's line, begun or waiting, still belongs to the race.
+		_talk.drop_waiting(Moment.Rank.WIN)
 		return
 	var lane := _in_the_lane()
 	_follow_beside(lane)

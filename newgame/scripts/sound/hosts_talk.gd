@@ -132,6 +132,12 @@ func forget() -> void:
 	_gap_s = 0.0
 
 
+## A lead not yet begun that ranks under `below` is left out; the running exchange goes on.
+func drop_waiting(below: Moment.Rank) -> void:
+	if _pending != null and _pending.rank < below:
+		_pending = null
+
+
 ## Another game: what was said in the last one counts no more.
 func new_game() -> void:
 	forget()
