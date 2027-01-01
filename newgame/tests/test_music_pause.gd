@@ -41,6 +41,7 @@ func test_a_step_in_the_pause_is_heard_and_going_on_keeps_it() -> void:
 	eq(_words("rally"), "2 Long Race", "stepped")
 	await _pictures(1)
 	eq(await _plays(), "rally-2.ogg", "heard in the pause")
+	check(absf(_bus_level() - 0.6) < 0.001, "as loud as in the race while it is picked: %f" % _bus_level())
 	await _tap("Keep")
 	await _pictures(1)
 	check(page.pause == null, "playing again")
