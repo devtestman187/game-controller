@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests tools/brief-check-workers.sh against real briefs: the briefs k1, k2 and k6 of remoteshop1a2 must
-# each FAIL as `FAIL worker <job>`. The synthetic rows in brief-check-workers-test.sh and brief-check-workers-paths-test.sh. Shared helpers are
-# in tools/tests/brief-check-workers-lib.sh.
+# each FAIL as `FAIL worker <job>`. The synthetic rows are in
+# brief-check-workers-test.sh and brief-check-workers-paths-test.sh. Shared helpers are in
+# tools/tests/brief-check-workers-lib.sh.
 #   bash tools/tests/brief-check-workers-real-test.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2

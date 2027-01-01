@@ -38,7 +38,7 @@ report() {
 # finish: the RESULT line and the exit code, as the last line of a test file.
 finish() {
   if [ "$fails" -gt 0 ]; then
-    echo "RESULT: $fails of $cases case(s) failed"
+    echo "RESULT: FAILED: $fails of $cases case(s) failed"
     exit 1
   fi
   echo "RESULT: ok: $cases case(s) passed"

@@ -26,7 +26,7 @@ tool_rows_load() { rows_load tools/tests/outside-reads.txt tool_row; }
 
 # inside_reads <script>: sets inside to what one script reads inside tools/: itself, what runs and remembers it and the
 # paths of its row (a @name stands for the paths of that row), or all of tools/, the safe side, when it has no row, a
-# *, or a set that is not there.
+# *, or a set, file or folder that is not there (the key would leave it out without a word).
 inside=()
 inside_reads() {
   local p
@@ -40,7 +40,7 @@ inside_reads() {
       @*) read -ra set <<< "${inside_row[$p]:-*}" ;;
       *) set=("$p") ;;
     esac
-    case " ${set[*]} " in *' * '* | *' @'*) return 0 ;; esac
+    for p in "${set[@]}"; do [ -e "$p" ] || return 0; done # a * or a set within a set is no file either
     found+=("${set[@]}")
   done
   inside=("${found[@]}")
@@ -65,8 +65,8 @@ script_reads() {
 }
 
 # print_script_reads <script>...: --script-reads. One "<script> <folder>..." line per tools test script, what its own
-# key covers (selftest-remember.sh): what it reads inside tools/ and its outside row's paths, or "." for the whole repo, or
-# "!" for a ! row (no key). Without the outside table that is "." for all, without the inside one all of tools/.
+# key covers (selftest-remember.sh): what it reads inside tools/ and its outside row's paths, or "." for the whole repo,
+# or "!" for a ! row (no key). Without the outside table that is "." for all, without the inside one all of tools/.
 print_script_reads() {
   local s
   tool_rows_load || true

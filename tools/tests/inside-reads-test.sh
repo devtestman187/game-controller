@@ -39,6 +39,8 @@ folders() {
 # The files of every row's key: the script itself, and what runs and remembers it.
 always="tools/selftest.sh tools/selftest-remember.sh tools/affected-reads.sh"
 
+for f in a.sh b.sh one.sh two.sh check.sh affected.sh tests/a-lib.sh; do echo "true" > "$repo/tools/$f"; done
+
 expect "with no table a script reads all of tools/" "tools docs/a.md" "$(folders a-test.sh)"
 cat > "$inside" << 'EOF'
 # a comment
@@ -64,6 +66,12 @@ echo 'a-test.sh | | its tool' > "$inside"
 expect "an empty paths field is all of tools/" "tools docs/a.md" "$(folders a-test.sh)"
 echo 'a-test.sh | tools/a.sh @nosuch | its tool' > "$inside"
 expect "a set nobody made is all of tools/" "tools docs/a.md" "$(folders a-test.sh)"
+echo 'a-test.sh | tools/a.sh tools/oen.sh | its tool' > "$inside"
+expect "a path with a typing mistake is all of tools/" "tools docs/a.md" "$(folders a-test.sh)"
+printf '@pair | tools/one.sh tools/two.sh | two\na-test.sh | tools/a.sh @pair | its tool\n' > "$inside"
+mv "$repo/tools/two.sh" "$repo/tools/zwei.sh"
+expect "a file renamed under its row, here in a set, is all of tools/" "tools docs/a.md" "$(folders a-test.sh)"
+mv "$repo/tools/zwei.sh" "$repo/tools/two.sh"
 
 # gaps <root>: one line per fault of the root's inside-reads.txt: a row with no script, twice or with no reason, a path
 # that is a pattern or is not there, and a file that the script or a file of its row names but the row does not cover.
@@ -72,6 +80,7 @@ expect "a set nobody made is all of tools/" "tools docs/a.md" "$(folders a-test.
 # holds what the script put there; so what they name is not followed, nor what a .txt or a file under fixtures/ names.
 # For fixtures/<folder>, the folder counts as named; for tools/part-$x.sh, every file that begins like that. A name put
 # together in another way, or a folder's whole list, no search can see: such a script gets no row.
+# Also a fault: a file that every key holds (but check.sh) names a new part of its own, which then is in no key.
 gaps() {
   (cd "$1" && {
     find tools -type f | sed 's/^/F /'
@@ -80,78 +89,9 @@ gaps() {
       ! -path '*/fixtures/*' -exec grep -HoE \
       '^[[:space:]]*#.*|(tests/)?fixtures/[A-Za-z0-9_-]+|[A-Za-z0-9_./-]*tools/[A-Za-z0-9_./-]*\$[{]?[A-Za-z_]+}?[.](sh|py|awk|dart)|[A-Za-z0-9_.-]+' {} + |
       grep -vE '^[^:]*:[[:space:]]*#' | LC_ALL=C sort -u | sed 's/^/W /'
-  } | awk '
-    function covered(path, row,   n, i, p) {
-      if (path in always) return 1
-      n = split(row, p, " ")
-      for (i = 1; i <= n; i++) if (path == p[i] || index(path, p[i] "/") == 1) return 1
-      return 0
-    }
-    BEGIN {
-      n = split("check.sh check-par.sh check-cache.sh check-memory.sh selftest.sh selftest-remember.sh affected-reads.sh", a, " ")
-      for (i = 1; i <= n; i++) always["tools/" a[i]] = ends["tools/" a[i]] = 1
-      ends["tools/affected.sh"] = 1
-    }
-    /^F / {
-      path = substr($0, 3)
-      files[path] = 1
-      for (dir = path; sub("/[^/]*$", "", dir); ) dirs[dir] = 1
-      if (path ~ /\/fixtures\/|\/README|\/\.gitignore$/) next # names that many folders have
-      base = path; sub(".*/", "", base)
-      where[base] = where[base] " " path
-      next
-    }
-    /^T / {
-      line = substr($0, 3)
-      if (line ~ /^[[:space:]]*(#|$)/) next
-      split(line, field, "|")
-      name = field[1]; gsub(/[[:space:]]/, "", name)
-      if (field[3] ~ /^[[:space:]]*$/) print name " has no reason"
-      if (name in row) print name " has two rows"
-      row[name] = field[2]
-      order[++rows] = name
-      next
-    }
-    /^W / {
-      line = substr($0, 3)
-      at = index(line, ":")
-      path = substr(line, 1, at - 1); word = substr(line, at + 1)
-      if (word ~ /[$]/) { # tools/part-$x.sh names every file that begins like that
-        sub(/.*tools\//, "tools/", word); sub(/[$].*/, "", word)
-        begins[path] = begins[path] " " word
-      } else if (word ~ /fixtures\//) {
-        sub(/^tests\//, "", word)
-        if (("tools/tests/" word) in dirs) names[path] = names[path] " tools/tests/" word
-      } else if (word in where) names[path] = names[path] where[word]
-    }
-    END {
-      if (!rows) print "no rows"
-      for (path in begins) {
-        n = split(begins[path], p, " ")
-        for (i = 1; i <= n; i++) for (f in files) if (index(f, p[i]) == 1) names[path] = names[path] " " f
-      }
-      for (r = 1; r <= rows; r++) {
-        name = order[r]; text = ""
-        n = split(row[name], p, " ")
-        for (i = 1; i <= n; i++) {
-          if (p[i] ~ /^@/ && p[i] in row && name !~ /^@/) text = text " " row[p[i]]
-          else if (p[i] ~ /[*?[!@]/) print name ": " p[i] " is no plain path"
-          else { text = text " " p[i]; if (!(p[i] in files) && !(p[i] in dirs)) print name ": " p[i] " is not there" }
-        }
-        if (name ~ /^@/) continue
-        script = "tools/tests/" name
-        if (!(script in files)) { print name " is no script"; continue }
-        for (path in names) {
-          if (path != script && (path in ends || !covered(path, text))) continue
-          n = split(names[path], p, " ")
-          for (i = 1; i <= n; i++)
-            if (p[i] != script && !covered(p[i], text)) print name ": " path " names " p[i]
-        }
-      }
-    }' | LC_ALL=C sort -u)
+  } | awk -f "$real/tools/tests/inside-gaps.awk" | LC_ALL=C sort -u)
 }
 
-for f in a.sh b.sh one.sh two.sh check.sh affected.sh; do echo "true" > "$repo/tools/$f"; done
 echo ". tools/one.sh # its part" > "$repo/tools/two.sh"
 echo "bash tools/b.sh" > "$repo/tools/check.sh"
 printf '# not a read: two.sh\nbash tools/a.sh && bash tools/check.sh\n' > "$repo/tools/tests/a-test.sh"
@@ -180,6 +120,10 @@ a-test.sh: @no is no plain path
 a-test.sh: tools/*.sh is no plain path
 a-test.sh: tools/gone.sh is not there
 z-test.sh is no script" "$(gaps "$repo")"
+echo 'a-test.sh | tools/a.sh tools/b.sh tools/tests/fixtures | its tool' > "$inside"
+printf '# spoken of: two.sh\nbash tools/affected.sh a-test.sh runner.txt\n. tools/one.sh\n' > "$repo/tools/selftest.sh"
+expect "a part of a file that every key holds, which no key holds itself, is a fault" \
+  "tools/selftest.sh names tools/one.sh, which no key holds" "$(gaps "$repo")"
 
 expect "the real table covers what its scripts name" "" "$(gaps "$real")"
 
