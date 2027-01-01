@@ -6,6 +6,7 @@
 extends Control
 
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 
 ## Set before show_host: whether a finger can press this screen. A TV has no finger.
 var finger := false
@@ -23,6 +24,11 @@ var _host: HostPage
 ## Shows what the party is now; each page has its own.
 func refresh() -> void:
 	pass
+
+
+## How long the page takes no press once it is in front (front_watch.gd).
+func fresh_s() -> float:
+	return Fresh.FRESH_S
 
 
 func _listen_to(host: HostPage) -> void:

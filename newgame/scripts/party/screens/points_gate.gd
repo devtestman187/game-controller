@@ -139,6 +139,11 @@ func close_end() -> void:
 		ending = null
 
 
+## The page a press would land on; null where none of these is seen.
+func front_page() -> Control:
+	return Pages.in_front([ending, reward, goal, board])
+
+
 ## Back on the goal, the board or the moment asks for Pause, as its button does. False where there is none of them.
 func ask_pause() -> bool:
 	if reward != null:

@@ -10,7 +10,6 @@ signal pause
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
-const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
 const Board := preload("res://scripts/party/screens/team_board.gd")
 const Head := preload("res://scripts/party/screens/team_head.gd")
 const Party := preload("res://scripts/party/party.gd")

@@ -79,6 +79,11 @@ func go_back() -> bool:
 	return false
 
 
+## The page a press would land on; null where none of these is seen, and on the picking page, which keeps its own watch.
+func front_page() -> Control:
+	return Pages.in_front([more, setup, question, lobby, namer])
+
+
 ## Says whether another page stands where the lobby is; `rally` is the race on the screen, or null.
 func stand_behind(covered: bool, _rally: RallyPage) -> void:
 	if lobby.visible == covered:

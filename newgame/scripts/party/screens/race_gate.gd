@@ -59,6 +59,13 @@ func up() -> bool:
 	return playing() or teams != null or card != null
 
 
+## The page a press would land on; null on a running game.
+func front_page() -> Control:
+	if results != null:
+		return results
+	return null if playing() else Pages.in_front([teams, card])
+
+
 ## The button that takes the focus when Pause closes; null where the pages here have none.
 func behind() -> Button:
 	if results != null:

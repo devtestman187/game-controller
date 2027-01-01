@@ -36,6 +36,12 @@ func press() -> void:
 	asked.emit(_turn, Asks.What.PAUSE)
 
 
+## The page a press would land on; null unless the party waits. "End this party?" is a page of its own, told apart by
+## its "No".
+func front_page() -> Control:
+	return page.no if page != null and page.questioning else page
+
+
 func lay_out(area: Rect2) -> void:
 	_area = area
 	if page != null:

@@ -37,7 +37,7 @@ const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
-const Fresh := preload("res://scripts/party/screens/fresh_guard.gd")
+const FrontWatch := preload("res://scripts/party/screens/front_watch.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
 const MusicGate := preload("res://scripts/party/screens/music_gate.gd")
@@ -136,8 +136,6 @@ var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_av
 ## This device joining somebody's party; on a TV one that opens nothing (join_gate.gd). Set as the page gets ready.
 var joining: JoinGate
 var settings := SettingsGate.new(self)
-## When a press on the page in front counts.
-var _fresh := Fresh.new()
 var _paper := Parts.paper()
 ## The street behind the title, and the battery of a device left alone on it.
 var _street := TitleGate.new(self, title, _street_gone, _show_paper)
@@ -148,6 +146,10 @@ var _game := RaceGate.new(self)
 var _points := PointsGate.new(self)
 var _pause := PauseGate.new(self)
 var _music := MusicGate.new()
+## When a press on the page in front counts.
+var _front_watch := FrontWatch.new([_pause.front_page, _game.front_page, _points.front_page,
+	func() -> Control: return _hosting.front_page(), settings.front_page,
+	func() -> Control: return joining.name_page(), func() -> Control: return title])
 
 
 static func device_kind() -> Kind:
@@ -212,20 +214,17 @@ func _process(delta: float) -> void:
 			ahead.step()
 
 
-# Ahead of the GUI, after the children, of whom none that steers takes it. Only a press looks for the page in front.
+# Ahead of the GUI, after the children, of whom none that steers takes it.
 func _input(event: InputEvent) -> void:
 	_street.touched(event)
-	if Fresh.is_press(event):
-		_watch()
-	if _fresh.swallows(event) or title.holds_back(event):
+	if _front_watch.swallows(event) or title.holds_back(event):
 		get_viewport().set_input_as_handled()
 
 
 ## Lets the pages' own time pass.
 func pass_time(delta_s: float) -> void:
 	_street.pass_time(delta_s)
-	_fresh.step(delta_s)
-	_watch()
+	_front_watch.step(delta_s)
 	if _hosting.picking != null:
 		_hosting.picking.pass_time(delta_s)
 	joining.pass_time(delta_s)
@@ -237,8 +236,7 @@ func swallows_back() -> bool:
 		return joining.swallows_back()
 	if _hosting.picking != null and _hosting.picking.is_visible_in_tree():
 		return _hosting.picking.swallows_back()
-	_watch()
-	return _fresh.press()
+	return _front_watch.press()
 
 
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
@@ -292,37 +290,19 @@ func _on_asked(choice: StringName) -> void:
 	else:
 		_hosting = _gates[choice]
 		_hosting.open(kind == Kind.TV)
-		host.stepped.connect(_follow)
-		# After _follow, so that a page this picture brought up is seen with its whole wait ahead.
-		host.stepped.connect(func() -> void: pass_time(host.passed_s))
+		host.stepped.connect(_on_stepped)
+
+
+## One picture of the party, before the pages of its phase hear it themselves (hosted_page.gd). The pages come and go
+## first, so that one this picture brought up is seen with its whole wait ahead.
+func _on_stepped() -> void:
+	_follow()
+	pass_time(host.passed_s)
 
 
 func _show_title() -> void:
 	title.visible = true
 	title.main.grab_focus()
-
-
-func _watch() -> void:
-	var front := _front()
-	# What was won is always seen: the end and the moment wait longer.
-	var slow := front != null and (front == ending or front == reward)
-	_fresh.see(front, Fresh.END_FRESH_S if slow else Fresh.FRESH_S)
-
-
-## The page a press would land on; null on a running game, and on a joining phone's pages, which keep their own watch.
-func _front() -> Control:
-	if pause != null:
-		# "End this party?" is a page of its own, told apart by its "No".
-		return pause.no if pause.questioning else pause
-	if results_page != null:
-		return results_page
-	if _game.playing():
-		return null
-	for page: Control in [_game.teams, card, more, setup, ending, reward, goal, board, _hosting.question, lobby,
-			settings.namer, settings.music, settings.page, joining.name_page(), _hosting.namer, title]:
-		if page != null and page.is_visible_in_tree():
-			return page
-	return null
 
 
 ## Puts the pages of the party's phase on the screen, whoever changed it: the card before a game, the race in it, the

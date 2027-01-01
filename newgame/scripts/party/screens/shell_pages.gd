@@ -9,6 +9,14 @@ static func open(shell: Control, page: Control) -> void:
 	shell.add_child(page)
 
 
+## The first of a gate's pages that is seen; null where none is. One that is not open is null.
+static func in_front(pages: Array[Control]) -> Control:
+	for page in pages:
+		if page != null and page.is_visible_in_tree():
+			return page
+	return null
+
+
 ## Out of the tree at once, so that no press and no picture reaches it any more; freed after this one.
 static func close(node: Node) -> void:
 	node.get_parent().remove_child(node)

@@ -105,6 +105,11 @@ func show_host(host: HostPage, town: TownGate) -> void:
 	again.grab_focus()
 
 
+## Who won is always seen.
+func fresh_s() -> float:
+	return Fresh.END_FRESH_S
+
+
 func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return

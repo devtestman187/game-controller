@@ -64,6 +64,11 @@ func go_back() -> bool:
 	return true
 
 
+## The page a press would land on; null where Settings is not open.
+func front_page() -> Control:
+	return Pages.in_front([namer, music, page])
+
+
 func open_over(behind: Control, refocus: Callable) -> void:
 	_behind = behind
 	_refocus = refocus
