@@ -21,9 +21,10 @@ const PhoneTeams := preload("res://scripts/party/screens/phone_teams.gd")
 const PhoneShape := preload("res://scripts/party/screens/phone_shape.gd")
 
 ## The phases whose page stands on this player's lot.
-const LOT_PHASES: Array[String] = ["lobby", "goal", "reward", "board", "end"]
+const LOT_PHASES: Array[String] = [Message.PARTY_LOBBY, Message.PARTY_GOAL, Message.PARTY_REWARD, Message.PARTY_BOARD,
+	Message.PARTY_END]
 ## Those in which the camera goes once up the house when the page comes.
-const GLIDE_PHASES: Array[String] = ["board", "end"]
+const GLIDE_PHASES: Array[String] = [Message.PARTY_BOARD, Message.PARTY_END]
 ## Where the house and its toy stand, clear of the name card at the left and of every button, as shares of the safe
 ## area. In the lobby the two buttons fill the bottom row, so it stands over them, right of the head and name and under
 ## the title; else from the main button to the screen's right edge (a phone's notch side holds only roof and flag), at
@@ -48,6 +49,8 @@ var shape := PhoneShape.new()
 ## This player's own lot, behind the lobby, the reward, the board and the end.
 var lot := PhoneLot.new()
 
+## The pages with buttons of their own, asked at every picture which one shows.
+var _pressed: Array[Control] = [lobby, goal, teams, card, results, reward, board, ended]
 var _player: PlayerPage
 ## What the race page left unsteered before the game, today's Back.
 var _below: Control
@@ -71,9 +74,9 @@ func _init() -> void:
 	# Away until a page over it shows, so nothing of the house is built before that.
 	lot.set_shown(false)
 	game.visibility_changed.connect(_on_game_shown)
-	pause.go_on_chosen.connect(_ask.bind("go_on"))
-	pause.skip_chosen.connect(_ask.bind("skip"))
-	pause.end_chosen.connect(_ask.bind("end"))
+	pause.go_on_chosen.connect(_ask.bind(Message.WHAT_GO_ON))
+	pause.skip_chosen.connect(_ask.bind(Message.WHAT_SKIP))
+	pause.end_chosen.connect(_ask.bind(Message.WHAT_END))
 
 
 ## Once, before adding to the tree: the player page whose client the pages ask and whose race controls the game uses.
@@ -95,30 +98,29 @@ func setup(player: PlayerPage) -> void:
 func show_told(message: Message) -> void:
 	_phase = message.phase
 	if _phase != _seen_phase:
-		_drop_due = _phase == "reward" and _seen_phase == "results"
+		_drop_due = _phase == Message.PARTY_REWARD and _seen_phase == Message.PARTY_RESULTS
 		_drop_missed = _drop_due and message.paused
 		_seen_phase = _phase
-		if _phase != "reward":
+		if _phase != Message.PARTY_REWARD:
 			lot.end_fall()
 		if GLIDE_PHASES.has(_phase):
 			lot.glide()
 	var open := "" if message.paused else _phase
-	lobby.visible = open == "lobby"
-	goal.visible = open == "goal"
-	teams.visible = open == "teams"
-	card.visible = open == "card"
-	game.visible = open == "game"
-	shape.visible = game.visible and message.kind == "shape"
-	results.visible = open == "results"
-	reward.visible = open == "reward"
-	board.visible = open == "board"
-	ended.visible = open == "end"
+	lobby.visible = open == Message.PARTY_LOBBY
+	goal.visible = open == Message.PARTY_GOAL
+	teams.visible = open == Message.PARTY_TEAMS
+	card.visible = open == Message.PARTY_CARD
+	game.visible = open == Message.PARTY_GAME
+	shape.visible = game.visible and message.kind == Message.KIND_SHAPE
+	results.visible = open == Message.PARTY_RESULTS
+	reward.visible = open == Message.PARTY_REWARD
+	board.visible = open == Message.PARTY_BOARD
+	ended.visible = open == Message.PARTY_END
 	pause.visible = message.paused
 	_show_lot()
 	if card.visible:
 		card.show_game(message.game, message.games)
-		# The words start with the empty one, and then follow Result.Game.
-		card.show_kind(Message.KINDS.find(message.kind) - 1)
+		card.show_kind(Message.game_of(message.kind))
 	if message.paused:
 		var mine := game.is_pauser(message)
 		var head := Heads.for_look(Heads.own(_player.client.looks(), _player.client.seat())) if mine else null
@@ -150,12 +152,12 @@ func _show_lot() -> void:
 	var mine := PhoneLot.lot_of(client.looks(), client.seat(), client.wire_name(), told.points, client.lot())
 	# No party has floors in its lobby or on its goal page: the lot held may still be the last party's, as the news
 	# of "New party" or "Play again" comes before the emptied lot.
-	if told.phase == "lobby" or told.phase == "goal":
+	if told.phase == Message.PARTY_LOBBY or told.phase == Message.PARTY_GOAL:
 		mine.entries.clear()
 	# At the end place 1 is the champion's; on the reward it only says whose the reward is.
-	mine.champion = told.phase == "end" and told.place == 1
+	mine.champion = told.phase == Message.PARTY_END and told.place == 1
 	mine.leads = mine.champion
-	mine.cheers = told.phase == "reward" and told.place == 1
+	mine.cheers = told.phase == Message.PARTY_REWARD and told.place == 1
 	lot.room = _room(told.phase)
 	var drop := _drop_due and not mine.entries.is_empty()
 	lot.show_lot(mine, drop, client.lot().group if drop else 0, _drop_missed)
@@ -178,18 +180,18 @@ func _room(phase: String) -> Rect2:
 	var main := Parts.main_rect(area)
 	var gap := size.x * ROOM_GAP
 	var out: Rect2
-	if phase == "goal":
+	if phase == Message.PARTY_GOAL:
 		var told := _player.client.party()
 		var top := goal.words_bottom() + gap
 		var bottom := main.position.y - gap if told != null and told.lead else area.end.y
 		out = Rect2(area.position.x, top, area.size.x, bottom - top)
-	elif phase == "lobby":
+	elif phase == Message.PARTY_LOBBY:
 		var top := size.y * LOBBY_TOP
 		out = Rect2(size.x * LOBBY_LEFT, top, size.x * (1.0 - LOBBY_LEFT), main.position.y - gap - top)
 	else:
 		var top := size.y * ROOM_TOP
 		# The house stands under the words about the last game.
-		if phase == "board" and PhoneScore.is_last(_player.client.party()):
+		if phase == Message.PARTY_BOARD and PhoneScore.is_last(_player.client.party()):
 			top = board.words_bottom() + gap
 		var right := get_viewport_rect().size.x - position.x if is_inside_tree() else area.end.x
 		out = Rect2(main.end.x + gap, top, right - main.end.x - gap, area.end.y - top)
@@ -228,7 +230,7 @@ func front() -> Control:
 	if pause.visible:
 		# "End this party?" is a page of its own, told apart by its "No".
 		return pause.no if pause.questioning else pause
-	for page: Control in [lobby, goal, teams, card, results, reward, board, ended]:
+	for page in _pressed:
 		if page.visible:
 			return page
 	return null
@@ -239,7 +241,7 @@ func front() -> Control:
 func back() -> void:
 	if pause.visible:
 		pause.back()
-	elif _phase != "end":
+	elif _phase != Message.PARTY_END:
 		game.ask_pause()
 
 

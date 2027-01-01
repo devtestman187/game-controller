@@ -42,7 +42,7 @@ func refresh() -> void:
 ## the button as a touch and as the phone's mouse.
 func ask_pause() -> void:
 	var told := client.party()
-	if told != null and told.turn != _asked_in and client.ask("pause", told.turn):
+	if told != null and told.turn != _asked_in and client.ask(Message.WHAT_PAUSE, told.turn):
 		_asked_in = told.turn
 
 

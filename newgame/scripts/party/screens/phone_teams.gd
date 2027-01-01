@@ -272,15 +272,15 @@ func _on_half(side: int) -> void:
 		for color in _heads.size():
 			if _side_of[color] == side:
 				_nod_s[color] = NOD_S
-	client.ask("pick_%d" % side, _turn)
+	client.ask(Message.WHAT_PICK % side, _turn)
 
 
 func _on_ready_pressed() -> void:
-	client.ask("unready" if _ready_told else "ready", _turn)
+	client.ask(Message.WHAT_UNREADY if _ready_told else Message.WHAT_READY, _turn)
 
 
 func _on_start_pressed() -> void:
-	client.ask("start", _turn)
+	client.ask(Message.WHAT_START, _turn)
 
 
 func _on_shown() -> void:

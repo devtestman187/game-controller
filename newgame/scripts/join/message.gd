@@ -50,11 +50,37 @@ const DOUBLE_MARK := "x"
 const NO_PUZZLE := "-"
 
 ## What a phone can ask for. It is only a request: who asks comes from the connection.
-const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
-	"pick_0", "pick_1", "pick_2", "pick_3"]
-const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal", "teams"]
-## The next or present game's kind; empty when there is none.
-const KINDS: Array[String] = ["", "rally", "shape"]
+const WHAT_READY := "ready"
+const WHAT_UNREADY := "unready"
+const WHAT_START := "start"
+const WHAT_NEXT := "next"
+const WHAT_PAUSE := "pause"
+const WHAT_GO_ON := "go_on"
+const WHAT_SKIP := "skip"
+const WHAT_END := "end"
+const WHAT_AGAIN := "again"
+const WHAT_FRESH := "fresh"
+## With the side's number.
+const WHAT_PICK := "pick_%d"
+const WHATS: Array[String] = [WHAT_READY, WHAT_UNREADY, WHAT_START, WHAT_NEXT, WHAT_PAUSE, WHAT_GO_ON, WHAT_SKIP,
+	WHAT_END, WHAT_AGAIN, WHAT_FRESH, WHAT_PICK % 0, WHAT_PICK % 1, WHAT_PICK % 2, WHAT_PICK % 3]
+const PARTY_LOBBY := "lobby"
+const PARTY_CARD := "card"
+const PARTY_GAME := "game"
+const PARTY_RESULTS := "results"
+const PARTY_BOARD := "board"
+const PARTY_END := "end"
+const PARTY_REWARD := "reward"
+const PARTY_GOAL := "goal"
+const PARTY_TEAMS := "teams"
+const PARTY_PHASES: Array[String] = [PARTY_LOBBY, PARTY_CARD, PARTY_GAME, PARTY_RESULTS, PARTY_BOARD, PARTY_END,
+	PARTY_REWARD, PARTY_GOAL, PARTY_TEAMS]
+## The phases whose game the leader may skip, as party_asks.gd has the rule.
+const SKIP_PHASES: Array[String] = [PARTY_TEAMS, PARTY_CARD, PARTY_GAME]
+## The next or present game's kind; empty when there is none. After the empty word they follow Result.Game.
+const KIND_RALLY := "rally"
+const KIND_SHAPE := "shape"
+const KINDS: Array[String] = ["", KIND_RALLY, KIND_SHAPE]
 ## Why a host says goodbye on purpose, so a phone does not take it for a lost link.
 const BYE_ENDED := "ended"
 const BYE_CLOSING := "closing"
@@ -158,6 +184,11 @@ var won := ""
 var floors := ""
 ## Which group of stars the phone's own floor falls in on the big screen, 0 the first; 0 without a moment.
 var group := 0
+
+
+## The Result.Game of a party message's kind; -1 for none.
+static func game_of(party_kind: String) -> int:
+	return KINDS.find(party_kind) - 1
 
 
 static func _of(of_type: String) -> Message:

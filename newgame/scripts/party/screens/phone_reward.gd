@@ -43,7 +43,7 @@ func _init() -> void:
 		add_child(node)
 	for node: Control in [words, head, _go_on]:
 		node.visible = false
-	_go_on.pressed.connect(func() -> void: client.ask("next", _turn))
+	_go_on.pressed.connect(func() -> void: client.ask(Message.WHAT_NEXT, _turn))
 	visibility_changed.connect(_on_shown)
 
 
@@ -68,8 +68,8 @@ func refresh() -> void:
 func show_told(message: Message, looks: Message) -> void:
 	_turn = message.turn
 	_go_on.visible = message.lead
-	# The words start with the empty one, and then follow Result.Game. A game without places gives statues.
-	var row := Kinds.row(Message.KINDS.find(message.kind) - 1)
+	# A game without places gives statues.
+	var row := Kinds.row(Message.game_of(message.kind))
 	var statue := row != null and not row.places
 	var said := ""
 	var toy: Texture2D = null
