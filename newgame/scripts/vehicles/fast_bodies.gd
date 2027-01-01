@@ -13,9 +13,9 @@ static func electric(m: Pen, c: Color) -> void:
 	_bolts(m)
 	# The cord lies over the tail to one side and ends in a plug with two prongs, under the driver's head.
 	m.rod(Vector3(-0.3, 1.38, 1.5), Vector3(-0.85, 1.3, 1.6), Vector2(0.13, 0.13), Pen.DARK)
-	m.box(Vector3(-0.92, 1.24, 1.72), Vector3(0.52, 0.4, 0.46), Pen.CREAM)
-	for x: float in [-1.05, -0.79]:
-		m.box(Vector3(x, 1.24, 1.945), Vector3(0.11, 0.24, 0.1), Pen.METAL)
+	m.box(Vector3(-0.89, 1.22, 1.6), Vector3(0.69, 0.54, 0.61), Pen.CREAM)
+	for x: float in [-1.06, -0.72]:
+		m.box(Vector3(x, 1.22, 1.944), Vector3(0.14, 0.31, 0.11), Pen.METAL)
 
 
 static func _bolts(m: Pen) -> void:

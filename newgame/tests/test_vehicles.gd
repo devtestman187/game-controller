@@ -138,3 +138,48 @@ func test_a_body_is_kept_and_then_let_go() -> void:
 	Kept.forget()
 	for ref in held:
 		check(ref.get_ref() == null, "nothing holds a forgotten body")
+
+
+# The nozzle's metal ends at z 1.52, and the key's post starts at height 1.38: behind the one and under the other there is
+# only flame within 0.7 of the middle (the tail planes are farther out). Its yellow and orange are the pen's, #ffe03a and #ff8a1c.
+func test_the_jet_flame_gives_its_own_light() -> void:
+	var mesh := _body("dino")
+	var material := mesh.surface_get_material(0) as StandardMaterial3D
+	check(material.emission_enabled, "the jet's material gives light")
+	if not material.emission_enabled:
+		return
+	var texels := material.emission_texture.get_image()
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var lights := {}
+	var dark := 0
+	for i in points.size():
+		var p := points[i]
+		var light := texels.get_pixel(mini(int(uvs[i].x * texels.get_width()), texels.get_width() - 1), 0)
+		if p.z > 1.525 and p.y < 1.35 and absf(p.x) < 0.7:
+			lights[light.to_html(false)] = true
+		elif p.z < 0.0:
+			dark += 0 if light == Color.BLACK else 1
+	var seen: Array = lights.keys()
+	seen.sort()
+	eq(seen, ["ff8a1c", "ffe03a"], "the flame's light")
+	eq(dark, 0, "points ahead of the middle that shine")
+
+
+# The plug was 0.52 wide and 0.40 high: a third more is 0.69 by 0.53. It stays under the driver's head, whose room
+# starts at height 1.5, and inside the car's length.
+func test_the_electric_cars_plug_is_a_third_bigger() -> void:
+	var arrays := _body("cat").surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var plug := AABB()
+	var found := false
+	for i in points.size():
+		if points[i].z > 1.2 and absf(colors[i].r - 1.0) < 0.02 and absf(colors[i].g - 0.945) < 0.02 \
+				and absf(colors[i].b - 0.839) < 0.02:
+			plug = AABB(points[i], Vector3.ZERO) if not found else plug.expand(points[i])
+			found = true
+	check(plug.size.x >= 0.685, "plug %.3f wide" % plug.size.x)
+	check(plug.size.y >= 0.53, "plug %.3f high" % plug.size.y)
+	check(plug.end.y <= 1.5 + ROUND_OFF, "plug's top at %.3f" % plug.end.y)

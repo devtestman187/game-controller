@@ -7,6 +7,53 @@ const DARK := Color("#333333")
 ## The lightning bolt and the flame's middle: light on the dark, in every color set.
 const YELLOW := Color("#ffe03a")
 const ORANGE := Color("#ff8a1c")
+## The lights a part can give off itself, by texel: none, then the flame's two. Lit by the sun a part facing backward
+## looks brown; with its own light it is the same bright color in both renderers.
+const LIGHTS: Array[Color] = [Color.BLACK, YELLOW, ORANGE]
+
+## Each corner's texel of LIGHTS; empty for a body that gives none.
+var _uvs := PackedVector2Array()
+
+
+## Makes everything added since there were `from` triangles give LIGHTS[light] itself. Draw it in black, or the sun's
+## light adds to it.
+func light_since(from: int, light: int) -> void:
+	var had := _uvs.size()
+	_uvs.resize(_points.size())
+	# Corners from before this part, and added since the part before, give none.
+	for i in range(had, _points.size()):
+		_uvs[i] = Vector2(0.5 / LIGHTS.size(), 0.5)
+	for i in range(from * 3, _points.size()):
+		_uvs[i] = Vector2((light + 0.5) / LIGHTS.size(), 0.5)
+
+
+## The Mesher's one surface; one with lit parts wears a copy of the material that reads their light.
+func mesh(material: Material) -> ArrayMesh:
+	if _uvs.is_empty():
+		return super(material)
+	light_since(triangles(), 0)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, _glowing(material as StandardMaterial3D))
+	return out
+
+
+static func _glowing(plain: StandardMaterial3D) -> StandardMaterial3D:
+	var image := Image.create_empty(LIGHTS.size(), 1, false, Image.FORMAT_RGB8)
+	for i in LIGHTS.size():
+		image.set_pixel(i, 0, LIGHTS[i])
+	var out: StandardMaterial3D = plain.duplicate()
+	out.emission_enabled = true
+	out.emission = Color.BLACK
+	out.emission_texture = ImageTexture.create_from_image(image)
+	out.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return out
 
 
 ## A round bar from one point to another; radii is (at `from`, at `to`).

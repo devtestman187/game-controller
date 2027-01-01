@@ -80,8 +80,13 @@ static func jet(m: Pen, c: Color) -> void:
 static func _nozzle(m: Pen) -> void:
 	m.box(Vector3(0, 1.47, 1.46), Vector3(0.2, 0.18, 0.16), Pen.METAL)
 	m.rod(Vector3(0, NOZZLE_Y, 1.05), Vector3(0, NOZZLE_Y, 1.52), Vector2(0.58, 0.76), Pen.METAL, 10)
-	m.rod(Vector3(0, NOZZLE_Y, 1.53), Vector3(0, NOZZLE_Y, 1.86), Vector2(0.6, 0.0), Pen.ORANGE, 8)
-	m.rod(Vector3(0, NOZZLE_Y, 1.54), Vector3(0, NOZZLE_Y, 2.0), Vector2(0.38, 0.0), Pen.YELLOW, 6)
+	# An orange rim round a yellow core, both giving their own light.
+	var rim := m.triangles()
+	m.rod(Vector3(0, NOZZLE_Y, 1.53), Vector3(0, NOZZLE_Y, 1.86), Vector2(0.6, 0.0), Color.BLACK, 8)
+	m.light_since(rim, 2)
+	var core := m.triangles()
+	m.rod(Vector3(0, NOZZLE_Y, 1.54), Vector3(0, NOZZLE_Y, 2.0), Vector2(0.38, 0.0), Color.BLACK, 6)
+	m.light_since(core, 1)
 
 
 static func _intake(m: Pen, side: float, c: Color) -> void:
