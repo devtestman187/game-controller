@@ -6,6 +6,8 @@ const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
 const Shape := preload("res://scripts/sound/hosts_shape.gd")
 
 const PUZZLES := "res://data/shape/index.json"
+## Who made the voices: the one file beside the recordings.
+const CREDITS := "CREDITS.md"
 ## Rally: 7 plain lines, 3 numbers of the count and 7 for each of 8 colors. Shape Race: 11 plain, 4 for the two sides,
 ## one for each of 8 colors.
 const RALLY_LINES := 66
@@ -23,7 +25,7 @@ func _files() -> Array[String]:
 	var out: Array[String] = []
 	# In an export only the .import files are listed; here both are, and the recordings are what counts.
 	for file in DirAccess.get_files_at(Takes.FOLDER):
-		if not file.ends_with(".import"):
+		if not file.ends_with(".import") and file != CREDITS:
 			out.append(file)
 	return out
 
