@@ -5,10 +5,10 @@ const JoinParty := preload("res://scripts/join/join_party.gd")
 
 const PlayerLook := preload("res://scripts/player_look.gd")
 
-const PARTY_3 := '{"v":6,"t":"look","color":3,"hat":"party","animal":"dog","face":"smile"}'
-const NO_HAT_3 := '{"v":6,"t":"look","color":3,"hat":"none","animal":"dog","face":"smile"}'
+const PARTY_3 := '{"v":7,"t":"look","color":3,"hat":"party","animal":"dog","face":"smile"}'
+const NO_HAT_3 := '{"v":7,"t":"look","color":3,"hat":"none","animal":"dog","face":"smile"}'
 ## "Max" is 4D 61 78 in UTF-8; its base64, worked out by hand.
-const MAX_HELLO := '{"v":6,"t":"hello","name":"TWF4"}'
+const MAX_HELLO := '{"v":7,"t":"hello","name":"TWF4"}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -16,13 +16,13 @@ func _welcomed(player: JoinClient) -> void:
 	check(reaches(player, JoinClient.State.PLAYING), "seated")
 
 
-## What the fake host heard, joins and pings aside, after the line has been quiet a moment.
+## What the fake host heard, joins, pings and the share (test_stats_phone.gd's) aside, after a quiet moment.
 func _said() -> Array[String]:
 	for i in 40:
 		tick(5)
 	var said: Array[String] = []
 	for packet in fake.heard:
-		if not packet.contains('"t":"join"') and not packet.contains('"t":"ping"'):
+		if not ['"t":"join"', '"t":"ping"', '"t":"share"'].any(func(t: String) -> bool: return packet.contains(t)):
 			said.append(packet)
 	return said
 
@@ -114,7 +114,7 @@ func test_a_wish_the_host_could_not_read_changes_nothing() -> void:
 	eq(player.wish_look(3, "tophat"), ERR_INVALID_PARAMETER, "unknown hat")
 	eq(_said().size(), 2, "only the good ones said")
 	_welcomed_again(player)
-	eq(_said(), ['{"v":6,"t":"look","color":7,"hat":"none","animal":"dino","face":"smile"}'] as Array[String],
+	eq(_said(), ['{"v":7,"t":"look","color":7,"hat":"none","animal":"dino","face":"smile"}'] as Array[String],
 		"the last good one kept")
 
 

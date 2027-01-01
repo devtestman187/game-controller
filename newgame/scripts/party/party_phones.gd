@@ -44,11 +44,16 @@ var _news := News.new()
 var _version := 0
 ## The party's phase at the last picture.
 var _phase := Party.Phase.LOBBY
+## Called when a new party begins: with these phones, on "Play again" and on "New party".
+var _new_party: Callable
 
 
-func _init(party: Party, send: Callable) -> void:
+func _init(party: Party, send: Callable, new_party := Callable()) -> void:
 	_party = party
 	_send = send
+	_new_party = new_party
+	if _new_party.is_valid():
+		_new_party.call()
 
 
 ## A phone was welcomed: in the lobby its player joins or is back, during a party a known player is back.
@@ -119,6 +124,9 @@ func looked(number: int, color: int, hat: String, animal := "", face := PlayerLo
 func step(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	var back_in_lobby := _party.phase == Party.Phase.LOBBY and _phase != Party.Phase.LOBBY
+	var left_the_end := _phase == Party.Phase.END and _party.phase != Party.Phase.END
+	if (back_in_lobby or left_the_end) and _new_party.is_valid():
+		_new_party.call()
 	_phase = _party.phase
 	if _news.changed(_party, colors):
 		_version += 1

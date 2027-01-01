@@ -8,6 +8,7 @@ const Touch := preload("res://scripts/shape/shape_touch.gd")
 const ShapeButton := preload("res://scripts/shape/shape_button.gd")
 const Style := preload("res://scripts/style.gd")
 const Keys := preload("res://scripts/shape/shape_keys.gd")
+const ControlCounts := preload("res://scripts/stats/control_counts.gd")
 
 ## Player words; placeholders.
 const GRAB_WORD := "Grab"
@@ -38,7 +39,10 @@ var turn_cw := ShapeButton.new()
 var idle_at := Vector2.ZERO
 ## A TV has no finger for the stick, so none is drawn; Grab and Turn stay, as they say what the remote does.
 var tv := false
+## The play stats' counts of a joined phone; null counts nothing.
+var counts: ControlCounts
 
+var _layout: Layout
 ## The stick as last drawn: its middle and radius; its push and how strong its lines are.
 var _ring := Vector3.ZERO
 var _push := Vector3.ZERO
@@ -78,6 +82,7 @@ func _init() -> void:
 
 
 func place(layout: Layout) -> void:
+	_layout = layout
 	touch.place(layout)
 	grab.place(layout.grab)
 	turn_ccw.place(layout.turn_ccw)
@@ -117,6 +122,8 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	touch.take(event)
 	keys.take(event)
+	if _counting():
+		counts.event(event)
 	_show_down()
 
 
@@ -134,7 +141,29 @@ func _on_pad_changed(device: int, connected: bool) -> void:
 		keys.drop_device(device)
 
 
+## Whether these controls are counted; their count begins once they show, and lifts are told to it also after.
+func _counting() -> bool:
+	if counts == null:
+		return false
+	if not counts.running("grab") and _layout != null and is_visible_in_tree():
+		# The one on top last, as a press is taken.
+		counts.begin(get_viewport_rect().size, {"landing": _layout.landing, "stick": _layout.stick,
+			"turn_left": _layout.turn_ccw, "turn_right": _layout.turn_cw, "grab": _layout.grab})
+	return counts.running("grab")
+
+
+func _count_held() -> void:
+	if not _counting():
+		return
+	counts.held("grab", touch.is_down(Touch.Role.GRAB))
+	counts.held("turn_left", touch.is_down(Touch.Role.TURN_CCW))
+	counts.held("turn_right", touch.is_down(Touch.Role.TURN_CW))
+	counts.held("stick", touch.stick_held())
+	counts.stick(touch.stick_held(), touch.stick_value.length())
+
+
 func _show_down() -> void:
+	_count_held()
 	grab.set_down(touch.is_down(Touch.Role.GRAB))
 	turn_ccw.set_down(touch.is_down(Touch.Role.TURN_CCW))
 	turn_cw.set_down(touch.is_down(Touch.Role.TURN_CW))

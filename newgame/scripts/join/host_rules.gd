@@ -129,6 +129,9 @@ func receive(connection: int, packet: PackedByteArray) -> Array[HostEvent]:
 	peer.heard_ms = _now_ms
 	var decoded := Codec.decode(packet)
 	if decoded.message == null:
+		# A wrong or oversized share or tally is dropped: counting never costs anyone their seat.
+		if Codec.is_stats(packet):
+			return []
 		return _turn_away(connection, Message.WRONG_VERSION if decoded.bad_field == "v" else Message.BAD_MESSAGE)
 	var message := decoded.message
 	match message.type:
@@ -142,6 +145,8 @@ func receive(connection: int, packet: PackedByteArray) -> Array[HostEvent]:
 			if message.reply:
 				return []
 			return [_send(connection, Message.ping(message.id, true))]
+		Message.SHARE, Message.TALLY:
+			return _stats(connection, peer.seat, message)
 	# A second join, a hello, ask or look before a seat, or a message only a host sends.
 	return _turn_away(connection, Message.BAD_MESSAGE)
 
@@ -257,6 +262,16 @@ func _request(connection: int, seat: int, message: Message) -> HostEvent:
 	else:
 		event.message = message
 	return event
+
+
+## One that comes before a seat is nobody's and is dropped.
+func _stats(connection: int, seat: int, message: Message) -> Array[HostEvent]:
+	if seat == 0:
+		return []
+	var event := _event(HostEvent.Kind.STATS, connection, seat)
+	event.number = _seats.number_of(connection)
+	event.message = message
+	return [event]
 
 
 func _turn_away(connection: int, reason: String) -> Array[HostEvent]:

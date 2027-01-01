@@ -197,6 +197,20 @@ static func place(b: Button, rect: Rect2, text_share: float, area: Rect2) -> voi
 	b.size = rect.size
 
 
+## The rows of a page's switches: one row on a phone; on a big screen one row each, except that "Data sharing" takes the
+## last switch's row beside it, so it adds no row of its own when there is another switch.
+static func switch_rows(shown: Array[Button], share: Button, phone: bool) -> Array[Array]:
+	if phone:
+		return [shown]
+	var out: Array[Array] = []
+	for b in shown:
+		if b == share and not out.is_empty():
+			out[-1].append(b)
+		else:
+			out.append([b])
+	return out
+
+
 static func main_rect(area: Rect2) -> Rect2:
 	var size := Vector2(area.size.x * MAIN_WIDE, _finger(area.size.y * MAIN_HIGH))
 	var top := area.end.y - area.size.y * MAIN_BOTTOM - size.y

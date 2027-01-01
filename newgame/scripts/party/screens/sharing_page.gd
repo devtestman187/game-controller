@@ -1,0 +1,276 @@
+## "Data sharing": one card a question with "No" and "Yes", nothing picked at first. An answer is saved at once. At the
+## first start the button at the foot says "Later" until every shown question has an answer, then "Done"; opened from
+## Settings the page has "Back" instead, and the install id for whoever asks for their data to be deleted.
+extends Control
+
+signal done
+signal later
+signal back_chosen
+
+const Style := preload("res://scripts/style.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Focus := preload("res://scripts/party/screens/party_focus.gd")
+const PageStick := preload("res://scripts/party/screens/page_stick.gd")
+const SharingFile := preload("res://scripts/stats/sharing_file.gd")
+
+## The address the old app uses (controller_app/lib/src/app_info.dart). A TV shows it in two lines, split here.
+const ADDRESS_LINES: Array[String] = ["https://devtestman187.github.io/", "game-controller/privacy.html"]
+const CRASH := "Crash"
+const STATS := "Stats"
+const QUESTIONS: Dictionary[String, Array] = {
+	CRASH: ["Send crash reports?", "If the game breaks, it sends what went wrong and on which device. No names."],
+	STATS: ["Share play stats?", "How games go, how buttons get used, and on which device. No names, no ads."],
+}
+const ADULT_WORDS := "For an adult to answer. Change it any time in Settings."
+const ID_WORDS := "Controller ID"
+const PICKED_MARK := "✓ "
+## The install id is read out to somebody in groups of this many characters.
+const ID_GROUP := 4
+## Shares of the safe width and height. QUESTION, WORDS and SMALL are text sizes; SMALL keeps 14 px on a phone.
+const SIDE := 0.02
+const PAD := 0.025
+const GAP := 0.02
+const ANSWER_WIDE := 0.17
+const ANSWER_HIGH := 0.62
+const QUESTION_TEXT := 0.058
+const WORDS_TEXT := 0.044
+const SMALL_TEXT := 0.03
+## The floor on a phone, where SMALL_TEXT of the height would be under it.
+const SMALL_LEAST_PX := 14
+
+## Whether this build can send crash reports, and play stats; whoever wires the sending replaces them.
+static var can_crash: Callable = func() -> bool: return false
+static var can_stats: Callable = func() -> bool: return true
+## What opens the privacy page; tests replace it, so none opens a browser.
+static var open_url: Callable = func(url: String) -> void: OS.shell_open(url)
+
+var _tv := false
+var _from_settings := false
+var _file := SharingFile.new()
+var _area := Rect2()
+## Its own, as the page stands over the title; it takes the presses meant for what is under it.
+var _paper := Parts.paper()
+var _title := Style.label("Data sharing", Style.title_font(), 16)
+var _privacy := Parts.button("Privacy", "Privacy")
+var _back := Parts.button("Back", "Back")
+var _later := Parts.button("Later", "Later")
+var _done := Parts.main_button("Done", "Done")
+var _adult := _text("Adult", ADULT_WORDS)
+var _id := _text("ControllerId", "")
+var _address := _text("Address", "\n".join(ADDRESS_LINES))
+## The shown questions' keys, cards, texts and answers, in the same order.
+var _keys: Array[String] = []
+var _cards: Array[Panel] = []
+var _heads: Array[Label] = []
+var _bodies: Array[Label] = []
+var _answers: Array[Array] = []
+
+
+## Whether there is anything to ask here: no page and no button otherwise.
+static func offered() -> bool:
+	return can_crash.call() or can_stats.call()
+
+
+## Whether a question that would be shown has no answer yet.
+static func needed() -> bool:
+	var file := SharingFile.new()
+	return (can_crash.call() and file.crash() == "") or (can_stats.call() and file.stats() == "")
+
+
+func _init(from_settings := false, tv := false) -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_from_settings = from_settings
+	_tv = tv
+	_paper.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_paper)
+	_title.name = "Title"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_title)
+	_privacy.pressed.connect(_show_privacy)
+	add_child(_privacy)
+	if can_crash.call():
+		_add_card(CRASH)
+	if can_stats.call():
+		_add_card(STATS)
+	_back.pressed.connect(back_chosen.emit)
+	_later.pressed.connect(later.emit)
+	_done.pressed.connect(done.emit)
+	for node: Control in [_back, _later, _done, _adult, _id, _address]:
+		add_child(node)
+	_address.visible = false
+	_id.visible = from_settings
+	_adult.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	PageStick.new(self)
+
+
+## Once, in the tree and laid out. The focus starts on the button at the foot, or on "Back".
+func show_page() -> void:
+	if _from_settings:
+		_id.text = "%s\n%s" % [ID_WORDS, _in_groups(_file.install())]
+	_refresh()
+	_link_focus()
+	_foot_button().grab_focus()
+
+
+func lay_out(area: Rect2) -> void:
+	_area = area
+	# To the screen's edges, past the safe area.
+	if is_inside_tree():
+		_paper.size = get_viewport_rect().size
+	var corner := Parts.corner_rect(area)
+	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	Parts.place(_privacy, corner, Parts.CORNER_TEXT, area)
+	Parts.place_title(_title, area, corner)
+	var left_end := Parts.left_corner_rect(area).end.x
+	_place_text(_address, Rect2(left_end, corner.position.y, corner.position.x - left_end, corner.size.y))
+	var foot := Parts.main_rect(area)
+	Parts.place(_later, foot, Parts.MAIN_TEXT, area)
+	Parts.place(_done, foot, Parts.MAIN_TEXT, area)
+	# Half the cards' side room: the line for adults needs the width to stay at two lines on a tablet.
+	var side := area.size.x * SIDE / 2.0
+	var wide := (area.size.x if _from_settings else foot.position.x - area.position.x) / (2.0 if _from_settings else 1.0)
+	_place_text(_adult, Rect2(area.position.x + side, foot.position.y, wide - side * 2.0, foot.size.y))
+	_place_text(_id, Rect2(area.position.x + wide + side, foot.position.y, wide - side * 2.0, foot.size.y))
+	_lay_out_cards(corner.end.y + area.size.y * GAP, foot.position.y - area.size.y * GAP)
+	_refresh()
+
+
+static func _text(node_name: String, words: String) -> Label:
+	var l := Style.label(words, Style.title_font(), 16)
+	l.name = node_name
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func _in_groups(id: String) -> String:
+	var groups := PackedStringArray()
+	for from in range(0, id.length(), ID_GROUP):
+		groups.append(id.substr(from, ID_GROUP))
+	return " ".join(groups)
+
+
+func _add_card(key: String) -> void:
+	var card := Panel.new()
+	card.name = key + "_card"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card)
+	var head := _text(key + "_question", str(QUESTIONS[key][0]))
+	var body := _text(key + "_words", str(QUESTIONS[key][1]))
+	for l: Label in [head, body]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.add_child(l)
+	var pair: Array[Button] = []
+	for yes: bool in [false, true]:
+		var b := Parts.button("%s_%s" % [key, "yes" if yes else "no"], "Yes" if yes else "No")
+		b.pressed.connect(_answer.bind(key, yes))
+		card.add_child(b)
+		pair.append(b)
+	_keys.append(key)
+	_cards.append(card)
+	_heads.append(head)
+	_bodies.append(body)
+	_answers.append(pair)
+
+
+func _answer(key: String, yes: bool) -> void:
+	var error := _file.answer_crash(yes) if key == CRASH else _file.answer_stats(yes)
+	if error != OK:
+		push_error("cannot save the data sharing answer: " + error_string(error))
+	var had_focus := _later.has_focus()
+	_refresh()
+	_link_focus()
+	if had_focus and _done.visible:
+		_done.grab_focus()
+
+
+func _saved(key: String) -> String:
+	return _file.crash() if key == CRASH else _file.stats()
+
+
+func _foot_button() -> Button:
+	if _from_settings:
+		return _back
+	return _done if _done.visible else _later
+
+
+func _refresh() -> void:
+	var open := false
+	for i in _keys.size():
+		var saved := _saved(_keys[i])
+		open = open or saved == ""
+		for c in 2:
+			var b: Button = _answers[i][c]
+			var chosen := saved == (SharingFile.YES if c == 1 else SharingFile.NO)
+			b.text = (PICKED_MARK if chosen else "") + ("Yes" if c == 1 else "No")
+			if _area.has_area():
+				Parts.mark(b, chosen, _area.size.y)
+	_back.visible = _from_settings
+	_later.visible = not _from_settings and open
+	_done.visible = not _from_settings and not open
+
+
+func _show_privacy() -> void:
+	if not _tv:
+		open_url.call("".join(ADDRESS_LINES))
+		return
+	# The address takes the title's place: nowhere else is it wide enough for two lines.
+	_address.visible = not _address.visible
+	_title.visible = not _address.visible
+
+
+func _place_text(l: Label, rect: Rect2, share := SMALL_TEXT) -> void:
+	l.add_theme_font_size_override("font_size", maxi(int(_area.size.y * share), SMALL_LEAST_PX))
+	l.position = rect.position
+	# A wrapping label keeps the height its old width asked for until its lines are counted at the new one.
+	l.size = Vector2(rect.size.x, 0.0)
+	l.get_line_count()
+	l.update_minimum_size()
+	l.size = rect.size
+
+
+func _lay_out_cards(top: float, bottom: float) -> void:
+	var high := _area.size.y
+	var gap := high * GAP
+	# As high as with two questions, also where one stands alone.
+	var size := Vector2(_area.size.x * (1.0 - SIDE * 2.0), (bottom - top - gap) / 2.0)
+	var pad := _area.size.x * PAD
+	var answer := Vector2(_area.size.x * ANSWER_WIDE, maxf(size.y * ANSWER_HIGH, Parts.Limits.MIN_TOUCH_PX))
+	for i in _cards.size():
+		_cards[i].position = Vector2(_area.position.x + _area.size.x * SIDE, top + (size.y + gap) * i)
+		_cards[i].size = size
+		_cards[i].add_theme_stylebox_override("panel",
+			Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+		var wide := size.x - pad * 4.0 - answer.x * 2.0
+		_place_text(_heads[i], Rect2(pad, 0.0, wide, size.y * 0.36), QUESTION_TEXT)
+		_place_text(_bodies[i], Rect2(pad, size.y * 0.36, wide, size.y * 0.62), WORDS_TEXT)
+		for c in 2:
+			var at := Vector2(size.x - pad - answer.x * (2 - c) - pad * (1 - c), (size.y - answer.y) / 2.0)
+			var b: Button = _answers[i][c]
+			Parts.place(b, Rect2(at, answer), Parts.CORNER_TEXT, _area)
+
+
+## The top line, one line a question, the button at the foot: left and right stop at a line's ends, up and down keep
+## to the side, Tab goes through them all.
+func _link_focus() -> void:
+	var top: Array[Button] = [_privacy]
+	if _from_settings:
+		top.push_front(_back)
+	var lines: Array[Array] = [top]
+	lines.append_array(_answers)
+	if not _from_settings:
+		lines.append([_foot_button()])
+	var all: Array[Control] = []
+	for r in lines.size():
+		for c in lines[r].size():
+			var b: Button = lines[r][c]
+			var over: Array = lines[maxi(r - 1, 0)]
+			var under: Array = lines[mini(r + 1, lines.size() - 1)]
+			var left: Button = lines[r][maxi(c - 1, 0)]
+			var right: Button = lines[r][mini(c + 1, lines[r].size() - 1)]
+			var up: Button = b if r == 0 else over[mini(c, over.size() - 1)]
+			var down: Button = b if r == lines.size() - 1 else under[mini(c, under.size() - 1)]
+			Focus.neighbors(b, left, up, right, down)
+			all.append(b)
+	Focus.ring(all)

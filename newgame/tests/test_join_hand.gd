@@ -3,8 +3,8 @@ extends "res://tests/join_client_case.gd"
 
 ## A held piece's color, #E91E63: 233 x 65536 + 30 x 256 + 99.
 const PINK := 15277667
-const GOOD_TEXT := '{"v":6,"t":"hand","phase":"race","holding":true,"side":1,"rgb":15277667,"heavy":2}'
-const GOOD: Dictionary = {"v": 6, "t": "hand", "phase": "race", "holding": true, "side": 1, "rgb": PINK, "heavy": 2}
+const GOOD_TEXT := '{"v":7,"t":"hand","phase":"race","holding":true,"side":1,"rgb":15277667,"heavy":2}'
+const GOOD: Dictionary = {"v": 7, "t": "hand", "phase": "race", "holding": true, "side": 1, "rgb": PINK, "heavy": 2}
 const FIELD_NAMES: Array[String] = ["phase", "holding", "side", "rgb", "heavy"]
 const BAD_VALUES: Array = [["phase", "card"], ["phase", 1], ["holding", 1], ["side", -1], ["side", 2], ["side", 0.5],
 		["rgb", -1], ["rgb", 16777216], ["rgb", "E91E63"], ["heavy", -1], ["heavy", 3]]
@@ -50,7 +50,7 @@ func test_a_hand_with_a_field_missing_or_wrong_is_refused() -> void:
 		eq(Codec.decode(_bytes(changes)).bad_field, "", str(changes))
 
 
-## {"v":6, 7; "t":"hand", 11; "phase":"count", 16; "holding":false, 16; "side":1, 9; "rgb":16777215, 15;
+## {"v":7, 7; "t":"hand", 11; "phase":"count", 16; "holding":false, 16; "side":1, 9; "rgb":16777215, 15;
 ## "heavy":2} 10: 84 bytes.
 func test_the_longest_hand_is_84_bytes() -> void:
 	var packet := Codec.encode(_hand("count", false, 1, 16777215, 2)).to_utf8_buffer()

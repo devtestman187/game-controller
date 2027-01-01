@@ -39,18 +39,20 @@ void installCrashHandlers() {
 /// and sends reports only when this instance said yes and [dsn] is not empty.
 ///
 /// [prefs] holds the instance's answer, [release] and [environment] describe
-/// the build, and the returned reporter is the one now in use.
+/// the build, and the returned reporter is the one now in use. With [start]
+/// false it stays off whatever the answer is: the caller decides later.
 Future<CrashReporter> startCrashReporting({
   required SharedPreferences prefs,
   required String dsn,
   required String release,
   required String environment,
   CrashReporter? reporter,
+  bool start = true,
 }) async {
   final chosen = reporter ?? SentryCrashReporter(dsn: dsn, release: release, environment: environment);
   CrashReports.use(chosen);
   installCrashHandlers();
-  if (prefs.getBool(crashConsentKey) == true && dsn.isNotEmpty) {
+  if (start && prefs.getBool(crashConsentKey) == true && dsn.isNotEmpty) {
     // A reporter that cannot start leaves reports off, never the app (review: an
     // unguarded enable could abort main before runApp).
     try {

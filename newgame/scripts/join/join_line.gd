@@ -15,6 +15,14 @@ signal went_silent
 
 var _socket: JoinSocket
 var _ping_id := 0
+## The steps' time, and when the last ping went.
+var _clock_ms := 0
+var _ping_sent_ms := 0
+
+
+## How long the answer to the last ping took; -1 for any other number.
+func round_trip_ms(ping_id: int) -> int:
+	return _clock_ms - _ping_sent_ms if ping_id == _ping_id else -1
 
 
 ## False when the address takes no connection attempt at all.
@@ -34,6 +42,7 @@ func is_open() -> bool:
 func step(delta_ms: int) -> void:
 	if _socket == null:
 		return
+	_clock_ms += delta_ms
 	_socket.pass_time(delta_ms)
 	_poll()
 	if _socket == null:
@@ -81,4 +90,5 @@ func _keep_alive(delta_ms: int) -> void:
 	if not _socket.ping_due(delta_ms):
 		return
 	_ping_id = (_ping_id + 1) % Codec.MAX_COUNT
+	_ping_sent_ms = _clock_ms
 	send(Message.ping(_ping_id, false))
