@@ -42,12 +42,17 @@ static func cut(half: Vector2, corner: float, middle: float) -> Array[Vector2]:
 	return out
 
 
-## A tapered box along z: each end is (z, half width, low y, high y).
-static func taper(m: Pen, front: Vector4, back: Vector4, color: Color) -> void:
-	m.slab([Vector3(-front.y, front.z, front.x), Vector3(front.y, front.z, front.x),
-		Vector3(back.y, back.z, back.x), Vector3(-back.y, back.z, back.x)],
-		[Vector3(-front.y, front.w, front.x), Vector3(front.y, front.w, front.x),
-		Vector3(back.y, back.w, back.x), Vector3(-back.y, back.w, back.x)], color)
+## A mudguard of flat pieces over the wheel at `hub`. reach is (radius, half width), arc_deg (where it starts from
+## straight up, how far a piece goes round, how many pieces).
+static func guard(m: Pen, hub: Vector3, reach: Vector2, arc_deg: Vector3, color: Color) -> void:
+	var across := Vector3(reach.y, 0, 0)
+	for i in int(arc_deg.z):
+		var a := deg_to_rad(arc_deg.x + arc_deg.y * i)
+		var b := deg_to_rad(arc_deg.x + arc_deg.y * (i + 1))
+		var from := hub + Vector3(0, cos(a), sin(a)) * reach.x
+		var to := hub + Vector3(0, cos(b), sin(b)) * reach.x
+		m.quad([from - across, from + across, to + across, to - across], color,
+			Vector3(0, cos((a + b) * 0.5), sin((a + b) * 0.5)))
 
 
 ## The round side of a bar from ends[0] to ends[1], without its flat ends; radii is (at the first, at the last).
@@ -104,10 +109,10 @@ static func _front(m: Pen, at: Vector3, half: Vector2, color: Color) -> void:
 static func car(m: Pen, c: Color) -> void:
 	prism(m, cut(Vector2(0.88, 1.9), 0.4, 0.05), Vector2(0.45, 1.12), c.darkened(0.3))
 	prism(m, cut(Vector2(0.58, 0.67), 0.25, -1.25), Vector2(1.05, 1.42), c)
-	taper(m, Vector4(0.86, 0.75, 1.05, 1.42), Vector4(1.9, 0.68, 1.05, 1.36), c)
+	m.taper(Vector4(0.86, 0.75, 1.05, 1.42), Vector4(1.9, 0.68, 1.05, 1.36), c, false)
 	for z: float in [-1.25, 1.25]:
 		for x: float in [-0.96, 0.96]:
-			_guard(m, Vector3(x, 0.55, z), c)
+			guard(m, Vector3(x, 0.55, z), Vector2(0.68, 0.23), Vector3(-66.0, 44.0, 3), c)
 	# The windshield's frame, ahead of the toy's head.
 	for x: float in [-0.76, 0.76]:
 		box(m, Vector3(x, 1.36, -1.1), Vector3(0.1, 0.5, 0.1), Pen.METAL)
@@ -119,18 +124,6 @@ static func car(m: Pen, c: Color) -> void:
 	tube(m, [Vector3(-0.56, 1.02, 1.74), Vector3(-0.56, 1.02, 1.98)], Vector2(0.42, 0.42), Pen.DARK, 8)
 	cap(m, Vector3(-0.56, 1.02, 1.98), Vector3.BACK, Vector2(0.42, 8), Pen.DARK)
 	cap(m, Vector3(-0.56, 1.02, 2.0), Vector3.BACK, Vector2(0.2, 6), Pen.CREAM)
-
-
-# A round mudguard in three flat pieces over the wheel at `hub`.
-static func _guard(m: Pen, hub: Vector3, color: Color) -> void:
-	var across := Vector3(0.23, 0, 0)
-	for i in 3:
-		var a := deg_to_rad(-66.0 + 44.0 * i)
-		var b := deg_to_rad(-66.0 + 44.0 * (i + 1))
-		var from := hub + Vector3(0, cos(a), sin(a)) * 0.68
-		var to := hub + Vector3(0, cos(b), sin(b)) * 0.68
-		m.quad([from - across, from + across, to + across, to - across], color,
-			Vector3(0, cos((a + b) * 0.5), sin((a + b) * 0.5)))
 
 
 static func electric(m: Pen, c: Color) -> void:
@@ -156,11 +149,7 @@ static func electric(m: Pen, c: Color) -> void:
 
 # A lightning bolt as three flat pieces on a surface: `turn`'s Y is the way it faces, its Z the way the tip points.
 static func _bolt(m: Pen, at: Vector3, turn: Basis, size: float) -> void:
-	var pieces: Array[PackedVector2Array] = [
-		PackedVector2Array([Vector2(-0.06, -0.76), Vector2(0.46, -0.76), Vector2(0.06, -0.14), Vector2(-0.46, 0.14)]),
-		PackedVector2Array([Vector2(-0.46, 0.14), Vector2(0.06, -0.14), Vector2(0.46, -0.14), Vector2(-0.04, 0.14)]),
-		PackedVector2Array([Vector2(-0.04, 0.14), Vector2(0.46, -0.14), Vector2(-0.26, 0.78)])]
-	for piece in pieces:
+	for piece in Pen.bolt_outline():
 		var corners := PackedVector3Array()
 		for p in piece:
 			corners.append(at + turn * (Vector3(p.x, 0, p.y) * size))
@@ -169,9 +158,9 @@ static func _bolt(m: Pen, at: Vector3, turn: Basis, size: float) -> void:
 
 
 static func f1(m: Pen, c: Color) -> void:
-	taper(m, Vector4(-1.98, 0.17, 0.45, 0.72), Vector4(-0.55, 0.52, 0.4, 1.15), c)
+	m.taper(Vector4(-1.98, 0.17, 0.45, 0.72), Vector4(-0.55, 0.52, 0.4, 1.15), c, false)
 	box(m, Vector3(0, 0.815, 0.35), Vector3(1.2, 0.87, 1.8), c)
-	taper(m, Vector4(1.2, 0.46, 0.5, 1.32), Vector4(1.98, 0.22, 0.75, 1.12), c)
+	m.taper(Vector4(1.2, 0.46, 0.5, 1.32), Vector4(1.98, 0.22, 0.75, 1.12), c, false)
 	for x: float in [-0.74, 0.74]:
 		box(m, Vector3(x, 0.65, 0.12), Vector3(0.46, 0.5, 1.02), c)
 	box(m, Vector3(0, 0.38, -1.78), Vector3(2.3, 0.12, 0.42), Pen.CREAM)

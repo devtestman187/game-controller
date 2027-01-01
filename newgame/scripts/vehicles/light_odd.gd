@@ -58,21 +58,10 @@ static func tractor(m: Pen, c: Color) -> void:
 	Shapes.box(m, Vector3(0.28, 2.47, -1.55), Vector3(0.34, 0.18, 0.34), Pen.METAL)
 	Shapes.box(m, Vector3(0, 0.97, 0.35), Vector3(1.24, 0.5, 1.6), c)
 	for x: float in [-0.72, 0.72]:
-		_fender(m, Vector3(x, 0.75, 0.98), 0.85, c)
+		# A lip ahead of the top of the wheel.
+		Shapes.guard(m, Vector3(x, 0.75, 0.98), Vector2(0.85, 0.21), Vector3(-92.0, 16.0, 2), c)
 		Shapes.box(m, Vector3(x * 0.8, 1.0, 0.1), Vector3(0.34, 0.14, 0.14), c.darkened(0.3))
 	Shapes.box(m, Vector3(0, 0.92, 1.52), Vector3(0.34, 0.24, 0.96), Pen.DARK)
-
-
-# A lip of two flat pieces ahead of the top of a wheel.
-static func _fender(m: Pen, hub: Vector3, radius: float, color: Color) -> void:
-	var across := Vector3(0.21, 0, 0)
-	for i in 2:
-		var a := deg_to_rad(-92.0 + 16.0 * i)
-		var b := deg_to_rad(-92.0 + 16.0 * (i + 1))
-		var from := hub + Vector3(0, cos(a), sin(a)) * radius
-		var to := hub + Vector3(0, cos(b), sin(b)) * radius
-		m.quad([from - across, from + across, to + across, to - across], color,
-			Vector3(0, cos((a + b) * 0.5), sin((a + b) * 0.5)))
 
 
 static func motorcycle(m: Pen, c: Color) -> void:
@@ -106,7 +95,7 @@ static func _bike_rear(m: Pen, c: Color) -> void:
 		Shapes.tube(m, [Vector3(x * 1.25, 0.38, -0.1), Vector3(x * 1.35, 0.58, 1.9)], Vector2(0.11, 0.17),
 			Pen.METAL, 4)
 	Shapes.box(m, Vector3(0, 1.08, 0.66), Vector3(0.86, 0.3, 1.3), Pen.DARK)
-	Shapes.taper(m, Vector4(0.9, 0.56, 0.8, 1.42), Vector4(1.98, 0.3, 1.02, 1.36), c)
+	m.taper(Vector4(0.9, 0.56, 0.8, 1.42), Vector4(1.98, 0.3, 1.02, 1.36), c, false)
 	Shapes.box(m, Vector3(0, 0.52, 1.25), Vector3(1.4, 0.14, 0.14), Pen.METAL)
 
 
