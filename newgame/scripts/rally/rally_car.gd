@@ -23,6 +23,10 @@ var heading: float
 var speed: float
 ## Outside slow factor (puddles, cones); 1 means none.
 var speed_scale := 1.0
+## The share of the speed a hard bump leaves the car that ran in (rally_kick.gd); 1 means all of it.
+var hit_scale := 1.0
+## True while the computer drives for a player who is away.
+var stand_in := false
 var boost_remaining := 0.0
 var boost_factor := Rules.BOOST_SPEED_FACTOR
 ## How fast drift time counts toward the levels (1, or the catch-up factor).
@@ -309,7 +313,7 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 # Light and Strong: ease the heading toward the road.
 func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
 	var rate := 0.0
-	if bumped_last or _near_edge(track):
+	if bumped_last or CarEdges.near_edge(track, x, y):
 		rate = Rules.WALL_TURN_RATE_RAD_PER_S
 		# On the grass it beats a held stick by that whole rate, so the car is soon along the road again.
 		if edges.on_grass() and steer != Steer.Kind.NONE:
@@ -328,26 +332,13 @@ func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: Steering
 	heading += clampf(error, -max_turn, max_turn)
 
 
-# Where the help takes hold: by the road's edge, and by a wall as much farther in as the wall holds the car.
-func _near_edge(track: RallyTrack) -> bool:
-	var half := track.road_width / 2.0
-	var out := track.distance_to_centerline(x, y)
-	if track.edges == null:
-		return out >= half - Rules.WALL_SCRAPE_MARGIN_TILES
-	if out < half - Rules.EDGE_HELP_MARGIN_TILES - Rules.EDGE_WALL_CAR_SIDE_TILES:
-		return false
-	var side := signf(track.lateral_offset(x, y))
-	var hold := track.edges.hold_depth(side, track.nearest_progress(x, y))
-	return out >= half + minf(hold, 0.0) - Rules.EDGE_HELP_MARGIN_TILES
-
-
 # Turn rates grow with the speed setting, so corners keep their shape (1 at the usual speed).
 func _turn_scale() -> float:
 	return cruise / Rules.CRUISE_TILES_PER_S
 
 
 func _update_speed() -> void:
-	var s := cruise * speed_scale
+	var s := cruise * speed_scale * hit_scale
 	if boost_remaining > 0.0:
 		s *= boost_factor
 	if _wall_slow_remaining > 0.0:

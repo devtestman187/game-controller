@@ -39,7 +39,18 @@ static func farthest(track: RallyTrack, car_out: float) -> float:
 static func past_limit(track: RallyTrack, car_out: float, x: float, y: float) -> float:
 	if not _on_soft_ground(track, car_out):
 		return 0.0
+	return past_ground(track, car_out, x, y)
+
+
+## The same for any car on a track with soft edges: how far it is past where its own driving may have it.
+static func past_ground(track: RallyTrack, car_out: float, x: float, y: float) -> float:
 	return maxf(0.0, car_out - _limit(track, x, y))
+
+
+## Handed to `allows` and `farthest` as the car's distance from the middle, it lets a push take a car from the road onto
+## the gravel, as far as the car's own driving may: a wall still stops it.
+static func as_on_gravel(track: RallyTrack, car_out: float) -> float:
+	return maxf(car_out, track.road_width / 2.0 + INSIDE_MARGIN_TILES)
 
 
 ## True when a push may put a car, now `car_out` from the middle and `past` its limit, at (to_x, to_y).

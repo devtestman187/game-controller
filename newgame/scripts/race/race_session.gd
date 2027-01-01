@@ -199,6 +199,7 @@ func draw_share() -> float:
 func _step_inputs() -> Dictionary[String, Steer.Kind]:
 	var inputs: Dictionary[String, Steer.Kind] = {}
 	for id in _held:
+		sim.cars[id].stand_in = _away[id]
 		# A present player's stand-in is told of the step too: taking over must not take the race so far for one long
 		# step and start with a mistake. It does not work out a steer, which costs time and would be thrown away.
 		if _away[id]:

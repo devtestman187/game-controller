@@ -39,6 +39,20 @@ func on_grass() -> bool:
 	return grass_side != 0.0
 
 
+## Where the steering help takes hold of a car at (x, y): by the road's edge, and by a wall as much farther in as the
+## wall holds the car.
+static func near_edge(track: RallyTrack, x: float, y: float) -> bool:
+	var half := track.road_width / 2.0
+	var out := track.distance_to_centerline(x, y)
+	if track.edges == null:
+		return out >= half - Rules.WALL_SCRAPE_MARGIN_TILES
+	if out < half - Rules.EDGE_HELP_MARGIN_TILES - Rules.EDGE_WALL_CAR_SIDE_TILES:
+		return false
+	var side := signf(track.lateral_offset(x, y))
+	var hold := track.edges.hold_depth(side, track.nearest_progress(x, y))
+	return out >= half + minf(hold, 0.0) - Rules.EDGE_HELP_MARGIN_TILES
+
+
 ## True on the grass and for a moment after the return.
 func slowed_by_grass() -> bool:
 	return _grass_left_s > SLACK_TILES
