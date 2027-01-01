@@ -2,7 +2,8 @@
 ## set by hand (hosts_boards.gd): color numbers 3 (teal) on the left and 2 (purple) on the right.
 extends "res://tests/case.gd"
 
-const HostsShape := preload("res://scripts/sound/hosts_shape.gd")
+const HostsShape := preload("res://scripts/party/screens/hosts_shape.gd")
+const Long := preload("res://scripts/party/screens/hosts_shape_long.gd")
 const Ear := preload("res://tests/hosts_ear.gd")
 const Boards := preload("res://tests/hosts_boards.gd")
 const Moment := preload("res://scripts/sound/hosts_moment.gd")
@@ -98,12 +99,12 @@ func test_a_round_come_upon_in_its_middle_has_no_ready() -> void:
 func test_only_a_bar_three_times_as_long_as_wide_is_long() -> void:
 	var rect := func(w: float, h: float) -> Outline:
 		return Outline.new(Outline.Kind.RECT, Outline.rect_corners(w, h))
-	check(HostsShape.is_long_bar(rect.call(9.0, 3.0)), "9 by 3")
-	check(HostsShape.is_long_bar(rect.call(3.0, 22.0)), "3 by 22, standing")
-	check(not HostsShape.is_long_bar(rect.call(8.9, 3.0)), "8.9 by 3")
-	check(not HostsShape.is_long_bar(rect.call(5.0, 5.0)), "a square")
+	check(Long.is_long_bar(rect.call(9.0, 3.0)), "9 by 3")
+	check(Long.is_long_bar(rect.call(3.0, 22.0)), "3 by 22, standing")
+	check(not Long.is_long_bar(rect.call(8.9, 3.0)), "8.9 by 3")
+	check(not Long.is_long_bar(rect.call(5.0, 5.0)), "a square")
 	var hull := Loader.new().load_puzzle("boat").pieces[Boards.HULL].outline
-	check(not HostsShape.is_long_bar(hull), "the trapezoid hull is no rectangle")
+	check(not Long.is_long_bar(hull), "the trapezoid hull is no rectangle")
 
 
 func test_a_long_piece_held_4_s_and_not_turned_right_is_asked_about_once() -> void:

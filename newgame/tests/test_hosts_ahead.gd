@@ -6,7 +6,7 @@ const Player := preload("res://scripts/sound/effects_player.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const Talk := preload("res://scripts/sound/hosts_talk.gd")
 const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
-const Shape := preload("res://scripts/sound/hosts_shape.gd")
+const Shape := preload("res://scripts/party/screens/hosts_shape.gd")
 const FakeLoader := preload("res://tests/fake_music_loader.gd")
 const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
