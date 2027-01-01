@@ -253,9 +253,15 @@ func _drop() -> void:
 	_ahead = null
 
 
-## A press on the host's screen skips, as in the Shape Race's ending. Not under Pause, and the corner's is its own.
+## A press on the host's screen skips, as in the Shape Race's ending. Not under Pause, and the corner's is its own. A
+## pad's Start asks for Pause; its other buttons skip.
 func _input(event: InputEvent) -> void:
 	if not showing or not _page.in_game() or _page.covered or _page.paused_now() or not _is_press(event):
+		return
+	var pad := event as InputEventJoypadButton
+	if pad != null and pad.button_index == JOY_BUTTON_START:
+		get_viewport().set_input_as_handled()
+		_page.pause.emit()
 		return
 	var at: Variant = event.get("position")
 	if at != null and _page.corner.visible and _page.corner.get_global_rect().has_point(at):
