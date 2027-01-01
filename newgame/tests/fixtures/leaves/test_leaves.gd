@@ -58,6 +58,15 @@ func test_8_fails_before_it_cannot_look() -> void:
 	skip("planted")
 
 
+func test_9_measures() -> void:
+	var goes: Array[Array] = [[9.0, 1.0], [2.5, 1.25]]
+	var go := func() -> Array[float]:
+		var took: Array[float] = []
+		took.assign(goes.pop_front())
+		return took
+	eq(await smallest(go, 8.0), [2.5, 1.0] as Array[float], "the smallest")
+
+
 func _pad_a() -> InputEventJoypadButton:
 	var a := InputEventJoypadButton.new()
 	a.button_index = JOY_BUTTON_A

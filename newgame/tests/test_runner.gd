@@ -106,7 +106,12 @@ func test_an_error_while_a_tests_scene_goes_is_that_tests_own() -> void:
 		"PASS test_leaves.gd test_6_is_not_blamed_either"])
 
 
-## Three fail: 3, 5 and 8. Of eight, the one that could not look is in neither count.
+## So that a log shows how near a passed limit was.
+func test_a_passed_measurement_says_its_milliseconds() -> void:
+	_says(["--fixtures=leaves"], 1, ["MEASURED 2.50 ms at most of 2 parts, limit 8.00, goes 2\nPASS test_leaves.gd test_9_"])
+
+
+## Three fail: 3, 5 and 8. Of nine, the one that could not look is in neither count.
 func test_a_test_that_could_not_look_is_counted_as_skipped_and_hides_no_fault() -> void:
 	_says(["--fixtures=leaves"], 1, ["SKIP test_leaves.gd test_7_cannot_look: planted",
-		"FAIL test_leaves.gd test_8_fails_before_it_cannot_look: planted fault", "SKIPPED 1\n", "RESULT: FAIL 3 of 7"])
+		"FAIL test_leaves.gd test_8_fails_before_it_cannot_look: planted fault", "SKIPPED 1\n", "RESULT: FAIL 3 of 8"])

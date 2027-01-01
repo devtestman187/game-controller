@@ -59,7 +59,7 @@ func settle(pictures := SETTLE_PICTURES) -> void:
 	OS.delay_msec(LINE_MS)
 	for i in pictures:
 		picture()
-	if hosting.party != null:
+	if hosting != null and hosting.party != null:
 		until_told(phones, hosting.party)
 
 

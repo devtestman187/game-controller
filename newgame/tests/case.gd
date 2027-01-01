@@ -53,7 +53,7 @@ const TIMING_REST_MS := 200
 var tree: SceneTree
 var checks := 0
 var failures: Array[String] = []
-var skipped: Array[String] = []
+var not_looked: Array[String] = []
 var _mounted: Array[Node] = []
 
 
@@ -131,14 +131,17 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 
 ## This device cannot show what the test looks at. The runner counts the test as skipped, never as passed.
 func skip(why: String) -> void:
-	skipped.append(why)
+	not_looked.append(why)
 
 
 ## What work costs, not how busy the PC is: `measure` gives the costs of the parts of one go (always as many), and is
-## asked again until every part has been within `limit`, at most TIMING_TRIES times. Returns each part's smallest.
+## asked again until every part has been within `limit`, at most TIMING_TRIES times. Returns each part's smallest. All in
+## ms, and said in the log on a pass too. tools/newgame-tests.sh runs a file that calls this with nothing beside it.
 func smallest(measure: Callable, limit: float) -> Array[float]:
 	var best: Array[float] = []
+	var goes := 0
 	for attempt in TIMING_TRIES:
+		goes += 1
 		if attempt >= TIMING_QUICK:
 			OS.delay_msec(TIMING_REST_MS)
 		var took: Array[float] = await measure.call()
@@ -148,6 +151,8 @@ func smallest(measure: Callable, limit: float) -> Array[float]:
 			best[i] = minf(best[i], took[i])
 		if best.all(func(cost: float) -> bool: return cost <= limit):
 			break
+	var most: float = best.max() if not best.is_empty() else 0.0
+	print("MEASURED %.2f ms at most of %d parts, limit %.2f, goes %d" % [most, best.size(), limit, goes])
 	return best
 
 

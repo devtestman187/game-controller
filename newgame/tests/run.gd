@@ -149,11 +149,11 @@ func _run_test(script: GDScript, test: String) -> void:
 	process_frame.connect(_stop_when_late)
 	var faults: Array = case.failures.duplicate()
 	faults.append_array(_catcher.errors)
-	if case.checks == 0 and case.skipped.is_empty():
+	if case.checks == 0 and case.not_looked.is_empty():
 		faults.append("no checks ran")
-	if faults.is_empty() and not case.skipped.is_empty():
+	if faults.is_empty() and not case.not_looked.is_empty():
 		_skipped += 1
-		print("SKIP %s: %s" % [_running, "; ".join(case.skipped)])
+		print("SKIP %s: %s" % [_running, "; ".join(case.not_looked)])
 	else:
 		_report(_running, faults)
 
