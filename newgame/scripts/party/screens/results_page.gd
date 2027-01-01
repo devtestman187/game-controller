@@ -15,6 +15,7 @@ const ShownParty := preload("res://scripts/party/screens/shown_party.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Told := preload("res://scripts/party/party_told.gd")
+const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const PartyNames := preload("res://scripts/party/party_names.gd")
 const Result := preload("res://scripts/party/party_result.gd")
@@ -237,16 +238,13 @@ func refresh() -> void:
 	var placed := Told.finisher_indexes(result)
 	var winner: Player = party.player(result.places[placed[0]]) if not placed.is_empty() else null
 	_show_title("" if winner == null else WINS % winner.name)
-	var cars := _cars_of(result.places)
+	var cars := PartyRally.cars_of(_host.party_host.race, result.places)
 	var row := 0
-	for index in placed:
-		_show_row(row, Words.ordinal(row + 1), result.places[index], cars[index], party)
-		row += 1
 	# Who was away has no place and stands after those who have one.
-	for index in result.places.size():
-		if not placed.has(index):
-			_show_row(row, "", result.places[index], cars[index], party)
-			row += 1
+	for index in Told.listed_indexes(result):
+		var place := Words.ordinal(row + 1) if row < placed.size() else ""
+		_show_row(row, place, result.places[index], cars[index], party)
+		row += 1
 	_fill(row)
 
 
@@ -265,19 +263,6 @@ func _exit_tree() -> void:
 	if _host != null:
 		_host.stepped.disconnect(refresh)
 		_host = null
-
-
-## The car of each entry of the places: a player's own, and for each computer the next computer car in race order.
-func _cars_of(places: Array[int]) -> Array[String]:
-	var race := _host.party_host.race
-	var computers: Array[String] = race.session.places()
-	for number in places:
-		if number != Player.COMPUTER:
-			computers.erase(race.car_of(number))
-	var out: Array[String] = []
-	for number in places:
-		out.append(computers.pop_front() if number == Player.COMPUTER else race.car_of(number))
-	return out
 
 
 func _show_row(at: int, place: String, number: int, car: String, party: Party) -> void:

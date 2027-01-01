@@ -131,6 +131,16 @@ static func finisher_indexes(result: Result) -> Array[int]:
 	return out
 
 
+## Every entry of the result's places in the order the big screen shows them: who holds a place, first to last, then
+## who was away. The results page and the Rally's podium both go by this.
+static func listed_indexes(result: Result) -> Array[int]:
+	var out := finisher_indexes(result)
+	for i in result.places.size():
+		if not out.has(i):
+			out.append(i)
+	return out
+
+
 ## 0 for no place.
 static func _place_in_game(result: Result, number: int) -> int:
 	var placed := finisher_indexes(result)

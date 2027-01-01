@@ -10,6 +10,9 @@ const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+const Told := preload("res://scripts/party/party_told.gd")
+const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Picture := preload("res://scripts/race/race_picture.gd")
 const PartyPicture := preload("res://scripts/race/race_party_picture.gd")
 const AlonePicture := preload("res://scripts/race/race_alone_picture.gd")
@@ -132,8 +135,25 @@ func clock_now() -> PodiumClock:
 	return null if _host == null else _host.party_host.podium
 
 
+## The car ids in the order the ending's steps are filled: the results page's, so who was away comes last.
+func standing_now() -> Array[String]:
+	var result: Result = _host.party_host.party.ending
+	if result == null:
+		return race_now().places()
+	var cars := PartyRally.cars_of(_host.party_host.race, result.places)
+	var out: Array[String] = []
+	for index in Told.listed_indexes(result):
+		out.append(cars[index])
+	return out
+
+
 func paused_now() -> bool:
 	return _host == null or _host.party_host.party.paused
+
+
+## Whether the party is still in its game; out of it, no press is the ending's.
+func in_game() -> bool:
+	return _host != null and _host.party_host.party.phase == Party.Phase.GAME
 
 
 func lay_out(area: Rect2) -> void:

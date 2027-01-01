@@ -120,9 +120,11 @@ func test_skip_game_in_the_middle_counts_the_race_first() -> void:
 	_run_on(10)
 	check(screen(Asks.What.PAUSE), "paused")
 	picture()
+	eq(hosting.party.phase, Party.Phase.GAME, "still in the game before the skip")
 	check(screen(Asks.What.SKIP), "skip game")
 	_run_on(3)
 	eq(hosting.party.phase, Party.Phase.RESULTS, "the results")
+	check(hosting.podium != null and hosting.podium.over(), "its ending is over")
 	_counted(want, "skip game")
 
 
@@ -156,7 +158,9 @@ func test_a_player_who_is_away_in_the_middle_changes_nothing() -> void:
 	if not _to_the_line():
 		return
 	_run_on(10)
+	eq(hosting.party.phase, Party.Phase.GAME, "still in the game before the drop")
 	drop(clients[1], 2)
+	eq(hosting.party.phase, Party.Phase.GAME, "one away ends nothing")
 	_run_on(ENDING_PICTURES)
 	eq(hosting.party.phase, Party.Phase.RESULTS, "the results")
 	_counted(want, "one away")
@@ -180,7 +184,9 @@ func test_with_nobody_here_in_the_middle_it_moves_on() -> void:
 	if not _to_the_line():
 		return
 	_run_on(10)
+	eq(hosting.party.phase, Party.Phase.GAME, "still in the game before the drop")
 	drop(clients[0], 1)
 	_run_on(3)
 	eq([hosting.party.phase, hosting.party.paused], [Party.Phase.RESULTS, false], "moved on")
+	check(hosting.podium != null and hosting.podium.over(), "its ending is over")
 	_counted(want, "nobody here")

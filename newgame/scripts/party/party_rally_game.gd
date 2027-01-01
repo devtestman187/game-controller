@@ -65,6 +65,9 @@ func step(delta_ms: int, exact_s: float) -> void:
 
 func hold(paused: bool, playing: bool) -> void:
 	_playing = playing
+	# The party left the game, by whatever way: its ending is over at once.
+	if not playing and podium != null:
+		podium.finish()
 	if paused or not playing:
 		resume_left_ms = 0
 	race.paused = paused or resume_left_ms > 0
