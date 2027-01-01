@@ -182,6 +182,17 @@ func test_a_more_important_moment_waits_and_takes_the_answer_s_place() -> void:
 	eq(_said, ["man-a", "man-c"] as Array[String], "no answer")
 
 
+func test_a_waiting_moment_past_its_time_closes_no_exchange() -> void:
+	_make()
+	_talk.say(_answered("man-a", "woman-b"))
+	var late := _moment("man-c", Moment.Rank.WIN)
+	# The lead ends at 1.0 s, by when this one has waited twice its 0.5 s.
+	late.late_s = 0.5
+	_talk.say(late)
+	_run(3.0)
+	eq(_said, ["man-a", "woman-b"] as Array[String], "the answer, not the late news")
+
+
 func test_a_lesser_moment_takes_no_waiting_one_s_place() -> void:
 	_make()
 	_talk.say(_moment("man-a"))

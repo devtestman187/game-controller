@@ -19,8 +19,7 @@ const SILENT_LEAD_S := 1.0
 ## How far the music goes down while somebody talks, and how long it takes to come back.
 const MUSIC_DOWN_DB := -5.0
 const BACK_S := 0.5
-## Float slack for sums of picture times.
-const SLACK_S := 0.001
+const SLACK_S := Moment.SLACK_S
 
 ## A sentence started, by its line's slug.
 signal started(slug: String)
@@ -100,6 +99,9 @@ func step(delta_s: float) -> void:
 		_clock_s += delta_s
 		if _pending != null and not (_pending.patient and _current != null):
 			_pending_age_s += delta_s
+			# Dropped at once: late news must not close the running exchange.
+			if _pending.too_late(_pending_age_s):
+				_pending = null
 		_advance(delta_s)
 		_try_start()
 	_duck = 1.0 if _talks_on() else maxf(0.0, _duck - delta_s / BACK_S)
@@ -210,9 +212,6 @@ func _close() -> void:
 func _try_start() -> void:
 	if _pending == null or _current != null:
 		return
-	if _pending_age_s > _pending.late_s + SLACK_S:
-		_pending = null
-		return
 	if not _pending.free and _clock_s < _ended_s + QUIET_S - SLACK_S:
 		return
 	var moment := _pending
@@ -221,7 +220,7 @@ func _try_start() -> void:
 
 
 func _begin(moment: Moment) -> void:
-	if moment.still.is_valid() and not moment.still.call():
+	if not moment.holds():
 		return
 	var stream: AudioStream = null
 	if _silent(moment.lead):

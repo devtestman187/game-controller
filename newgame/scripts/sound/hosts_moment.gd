@@ -12,6 +12,8 @@ enum Rank { MINOR, NEWS, CLOSE, MUST, WIN }
 const LATE_S := 1.0
 const STILL_TRUE_LATE_S := 3.0
 const ENDING_LATE_S := 4.0
+## Float slack for sums of picture times.
+const SLACK_S := 0.001
 
 var lead: Line
 var late_s := LATE_S
@@ -34,3 +36,13 @@ func _init(first: Line, how_much := Rank.MINOR) -> void:
 	lead = first
 	rank = how_much
 	free = how_much >= Rank.MUST
+
+
+## Whether a lead that has waited this long is dropped.
+func too_late(waited_s: float) -> bool:
+	return waited_s > late_s + SLACK_S
+
+
+## Whether the lead is still true.
+func holds() -> bool:
+	return not still.is_valid() or still.call()
