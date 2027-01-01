@@ -25,6 +25,7 @@ const RaceTimers := preload("res://scripts/race/race_timers.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15 * Cars.SMALLER
@@ -127,7 +128,7 @@ func plan(session: RaceSession) -> void:
 	_planned = _key_of(session, looks)
 	_todo.clear()
 	for look in looks:
-		_todo.append(Cars.body_mesh.bind(look.ink()))
+		_todo.append(Meshes.body_mesh.bind(look.animal, look.ink()))
 	_todo.append_array([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
 	for look in looks:
 		_todo.append(_outline_car.bind(look.id))

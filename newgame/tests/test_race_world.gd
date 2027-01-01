@@ -66,7 +66,8 @@ func test_four_cars_stand_on_the_grid_where_the_rules_put_them() -> void:
 	_near(-world.cars["you"].basis.z.normalized(), Vector3(0, 0, -1), "nose")
 	for id: String in world.cars:
 		check(world.cars[id].get_node_or_null("Driver") is MeshInstance3D, "driver on " + id)
-	eq(world.wheels.multimesh.instance_count, 16, "wheels")
+	# A bear, a cat, a bunny and a dog: 6 + 4 + 4 + 4.
+	eq(world.wheels.multimesh.instance_count, 18, "wheels")
 
 
 func test_only_the_players_car_carries_the_marker() -> void:

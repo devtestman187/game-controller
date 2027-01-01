@@ -14,7 +14,7 @@ const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
-const Cars := preload("res://scripts/race/race_cars.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Player := preload("res://scripts/party/party_player.gd")
@@ -223,8 +223,8 @@ func test_another_color_set_on_the_card_starts_it_over() -> void:
 	eq(page.rally.view.cars.size(), 4, "cars")
 	# The one player sits in seat 1.
 	var body: MeshInstance3D = page.rally.view.cars["s1"]
-	check(body.mesh == Cars.body_mesh(PlayerColors.of(page.host.party_host.party.players[0].look.color)),
-		"the new set's body")
+	var look: PlayerLook = page.host.party_host.party.players[0].look
+	check(body.mesh == Meshes.body_mesh(look.animal, PlayerColors.of(look.color)), "the new set's body")
 	PlayerColors.use(0)
 
 

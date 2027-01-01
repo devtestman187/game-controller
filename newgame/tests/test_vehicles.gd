@@ -43,7 +43,11 @@ func test_each_animal_has_its_own_vehicle() -> void:
 
 func test_an_unknown_animal_has_todays_car() -> void:
 	var car := Table.of("unicorn")
-	check(Meshes.body_mesh("unicorn", PlayerColors.of(1)) == Cars.body_mesh(PlayerColors.of(1)), "today's body")
+	# Today's body is the one kept under the car's own name, whatever unknown animal asks.
+	check(Meshes.body_mesh("unicorn", PlayerColors.of(1)) == Meshes.body_mesh("", PlayerColors.of(1)), "today's body")
+	# Its box is the speed scene's car: 1.9 wide, from the lamps at -2.11 to the tail at 2.0.
+	var box := Meshes.body_mesh("unicorn", PlayerColors.of(1)).get_aabb()
+	check(absf(box.size.x - 1.9) < 0.01 and absf(box.size.z - 4.11) < 0.01, "today's box %s" % box.size)
 	var places: Array[Vector3] = []
 	for wheel in car.wheels:
 		places.append(wheel.origin)
