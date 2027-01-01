@@ -6,6 +6,7 @@ const RaceWorld := preload("res://scripts/race/race_world.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 
 const SIZE := Vector2i(956, 440)
@@ -232,6 +233,19 @@ func test_everything_together_is_under_the_triangle_limit() -> void:
 	var total := _node_triangles(await _game_world())
 	check(total <= 60000, "%d triangles" % total)
 	check(total >= 5000, "only %d triangles" % total)
+
+
+func test_the_four_heaviest_vehicles_are_under_the_triangle_limit_too() -> void:
+	# With their wheels: the dog's car, the dino's jet, the bear's truck and the cat's car, each with its own driver.
+	var players: Array[RacePlayer] = []
+	for animal: String in ["dog", "dino", "bear", "cat"]:
+		var id := "you" if players.is_empty() else "cpu%d" % players.size()
+		players.append(RacePlayer.new(id, players.size(), "", animal))
+	var world := RaceWorld.new(1.0, "you", players)
+	await mount(world, SIZE)
+	eq(world.wheels.multimesh.instance_count, 18, "wheels")
+	var total := _node_triangles(world)
+	check(total <= 60000, "%d triangles" % total)
 
 
 func test_a_window_run_stays_under_the_draw_and_triangle_limits() -> void:

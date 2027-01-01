@@ -62,9 +62,13 @@ static func _motor(m: Pen) -> void:
 # A car with a turbine: a round nose, swept wings in front where the head does not cover them, low tail planes, and a
 # big nozzle with a flame.
 static func jet(m: Pen, c: Color) -> void:
+	var body := m.triangles()
 	m.rod(Vector3(0, JET_Y, -0.9), Vector3(0, JET_Y, 1.1), Vector2(0.66, 0.66), c, 8)
+	m.drop_end(body, Vector3.FORWARD)
 	# A round blunt nose: a sharp one with a pale point read as a pencil.
+	var nose := m.triangles()
 	m.rod(Vector3(0, JET_Y, -0.9), Vector3(0, JET_Y, -1.68), Vector2(0.66, 0.36), c, 8)
+	m.drop_end(nose, Vector3.BACK)
 	m.ball(Vector3(0, JET_Y, -1.66), Vector3(0.37, 0.37, 0.33), Pen.METAL, Vector2i(6, 3))
 	for side: float in [-1.0, 1.0]:
 		_intake(m, side, c)
@@ -91,9 +95,11 @@ static func _nozzle(m: Pen) -> void:
 
 static func _intake(m: Pen, side: float, c: Color) -> void:
 	var x := side * 0.78
+	var back := m.triangles()
 	m.rod(Vector3(x, JET_Y, -0.35), Vector3(x, JET_Y, 0.75), Vector2(0.34, 0.22), c.darkened(0.3), 8)
+	m.drop_end(back, Vector3.FORWARD)
 	m.rod(Vector3(x, JET_Y, -0.54), Vector3(x, JET_Y, -0.35), Vector2(0.4, 0.4), Pen.METAL, 8)
-	m.rod(Vector3(x, JET_Y, -0.57), Vector3(x, JET_Y, -0.53), Vector2(0.27, 0.27), Pen.DARK)
+	m.face(Vector3(x, JET_Y, -0.57), 0.27, Pen.DARK, -1.0, 6)
 
 
 # Swept wings well ahead of the driver, so that the head leaves them in sight from above, with a pale front edge and

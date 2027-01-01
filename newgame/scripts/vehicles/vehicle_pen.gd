@@ -11,6 +11,11 @@ const ORANGE := Color("#ff8a1c")
 ## looks brown; with its own light it is the same bright color in both renderers.
 const LIGHTS: Array[Color] = [Color.BLACK, YELLOW, ORANGE]
 
+## A face looks straight down when its normals' share of "down" is over this: a tilt of up to 8 degrees.
+const UNDER := 0.99
+## Twice a triangle's area, squared, under which it has none, in units to the fourth.
+const NO_AREA := 1e-10
+
 ## Each corner's texel of LIGHTS; empty for a body that gives none.
 var _uvs := PackedVector2Array()
 
@@ -27,11 +32,48 @@ func light_since(from: int, light: int) -> void:
 		_uvs[i] = Vector2((light + 0.5) / LIGHTS.size(), 0.5)
 
 
+## Takes out what is never seen, as the race's triangles are few: the faces that look straight down (every camera is
+## above the cars) and the ones with no area, at a ball's two ends.
+func _drop_unseen() -> void:
+	var kept := 0
+	for i in range(0, _points.size(), 3):
+		if maxf(maxf(_normals[i].y, _normals[i + 1].y), _normals[i + 2].y) < -UNDER:
+			continue
+		if (_points[i + 1] - _points[i]).cross(_points[i + 2] - _points[i]).length_squared() < NO_AREA:
+			continue
+		for c in 3:
+			_points[kept] = _points[i + c]
+			_normals[kept] = _normals[i + c]
+			_colors[kept] = _colors[i + c]
+			if not _uvs.is_empty():
+				_uvs[kept] = _uvs[i + c]
+			kept += 1
+	_points.resize(kept)
+	_normals.resize(kept)
+	_colors.resize(kept)
+	if not _uvs.is_empty():
+		_uvs.resize(kept)
+
+
+## Takes out the flat end facing `way` among the triangles added since there were `from`: an end that lies inside
+## another part. Only for parts added before any lit one.
+func drop_end(from: int, way: Vector3) -> void:
+	for i in range(_points.size() - 3, from * 3 - 1, -3):
+		if minf(minf(_normals[i].dot(way), _normals[i + 1].dot(way)), _normals[i + 2].dot(way)) < UNDER:
+			continue
+		for c in 3:
+			_points.remove_at(i)
+			_normals.remove_at(i)
+			_colors.remove_at(i)
+
+
 ## The Mesher's one surface; one with lit parts wears a copy of the material that reads their light.
 func mesh(material: Material) -> ArrayMesh:
+	if not _uvs.is_empty():
+		light_since(triangles(), 0)
+	_drop_unseen()
 	if _uvs.is_empty():
 		return super(material)
-	light_since(triangles(), 0)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points
@@ -61,6 +103,15 @@ func rod(from: Vector3, to: Vector3, radii: Vector2, color: Color, sides := 6) -
 	var way := to - from
 	cylinder(from + way * 0.5, Vector3(radii.x, radii.y, way.length()), color, sides,
 		Basis(Quaternion(Vector3.UP, way.normalized())))
+
+
+## A flat round face across the z axis, looking along `out_z`: for a part whose side nobody sees.
+func face(center: Vector3, radius: float, color: Color, out_z: float, sides := 8) -> void:
+	var ring := PackedVector3Array()
+	for i in sides:
+		ring.append(center + Vector3(sin(TAU * i / sides), cos(TAU * i / sides), 0) * radius)
+	for i in range(1, sides - 1):
+		flat(ring[0], ring[i], ring[i + 1], color, Vector3(0, 0, out_z))
 
 
 ## A slab between two flat outlines with as many corners each, given around in order. With `under` off its lower face

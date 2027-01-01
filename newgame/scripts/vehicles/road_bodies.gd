@@ -65,8 +65,10 @@ static func _car_trim(m: Pen) -> void:
 # On the back, beside the wind-up key and under the driver's head.
 static func _spare(m: Pen) -> void:
 	var back := Basis(Vector3.RIGHT, PI / 2.0)
+	var tire := m.triangles()
 	m.cylinder(Vector3(-0.56, 1.02, 1.87), Vector3(0.42, 0.42, 0.22), Pen.DARK, 10, back)
-	m.cylinder(Vector3(-0.56, 1.02, 1.88), Vector3(0.2, 0.2, 0.24), Pen.CREAM, 8, back)
+	m.drop_end(tire, Vector3.FORWARD)
+	m.face(Vector3(-0.56, 1.02, 2.0), 0.2, Pen.CREAM, 1.0)
 
 
 # A narrow high hood, a smoke pipe, and big back wheels that stand out, with a fender lip before each, as a whole
