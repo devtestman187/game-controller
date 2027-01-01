@@ -9,6 +9,7 @@ const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
+const RaceEar := preload("res://scripts/party/screens/race_ear.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Shape := preload("res://scripts/sound/hosts_shape.gd")
 const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
@@ -21,8 +22,8 @@ static var default_exists: Callable = func(path: String) -> bool: return Resourc
 var talk := Talk.new()
 
 var _rally := Rally.new(talk)
-## The host whose race is listened to, and whether this screen says anything of it.
-var _heard: HostPage
+var _ear := RaceEar.new(_rally.hear, _hear_race)
+## Whether this screen says anything of the party.
 var _listening := false
 var _loading := false
 var _shape := Shape.new(talk)
@@ -62,11 +63,8 @@ func follow(host: HostPage, joined: bool, voices: bool, shapes: ShapeGate = null
 		_loading = true
 		talk.load_ahead(Rally.slugs())
 	talk.colorblind = PlayerColors.active() != PlayerColors.EVERYONE
-	_listen_to(host)
 	talk.hold(party.paused)
-	if _raced(host):
-		_hear_race()
-	else:
+	if not _ear.follow(host):
 		_rally.leave()
 	_follow_shape(host, party, shapes)
 
@@ -74,8 +72,7 @@ func follow(host: HostPage, joined: bool, voices: bool, shapes: ShapeGate = null
 # The Shape Race is read while its page is on the screen, also under the results: the ending is told over them.
 func _follow_shape(host: HostPage, party: Party, shapes: ShapeGate) -> void:
 	var up := shapes != null and shapes.up()
-	var near := party.phase in [Party.Phase.TEAMS, Party.Phase.CARD] and party.kind() == Result.Game.SHAPE_RACE
-	if not _shape_loading and (up or near):
+	if not _shape_loading and (up or _shape_near(party)):
 		_shape_loading = true
 		talk.load_ahead(Shape.slugs())
 	if not up:
@@ -98,28 +95,13 @@ func _follow_shape(host: HostPage, party: Party, shapes: ShapeGate) -> void:
 	_shape.picture(_colored, _colors)
 
 
-# The race is heard again right after each of the host's pictures, so that a number is called with the one it shows.
-func _listen_to(host: HostPage) -> void:
-	if host == _heard:
+static func _shape_near(party: Party) -> bool:
+	return (party.phase == Party.Phase.TEAMS or party.phase == Party.Phase.CARD) \
+		and party.kind() == Result.Game.SHAPE_RACE
+
+
+func _hear_race(host: HostPage) -> void:
+	if not _listening:
 		return
-	_heard = host
-	host.party_host.race.happened.connect(_rally.hear)
-	host.stepped.connect(_hear_race)
-
-
-# From the results on party.kind() is the next game's, so there the last result says whose they are.
-func _raced(host: HostPage) -> bool:
-	var party := host.party_host.party
-	if host.party_host.race.session == null:
-		return false
-	if party.phase == Party.Phase.RESULTS:
-		return party.last_result != null and party.last_result.kind == Result.Game.RALLY
-	return party.phase == Party.Phase.GAME and party.kind() == Result.Game.RALLY
-
-
-func _hear_race() -> void:
-	if not _listening or not is_instance_valid(_heard) or not _raced(_heard):
-		return
-	var party_host := _heard.party_host
-	talk.hold(party_host.party.paused)
-	_rally.picture(party_host.race.session, party_host.resume_left_ms)
+	talk.hold(host.party_host.party.paused)
+	_rally.picture(host.party_host.race.session, host.party_host.resume_left_ms)

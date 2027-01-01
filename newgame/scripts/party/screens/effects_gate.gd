@@ -13,6 +13,7 @@ const Told := preload("res://scripts/party/party_told.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
+const RaceEar := preload("res://scripts/party/screens/race_ear.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
@@ -32,8 +33,8 @@ var _loading := false
 var _loudness := -1
 var _sample_due := false
 var _race := RaceSounds.new(player)
-## The host whose race is listened to, and whether this screen plays any of it.
-var _heard: HostPage
+var _ear := RaceEar.new(_race.hear, _hear_race)
+## Whether this screen plays anything of the party.
 var _listening := false
 var _finger := false
 ## The part of the party on the screen: its phase, a game's results counting as the game.
@@ -80,11 +81,12 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	if volume > 0:
 		_load()
 	_finger = finger
-	_listen_to(host)
+	if not host.podium_burst.is_connected(_hear_burst):
+		host.podium_burst.connect(_hear_burst)
 	player.pause_short(party.paused)
 	_leave_scene(party.phase)
-	if _raced(host):
-		_hear_race()
+	if _ear.follow(host):
+		player.hold(party.paused or host.party_host.race.paused)
 	else:
 		player.hold(party.paused)
 		_race.leave()
@@ -111,38 +113,22 @@ func _sample(joined: bool, loudness: int) -> void:
 		_sample_due = not player.play(List.BOLT)
 
 
-# The race is heard again right after each of the host's pictures, so that a count sounds with the number it shows.
-func _listen_to(host: HostPage) -> void:
-	if host == _heard:
-		return
-	_heard = host
-	host.party_host.race.happened.connect(_race.hear)
-	host.stepped.connect(_hear_race)
-	host.podium_burst.connect(_hear_burst)
-
-
 # The ending's first firework is heard as it is seen, whoever won.
 func _hear_burst() -> void:
 	if _listening and not player.held():
 		player.play(List.FIREWORK)
 
 
-func _raced(host: HostPage) -> bool:
-	var party := host.party_host.party
-	return host.party_host.race.session != null and party.kind() == Result.Game.RALLY \
-		and (party.phase == Party.Phase.GAME or party.phase == Party.Phase.RESULTS)
-
-
-func _hear_race() -> void:
-	if not _listening or not is_instance_valid(_heard) or not _raced(_heard):
+func _hear_race(host: HostPage) -> void:
+	if not _listening:
 		return
-	var party := _heard.party_host.party
-	var race := _heard.party_host.race
+	var party := host.party_host.party
+	var race := host.party_host.race
 	player.hold(party.paused or race.paused)
 	player.pause_short(party.paused)
-	var for_one := _heard.draws_race_for_one(_finger)
-	_race.picture(race.session, for_one, _heard.party_host.resume_left_ms)
-	engines.follow(race.session, for_one, _heard.party_host.resume_left_ms, party.paused)
+	var for_one := host.draws_race_for_one(_finger)
+	_race.picture(race.session, for_one, host.party_host.resume_left_ms)
+	engines.follow(race.session, for_one, host.party_host.resume_left_ms, party.paused)
 
 
 # Before this picture's sounds start, so that only the page left behind loses its own.
