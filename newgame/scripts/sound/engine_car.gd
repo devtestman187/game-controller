@@ -3,6 +3,8 @@
 extends RefCounted
 
 const List := preload("res://scripts/sound/engine_list.gd")
+const EffectsList := preload("res://scripts/sound/effects_list.gd")
+const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 ## A loop weighted less than this is not heard, and not run.
@@ -45,14 +47,68 @@ func silence() -> void:
 		_stop(slot)
 
 
-## `level` is the loudness of the whole engine, as a factor.
-func sound(level: float) -> void:
+## `level` is the loudness of the whole engine, as a factor. At most `may_start` loops are started; returns how many.
+## When one comes in, all that sound are started together from one clock: the loops then stand at the same place in the
+## engine's cycle, and stay there, since their pitches keep the same ratio.
+func sound(level: float, may_start: int) -> int:
 	var step := List.step_of(place)
 	var part := List.part_of(place, step)
 	var revs := List.revs_at(_type, step, part)
 	# Two neighboring steps differ in parity, so each keeps its player while the other one changes.
-	_run(step % 2, step, 1.0 - part, revs, level)
-	_run((step + 1) % 2, step + 1, part, revs, level)
+	var low := _wants(step, 1.0 - part)
+	var high := _wants(step + 1, part)
+	if low:
+		_tune(step, 1.0 - part, revs, level)
+	if high:
+		_tune(step + 1, part, revs, level)
+	var late := (low and _steps[step % 2] != step) or (high and _steps[(step + 1) % 2] != step + 1)
+	var starts := int(low) + int(high) if late else 0
+	if starts > may_start:
+		starts = 0
+	# The mixer is held, so that both start at the same moment.
+	AudioServer.lock()
+	var clock := _clock()
+	for slot in players.size():
+		var near := step if step % 2 == slot else step + 1
+		var wanted := low if near == step else high
+		# A loop that is not needed stops; so does one whose place another is still waiting for.
+		if not wanted or (starts == 0 and _steps[slot] != near):
+			_stop(slot)
+		elif starts > 0:
+			_start(slot, near, clock)
+	AudioServer.unlock()
+	return starts
+
+
+func _wants(step: int, weight: float) -> bool:
+	return weight >= LEAST_WEIGHT and _loops[step] != null
+
+
+func _tune(step: int, weight: float, revs: float, level: float) -> void:
+	var player := players[step % 2]
+	player.volume_linear = sin(weight * PI / 2.0) * level * _trim(step)
+	player.pitch_scale = revs / float(List.REVS[_type][step]) * _seat_pitch
+
+
+## Where the engine is: the seconds of a loop that runs, times its revs. 0 when none does.
+func _clock() -> float:
+	for slot in players.size():
+		if _steps[slot] >= 0:
+			return players[slot].get_playback_position() * float(List.REVS[_type][_steps[slot]])
+	return 0.0
+
+
+func _start(slot: int, step: int, clock: float) -> void:
+	var loop: AudioStream = _loops[step]
+	_steps[slot] = step
+	players[slot].stream = loop
+	players[slot].play(fposmod(clock / float(List.REVS[_type][step]), EngineLoop.seconds(loop)))
+
+
+func _trim(step: int) -> float:
+	if not EffectsList.ENGINE_TRIM_DB.has(_type):
+		return 1.0
+	return db_to_linear(float(EffectsList.ENGINE_TRIM_DB[_type][step]))
 
 
 func sounding() -> Array[AudioStreamPlayer]:
@@ -61,21 +117,6 @@ func sounding() -> Array[AudioStreamPlayer]:
 		if _steps[slot] >= 0:
 			out.append(players[slot])
 	return out
-
-
-func _run(slot: int, step: int, weight: float, revs: float, level: float) -> void:
-	var loop: AudioStream = _loops[step]
-	if weight < LEAST_WEIGHT or loop == null:
-		_stop(slot)
-		return
-	var player := players[slot]
-	player.volume_linear = sin(weight * PI / 2.0) * level
-	var own: float = List.REVS[_type][step]
-	player.pitch_scale = revs / own * _seat_pitch
-	if _steps[slot] != step:
-		_steps[slot] = step
-		player.stream = loop
-		player.play()
 
 
 func _stop(slot: int) -> void:

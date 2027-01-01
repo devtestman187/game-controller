@@ -7,6 +7,7 @@ const EffectFiles := preload("res://scripts/sound/effect_files.gd")
 const EffectsList := preload("res://scripts/sound/effects_list.gd")
 const List := preload("res://scripts/sound/engine_list.gd")
 const EngineCar := preload("res://scripts/sound/engine_car.gd")
+const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Limits := preload("res://scripts/limits.gd")
 
@@ -22,6 +23,7 @@ var _cars: Array[EngineCar] = []
 ## By engine type, its loops by step; null until a file has come.
 var _loops: Dictionary[String, Array] = {}
 var _waiting: Array[String] = []
+var _making: Dictionary[String, EngineLoop] = {}
 var _session: RaceSession
 var _volume := 0
 var _paused := false
@@ -54,12 +56,23 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
+func _exit_tree() -> void:
+	for path: String in _making:
+		_place(path, _making[path].take())
+	_making.clear()
+
+
 ## Asks for every loop; step() collects them as they come.
 func load_ahead() -> void:
 	for type: String in List.TYPE_OF.values():
 		for path in List.paths(type):
 			_waiting.append(path)
 			loader.start(path)
+
+
+## How many loops are being made into raw samples.
+func making() -> int:
+	return _making.size()
 
 
 ## One picture of a race; any number of times in one is the same. `for_one`: the screen shows one player's own car.
@@ -137,11 +150,12 @@ func step(delta_s: float) -> void:
 		engine.fade = maxf(0.0, engine.fade - delta_s / List.FADE_S) if going else 1.0
 		engines += engine.fade
 	var each := db_to_linear(EffectsList.ENGINE_DB) * pow(maxf(engines, 1.0), CROWD_POWER)
+	var may_start := List.STARTS_A_PICTURE
 	for engine in _cars:
 		if engine.car == null or engine.fade <= SLACK or _paused or _volume == 0:
 			engine.silence()
 		else:
-			engine.sound(each * engine.fade)
+			may_start -= engine.sound(each * engine.fade, may_start)
 
 
 func _take_up(session: RaceSession) -> void:
@@ -164,9 +178,12 @@ func _silence() -> void:
 		engine.silence()
 
 
+## A file that has come is turned into raw samples beside the pictures and put in its place when that is done.
 func _collect() -> void:
-	if _waiting.is_empty():
-		return
+	for path: String in _making.keys():
+		if _making[path].done():
+			_place(path, _making[path].take())
+			_making.erase(path)
 	for path: String in _waiting.duplicate():
 		var state := loader.state(path)
 		if state == MusicLoader.State.LOADING:
@@ -176,7 +193,15 @@ func _collect() -> void:
 			push_warning("cannot load the sound " + path)
 			continue
 		var taken := loader.take(path)
-		EffectFiles.loop_whole(taken)
-		var name := path.get_file().get_basename()
-		var type := name.get_slice("-", 1)
-		_loops[type][name.get_slice("-", 2).to_int() - 1] = taken
+		if taken is AudioStreamOggVorbis:
+			_making[path] = EngineLoop.new(taken)
+		else:
+			EffectFiles.loop_whole(taken)
+			_place(path, taken)
+
+
+func _place(path: String, loop: AudioStream) -> void:
+	var name := path.get_file().get_basename()
+	loop.resource_name = name
+	var type := name.get_slice("-", 1)
+	_loops[type][name.get_slice("-", 2).to_int() - 1] = loop

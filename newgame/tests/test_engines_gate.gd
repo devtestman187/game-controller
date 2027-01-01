@@ -149,6 +149,7 @@ func test_a_joined_phone_and_volume_nothing_are_silent() -> void:
 
 func test_the_results_have_no_engine() -> void:
 	await _in_race()
+	check(_all() > 0, "heard while racing")
 	for i in MOST_PICTURES:
 		page.host.picture(FRAME_MS)
 		_engines().step(FRAME_MS / 1000.0)
@@ -157,6 +158,31 @@ func test_the_results_have_no_engine() -> void:
 	await _run_for(5)
 	eq(_party().phase, Party.Phase.RESULTS, "raced to the end")
 	eq(_all(), 0, "silent 0.5 s into the results")
+
+
+# A race left for another page: the engines fade over 0.4 s.
+func test_the_engines_fade_when_the_race_is_left_without_ending() -> void:
+	await _in_race()
+	check(_all() > 0, "heard")
+	_party().phase = Party.Phase.LOBBY
+	_effects().follow(page.host, false, true, 60)
+	_engines().step(0.2)
+	check(_all() > 0, "fading")
+	_engines().step(0.21)
+	eq(_all(), 0, "gone")
+
+
+# With no party left (the title), they stop at once, with no picture in between.
+func test_the_engines_stop_at_once_when_the_party_is_gone() -> void:
+	await _in_race()
+	var ids: Array = _session().sim.cars.keys()
+	check(_all() > 0, "heard")
+	_effects().follow(null, false, true, 60)
+	_engines().step(0.0)
+	var left := 0
+	for id: String in ids:
+		left += _on(id)
+	eq(left, 0, "silent")
 
 
 func test_another_session_in_the_race_takes_the_engines_over() -> void:

@@ -4,6 +4,7 @@ extends "res://tests/case.gd"
 
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const EngineList := preload("res://scripts/sound/engine_list.gd")
+const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceOptions := preload("res://scripts/race/race_options.gd")
@@ -34,6 +35,12 @@ class NamedLoader extends MusicLoader:
 		wave.format = AudioStreamWAV.FORMAT_8_BITS
 		wave.resource_name = path.get_file().get_basename()
 		return wave
+
+
+## Gives the game's own files, loaded at once.
+class FileLoader extends NamedLoader:
+	func take(path: String) -> AudioStream:
+		return load(path)
 
 
 func _engines(there := true) -> Engines:
@@ -113,11 +120,12 @@ func test_the_loops_their_volumes_and_pitches_at_each_speed() -> void:
 		# 0.86 from step 2 to 3: sin 12.6, sin 77.4; (0.7114/0.5061)^0.86 = 1.340, and ^-0.14 = 0.953.
 		0.62: ["engine-car-2 0.218 1.340", "engine-car-3 0.976 0.953"],
 		1.0: ["engine-car-4 1.000 1.000"],
-		# Place 1.2, 0.4 from step 4 to 5: sin 54, sin 36; 1.245^0.4 = 1.092, and ^-0.6 = 0.877.
-		1.1: ["engine-car-4 0.809 1.092", "engine-car-5 0.588 0.877"],
-		1.25: ["engine-car-5 1.000 1.000"],
-		1.5: ["engine-car-6 1.000 1.000"],
-		1.8: ["engine-car-6 1.000 1.000"],
+		# Place 1.2, 0.4 from step 4 to 5: sin 54, sin 36; 1.245^0.4 = 1.092, and ^-0.6 = 0.877. The car's loops 5
+		# and 6 are loud to the ear and are turned down in the list: -2.5 dB = 0.750, -2.9 dB = 0.716.
+		1.1: ["engine-car-4 0.809 1.092", "engine-car-5 0.441 0.877"],
+		1.25: ["engine-car-5 0.750 1.000"],
+		1.5: ["engine-car-6 0.716 1.000"],
+		1.8: ["engine-car-6 0.716 1.000"],
 	}
 	for share in wanted:
 		var engines := _engines()
@@ -177,12 +185,15 @@ func test_the_cars_stand_in_the_start_count_and_in_the_count_after_a_pause() -> 
 func test_the_same_animal_again_is_a_little_higher_or_lower() -> void:
 	var engines := _engines()
 	engines.follow(_race(["dog", "cat", "dog", "dog"], true), false, 0, false)
+	# Two loops start a picture.
+	engines.step(0.0)
 	engines.step(0.0)
 	var pitches: Array[String] = []
 	for i in 4:
 		pitches.append("%.3f" % engines.sounding("p%d" % i)[0].pitch_scale)
 	eq(pitches, ["1.000", "1.000", "1.060", "0.940"] as Array[String], "a cat between the dogs has its own first")
 	engines.follow(_race(["dog", "dog", "dog", "dog"], true), false, 0, false)
+	engines.step(0.0)
 	engines.step(0.0)
 	pitches.clear()
 	for i in 4:
@@ -339,3 +350,132 @@ func test_all_48_loops_load_ahead_and_missing_ones_are_no_error_stop() -> void:
 	engines.step(1.0)
 	eq(engines.sounding("p0").size(), 0, "silent, and still running")
 	_end(engines)
+
+
+# Making a loop raw takes 10 ms on the PC: it is done beside the pictures, and closing waits for it.
+func test_the_raw_loops_are_made_beside_the_pictures() -> void:
+	var engines := Engines.new()
+	engines.loader = FileLoader.new()
+	tree.root.add_child(engines)
+	engines.set_process(false)
+	engines.set_volume(60)
+	engines.load_ahead()
+	engines.step(0.0)
+	eq(engines.making(), 48, "in the making after one picture")
+	engines.follow(_race(["bear"]), false, 0, false)
+	for picture in 600:
+		if engines.making() == 0:
+			break
+		engines.step(0.0)
+		await tree.process_frame
+	engines.step(0.0)
+	var nodes := engines.sounding("p0")
+	check(not nodes.is_empty() and nodes[0].stream is AudioStreamWAV, "the engine is heard, from raw samples")
+	engines.load_ahead()
+	engines.step(0.0)
+	tree.root.remove_child(engines)
+	eq(engines.making(), 0, "nothing left running once it is out of the tree")
+	engines.free()
+
+
+# The dog's car runs loop 4 at revs 1.0 and loop 5 (revs 1.245) comes in: both then stand at the same place in the
+# engine's cycle, a loop's seconds times its revs being the same for both within the 1 s loop. A player just started
+# reads 128 frames ahead (0.016 s here), so the running one, put at 0.30, reads 0.316: loop 5 starts at 0.316 / 1.245 =
+# 0.2538. The other way, loop 5 at 0.90 reads 0.916: 0.916 * 1.245 = 1.1404, less loop 4's one second: 0.1404.
+# Both are started again together, so that both read the same 0.016 ahead of their place.
+func test_a_loop_that_comes_in_starts_where_the_running_one_is_in_its_cycle() -> void:
+	var cases: Array[Array] = [[1.0, 0.30, 1.125, 0.316, 0.2538], [1.25, 0.90, 1.125, 0.916, 0.1404]]
+	for one in cases:
+		var engines := _engines()
+		var session := _race(["dog"])
+		var from: float = one[0]
+		var at_s: float = one[1]
+		var to: float = one[2]
+		var kept: float = one[3]
+		var come: float = one[4]
+		_at(engines, session, from)
+		var running := engines.sounding("p0")[0]
+		# Held, so that the mixer moves neither between the readings.
+		AudioServer.lock()
+		running.seek(at_s)
+		_car(session).speed = to * _car(session).cruise
+		engines.follow(session, false, 0, false)
+		engines.step(5.0)
+		var at: Array[float] = [-1.0, -1.0]
+		for node in engines.sounding("p0"):
+			at[0 if node == running else 1] = node.get_playback_position() - 0.016
+		AudioServer.unlock()
+		check(absf(at[0] - kept) < 0.002, "from %.2f, the running loop: %.4f, want %.4f" % [from, at[0], kept])
+		check(absf(at[1] - come) < 0.002, "from %.2f, the new loop: %.4f, want %.4f" % [from, at[1], come])
+		_end(engines)
+
+
+# The game's own loops are held as raw samples, so that one starts in the middle at no cost. The numbers are the
+# file's, read with soundfile: 93835 frames, the first and sixth 0.10336 and 0.07163; the 48 loops hold 3845 thousand
+# frames of 2 bytes, under 8 MB.
+func test_the_loops_are_held_as_raw_samples_under_8_mb() -> void:
+	var wave := EngineLoop.raw(load("res://assets/sounds/engine-car-4.ogg") as AudioStream) as AudioStreamWAV
+	check(wave != null, "raw samples")
+	if wave == null:
+		return
+	eq([wave.mix_rate, wave.format, wave.stereo], [48000, AudioStreamWAV.FORMAT_16_BITS, false], "as the file")
+	eq([wave.loop_mode, wave.loop_begin, wave.loop_end], [AudioStreamWAV.LOOP_FORWARD, 0, 93835], "whole")
+	# The mixer reads one frame past the end at the seam, so the first frame stands there once more.
+	eq(wave.data.size(), (93835 + 1) * 2, "bytes")
+	# Played over its seam from 600 frames before it (2 silent frames lead): frame 602 is the file's first, 0.10336.
+	var playback := wave.instantiate_playback()
+	playback.start((93835 - 600) / 48000.0)
+	var over := playback.mix_audio(AudioServer.get_mix_rate() / 48000.0, 700)
+	check(absf(over[602].x - 0.10336) < 0.001 and absf(over[603].x - 0.07220) < 0.001,
+		"over the seam: %f %f" % [over[602].x, over[603].x])
+	var first := wave.data.decode_s16(0) / 32767.0
+	var sixth := wave.data.decode_s16(10) / 32767.0
+	check(absf(first - 0.10336) < 0.001 and absf(sixth - 0.07163) < 0.001, "samples %f %f" % [first, sixth])
+	var bytes := 0
+	for type: String in EngineList.TYPE_OF.values():
+		for path in EngineList.paths(type):
+			bytes += (EngineLoop.raw(load(path) as AudioStream) as AudioStreamWAV).data.size()
+	check(bytes < 8 * 1000 * 1000, "48 loops: %d bytes" % bytes)
+
+
+# Four cars between two steps want eight loops: two a picture.
+func test_at_most_two_loops_start_in_one_picture() -> void:
+	var engines := _engines()
+	var session := _race(["lion", "cat", "bear", "dog"])
+	for i in 4:
+		_car(session, i).speed = 0.5 * _car(session, i).cruise
+	engines.follow(session, false, 0, false)
+	var playing: Array[int] = []
+	for picture in 5:
+		engines.step(0.0)
+		var now := 0
+		for i in 4:
+			now += engines.sounding("p%d" % i).size()
+		playing.append(now)
+	eq(playing, [2, 4, 6, 8, 8] as Array[int], "loops after each picture")
+	_end(engines)
+
+
+# The files' loudness to the ear (A-weighted, from 180 Hz up, as sound-trial/s22/heard.py) of loops 4, 5 and 6: at
+# cruising, between and boosting. With the game's own level of each loop added, the engines are alike at cruising
+# (within 2 dB) and boosting is at most 5 dB over cruising.
+func test_to_the_ear_the_engines_are_alike_and_boost_is_at_most_5_db_up() -> void:
+	var heard_db: Dictionary[String, Array] = {
+		"bear": [-24.3, -22.0, -21.1], "cat": [-24.0, -22.7, -22.0], "bunny": [-24.1, -22.4, -21.1],
+		"dog": [-24.3, -17.3, -16.9], "frog": [-24.2, -22.4, -21.9], "elephant": [-24.4, -23.4, -23.0],
+		"lion": [-24.2, -20.9, -18.8], "dino": [-24.1, -23.3, -23.0],
+	}
+	var shares: Array[float] = [1.0, 1.25, 1.5]
+	var cruising: Array[float] = []
+	for animal: String in heard_db:
+		var levels: Array[float] = []
+		for i in 3:
+			var engines := _engines()
+			_at(engines, _race([animal]), shares[i])
+			var file_db: float = heard_db[animal][i]
+			levels.append(file_db + linear_to_db(engines.sounding("p0")[0].volume_linear))
+			_end(engines)
+		cruising.append(levels[0])
+		check(maxf(levels[1], levels[2]) - levels[0] <= 5.0, "%s boosting %.1f and %.1f, cruising %.1f" % [animal,
+			levels[1], levels[2], levels[0]])
+	check(cruising.max() - cruising.min() <= 2.0, "cruising %.1f to %.1f" % [cruising.min(), cruising.max()])
