@@ -47,11 +47,12 @@ func test_a_soft_push_toward_the_grass_stops_at_the_roads_edge() -> void:
 	for bump_on: bool in [false, true]:
 		var a := _car("a", 0.94)
 		var b := _car("b", 0.9)
-		_push(bump_on, a, b)
+		# With the bump, b moves 0.9 - 0.397 = 0.503 in all, at most 0.1 a step: six steps.
+		_push(bump_on, a, b, 6 if bump_on else 1)
 		# 0.94 + 0.065 = 1.005 unheld.
 		near(_lateral(a), 0.95, 0.011, "pushed car, bump %s" % bump_on)
 		check(_lateral(a) <= 0.9501, "bump %s: past the edge, at %s" % [bump_on, _lateral(a)])
-		# With the bump, b takes what a may not: the whole overlap goes in the step, b a body's 0.553 from a's 0.95.
+		# With the bump, b takes what a may not: the whole overlap goes, b a body's 0.553 from a's 0.95.
 		near(_lateral(b), 0.397 if bump_on else 0.835, 0.003, "the other car, bump %s" % bump_on)
 
 

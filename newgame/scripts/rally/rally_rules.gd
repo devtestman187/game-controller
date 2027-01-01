@@ -138,9 +138,13 @@ const SHIELD_RADIUS_BACK_HALF_TILES := 0.8
 ## screen (0.61 x 1.33 tiles), so that what is seen to touch does.
 const CAR_CONTACT_HALF_WIDE_TILES := 0.2765
 const CAR_CONTACT_HALF_LONG_TILES := 0.5967
-## Sideways in each other: gone at once, at most this much each time a step parts them. A car that runs into one ahead slides past it at this
-## speed (both together), to the freer side; one this near the other's line takes the side the road has more of.
-const CONTACT_MOST_PER_STEP_TILES := 0.35
+## The most one step's whole contact moves one car, however many push it: a sixth of a car's width, a shove and not a
+## jump, and still enough to have two cars on one spot apart in three steps. In a fast race it is this many times the
+## way the car drives in a step at its own pace: cars run into each other faster there, and would stay in each other.
+const CONTACT_MOST_PER_STEP_TILES := 0.1
+const CONTACT_MOST_OF_DRIVE := 1.3
+## A car that runs into one ahead slides past it at this speed (both together), to the freer side; one this near the
+## other's line (CONTACT_IN_LINE_TILES) takes the side the road has more of.
 const SLIDE_PAST_TILES_PER_S := 2.6
 ## Times the pairs are parted again in a step, so that a car between two is out of both.
 const CONTACT_MORE_PASSES := 2
