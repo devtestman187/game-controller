@@ -21,6 +21,8 @@ const CORNER_HIGH := 0.11
 const CORNER_TOP := 0.03
 const CORNER_SIDE := 0.02
 const CORNER_TEXT := Style.CORNER_TEXT
+## The text of a title between two corner buttons.
+const TITLE_TEXT := 0.075
 ## The share of a box's width a name may take, so that its letters stay clear of the edge.
 const NAME_WIDE := 0.9
 ## The font size names are measured at; the width grows with the size.
@@ -99,6 +101,13 @@ static func box(fill: Color, edge: Color, width: int, high: float) -> StyleBoxFl
 	return s
 
 
+## A round one with the thin frame, under a tick or as a color's swatch.
+static func disc(fill: Color, radius: int, high: float) -> StyleBoxFlat:
+	var s := box(fill, Style.INK, edge_px(high), high)
+	s.set_corner_radius_all(radius)
+	return s
+
+
 ## Gives a button its frames for this safe height.
 static func frame(b: Button, high: float) -> void:
 	var main := b.has_meta(MAIN_META)
@@ -106,7 +115,7 @@ static func frame(b: Button, high: float) -> void:
 	for state: String in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(state, live)
 	b.add_theme_stylebox_override("disabled", box(Style.PAPER, Style.DISABLED_INK, edge_px(high), high))
-	b.add_theme_stylebox_override("focus", _focus_box(_focus_color(b.disabled), high))
+	b.add_theme_stylebox_override("focus", focus_box(_focus_color(b.disabled), high))
 
 
 ## Gives a typing field the same frames as the buttons beside it, with what is typed clear of the round corner.
@@ -115,11 +124,11 @@ static func frame_field(field: LineEdit, high: float) -> void:
 	card.content_margin_left = radius_px(high)
 	card.content_margin_right = radius_px(high)
 	field.add_theme_stylebox_override("normal", card)
-	field.add_theme_stylebox_override("focus", _focus_box(Style.ACCENT, high))
+	field.add_theme_stylebox_override("focus", focus_box(Style.ACCENT, high))
 
 
 ## The remote's frame, drawn over a control without filling it.
-static func _focus_box(color: Color, high: float) -> StyleBoxFlat:
+static func focus_box(color: Color, high: float) -> StyleBoxFlat:
 	var focus := box(Style.CARD, color, roundi(high * FOCUS_SHARE), high)
 	focus.draw_center = false
 	return focus
@@ -178,6 +187,13 @@ static func corner_rect(area: Rect2) -> Rect2:
 static func left_corner_rect(area: Rect2) -> Rect2:
 	var right := corner_rect(area)
 	return Rect2(Vector2(area.position.x + area.size.x * CORNER_SIDE, right.position.y), right.size)
+
+
+## The title of a page with a corner button: in the middle of the page, on that button's line.
+static func place_title(title: Label, area: Rect2, corner: Rect2) -> void:
+	title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
+	Style.fit(title)
+	title.position = Vector2(area.get_center().x - title.size.x / 2.0, corner.get_center().y - title.size.y / 2.0)
 
 
 ## A centered line of a page, in the title font.

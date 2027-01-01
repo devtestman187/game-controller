@@ -27,9 +27,8 @@ const PUZZLE_WORDS: Array[String] = ["Easy", "Mixed", "Hard"]
 const GAME_WORDS: Array[String] = ["Both", "Rally", "Shape Race"]
 ## Whether a party with phones is shown the rows about Shape Race, which the host can play with them.
 const PHONE_PARTY_ROWS := true
-## Shares of the safe area: the title's text, the rows' top, the gap under them, the gaps between rows and between the
-## two columns, the margin at the sides, and "Defaults"'s width and margin under it.
-const TITLE_TEXT := 0.075
+## Shares of the safe area: the rows' top, the gap under them, the gaps between rows and between the two columns, the
+## margin at the sides, and "Defaults"'s width and margin under it.
 const ROWS_TOP := 0.165
 const ROWS_ABOVE_NORMAL := 0.015
 const ROW_GAP := 0.01
@@ -114,9 +113,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_normal, Rect2(Vector2(left, bottom), normal), Parts.CORNER_TEXT, area)
 	var right := area.end.x - area.size.x * SIDE - normal.x
 	_track.lay_out(Rect2(Vector2(right, bottom), normal), area)
-	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	Parts.place_title(_title, area, corner)
 	_lay_out_rows(area, bottom - area.size.y * ROWS_ABOVE_NORMAL)
 
 

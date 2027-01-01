@@ -26,10 +26,9 @@ const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
-## Shares of the safe area: the title's text; the room under the corner button, at the foot and between cards; the
-## sides and the gap between columns; the switches' height and text. Under cards the switches and the gaps are smaller,
-## so that three lines of cards fit a phone with a finger's room for every button.
-const TITLE_TEXT := 0.075
+## Shares of the safe area: the room under the corner button, at the foot and between cards; the sides and the gap
+## between columns; the switches' height and text. Under cards the switches and the gaps are smaller, so that three
+## lines of cards fit a phone with a finger's room for every button.
 const TOP_GAP := 0.03
 const FOOT := 0.04
 const GAP := 0.025
@@ -115,9 +114,7 @@ func lay_out(area: Rect2) -> void:
 	var corner := Parts.corner_rect(area)
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(music_button, corner, Parts.CORNER_TEXT, area)
-	_title.add_theme_font_size_override("font_size", int(area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	Parts.place_title(_title, area, corner)
 	var top := corner.end.y + area.size.y * TOP_GAP
 	var bottom := area.end.y - area.size.y * FOOT
 	var share := SWITCH_HIGH_UNDER_CARDS if _phone else SWITCH_HIGH

@@ -79,9 +79,7 @@ func show_head(texture: Texture2D) -> void:
 
 ## The color tab's picture is the color itself.
 func show_disc(color: Color, high: float) -> void:
-	var disc := Parts.box(color, Style.INK, Parts.edge_px(high), high)
-	disc.set_corner_radius_all(int(_disc.size.x))
-	_disc.add_theme_stylebox_override("panel", disc)
+	_disc.add_theme_stylebox_override("panel", Parts.disc(color, int(_disc.size.x), high))
 	_disc.visible = true
 	_icon.visible = false
 

@@ -140,9 +140,7 @@ func size_to(slot: Vector2, name_px: int, high: float) -> void:
 	_card.position = Vector2((slot.x - _card.size.x) / 2.0, side)
 	_name.position = (_card.size - _name.size) / 2.0
 	var disc := side * DISC
-	var round_box := Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high)
-	round_box.set_corner_radius_all(ceili(disc / 2.0))
-	_disc.add_theme_stylebox_override("panel", round_box)
+	_disc.add_theme_stylebox_override("panel", Parts.disc(Style.CARD, ceili(disc / 2.0), high))
 	_disc.size = Vector2(disc, disc)
 	_disc.position = _face.position + Vector2(side - disc * 0.8, 0.0)
 	_tick.size = Vector2.ONE * disc * TICK

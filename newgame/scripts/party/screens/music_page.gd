@@ -18,9 +18,8 @@ const VOICES_CREDIT_WORDS := "Hosts' voices made with AI: Qwen3-TTS and dots.tts
 const LEFT: Array[String] = [Choices.VOLUME_KEY, Choices.SOUNDS_KEY, Choices.VOICES_KEY]
 ## Buttons here are at least this high and wide.
 const TOUCH_PX := 56.0
-## Shares of the safe area's height: the title's and the credit's text, the room under the corner button, a left row's
-## height, the room between two rows and the room at the foot.
-const TITLE_TEXT := 0.075
+## Shares of the safe area's height: the credit's text, the room under the corner button, a left row's height, the room
+## between two rows and the room at the foot.
 const CREDIT_TEXT := 0.028
 const TOP_GAP := 0.04
 const ROW_HIGH := 0.17
@@ -68,9 +67,7 @@ func lay_out(area: Rect2) -> void:
 	var corner := Parts.left_corner_rect(area)
 	corner.size.y = maxf(corner.size.y, TOUCH_PX)
 	Parts.place(_back, corner, Parts.CORNER_TEXT, area)
-	_title.add_theme_font_size_override("font_size", int(high * TITLE_TEXT))
-	Style.fit(_title)
-	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+	Parts.place_title(_title, area, corner)
 	var bottom := area.end.y - high * FOOT
 	for line: Label in [_voices_credit, _credit]:
 		line.add_theme_font_size_override("font_size", maxi(int(high * CREDIT_TEXT), CREDIT_LEAST_PX))

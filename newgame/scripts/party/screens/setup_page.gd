@@ -23,8 +23,7 @@ const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
-## Shares of the safe area: the title's text, the cards' top, the gap above Start, a card's width and the gap between.
-const TITLE_TEXT := 0.075
+## Shares of the safe area: the cards' top, the gap above Start, a card's width, the gap between and a card's text.
 const CARDS_TOP := 0.2
 const CARDS_ABOVE_MAIN := 0.05
 const CARD_WIDE := 0.27
@@ -95,7 +94,7 @@ func lay_out(area: Rect2) -> void:
 	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(_more, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
 	Parts.place(_start, Parts.main_rect(area), Parts.MAIN_TEXT, area)
-	_lay_out_title()
+	Parts.place_title(_title, area, Parts.corner_rect(area))
 	_lay_out_cards()
 	_lay_out_toy()
 	_mark_cards()
@@ -187,13 +186,6 @@ func _dot_px(card: Button) -> float:
 	var longest: int = Party.LENGTHS.max()
 	var fits := card.size.x * DOTS_WIDE / (longest + (longest - 1) * DOT_GAP)
 	return floorf(minf(fits, card.size.y * DOT_HIGH))
-
-
-func _lay_out_title() -> void:
-	_title.add_theme_font_size_override("font_size", int(_area.size.y * TITLE_TEXT))
-	Style.fit(_title)
-	var corner := Parts.corner_rect(_area)
-	_title.position = Vector2(_area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
 
 
 func _lay_out_cards() -> void:

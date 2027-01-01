@@ -52,9 +52,7 @@ func place(rect: Rect2, area: Rect2) -> void:
 	_badge.size = Vector2(side, side)
 	_tick.position = Vector2.ONE * side * (1.0 - TICK_SHARE) / 2.0
 	_tick.size = Vector2.ONE * side * TICK_SHARE
-	var round := Parts.box(Style.CARD, Style.INK, Parts.edge_px(area.size.y), area.size.y)
-	round.set_corner_radius_all(int(side))
-	_badge.add_theme_stylebox_override("panel", round)
+	_badge.add_theme_stylebox_override("panel", Parts.disc(Style.CARD, int(side), area.size.y))
 
 
 ## The head painted on it, or none; its longer side in pixels tells how large it has to be painted.
@@ -63,9 +61,7 @@ func head_side() -> float:
 
 
 func show_swatch(color: Color, high: float) -> void:
-	var disc := Parts.box(color, Style.INK, Parts.edge_px(high), high)
-	disc.set_corner_radius_all(int(_swatch.size.x))
-	_swatch.add_theme_stylebox_override("panel", disc)
+	_swatch.add_theme_stylebox_override("panel", Parts.disc(color, int(_swatch.size.x), high))
 	_swatch.visible = true
 
 
