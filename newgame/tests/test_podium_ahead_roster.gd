@@ -17,6 +17,9 @@ const MOST_PICTURES := RACE_MOST_PICTURES
 const RACE_SEED := 4
 ## Longer than the whole card, so that it ends before anything is asked to build again.
 const CARD_END_MS := 5000
+## The seeded race of three players and a computer ends 95 pictures of 100 ms after the card, in every run; with two
+## players other cars drive, and it is 90. MOST_PICTURES only stops a race that hangs.
+const OPENS_BY_PICTURE := 100
 
 var _run: Race
 var _now_ms := 0
@@ -81,6 +84,28 @@ func _to_podium(page: Page) -> Node:
 	for id: String in cars:
 		check(stage.holder_of(id).visible, "%s stands" % id)
 	return stage
+
+
+func test_the_ending_opens_in_the_very_picture_the_race_is_over() -> void:
+	var page := await _start(3)
+	_until_built(page)
+	page.host.picture(CARD_END_MS)
+	check(page.rally != null, "the race page is up")
+	if page.rally == null:
+		return
+	var ending := page.rally.find_children("PodiumView", "", true, false)[0] as PodiumView
+	var over_at := 0
+	var opened_at := 0
+	for i in range(1, MOST_PICTURES + 1):
+		page.host.picture(100)
+		if over_at == 0 and page.host.party_host.race.session.race_over():
+			over_at = i
+		if ending.showing:
+			opened_at = i
+			break
+	check(over_at > 0, "the race ends")
+	eq(opened_at, over_at, "the picture in which the ending opens")
+	check(opened_at <= OPENS_BY_PICTURE, "opened after %d pictures, at most %d" % [opened_at, OPENS_BY_PICTURE])
 
 
 # After `change` on the card the race's ending is built anew and the card's is freed.
