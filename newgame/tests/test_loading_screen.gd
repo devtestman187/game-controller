@@ -105,6 +105,33 @@ func test_it_gives_up_after_10_s() -> void:
 	check(_log.size() < 1000, "not all made: %d" % _log.size())
 
 
+func _camera(page: Loading) -> Camera3D:
+	var out := Camera3D.new()
+	page.get_viewport().add_child(out)
+	out.make_current()
+	return out
+
+
+func test_the_camera_that_saw_before_sees_again_after_it() -> void:
+	var page := await _loading(3)
+	var before := _camera(page)
+	await tree.process_frame
+	await tree.process_frame
+	check(page.get_viewport().get_camera_3d() != before, "its own camera sees while it draws")
+	await page.done
+	check(page.get_viewport().get_camera_3d() == before, "and the one before it again")
+
+
+func test_a_page_that_comes_while_it_draws_keeps_the_screen() -> void:
+	var page := await _loading(6)
+	_camera(page)
+	await tree.process_frame
+	await tree.process_frame
+	var opened := _camera(page)
+	await page.done
+	check(page.get_viewport().get_camera_3d() == opened, "the new page's camera sees")
+
+
 func test_the_start_page_opens_nothing_until_loading_is_done() -> void:
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray(["--scene=speed"])

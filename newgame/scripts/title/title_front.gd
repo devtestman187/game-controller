@@ -13,7 +13,6 @@ const CodeAhead := preload("res://scripts/code_ahead.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const LoadingScreen := preload("res://scripts/loading_screen.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
-const Style := preload("res://scripts/style.gd")
 const Device := preload("res://scripts/device.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -301,16 +300,11 @@ func _layout() -> void:
 	_bar.size = Vector2(area.size.x * BAR_WIDE, area.size.y * BAR_HIGH)
 	_bar.position = Vector2(area.get_center().x - _bar.size.x / 2.0,
 		area.end.y - area.size.y * BAR_BOTTOM - _bar.size.y)
-	var edge := int(_bar.size.y * LoadingScreen.EDGE_SHARE)
-	_bar.add_theme_stylebox_override("panel", LoadingScreen.round_box(Style.CARD, edge, _bar.size.y))
-	_fill.position = Vector2.ONE * _bar.size.y * LoadingScreen.EDGE_SHARE
-	_fill.add_theme_stylebox_override("panel", LoadingScreen.round_box(Style.ACCENT, 0, _bar.size.y))
+	LoadingScreen.dress_bar(_bar, _fill)
 
 
 func _show_bar() -> void:
-	var inside := _bar.size - Vector2.ONE * _bar.size.y * LoadingScreen.EDGE_SHARE * 2.0
-	_fill.size = Vector2(inside.x * reader.share(), inside.y)
-	_fill.visible = reader.share() > 0.0
+	LoadingScreen.fill_bar(_bar, _fill, reader.share())
 
 
 # The name is the page's child; the street moves it.
