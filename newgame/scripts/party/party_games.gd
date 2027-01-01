@@ -122,7 +122,11 @@ func give_result(party: Party) -> bool:
 	if party.phase != Party.Phase.GAME or game == null or not game.under_way():
 		return false
 	var result := game.result(party.players)
-	return game.is_over() and party.game_done(result)
+	if not game.is_over():
+		# A result that is not given yet counts if the party leaves the game before its ending is over.
+		party.ending = result
+		return false
+	return party.game_done(result)
 
 
 # Null for a kind a page plays.

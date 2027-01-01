@@ -6,6 +6,7 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const PartyRally := preload("res://scripts/party/party_rally.gd")
+const PodiumClock := preload("res://scripts/race/race_podium_clock.gd")
 
 const KIND := Result.Game.RALLY
 ## The 3-2-1 before a race goes on after a pause.
@@ -19,9 +20,15 @@ var options := Options.new()
 var race_file: RaceFile
 ## What is left of the 3-2-1 that holds the race after going on, for the page; 0 with no count.
 var resume_left_ms := 0
+## How long the ending runs after the race, before the party gets the result; 0 for none.
+var podium_ms := 0
+## The ending's clock, from the race being over until the next race or the race is left; null with none.
+var podium: PodiumClock
 
 var _rally := PartyRally.new()
 var _result: Result
+## Whether the party is in the game: the ending's time passes only there.
+var _playing := false
 
 
 func open(server: HostServer) -> void:
@@ -30,6 +37,7 @@ func open(server: HostServer) -> void:
 
 func start(players: Array[Player], game_seed: int) -> bool:
 	_result = null
+	podium = null
 	return _rally.start(race, options, game_seed, players)
 
 
@@ -40,12 +48,15 @@ func under_way() -> bool:
 func stop() -> void:
 	race.stop()
 	_result = null
+	podium = null
 
 
 # The count goes down after the race's picture, so that the whole of it is held: the race runs again in the picture
 # after its last.
 func step(delta_ms: int, exact_s: float) -> void:
 	race.step(delta_ms, exact_s)
+	if podium != null and _playing and not race.paused:
+		podium.step(delta_ms)
 	if resume_left_ms == 0:
 		return
 	resume_left_ms = maxi(0, resume_left_ms - delta_ms)
@@ -53,6 +64,7 @@ func step(delta_ms: int, exact_s: float) -> void:
 
 
 func hold(paused: bool, playing: bool) -> void:
+	_playing = playing
 	if paused or not playing:
 		resume_left_ms = 0
 	race.paused = paused or resume_left_ms > 0
@@ -61,7 +73,8 @@ func hold(paused: bool, playing: bool) -> void:
 # The players get a count again before the cars go. A race still in its start countdown begins that one anew, so that
 # there is never a second count after it; one whose cars are driving is held for a count first.
 func go_on() -> void:
-	if race.session == null:
+	# After the race nothing drives: no count, the ending goes on where it stood.
+	if race.session == null or _result != null:
 		return
 	if race.session.countdown_left_s() > 0.0:
 		race.session.restart_countdown()
@@ -84,11 +97,13 @@ func gone(seat: int) -> void:
 func result(players: Array[Player]) -> Result:
 	if race.session != null:
 		_result = _rally.read(race.session, players)
+	if _result != null and podium == null and podium_ms > 0:
+		podium = PodiumClock.new(podium_ms)
 	return _result
 
 
 func is_over() -> bool:
-	return _result != null
+	return _result != null and (podium == null or podium.over())
 
 
 func read_choices() -> void:

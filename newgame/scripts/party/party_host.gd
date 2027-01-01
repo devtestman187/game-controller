@@ -25,6 +25,7 @@ const ColorHelp := preload("res://scripts/party/color_help.gd")
 const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
+const PodiumClock := preload("res://scripts/race/race_podium_clock.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := Limits.PARTY_PLAYERS
@@ -55,6 +56,14 @@ var race_file: RaceFile:
 var resume_left_ms: int:
 	get:
 		return _games.rally.resume_left_ms
+## How long the Rally's ending runs before the party gets the result; 0 gives it none (a host with no screen).
+var podium_ms: int:
+	set(value):
+		_games.rally.podium_ms = value
+## The ending's clock, from the race being over until the next race or the race is left; else null.
+var podium: PodiumClock:
+	get:
+		return _games.rally.podium
 ## The Shape Race as the host runs it, for the big screen's page; null where a page plays it.
 var shape: ShapeGame:
 	get:

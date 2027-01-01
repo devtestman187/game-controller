@@ -79,8 +79,11 @@ static func _apply(party: Party, actor: int, what: What) -> void:
 		What.GO_ON:
 			party.go_on()
 		What.SKIP:
-			party.skip()
+			# A game that is over counts: skipping only cuts its ending short.
+			if not party.count_ending():
+				party.skip()
 		What.END:
+			party.count_ending()
 			party.end_party()
 		What.FRESH:
 			party.fresh()
