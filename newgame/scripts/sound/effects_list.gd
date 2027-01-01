@@ -44,6 +44,14 @@ const SHORT_GAP_S := 0.15
 const BOLT_GAP_S := 0.08
 const KIND_VOICES_MOST := 2
 const SHORT_VOICES_MOST := 6
+## A shared picture of two or more people hears every car: its bolts and boosts lie further apart and its bolts are
+## lower, or a race of four is a noise.
+const BOLT_CROWD_GAP_S := 0.35
+const BOOST_CROWD_GAP_S := 0.5
+const BOLT_CROWD_DB := -4.0
+## A drift has to hold this long for its sound, and a car's tires rest this long after their last one began to fade.
+const TIRE_HOLD_S := 0.15
+const TIRE_REST_S := 0.6
 
 ## By kind: the files' numbers, first and last; 0 for a file with none.
 const FILES: Dictionary[StringName, Array] = {
@@ -80,5 +88,14 @@ static func moves_with_cars(kind: StringName) -> bool:
 	return kind == TIRE or kind == GRAVEL
 
 
-static func gap_s(kind: StringName) -> float:
-	return BOLT_GAP_S if kind == BOLT else SHORT_GAP_S
+## `crowded`: on a shared picture of two or more people.
+static func gap_s(kind: StringName, crowded: bool) -> float:
+	if crowded and kind == BOOST:
+		return BOOST_CROWD_GAP_S
+	if kind == BOLT:
+		return BOLT_CROWD_GAP_S if crowded else BOLT_GAP_S
+	return SHORT_GAP_S
+
+
+static func level_db(kind: StringName, crowded: bool) -> float:
+	return LEVELS_DB[kind] + (BOLT_CROWD_DB if crowded and kind == BOLT else 0.0)

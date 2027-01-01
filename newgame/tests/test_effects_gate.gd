@@ -72,6 +72,13 @@ func _calm() -> void:
 	_effects().player.step(1.0)
 
 
+## Pictures on, and past the 0.15 s a drift has to hold before it sounds.
+func _drift_on() -> void:
+	await settle()
+	_effects().player.step(0.15)
+	await settle()
+
+
 func _mine() -> String:
 	return _session().players[0].id
 
@@ -129,12 +136,12 @@ func test_a_watched_car_s_skid_marks_sound_and_a_computer_car_s_do_not() -> void
 	await _calm()
 	_told.clear()
 	_set_car(_computer(), true, false)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 0, "a computer car")
 	_set_car(_mine(), true, false)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 1, "the player's car")
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 1, "one sound while it lasts")
 	_set_car(_mine(), false, false)
 	await settle()
@@ -149,7 +156,7 @@ func test_a_drift_without_skid_marks_is_not_heard() -> void:
 	_told.clear()
 	# On the grass there are no skid marks.
 	_set_car(_mine(), true, true)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 0, "on the grass")
 
 
@@ -159,7 +166,7 @@ func test_every_player_s_car_drifts_aloud_but_two_sounds_at_most() -> void:
 	_told.clear()
 	for player in _session().players:
 		_set_car(player.id, true, false)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 2, "three drift")
 
 
@@ -171,10 +178,10 @@ func test_an_away_player_s_car_is_not_heard_drifting() -> void:
 	_told.clear()
 	_session().set_away(_mine(), true)
 	_set_car(_mine(), true, false)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 0, "the computer drives it")
 	_session().set_away(_mine(), false)
-	await settle()
+	await _drift_on()
 	eq(_times("tire"), 1, "the player is back")
 
 
@@ -215,7 +222,7 @@ func test_a_pause_stops_tires_and_gravel() -> void:
 	await _in_race()
 	_set_car(_mine(), true, false)
 	_set_car(_computer(), false, true)
-	await settle()
+	await _drift_on()
 	check(_on(&"tire") == 1 and _on(&"gravel") == 1, "heard")
 	if not await _paused_by(Party.SCREEN):
 		return
@@ -283,7 +290,7 @@ func test_the_shape_race_has_none_of_the_race_s_sounds() -> void:
 func test_leaving_the_race_fades_the_cars_and_leaving_the_party_stops_everything() -> void:
 	await _in_race()
 	_set_car(_mine(), true, false)
-	await settle()
+	await _drift_on()
 	_effects().play(&"crowd_finish")
 	eq(_on(&"tire"), 1, "drifting")
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.PAUSE, _party().turn), "paused")

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Player := preload("res://scripts/sound/effects_player.gd")
 const List := preload("res://scripts/sound/effects_list.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
@@ -45,6 +46,7 @@ func hear(events: Array[RallySimEvent]) -> void:
 func leave() -> void:
 	_session = null
 	_events.clear()
+	_player.crowd(false)
 	_player.rest()
 	_player.fade_out(List.OPENING, OPENING_FADE_S)
 	_player.cut_short()
@@ -55,6 +57,7 @@ func leave() -> void:
 func picture(session: RaceSession, for_one: bool, resume_left_ms: int) -> void:
 	if session != _session:
 		_take_up(session)
+	_player.crowd(not for_one and session.players.size() > 1)
 	_follow_count(session, resume_left_ms)
 	if session.countdown_left_s() <= 0.0:
 		_player.fade_out(List.OPENING, OPENING_FADE_S)
@@ -122,13 +125,19 @@ func _follow_cars(session: RaceSession, for_one: bool) -> void:
 	_player.gravel(gravel)
 
 
-# The rules tell of no bolt, so the players' counts are watched.
+# The rules tell of no bolt, nor of the boost that a few of them earn, so the players' counts are watched.
 func _follow_bolts(session: RaceSession, for_one: bool) -> void:
 	for player in session.players:
 		var bolts := session.bolts_of(player.id)
 		if bolts > _bolts[player.id] and _watches(session, for_one, player.id):
 			_player.play(List.BOLT)
+			if _boosts_of(bolts) > _boosts_of(_bolts[player.id]):
+				_player.play(List.BOOST)
 		_bolts[player.id] = bolts
+
+
+static func _boosts_of(bolts: int) -> int:
+	return floori(bolts / float(Rules.BOLTS_PER_BOOST))
 
 
 # A bump is between two cars, and sounds once if either is watched.

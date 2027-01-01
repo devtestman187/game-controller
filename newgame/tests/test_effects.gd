@@ -41,6 +41,13 @@ func _player(there := true) -> Player:
 	return out
 
 
+## A drift held for the 0.15 s before its sound starts.
+func _drifts(player: Player, car: String) -> void:
+	player.drift(car, true)
+	player.step(0.15)
+	player.drift(car, true)
+
+
 func _end(player: Player) -> void:
 	tree.root.remove_child(player)
 	player.free()
@@ -89,10 +96,10 @@ func test_the_levels() -> void:
 		player.play(kind)
 		var voices := player.sounding(kind)
 		check(not voices.is_empty() and absf(voices[0].volume_db - wanted[kind]) < 0.01, str(kind))
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.gravel(true)
 	player.step(0.3)
-	var tire := player.sounding(&"tire")
+	var tire :=player.sounding(&"tire")
 	check(not tire.is_empty() and absf(tire[0].volume_db + 10.0) < 0.01, "tire")
 	var stones := player.sounding(&"gravel")
 	check(not stones.is_empty() and absf(stones[0].volume_db + 20.0) < 0.01, "gravel")
@@ -103,10 +110,11 @@ func test_the_levels() -> void:
 
 func test_two_tires_at_most() -> void:
 	var player := _player()
-	for car: String in ["a", "b", "c"]:
-		player.drift(car, true)
+	for i in 2:
+		for car: String in ["a", "b", "c"]:
+			player.drift(car, true)
+		player.step(0.15)
 	player.drift("a", true)
-	player.step(0.1)
 	eq(player.sounding(&"tire").size(), 2, "three cars drift")
 	_end(player)
 
@@ -114,7 +122,7 @@ func test_two_tires_at_most() -> void:
 # The fade takes 0.12 s.
 func test_a_drift_that_ends_fades() -> void:
 	var player := _player()
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.step(0.3)
 	player.drift("a", false)
 	player.step(0.06)
@@ -130,7 +138,7 @@ func test_a_drift_that_ends_fades() -> void:
 # The sound is 1 s long: 0.12 s before its end the next one starts over it.
 func test_a_long_drift_goes_on_with_another() -> void:
 	var player := _player()
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.step(0.87)
 	var first := player.sounding(&"tire")
 	player.step(0.02)
@@ -162,7 +170,7 @@ func test_one_gravel_loop_fades_in_and_out() -> void:
 
 func test_a_pause_stops_tires_and_gravel() -> void:
 	var player := _player()
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.gravel(true)
 	player.step(0.1)
 	player.hold(true)
@@ -170,7 +178,7 @@ func test_a_pause_stops_tires_and_gravel() -> void:
 	player.gravel(true)
 	eq(player.sounding(&"tire").size() + player.sounding(&"gravel").size(), 0, "paused")
 	player.hold(false)
-	player.drift("a", true)
+	_drifts(player, "a")
 	eq(player.sounding(&"tire").size(), 1, "going on")
 	_end(player)
 
@@ -197,7 +205,7 @@ func test_the_background_is_silent_and_so_is_the_music_at_nothing() -> void:
 # 4 dB down while a crowd or fireworks play, back in 0.5 s.
 func test_the_music_s_dip_comes_back() -> void:
 	var player := _player()
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.step(0.1)
 	eq(player.duck_db(), 0.0, "a tire leaves the music")
 	player.play(&"crowd_finish")
@@ -224,7 +232,7 @@ func test_a_fade_ends_a_crowd() -> void:
 func test_a_file_that_is_not_there_is_left_out() -> void:
 	var player := _player(false)
 	player.play(&"firework")
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.gravel(true)
 	player.step(0.1)
 	eq(player.sounding(&"firework").size(), 0, "nothing")
@@ -276,7 +284,7 @@ func test_each_start_is_told_with_its_file() -> void:
 # Rest: what moves with the cars fades (tires 0.12 s, gravel 0.2 s), a crowd goes on. Stop: everything goes.
 func test_rest_ends_what_moves_and_stop_all_ends_everything() -> void:
 	var player := _player()
-	player.drift("a", true)
+	_drifts(player, "a")
 	player.gravel(true)
 	player.play(&"crowd_finish")
 	player.step(0.3)

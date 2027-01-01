@@ -42,6 +42,7 @@ var _dip := 0.0
 var _volume := 0
 var _held := false
 var _away := false
+var _crowded := false
 
 
 func _notification(what: int) -> void:
@@ -64,6 +65,11 @@ func load_ahead() -> void:
 	_files.ask()
 
 
+## Whether more people than one look at the same picture.
+func crowd(many: bool) -> void:
+	_crowded = many
+
+
 ## One sound of `kind`, once.
 func play(kind: StringName) -> void:
 	_start(kind)
@@ -74,11 +80,13 @@ func rest() -> void:
 	for voice in _voices:
 		if voice.car != "":
 			_let_go(voice, TIRE_FADE_S)
+	_limit.drifts_over()
 	gravel(false)
 
 
 ## The screen has left the game: nothing goes on.
 func stop_all() -> void:
+	_limit.drifts_over()
 	for voice: Voice in _voices.duplicate():
 		_drop(voice)
 
@@ -120,7 +128,9 @@ func drift(car: String, on: bool) -> void:
 			mine = true
 			if not on:
 				_let_go(voice, TIRE_FADE_S)
-	if on and not mine and not _held and _drifting() < TIRES_MOST:
+	if not on:
+		_limit.drift_over(car)
+	elif not mine and not _held and _limit.tires_may(car) and _drifting() < TIRES_MOST:
 		var voice := _start(List.TIRE)
 		if voice != null:
 			voice.car = car
@@ -151,6 +161,7 @@ func gravel(on: bool) -> void:
 func hold(paused: bool) -> void:
 	_held = paused
 	if paused:
+		_limit.drifts_over()
 		for voice: Voice in _voices.duplicate():
 			if List.moves_with_cars(voice.kind):
 				_drop(voice)
@@ -229,6 +240,8 @@ func _cross(voice: Voice) -> void:
 
 
 func _let_go(voice: Voice, fade_s: float) -> void:
+	if voice.car != "":
+		_limit.tires_faded(voice.car)
 	voice.car = ""
 	voice.change = -1.0 / fade_s
 
@@ -256,6 +269,7 @@ func _start(kind: StringName) -> Voice:
 	voice.node = AudioStreamPlayer.new()
 	voice.node.stream = stream
 	voice.node.bus = BUS
+	voice.level_db = List.level_db(kind, _crowded)
 	add_child(voice.node)
 	_show(voice)
 	voice.node.play()
@@ -269,11 +283,11 @@ func _start(kind: StringName) -> Voice:
 
 func _may_start_short(kind: StringName) -> bool:
 	var in_all := _voices.filter(func(v: Voice) -> bool: return v.kind in List.SHORT).size()
-	return not _short_held and not _away and _limit.allows(kind, sounding(kind).size(), in_all)
+	return not _short_held and not _away and _limit.allows(kind, sounding(kind).size(), in_all, _crowded)
 
 
 func _show(voice: Voice) -> void:
-	voice.node.volume_linear = voice.share * db_to_linear(List.LEVELS_DB[voice.kind])
+	voice.node.volume_linear = voice.share * db_to_linear(voice.level_db)
 
 
 func _drop(voice: Voice) -> void:
