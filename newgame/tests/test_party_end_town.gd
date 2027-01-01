@@ -10,8 +10,6 @@ const Kit := preload("res://scripts/speed_kit.gd")
 
 ## The size a name had on the end page before the town, at TV, SMALL, PHONE, TABLET: it stays the floor.
 const NAME_FLOOR_PX: Array[int] = [40, 17, 17, 27]
-## Longer than the lawn's fade.
-const FADE_LIMIT_S := 1.0
 ## Color 7 of the eight, picked with a hat that is not its own (the bow).
 const GREEN := 7
 const GREEN_INK := "#2a8448"
@@ -153,7 +151,7 @@ func test_while_the_town_builds_the_title_and_buttons_stand_on_plain_lawn() -> v
 	eq(_words("Title"), "", "no words before the crown sits")
 	check(page.ending.again.is_visible_in_tree() and page.ending.new_party.is_visible_in_tree(), "both buttons")
 	await _stand()
-	await tree.create_timer(FADE_LIMIT_S).timeout
+	await TownState.faded(tree)
 	eq([lawn.modulate.a, page.town.view.signs.modulate.a], [0.0, 1.0], "the town fades in")
 
 
@@ -182,7 +180,7 @@ func _check_clear(points: Array[int], screen: Array) -> void:
 	_give_houses(points.size(), MANY_GAMES)
 	await _picture()
 	await _stand()
-	await tree.create_timer(FADE_LIMIT_S).timeout
+	await TownState.faded(tree)
 	page.ending.advance(LANDED_S)
 	var at := "%s with %s" % [screen[0], points]
 	var card := _named("TitleCard")

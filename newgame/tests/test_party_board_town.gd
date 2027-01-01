@@ -189,6 +189,7 @@ func test_while_the_town_builds_the_words_and_button_stand_on_plain_lawn() -> vo
 	eq(page.town.view.signs.modulate.a, 0.0, "no sign before the town")
 	check(_named("Next").is_visible_in_tree() and page.board.next.is_visible_in_tree(), "words and Next game")
 	await _stand()
+	# Waited for and not stepped: the one place that shows that the fade runs by itself.
 	await tree.create_timer(FADE_LIMIT_S).timeout
 	eq([lawn.modulate.a, page.town.view.signs.modulate.a], [0.0, 1.0], "the town fades in")
 
@@ -280,7 +281,7 @@ func test_the_lobby_after_a_board_waits_under_the_lawn_for_its_own_town() -> voi
 	check(page.town.view.ahead.left() > 0, "the town is changed for the lobby")
 	eq([lawn.modulate.a, page.town.view.signs.modulate.a], [1.0, 0.0], "not seen while it changes")
 	await _stand()
-	await tree.create_timer(FADE_LIMIT_S).timeout
+	await TownState.faded(tree)
 	eq([lawn.modulate.a, page.town.view.signs.modulate.a], [0.0, 1.0], "then it fades in")
 
 
@@ -320,8 +321,8 @@ func _check_clear(players: int, screen: Array) -> void:
 	_party().games_played = 4
 	await _picture()
 	await _stand()
-	await tree.create_timer(FADE_LIMIT_S).timeout
-	var at := "%s with %d" % [screen[0], players]
+	await TownState.faded(tree)
+	var at :="%s with %d" % [screen[0], players]
 	var card := _named("NextCard")
 	if card == null:
 		check(false, "no card at " + at)
