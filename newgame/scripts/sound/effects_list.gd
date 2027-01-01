@@ -90,6 +90,14 @@ static func paths(kind: StringName) -> Array[String]:
 	return out
 
 
+## Whether this file's sound can start while cars drive, and so must start at no cost. The crowds and fireworks start once.
+static func starts_while_driving(path: String) -> bool:
+	for kind: StringName in FILES:
+		if (kind in SHORT or moves_with_cars(kind)) and path in paths(kind):
+			return true
+	return false
+
+
 static func engine_trim_db(type: String, step: int) -> float:
 	return ENGINE_TRIM_DB[type][step] if ENGINE_TRIM_DB.has(type) else 0.0
 
