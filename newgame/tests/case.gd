@@ -46,6 +46,9 @@ const RACE_MOST_PICTURES := int((PartyRules.GOAL_MS + PartyRules.CARD_MS + NetPo
 	+ (NetRallyRules.COUNTDOWN_S + NetRallyRules.HARD_STOP_S) * 10
 ## The most goes at a time measurement before its smallest counts as what the work costs.
 const TIMING_TRIES := 12
+## After the first few goes each next one waits this long: a neighbor's busy second would spoil all of them at once.
+const TIMING_QUICK := 3
+const TIMING_REST_MS := 200
 
 var tree: SceneTree
 var checks := 0
@@ -136,6 +139,8 @@ func skip(why: String) -> void:
 func smallest(measure: Callable, limit: float) -> Array[float]:
 	var best: Array[float] = []
 	for attempt in TIMING_TRIES:
+		if attempt >= TIMING_QUICK:
+			OS.delay_msec(TIMING_REST_MS)
 		var took: Array[float] = await measure.call()
 		if best.is_empty():
 			best = took.duplicate()
