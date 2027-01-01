@@ -22,6 +22,12 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const HouseMoment := preload("res://scripts/house/house_moment.gd")
 const HouseMomentShow := preload("res://scripts/house/house_moment_show.gd")
 
+## The reward time is a sum of picture times: this much early is in time.
+const SAME_S := 0.001
+
+## A winner's new floor, with its prize, was seen coming and has landed on the house, for its sound. Never for a town
+## that stands only after that.
+var prize_landed := false
 ## Set before show_host: whether a finger can press this screen.
 var finger := false
 ## Whether the town is on the screen behind this page.
@@ -53,6 +59,8 @@ var _card := RewardHeadline.new()
 var _asked := 0
 ## Null until the town first stands here, and where there is nothing to play.
 var _moment: HouseMomentShow
+## Whether a winner's floor has been posed on its way down.
+var _prize_coming := false
 
 
 func _init() -> void:
@@ -152,8 +160,22 @@ func _play() -> void:
 		_moment.finish()
 	elif _moment != null:
 		_moment.pose(time_s)
+	if _moment != null:
+		_watch_prize(time_s)
 	_card.visible = not _card.searching and not _card.lines.is_empty() \
 		and (_moment == null or _moment.is_over() or _moment.times.cheer(time_s) > 0.0)
+
+
+# The first winner's floor to land.
+func _watch_prize(time_s: float) -> void:
+	var lands := INF
+	for i in _ahead.lots.size():
+		if _ahead.lots[i].cheers and not _ahead.lots[i].rewards.is_empty():
+			lands = minf(lands, _moment.times.lands_s(i))
+	if time_s < lands - SAME_S:
+		_prize_coming = true
+	elif _prize_coming:
+		prize_landed = true
 
 
 # Without a result the houses' newest floors are not from a game just played.

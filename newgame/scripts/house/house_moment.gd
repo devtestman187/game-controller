@@ -62,6 +62,11 @@ func opened(house: int, time_s: float) -> float:
 	return 0.0 if _stars[house] == 0 else eased(time_s, _from_s(house) - LIFT_S, LIFT_S)
 
 
+## When the house's new floor, with what was won on it, has landed.
+func lands_s(house: int) -> float:
+	return _from_s(house) + GROUP_S * TRAVEL_SHARE
+
+
 ## How far floor `floor` of the new ones (0 the lower) has come in; 0 while it is not to be seen.
 func arrived(house: int, floor: int, time_s: float) -> float:
 	if floor >= floors_of(house):

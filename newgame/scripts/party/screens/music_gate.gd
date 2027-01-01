@@ -11,6 +11,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
+const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 
 ## The title, the lobby and the town; the winners' moment and the party's end.
 const PAGE_FILE := "dance-c.ogg"
@@ -32,7 +33,8 @@ func _init() -> void:
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
-func follow(host: HostPage, joined: bool, finger := false) -> void:
+## `pages`: the points pages, for the effects.
+func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = null) -> void:
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
@@ -42,7 +44,7 @@ func follow(host: HostPage, joined: bool, finger := false) -> void:
 	var row := _chosen_row()
 	if not joined:
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
-	effects.follow(host, joined, finger, choices.volume)
+	effects.follow(host, joined, finger, choices.volume, pages)
 	player.set_volume(choices.volume)
 	# Quieter in a pause, but not while a piece is being picked there.
 	player.set_quiet(party != null and party.paused and row == "")

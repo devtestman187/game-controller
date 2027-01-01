@@ -47,6 +47,13 @@ var writes := 0
 var shows_town: bool:
 	get:
 		return _lawn.shows
+## Whether a crown sits on a winner's toy, and whether the fireworks are up behind the houses.
+var crown_seen: bool:
+	get:
+		return _show != null and _show.crown_seen
+var fireworks_seen: bool:
+	get:
+		return _show != null and _show.fireworks_seen
 var again := Parts.main_button("Again", "Play again")
 var new_party := Parts.button("NewParty", "New party")
 

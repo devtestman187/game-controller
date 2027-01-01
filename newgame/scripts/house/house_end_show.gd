@@ -19,6 +19,11 @@ const Step := preload("res://scripts/town/town_step.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
+## Whether a winner's crown sits on their toy in the picture last posed, and whether the evening's fireworks are up in
+## it; for their sounds.
+var crown_seen := false
+var fireworks_seen := false
+
 ## A toy's meta: the pose this show last gave it.
 const POSED := &"end_pose"
 ## A winner's crown comes in this large beside its size in the sky; several come smaller, so that they pass side by side.
@@ -104,6 +109,10 @@ func play(seconds: float) -> void:
 			toy.set_meta(POSED, str(wins))
 	_place_crowns(HouseEnd.down(seconds))
 	_play_fireworks(seconds - HouseEnd.SITS_S)
+	crown_seen = sits and not _winners.is_empty() and _view.toy_of(_winners[0]) != null
+	# Placed only once every toy stands, and hidden where no sky is free for them.
+	fireworks_seen = crown_seen and not _placed_for.is_empty() and _fireworks.visible \
+		and seconds - HouseEnd.SITS_S < Finale.LASTS_S
 
 
 ## The town is every page's: the toys are dressed as they were and the one crown is left.

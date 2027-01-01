@@ -1,0 +1,239 @@
+## The sounds of the moments away from the race: the winners' firework, the trophy's crowd and the crown's at the end,
+## through the real shell. The sounds are tones made here.
+extends "res://tests/music_case.gd"
+
+const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
+const Match := preload("res://scripts/shape/shape_match.gd")
+const Entry := preload("res://scripts/party/party_entry.gd")
+const TownState := preload("res://tests/town_state.gd")
+
+## Each sound's kind, in the order the sounds started.
+var _told: Array[String] = []
+
+
+func _init() -> void:
+	super()
+	EffectsGate.default_loader = func() -> MusicLoader: return FakeLoader.new()
+
+
+func _effects() -> EffectsGate:
+	return _gate().effects
+
+
+func _times(kind: String) -> int:
+	return _told.count(kind)
+
+
+## How many of `kind` sound on, once 0.31 s have passed: a fade takes 0.3 s and the tone 1 s.
+func _left(kind: StringName) -> int:
+	_effects().player.step(0.31)
+	return _effects().player.sounding(kind).size()
+
+
+## A party of `count` in its first game, of the kinds given, with the sounds heard from the card on.
+func _in_game(count: int, kinds: Array[int]) -> void:
+	players = count
+	await _to_card()
+	_party().kinds = kinds
+	_told.clear()
+	_effects().player.started.connect(func(kind: StringName, _path: String) -> void: _told.append(String(kind)))
+	await _to_phase(Party.Phase.GAME)
+	await _to_driving()
+
+
+## The game's result by hand: the players in the order given, 0 for a computer car.
+func _done(places: Array[int]) -> void:
+	var result := Result.new()
+	result.kind = _party().kind() as Result.Game
+	result.places = places
+	check(_party().game_done(result), "the game is taken")
+	await _pictures(3)
+
+
+func _rally_over(places: Array[int] = [1]) -> void:
+	# The other game comes next: at the results the party already counts that one.
+	await _in_game(1, [Result.Game.RALLY, Result.Game.SHAPE_RACE] as Array[int])
+	await _done(places)
+
+
+## A Shape Race of two sides, played until its match is over: no phone is connected, so both sides count as gone and
+## nobody has won. `winner` is then written by hand.
+func _shape_over(winner: int) -> void:
+	await _in_game(2, [Result.Game.SHAPE_RACE] as Array[int])
+	var game_match: Match = page.host.party_host.shape.game_match
+	for i in MOST_PICTURES:
+		if game_match.phase == Match.Phase.OVER:
+			break
+		await _pictures(1)
+	eq([game_match.boards.size(), game_match.phase], [2, Match.Phase.OVER], "two sides, over")
+	game_match.winner = winner
+	await _pictures(2)
+
+
+## From the results to the reward, its town built. A lone player's floor lands at 0.6 + 0.7 = 1.3 s.
+func _to_reward() -> void:
+	_party().next_step()
+	await _pictures(1)
+	eq(_party().phase, Party.Phase.REWARD, "the reward")
+	TownState.run(page.town.view)
+	await settle()
+
+
+## A party that is over, `points` by seat, the town built and the end's clock in the test's hands.
+func _to_end(points: Array[int], floors := 1) -> void:
+	await _in_game(points.size(), [Result.Game.RALLY] as Array[int])
+	_party().skip()
+	await _pictures(1)
+	for i in points.size():
+		var player := _party().player(i + 1)
+		player.points = points[i]
+		player.entries.clear()
+		for game in floors:
+			player.entries.append(Entry.of("", 3))
+	await _end_again()
+
+
+func _end_again() -> void:
+	_party().end_party()
+	await _pictures(1)
+	page.ending.set_process(false)
+	TownState.run(page.town.view)
+	await settle()
+
+
+func _advance(seconds: float) -> void:
+	page.ending.advance(seconds)
+	await settle()
+
+
+func test_a_rally_s_winner_has_one_firework() -> void:
+	await _in_game(1, [Result.Game.RALLY, Result.Game.SHAPE_RACE] as Array[int])
+	eq(_times("firework"), 0, "still driving")
+	await _done([1])
+	eq(_times("firework"), 1, "the winner is shown")
+	await _pictures(5)
+	eq(_times("firework"), 1, "once")
+	eq(_times("show"), 0, "no show")
+
+
+## The results name nobody then.
+func test_a_computer_car_that_wins_has_none() -> void:
+	await _rally_over([0, 1])
+	eq(_times("firework"), 0, "nobody is shown as winner")
+
+
+func test_a_finished_shape_race_has_one_firework_and_none_again_at_its_results() -> void:
+	await _shape_over(0)
+	eq(_times("firework"), 1, "the winners cheer")
+	await _to_phase(Party.Phase.RESULTS)
+	eq(_times("firework"), 1, "once a game, also with two winners")
+
+
+func test_a_shape_race_nobody_wins_has_none() -> void:
+	await _shape_over(Match.NOBODY)
+	await _to_phase(Party.Phase.RESULTS)
+	eq(_times("firework"), 0, "a draw")
+
+
+func test_the_trophy_s_crowd_comes_as_the_floor_lands_and_once() -> void:
+	await _rally_over()
+	await _to_reward()
+	# 1.2 s: still 0.1 s above its place.
+	while _party().reward_ms < 1200:
+		await _pictures(1)
+	eq(_times("crowd_trophy"), 0, "still coming down")
+	while _party().reward_ms < 1400:
+		await _pictures(1)
+	eq(_times("crowd_trophy"), 1, "landed")
+	await _pictures(10)
+	eq(_times("crowd_trophy"), 1, "once")
+
+
+func test_a_moment_skipped_before_the_landing_has_no_trophy_crowd() -> void:
+	await _rally_over()
+	await _to_reward()
+	_party().next_step()
+	await _pictures(30)
+	eq(_times("crowd_trophy"), 0, "never landed")
+
+
+## The one player was away: a floor, but no prize.
+func test_a_moment_nobody_won_has_no_trophy_crowd() -> void:
+	await _in_game(1, [Result.Game.RALLY] as Array[int])
+	var result := Result.new()
+	result.places = [1]
+	result.away = [1]
+	check(_party().game_done(result), "the game is taken")
+	await _pictures(3)
+	await _to_reward()
+	await _pictures(40)
+	eq(_times("crowd_trophy"), 0, "no prize")
+
+
+func test_the_crown_s_crowd_and_the_show_come_as_the_crown_sits_and_once() -> void:
+	await _to_end([5, 2] as Array[int])
+	# The crown sits at 0.6 + 1.2 = 1.8 s, and the first rocket leaves then.
+	await _advance(1.6)
+	eq(_times("crowd_crown") + _times("show"), 0, "the crown is on its way")
+	await _advance(0.3)
+	eq(_times("crowd_crown"), 1, "it sits")
+	eq(_times("show"), 1, "the fireworks are up")
+	await _advance(3.0)
+	eq([_times("crowd_crown"), _times("show"), _times("firework")], [1, 1, 0], "once each")
+
+
+func test_an_end_page_opened_again_does_not_play_them_again() -> void:
+	await _to_end([5, 2] as Array[int])
+	await _advance(2.0)
+	# Nothing the game does reopens it within one end; the page is taken down by hand.
+	page._points.close_end()
+	await _pictures(1)
+	page.ending.set_process(false)
+	TownState.run(page.town.view)
+	await _advance(2.0)
+	eq([_times("crowd_crown"), _times("show")], [1, 1], "once for this end")
+
+
+func test_the_next_party_s_end_plays_them_again() -> void:
+	await _to_end([5, 2] as Array[int])
+	await _advance(2.0)
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.AGAIN, _party().turn), "again")
+	await _pictures(1)
+	eq(_left(&"crowd_crown") + _left(&"show"), 0, "gone with the page")
+	_party().player(1).points = 5
+	await _end_again()
+	await _advance(2.0)
+	eq([_times("crowd_crown"), _times("show")], [2, 2], "the next end")
+
+
+## Alone, a tower that did not reach the crown's height gets neither.
+func test_an_end_without_a_crown_has_neither() -> void:
+	await _to_end([0] as Array[int], 0)
+	await _advance(4.0)
+	eq(_times("crowd_crown") + _times("show"), 0, "no crown, no fireworks")
+
+
+func test_leaving_the_results_takes_the_firework_along() -> void:
+	await _rally_over()
+	eq(_effects().player.sounding(&"firework").size(), 1, "sounding")
+	_party().next_step()
+	await _pictures(1)
+	eq(_left(&"firework"), 0, "faded out with its page")
+
+
+func test_leaving_the_party_stops_the_moment_s_sounds() -> void:
+	await _to_end([5, 2] as Array[int])
+	await _advance(2.0)
+	eq(_effects().player.sounding(&"show").size(), 1, "sounding")
+	page.go_back()
+	await settle()
+	check(page.host == null, "on the title")
+	eq(_effects().player.sounding(&"show").size() + _effects().player.sounding(&"crowd_crown").size(), 0, "stopped")
+
+
+func test_a_phone_that_joined_and_music_at_nothing_hear_no_moment() -> void:
+	Choices.current().volume = 0
+	await _rally_over()
+	Choices.current().volume = 60
+	await _pictures(3)
+	eq(_times("firework"), 0, "off then, and nothing late")
