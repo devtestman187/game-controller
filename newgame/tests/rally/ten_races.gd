@@ -18,9 +18,10 @@ const Steer := preload("res://scripts/rally/steer.gd")
 
 const FIXTURE_PATH := "res://tests/rally/ten_races.json"
 ## [name, track, players, seed, laps, driver strength, away spans]. A span is [player, from step, to step], -1 for
-## never back. One player races three computer cars.
+## never back. One player races three computer cars. The first race's seed is one whose cars meet something that slows
+## them (23 since the starting grid; 22 had none then).
 const SESSIONS: Array[Array] = [
-	["alone on loop_b, away and back", "loop_b", 1, 22, 2, 0.5, [[0, 600, 1500]]],
+	["alone on loop_b, away and back", "loop_b", 1, 23, 2, 0.5, [[0, 600, 1500]]],
 	["alone on loop_a", "loop_a", 1, 12, 1, 1.0, []],
 	["four on loop_b, three away", "loop_b", 4, 13, 2, 0.5, [[0, 300, 900], [1, 600, -1], [2, 1200, 1800]]],
 	["four on loop_a, two away", "loop_a", 4, 14, 1, 0.5, [[2, 300, -1], [3, 500, 1100]]],
