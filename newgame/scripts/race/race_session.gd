@@ -150,6 +150,11 @@ func set_away(id: String, away: bool) -> void:
 		_away[id] = away
 
 
+## Whether the computer drives that player's car for now.
+func is_away(id: String) -> bool:
+	return _away.get(id, false)
+
+
 ## Lets `delta_s` seconds pass with the first player holding `player_steer`, as run_for() does.
 func advance(delta_s: float, player_steer: Steer.Kind) -> Array[RallySimEvent]:
 	set_input(players[0].id, player_steer)

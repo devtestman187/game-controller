@@ -247,3 +247,45 @@ func test_the_sounds_and_their_credits_go_into_both_exports() -> void:
 	var text := FileAccess.get_file_as_string("res://assets/sounds/CREDITS.md")
 	check(text.contains("Sound effects computed for this game"), "the computed ones")
 	check(text.contains("Stable Audio 3 (Stability AI)"), "the generated ones")
+
+
+func test_the_app_going_into_the_background_silences_the_effects() -> void:
+	var player := _player()
+	player.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var bus := AudioServer.get_bus_index("Effects")
+	check(bus >= 0 and AudioServer.is_bus_mute(bus), "muted")
+	player.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	check(bus >= 0 and not AudioServer.is_bus_mute(bus), "heard again")
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(bus >= 0 and AudioServer.is_bus_mute(bus), "muted without the focus")
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(bus >= 0 and not AudioServer.is_bus_mute(bus), "heard with it")
+	_end(player)
+
+
+func test_each_start_is_told_with_its_file() -> void:
+	var player := _player()
+	var told: Array[String] = []
+	player.started.connect(func(kind: StringName, path: String) -> void:
+		told.append("%s %s" % [kind, path.get_file()]))
+	player.play(&"show")
+	eq(told, ["show firework-3.ogg"] as Array[String], "told")
+	_end(player)
+
+
+# Rest: what moves with the cars fades (tires 0.12 s, gravel 0.2 s), a crowd goes on. Stop: everything goes.
+func test_rest_ends_what_moves_and_stop_all_ends_everything() -> void:
+	var player := _player()
+	player.drift("a", true)
+	player.gravel(true)
+	player.play(&"crowd_finish")
+	player.step(0.3)
+	player.rest()
+	player.step(0.25)
+	eq(player.sounding(&"tire").size() + player.sounding(&"gravel").size(), 0, "at rest")
+	eq(player.sounding(&"crowd_finish").size(), 1, "the crowd goes on")
+	player.stop_all()
+	eq(player.sounding(&"crowd_finish").size(), 0, "stopped")
+	eq(player.find_children("*", "AudioStreamPlayer", false, false).filter(
+		func(node: Node) -> bool: return not node.is_queued_for_deletion()).size(), 0, "no player left")
+	_end(player)

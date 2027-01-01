@@ -26,6 +26,14 @@ func _init() -> void:
 	file.close()
 	MusicList.default_folder = folder
 	MusicGate.default_loader = func() -> MusicLoader: return FakeLoader.new()
+	# The music is measured alone: a crowd would turn it down (test_effects_gate.gd has that).
+	NetEffectsGate.default_loader = _never_loads
+
+
+static func _never_loads() -> MusicLoader:
+	var loader := FakeLoader.new()
+	loader.holding = true
+	return loader
 
 
 func unmount() -> void:

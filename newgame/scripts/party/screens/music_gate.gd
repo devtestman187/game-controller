@@ -10,6 +10,7 @@ const Party := preload("res://scripts/party/party.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
+const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 
 ## The title, the lobby and the town; the winners' moment and the party's end.
 const PAGE_FILE := "dance-c.ogg"
@@ -19,16 +20,19 @@ const WIN_FILE := "pop-a.ogg"
 static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.new()
 
 var player := MusicPlayer.new()
+## The sound effects' gate: they are off and on with the music.
+var effects := EffectsGate.new()
 
 
 func _init() -> void:
 	name = "MusicGate"
 	player.loader = default_loader.call()
 	add_child(player)
+	add_child(effects)
 
 
-## Call every picture. `joined`: this device is somebody else's controller.
-func follow(host: HostPage, joined: bool) -> void:
+## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
+func follow(host: HostPage, joined: bool, finger := false) -> void:
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
@@ -38,8 +42,10 @@ func follow(host: HostPage, joined: bool) -> void:
 	if not joined:
 		var row := _chosen_row()
 		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
+	effects.follow(host, joined, finger, choices.volume)
 	player.set_volume(choices.volume)
 	player.set_quiet(party != null and party.paused)
+	player.set_duck(effects.player.duck_db())
 	if piece == null:
 		player.want("")
 	else:

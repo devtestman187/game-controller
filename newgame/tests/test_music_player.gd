@@ -221,3 +221,12 @@ func test_a_piece_that_cannot_load_is_asked_for_once() -> void:
 	_pass(2.0)
 	eq(loader.asked, ["tone_x"] as Array[String], "asked")
 	eq(_voices().size(), 0, "voices")
+
+
+## 60% turned down by 4 dB: 0.6 * 10^(-4/20) = 0.6 * 0.631 = 0.3786.
+func test_the_music_is_turned_down_by_the_duck_and_comes_back() -> void:
+	await _make()
+	player.set_duck(-4.0)
+	check(absf(_bus_level() - 0.3786) < 0.001, "ducked: %f" % _bus_level())
+	player.set_duck(0.0)
+	check(absf(_bus_level() - 0.6) < 0.001, "back: %f" % _bus_level())

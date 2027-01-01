@@ -30,6 +30,9 @@ class Voice:
 	var age_s := 0.0
 
 
+## A sound started, with its file.
+signal started(kind: StringName, path: String)
+
 var loader := MusicLoader.new()
 
 var _streams: Dictionary[String, AudioStream] = {}
@@ -41,6 +44,13 @@ var _dip := 0.0
 var _volume := 0
 var _held := false
 var _away := false
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		set_away(true)
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		set_away(false)
 
 
 func _ready() -> void:
@@ -65,6 +75,24 @@ func play(kind: StringName) -> void:
 	_start(kind)
 
 
+## The cars stand or are gone: the tires and the gravel fade out, a crowd or fireworks go on.
+func rest() -> void:
+	for voice in _voices:
+		if voice.car != "":
+			_let_go(voice, TIRE_FADE_S)
+	gravel(false)
+
+
+## The screen has left the game: nothing goes on.
+func stop_all() -> void:
+	for voice: Voice in _voices.duplicate():
+		_drop(voice)
+
+
+func held() -> bool:
+	return _held
+
+
 func fade_out(kind: StringName, fade_s: float) -> void:
 	for voice in _voices:
 		if voice.kind == kind:
@@ -73,11 +101,14 @@ func fade_out(kind: StringName, fade_s: float) -> void:
 
 ## Call as often as wanted: a car that drifts on keeps its sound.
 func drift(car: String, on: bool) -> void:
-	var mine := _voices.filter(func(v: Voice) -> bool: return v.car == car)
-	if not on:
-		for voice: Voice in mine:
-			_let_go(voice, TIRE_FADE_S)
-	elif mine.is_empty() and not _held and _drifting() < TIRES_MOST:
+	# No list is made here: the gate calls this for every car in every picture.
+	var mine := false
+	for voice in _voices:
+		if voice.car == car:
+			mine = true
+			if not on:
+				_let_go(voice, TIRE_FADE_S)
+	if on and not mine and not _held and _drifting() < TIRES_MOST:
 		var voice := _start(List.TIRE)
 		if voice != null:
 			voice.car = car
@@ -85,8 +116,10 @@ func drift(car: String, on: bool) -> void:
 
 ## One loop for the whole screen.
 func gravel(on: bool) -> void:
-	var loops := _voices.filter(func(v: Voice) -> bool: return v.kind == List.GRAVEL)
-	var loop: Voice = null if loops.is_empty() else loops[0]
+	var loop: Voice = null
+	for voice in _voices:
+		if voice.kind == List.GRAVEL:
+			loop = voice
 	if not on:
 		if loop != null:
 			loop.change = -1.0 / GRAVEL_FADE_S
@@ -185,7 +218,10 @@ func _let_go(voice: Voice, fade_s: float) -> void:
 
 
 func _drifting() -> int:
-	return _voices.filter(func(v: Voice) -> bool: return v.car != "").size()
+	var count := 0
+	for voice in _voices:
+		count += int(voice.car != "")
+	return count
 
 
 ## Null where nothing starts: off, or the file is not there.
@@ -208,6 +244,7 @@ func _start(kind: StringName) -> Voice:
 	voice.node.play()
 	voice.node.stream_paused = _away
 	_voices.append(voice)
+	started.emit(kind, path)
 	return voice
 
 

@@ -26,6 +26,7 @@ var _fade_s := 0.0
 var _back_from := 1.0
 var _volume := 0
 var _quiet := false
+var _duck_db := 0.0
 var _away := false
 
 
@@ -69,6 +70,13 @@ func set_away(away: bool) -> void:
 	for voice: AudioStreamPlayer in [_front, _back]:
 		if voice != null:
 			voice.stream_paused = away
+
+
+## How far the sound effects turn the music down, in dB; 0 for not at all.
+func set_duck(db: float) -> void:
+	if db != _duck_db:
+		_duck_db = db
+		_set_bus()
 
 
 func playing_path() -> String:
@@ -185,5 +193,5 @@ func _set_bus() -> void:
 		AudioServer.set_bus_name(bus, BUS)
 		AudioServer.set_bus_send(bus, "Master")
 	var share := QUIET_SHARE if _quiet else 1.0
-	AudioServer.set_bus_volume_linear(bus, _volume / PERCENT * share)
+	AudioServer.set_bus_volume_linear(bus, _volume / PERCENT * share * db_to_linear(_duck_db))
 	AudioServer.set_bus_mute(bus, _away)

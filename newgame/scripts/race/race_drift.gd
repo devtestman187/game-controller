@@ -106,6 +106,11 @@ func clear() -> void:
 	_over_s = 0.0
 
 
+## Whether the car leaves skid marks; the tires are heard while it does.
+static func skids(car: RallyCar) -> bool:
+	return car.drifting() and not car.airborne() and not car.edges.on_grass()
+
+
 ## One picture, after the cars are placed; `step_s` counts only once the race is over.
 func update(session: RaceSession, step_s: float) -> void:
 	var now := session.blend.time_s(session.sim, session.draw_share())
@@ -135,7 +140,7 @@ func _throw(session: RaceSession, now: float) -> void:
 		var body := _bodies[id]
 		_smoke_due[at] = _throw_smoke(body, _smoke_due[at], now) if drifting else -1.0
 		_spark_due[at] = _throw_sparks(body, tier, _spark_due[at], now) if tier > 0 else -1.0
-		_mark(body, at, drifting and not car.edges.on_grass(), now)
+		_mark(body, at, skids(car), now)
 
 
 # Throws what is due by `now` and returns when the next one is.
