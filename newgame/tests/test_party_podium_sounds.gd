@@ -94,14 +94,15 @@ func test_from_the_line_to_the_results() -> void:
 			engines[at] = _engines()
 		if at >= ENGINES_GONE_MS:
 			late_engines += _engines()
-		pieces[_gate().player.playing_path()] = true
+		if _party().phase == Party.Phase.GAME:
+			pieces[_gate().player.playing_path()] = true
 	check(engines.get(100, 0) > 0, "the engines fade into the first picture: %s" % [engines.get(100)])
 	eq(late_engines, 0, "no engine from 0.5 s on")
 	eq(_party().phase, Party.Phase.RESULTS, "the results")
 	for i in 20:
 		await _picture()
-		pieces[_gate().player.playing_path()] = true
-	eq(pieces.keys(), [_rally_piece()], "the race's piece plays on, no gap and no other")
+	eq(pieces.keys(), [_rally_piece()], "the race's piece plays on to the podium's end, no gap and no other")
+	eq(_gate().player.playing_path().get_file(), "town-1.ogg", "then the results' own (the owner's choice, Jan 1)")
 	eq(_after, [["firework", BURST_MS]], "one firework, with the first burst, and nothing of the race")
 	eq(_sounds.get(EffectsList.FINISH, 0), 1, "the finish crowd at the line, once")
 	eq(_wins(), 1, "one winner's line: %s" % [_said])

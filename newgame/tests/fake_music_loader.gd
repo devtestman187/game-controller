@@ -10,6 +10,8 @@ var asked: Array[String] = []
 var taken: Array[String] = []
 ## While true every piece is still loading.
 var holding := false
+## The paths still loading while all others are there.
+var held: Array[String] = []
 ## Paths that fail to load.
 var broken: Array[String] = []
 
@@ -19,7 +21,7 @@ func start(path: String) -> void:
 
 
 func state(path: String) -> State:
-	if holding:
+	if holding or held.has(path):
 		return State.LOADING
 	return State.FAILED if broken.has(path) else State.READY
 

@@ -1,4 +1,4 @@
-## Base of the music tests: a list of five pieces, tones for their files, and the party page with its music gate.
+## Base of the music tests: a list of seven pieces, tones for their files, and the party page with its music gate.
 extends "res://tests/party_pause_case.gd"
 
 const MusicList := preload("res://scripts/sound/music_list.gd")
@@ -11,9 +11,14 @@ const Result := preload("res://scripts/party/party_result.gd")
 const PIECES := """[
  {"file": "dance-c.ogg", "game": "both", "name": "Dance", "seconds": 1.0, "loop_start_s": 0.1, "loop_end_s": 0.9},
  {"file": "pop-a.ogg", "game": "both", "name": "Pop", "seconds": 1.0, "loop_start_s": 0.1, "loop_end_s": 0.9},
+ {"file": "town-1.ogg", "game": "town", "name": "Sunny", "seconds": 1.0, "loop_start_s": 0.1, "loop_end_s": 0.9},
+ {"file": "calm-1.ogg", "game": "calm", "name": "Cloud", "seconds": 1.0, "loop_start_s": 0.1, "loop_end_s": 0.9},
  {"file": "rally-1.ogg", "game": "rally", "name": "Big Beat", "seconds": 1.0, "loop_start_s": 0.1},
  {"file": "rally-2.ogg", "game": "rally", "name": "Long Race", "seconds": 1.0, "loop_start_s": 0.1},
- {"file": "shape-1.ogg", "game": "shape", "name": "Marimba", "seconds": 1.0, "loop_start_s": 0.1}
+ {"file": "shape-1.ogg", "game": "shape", "name": "Marimba", "seconds": 1.0, "loop_start_s": 0.1,
+  "busy": {"file": "shape-1-drums.ogg", "tune_db": -1.5, "beats": [[0.0, 0.5]]}},
+ {"file": "shape-2.ogg", "game": "shape", "name": "Whistle", "seconds": 1.0, "loop_start_s": 0.1,
+  "busy": {"file": "shape-2-drums.ogg", "tune_db": -1.5, "beats": [[0.0, 0.5]]}}
 ]"""
 
 
