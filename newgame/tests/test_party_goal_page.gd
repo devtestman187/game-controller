@@ -1,6 +1,8 @@
 ## The goal page on the big screen: the sentence over the town, "Go on" after its quiet moment, and Pause holds it.
 extends "res://tests/party_pause_case.gd"
 
+const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
+
 
 func _goal() -> Control:
 	return page.find_child("GoalPage", true, false) as Control
@@ -25,6 +27,18 @@ func test_start_shows_the_sentence_over_the_town() -> void:
 	eq(title.text, "Build the tallest trophy tower!", "the words")
 	check(not page.lobby.is_visible_in_tree(), "the lobby is put away")
 	check(page.card == null, "no card yet")
+
+
+func test_the_town_is_asked_for_again_only_when_the_party_changed() -> void:
+	players = 2
+	await _to_card(SCREENS[3], Page.Kind.BIG, Party.GOAL_MS)
+	var goal := _goal() as GoalPage
+	# 3 s of the goal's 5.
+	await _pictures(30)
+	eq([_party().phase, goal.builds], [Party.Phase.GOAL, 1], "nothing new in 30 pictures")
+	_party().set_here(2, not _party().player(2).here)
+	await _pictures(5)
+	eq(goal.builds, 2, "a player came or went")
 
 
 func test_go_on_takes_nothing_at_once_and_then_brings_the_card() -> void:
