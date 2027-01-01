@@ -162,6 +162,15 @@ func test_play_here_tells_the_lone_round_too() -> void:
 	SetupFile.default_path = run_path("shape_hosts_setup.json")
 	DirAccess.remove_absolute(SetupFile.default_path)
 	NameFile.new().keep("Mia")
+	await _lone_to_shape()
+	await _hear_lone_round()
+	HostPage.default_save_path = save
+	NameFile.default_path = names
+	SetupFile.default_path = choices
+
+
+# "Play here" on a phone, from the title to a Shape Race as its first game.
+func _lone_to_shape() -> void:
 	page = (load("res://scenes/party.tscn") as PackedScene).instantiate()
 	page.kind = Page.Kind.PHONE
 	page.safe = SCREENS[1][1]
@@ -179,23 +188,25 @@ func test_play_here_tells_the_lone_round_too() -> void:
 	past_goal(_party())
 	await _run_for(2)
 	await _to_phase(Party.Phase.GAME)
+
+
+func _hear_lone_round() -> void:
 	var scene: ShapeScene = page.shape
 	check(scene != null, "the Shape Race is on the screen")
-	if scene != null:
-		scene.set_process(false)
-		for i in 120:
-			scene._process(0.05)
-			_talk().step(0.05)
-			await tree.process_frame
-		check(_asked_for(READY), "its lines are asked for")
-		check(_said.has(READY), "ready: %s" % [_said])
-		_talk().say(Moment.new(Line.new("man-go"), Moment.Rank.WIN))
-		_party().skip()
-		await _run_for(2)
-		eq(_talk().talking(), false, "stopped as the page closed")
-	HostPage.default_save_path = save
-	NameFile.default_path = names
-	SetupFile.default_path = choices
+	if scene == null:
+		return
+	scene.set_process(false)
+	# The scene's own time, by hand: its process is what the game calls every picture.
+	for i in 120:
+		scene._process(0.05)
+		_talk().step(0.05)
+		await tree.process_frame
+	check(_asked_for(READY), "its lines are asked for")
+	check(_said.has(READY), "ready: %s" % [_said])
+	_talk().say(Moment.new(Line.new("man-go"), Moment.Rank.WIN))
+	_party().skip()
+	await _run_for(2)
+	eq(_talk().talking(), false, "stopped as the page closed")
 
 
 func _press(on: Control, node_name: String) -> void:

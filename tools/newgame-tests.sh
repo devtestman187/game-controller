@@ -193,7 +193,7 @@ FILES_13=test_party_evening_t
 FILES_14=test_party_board_end,test_party_phone_pau
 FILES_15=test_party_pull_c,test_party_pull_d,test_party_pull_e
 FILES_16=test_party_phone_f,test_party_phone_r,test_party_phone_l,test_party_phone_co,test_party_color_r,test_party_color_p,test_party_phone_d
-FILES_17=test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting
+FILES_17=test_party_lobby,test_party_lot,test_party_host.,test_party_host_g,test_party_host_r,test_party_hosting,test_party_sounds_whole
 FILES_18=test_party_goal,test_party_phone_m,test_party_phone_t,test_party_flat,test_party_end_a,test_party_end_b,test_party_end_c,test_party_end_f
 FILES_19=test_party_shape_pages,test_party_shape_real,test_party_shape_endings,test_party_shape_fit
 FILES_20=test_party_shape_parties,test_party_shape_trouble
@@ -203,11 +203,13 @@ FILES_23=test_party_random_alone
 FILES_24=test_party_remote,test_party_phone_o
 FILES_25=test_party_town_,test_party_card,test_party_trophy,test_party_color_h,test_party_moment,test_party_more
 FILES_26=test_party_reward_,test_party_layout,test_party_version
-FILES_27=test_party_sk
-FILES_28=test_party_pull_a,test_party_host_save
-FILES_29=test_party_pause
+FILES_27=test_party_sk,test_effects_moments
+FILES_28=test_party_pull_a,test_party_host_save,test_engines,test_music_
+FILES_29=test_party_pause,test_hosts_
 FILES_30=test_party_look
-FILES_31=test_party_evening_p,test_party_evening_r
+FILES_31=test_party_evening_p,test_party_evening_r,test_party_sounds_off
+# The sounds' files that are of no family run with short groups of the party's files, not in the first run of the rest.
+MOVED=test_effects_moments,test_engines,test_music_,test_hosts_
 RALLY=test_rally_
 RALLY_2=test_rally_d,test_rally_l
 RALLY_3=test_rally_n,test_rally_s
@@ -280,7 +282,7 @@ add_group "second $RACE tests" "--only=$RACE_2"
 add_group "second $JOIN tests" "--only=$JOIN_2"
 add_group "third $RACE tests" "--only=$RACE_3"
 add_group "third $PARTY tests" "--only=$PARTY_3"
-add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3,$REST_4,$REST_6"
+add_group "first tests without $rest" "--skip=$rest,$REST_2,$REST_3,$REST_4,$REST_6,$MOVED"
 add_group "third tests without $rest" "--only=$REST_3"
 run_groups
 slowest_files
