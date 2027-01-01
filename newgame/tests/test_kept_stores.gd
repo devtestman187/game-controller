@@ -8,7 +8,9 @@ const Reward := preload("res://scripts/town/town_reward.gd")
 const PartyReward := preload("res://scripts/party/party_reward.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
-const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const KeptState := preload("res://tests/kept_state.gd")
+const DriverMesh :=preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
@@ -124,6 +126,23 @@ func test_the_prizes_of_eight_full_houses_stay_kept() -> void:
 			HousePrizes.raw(puzzle, stars, PlayerLook.new(i, "party", PlayerLook.ANIMALS[i], "angel"), tall)
 	print("MEASURE the prizes of eight full houses: %d bytes" % HousePrizes._raw.held())
 	eq(HousePrizes._raw.size(), 8 * FULL_HOUSE.size(), "prizes kept")
+
+
+## A time measurement puts the stores back before each go: a prize nobody had measured must not stay measured.
+func test_a_prize_not_measured_is_so_again_when_the_stores_are_put_back() -> void:
+	_forget()
+	var look := _look(0)
+	var each := HouseFloor.of("", 1)
+	HousePrizes.raw("", 1, look)
+	var stores := KeptState.new()
+	# A car alone has at most 1500 corners, 800 a step.
+	var measures := HousePrizes.ready_steps(each, look)
+	eq(measures.size(), 2, "steps that measure it")
+	for step in measures:
+		step.run.call()
+	eq(HousePrizes.ready_steps(each, look).size(), 0, "steps once it is measured")
+	stores.restore()
+	eq(HousePrizes.ready_steps(each, look).size(), 2, "steps after the stores are put back")
 
 
 func test_a_dropped_look_still_shows_what_holds_it_and_is_built_anew() -> void:

@@ -3,7 +3,8 @@
 extends RefCounted
 
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
-const HouseCups := preload("res://scripts/house/house_cups.gd")
+const HousePrize := preload("res://scripts/house/house_prize.gd")
+const HouseCups :=preload("res://scripts/house/house_cups.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const TownCrown := preload("res://scripts/town/town_crown.gd")
 const TownCup := preload("res://scripts/town/town_cup.gd")
@@ -20,6 +21,8 @@ const KeptFew := preload("res://scripts/kept_few.gd")
 
 var _stores: Array[Dictionary] = []
 var _held: Array[Dictionary] = []
+## Kept prizes are changed by being measured: those that were not yet.
+var _unmeasured: Array[HousePrize] = []
 
 
 func _init() -> void:
@@ -29,12 +32,21 @@ func _init() -> void:
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:
 		_held.append(store.duplicate())
+	for prize: HousePrize in HousePrizes._raw._values.values():
+		if not prize.turn.is_measured():
+			_unmeasured.append(prize)
 
 
 func restore() -> void:
 	for i in _stores.size():
 		_stores[i].clear()
 		_stores[i].merge(_held[i])
+	for prize in _unmeasured:
+		# As HouseTurn.of() and stood() leave it: measured from the first corner again.
+		prize.turn._done = 0
+		prize.turn._piece = 0
+		prize.turn._backs.clear()
+		prize.turn._swings.clear()
 	for store in _limited():
 		store._held = 0
 		for cost: int in store._costs.values():
