@@ -7,11 +7,12 @@ const Device := preload("res://scripts/device.gd")
 const FakeGpu := preload("res://tests/fake_gpu.gd")
 
 ## The four usual sizes with their safe areas, an iPhone 13's own (47 px at both sides, 21 at the foot: 844 - 94 = 750,
-## 390 - 21 = 369) and the narrowest iPad.
+## 390 - 21 = 369), an old small iPhone's, which has none, and the narrowest iPad.
 const SCREENS: Array = [
 	[Vector2i(956, 440), Rect2(62, 0, 832, 419)],
 	[Vector2i(844, 390), Rect2(0, 0, 844, 390)],
 	[Vector2i(844, 390), Rect2(47, 0, 750, 369)],
+	[Vector2i(667, 375), Rect2(0, 0, 667, 375)],
 	[Vector2i(1280, 800), Rect2(0, 0, 1280, 800)],
 	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
 	[Vector2i(1024, 768), Rect2(0, 0, 1024, 768)],

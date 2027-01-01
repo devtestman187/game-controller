@@ -268,7 +268,8 @@ func _lay_out_test_pages(area: Rect2, corner: Rect2) -> void:
 	_test_pages.add_theme_font_size_override("font_size", px)
 	# The larger text may have held it wider than its room.
 	_test_pages.size = size
-	var flat := Parts.box(Style.PAPER, Style.DISABLED_INK, Parts.edge_px(area.size.y), area.size.y)
+	# The flat frame that place() has just made for its disabled state, which it never has.
+	var flat := _test_pages.get_theme_stylebox("disabled")
 	for state: String in ["normal", "hover", "pressed"]:
 		_test_pages.add_theme_stylebox_override(state, flat)
 
