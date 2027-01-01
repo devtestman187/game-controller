@@ -11,6 +11,15 @@ const FINISH := &"crowd_finish"
 const OPENING := &"crowd_opening"
 const TIRE := &"tire"
 const GRAVEL := &"gravel"
+## The race's short ones.
+const BUMP := &"bump"
+const HEDGE := &"hedge"
+const TAKEOFF := &"takeoff"
+const LANDING := &"landing"
+const BOOST := &"boost"
+const BOLT := &"bolt"
+const COUNT := &"count"
+const GO := &"go"
 
 ## The bus of all effects stands where the music does at its first loudness, 60%; each kind is this far under it.
 const BUS_SHARE := 0.6
@@ -19,16 +28,35 @@ const CROWN_DB := 0.0 # the crown's crowd too
 const CROWD_DB := -6.0 # the other crowds
 const TIRE_DB := -10.0
 const GRAVEL_DB := -20.0 # low and unobtrusive
+const BUMP_DB := -8.0 # two cars
+const HEDGE_DB := -10.0
+const TAKEOFF_DB := -12.0
+const LANDING_DB := -10.0
+const BOOST_DB := -10.0
+const BOLT_DB := -14.0 # many in a lap
+const COUNT_DB := -10.0
+const GO_DB := -8.0
+
+## Never a noise: the short ones. One kind at most once in SHORT_GAP_S on the whole screen (bolts lie close together:
+## BOLT_GAP_S), at most KIND_VOICES_MOST of a kind and SHORT_VOICES_MOST in all at once. What is over is left out.
+const SHORT: Array[StringName] = [BUMP, HEDGE, TAKEOFF, LANDING, BOOST, BOLT, COUNT, GO]
+const SHORT_GAP_S := 0.15
+const BOLT_GAP_S := 0.08
+const KIND_VOICES_MOST := 2
+const SHORT_VOICES_MOST := 6
 
 ## By kind: the files' numbers, first and last; 0 for a file with none.
 const FILES: Dictionary[StringName, Array] = {
 	FIREWORK: ["firework", 1, 2], SHOW: ["firework", 3, 3], CROWN: ["crowd-crown", 1, 4],
 	TROPHY: ["crowd-trophy", 1, 6], FINISH: ["crowd-finish", 1, 4], OPENING: ["crowd-opening", 1, 4],
-	TIRE: ["tire", 1, 3], GRAVEL: ["gravel", 1, 2],
+	TIRE: ["tire", 1, 3], GRAVEL: ["gravel", 1, 2], BUMP: ["bump", 1, 2], HEDGE: ["hedge", 1, 1],
+	TAKEOFF: ["takeoff", 1, 1], LANDING: ["landing", 1, 1], BOOST: ["boost", 1, 2], BOLT: ["bolt", 1, 2],
+	COUNT: ["count", 1, 1], GO: ["go", 1, 1],
 }
 const LEVELS_DB: Dictionary[StringName, float] = {
 	FIREWORK: FIREWORK_DB, SHOW: FIREWORK_DB, CROWN: CROWN_DB, TROPHY: CROWD_DB, FINISH: CROWD_DB,
-	OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB,
+	OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB, BUMP: BUMP_DB, HEDGE: HEDGE_DB, TAKEOFF: TAKEOFF_DB,
+	LANDING: LANDING_DB, BOOST: BOOST_DB, BOLT: BOLT_DB, COUNT: COUNT_DB, GO: GO_DB,
 }
 
 
@@ -44,4 +72,13 @@ static func paths(kind: StringName) -> Array[String]:
 
 ## Fireworks and crowds: the music makes room for them.
 static func dips_music(kind: StringName) -> bool:
-	return kind != TIRE and kind != GRAVEL
+	return kind in [FIREWORK, SHOW, CROWN, TROPHY, FINISH, OPENING]
+
+
+## What sounds while cars move: a race that stands has none of it.
+static func moves_with_cars(kind: StringName) -> bool:
+	return kind == TIRE or kind == GRAVEL
+
+
+static func gap_s(kind: StringName) -> float:
+	return BOLT_GAP_S if kind == BOLT else SHORT_GAP_S

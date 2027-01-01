@@ -228,16 +228,16 @@ func test_a_file_that_is_not_there_is_left_out() -> void:
 	player.gravel(true)
 	player.step(0.1)
 	eq(player.sounding(&"firework").size(), 0, "nothing")
-	eq((player.loader as FakeLoader).asked.size(), 26, "all 26 files were asked for")
+	eq((player.loader as FakeLoader).asked.size(), 37, "all 37 files were asked for")
 	_end(player)
 
 
-# The real files, by the brief: 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds.
+# The real files, by the briefs: 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds, and the race's 11 short ones.
 func test_the_sounds_and_their_credits_go_into_both_exports() -> void:
 	var player := _player()
 	for path: String in (player.loader as FakeLoader).asked:
 		check(ResourceLoader.exists(path), path)
-	eq((player.loader as FakeLoader).asked.size(), 26, "files")
+	eq((player.loader as FakeLoader).asked.size(), 37, "files")
 	_end(player)
 	var presets := ConfigFile.new()
 	eq(presets.load("res://export_presets.cfg"), OK, "read")

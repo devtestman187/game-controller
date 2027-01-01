@@ -5,6 +5,9 @@ extends Node
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const List := preload("res://scripts/sound/effects_list.gd")
 const Bag := preload("res://scripts/sound/sound_bag.gd")
+const Files := preload("res://scripts/sound/effect_files.gd")
+const ShortLimit := preload("res://scripts/sound/short_limit.gd")
+const Voice := preload("res://scripts/sound/effect_voice.gd")
 
 const BUS := "Effects"
 ## At most this many cars are heard drifting at once.
@@ -19,24 +22,19 @@ const DIP_BACK_S := 0.5
 const SLACK := 0.0001
 
 
-class Voice:
-	var node: AudioStreamPlayer
-	var kind: StringName
-	## The drifting car whose sound this is; "" for none, and once the sound is on its way out.
-	var car := ""
-	var share := 1.0
-	## The change of `share` in a second.
-	var change := 0.0
-	var age_s := 0.0
-
-
 ## A sound started, with its file.
 signal started(kind: StringName, path: String)
 
-var loader := MusicLoader.new()
+## What reads the files; a test puts one of its own in before load_ahead().
+var loader: MusicLoader:
+	get:
+		return _files.loader
+	set(value):
+		_files.loader = value
 
-var _streams: Dictionary[String, AudioStream] = {}
-var _waiting: Array[String] = []
+var _files := Files.new()
+var _limit := ShortLimit.new()
+var _short_held := false
 var _bags: Dictionary[StringName, Bag] = {}
 var _voices: Array[Voice] = []
 var _rng := RandomNumberGenerator.new()
@@ -63,11 +61,7 @@ func _process(delta: float) -> void:
 
 ## Asks for every file; step() collects them as they come.
 func load_ahead() -> void:
-	for kind: StringName in List.FILES:
-		for path in List.paths(kind):
-			if not _streams.has(path) and not _waiting.has(path):
-				_waiting.append(path)
-				loader.start(path)
+	_files.ask()
 
 
 ## One sound of `kind`, once.
@@ -91,6 +85,24 @@ func stop_all() -> void:
 
 func held() -> bool:
 	return _held
+
+
+## A paused party: the short sounds stop and none starts. A race that only counts before it goes on keeps them.
+func pause_short(paused: bool) -> void:
+	_short_held = paused
+	if paused:
+		cut_short()
+
+
+func short_paused() -> bool:
+	return _short_held
+
+
+## The race they belong to is gone.
+func cut_short() -> void:
+	for voice: Voice in _voices.duplicate():
+		if voice.kind in List.SHORT:
+			_drop(voice)
 
 
 func fade_out(kind: StringName, fade_s: float) -> void:
@@ -140,7 +152,7 @@ func hold(paused: bool) -> void:
 	_held = paused
 	if paused:
 		for voice: Voice in _voices.duplicate():
-			if not List.dips_music(voice.kind):
+			if List.moves_with_cars(voice.kind):
 				_drop(voice)
 
 
@@ -149,6 +161,9 @@ func set_away(away: bool) -> void:
 		return
 	_away = away
 	_set_bus()
+	# A short one would be stale by the time the app is back.
+	if away:
+		cut_short()
 	for voice in _voices:
 		voice.node.stream_paused = away
 
@@ -177,9 +192,10 @@ func duck_db() -> float:
 
 
 func step(delta_s: float) -> void:
-	_collect()
+	_files.collect()
 	if _away:
 		return
+	_limit.pass_time(delta_s)
 	var loud := _voices.any(func(v: Voice) -> bool: return List.dips_music(v.kind))
 	_dip = 1.0 if loud else maxf(0.0, _dip - delta_s / DIP_BACK_S)
 	for voice: Voice in _voices.duplicate():
@@ -226,26 +242,34 @@ func _drifting() -> int:
 
 ## Null where nothing starts: off, or the file is not there.
 func _start(kind: StringName) -> Voice:
-	if _volume == 0:
+	if _volume == 0 or (kind in List.SHORT and not _may_start_short(kind)):
 		return null
 	var paths := List.paths(kind)
 	if not _bags.has(kind):
 		_bags[kind] = Bag.new(paths.size(), _rng)
 	var path := paths[_bags[kind].next()]
-	if not _streams.has(path):
+	var stream := _files.stream(path)
+	if stream == null:
 		return null
 	var voice := Voice.new()
 	voice.kind = kind
 	voice.node = AudioStreamPlayer.new()
-	voice.node.stream = _streams[path]
+	voice.node.stream = stream
 	voice.node.bus = BUS
 	add_child(voice.node)
 	_show(voice)
 	voice.node.play()
 	voice.node.stream_paused = _away
 	_voices.append(voice)
+	if kind in List.SHORT:
+		_limit.took(kind)
 	started.emit(kind, path)
 	return voice
+
+
+func _may_start_short(kind: StringName) -> bool:
+	var in_all := _voices.filter(func(v: Voice) -> bool: return v.kind in List.SHORT).size()
+	return not _short_held and not _away and _limit.allows(kind, sounding(kind).size(), in_all)
 
 
 func _show(voice: Voice) -> void:
@@ -257,31 +281,6 @@ func _drop(voice: Voice) -> void:
 	voice.node.stop()
 	remove_child(voice.node)
 	voice.node.queue_free()
-
-
-func _collect() -> void:
-	for path: String in _waiting.duplicate():
-		var state := loader.state(path)
-		if state == MusicLoader.State.LOADING:
-			continue
-		_waiting.erase(path)
-		if state == MusicLoader.State.FAILED:
-			push_warning("cannot load the sound " + path)
-			continue
-		var stream := loader.take(path)
-		if path.get_file().begins_with(String(List.GRAVEL)):
-			_loop(stream)
-		_streams[path] = stream
-
-
-static func _loop(stream: AudioStream) -> void:
-	var ogg := stream as AudioStreamOggVorbis
-	if ogg != null:
-		ogg.loop = true
-	var wave := stream as AudioStreamWAV
-	if wave != null:
-		wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wave.loop_end = roundi(wave.get_length() * wave.mix_rate)
 
 
 func _set_bus() -> void:
