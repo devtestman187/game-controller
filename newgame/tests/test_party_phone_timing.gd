@@ -14,8 +14,9 @@ const HURRY := 10.0
 const SLACK_S := 0.001
 const PICTURES := 400
 
-## The time of the phone's pictures since the reward was asked for.
+## The time of the phone's pictures since it has the fall, and the longest of them.
 var _pictures_s := 0.0
+var _longest_s := 0.0
 
 
 func _lot() -> PhoneLot:
@@ -62,7 +63,11 @@ func _to_reward_after_results(places: Array[int], others: int, games := 5, finis
 
 
 func _count_picture() -> void:
-	_pictures_s += tree.root.get_process_delta_time()
+	if _lot()._fall == null:
+		return
+	var took := tree.root.get_process_delta_time()
+	_pictures_s += took
+	_longest_s = maxf(_longest_s, took)
 
 
 ## The fall has just begun, `group` turns after the roof; its floor comes at that time and not before.
@@ -77,8 +82,9 @@ func _falls_from_its_start(group: int) -> void:
 	check(fall != null and _lot().dropping(), "the fall plays")
 	if fall == null:
 		return
-	# How long the house takes to build is this PC's; what the fall may not have is time from before the reward.
-	check(fall.time_s <= _pictures_s + SLACK_S, "from its start: %s s in, %s s of pictures since the reward was asked for" % [
+	# How long the house takes to build is this PC's, but the fall's time is that of its own pictures, no more and no
+	# less, built or not: so it keeps up with the big screen. The picture it came in may be counted on one side only.
+	check(absf(fall.time_s - _pictures_s) <= _longest_s + SLACK_S, "from its start: %s s in, %s s of its pictures" % [
 		fall.time_s, _pictures_s])
 	check(absf(fall.start_s() - (0.6 + group)) < 0.001, "group %d: starts at %s" % [group, fall.start_s()])
 	fall.time_s = 0.0
