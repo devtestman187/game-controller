@@ -17,6 +17,9 @@ var label := Style.label("", Style.number_font(), 16)
 
 var _calm := StyleBoxFlat.new()
 var _warning := StyleBoxFlat.new()
+## What it shows now.
+var _seconds := -1
+var _card: StyleBoxFlat
 
 
 func _init() -> void:
@@ -53,7 +56,14 @@ static func text_of(seconds: int) -> String:
 
 ## A second that has begun still counts, so 0:00 shows only when the time is up.
 func show_time(left_s: float, warning: bool, time_s: float) -> void:
-	label.text = text_of(ceili(left_s))
-	label.add_theme_color_override("font_color", Style.CARD if warning else Style.INK)
-	add_theme_stylebox_override("panel", _warning if warning else _calm)
+	var seconds := ceili(left_s)
+	if seconds != _seconds:
+		_seconds = seconds
+		label.text = text_of(seconds)
+	var card := _warning if warning else _calm
+	# The engine tells the card and its label of a new theme with every override, also of the same.
+	if card != _card:
+		_card = card
+		label.add_theme_color_override("font_color", Style.CARD if warning else Style.INK)
+		add_theme_stylebox_override("panel", card)
 	scale = Vector2.ONE * (1.0 + (PULSE * (0.5 + 0.5 * sin(TAU * time_s / PULSE_S)) if warning else 0.0))

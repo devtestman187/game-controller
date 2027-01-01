@@ -91,7 +91,7 @@ func release_all() -> void:
 
 
 func is_down(role: Role) -> bool:
-	return _fingers.values().has(role)
+	return _fingers.find_key(role) != null
 
 
 func stick_held() -> bool:

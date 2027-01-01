@@ -39,6 +39,10 @@ var idle_at := Vector2.ZERO
 ## A TV has no finger for the stick, so none is drawn; Grab and Turn stay, as they say what the remote does.
 var tv := false
 
+## The stick as last drawn: its middle and radius; its push and how strong its lines are.
+var _ring := Vector3.ZERO
+var _push := Vector3.ZERO
+
 
 ## Whether the stick is drawn.
 func stick_shown() -> bool:
@@ -134,7 +138,13 @@ func _show_down() -> void:
 	grab.set_down(touch.is_down(Touch.Role.GRAB))
 	turn_ccw.set_down(touch.is_down(Touch.Role.TURN_CCW))
 	turn_cw.set_down(touch.is_down(Touch.Role.TURN_CW))
-	queue_redraw()
+	var at := _middle()
+	var ring := Vector3(at.x, at.y, touch.stick_radius_px)
+	var push := Vector3(touch.stick_value.x, touch.stick_value.y, stick_alpha(false) if stick_shown() else 0.0)
+	if ring != _ring or push != _push:
+		_ring = ring
+		_push = push
+		queue_redraw()
 
 
 func _draw() -> void:

@@ -28,6 +28,8 @@ var turn := 0
 
 var _up := _box(Style.CARD)
 var _down := _box(DOWN_BACK)
+## The one it shows now.
+var _face: StyleBoxFlat
 
 
 func _init() -> void:
@@ -55,8 +57,12 @@ func see_through() -> void:
 	_down.bg_color.a = HELD_ALPHA
 
 
+## Asked each picture; the engine tells the button and its label of a new theme with every override, also of the same.
 func set_down(down: bool) -> void:
-	add_theme_stylebox_override("panel", _down if down else _up)
+	var face := _down if down else _up
+	if face != _face:
+		_face = face
+		add_theme_stylebox_override("panel", face)
 
 
 func _draw() -> void:
