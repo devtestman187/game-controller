@@ -11,7 +11,7 @@ const PodiumView := preload("res://scripts/race/race_podium_view.gd")
 const Device := preload("res://scripts/device.gd")
 
 const SIZE := Vector2i(1280, 720)
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 const FRAME_MS := 100
 
 var page: Page

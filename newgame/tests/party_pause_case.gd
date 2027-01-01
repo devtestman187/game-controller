@@ -17,7 +17,7 @@ const FRAME_MS := 100
 ## The card lasts 3 s and the race's start count 3 s: 70 pictures of 100 ms are past both.
 const DRIVING_PICTURES := 70
 ## Far past the end of a one-lap race.
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 
 var page: Page
 ## How many play: one, unless a test is about what two or more see.

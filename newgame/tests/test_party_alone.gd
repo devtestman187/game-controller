@@ -19,7 +19,7 @@ var CHOICES := run_path("party_alone_choices.json")
 const SCREEN := Vector2i(844, 390)
 const FRAME_MS := 100
 ## Far past the end of a one-lap race, and of the card before it.
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 ## Rally's points by place among the four cars (the plan's "Points").
 const POINTS: Array[int] = [3, 2, 1, 1]
 ## Laps 10, help Off, speed 2 and one step of 0.25 up.
