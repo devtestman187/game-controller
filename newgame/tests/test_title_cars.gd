@@ -395,7 +395,7 @@ func test_what_the_cars_load_holds_nothing_of_the_race() -> void:
 		# The animals' heads come in when the cars are built, not with the title's code (title_drivers.gd).
 		for barred: String in ["scripts/rally/", "race_world", "shape_scene", "scripts/race/", "scripts/toys/"]:
 			check(not path.contains(barred), "loads %s" % _chain(found, path))
-	check(bytes < 55 * 1024, "%d KB loaded" % (bytes / 1024))
+	check(bytes < 45 * 1024, "%d KB loaded" % (bytes / 1024))
 	print("TITLE-CARS graph scripts=%d kb=%.1f" % [found.size(), bytes / 1024.0])
 
 

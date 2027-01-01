@@ -5,7 +5,7 @@ extends Node3D
 const Step := preload("res://scripts/town/town_step.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarWheel := preload("res://scripts/car_wheel.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const TitleRoad := preload("res://scripts/title/title_road.gd")
@@ -37,7 +37,6 @@ const PUFFS_A_CAR := 6
 const DUST := Color(0.93, 0.8, 0.56, 0.95)
 
 var _kit := Kit.new()
-var _parts := SpeedCars.new(_kit)
 ## Each car's wheels, by the car's number, as its vehicle has them.
 var _wheels_of: Array[Array] = []
 var _drivers: GDScript
@@ -214,7 +213,7 @@ func _add_wheels() -> void:
 	for own: Array in _wheels_of:
 		blank.append_array(own)
 	blank.fill(Transform3D.IDENTITY)
-	_kit.multi(_parts.wheel_mesh(), "Wheels", blank, false, self).visible = false
+	_kit.multi(CarWheel.mesh(_kit.material), "Wheels", blank, false, self).visible = false
 	_wheel_data.resize(blank.size() * 12)
 
 

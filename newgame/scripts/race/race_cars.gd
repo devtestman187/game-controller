@@ -5,6 +5,7 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const CarWheel := preload("res://scripts/car_wheel.gd")
 const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
@@ -121,7 +122,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 
 ## Every car's wheel and wind-up key: kept (race_kept_meshes.gd), as the bodies are (vehicle_meshes.gd).
 static func wheel_mesh() -> ArrayMesh:
-	return Kept.mesh(&"wheel", func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).wheel_mesh())
+	return Kept.mesh(&"wheel", func() -> ArrayMesh: return CarWheel.mesh(Kept.kit().material))
 
 
 static func key_mesh() -> ArrayMesh:
