@@ -10,8 +10,6 @@ const Line := preload("res://scripts/sound/hosts_line.gd")
 const BUS := "Voices"
 const BUS_SHARE := 1.0
 const ANSWER_AFTER_S := 0.35
-## A lead that would start more than this after its moment is dropped.
-const LATE_S := 1.0
 ## Between two exchanges, and the most they talk: TALK_SHARE of any WINDOW_S. Free moments are not bound by either.
 const QUIET_S := 3.0
 const WINDOW_S := 30.0
@@ -84,18 +82,24 @@ func load_ahead(slugs: Array[String]) -> void:
 
 
 func say(moment: Moment) -> void:
-	if not _on or _held or _away or (_pending != null and moment.rank < _pending.rank):
+	if not _on or _held or _away or (_pending != null and _keeps_its_place(_pending, moment)):
 		return
 	_pending = moment
 	_pending_age_s = 0.0
 	_try_start()
 
 
+# Against what is more important, and against its equal that has less time to wait.
+func _keeps_its_place(waiting: Moment, next: Moment) -> bool:
+	return next.rank < waiting.rank or (next.rank == waiting.rank and next.late_s < waiting.late_s)
+
+
 func step(delta_s: float) -> void:
 	takes.collect()
 	if _on and not _held and not _away:
 		_clock_s += delta_s
-		_pending_age_s += delta_s
+		if _pending != null and not (_pending.patient and _current != null):
+			_pending_age_s += delta_s
 		_advance(delta_s)
 		_try_start()
 	_duck = 1.0 if _talks_on() else maxf(0.0, _duck - delta_s / BACK_S)
@@ -206,7 +210,7 @@ func _close() -> void:
 func _try_start() -> void:
 	if _pending == null or _current != null:
 		return
-	if _pending_age_s > LATE_S + SLACK_S:
+	if _pending_age_s > _pending.late_s + SLACK_S:
 		_pending = null
 		return
 	if not _pending.free and _clock_s < _ended_s + QUIET_S - SLACK_S:

@@ -225,7 +225,7 @@ func _follow(time_left_s: float) -> void:
 	if hushed:
 		return
 	if pair:
-		_talk.say(Moment.new(Line.new(TWO)))
+		_tell_patient(Moment.new(Line.new(TWO)))
 	elif placed_now > 0:
 		_tell_fits()
 	if wrong:
@@ -253,19 +253,30 @@ func _follow_progress() -> int:
 		if count == pieces - 1 and _one_left_s == NEVER:
 			_one_left_s = _elapsed_s
 			_half_said = true
-			_tell_board(ONE_LEFT, side, pieces - 1)
+			_tell_board(ONE_LEFT, func() -> bool: return _boards[side].placed_order.size() == pieces - 1)
 		elif count >= ceili(pieces / 2.0) and not _half_said:
 			_half_said = true
-			_tell_board(HALF, side, ceili(pieces / 2.0))
+			_tell_board(HALF, _still_half)
 	return placed_now
 
 
-func _tell_board(words: String, side: int, least: int) -> void:
-	var board := _boards[side]
+func _tell_board(words: String, still: Callable) -> void:
 	var moment := Moment.new(Line.new(words), Moment.Rank.NEWS)
-	moment.still = func() -> bool:
-		return board.placed_order.size() >= least and board.placed_order.size() < board.lies.size()
+	moment.still = still
+	_tell_patient(moment)
+
+
+# Waits up to 3 s for its turn, counted from when nobody talks.
+func _tell_patient(moment: Moment) -> void:
+	moment.late_s = Moment.STILL_TRUE_LATE_S
+	moment.patient = true
 	_talk.say(moment)
+
+
+# Half is news while no board has more than one piece beyond it.
+func _still_half() -> bool:
+	return _boards.all(func(board: Board) -> bool:
+		return board.placed_order.size() <= ceili(board.lies.size() / 2.0) + 1)
 
 
 # Whether another player of the same board placed a piece just before: the two are then used up.
@@ -378,8 +389,11 @@ func _tell_picture(winner: int) -> void:
 	var moment := Moment.new(Line.new(DID_IT), Moment.Rank.WIN)
 	moment.reply = func() -> Line: return Line.new(name_line(puzzle))
 	moment.then = func() -> Line: return Line.new(closing)
+	moment.late_s = Moment.ENDING_LATE_S
 	_talk.say(moment)
 
 
 func _tell_time_up() -> void:
-	_talk.say(Moment.new(Line.new(EVERYBODY), Moment.Rank.MUST))
+	var moment := Moment.new(Line.new(EVERYBODY), Moment.Rank.MUST)
+	moment.late_s = Moment.ENDING_LATE_S
+	_talk.say(moment)
