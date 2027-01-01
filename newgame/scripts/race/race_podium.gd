@@ -14,6 +14,7 @@ const Vehicles := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const Cast := preload("res://scripts/race/race_podium_cast.gd")
 const Water := preload("res://scripts/race/race_podium_water.gd")
 const Look := preload("res://scripts/race/race_podium_look.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 const TOY_SIZE := 0.8
 const VEHICLE_SIZE := 0.65
@@ -51,7 +52,7 @@ var _arms: Array[Node3D] = []
 var _kit := Kit.new()
 ## Kept, as the steps it hands out are its own methods.
 var _maker := TownToy.new(_kit)
-var _todo: Array[Callable] = []
+var _todo := StepQueue.new()
 var _holders: Dictionary[String, Node3D] = {}
 var _vehicles: Dictionary[String, Node3D] = {}
 var _steps := 3
@@ -63,22 +64,20 @@ func _init(looks: Array[CarLook], steps: int) -> void:
 	name = "Podium"
 	_steps = steps
 	# The raft, its figures and the pad are one each: a figure's letters are costly to draw up.
-	_todo = [_add_whale, _add_raft]
+	_todo.add_all([_add_whale, _add_raft])
 	for i in Cast.spots(steps).size():
-		_todo.append(_add_number.bind(i))
+		_todo.add(_add_number.bind(i))
 	# The toys' head code is read in its own picture; only then can a toy's pieces be listed.
-	_todo.append_array([_add_pad, _add_water, func() -> void: load(TownToy.HEAD_CODE), _queue_toys.bind(looks)])
+	_todo.add_all([_add_pad, _add_water, func() -> void: load(TownToy.HEAD_CODE), _queue_toys.bind(looks)])
 
 
 ## One piece of what is left to build.
 func step() -> void:
-	if not _todo.is_empty():
-		var piece: Callable = _todo.pop_front()
-		piece.call()
+	_todo.step()
 
 
 func left() -> int:
-	return _todo.size()
+	return _todo.left()
 
 
 ## The node that holds this car's toy.
@@ -162,8 +161,7 @@ func _queue_toys(looks: Array[CarLook]) -> void:
 		pieces.append(_add_toy.bind(look))
 		pieces.append_array(Vehicles.body_pieces(look.animal, look.ink()))
 		pieces.append(_add_vehicle.bind(look))
-	pieces.append_array(_todo)
-	_todo = pieces
+	_todo.add_first(pieces)
 
 
 func _add_water() -> void:

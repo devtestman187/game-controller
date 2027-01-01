@@ -25,6 +25,7 @@ const RaceTimers := preload("res://scripts/race/race_timers.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15 * Cars.SMALLER
@@ -71,7 +72,7 @@ var _field: Node3D
 ## Holds one race's dirt and leaves, apart from the cars: what they throw up is not part of what lies under them.
 var _thrown_up: Node3D
 ## What plan() queued for one race and step() has not run (the board's pieces come first), and that race's key.
-var _todo: Array[Callable] = []
+var _todo := StepQueue.new()
 var _planned: Array = []
 ## The driver by car id and by car, looked up once, since every picture asks.
 var _drivers: Dictionary[String, MeshInstance3D] = {}
@@ -117,11 +118,11 @@ func plan(session: RaceSession) -> void:
 	_planned = _key_of(session, looks)
 	_todo.clear()
 	for look in looks:
-		_todo.append_array(Meshes.body_pieces(look.animal, look.ink()))
-	_todo.append_array([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
+		_todo.add_all(Meshes.body_pieces(look.animal, look.ink()))
+	_todo.add_all([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
 	for look in looks:
-		_todo.append(_screen.outline_car.bind(look.id))
-	_todo.append_array([_new_effects, _new_dirt])
+		_todo.add(_screen.outline_car.bind(look.id))
+	_todo.add_all([_new_effects, _new_dirt])
 
 
 ## One piece of what is queued; nothing once all are done.
@@ -129,14 +130,13 @@ func step() -> void:
 	if _board.left() > 0:
 		_board.step()
 		_pieces = _board.pieces
-	elif not _todo.is_empty():
-		var piece: Callable = _todo.pop_front()
-		piece.call()
+	else:
+		_todo.step()
 
 
 ## The pieces queued and not yet run; a piece may queue more.
 func left() -> int:
-	return _board.left() + _todo.size()
+	return _board.left() + _todo.left()
 
 
 ## Puts this race's cars on the track, in place of any before.

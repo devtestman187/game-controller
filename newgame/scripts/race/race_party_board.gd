@@ -13,6 +13,7 @@ const Grounds := preload("res://scripts/race/race_grounds.gd")
 const EffectMeshes := preload("res://scripts/race/race_effect_meshes.gd")
 const DirtMeshes := preload("res://scripts/race/race_dirt_meshes.gd")
 const Leaves := preload("res://scripts/race/race_leaves.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Holds everything built; its owner puts it into the tree.
 var node := Node3D.new()
@@ -22,7 +23,7 @@ var pieces: Pieces
 var whale: Whale
 
 var _kit: Kit
-var _todo: Array[Callable] = []
+var _todo := StepQueue.new()
 
 
 func _init(kit: Kit, rally_track: RallyTrack) -> void:
@@ -31,28 +32,26 @@ func _init(kit: Kit, rally_track: RallyTrack) -> void:
 	var town := Scenery.new(kit, track)
 	# A town not kept yet is made in its own pieces. Lambdas hold on to the Scenery, which a bound method would not.
 	for i in town.pieces_left():
-		_todo.append(func() -> void: town.keep_piece())
-	_todo.append(func() -> void: town.build(node))
+		_todo.add(func() -> void: town.keep_piece())
+	_todo.add(func() -> void: town.build(node))
 	# loop_b's own woods reach the screen's edges; far trees at random would stand on its open lawn.
 	if track.id != "loop_b":
-		_todo.append(func() -> void: Surround.build(_kit, node))
-	_todo.append_array([_add_pieces, _add_whale])
+		_todo.add(func() -> void: Surround.build(_kit, node))
+	_todo.add_all([_add_pieces, _add_whale])
 	# The shapes that are not kept yet, one a piece, for the cars to wear.
-	_todo.append_array([Cars.wheel_mesh, Cars.key_mesh, Grounds.shade_mesh, Grounds.disc_mesh,
+	_todo.add_all([Cars.wheel_mesh, Cars.key_mesh, Grounds.shade_mesh, Grounds.disc_mesh,
 		EffectMeshes.kept_arrow, EffectMeshes.kept_star, EffectMeshes.kept_puff, DirtMeshes.kept_clod,
 		DirtMeshes.kept_dust, DirtMeshes.kept_mark, Leaves.kept_leaf])
 
 
 ## One piece; nothing once all are done.
 func step() -> void:
-	if not _todo.is_empty():
-		var piece: Callable = _todo.pop_front()
-		piece.call()
+	_todo.step()
 
 
 ## The pieces still to do; a piece may add more.
 func left() -> int:
-	return _todo.size()
+	return _todo.left()
 
 
 func _add_pieces() -> void:
@@ -63,6 +62,4 @@ func _add_pieces() -> void:
 func _add_whale() -> void:
 	whale = Whale.for_track(_kit, track, node, false)
 	if whale != null:
-		var rest := whale.build_steps(_kit)
-		rest.append_array(_todo)
-		_todo = rest
+		_todo.add_first(whale.build_steps(_kit))
