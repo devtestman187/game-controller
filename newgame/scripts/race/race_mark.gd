@@ -65,8 +65,12 @@ func _init(picture := Icon.NONE, gold := false) -> void:
 
 
 ## main_px: the number's font size; small_px: the words'. Words that make the mark wider than most_wide shrink, not
-## under least_px, and then give way.
+## under least_px, and then give way. The same sizes again cost nothing: a phone asks with every message of the race.
 func set_sizes(main_px: int, small_px: int, most_wide := INF, least_px := 0) -> void:
+	var same := main_px == _main_px and small_px == _small_px and most_wide == _most_wide and least_px == _least_px
+	# A mark that was never laid out has no size yet.
+	if same and size != Vector2.ZERO:
+		return
 	_main_px = main_px
 	_small_px = small_px
 	_most_wide = most_wide

@@ -67,6 +67,21 @@ func _labels(mark: Mark) -> Array[Label]:
 	return out
 
 
+func test_a_mark_is_laid_out_anew_only_for_other_sizes() -> void:
+	var mark := Mark.new()
+	await mount(mark, Vector2i(400, 200))
+	var fits: Array[Vector2] = []
+	mark.changed.connect(func() -> void: fits.append(mark.size))
+	mark.show_parts("", "2", "nd")
+	mark.set_sizes(40, 20)
+	eq(fits.size(), 2, "the words and the first sizes")
+	mark.set_sizes(40, 20)
+	eq(fits.size(), 2, "the same sizes again")
+	mark.set_sizes(40, 20, 90.0)
+	mark.set_sizes(41, 20, 90.0)
+	eq(fits.size(), 4, "another width, and another size")
+
+
 func test_the_place_is_a_number_with_its_small_suffix() -> void:
 	for case: Array in [[0, "1", "st"], [1, "2", "nd"], [2, "3", "rd"], [3, "4", "th"]]:
 		var race := _race()
