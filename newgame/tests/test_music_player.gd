@@ -145,6 +145,33 @@ func test_the_same_piece_wanted_again_goes_on() -> void:
 	eq(loader.asked, ["tone_a"] as Array[String], "asked once")
 
 
+## Left at 0.5 s in and wanted again 29 s after: it goes on there. 31 s after: from the start. The wait begins when
+## the other piece takes over, one step after it was wanted.
+func test_a_piece_left_less_than_30_s_ago_goes_on_where_it_was() -> void:
+	await _make()
+	player.position_of = func(_voice: AudioStreamPlayer) -> float: return 0.5
+	player.want("tone_a")
+	_pass(1.0)
+	player.want("tone_b")
+	_pass(29.0)
+	player.want("tone_a")
+	_pass(1.0)
+	eq(_started_at(), 0.5, "29 s away")
+	player.want("tone_b")
+	_pass(31.0)
+	player.want("tone_a")
+	_pass(1.0)
+	eq(_started_at(), 0.0, "31 s away")
+
+
+## Where the newest voice was started, in seconds.
+func _started_at() -> float:
+	var voices := _voices()
+	if voices.is_empty():
+		return -1.0
+	return voices[voices.size() - 1].get_meta("from_s", -1.0)
+
+
 func test_wanting_silence_fades_out_and_lets_the_piece_go() -> void:
 	await _make()
 	player.want("tone_a")

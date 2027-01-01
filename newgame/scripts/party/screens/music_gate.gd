@@ -1,5 +1,6 @@
-## Which piece plays on this device: the pages' piece, the winners', or the running game's chosen one, and while a
-## music row is chosen that row's game's, so that it is heard as it is picked. A device that joined somebody plays none.
+## Which piece plays on this device: the title's, the lobby's, the town's, the winners' or the running game's chosen
+## one, and while a music row is chosen that row's game's, so that it is heard as it is picked. A device that joined
+## somebody plays none.
 extends Node
 
 const MusicPlayer := preload("res://scripts/sound/music_player.gd")
@@ -15,8 +16,11 @@ const HostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
 
-## The title, the lobby and the town; the winners' moment and the party's end.
+## The title and the get-ready card; the lobby, the teams and Settings; the goal, the results and the board; the
+## winners' moment and the party's end.
 const PAGE_FILE := "dance-c.ogg"
+const CALM_FILE := "calm-1.ogg"
+const TOWN_FILE := "town-1.ogg"
 const WIN_FILE := "pop-a.ogg"
 
 ## Tests replace it, so that none needs the music files.
@@ -39,8 +43,9 @@ func _init() -> void:
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.
 ## `pages`: the points pages, for the effects. `shapes`: the Shape Race's pages, for the hosts.
+## `settings_open`: Settings or one of its pages is up.
 func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = null,
-		shapes: ShapeGate = null) -> void:
+		shapes: ShapeGate = null, settings_open := false) -> void:
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party
@@ -49,7 +54,7 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	var piece: MusicList.Piece = null
 	var row := _chosen_row()
 	if not joined:
-		piece = piece_of(party, choices, list) if row == "" else choices.piece_for(row, list)
+		piece = piece_of(party, choices, list, settings_open) if row == "" else choices.piece_for(row, list)
 	hosts.follow(host, joined, choices.voices, shapes)
 	effects.under_voices(hosts.talk.is_on(), hosts.talk.duck_share())
 	effects.follow(host, joined, finger, choices.sounds, pages)
@@ -64,17 +69,18 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 		player.want(list.path_of(piece), piece.loop_at_s)
 
 
-## `party` is null before there is one.
-static func piece_of(party: Party, choices: Choices, list: MusicList) -> MusicList.Piece:
+## `party` is null before there is one. In a game Settings keeps the game's piece, so that a choice is heard live.
+static func piece_of(party: Party, choices: Choices, list: MusicList, settings_open := false) -> MusicList.Piece:
 	if party == null:
-		return list.by_file(PAGE_FILE)
+		return list.by_file(CALM_FILE if settings_open else PAGE_FILE)
 	match party.phase:
-		Party.Phase.GAME, Party.Phase.RESULTS:
-			# At the results the party's kind is the next game's already.
-			var done := party.phase == Party.Phase.RESULTS and party.last_result != null
-			var kind := party.last_result.kind if done else party.kind()
-			var game := "shape" if kind == Result.Game.SHAPE_RACE else "rally"
+		Party.Phase.GAME:
+			var game := "shape" if party.kind() == Result.Game.SHAPE_RACE else "rally"
 			return choices.piece_for(game, list)
+		Party.Phase.LOBBY, Party.Phase.TEAMS:
+			return list.by_file(CALM_FILE)
+		Party.Phase.GOAL, Party.Phase.RESULTS, Party.Phase.BOARD:
+			return list.by_file(TOWN_FILE)
 		Party.Phase.REWARD, Party.Phase.END:
 			return list.by_file(WIN_FILE)
 	return list.by_file(PAGE_FILE)

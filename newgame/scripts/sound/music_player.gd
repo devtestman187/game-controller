@@ -9,8 +9,15 @@ const FADE_S := 0.6
 ## The share of the chosen loudness while the game is paused.
 const QUIET_SHARE := 0.3
 const PERCENT := 100.0
+## A piece left less than this ago goes on where it was when it is wanted again.
+const RESUME_S := 30.0
+## On a voice: its piece, and where in it it was started, in seconds.
+const PATH_META := "path"
+const FROM_META := "from_s"
 
 var loader := MusicLoader.new()
+## Where a playing voice stands in its piece, in seconds; tests replace it.
+var position_of: Callable = func(voice: AudioStreamPlayer) -> float: return voice.get_playback_position()
 
 ## The piece asked for and where it loops from; "" for silence.
 var _wanted := ""
@@ -28,6 +35,9 @@ var _volume := 0
 var _quiet := false
 var _duck_db := 0.0
 var _away := false
+## The time stepped so far, and by path where each piece left stood (x) and when it was left (y), both in seconds.
+var _time_s := 0.0
+var _left: Dictionary[String, Vector2] = {}
 
 
 func _notification(what: int) -> void:
@@ -84,8 +94,10 @@ func playing_path() -> String:
 
 
 func step(delta_s: float) -> void:
+	_time_s += delta_s
 	var target := _wanted if _volume > 0 else ""
 	if _volume == 0:
+		_keep_place(_front)
 		_drop(_back)
 		_back = null
 		_drop(_front)
@@ -137,6 +149,7 @@ func _collect(target: String) -> void:
 
 ## The front piece becomes the one fading out and `next` (or nothing) takes its place.
 func _turn_over(next: AudioStreamPlayer) -> void:
+	_keep_place(_front)
 	_drop(_back)
 	_back = _front
 	_back_from = 0.0 if _back == null else _back.volume_linear
@@ -159,9 +172,21 @@ func _voice(stream: AudioStream) -> AudioStreamPlayer:
 	voice.bus = BUS
 	voice.volume_linear = 0.0
 	add_child(voice)
-	voice.play()
+	var from_s := 0.0
+	var left: Vector2 = _left.get(_current, Vector2.ZERO)
+	if _left.has(_current) and _time_s - left.y <= RESUME_S:
+		from_s = left.x
+	voice.set_meta(PATH_META, _current)
+	voice.set_meta(FROM_META, from_s)
+	voice.play(from_s)
 	voice.stream_paused = _away
 	return voice
+
+
+## Where `voice`'s piece stands, for when it is wanted again.
+func _keep_place(voice: AudioStreamPlayer) -> void:
+	if voice != null:
+		_left[voice.get_meta(PATH_META)] = Vector2(position_of.call(voice), _time_s)
 
 
 func _fade(delta_s: float) -> void:
