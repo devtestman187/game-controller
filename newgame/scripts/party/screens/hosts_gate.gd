@@ -55,6 +55,7 @@ func follow(host: HostPage, joined: bool, voices: bool, shapes: ShapeGate = null
 	if not _listening:
 		_rally.leave()
 		_shape.leave()
+		_colored = null
 		talk.forget()
 		return
 	if not _loading:

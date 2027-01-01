@@ -139,6 +139,20 @@ func test_the_ending_is_told_over_the_results_and_stops_as_the_page_closes() -> 
 	eq(_talk().talking(), false, "stopped as the page closed")
 
 
+func test_a_finished_match_is_let_go_as_the_party_is_left() -> void:
+	await _to_match()
+	await _past_count()
+	var board := _game_match().board_of(0)
+	Boards.place(board, 0, board.lies.size())
+	await _run_for(1)
+	var hosts := _gate().hosts
+	# Private: nothing else tells what the gate still holds.
+	check(hosts._colored == _game_match(), "held while it is read")
+	# As the shell calls it once the party is left: there is no host any more.
+	hosts.follow(null, false, true)
+	eq(hosts._colored, null, "let go")
+
+
 func test_a_pause_stops_them_and_colorblind_mode_leaves_out_colors() -> void:
 	PlayerColors.use(PlayerColors.RED_GREEN)
 	await _to_match()

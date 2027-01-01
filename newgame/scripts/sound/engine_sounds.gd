@@ -10,6 +10,7 @@ const EngineCar := preload("res://scripts/sound/engine_car.gd")
 const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Limits := preload("res://scripts/limits.gd")
+const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
 const BUS := "Effects"
 ## Each of N engines is N to this power as loud as one alone: four together are 3 dB above one.
@@ -23,6 +24,7 @@ var _cars: Array[EngineCar] = []
 ## By engine type, its loops by step; null until a file has come.
 var _loops: Dictionary[String, Array] = {}
 var _waiting: Array[String] = []
+var _ahead: AskAhead
 var _making: Dictionary[String, EngineLoop] = {}
 var _session: RaceSession
 var _volume := 0
@@ -34,6 +36,7 @@ var _talk := 0.0
 
 
 func _init() -> void:
+	_ahead = AskAhead.new(_start)
 	# The places are there from the start: a car taken before load_ahead() finds its loops as they come.
 	for type: String in List.TYPE_OF.values():
 		var loops: Array = []
@@ -64,12 +67,17 @@ func _exit_tree() -> void:
 	_making.clear()
 
 
-## Asks for every loop; step() collects them as they come.
+## Asks for every loop, a few a picture; step() goes on and collects them as they come.
 func load_ahead() -> void:
+	var wanted: Array[String] = []
 	for type: String in List.TYPE_OF.values():
-		for path in List.paths(type):
-			_waiting.append(path)
-			loader.start(path)
+		wanted.append_array(List.paths(type))
+	_ahead.add(wanted)
+
+
+func _start(path: String) -> void:
+	_waiting.append(path)
+	loader.start(path)
 
 
 ## How many loops are being made into raw samples.
@@ -188,6 +196,7 @@ func _silence() -> void:
 
 ## A file that has come is turned into raw samples beside the pictures and put in its place when that is done.
 func _collect() -> void:
+	_ahead.next_picture()
 	for path: String in _making.keys():
 		if _making[path].done():
 			_place(path, _making[path].take())

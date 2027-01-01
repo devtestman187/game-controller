@@ -94,13 +94,15 @@ func test_turned_off_in_a_race_they_stop() -> void:
 
 func test_turned_on_again_in_a_race_they_load_and_talk_as_before() -> void:
 	await _in_race()
+	# They are asked for a few a picture.
+	await _run_for(30)
 	var loader := _hosts().talk.takes.loader as HostsLoader
 	var first := loader.asked.size()
 	check(first > 0, "loaded")
 	Choices.current().voices = false
 	await _run_for(1)
 	Choices.current().voices = true
-	await _run_for(1)
+	await _run_for(30)
 	eq(loader.asked.size(), 2 * first, "asked anew")
 	# The player takes what has loaded as it steps, and it was asked for after the last step.
 	await _run_for(1)

@@ -3,23 +3,36 @@ extends RefCounted
 
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const List := preload("res://scripts/sound/effects_list.gd")
+const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
 var loader := MusicLoader.new()
 
 var _streams: Dictionary[String, AudioStream] = {}
 var _waiting: Array[String] = []
+var _ahead: AskAhead
 
 
-## Asks for every file; collect() takes them as they come.
+func _init() -> void:
+	_ahead = AskAhead.new(_start)
+
+
+## Asks for every file, a few a picture; collect(), once a picture, goes on and takes them as they come.
 func ask() -> void:
+	var wanted: Array[String] = []
 	for kind: StringName in List.FILES:
 		for path in List.paths(kind):
 			if not _streams.has(path) and not _waiting.has(path):
-				_waiting.append(path)
-				loader.start(path)
+				wanted.append(path)
+	_ahead.add(wanted)
+
+
+func _start(path: String) -> void:
+	_waiting.append(path)
+	loader.start(path)
 
 
 func collect() -> void:
+	_ahead.next_picture()
 	for path: String in _waiting.duplicate():
 		var state := loader.state(path)
 		if state == MusicLoader.State.LOADING:
