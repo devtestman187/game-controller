@@ -87,14 +87,10 @@ static func _room(eye: Transform3D, view: Vector2, under: float, roofs: Array[Ve
 	return over if _size(eye, view, over) > _size(eye, view, gap) else gap
 
 
-static func _focal(view: Vector2) -> float:
-	return view.y * 0.5 / tan(deg_to_rad(Layout.FOV_DEG) * 0.5)
-
-
 # Where a point of the town is in the picture.
 static func _seen(eye: Transform3D, view: Vector2, point: Vector3) -> Vector2:
 	var at := eye.affine_inverse() * point
-	return view * 0.5 + Vector2(at.x, -at.y) * _focal(view) / -at.z
+	return view * 0.5 + Vector2(at.x, -at.y) * Layout.focal_px(view) / -at.z
 
 
 # The holder's scale at which the golden crown fits `room`: never larger than it is made, unless the towers are so tall
@@ -114,12 +110,12 @@ static func _gold_high(eye: Transform3D, view: Vector2, under: float, roofs: Arr
 # The way from the camera through a place of the picture, one unit deep.
 static func _way(eye: Transform3D, view: Vector2, at: Vector2) -> Vector3:
 	var from_middle := at - view * 0.5
-	return eye.basis * Vector3(from_middle.x / _focal(view), -from_middle.y / _focal(view), -1.0)
+	return eye.basis * Vector3(from_middle.x / Layout.focal_px(view), -from_middle.y / Layout.focal_px(view), -1.0)
 
 
 # Px a town unit takes in the plane of the houses' middle, seen at `at`.
 static func _px_per_unit(eye: Transform3D, view: Vector2, at: Vector2) -> float:
-	return _focal(view) / (-eye.origin.z / _way(eye, view, at).z)
+	return Layout.focal_px(view) / (-eye.origin.z / _way(eye, view, at).z)
 
 
 # The crown hangs at the room's top; rays that would reach past the room are drawn in.

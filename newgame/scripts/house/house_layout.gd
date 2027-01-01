@@ -113,9 +113,14 @@ static func row(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Tran
 	return centered if as_large or _prize_px(centered, tallest, view) >= PRIZE_LARGE_PX else pushed
 
 
+## How many px something as large as it is far away takes on this screen.
+static func focal_px(view: Vector2) -> float:
+	return view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+
+
 # The smallest opening of a 1-star floor, the lowest or the highest of the house, in px at SCREEN_HIGH_PX lines.
 static func _prize_px(eye: Transform3D, tallest: float, view: Vector2) -> float:
-	var focal := view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+	var focal := focal_px(view)
 	var least := INF
 	for low: float in [HouseSizes.BASE_HIGH, tallest - HouseSizes.ROOF_HIGH - PRIZE_OPENING]:
 		var foot := eye.affine_inverse() * Vector3(0, low, 0)
@@ -129,7 +134,7 @@ static func _prize_px(eye: Transform3D, tallest: float, view: Vector2) -> float:
 static func crowned(houses: int, tallest: float, view: Vector2, safe: Rect2) -> Transform3D:
 	var out := row(houses, tallest, view, safe)
 	var middle := out.affine_inverse() * Vector3.ZERO
-	var focal := view.y * 0.5 / tan(deg_to_rad(FOV_DEG) * 0.5)
+	var focal := focal_px(view)
 	# Within a px of the middle: it did not move.
 	if absf(view.x * 0.5 + middle.x / -middle.z * focal - safe.get_center().x) < 1.0:
 		return out

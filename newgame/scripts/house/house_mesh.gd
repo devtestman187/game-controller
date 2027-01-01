@@ -18,7 +18,7 @@ const GOLD := Color("#f2ad00")
 const GOLD_SHINE := Color("#fff08a")
 const GOLD_WALL := Color("#ffd24a")
 const GOLD_RAY := Color("#ffe98a")
-const CREAM := Color("#fff6e4")
+const CREAM := HouseRoof.CREAM
 const INK := Color("#2a2140")
 ## Brighter than the frame's gold: the town's light dims what faces the front.
 const STAR := Color("#ffe52e")
@@ -124,7 +124,7 @@ static func inside(each: HouseFloor, houses: int, foot: float) -> AABB:
 
 ## Where the toy stands: on the roof.
 static func toy_spot(floors: Array[HouseFloor]) -> Vector3:
-	return Vector3(0, Sizes.height(floors), 0.4)
+	return Vector3(0, Sizes.height(floors), Sizes.TOY_Z)
 
 
 ## The middle of the foundation's front, where the name and the star count go.

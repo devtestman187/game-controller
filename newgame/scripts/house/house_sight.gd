@@ -13,7 +13,7 @@ const EDGE_Z := 1.48
 ## The most floors a house gets (7 games, the last one counting twice), which gives the farthest camera.
 const FLOORS_MOST := 8
 ## The faces of the stars (z), in front of the frame.
-const STAR_Z := 1.49
+const STAR_Z := HouseMesh.STAR_Z
 
 
 ## Worked out once: a floor at one height looks the same in every house. At most 2 kinds of frame, 3 star counts,

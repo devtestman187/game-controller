@@ -11,6 +11,8 @@ const LEDGE := 0.615
 const BASE_HIGH := 1.19
 const ROOF_HIGH := 0.656
 const DEEP := 3.0
+## How far before the roof's middle the toy stands.
+const TOY_Z := 0.4
 ## Up to this many houses are wide; more are narrow. A foundation is wider than its house by BASE_MORE, a roof by ROOF_MORE.
 const WIDE_MOST := 4
 const WIDE := 4.55
