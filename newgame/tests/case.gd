@@ -40,10 +40,13 @@ const NetRallyRules := preload("res://scripts/rally/rally_rules.gd")
 const NetPodium := preload("res://scripts/race/race_podium_clock.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
-## Pictures of 100 ms in which a party's one-lap race is over whatever happens in it, so that only one that hangs takes
-## more: the goal, the card, the start's count, the rules' own stop (one lap gets no more than it) and the podium.
+## Pictures of 100 ms for a party's one-lap race with its goal, card, count and podium. Half the time after which the
+## rules stop a race: many times what the lap takes, and too short for that stop to pass for a finish.
 const RACE_MOST_PICTURES := int((PartyRules.GOAL_MS + PartyRules.CARD_MS + NetPodium.LENGTH_MS) / 100.0) \
-	+ (NetRallyRules.COUNTDOWN_S + NetRallyRules.HARD_STOP_S) * 10
+	+ int((NetRallyRules.COUNTDOWN_S + NetRallyRules.HARD_STOP_S / 2.0) * 10)
+## The same for a race of a new player's five laps, from its count: every one has been stopped by then. The first car
+## needs 80 to 90 s, so whoever waits this long asks whether the cars are home.
+const WHOLE_RACE_PICTURES := (NetRallyRules.COUNTDOWN_S + NetRallyRules.HARD_STOP_S) * 10
 ## The most goes at a time measurement before its smallest counts as what the work costs.
 const TIMING_TRIES := 12
 ## After the first few goes each next one waits this long: a neighbor's busy second would spoil all of them at once.
@@ -182,6 +185,11 @@ func one_quick_lap(host: NetHostPage) -> void:
 	host.party_host.race_file = null
 	host.party_host.options.laps = 1
 	host.party_host.options.car_speed = 5.0
+
+
+## The Rally of this host's party is a new player's again, five laps at the normal speed, from the next "Start" on.
+func whole_races(host: NetHostPage) -> void:
+	host.party_host.race_file = NetFakeRaceFile.new()
 
 
 ## The phone's gate of a party page on a phone or tablet; the page itself names only its base, so that a TV reads none

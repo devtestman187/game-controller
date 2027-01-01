@@ -29,6 +29,7 @@ func _alone_to_the_card() -> void:
 	await press(big, "Start")
 	big.host.set_process(false)
 	big.host.rng.seed = RACE_SEED
+	one_quick_lap(big.host)
 	await press(big, "Short")
 	await press(big, "Start")
 	var first: Array[int] = [Result.Game.RALLY, Result.Game.SHAPE_RACE]
@@ -73,6 +74,7 @@ func check_ended_is_driven(names: Array[String], leaver := false) -> void:
 	await to_the_race(names)
 	if leaver:
 		await leave(phones[-1])
+		eq(big.host.party_host.race.session.sim.finish_ticks.size(), 0, "cars home as the phone counts as gone")
 	await to_phase(Party.Phase.RESULTS)
 	var sim := big.host.party_host.race.session.sim
 	for id: String in sim.cars:

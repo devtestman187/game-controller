@@ -73,13 +73,14 @@ func come_back(phone: Page, player: Party.Player) -> void:
 	eq(seat_of(phone), player.seat, player.name + " keeps the seat")
 
 
-## The number of the player whose car is first once it has crossed the line, else of the best player's car.
+## The number of the best player once the first car has crossed the line, in a race of any length.
 func first_player_in() -> int:
 	var session := big.host.party_host.race.session
-	for i in MOST_PICTURES:
+	for i in WHOLE_RACE_PICTURES:
 		if session.sim.cars[session.places()[0]].finished:
 			break
 		tick(FRAME_MS)
+	check(session.sim.cars[session.places()[0]].finished, "a car is home")
 	for car_id: String in session.places():
 		for player in party().players:
 			if car_id == "s%d" % player.seat:
@@ -155,8 +156,7 @@ func restart_big() -> void:
 	says(big, "Continue your party?", "after the restart")
 	await press(big, "GoOn")
 	big.host.set_process(false)
-	big.host.party_host.options.laps = 1
-	big.host.party_host.options.car_speed = 5.0
+	one_quick_lap(big.host)
 	for i in MOST_PICTURES:
 		if party().players.all(func(player: Party.Player) -> bool: return player.here):
 			break

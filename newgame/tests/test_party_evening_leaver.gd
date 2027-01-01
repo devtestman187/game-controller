@@ -5,6 +5,8 @@ extends "res://tests/party_evening_trouble_case.gd"
 
 func test_the_winner_goes_away_during_a_game_and_during_a_moment() -> void:
 	await open_big()
+	# The first car home goes away for the 4 s after which a phone counts as gone, and the others must still drive.
+	whole_races(big.host)
 	for wanted: String in ["Leo", "Mia", "Sam"]:
 		await add_phone(wanted)
 	await setup_page("leaver")
@@ -22,15 +24,28 @@ func _gone_during_game_1() -> void:
 	await card_page("leaver game 1", 1)
 	if not await to_phase(Party.Phase.GAME):
 		return
+	for slower: Page in phones.slice(1):
+		_hold_left(slower)
 	var number := first_player_in()
 	var phone := phone_of(number)
 	var gone := await leave(phone)
+	check(not big.host.party_host.race.session.race_over(), "the others still drive as the phone counts as gone")
 	await results_page("leaver game 1")
 	check(party().rewarded.has(number), "the win of the gone player is kept")
 	await moment_page("leaver game 1")
 	eq(gone.rewards.size(), 1, "the gone player has the trophy")
 	await board_page("leaver game 1")
 	await come_back(phone, gone)
+
+
+## A finger that stays on the left half of this phone's race: its car scrapes round and is home long after one that is
+## left to go straight, which the help turns along the road.
+func _hold_left(phone: Page) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(PHONE_SIZE) * Vector2(0.25, 0.5)
+	touch.pressed = true
+	phone.get_viewport().push_input(touch)
+	check(joining(phone).phone.player.race.x() < 0.0, "the phone steers left")
 
 
 ## The winner goes away while the moment shows, and is back while game 3 runs.

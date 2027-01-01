@@ -19,8 +19,7 @@ func test_random_taps_alone_pause_the_shape_races_ending() -> void:
 	await press(big, "Done")
 	await press(big, "Start")
 	big.host.set_process(false)
-	big.host.party_host.options.laps = 1
-	big.host.party_host.options.car_speed = 5.0
+	one_quick_lap(big.host)
 	await press(big, "Short")
 	await press(big, "Start")
 	# Shape Race first: the taps then start from a Pause over its ending.

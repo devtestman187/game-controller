@@ -114,6 +114,25 @@ func _stands(count: int, on_steps: int, on_pad: int) -> void:
 	check(stage.toys[0].get_parent() == stage.holder_of(humans[0]), "the winner is on 1, %d players" % count)
 
 
+## Else a test that waits for its race's end would take the rules' own stop, 150 s after the count, for a finish.
+func test_a_race_in_which_no_car_gets_home_outlasts_the_wait_for_one() -> void:
+	await _open(2)
+	_to_game()
+	var session := _host.party_host.race.session
+	var start := {}
+	for id: String in session.sim.cars:
+		var car := session.sim.cars[id]
+		start[id] = Vector2(car.x, car.y)
+	for i in MOST_PICTURES:
+		_host.picture(100)
+		for id: String in start:
+			var at: Vector2 = start[id]
+			session.sim.cars[id].x = at.x
+			session.sim.cars[id].y = at.y
+	eq(session.sim.finish_ticks.size(), 0, "no car is home")
+	check(not session.race_over(), "the race is still on after %d pictures" % MOST_PICTURES)
+
+
 ## A test that waits for a race's end is as long in every run: the same party has the same race.
 func test_the_same_party_races_for_as_many_pictures_every_time() -> void:
 	var lengths: Array[int] = []

@@ -63,8 +63,7 @@ func open_big(kind := Page.Kind.BIG) -> void:
 	big = await _page(kind, BIG_SIZE)
 	await push(big.title.main, "Host")
 	big.host.set_process(false)
-	big.host.party_host.options.laps = 1
-	big.host.party_host.options.car_speed = 5.0
+	one_quick_lap(big.host)
 
 
 func add_phone(wanted: String) -> Page:

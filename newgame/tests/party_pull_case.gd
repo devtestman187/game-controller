@@ -62,11 +62,10 @@ func close_big(killed: bool) -> void:
 	big = null
 
 
-## A new party reads the race's file anew, so this is set again after each one.
+## While the question about a saved party stands nothing is set; "Go on" reads the race's file, so this comes after it.
 func quick_races() -> void:
 	if big.host.party_host.party != null:
-		big.host.party_host.options.laps = 1
-		big.host.party_host.options.car_speed = 5.0
+		one_quick_lap(big.host)
 
 
 func add_phone(wanted: String) -> Page:
