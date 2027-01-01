@@ -8,6 +8,7 @@ const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Colors := preload("res://scripts/player_colors.gd")
+const Plants := preload("res://scripts/town/town_plants.gd")
 
 const VIEWS: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 800), Vector2(1024, 768), Vector2(956, 440),
 	Vector2(844, 390)]
@@ -80,6 +81,16 @@ func test_the_surroundings_are_at_most_22000_triangles() -> void:
 	check(sum > 5000 and sum <= TRIANGLES_MOST, "triangles: %d, want 5000 to %d" % [sum, TRIANGLES_MOST])
 	eq(_meshes(surround).size(), 4, "draws: land, sky, crown and its light")
 	unmount()
+
+
+## It stands by the dozen on the hills and along the title's street.
+func test_a_far_tree_has_60_to_80_triangles() -> void:
+	var tree_far := MeshInstance3D.new()
+	tree_far.mesh = Plants.far_tree(Kit.new())
+	tree.root.add_child(tree_far)
+	_mounted.append(tree_far)
+	var count := _corners(tree_far).size() / 3
+	check(count >= 60 and count <= 80, "triangles: %d" % count)
 
 
 func test_no_sky_cloud_or_hill_has_a_players_color() -> void:
