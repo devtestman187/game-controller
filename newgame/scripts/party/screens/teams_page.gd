@@ -20,10 +20,9 @@ const Limits := preload("res://scripts/limits.gd")
 const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
+const Teams := preload("res://scripts/party/party_teams.gd")
 
 const WORDS := "Pick a side!"
-const LEFT := 0
-const RIGHT := 1
 ## Around the boards is the sky blue of the Shape Race's picture.
 const BACKGROUND := Color("#cfe8f7")
 ## Shares of the safe area: the title's top and text, the boards' top, the room over Start, at the sides and between
@@ -36,9 +35,8 @@ const BOARDS_TOP := 0.155
 const BOARDS_OVER_START := 0.02
 const SIDE_MARGIN := 0.025
 const BETWEEN := 0.03
-## The names' one size, a share of the safe height; smaller where the longest name, ten W, would not fit.
+## The names' one size, a share of the safe height; smaller where the widest name would not fit.
 const NAME_TEXT := 0.048
-const LONGEST_NAME := "WWWWWWWWWW"
 ## Heads that stand beside each other on a board.
 const BESIDE := 2
 ## A head's room is this share of the safe height with one row of heads on a board; with two, half the surface.
@@ -65,7 +63,7 @@ var _title := Parts.line("Title", WORDS)
 var _boards: Array[Board] = [Board.new("Left", "Left"), Board.new("Right", "Right")]
 ## One head for each seat, made once.
 var _heads: Array[Head] = []
-## The side of each seat's head; -1 for a seat nobody has.
+## The side of each seat's head; NO_SIDE for a seat nobody has.
 var _sides := PackedInt32Array()
 var _fresh := Fresh.new()
 ## What the card after this page is made of, made while it stands.
@@ -88,7 +86,7 @@ static func ahead_texts(party: Party, safe: Rect2) -> Array[PageAhead.Text]:
 		PageAhead.Text.new(font, int(high * Parts.CORNER_TEXT), "Pause")]
 	var wide := safe.size.x * (1.0 - 2.0 * SIDE_MARGIN - BETWEEN) / 2.0
 	var slot := (wide - high * Board.FRAME * 2.0) / BESIDE
-	var px := mini(int(high * NAME_TEXT), Parts.name_px(LONGEST_NAME, slot))
+	var px := mini(int(high * NAME_TEXT), Parts.name_px(Parts.widest_name(), slot))
 	for player in party.players:
 		out.append(PageAhead.Text.new(font, px, player.name))
 	return out
@@ -116,7 +114,7 @@ func _init() -> void:
 		_heads.append(Head.new(i + 1))
 		add_child(_heads[i])
 	_sides.resize(Limits.SEATS)
-	_sides.fill(-1)
+	_sides.fill(Teams.NO_SIDE)
 	start.pressed.connect(_on_start)
 	add_child(start)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -177,15 +175,15 @@ func _read(party: Party) -> bool:
 	for i in party.players.size():
 		var player: Player = party.players[i]
 		var at := player.seat - 1
-		var side := sides[i] if i < sides.size() else LEFT
+		var side := sides[i] if i < sides.size() else Teams.LEFT
 		taken |= 1 << at
 		changed = _heads[at].show_player(player) or changed
 		if _sides[at] != side:
 			_sides[at] = side
 			changed = true
 	for at in _heads.size():
-		if taken & (1 << at) == 0 and _sides[at] != -1:
-			_sides[at] = -1
+		if taken & (1 << at) == 0 and _sides[at] != Teams.NO_SIDE:
+			_sides[at] = Teams.NO_SIDE
 			_heads[at].leave()
 			changed = true
 	return changed
@@ -197,11 +195,11 @@ func _arrange(at_once: bool) -> void:
 	if not _area.has_area():
 		return
 	var high := _area.size.y
-	var most := maxi(_sides.count(LEFT), _sides.count(RIGHT))
-	var surface := _boards[LEFT].surface()
+	var most := maxi(_sides.count(Teams.LEFT), _sides.count(Teams.RIGHT))
+	var surface := _boards[Teams.LEFT].surface()
 	var rows := ceili(most / float(BESIDE))
 	var slot := Vector2(surface.size.x / BESIDE, high * ONE_ROW_HIGH if rows < 2 else surface.size.y / rows)
-	var px := mini(int(high * NAME_TEXT), Parts.name_px(LONGEST_NAME, slot.x))
+	var px := mini(int(high * NAME_TEXT), Parts.name_px(Parts.widest_name(), slot.x))
 	for side in _boards.size():
 		var seats := _seats_of(side)
 		var room := _boards[side].surface()

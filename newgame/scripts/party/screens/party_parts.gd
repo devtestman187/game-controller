@@ -6,6 +6,7 @@ const Style := preload("res://scripts/style.gd")
 ## The limits, never speed_log.gd's copy of one: that brings the race's rules with it, and the title reads this file.
 const Limits := preload("res://scripts/limits.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
 ## The one main button of a page is bottom center on every page, so a child always finds it in the same place.
 const MAIN_WIDE := 0.42
@@ -24,6 +25,7 @@ const CORNER_TEXT := Style.CORNER_TEXT
 const NAME_WIDE := 0.9
 ## The font size names are measured at; the width grows with the size.
 const MEASURE_PX := 100
+const WIDEST_LETTER := "W"
 ## Frames and corners, as shares of the safe height like the text, so they look the same on every screen: the thin
 ## frame, the focus frame and the chosen card's frame, and the radius of a corner.
 const EDGE_SHARE := 0.005
@@ -139,6 +141,11 @@ static func mark(b: Button, chosen: bool, high: float) -> void:
 static func name_px(words: String, wide: float) -> int:
 	var need := Style.title_font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, MEASURE_PX).x
 	return int(wide * NAME_WIDE * MEASURE_PX / maxf(need, 1.0))
+
+
+## The widest name there can be, for a text size that every name fits.
+static func widest_name() -> String:
+	return WIDEST_LETTER.repeat(Names.MAX_CHARS)
 
 
 ## Puts a button on its rectangle; text_share is the text's size as a share of the safe height.

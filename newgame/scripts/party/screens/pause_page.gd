@@ -257,7 +257,7 @@ func _fit_card() -> void:
 	var title_top := ROW_TITLE_TOP if row else TITLE_TOP
 	var wide := _area.size.x * CARD_WIDE
 	# The longest name of wide letters has to fit inside the card.
-	var longest := PAUSED_BY % "W".repeat(PartyNames.MAX_CHARS)
+	var longest := PAUSED_BY % Parts.widest_name()
 	var px := mini(int(high * TITLE_TEXT), Parts.name_px(longest, wide))
 	Parts.place_line(title, _area, title_top + drop, px, CARD_WIDE)
 	if row:

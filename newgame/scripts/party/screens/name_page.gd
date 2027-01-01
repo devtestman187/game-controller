@@ -20,8 +20,6 @@ const FIELD_TOP := 0.22
 const FIELD_HIGH := 0.18
 const FIELD_WIDE := 0.66
 const FIELD_TEXT := 0.1
-## The widest name there can be, which the field's text must still fit.
-const WIDEST_LETTER := "W"
 
 ## The field was opened for typing: Done stands above the keyboard from then on. It stays up when the keyboard closes,
 ## so that it never moves under a finger on its way to it.
@@ -132,7 +130,7 @@ func _lay_out_title() -> void:
 func _lay_out_field() -> void:
 	var high := _area.size.y
 	var size := Vector2(_area.size.x * FIELD_WIDE, maxf(high * FIELD_HIGH, Parts.Limits.MIN_TOUCH_PX))
-	var widest := Parts.name_px(WIDEST_LETTER.repeat(Names.MAX_CHARS), size.x)
+	var widest := Parts.name_px(Parts.widest_name(), size.x)
 	_field.add_theme_font_size_override("font_size", mini(int(high * FIELD_TEXT), widest))
 	_field.add_theme_stylebox_override("normal", Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 	var focus := Parts.box(Style.CARD, Style.ACCENT, roundi(high * Parts.FOCUS_SHARE), high)
