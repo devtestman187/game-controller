@@ -315,6 +315,23 @@ func test_a_new_race_has_nothing_of_the_old_one() -> void:
 	_end(engines)
 
 
+# The music at nothing as a race begins asks for no file; turned up in the race, the engines come.
+func test_loops_asked_for_in_the_middle_of_a_race_are_heard() -> void:
+	var engines := Engines.new()
+	engines.loader = NamedLoader.new()
+	tree.root.add_child(engines)
+	engines.set_process(false)
+	var session := _race(["bear"])
+	engines.follow(session, false, 0, false)
+	engines.step(0.1)
+	engines.set_volume(60)
+	engines.load_ahead()
+	engines.follow(session, false, 0, false)
+	engines.step(0.1)
+	check(not engines.sounding("p0").is_empty(), "heard")
+	_end(engines)
+
+
 func test_all_48_loops_load_ahead_and_missing_ones_are_no_error_stop() -> void:
 	var engines := _engines(false)
 	eq((engines.loader as NamedLoader).asked.size(), 48, "asked for")

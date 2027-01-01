@@ -64,7 +64,7 @@ func sounding() -> Array[AudioStreamPlayer]:
 
 
 func _run(slot: int, step: int, weight: float, revs: float, level: float) -> void:
-	var loop: AudioStream = null if _loops.is_empty() else _loops[step]
+	var loop: AudioStream = _loops[step]
 	if weight < LEAST_WEIGHT or loop == null:
 		_stop(slot)
 		return

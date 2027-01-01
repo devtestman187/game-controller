@@ -30,6 +30,11 @@ var _away := false
 
 
 func _init() -> void:
+	# The places are there from the start: a car taken before load_ahead() finds its loops as they come.
+	for type: String in List.TYPE_OF.values():
+		var loops: Array = []
+		loops.resize(List.STEPS.size())
+		_loops[type] = loops
 	for i in Limits.RACE_CARS:
 		var engine := EngineCar.new()
 		_cars.append(engine)
@@ -52,9 +57,6 @@ func _process(delta: float) -> void:
 ## Asks for every loop; step() collects them as they come.
 func load_ahead() -> void:
 	for type: String in List.TYPE_OF.values():
-		var loops: Array = []
-		loops.resize(List.STEPS.size())
-		_loops[type] = loops
 		for path in List.paths(type):
 			_waiting.append(path)
 			loader.start(path)
@@ -154,7 +156,7 @@ func _take_up(session: RaceSession) -> void:
 		seen[player.animal] = earlier + 1
 		var type := List.type_of(player.animal)
 		var car := session.sim.cars[player.id]
-		_cars[i].take(car, type, _loops.get(type, []), List.SEAT_PITCH[earlier])
+		_cars[i].take(car, type, _loops[type], List.SEAT_PITCH[earlier])
 
 
 func _silence() -> void:
