@@ -1,6 +1,7 @@
 ## What is still to be asked of the loader. Asking costs a fifth of a ms a file on the PC, and a party's sounds are some
 ## 300 of them: asked in one picture they stop it for 50 ms. So each picture asks only until its time is used up, which
-## on a slower device is simply fewer files.
+## on a slower device is simply fewer files. No step queue (step_queue.gd): a file waits once however often it is asked
+## for, and one picture's time is shared by all that is added in it.
 extends RefCounted
 
 ## Three of these run at once (effects, engines, hosts), each past its time by at most one file: under 2 ms together.

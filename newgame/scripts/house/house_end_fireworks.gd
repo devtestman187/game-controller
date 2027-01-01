@@ -5,6 +5,7 @@ const Finale := preload("res://scripts/house/house_end_sky.gd")
 const Burst := preload("res://scripts/house/house_end_burst.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## A burst's ball is this share of the screen's height from its middle: a quarter of the height wide.
 const REACH_SHARE := 0.125
@@ -14,7 +15,7 @@ const EMBER_DARKER := 0.3
 
 var _bursts: Array[Burst] = []
 ## What is left of placing them.
-var _waiting: Array[Callable] = []
+var _waiting := StepQueue.new()
 
 
 func _init() -> void:
@@ -56,11 +57,12 @@ func place(camera: Camera3D, deep: float, taken: Array[Rect2], towers: Array[Rec
 	var stage := Transform3D(camera.basis.scaled_local(Vector3.ONE * unit), camera.position - camera.basis.z * deep)
 	var sky: Array[Vector2] = []
 	var spots: Array[Vector2] = []
-	_waiting = [func() -> void:
+	_waiting.clear()
+	_waiting.add(func() -> void:
 		sky.assign(Finale.free_sky(screen, taken, radius))
-		visible = not sky.is_empty()]
+		visible = not sky.is_empty())
 	for n in _bursts.size():
-		_waiting.append(func() -> void:
+		_waiting.add(func() -> void:
 			if sky.is_empty():
 				return
 			spots.append(Finale.spot(sky, spots, winner, towers))
@@ -71,8 +73,5 @@ func place(camera: Camera3D, deep: float, taken: Array[Rect2], towers: Array[Rec
 
 ## One piece of placing, or all that is left of it.
 func place_next(all: bool) -> void:
-	while not _waiting.is_empty():
-		var next: Callable = _waiting.pop_front()
-		next.call()
-		if not all:
-			return
+	while _waiting.step() and all:
+		pass

@@ -29,7 +29,8 @@ var reveal: Reveal
 ## The warm-up nodes in the tree, drawn under the board on the choice page and during the count.
 var warm: Array[Node3D] = []
 
-## Warm-up nodes made and not yet in the tree.
+## Warm-up nodes made and not yet in the tree. Nodes and no step queue (step_queue.gd): one that is never drawn has to be
+## freed.
 var _waiting: Array[Node3D] = []
 ## The process frame in which the choice page was opened; below 0 on every other screen.
 var _chosen_at := -1

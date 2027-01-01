@@ -9,7 +9,7 @@ signal back_requested
 
 const TitleWorld := preload("res://scripts/title/title_world.gd")
 const TitlePage := preload("res://scripts/party/screens/title_page.gd")
-const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 const Flags := preload("res://scripts/flags.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
@@ -32,7 +32,7 @@ var world: TitleWorld = TitleWorld.new()
 var lines: Array[String] = []
 var save_shot: Callable = _save_shot
 
-var _todo: Array[Step] = []
+var _todo := StepQueue.new()
 var _built := false
 var _steps := 0
 var _longest_step_ms := 0.0
@@ -63,8 +63,8 @@ func _ready() -> void:
 	_parts.assign(["rest"] if flags.rest else ["show", "calm"])
 	_lay_title()
 	add_child(world)
-	_todo = world.steps()
-	_steps = _todo.size()
+	_todo.add_steps(world.steps())
+	_steps = _todo.left()
 
 
 func _exit_tree() -> void:
@@ -107,9 +107,8 @@ func _lay_title() -> void:
 # The show begins on the picture after the last step: that picture's time is the step's and is counted nowhere.
 func _build_one() -> void:
 	if not _todo.is_empty():
-		var step: Step = _todo.pop_front()
 		var from := Time.get_ticks_usec()
-		step.run.call()
+		_todo.step()
 		_longest_step_ms = maxf(_longest_step_ms, (Time.get_ticks_usec() - from) / 1000.0)
 		return
 	if DisplayServer.get_name() != "headless" and not world.name_sign.is_ready():
