@@ -16,6 +16,8 @@ const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const AloneLobby := preload("res://scripts/party/screens/alone_lobby.gd")
 const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
+const PhoneStats := preload("res://scripts/stats/phone_stats.gd")
+const PlaySettings := preload("res://scripts/stats/play_settings.gd")
 
 ## Tests replace it, so none touches the player's stick.
 static var default_tuning_path := "user://shape_tuning.json"
@@ -50,6 +52,7 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	_graphics = graphics if graphics != null else Graphics.new(GraphicsFile.new(default_graphics_path))
 	_safe = safe
 	_race = race
+	PhoneStats.settings = PlaySettings.of.bind(race, default_tuning_path)
 	sharing.title = title
 	var button := title.add_settings()
 	button.pressed.connect(open_over.bind(title, button.grab_focus))

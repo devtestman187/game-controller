@@ -85,6 +85,7 @@ func setup(player: PlayerPage) -> void:
 	lobby.client = player.client
 	game.client = player.client
 	shape.setup(player)
+	player.race.counts = player.client.phone_stats.counts
 	for page: PhoneScore in [results, board, ended]:
 		page.client = player.client
 	reward.client = player.client

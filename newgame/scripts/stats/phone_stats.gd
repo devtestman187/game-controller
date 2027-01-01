@@ -9,6 +9,7 @@ const SharingFile := preload("res://scripts/stats/sharing_file.gd")
 const PingTimes := preload("res://scripts/stats/ping_times.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const Device := preload("res://scripts/device.gd")
+const ControlCounts := preload("res://scripts/stats/control_counts.gd")
 
 ## Between two tries of a refused message.
 const RETRY_MS := 200
@@ -24,6 +25,8 @@ static var _next_n := 1
 var say: Callable
 ## The present game's TouchCount.result() by kind, set before the game ends.
 var touch: Dictionary[String, Dictionary] = {}
+## What this phone's controls feed while a game runs.
+var counts := ControlCounts.new()
 
 var _ping := PingTimes.new()
 var _waiting: Array[Message] = []
@@ -43,6 +46,7 @@ var _failed: Dictionary[String, int] = {}
 func new_join() -> void:
 	_waiting.clear()
 	touch.clear()
+	counts.take()
 	_game = ""
 	if _in:
 		_in = false
@@ -85,8 +89,13 @@ func step(delta_ms: int, seated: bool, trying: bool) -> void:
 func heard_party(message: Message) -> void:
 	_paused = message.paused
 	if message.phase == Message.PARTY_GAME and message.kind != "":
+		# A count begun since the last game's end belongs to no game.
+		if _game == "":
+			counts.take()
 		_game = message.kind
 	elif _game != "":
+		if counts.running():
+			touch[_game] = counts.take()
 		_game = ""
 		_send_counts(0)
 		touch.clear()
