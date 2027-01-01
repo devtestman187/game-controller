@@ -4,7 +4,7 @@
 extends "res://tests/end_case.gd"
 
 const Looks := preload("res://scripts/party/party_looks.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 
 ## The crown sits 0.6 + 1.2 s after the town is seen; a picture or two more may pass before the title is read.
 const USUAL_S := 1.8
@@ -42,7 +42,7 @@ func _crown_on_seat_2() -> void:
 	if crown == null or toy == null:
 		check(false, "a crown and seat 2's toy")
 		return
-	var head := (toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0)
+	var head := (toy.get_parent() as Node3D).position + toy.position + Vector3(0, HouseCrown.HEAD_HIGH, 0)
 	# The crown's foot, as test_party_end_crown.gd works it out from the node.
 	var foot := crown.position + Vector3(0, -0.2 * 3.2 * crown.scale.x, 0)
 	check(crown.visible and foot.distance_to(head) < 0.01, "the crown sits on seat 2's head, at %s over %s" % [foot, head])

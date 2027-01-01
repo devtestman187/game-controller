@@ -2,6 +2,7 @@
 ## star's height, 3 parts of 0.656 = 1.968, and three of them are 5.904.
 extends "res://tests/case.gd"
 
+const HouseEnd := preload("res://scripts/house/house_end.gd")
 const HouseGoal := preload("res://scripts/house/house_goal.gd")
 
 const NEAR := 0.001
@@ -29,6 +30,14 @@ func test_heights_and_times_at_any_moment_in_any_order() -> void:
 		_near(HouseGoal.lift(t), row[2], "toys' lift at %s s" % t)
 		_near(HouseGoal.seen(t), row[3], "floors seen at %s s" % t)
 		_near(HouseGoal.crown_down(t), row[4], "crown's way at %s s" % t)
+
+
+func test_the_line_to_build_up_to_is_where_the_crown_is_won() -> void:
+	# 3 games: 4 floors of 2 stars, 4 parts of 0.656 each, over 1.19 and under 0.656; 7 games: 8 floors.
+	_near(HouseGoal.crown_height(3), 12.342, "3 games")
+	_near(HouseGoal.crown_height(7), 22.838, "7 games")
+	for games: int in [3, 5, 7]:
+		eq(HouseGoal.crown_height(games), HouseEnd.crown_high(games), "%d games, line and crown" % games)
 
 
 func test_the_floors_rise_one_after_the_other() -> void:

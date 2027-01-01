@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
-const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Last := preload("res://scripts/house/house_last.gd")
@@ -108,7 +108,7 @@ func near(got: float, want: float, what: String) -> void:
 
 
 static func _star_high(each: HouseFloor, houses: int) -> float:
-	var mesh := HouseMesh.one_floor(each, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
+	var mesh := HouseMade.one_floor(each, PlayerLook.of_color(0), houses, StandardMaterial3D.new())
 	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var low := INF
 	var high := -INF
@@ -126,8 +126,8 @@ static func _prize_high(each: HouseFloor) -> float:
 # The prize is what a floor with it has more than the floor without: its corners come after the floor's.
 static func _prize_box(each: HouseFloor, houses: int) -> AABB:
 	var look := PlayerLook.of_color(0)
-	var bare := HouseMesh.one_floor(each, look, houses, StandardMaterial3D.new())
-	var full := HousePrizes.floor_with_prize(each, look, houses, StandardMaterial3D.new())
+	var bare := HouseMade.one_floor(each, look, houses, StandardMaterial3D.new())
+	var full := HouseMade.floor_with_prize(each, look, houses, StandardMaterial3D.new())
 	var from: PackedVector3Array = bare.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	return _box(full.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], from.size())
 

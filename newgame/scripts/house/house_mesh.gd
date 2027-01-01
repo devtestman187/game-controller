@@ -1,12 +1,10 @@
 ## The trophy house's mesh, painted at its corners: foundation, open floors with their stars, and the pale golden
 ## floors of the last game (roof and flag: house_roof.gd). It is a Mesher, so that a builder can put floors into one
-## draw one at a time; whole() makes a finished house. The origin is the middle of the foundation's foot, the open
-## side is +z, and all of it lies within Sizes.DEEP.
-extends "res://scripts/models.gd".Mesher
+## draw one at a time. The origin is the middle of the foundation's foot, the open side is +z, and all of it lies
+## within Sizes.DEEP.
+extends "res://scripts/house/house_corners.gd"
 
-const Models := preload("res://scripts/models.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -18,7 +16,7 @@ const GOLD := Color("#f2ad00")
 const GOLD_SHINE := Color("#fff08a")
 const GOLD_WALL := Color("#ffd24a")
 const GOLD_RAY := Color("#ffe98a")
-const CREAM := Color("#fff6e4")
+const CREAM := HouseRoof.CREAM
 const INK := Color("#2a2140")
 ## Brighter than the frame's gold: the town's light dims what faces the front.
 const STAR := Color("#ffe52e")
@@ -62,36 +60,21 @@ const PALE_SPARK := 0.65
 const PALE_GOLD := Color("#ffd000")
 const PALE_TRIM := Color("#ffdc4d")
 
-## Each corner's mark for house_paint.gdshader (house_motion.gd), as far as one was set; the rest rest.
-var _marks := PackedVector2Array()
-## Each corner's spin, 4 bytes (house_motion.gd), as far as one was set; what does not turn has zeros.
-var _spins := PackedByteArray()
-
 ## Toward the town's sun. Walls and golden fronts take their light from this side, whatever way they face, so that
 ## they are seen as bright as their paint: a face to the front alone would look gray. Light as data, no lamps.
 static var _lit := -TownPlants.SUN_WAY.normalized()
 
 
-## A finished house in one surface.
-static func whole(floors: Array[HouseFloor], look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
-	var made := HouseMesh.new()
-	made.add_base(look, houses)
-	var foot := Sizes.BASE_HIGH
-	for each in floors:
-		foot = made.add_floor(each, look, houses, foot)
-	made.add_roof(look, houses, foot)
-	return made.mesh(paint)
-
-
-## One floor alone, its foot at 0.
-static func one_floor(each: HouseFloor, look: PlayerLook, houses: int, paint: Material) -> ArrayMesh:
-	var made := HouseMesh.new()
-	made.add_floor(each, look, houses, 0.0)
-	return made.mesh(paint)
-
-
 static func floor_top(each: HouseFloor, foot: float) -> float:
 	return foot + Sizes.PART * each.parts()
+
+
+## Where each floor of a house stands, from the lowest, and last where the roof does.
+static func feet(floors: Array[HouseFloor]) -> Array[float]:
+	var out: Array[float] = [Sizes.BASE_HIGH]
+	for each in floors:
+		out.append(floor_top(each, out[-1]))
+	return out
 
 
 ## How much larger than a plain floor's a floor's stars are drawn: a golden floor's as large as its roof's width
@@ -124,14 +107,10 @@ static func inside(each: HouseFloor, houses: int, foot: float) -> AABB:
 
 ## Where the toy stands: on the roof.
 static func toy_spot(floors: Array[HouseFloor]) -> Vector3:
-	return Vector3(0, Sizes.height(floors), 0.4)
+	return Vector3(0, Sizes.height(floors), Sizes.TOY_Z)
 
 
-## The middle of the foundation's front, where the name and the star count go.
-static func writing_middle(_houses: int) -> Vector3:
-	return Vector3(0, (BASE_STRIPE + Sizes.BASE_HIGH - TRIM) * 0.5, Sizes.DEEP * 0.5)
-
-
+## The size of the foundation's front, where the name and the star count go.
 static func writing_size(houses: int) -> Vector2:
 	return Vector2(Sizes.width(houses) + Sizes.BASE_MORE, Sizes.BASE_HIGH - TRIM - BASE_STRIPE)
 
@@ -172,62 +151,6 @@ func add_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> 
 	return top
 
 
-## Corners made elsewhere (house_prizes.gd), arrays in ArrayMesh's layout with three corners a triangle, moved and
-## scaled by `place`. It must not turn them: their normals are taken as they are. `marks` and `spins` say how they
-## move; without them the arrays' own are kept.
-func add_corners(arrays: Array, place: Transform3D, marks := PackedVector2Array(),
-		spins := PackedByteArray()) -> void:
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var kept: Variant = arrays[Mesh.ARRAY_TEX_UV2]
-	if marks.is_empty() and kept != null:
-		marks = kept
-	var turning: Variant = arrays[Mesh.ARRAY_CUSTOM0]
-	if spins.is_empty() and turning != null:
-		spins = turning
-	if not marks.is_empty():
-		_marks.resize(_points.size())
-		_marks.append_array(marks)
-	if not spins.is_empty():
-		_pad_spins(_points.size())
-		_spins.append_array(spins)
-	_points.append_array(place * points)
-	_normals.append_array(normals)
-	_colors.append_array(colors)
-
-
-## The mesher's surface with the marks and the spins.
-func mesh(material: Material) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface(), [], {},
-		Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	out.surface_set_material(0, material)
-	return out
-
-
-## What mesh() is made of, in ArrayMesh's layout, for add_corners(): so no mesh is read back from the graphics card.
-func surface() -> Array:
-	_marks.resize(_points.size())
-	_pad_spins(_points.size())
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = _points
-	out[Mesh.ARRAY_NORMAL] = _normals
-	out[Mesh.ARRAY_COLOR] = _colors
-	out[Mesh.ARRAY_TEX_UV2] = _marks
-	out[Mesh.ARRAY_CUSTOM0] = _spins
-	return out
-
-
-# Zeros for the corners up to `corners` that were given no spin.
-func _pad_spins(corners: int) -> void:
-	var missing := PackedByteArray()
-	missing.resize(corners * 4 - _spins.size())
-	missing.fill(0)
-	_spins.append_array(missing)
-
-
 func add_roof(look: PlayerLook, houses: int, foot: float, flag := true, gold_flag := false) -> void:
 	HouseRoof.add(self, Sizes.width(houses), look.ink(), foot)
 	if flag:
@@ -260,12 +183,6 @@ func add_pale_floor(houses: int, foot: float, ink: Color, golden: bool) -> void:
 		for side: float in [-0.5, 0.5]:
 			var spot := Vector3(side * half, foot + (under + high) * 0.5 + side * 0.3, WALL + 0.02)
 			_sparkle(spot, Color(Color.WHITE, PALE_SPARK))
-
-
-## Gives every corner this mark, over what it had (house_pale.gdshader reads its own marks).
-func mark(value: Vector2) -> void:
-	_marks.resize(_points.size())
-	_marks.fill(value)
 
 
 # Ledge, `under` high, and pillars of the floor that fills `area` of the front; a golden one has a beam on top.

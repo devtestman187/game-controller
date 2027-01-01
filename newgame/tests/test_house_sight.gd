@@ -6,8 +6,8 @@
 ## nor the floor's top edge is crossed by it.
 extends "res://tests/case.gd"
 
-const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -106,7 +106,7 @@ func _hidden(each: HouseFloor, houses: int, floors: int, level: int) -> Vector2i
 # The prize's corners where they stand, each once: the floor's mesh is the frame and then the prize.
 func _prize_points(each: HouseFloor, houses: int, foot: float) -> PackedVector3Array:
 	var made := HouseMesh.new()
-	HousePrizes.add_to(made, each, PlayerLook.of_color(0), houses, foot)
+	HouseMade.add_prize(made, each, PlayerLook.of_color(0), houses, foot)
 	var points: PackedVector3Array = made.mesh(StandardMaterial3D.new()).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var once: Dictionary[Vector3, bool] = {}
 	for point in points:

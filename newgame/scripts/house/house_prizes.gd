@@ -6,6 +6,7 @@ extends RefCounted
 
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HousePrize := preload("res://scripts/house/house_prize.gd")
 const HouseStatue := preload("res://scripts/house/house_statue.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseSight := preload("res://scripts/house/house_sight.gd")
@@ -14,6 +15,7 @@ const HouseTurn := preload("res://scripts/house/house_turn.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const KeptFew := preload("res://scripts/kept_few.gd")
 const GIFT := "res://scripts/house/house_gift.gd"
 
 ## How much of its room's width and depth a prize takes at most.
@@ -32,23 +34,34 @@ const MEASURED_A_STEP := 800
 const CUP_CORNERS_MOST := 3000
 const CORNERS_MOST := 1500
 
-static var _raw: Dictionary[String, Array] = {}
-static var _boxes: Dictionary[String, AABB] = {}
-static var _turns: Dictionary[String, HouseTurn] = {}
-## Where a raw prize goes, by the prize, its room and the camera's sight into it.
-static var _places: Dictionary[String, Transform3D] = {}
-static var _lefts: Dictionary[String, Vector2] = {}
+## What the raw prizes may take, in bytes: those of eight players' full houses (6.5 MB) stay. A house keeps its own
+## floors, so a dropped prize is only made again for a new one.
+const RAW_BYTES := 7500000
+## How many prizes' places are kept: more than eight full houses have floors, in two widths of the street.
+const PLACES_MOST := 200
+
+## HousePrize, by _key().
+static var _raw := KeptFew.new(RAW_BYTES)
+## Where a raw prize goes and what it has left there (Transform3D, Vector2), by the prize, its room and the camera's
+## sight into it. Each costs 1.
+static var _places := KeptFew.new(PLACES_MOST)
+static var _lefts := KeptFew.new(PLACES_MOST)
 
 
 ## The prize as mesh arrays (vertex, normal, color; three corners a triangle), built once for a color set; the caller
 ## must not change it. `tall` is for the last game's tall floor.
 static func raw(puzzle: String, stars: int, look: PlayerLook, tall := false) -> Array:
+	return _prize(puzzle, stars, look, tall).arrays
+
+
+static func _prize(puzzle: String, stars: int, look: PlayerLook, tall: bool) -> HousePrize:
 	var key := _key(puzzle, stars, look, tall)
 	if not _raw.has(key):
 		var source := HouseCups.of(stars, look, tall).arrays if puzzle == "" else _statue(puzzle, look)
 		# One axis for the tall floor's cup and car: about two they would pass through each other.
-		_keep(key, source, 0 if tall else _cup_corners(puzzle, stars, look))
-	return _raw[key]
+		var made := HousePrize.of(source, 0 if tall else _cup_corners(puzzle, stars, look))
+		_raw.put(key, made, made.bytes())
+	return _raw.take(key)
 
 
 ## Where a floor's prize goes. A golden floor's stands before the frame, over the stars and as wide as the roof.
@@ -65,9 +78,10 @@ static func prize_room(each: HouseFloor, houses: int, foot: float) -> AABB:
 static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 	var out: Array[Step] = []
 	var key := _key(each.puzzle, each.stars, look, each.golden)
-	if _raw.has(key) and _turns[key].is_measured():
+	var made: HousePrize = _raw.take(key)
+	if made != null and made.turn.is_measured():
 		return out
-	if not _raw.has(key):
+	if made == null:
 		if each.puzzle != "":
 			out.append(Step.new("model", HouseStatue.read.bind(each.puzzle)))
 			out.append(Step.new("statue", HouseStatue.ahead.bind(each.puzzle, look.ink())))
@@ -86,55 +100,46 @@ static func ready_steps(each: HouseFloor, look: PlayerLook) -> Array[Step]:
 
 
 static func _measure(key: String) -> void:
-	if _raw.has(key):
-		_turns[key].measure(_raw[key][Mesh.ARRAY_VERTEX], MEASURED_A_STEP)
+	var made: HousePrize = _raw.take(key)
+	if made != null:
+		made.turn.measure(made.corners(), MEASURED_A_STEP)
 
 
-## Works out ahead where floor_with_prize will put the prize of `each`'s floor, for a step of its own.
+## Works out ahead where made_floor will put the prize of `each`'s floor, for a step of its own.
 static func fit_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	raw(each.puzzle, each.stars, look, each.golden)
-	_fitted(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses, 0.0),
-		HouseSight.slopes(each, houses, foot))
+	_fitted(each, look, prize_room(each, houses, 0.0), HouseSight.slopes(each, houses, foot))
 
 
 ## And how far that prize can sway and hop there, after fit_ahead() and in a step of its own.
 static func sway_ahead(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	raw(each.puzzle, each.stars, look, each.golden)
-	_left(_key(each.puzzle, each.stars, look, each.golden), prize_room(each, houses, 0.0),
-		HouseSight.slopes(each, houses, foot))
+	_left(each, look, prize_room(each, houses, 0.0), HouseSight.slopes(each, houses, foot))
 
 
-static func _fitted(key: String, room: AABB, sight: Vector3) -> Transform3D:
-	var at := "%s %s %s" % [key, room, sight]
+static func _fitted(each: HouseFloor, look: PlayerLook, room: AABB, sight: Vector3) -> Transform3D:
+	var at := _spot_key(each, look, room, sight)
 	if not _places.has(at):
-		var before := room.position.z >= HouseSight.STAR_Z
-		_places[at] = _place_before(key, room, sight) if before else _place(key, room, sight)
-	return _places[at]
+		var prize := _prize(each.puzzle, each.stars, look, each.golden)
+		_places.put(at, _place_before(prize, room, sight) if each.golden else _place(prize, room, sight), 1)
+	return _places.take(at)
 
 
 # HouseTurn.left() for the prize where _fitted() puts it.
-static func _left(key: String, room: AABB, sight: Vector3) -> Vector2:
-	var at := "%s %s %s" % [key, room, sight]
+static func _left(each: HouseFloor, look: PlayerLook, room: AABB, sight: Vector3) -> Vector2:
+	var at := _spot_key(each, look, room, sight)
 	if not _lefts.has(at):
+		var prize := _prize(each.puzzle, each.stars, look, each.golden)
 		# Before the frame nothing hides it.
-		var hides := Vector3.ZERO if room.position.z >= HouseSight.STAR_Z else sight
-		_lefts[at] = _turns[key].left(_raw[key][Mesh.ARRAY_VERTEX], _fitted(key, room, sight), room, hides)
-	return _lefts[at]
+		var hides := Vector3.ZERO if each.golden else sight
+		_lefts.put(at, prize.turn.left(prize.corners(), _fitted(each, look, room, sight), room, hides), 1)
+	return _lefts.take(at)
 
 
-## Puts the floor's prize into a house's mesh; `foot` is the floor's, as for HouseMesh.add_floor.
-static func add_to(made: HouseMesh, each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> void:
-	_put(made, each, look, prize_room(each, houses, foot), Vector2(houses, foot))
+static func _spot_key(each: HouseFloor, look: PlayerLook, room: AABB, sight: Vector3) -> String:
+	return "%s %s %s" % [_key(each.puzzle, each.stars, look, each.golden), room, sight]
 
 
-## One floor with its prize as a mesh of its own, its foot at 0; `foot` is where it will stand in its house, which
-## says how the camera sees into it.
-static func floor_with_prize(each: HouseFloor, look: PlayerLook, houses: int, paint: Material,
-		foot := Sizes.BASE_HIGH) -> ArrayMesh:
-	return made_floor(each, look, houses, foot).mesh(paint)
-
-
-## The same, as the mesher it is made in.
+## One floor with its prize, its foot at 0, in the mesher it is made in; `foot` is where it will stand in its house,
+## which says how the camera sees into it.
 static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: float) -> HouseMesh:
 	var made := HouseMesh.new()
 	made.add_floor(each, look, houses, 0.0)
@@ -147,13 +152,12 @@ static func made_floor(each: HouseFloor, look: PlayerLook, houses: int, foot: fl
 static func _put(made: HouseMesh, each: HouseFloor, look: PlayerLook, into: AABB, stands: Vector2) -> void:
 	var sight := HouseSight.slopes(each, int(stands.x), stands.y)
 	var id := HouseMotion.prize_id(look.color, stands.y)
-	var corners := raw(each.puzzle, each.stars, look, each.golden)
-	var key := _key(each.puzzle, each.stars, look, each.golden)
-	var place := _fitted(key, into, sight)
-	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
-	var left := _left(key, into, sight)
-	var marks := _marks(place * points, place.origin.y, left.x, id, _cup_corners(each.puzzle, each.stars, look))
-	made.add_corners(corners, place, marks, _turns[key].spins(place, left.y))
+	var prize := _prize(each.puzzle, each.stars, look, each.golden)
+	var place := _fitted(each, look, into, sight)
+	var left := _left(each, look, into, sight)
+	var cup := _cup_corners(each.puzzle, each.stars, look)
+	var marks := _marks(place * prize.corners(), place.origin.y, left.x, id, cup)
+	made.add_corners(prize.arrays, place, marks, prize.turn.spins(place, left.y))
 
 
 # How each placed corner of a prize moves: all of it sways or all of it bobs, by its height over `foot`. The first
@@ -185,74 +189,40 @@ static func _cup_corners(puzzle: String, stars: int, look: PlayerLook) -> int:
 # Where a raw prize goes in this room: as large as it can be with every corner in the camera's sight at any turn, its
 # front at the room's front. `sight` is HouseSight's slopes. What is `deep` behind the front is hidden from below by
 # sight.y * deep.
-static func _place(key: String, room: AABB, sight: Vector3) -> Transform3D:
-	var box := _boxes[key]
-	var points: PackedVector3Array = _raw[key][Mesh.ARRAY_VERTEX]
-	var need := _turns[key].reach(points, sight)
+static func _place(prize: HousePrize, room: AABB, sight: Vector3) -> Transform3D:
+	var need := prize.turn.reach(prize.corners(), sight)
 	var front := room.end.z - BEHIND_FRONT
 	var gap := HouseSight.EDGE_Z - front
 	var high := room.size.y - HouseTurn.CLEAR
 	var size := minf((high - LIFT - sight.x * gap) / need.x,
 		(high - (sight.x + sight.y) * gap) / (need.x + sight.y * need.z))
 	size = minf(size, (room.size.x * 0.5 - HouseTurn.CLEAR - sight.z * gap) / need.y)
-	size = minf(size, minf(room.size.x * FILL_WIDE / box.size.x, room.size.z * FILL_DEEP / need.z))
+	size = minf(size, minf(room.size.x * FILL_WIDE / prize.wide, room.size.z * FILL_DEEP / need.z))
 	var lift := maxf(LIFT, sight.y * (gap + need.z * size))
 	var at := Vector3(room.get_center().x, room.position.y + lift, front)
 	return Transform3D(Basis.from_scale(Vector3.ONE * size), at)
 
 
 # _place() before the frame: the back just before the stars, lifted so that no camera sees it over one.
-static func _place_before(key: String, room: AABB, sight: Vector3) -> Transform3D:
-	var box := _boxes[key]
-	var points: PackedVector3Array = _raw[key][Mesh.ARRAY_VERTEX]
-	var need := _turns[key].reach(points, Vector3.ZERO)
+static func _place_before(prize: HousePrize, room: AABB, sight: Vector3) -> Transform3D:
+	var need := prize.turn.reach(prize.corners(), Vector3.ZERO)
 	var back := room.position.z + BEHIND_FRONT
 	var high := room.size.y - HouseTurn.CLEAR - LIFT - sight.x * (back - HouseSight.STAR_Z)
 	high -= sight.y * (back - HouseSight.EDGE_Z)
 	var size := high / (need.x + (sight.x + sight.y) * need.z)
 	size = minf(size, (room.size.x * FILL_WIDE * 0.5 - HouseTurn.CLEAR) / need.y)
-	size = minf(size, room.size.x * FILL_WIDE / box.size.x)
+	size = minf(size, room.size.x * FILL_WIDE / prize.wide)
 	var front := back + need.z * size
 	var lift := LIFT + maxf(0.0, sight.x * (front - HouseSight.STAR_Z))
 	var at := Vector3(room.get_center().x, room.position.y + lift, front)
 	return Transform3D(Basis.from_scale(Vector3.ONE * size), at)
 
 
-# A statue looks the same for every number of stars, only larger, and wears no hat.
+# A statue shows only the player's color, and is the same for every number of stars, only larger.
 static func _key(puzzle: String, stars: int, look: PlayerLook, tall := false) -> String:
 	if puzzle == "":
 		return "rally %d %s %s %s" % [stars, look.paint_key(), look.hat, tall and stars > HouseFloor.STARS_LEAST]
-	return "statue %s %s" % [puzzle, look.paint_key()]
-
-
-# Presses the corners flat, moves them so that the foot is at 0 and the middle over the origin, then sets each piece
-# back so far that it can turn (HouseTurn), and files them. The source is shared by others, so it is copied.
-static func _keep(key: String, source: Array, cup: int) -> void:
-	var corners := source.duplicate()
-	var press := Basis.from_scale(Vector3(1.0, 1.0, HouseMotion.DEPTH_KEPT))
-	var points: PackedVector3Array = corners[Mesh.ARRAY_VERTEX]
-	points = Transform3D(press, Vector3.ZERO) * points
-	var box := _box(points)
-	var middle := box.get_center()
-	var shift := Vector3(-middle.x, -box.position.y, -middle.z)
-	points = Transform3D(Basis.IDENTITY, shift) * points
-	_turns[key] = HouseTurn.of(points, cup)
-	corners[Mesh.ARRAY_VERTEX] = _turns[key].stood(points)
-	# A pressed face's normal turns toward the front.
-	var light := Basis.from_scale(Vector3(1.0, 1.0, HouseMotion.LIGHT_DEPTH))
-	var normals: PackedVector3Array = corners[Mesh.ARRAY_NORMAL]
-	for i in normals.size():
-		normals[i] = (light.inverse() * normals[i]).normalized()
-	corners[Mesh.ARRAY_NORMAL] = normals
-	_raw[key] = corners
-	_boxes[key] = AABB(box.position + shift, box.size)
-
-
-static func _box(points: PackedVector3Array) -> AABB:
-	var box := AABB(points[0], Vector3.ZERO)
-	for point in points:
-		box = box.expand(point)
-	return box
+	return "statue %s %s" % [puzzle, look.ink().to_html()]
 
 
 static func _statue(puzzle: String, look: PlayerLook) -> Array:

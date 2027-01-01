@@ -3,7 +3,7 @@
 extends "res://tests/end_case.gd"
 
 const HouseEnd := preload("res://scripts/house/house_end.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 
 const LANDED_S := 3.0
@@ -26,7 +26,7 @@ func _foot() -> float:
 
 func _sky_y() -> float:
 	# The crown's height, a tower's toy and the gap over it.
-	return HouseEnd.crown_high(_party().length) + Layout.TOY_HIGH + Surround.CROWN_GAP
+	return HouseEnd.crown_high(_party().length) + Layout.TOY_HIGH + HouseCrown.GAP
 
 
 func test_the_crown_hangs_two_stars_a_floor_one_floor_more_than_the_games() -> void:
@@ -53,5 +53,5 @@ func test_a_tower_that_reaches_the_crown_gets_it() -> void:
 		return
 	eq(_words("Title"), "WWWWWWWWWW wins the party!", "words")
 	var toy := _built("Lot0/Toy")
-	var head := (toy.get_parent() as Node3D).position.y + toy.position.y + Surround.HEAD_HIGH
+	var head := (toy.get_parent() as Node3D).position.y + toy.position.y + HouseCrown.HEAD_HIGH
 	check(absf(_foot() - head) < 0.01, "on the head: %f want %f" % [_foot(), head])

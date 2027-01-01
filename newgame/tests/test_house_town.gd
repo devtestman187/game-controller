@@ -63,6 +63,25 @@ func test_before_the_first_game_a_free_place_has_a_pale_foundation_until_someone
 	eq(town.get_node_or_null("Built/Free1") == null, true, "nothing after the lobby")
 
 
+func test_free_places_share_one_mesh_and_one_paint_and_are_as_wide_as_their_row() -> void:
+	# A foundation is 0.62 wider than its house: 4.55 in a row of up to 4, 3.08 in a longer one.
+	for count: int in [4, 8, 4]:
+		var lots: Array[ViewLot] = []
+		for i in count:
+			lots.append(_lot(i + 1, "Mia", []))
+			lots[i].unplayed = true
+			lots[i].free = i > 0
+		var town := await _town(lots)
+		var shared: Dictionary[int, bool] = {}
+		for i in range(1, count):
+			var pale := town.get_node("Built/Free%d" % i) as MeshInstance3D
+			shared[pale.mesh.get_instance_id()] = true
+			shared[pale.material_override.get_instance_id()] = true
+			check(absf(pale.mesh.get_aabb().size.x - (5.17 if count == 4 else 3.7)) < NEAR,
+				"%d places: %s wide" % [count, pale.mesh.get_aabb().size.x])
+		eq(shared.size(), 2, "meshes and paints of %d free places" % (count - 1))
+
+
 func test_the_toy_stands_on_the_roof() -> void:
 	var town := await _town([_lot(1, "Mia", ["-1"]), _lot(2, "Leo", [])] as Array[ViewLot])
 	for i in 2:
@@ -208,6 +227,18 @@ func test_a_color_set_change_builds_the_colors_anew() -> void:
 	PlayerColors.use(PlayerColors.EVERYONE)
 
 
+func test_a_shorter_row_leaves_no_name_of_the_longer_one() -> void:
+	var lots: Array[ViewLot] = []
+	for seat in range(1, 6):
+		lots.append(_lot(seat, "Mia", ["-1"]))
+	var town := await _town(lots)
+	eq(town.writing_of(4) != null, true, "the fifth player's name while they are here")
+	lots.pop_back()
+	town.show_town(lots, 0, 0)
+	eq(town.writing_of(4) == null, true, "no fifth name once they are removed")
+	eq(town.writing_of(3) != null, true, "the fourth name stays")
+
+
 func test_the_crown_shows_over_the_street() -> void:
 	var lots: Array[ViewLot] = [_lot(1, "Mia", []), _lot(2, "Leo", [])]
 	var town := await _town(lots)
@@ -217,6 +248,17 @@ func test_the_crown_shows_over_the_street() -> void:
 	town.show_crown(true)
 	eq(crown != null and crown.visible, true, "the crown shown")
 	check(town.camera.transform.origin.z > eye.origin.z, "the camera steps back for the crown")
+
+
+## The gate says it at every change of the town, most of which leave the crown as it is.
+func test_saying_the_same_of_the_crown_again_aims_nothing() -> void:
+	var town := await _town([_lot(1, "Mia", []), _lot(2, "Leo", [])] as Array[ViewLot])
+	for on: bool in [false, true]:
+		town.show_crown(on)
+		var aims := town.aims
+		var writes := town.signs.writes
+		town.show_crown(on)
+		eq([town.aims - aims, town.signs.writes - writes], [0, 0], "aimed and written again, crown %s" % on)
 
 
 func test_after_a_game_the_row_is_as_wide_as_its_players_and_in_the_middle() -> void:

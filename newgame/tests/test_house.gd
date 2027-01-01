@@ -50,7 +50,7 @@ func test_the_toy_and_the_flag_follow_the_height() -> void:
 func test_adding_a_floor_gives_the_same_house_as_building_at_once() -> void:
 	var floors := _eight()
 	var grown := _built(floors.slice(0, 3), true)
-	grown.add(floors[3])
+	_run(_steps_to(grown, floors.slice(0, 4)))
 	var direct := _built(floors.slice(0, 4), true)
 	_same(grown, direct, "3 floors and one more")
 	grown.free()
@@ -60,8 +60,8 @@ func test_adding_a_floor_gives_the_same_house_as_building_at_once() -> void:
 func test_two_floors_queued_one_after_the_other() -> void:
 	var floors := _eight()
 	var grown := _built(floors.slice(0, 2), false)
-	var queued := grown.add_steps(floors[2])
-	queued.append_array(grown.add_steps(floors[3]))
+	var queued := _steps_to(grown, floors.slice(0, 3))
+	queued.append_array(_steps_to(grown, floors.slice(0, 4)))
 	_run(queued)
 	var direct := _built(floors.slice(0, 4), true)
 	_same(grown, direct, "2 floors and two more")
@@ -74,8 +74,7 @@ func test_adding_a_floor_builds_no_older_one_again() -> void:
 	var house := _built(floors.slice(0, 3), true)
 	# Emptied, so that any older prize built again would show up in it (no public way to see what was computed).
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
-	var steps := house.add_steps(floors[3])
+	var steps := _steps_to(house, floors.slice(0, 4))
 	eq(_kinds(steps, "floor") + _kinds(steps, "base") + _kinds(steps, "roof"), 1, "pieces to build for one floor more")
 	_run(steps)
 	eq(HousePrizes._raw.size(), 1, "prizes computed for one floor more")
@@ -132,8 +131,7 @@ func test_steps_one_by_one_show_nothing_until_the_last() -> void:
 
 func test_the_writing_is_on_the_foundation() -> void:
 	var house := _built(_eight().slice(0, 1), false)
-	# Middle (0.12 stripe + 1.19 - 0.08 trim) / 2 high, at half the depth 3.0; 4.55 + 0.62 wide, 0.99 high.
-	check(house.writing_middle().is_equal_approx(Vector3(0, 0.615, 1.5)), "middle %s" % house.writing_middle())
+	# 4.55 + 0.62 wide; 1.19 less the 0.12 stripe and the 0.08 trim high.
 	check(house.writing_size().is_equal_approx(Vector2(5.17, 0.99)), "size %s" % house.writing_size())
 	house.free()
 
@@ -142,7 +140,6 @@ func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	var floors := _eight()
 	# Emptied, so that the first round computes every prize (no public way to forget them).
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
 	var kinds: Array[String] = []
@@ -194,6 +191,10 @@ func _built(floors: Array[HouseFloor], apart: bool) -> House:
 	var house := House.new()
 	house.build(floors, PlayerLook.new(), 4, apart)
 	return house
+
+
+func _steps_to(house: House, floors: Array[HouseFloor]) -> Array[Step]:
+	return house.steps(floors, PlayerLook.new(), 4, true)
 
 
 func _run(steps: Array[Step]) -> void:

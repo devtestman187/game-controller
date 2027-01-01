@@ -63,16 +63,21 @@ static func silver(ink: Color) -> HouseStatue:
 
 ## The player's car with their toy at the wheel, in their color, animal, face and hat.
 static func car(look: PlayerLook) -> HouseStatue:
-	var key := "car %s %s" % [look.paint_key(), look.hat]
+	var key := _car_key(look)
 	if not _built.has(key):
 		_keep(key, _car(look))
 	return _built.take(key)
 
 
-## Makes the head at the wheel for the next car of that look: a step of its own, a third of the car's work.
+## Makes the head at the wheel for the next car of that look, unless that car is kept: a step of its own, a third of
+## the car's work.
 static func head_ahead(look: PlayerLook) -> void:
-	if not _built.has(_head_key(look)):
+	if not _built.has(_car_key(look)) and not _built.has(_head_key(look)):
 		_keep(_head_key(look), _head(look))
+
+
+static func _car_key(look: PlayerLook) -> String:
+	return "car %s %s" % [look.paint_key(), look.hat]
 
 
 static func _head_key(look: PlayerLook) -> String:
@@ -177,20 +182,13 @@ static func _taken(m: Models.Mesher) -> HouseStatue:
 	var out := _empty()
 	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
 		out.arrays[slot] = arrays[slot]
-	out.bounds = _box(arrays[Mesh.ARRAY_VERTEX])
+	out.bounds = HouseStatue.box_of(arrays[Mesh.ARRAY_VERTEX])
 	return out
 
 
 static func _points_of(prize: HouseStatue) -> PackedVector3Array:
 	var points: PackedVector3Array = prize.arrays[Mesh.ARRAY_VERTEX]
 	return points
-
-
-static func _box(points: PackedVector3Array) -> AABB:
-	var out := AABB(points[0], Vector3.ZERO)
-	for p in points:
-		out = out.expand(p)
-	return out
 
 
 # Adds `part`, moved to its place, to `out`; the caller sets the bounds when all is in.
@@ -210,11 +208,11 @@ static func _append(out: HouseStatue, part: HouseStatue, place: Transform3D) -> 
 
 # The same prize with its foot at y = 0 and its middle at x = 0 and z = 0.
 static func _standing(prize: HouseStatue) -> HouseStatue:
-	var box := _box(_points_of(prize))
+	var box := HouseStatue.box_of(_points_of(prize))
 	var middle := box.get_center()
 	var out := _empty()
 	_append(out, prize, Transform3D(Basis.IDENTITY, Vector3(-middle.x, -box.position.y, -middle.z)))
-	out.bounds = _box(_points_of(out))
+	out.bounds = HouseStatue.box_of(_points_of(out))
 	return out
 
 
@@ -225,7 +223,7 @@ static func _at_foot(cup: HouseStatue, toy_car: HouseStatue) -> HouseStatue:
 	at.z += toy_car.bounds.size.z * FOOT_CAR * 0.5
 	_append(out, cup, Transform3D.IDENTITY)
 	_append(out, toy_car, Transform3D(Basis.from_scale(Vector3.ONE * FOOT_CAR), at))
-	out.bounds = _box(_points_of(out))
+	out.bounds = HouseStatue.box_of(_points_of(out))
 	return out
 
 
@@ -234,7 +232,7 @@ static func _side_by_side(cup: HouseStatue, toy_car: HouseStatue) -> HouseStatue
 	var out := _empty()
 	_append(out, cup, Transform3D(Basis.IDENTITY, Vector3(-GAP * 0.5 - cup.bounds.end.x, 0, 0)))
 	_append(out, toy_car, Transform3D(Basis.IDENTITY, Vector3(GAP * 0.5 - toy_car.bounds.position.x, 0, 0)))
-	var box := _box(_points_of(out))
+	var box := HouseStatue.box_of(_points_of(out))
 	var moved := Transform3D(Basis.IDENTITY, Vector3(-box.get_center().x, 0, 0))
 	var centered := _empty()
 	_append(centered, out, moved)

@@ -12,16 +12,7 @@ const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
-const TownCrown := preload("res://scripts/town/town_crown.gd")
-const TownCup := preload("res://scripts/town/town_cup.gd")
-const TownFit := preload("res://scripts/town/town_fit.gd")
-const TownReward := preload("res://scripts/town/town_reward.gd")
-const TownToy := preload("res://scripts/town/town_toy.gd")
-const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
-const Faces := preload("res://scripts/toys/faces.gd")
-const Head := preload("res://scripts/toys/head_picture.gd")
-const DollHead := preload("res://scripts/toys/doll_head.gd")
-const KeptFew := preload("res://scripts/kept_few.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 const SCREEN := Vector2i(1920, 1080)
 const HOUSES := 8
@@ -89,47 +80,23 @@ func test_ten_games_leave_as_much_as_one() -> void:
 func test_no_step_takes_long() -> void:
 	# Emptied, so that the first town computes every prize (no public way to forget them).
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
 	HousePrizes._places.clear()
+	HousePrizes._lefts.clear()
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
-	var caches := _caches()
-	var held: Array[Dictionary] = []
-	for cache in caches:
-		held.append(cache.duplicate())
 	var steps: Array[PackedStringArray] = []
-	var best := await smallest(_party_ms.bind(caches, held, steps), STEP_MOST_MS)
+	var best := await smallest(_party_ms.bind(KeptState.new(), steps), STEP_MOST_MS)
 	PlayerColors.use(PlayerColors.EVERYONE)
 	for what: String in ["a saved party, nothing cached", "one more game", "another color set"]:
 		_check_steps(what, steps, best)
 
 
-# What a town's steps fill (no public way to forget it): each go starts with what the first one had.
-func _caches() -> Array[Dictionary]:
-	var out: Array[Dictionary] = [HousePrizes._raw, HousePrizes._boxes, HousePrizes._turns, HousePrizes._places,
-		HouseStatue._data, TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs]
-	for store in _stores():
-		out.append_array([store._values, store._costs] as Array[Dictionary])
-	return out
-
-
-func _stores() -> Array[KeptFew]:
-	return [HouseCups._built, TownCup._cars_built, TownCup._parts, TownReward._built, TownToy._built,
-		ToyMeshes._built, ToyMeshes._pieces, DollHead._heads, Head._painted]
-
-
-# One go: a saved party's town, one more game on it and another color set, each step's time in ms. `steps` is left
-# holding each step's part of the party and kind, in the same order.
-func _party_ms(caches: Array[Dictionary], held: Array[Dictionary], steps: Array[PackedStringArray]) -> Array[float]:
+# One go: a saved party's town, one more game on it and another color set, each step's time in ms. Each starts with
+# what the first one had `kept`. `steps` is left holding each step's part of the party and kind, in the same order.
+func _party_ms(kept: KeptState, steps: Array[PackedStringArray]) -> Array[float]:
 	unmount()
 	PlayerColors.use(PlayerColors.EVERYONE)
-	for i in caches.size():
-		caches[i].clear()
-		caches[i].merge(held[i])
-	for store in _stores():
-		store._held = 0
-		for cost: int in store._costs.values():
-			store._held += cost
+	kept.restore()
 	steps.clear()
 	var lots := _lots(EIGHT)
 	var town := HouseTown.new()

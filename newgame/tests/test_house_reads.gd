@@ -44,6 +44,8 @@ func test_a_floor_more_makes_only_the_new_piece() -> void:
 	var house := await _house()
 	house.build(_floors(3), PlayerLook.new(1, "cap"), 1, true)
 	var before := house.pieces_made
-	var made := _run_counting(house, house.add_steps(HouseFloor.of("", 2)))
+	var more := _floors(3)
+	more.append(HouseFloor.of("", 2))
+	var made := _run_counting(house, house.steps(more, PlayerLook.new(1, "cap"), 1, true))
 	eq(house.pieces_made - before, 1, "the new floor alone: %s" % [made])
 	eq(made[-1], 0, "the showing step")

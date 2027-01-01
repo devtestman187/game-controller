@@ -14,8 +14,6 @@ const Kit := preload("res://scripts/speed_kit.gd")
 ## Rally (its three stars, which is which prize) and then every finished statue.
 const PRIZES: Array[String] = ["", "", "", "boat", "butterfly", "car", "castle", "dinosaur", "dragon", "fish",
 	"house", "lighthouse", "robot", "rocket", "snowman", "sun", "tower", "tractor", "train", "tree", "windmill"]
-## How far in front of the house's middle a toy stands (HouseMesh.toy_spot).
-const TOY_Z := 0.4
 
 var houses: Array[House] = []
 var toys: Array[Node3D] = []
@@ -73,7 +71,7 @@ func drop(i: int, rise: float, fall: float) -> void:
 	newest.visible = rise >= 1.0
 	newest.position.y = foot + high * (1.0 - fall)
 	(houses[i].get_node("Roof") as Node3D).position.y = roof
-	toys[i].position = houses[i].position + Vector3(0, roof + Sizes.ROOF_HIGH, TOY_Z)
+	toys[i].position = houses[i].position + Vector3(0, roof + Sizes.ROOF_HIGH, Sizes.TOY_Z)
 
 
 static func _typed(own: Array) -> Array[HouseFloor]:

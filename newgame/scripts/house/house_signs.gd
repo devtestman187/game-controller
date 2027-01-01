@@ -16,7 +16,7 @@ const Style := preload("res://scripts/style.gd")
 ## height, the least text on a TV or tablet.
 const TEXT_LEAST_PX := 27
 const TEXT_MOST_PX := 40
-const SCREEN_HIGH_PX := 1080.0
+const SCREEN_HIGH_PX := Layout.SCREEN_HIGH_PX
 ## A picture under this high is a phone's: the text is never under this many px there, the size a name had on a phone
 ## before the houses.
 const PHONE_UNDER_PX := 600.0
@@ -160,12 +160,12 @@ func _spread(row: Array, feet: Array[Vector2], span: Vector2, gap: float) -> voi
 		writing_of(row[at]).position.x = lefts[at]
 
 
-# A writing for every taken lot and none for a free one; the taken lots' places.
+# A writing for every taken lot and none for a free one or past the row's end; the taken lots' places.
 func _say(lots: Array[ViewLot]) -> Array[int]:
 	var taken: Array[int] = []
-	for i in lots.size():
+	for i in Layout.HOUSES_MOST:
 		var old := writing_of(i)
-		if lots[i].free:
+		if i >= lots.size() or lots[i].free:
 			if old != null:
 				remove_child(old)
 				old.free()

@@ -2,9 +2,9 @@
 ## as its front half again (the angle less half a turn). The angles are worked out by hand.
 extends "res://tests/case.gd"
 
-const Motion := preload("res://scripts/house/house_motion.gd")
+const Motion := preload("res://tests/house_motion_seen.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
@@ -56,7 +56,7 @@ func test_no_prize_shows_its_back_in_a_hop() -> void:
 # (the least share, its moment) over a hop: of the grid points the prize covers, the part that a face looking at the
 # camera covers.
 func _worst_share(each: HouseFloor, look: PlayerLook) -> Vector2:
-	var mesh := HousePrizes.floor_with_prize(each, look, 4, null)
+	var mesh := HouseMade.floor_with_prize(each, look, 4, null)
 	var arrays := mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]

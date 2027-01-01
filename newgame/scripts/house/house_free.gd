@@ -7,19 +7,31 @@ const Sizes := preload("res://scripts/house/house_sizes.gd")
 ## Soft gray-white, half see-through; the lit top and the shaded sides show its shape.
 const PALE := Color(0.93, 0.94, 0.96, 0.55)
 
+static var _paint: StandardMaterial3D
+## By their width, of which there are two (Sizes.width).
+static var _foundations: Dictionary[float, BoxMesh] = {}
+
 
 static func node_name(index: int) -> String:
 	return "Free%d" % index
 
 
-## Its paint, see-through.
+## Their one paint, see-through.
 static func paint() -> StandardMaterial3D:
-	var out := StandardMaterial3D.new()
-	out.albedo_color = PALE
-	out.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	out.roughness = 1.0
-	out.metallic_specular = 0.0
-	return out
+	if _paint == null:
+		_paint = StandardMaterial3D.new()
+		_paint.albedo_color = PALE
+		_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_paint.roughness = 1.0
+		_paint.metallic_specular = 0.0
+	return _paint
+
+
+static func _foundation(wide: float) -> BoxMesh:
+	if not _foundations.has(wide):
+		_foundations[wide] = BoxMesh.new()
+		_foundations[wide].size = Vector3(wide, Sizes.BASE_HIGH, Sizes.DEEP)
+	return _foundations[wide]
 
 
 ## Stands it at `spot` under `parent`, as wide as the foundation of a street of `houses`.
@@ -28,10 +40,9 @@ static func put(parent: Node3D, index: int, houses: int, spot: Vector3) -> void:
 	if out == null:
 		out = MeshInstance3D.new()
 		out.name = node_name(index)
-		out.mesh = BoxMesh.new()
 		out.material_override = paint()
 		parent.add_child(out)
-	(out.mesh as BoxMesh).size = Vector3(Sizes.width(houses) + Sizes.BASE_MORE, Sizes.BASE_HIGH, Sizes.DEEP)
+	out.mesh = _foundation(Sizes.width(houses) + Sizes.BASE_MORE)
 	out.position = spot + Vector3(0, Sizes.BASE_HIGH * 0.5, 0)
 	out.set_meta(&"houses", houses)
 

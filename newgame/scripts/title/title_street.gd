@@ -6,7 +6,8 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const Models := preload("res://scripts/models.gd")
 const House := preload("res://scripts/house/house.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
-const HouseSky := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
+const HouseSky :=preload("res://scripts/house/house_sky.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
 const Step := preload("res://scripts/town/town_step.gd")
@@ -100,7 +101,7 @@ func pose(acts: TitleActs, time_s: float, since_landing: float) -> void:
 	_pose_floor(acts, since_landing)
 	(get_node("Clouds") as Node3D).position.x = sin(time_s * CLOUD_DRIFT_PER_S) * CLOUD_DRIFT
 	var turn := Basis(Vector3.UP, _crown_yaw + sin(time_s * 1.1) * 0.3) * Basis(Vector3.RIGHT, 0.16)
-	var lift := (Crown.FOOT + Crown.TIP) * 0.5 * HouseSky.CROWN_SCALE * _crown_size
+	var lift := (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE * _crown_size
 	var bob := sin(time_s * 2.0) * 0.12 * _crown_size
 	_crown.transform = Transform3D(turn.scaled(Vector3.ONE * _crown_size), _crown_middle - Vector3(0, lift - bob, 0))
 	(_crown.get_node("Light") as Node3D).rotation.z = time_s * 0.12
@@ -115,7 +116,7 @@ func rest(on: bool) -> void:
 ## Hangs the crown with its middle here, `wide` units across, turned to the camera.
 func place_crown(middle: Vector3, wide: float, yaw: float) -> void:
 	_crown_middle = middle
-	_crown_size = wide / (Crown.RIM_RADIUS * 2.0 * HouseSky.CROWN_SCALE)
+	_crown_size = wide / (Crown.RIM_RADIUS * 2.0 * HouseCrown.SCALE)
 	_crown_yaw = yaw
 
 
@@ -139,10 +140,10 @@ func _build_crown() -> void:
 	add_child(_crown)
 	var crown := Crown.put_on(_crown, _kit.material)
 	crown.position = Vector3.ZERO
-	crown.scale = Vector3.ONE * HouseSky.CROWN_SCALE
+	crown.scale = Vector3.ONE * HouseCrown.SCALE
 	crown.visible = true
 	var light := _kit.instance(_rays(), "Light", false, _crown)
-	light.position = Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseSky.CROWN_SCALE, RAY_DEEP)
+	light.position = Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, RAY_DEEP)
 
 
 # A glow that fades to nothing at its rim, with every other wedge longer: the rays.

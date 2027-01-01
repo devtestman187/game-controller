@@ -28,6 +28,7 @@ const WRITING_GONE_AT := 0.25
 
 var _stars: Array[int] = []
 var _winners: Array[int] = []
+var _close: Array[int] = []
 
 
 ## For each house the stars of its newest entry, 0 where there is no house.
@@ -36,6 +37,10 @@ func _init(stars: Array[int]) -> void:
 	for i in _stars.size():
 		if _stars[i] == HouseFloor.STARS_MOST:
 			_winners.append(i)
+	if _winners.size() <= CLOSE_MOST:
+		_close = _winners
+	_close.make_read_only()
+	_winners.make_read_only()
 
 
 ## Which group a floor of `stars_of_one` falls in among houses of `all_stars`: the number of lower star counts that
@@ -84,14 +89,15 @@ func plus_shown(house: int, floor: int, time_s: float) -> float:
 	return out if house in close_ones() else out * (1.0 - nearness(time_s))
 
 
-## The houses the camera goes close to: the one or two with 3 stars, else none.
+## The houses the camera goes close to: the one or two with 3 stars, else none. Asked several times a
+## picture, so it is not copied and cannot be changed, as cheering().
 func close_ones() -> Array[int]:
-	return _winners.duplicate() if _winners.size() <= CLOSE_MOST else [] as Array[int]
+	return _close
 
 
 ## The houses whose toys cheer: all with 3 stars, close or not.
 func cheering() -> Array[int]:
-	return _winners.duplicate()
+	return _winners
 
 
 ## 0 with the camera over the whole row, 1 close to the winners.

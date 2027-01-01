@@ -5,7 +5,8 @@
 extends RefCounted
 
 const Crown := preload("res://scripts/town/town_crown.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
+const Surround :=preload("res://scripts/house/house_sky.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const HouseRoof := preload("res://scripts/house/house_roof.gd")
 
@@ -27,7 +28,7 @@ const RAYS_LEAST := 1.15
 ## What the golden crown takes as seen, in town units: as wide as the band's upper edge (the points stand inside it),
 ## and from its foot to its tips plus the ring's depth as the camera looks down on it.
 const GOLD := Vector2(2.0 * Crown.RIM_RADIUS, Crown.TIP + Crown.TIP_BALL - Crown.FOOT + 0.2) \
-	* Surround.CROWN_SCALE
+	* HouseCrown.SCALE
 
 
 ## The camera for a row under a card whose foot is at `under` (screen px; 0: the crown is not hung there). `fit` says
@@ -87,14 +88,10 @@ static func _room(eye: Transform3D, view: Vector2, under: float, roofs: Array[Ve
 	return over if _size(eye, view, over) > _size(eye, view, gap) else gap
 
 
-static func _focal(view: Vector2) -> float:
-	return view.y * 0.5 / tan(deg_to_rad(Layout.FOV_DEG) * 0.5)
-
-
 # Where a point of the town is in the picture.
 static func _seen(eye: Transform3D, view: Vector2, point: Vector3) -> Vector2:
 	var at := eye.affine_inverse() * point
-	return view * 0.5 + Vector2(at.x, -at.y) * _focal(view) / -at.z
+	return view * 0.5 + Vector2(at.x, -at.y) * Layout.focal_px(view) / -at.z
 
 
 # The holder's scale at which the golden crown fits `room`: never larger than it is made, unless the towers are so tall
@@ -114,12 +111,12 @@ static func _gold_high(eye: Transform3D, view: Vector2, under: float, roofs: Arr
 # The way from the camera through a place of the picture, one unit deep.
 static func _way(eye: Transform3D, view: Vector2, at: Vector2) -> Vector3:
 	var from_middle := at - view * 0.5
-	return eye.basis * Vector3(from_middle.x / _focal(view), -from_middle.y / _focal(view), -1.0)
+	return eye.basis * Vector3(from_middle.x / Layout.focal_px(view), -from_middle.y / Layout.focal_px(view), -1.0)
 
 
 # Px a town unit takes in the plane of the houses' middle, seen at `at`.
 static func _px_per_unit(eye: Transform3D, view: Vector2, at: Vector2) -> float:
-	return _focal(view) / (-eye.origin.z / _way(eye, view, at).z)
+	return Layout.focal_px(view) / (-eye.origin.z / _way(eye, view, at).z)
 
 
 # The crown hangs at the room's top; rays that would reach past the room are drawn in.
@@ -129,7 +126,7 @@ static func _place(holder: Node3D, eye: Transform3D, view: Vector2, room: Rect2)
 	var drawn := Vector2.ONE if rays <= 0.0 else (room.size / rays).clamp(Vector2.ZERO, Vector2.ONE)
 	var at := Vector2(room.get_center().x, room.position.y + minf(rays, room.size.y) * 0.5)
 	var way := _way(eye, view, at)
-	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * Surround.CROWN_SCALE, 0)
+	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, 0)
 	holder.scale = Vector3.ONE * size
 	holder.position = eye.origin - way * (eye.origin.z / way.z) - middle * size
 	var light := holder.get_node("Light") as Node3D
@@ -139,7 +136,7 @@ static func _place(holder: Node3D, eye: Transform3D, view: Vector2, room: Rect2)
 
 ## The hung crown shrunk about its own middle to `share` of its size, gone at 0: `hung` is how it was hung.
 static func shrink(holder: Node3D, hung: Transform3D, share: float) -> void:
-	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * Surround.CROWN_SCALE, 0)
+	var middle := Vector3(0, (Crown.FOOT + Crown.TIP) * 0.5 * HouseCrown.SCALE, 0)
 	var size := maxf(share, SHRUNK_LEAST)
 	holder.transform = Transform3D(hung.basis.scaled(Vector3.ONE * size), hung.origin + hung.basis * middle * (1.0 - size))
 	holder.visible = share > 0.0

@@ -3,7 +3,7 @@
 extends "res://tests/case.gd"
 
 const House := preload("res://scripts/house/house.gd")
-const HouseMesh := preload("res://scripts/house/house_mesh.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
@@ -66,7 +66,7 @@ func _wears(prize: Array, ink: Color, halves: Array[String], what: String) -> vo
 
 # [points, colors] of the newest floor's prize: what the floor's mesh has over the bare frame's corners.
 func _prize(house: House, top: HouseFloor, look: PlayerLook) -> Array:
-	var bare := HouseMesh.one_floor(top, look, HOUSES, StandardMaterial3D.new())
+	var bare := HouseMade.one_floor(top, look, HOUSES, StandardMaterial3D.new())
 	var bare_points: PackedVector3Array = bare.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var from := bare_points.size()
 	var arrays := (house.get_node("Newest") as MeshInstance3D).mesh.surface_get_arrays(0)

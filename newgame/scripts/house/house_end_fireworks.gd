@@ -19,6 +19,8 @@ var _waiting: Array[Callable] = []
 
 func _init() -> void:
 	name = "Fireworks"
+	# Until they have their places they would burst in the middle of the town.
+	visible = false
 	for n in Finale.BURSTS:
 		var burst := Burst.new()
 		burst.be(n)

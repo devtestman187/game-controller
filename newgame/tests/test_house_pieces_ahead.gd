@@ -18,6 +18,7 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const HouseTown := preload("res://scripts/house/house_town.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
+const HouseMade := preload("res://tests/house_made.gd")
 const KeptState := preload("res://tests/kept_state.gd")
 
 ## The longest a house's step may take on this PC, in ms: the TV is about 8 times slower.
@@ -71,6 +72,15 @@ func test_a_cars_driver_is_made_in_a_step_before_the_car() -> void:
 	_restore()
 
 
+func test_no_driver_is_made_for_a_car_that_is_kept() -> void:
+	_clear()
+	var look := PlayerLook.new(2, "cap")
+	HouseCups.car(look)
+	HouseCups.head_ahead(look)
+	eq(HouseCups._built.size(), 1, "kept: the car and no head that nobody takes")
+	_restore()
+
+
 func test_the_step_that_shows_a_floor_finds_its_fit_and_its_sway() -> void:
 	_clear()
 	var house := await _house()
@@ -96,7 +106,7 @@ func test_a_prize_is_measured_in_pieces_before_it_is_fitted() -> void:
 	var look := PlayerLook.new(1, "cap")
 	var steps := HousePrizes.ready_steps(HouseFloor.of("", 3), look)
 	_run_until(steps, "prize")
-	var turn := HousePrizes._turns[HousePrizes._key("", 3, look)]
+	var turn := HousePrizes._prize("", 3, look, false).turn
 	eq(turn.is_measured(), false, "not yet after the prize's own step")
 	var measures := 0
 	for step in steps:
@@ -182,7 +192,7 @@ func _old_way(floors: Array[HouseFloor], look: PlayerLook) -> ArrayMesh:
 	whole.add_corners(_arrays_of(base.mesh(HousePaint.material())), Transform3D.IDENTITY)
 	var foot := Sizes.BASE_HIGH
 	for each in floors:
-		var piece := HousePrizes.floor_with_prize(each, look, HOUSES, HousePaint.material(), foot)
+		var piece := HouseMade.floor_with_prize(each, look, HOUSES, HousePaint.material(), foot)
 		whole.add_corners(_arrays_of(piece), Transform3D(Basis.IDENTITY, Vector3(0, foot, 0)))
 		foot = HouseMesh.floor_top(each, foot)
 	var roof := HouseMesh.new()
@@ -234,8 +244,6 @@ func _clear() -> void:
 
 static func _empty() -> void:
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
-	HousePrizes._turns.clear()
 	HousePrizes._places.clear()
 	HousePrizes._lefts.clear()
 	HouseSight._kept.clear()

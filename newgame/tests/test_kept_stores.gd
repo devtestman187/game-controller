@@ -7,7 +7,10 @@ const Cup := preload("res://scripts/town/town_cup.gd")
 const Reward := preload("res://scripts/town/town_reward.gd")
 const PartyReward := preload("res://scripts/party/party_reward.gd")
 const HouseCups := preload("res://scripts/house/house_cups.gd")
-const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseFloor := preload("res://scripts/house/house_floor.gd")
+const KeptState := preload("res://tests/kept_state.gd")
+const DriverMesh :=preload("res://scripts/race/race_driver_mesh.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
@@ -20,10 +23,14 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 const LOOKS := 100
-## What each store may hold, in bytes; with the faces (2.44 MB, never more) and the wings (0.37 MB) under 40 MB.
+## What each store may hold, in bytes; with the faces (2.44 MB, never more) and the wings (0.37 MB) under 47 MB.
+## The house prizes had no limit and were not counted here before.
 const MOST: Dictionary[String, int] = {"town toys": 10000000, "cup cars": 1600000, "cup parts": 2700000,
 	"rewards": 5000000, "house cups": 2500000, "drivers": 8600000, "toy bodies": 3200000, "toy pieces": 1000000,
-	"worker meshes": 300000, "doll heads": 1600000}
+	"worker meshes": 300000, "doll heads": 1600000, "house prizes": 7500000}
+## A full house's seven prizes: puzzle ("" is Rally), stars, and whether it is the last game's.
+const FULL_HOUSE: Array[Array] = [["", 3, false], ["", 2, false], ["", 1, false], ["castle", 3, false],
+	["dragon", 2, false], ["windmill", 1, false], ["", 3, true]]
 
 var _kit := Kit.new()
 
@@ -38,13 +45,15 @@ func _forget() -> void:
 	ToyMeshes.forget()
 	WorkerMeshes.forget()
 	DollHead.forget()
+	HousePrizes._raw.clear()
 
 
 func _held() -> Dictionary[String, int]:
 	return {"town toys": Toy._built.held(), "cup cars": Cup._cars_built.held(), "cup parts": Cup._parts.held(),
 		"rewards": Reward._built.held(), "house cups": HouseCups._built.held(), "drivers": DriverMesh._built.held(),
 		"toy bodies": ToyMeshes._built.held(), "toy pieces": ToyMeshes._pieces.held(),
-		"worker meshes": WorkerMeshes._built.held(), "doll heads": DollHead._heads.held()}
+		"worker meshes": WorkerMeshes._built.held(), "doll heads": DollHead._heads.held(),
+		"house prizes": HousePrizes._raw.held()}
 
 
 # One look through every store, as a party's screens ask.
@@ -60,6 +69,8 @@ func _wear(look: PlayerLook) -> void:
 			maker.make(PartyReward.new(kind), look, newest).free()
 	maker.champion_cup_mesh(look)
 	HouseCups.of(3, look)
+	HousePrizes.raw("", 3, look)
+	HousePrizes.raw("castle", 3, look)
 	DriverMesh.new(_kit, [CarLook.of("a", look)] as Array[CarLook])
 	for step in ToyMeshes.ready_steps(look):
 		step.run.call()
@@ -103,6 +114,35 @@ func test_eight_players_stay_kept_in_every_store_that_draws_a_game() -> void:
 		check(DriverMesh.holds(CarLook.of("a", look)), "drivers " + look.animal)
 		check(Cup._cars_built.has("%s %s" % [look.paint_key(), look.hat]), "car " + look.animal)
 	eq([toys, drivers, bodies], [8 * 16, 8 * DriverMesh.SLOTS, 8 * 2], "nothing was dropped")
+
+
+func test_the_prizes_of_eight_full_houses_stay_kept() -> void:
+	_forget()
+	for i in 8:
+		for prize: Array in FULL_HOUSE:
+			var puzzle: String = prize[0]
+			var stars: int = prize[1]
+			var tall: bool = prize[2]
+			HousePrizes.raw(puzzle, stars, PlayerLook.new(i, "party", PlayerLook.ANIMALS[i], "angel"), tall)
+	print("MEASURE the prizes of eight full houses: %d bytes" % HousePrizes._raw.held())
+	eq(HousePrizes._raw.size(), 8 * FULL_HOUSE.size(), "prizes kept")
+
+
+## A time measurement puts the stores back before each go: a prize nobody had measured must not stay measured.
+func test_a_prize_not_measured_is_so_again_when_the_stores_are_put_back() -> void:
+	_forget()
+	var look := _look(0)
+	var each := HouseFloor.of("", 1)
+	HousePrizes.raw("", 1, look)
+	var stores := KeptState.new()
+	# A car alone has at most 1500 corners, 800 a step.
+	var measures := HousePrizes.ready_steps(each, look)
+	eq(measures.size(), 2, "steps that measure it")
+	for step in measures:
+		step.run.call()
+	eq(HousePrizes.ready_steps(each, look).size(), 0, "steps once it is measured")
+	stores.restore()
+	eq(HousePrizes.ready_steps(each, look).size(), 2, "steps after the stores are put back")
 
 
 func test_a_dropped_look_still_shows_what_holds_it_and_is_built_anew() -> void:

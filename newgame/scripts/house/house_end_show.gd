@@ -8,7 +8,8 @@ const EndFireworks := preload("res://scripts/house/house_end_fireworks.gd")
 const Finale := preload("res://scripts/house/house_end_sky.gd")
 const DUSK_SHADER := preload("res://scripts/house/house_end_dusk.gdshader")
 const HouseTown := preload("res://scripts/house/house_town.gd")
-const Surround := preload("res://scripts/house/house_sky.gd")
+const HouseView := preload("res://scripts/house/house_view.gd")
+const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Crown := preload("res://scripts/town/town_crown.gd")
@@ -40,6 +41,8 @@ const DUSK_MOST := 0.68
 const DUSK_FALLS_S := 0.4
 const DUSK_LIFTS_S := 0.8
 const DAY_TONE := Vector3(0.6, 0.78, 0.78)
+## From here on nothing moves any more: the crown sits, the last spark is out and the day is back.
+const RESTS_S := HouseEnd.SITS_S + Finale.LASTS_S + DUSK_LIFTS_S
 ## The fireworks burst this far behind the houses, in town units, and in front of the small houses at the back.
 const BEHIND := 8.0
 ## What no burst opens behind: a toy from its feet up, and a winner's with the crown on it (town units).
@@ -61,6 +64,9 @@ var _fireworks: EndFireworks
 var _dusk: MeshInstance3D
 ## The camera and screen the bursts were last placed for.
 var _placed_for: Array = []
+## The town's count of aims when a play() left everything as it stays; a town aimed since has hung its crown its own
+## way. -1 while something still moves.
+var _rests_at := -1
 
 
 ## `hangs_at` is the house height a party for one's crown hangs at, whether it is won or not; -1 for a party of more.
@@ -73,6 +79,7 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 	_winners = winners
 	_kept = kept
 	_placed_for = []
+	_rests_at = -1
 	_ahead.clear()
 	for i in _lots.size():
 		var lot := _lots[i]
@@ -95,6 +102,12 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 
 
 func play(seconds: float) -> void:
+	# The page stays open for as long as the players like: once all has come to rest on a town that stands, nothing is
+	# worked out again until the town builds or is aimed, or setup() is called.
+	var over := seconds >= RESTS_S and _view.ahead.left() == 0
+	if over and _rests_at == _view.aims:
+		return
+	_rests_at = _view.aims if over and _ahead.is_empty() and _all_toys_stand() else -1
 	if not _ahead.is_empty():
 		var next: Step = _ahead.pop_front()
 		next.run.call()
@@ -115,6 +128,13 @@ func play(seconds: float) -> void:
 		and seconds - HouseEnd.SITS_S < Finale.LASTS_S
 
 
+func _all_toys_stand() -> bool:
+	for i in _lots.size():
+		if not _lots[i].free and _view.toy_of(i) == null:
+			return false
+	return true
+
+
 ## The town is every page's: the toys are dressed as they were and the one crown is left.
 func leave() -> void:
 	for i in _lots.size():
@@ -126,10 +146,10 @@ func leave() -> void:
 	if surround == null:
 		return
 	# The next page may have asked for the sky's crown before this one closed: whoever asks for it has the last word.
+	# Hidden first: the town hangs a crown anew only when it is not as it was asked to be.
+	(surround.get_node("Crown") as Node3D).visible = false
 	if _view.crown_asked:
 		_view.show_crown(true)
-	else:
-		(surround.get_node("Crown") as Node3D).visible = false
 	for n in range(1, _lots.size()):
 		var extra := surround.get_node_or_null("Crown%d" % n)
 		if extra != null:
@@ -183,15 +203,10 @@ func _place_fireworks() -> void:
 
 # What the toy covers on the screen, `over` higher than it stands.
 func _toy_box(toy: Node3D, over: float) -> Rect2:
-	var camera := _view.camera
 	var foot := (toy.get_parent() as Node3D).position + toy.position
 	var from := foot - Vector3(Layout.TOY_STANDING_HALF + TOY_MARGIN, TOY_MARGIN, Layout.TOY_DEEP_HALF)
-	var all := AABB(from, Vector3(Layout.TOY_STANDING_HALF * 2.0 + TOY_MARGIN * 2.0, Layout.TOY_HIGH + over,
-		Layout.TOY_DEEP_HALF * 2.0))
-	var out := Rect2(camera.unproject_position(all.get_endpoint(0)), Vector2.ZERO)
-	for i in range(1, 8):
-		out = out.expand(camera.unproject_position(all.get_endpoint(i)))
-	return out
+	return HouseView.seen(_view.camera, AABB(from, Vector3(Layout.TOY_STANDING_HALF * 2.0 + TOY_MARGIN * 2.0,
+		Layout.TOY_HIGH + over, Layout.TOY_DEEP_HALF * 2.0)))
 
 
 # A sheet across the picture, facing the camera, from over its top down to where it meets the lawn.
@@ -230,14 +245,14 @@ func _place_crowns(share: float) -> void:
 	# A crown nobody wins stays in its sky, over a house of the height to reach.
 	if _winners.is_empty() and _hangs_at >= 0.0:
 		first.visible = true
-		Surround.drop(first, 0.0, _hangs_at, Vector3.ZERO)
+		HouseCrown.drop(first, 0.0, _hangs_at, Vector3.ZERO)
 	var ontos: Array[Vector3] = []
 	var middle := 0.0
 	for i: int in _winners:
 		var toy := _view.toy_of(i)
 		if toy == null:
 			return
-		ontos.append((toy.get_parent() as Node3D).position + toy.position + Vector3(0, Surround.HEAD_HIGH, 0))
+		ontos.append((toy.get_parent() as Node3D).position + toy.position + Vector3(0, HouseCrown.HEAD_HIGH, 0))
 		middle += ontos[-1].x
 	# All sway the same way, so that they stay side by side.
 	var sway := CROWN_SWAY if middle <= 0.0 else -CROWN_SWAY
@@ -251,8 +266,8 @@ func _place_crowns(share: float) -> void:
 			surround.add_child(crown)
 		crown.visible = true
 		var high := _over_the_picture(ontos[n].z, large)
-		Surround.put(crown, HouseEnd.crown_foot(share, high, ontos[n], sway),
-			lerpf(large, Surround.CROWN_LOW_SIZE, share))
+		HouseCrown.put(crown, HouseEnd.crown_foot(share, high, ontos[n], sway),
+			lerpf(large, HouseCrown.LOW_SIZE, share))
 
 
 # The height of a crown's foot from which all of it is over the screen's upper edge.
@@ -261,7 +276,7 @@ func _over_the_picture(z: float, size: float) -> float:
 	var top := Vector2(camera.get_viewport().get_visible_rect().size.x * 0.5, 0.0)
 	var from := camera.project_ray_origin(top)
 	var way := camera.project_ray_normal(top)
-	var front := z + Crown.RIM_RADIUS * Surround.CROWN_SCALE * size
+	var front := z + Crown.RIM_RADIUS * HouseCrown.SCALE * size
 	return from.y + way.y * (front - from.z) / way.z + CROWN_OUT
 
 

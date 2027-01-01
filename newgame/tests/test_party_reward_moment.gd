@@ -155,7 +155,7 @@ func test_a_town_put_away_before_its_moment_ends_comes_back_aimed() -> void:
 	page.reward.end_moment()
 	eq(view.posed, false, "given back")
 	gate.set_shown(true)
-	check(view.camera.transform.is_equal_approx(view._eye()), "the camera is back at the whole row")
+	check(view.camera.transform.is_equal_approx(view.row_eye()), "the camera is back at the whole row")
 	check(not view._aim_is_due(), "nothing is left to aim")
 
 

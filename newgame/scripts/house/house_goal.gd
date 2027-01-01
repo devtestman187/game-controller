@@ -3,6 +3,7 @@
 ## and lifts again, the floors fade and the toys glide down.
 extends RefCounted
 
+const HouseEnd := preload("res://scripts/house/house_end.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 
@@ -17,16 +18,11 @@ const WAY_S := 0.5
 const UP_AT := 3.5
 const FADE_AT := 4.0
 const FADE_S := 1.0
-## "Play here" builds up to the crown: this many stars a floor, on one floor more than there are games.
-const CROWN_STARS_A_FLOOR := 2
 
 
-## How high that crown hangs, in a party of `games` games.
+## How high the crown "Play here" builds up to hangs, in a party of `games` games: where the end page hangs it.
 static func crown_height(games: int) -> float:
-	var floors: Array[HouseFloor] = []
-	for i in games + 1:
-		floors.append(HouseFloor.of("", CROWN_STARS_A_FLOOR))
-	return Sizes.height(floors)
+	return HouseEnd.crown_high(games)
 
 
 ## How far each floor has risen, 0 to 1, lowest first; they rise one after the other.

@@ -1,4 +1,4 @@
-## One house's part in the moment after a game: its new floors, its roof, its toy and its "+N" signs
+## One house's part in the moment after a game: its new floor, its roof, its toy and its "+N" sign
 ## (house_moment_plus.gd). Where each part stood is taken when this is made; a part that is gone since (a player who
 ## left, a toy built anew) is let be.
 extends RefCounted
@@ -29,11 +29,10 @@ var _index := 0
 var _times: Moment
 var _house: House
 var _toy: Node3D
-## The new floors' nodes, the lower first, where each stood and how high each is.
-var _floors: Array[MeshInstance3D] = []
-var _rest: Array[Vector3] = []
-var _highs: Array[float] = []
-var _rise := 0.0
+## The new floor's node, where it stood and how high it is.
+var _floor: MeshInstance3D
+var _rest := Vector3.ZERO
+var _high := 0.0
 ## How far over its place the floor starts: by a plain floor's height, also for the tall one, which would else fly
 ## into the words over the picture.
 var _drop := 0.0
@@ -49,12 +48,12 @@ var _laughing: Mesh
 var _calm: Mesh
 var _plus: Plus
 var _town: HouseTown
-## The stars of each new floor, and the player's count with all of them.
-var _stars: Array[int] = []
+## The stars of the new floor, and the player's count with them.
+var _stars := 0
 var _points := 0
 
 
-## `lot` is the house's as after the game; `signs` takes the "+N" labels.
+## `lot` is the house's as after the game, with a new floor; `signs` takes the "+N" label.
 func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node) -> void:
 	_index = index
 	_times = times
@@ -62,20 +61,15 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 	_points = lot.points
 	_house = town.house_of(index)
 	_toy = town.toy_of(index)
+	var newest: HouseFloor = Entry.floors(lot.entries)[-1]
+	_floor = _house.get_node("Newest") as MeshInstance3D
+	_rest = _floor.position
+	_high = Sizes.PART * newest.parts()
+	_drop = _high * DROP_SHARE / newest.counts()
+	# What it counts: the golden floor's stars are drawn once and count twice.
+	_stars = newest.stars * newest.counts()
 	_plus = Plus.new(index, _house, times)
-	var floors := Entry.floors(lot.entries)
-	var count := times.floors_of(index)
-	for k in count:
-		var node := _house.get_node("Newest") as MeshInstance3D
-		var each := floors[-1]
-		_floors.append(node)
-		_rest.append(node.position)
-		_highs.append(Sizes.PART * each.parts())
-		_drop = _highs[k] * DROP_SHARE / each.counts()
-		_rise += _highs[k]
-		# What it counts: the golden floor's stars are drawn once and count twice.
-		_stars.append(each.stars * each.counts())
-		_plus.add(node, _highs[k], _stars[k], signs)
+	_plus.add(_floor, _high, _stars, signs)
 	_roof = _house.get_node("Roof") as Node3D
 	_roof_at = _roof.position
 	_toy_at = _toy.position
@@ -94,10 +88,9 @@ func _init(town: HouseTown, index: int, lot: ViewLot, times: Moment, signs: Node
 func pose(time_s: float, eye: Vector3) -> void:
 	if not is_instance_valid(_house) or not _house.is_inside_tree():
 		return
-	var down := (1.0 - _times.opened(_index, time_s)) * _rise
+	var down := (1.0 - _times.opened(_index, time_s)) * _high
 	_roof.position = _roof_at - Vector3(0, down, 0)
-	for k in _floors.size():
-		_pose_floor(k, time_s, eye)
+	_pose_floor(time_s, eye)
 	_count(time_s)
 	if is_instance_valid(_toy):
 		var hop := absf(sin(_times.cheer(time_s) * PI * HOPS)) * HOP_HIGH * _times.nearness(time_s)
@@ -124,8 +117,8 @@ func see_cheer(hops: Array[float], see: Callable) -> void:
 		_arms[side].transform = _arms_at[side]
 
 
-## Where the "+N" signs are seen with `camera` the share `way` of its way to the winners.
-func signs_px(camera: Camera3D, way: float) -> Array[Rect2]:
+## Where the "+N" sign is seen with `camera` the share `way` of its way to the winners.
+func sign_px(camera: Camera3D, way: float) -> Rect2:
 	var near := way if _index in _times.close_ones() else 0.0
 	return _plus.px_at(camera, near)
 
@@ -143,13 +136,21 @@ func place_signs(camera: Camera3D, time_s: float) -> void:
 	if is_instance_valid(_house) and _house.is_inside_tree():
 		_plus.place(camera, time_s)
 	else:
-		_plus.hide_all()
+		_plus.hide()
 
 
-## The toy is left as built, also where the town could not be posed any more.
+## Every part is left as it stood, also where the town could not be posed any more.
 func drop() -> void:
 	_wear(true)
 	_plus.drop()
+	if is_instance_valid(_house):
+		_roof.position = _roof_at
+		_floor.position = _rest
+		_floor.visible = true
+	if is_instance_valid(_toy):
+		_toy.position = _toy_at
+		for side in _arms.size():
+			_arms[side].transform = _arms_at[side]
 
 
 func _wear(laughing: bool) -> void:
@@ -157,25 +158,19 @@ func _wear(laughing: bool) -> void:
 		_body.mesh = _laughing if laughing else _calm
 
 
-func _pose_floor(k: int, time_s: float, eye: Vector3) -> void:
-	var node := _floors[k]
-	var come := _times.arrived(_index, k, time_s)
-	node.visible = come > 0.0
-	var middle := _house.global_position + _rest[k] + Vector3(0, _highs[k] * 0.5, 0)
+func _pose_floor(time_s: float, eye: Vector3) -> void:
+	var come := _times.arrived(_index, 0, time_s)
+	_floor.visible = come > 0.0
+	var middle := _house.global_position + _rest + Vector3(0, _high * 0.5, 0)
 	var off := (eye - middle) * NEAR_SHARE + Vector3(0, _drop, 0)
-	node.position = _rest[k] + off * (1.0 - come)
+	_floor.position = _rest + off * (1.0 - come)
 
 
 # A floor's stars are counted once it has landed. Written on every pose: the town may write its signs anew meanwhile.
 func _count(time_s: float) -> void:
 	var writing := _town.writing_of(_index)
-	if writing == null:
-		return
-	var points := _points
-	for k in _floors.size():
-		if _times.arrived(_index, k, time_s) < 1.0:
-			points -= _stars[k]
-	writing.count(points)
+	if writing != null:
+		writing.count(_points - (_stars if _times.arrived(_index, 0, time_s) < 1.0 else 0))
 
 
 # Arms down and the calm face from the start, so that nobody sees who won before the floors have come; up and

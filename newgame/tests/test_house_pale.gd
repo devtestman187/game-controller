@@ -46,6 +46,20 @@ func test_each_corner_is_marked_with_its_floor_and_stays_inside_it() -> void:
 	pale.free()
 
 
+func test_the_statue_is_made_once() -> void:
+	HouseStatue._ahead.clear()
+	var pale := HousePale.new()
+	var waiting: Array[int] = []
+	var kind := ""
+	for step in pale.steps(3, false, PlayerLook.of_color(0), 4):
+		if step.kind != kind:
+			waiting.append(HouseStatue._ahead.size())
+			kind = step.kind
+		step.run.call()
+	eq(waiting, [0, 1, 0] as Array[int], "statues waiting before the prizes, the floors and the commit")
+	pale.free()
+
+
 func test_the_prizes_are_cup_car_and_statue() -> void:
 	var look := PlayerLook.of_color(0)
 	var pale := _built(3, false, 4)
