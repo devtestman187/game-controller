@@ -12,6 +12,7 @@ const BoardNode := preload("res://scripts/shape/shape_board_node.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 const Stage := preload("res://scripts/party/screens/shape_page_stage.gd")
 const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -25,7 +26,7 @@ var stage: Stage
 ## The layout while the game has none, and so where the words stand; made with the view.
 var nominal: Big
 
-var _steps: Array[Step] = []
+var _steps := StepQueue.new()
 var _built := false
 var _puzzle: Puzzle
 var _match: Match
@@ -85,16 +86,13 @@ func _take(host: HostPage, id: String) -> void:
 
 ## One step; nothing once all are done.
 func step() -> void:
-	if not _steps.is_empty():
-		var next: Step = _steps.pop_front()
-		next.run.call()
-		if view != null and not _built:
-			_hide()
+	if _steps.step() and view != null and not _built:
+		_hide()
 
 
 ## The steps still to run, as far as they are known.
 func left() -> int:
-	return _steps.size()
+	return _steps.left()
 
 
 ## Whether the picture can show a match.
@@ -163,12 +161,12 @@ func _begin(host: HostPage) -> void:
 	for player in host.party_host.party.players:
 		looks.append(player.look)
 	_match = shape.game_match
-	_steps = [
+	_steps.add_steps([
 		Step.new("puzzle", func() -> void: _puzzle = shape.loader.load_puzzle(id)),
 		Step.new("room", func() -> void: nominal = Big.of(_puzzle, shape.view, shape.safe,
 			2 if sides.has(1) else 1, shape.phone)),
 		Step.new("match", func() -> void: _make_match(sides)),
-		Step.new("view", func() -> void: _plan_view(looks))]
+		Step.new("view", func() -> void: _plan_view(looks))])
 
 
 # The seed only turns the pieces in their cells, which show_match() takes from the real match.
@@ -179,12 +177,13 @@ func _make_match(sides: PackedInt32Array) -> void:
 
 func _plan_view(looks: Array[PlayerLook]) -> void:
 	view = BigView.new()
-	_steps = view.plan(_match, nominal, _size, looks)
-	_steps.append(Step.new("celebration", _make_celebration))
-	_steps.append(Step.new("stage", func() -> void: stage = Stage.new()))
-	_steps.append(Step.new("built", func() -> void: _built = true))
-	# After "built": the page does not wait for the model, which the celebration only needs at the end.
-	_steps.append(Step.new("model", _make_model))
+	_steps.add_steps(view.plan(_match, nominal, _size, looks))
+	_steps.add_steps([
+		Step.new("celebration", _make_celebration),
+		Step.new("stage", func() -> void: stage = Stage.new()),
+		Step.new("built", func() -> void: _built = true),
+		# After "built": the page does not wait for the model, which the celebration only needs at the end.
+		Step.new("model", _make_model)])
 
 
 # The winner's model as a mesh, once its worker has loaded it; until then this step comes round again.
@@ -193,7 +192,7 @@ func _make_model() -> void:
 	if data != null:
 		data.mesh()
 	elif celebration.job.working():
-		_steps.append(Step.new("model", _make_model))
+		_steps.add_steps([Step.new("model", _make_model)])
 
 
 # Nothing is shown before a match is there but the plates.

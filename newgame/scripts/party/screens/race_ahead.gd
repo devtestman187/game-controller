@@ -26,6 +26,7 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const Limits := preload("res://scripts/limits.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Somebody who has just joined drops onto the lobby's lot and everybody looks: nothing is made before the card for
 ## this long, so that the drop runs smoothly.
@@ -40,7 +41,7 @@ var _numbers: Array[int] = []
 ## The face pictures that waited when the queue was last made, so that a half painted one nobody wears is dropped.
 var _faces_waiting: Dictionary[String, Callable] = {}
 var _town := Scenery.new(Kit.new(), RallyTrack.by_id(RaceSession.TRACK_ID))
-var _jobs: Array[Callable] = []
+var _jobs := StepQueue.new()
 ## Builds the drivers. Held here: a job bound to it does not keep it alive.
 var _drivers := DriverMesh.new(Kit.new(), [] as Array[CarLook])
 var _before_card: bool
@@ -68,7 +69,7 @@ func follow(players: Array[Player]) -> void:
 
 ## The pieces still to do.
 func left() -> int:
-	return _town.pieces_left() + _jobs.size()
+	return _town.pieces_left() + _jobs.left()
 
 
 ## One piece; nothing once all are done, or while a new player is looked at.
@@ -78,9 +79,8 @@ func step() -> void:
 		return
 	if _town.pieces_left() > 0:
 		_town.keep_piece()
-	elif not _jobs.is_empty():
-		var job: Callable = _jobs.pop_front()
-		job.call()
+	else:
+		_jobs.step()
 
 
 func _queue(players: Array[Player]) -> void:
@@ -96,7 +96,7 @@ func _queue(players: Array[Player]) -> void:
 	var faced: Array[CarLook] = looks.slice(0, players.size()) if _before_card and not _for_one else looks
 	for i in looks.size():
 		var look := looks[i]
-		_jobs.append_array(Meshes.body_pieces(look.animal, look.ink()))
+		_jobs.add_all(Meshes.body_pieces(look.animal, look.ink()))
 		if i < faced.size():
 			_queue_face(look, false)
 		var driven := look if _for_one else PartyView.look_of(look)
@@ -118,7 +118,7 @@ func _queue_face(look: CarLook, happy: bool) -> void:
 	_faces_waiting["%s %s %s %s %s" % [look.paint_key(), look.animal, look.face, look.hat, happy]] = \
 		Heads.drop_pieces.bind(look, happy)
 	for piece in Heads.OWN_PIECES:
-		_jobs.append(Heads.paint_piece.bind(look, happy, piece))
+		_jobs.add(Heads.paint_piece.bind(look, happy, piece))
 
 
 # Its meshes in every pose and their outlines.
@@ -128,13 +128,13 @@ static func _has_driver(look: CarLook) -> bool:
 
 func _queue_driver(look: CarLook) -> void:
 	if not DriverMesh.holds(look):
-		_jobs.append_array(DriverMesh.head_pieces(look))
+		_jobs.add_all(DriverMesh.head_pieces(look))
 		for slot in DriverMesh.SLOTS:
-			_jobs.append(_drivers.mesh_in.bind(look, slot))
+			_jobs.add(_drivers.mesh_in.bind(look, slot))
 	# After its driver's meshes, which they then only read: a few poses a piece, the last with the car's own.
 	for i in Poses.POSES.size() - 1:
-		_jobs.append(_outline.bind(look, Poses.POSES[i]))
-	_jobs.append(_outlines.bind(look))
+		_jobs.add(_outline.bind(look, Poses.POSES[i]))
+	_jobs.add(_outlines.bind(look))
 
 
 # The players' cars first, then a computer car for each car of a race they leave, with the looks as picked: the flat

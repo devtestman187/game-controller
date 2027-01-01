@@ -5,37 +5,47 @@ extends RefCounted
 
 const Step := preload("res://scripts/town/town_step.gd")
 
-var _steps: Array[Step] = []
+## Callables, and Steps where they came as such: hundreds may be queued in one picture, and a Step made for each would
+## cost that picture more than the queueing itself.
+var _pieces: Array = []
 
 
 func add(run: Callable) -> void:
-	_steps.append(Step.new("", run))
+	_pieces.append(run)
 
 
 func add_all(runs: Array[Callable]) -> void:
-	for run in runs:
-		add(run)
+	_pieces.append_array(runs)
 
 
 func add_steps(steps: Array[Step]) -> void:
-	_steps.append_array(steps)
+	_pieces.append_array(steps)
 
 
 ## Pieces a running piece found it needs: they come next, in this order, before all that waits.
 func add_first(runs: Array[Callable]) -> void:
-	var behind := _steps
-	_steps = []
-	add_all(runs)
-	_steps.append_array(behind)
+	var behind := _pieces
+	_pieces = []
+	_pieces.append_array(runs)
+	_pieces.append_array(behind)
 
 
 ## Runs one piece. False when there was none, or the first one waits for a thread.
 func step() -> bool:
-	if _steps.is_empty() or not _steps[0].can_run():
+	if _pieces.is_empty():
 		return false
-	var next: Step = _steps.pop_front()
-	next.run.call()
+	var as_step := _step_of(_pieces[0])
+	if as_step != null and not as_step.can_run():
+		return false
+	var next: Variant = _pieces.pop_front()
+	var run: Callable = next if as_step == null else as_step.run
+	run.call()
 	return true
+
+
+# Null for a plain Callable.
+static func _step_of(piece: Variant) -> Step:
+	return piece if typeof(piece) == TYPE_OBJECT else null
 
 
 ## Runs pieces until `long` has passed on `clock` (() -> int): at least one, and none is begun after that.
@@ -48,17 +58,18 @@ func step_for(long: int, clock: Callable) -> void:
 
 
 func left() -> int:
-	return _steps.size()
+	return _pieces.size()
 
 
 func is_empty() -> bool:
-	return _steps.is_empty()
+	return _pieces.is_empty()
 
 
 ## Lets all go that has not run, and tells those who asked to be told.
 func clear() -> void:
-	var thrown := _steps
-	_steps = []
-	for step_thrown in thrown:
-		if step_thrown.dropped.is_valid():
-			step_thrown.dropped.call()
+	var thrown := _pieces
+	_pieces = []
+	for piece: Variant in thrown:
+		var as_step := _step_of(piece)
+		if as_step != null and as_step.dropped.is_valid():
+			as_step.dropped.call()

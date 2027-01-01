@@ -17,6 +17,7 @@ const Player := preload("res://scripts/party/party_player.gd")
 const LooksStamp := preload("res://scripts/party/screens/looks_stamp.gd")
 const FirstDraw := preload("res://scripts/race/race_dirt_first_draw.gd")
 const PodiumAhead := preload("res://scripts/race/race_podium_ahead.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Whether the dirt's first draw was made, once for all races: its shapes are kept, and so what the driver made for them.
 static var warmed := false
@@ -29,7 +30,7 @@ var hud: Hud
 
 ## The overlay is laid out in the tree, unseen, under the shell.
 var _holder: Control
-var _steps: Array[Callable] = []
+var _steps := StepQueue.new()
 ## Null until its step has run; the ending is built for it too.
 var _stand_in: RaceSession
 ## The looks last taken up, and the players' seats.
@@ -49,10 +50,7 @@ func follow(shell: Control, players: Array[Player], area: Rect2) -> void:
 func step() -> void:
 	if view != null and view.left() > 0:
 		view.step()
-	elif not _steps.is_empty():
-		var next: Callable = _steps.pop_front()
-		next.call()
-	else:
+	elif not _steps.step():
 		_step_podium()
 
 
@@ -73,7 +71,7 @@ func take_podium() -> PodiumAhead:
 
 ## The steps still to run, as far as they are known.
 func left() -> int:
-	return _steps.size() + (0 if view == null else view.left())
+	return _steps.left() + (0 if view == null else view.left())
 
 
 ## Gives the picture what is built, before it opens: it builds what is missing, and owns both from here on.
@@ -120,8 +118,8 @@ func _begin(shell: Control, players: Array[Player], area: Rect2) -> void:
 	_seats.clear()
 	for player in players:
 		_seats.append(player.seat)
-	_steps = [_make_view, _make_stand_in.bind(players.duplicate()), _plan, _make_hud, _put_up.bind(shell),
-		_queue_lay_out.bind(area), _faces_up, _count_up, _fill, _draw_dirt_once]
+	_steps.add_all([_make_view, _make_stand_in.bind(players.duplicate()), _plan, _make_hud, _put_up.bind(shell),
+		_queue_lay_out.bind(area), _faces_up, _count_up, _fill, _draw_dirt_once])
 
 
 func _make_view() -> void:
@@ -144,9 +142,7 @@ func _make_hud() -> void:
 
 # The overlay's own pieces come next.
 func _queue_lay_out(area: Rect2) -> void:
-	var pieces := hud.lay_out_steps(area)
-	pieces.append_array(_steps)
-	_steps = pieces
+	_steps.add_first(hud.lay_out_steps(area))
 
 
 # The race as the party starts it, so that the cars have the ids, seats and looks the real one will give them. No phone
@@ -190,5 +186,4 @@ func _draw_dirt_once() -> void:
 	_holder.add_child(first)
 	var pieces := first.steps()
 	pieces.append(func() -> void: warmed = true)
-	pieces.append_array(_steps)
-	_steps = pieces
+	_steps.add_first(pieces)
