@@ -43,7 +43,12 @@ var again_button := Style.button("Try again")
 var host_buttons: Array[Button] = []
 ## The control under the view (the scene's Back), for a remote.
 var below: Control
+## How often a choice was drawn, so a test can tell that none is in a picture that changed nothing.
+var drawn := 0
 
+## What is_news() was last asked with, and the claim there was then.
+var _made_of := Vector2i(-1, -1)
+var _claimed := ""
 var _page := Page.SEARCHING
 var _area := Rect2()
 ## The host of the one-host page, and the hosts of the list.
@@ -101,8 +106,21 @@ func show_searching() -> void:
 	_set_page(Page.SEARCHING)
 
 
+## Asked in every picture: whether a choice from these hosts may show something else than the last one that was asked
+## for did. Only the hosts (`revision`), whether the search goes on and the player's claim make the page.
+func is_news(revision: int, searching: bool) -> bool:
+	var claimed := claimed_address()
+	var made_of := Vector2i(revision, int(searching))
+	if _page != Page.SEARCHING and made_of == _made_of and claimed == _claimed:
+		return false
+	_made_of = made_of
+	_claimed = claimed
+	return true
+
+
 ## A host the player picked, or started typing a code for, stays on screen while it is still listed.
 func show_choice(choice: HostChoice) -> void:
+	drawn += 1
 	match choice.kind:
 		HostChoice.Kind.ONE:
 			_show_one(choice.host)

@@ -69,6 +69,11 @@ func overflowed() -> bool:
 	return _list.overflowed()
 
 
+## Goes up when hosts() or overflowed() changed.
+func revision() -> int:
+	return _list.revision
+
+
 func _begin() -> void:
 	pass
 

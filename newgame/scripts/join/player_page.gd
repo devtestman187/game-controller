@@ -176,7 +176,8 @@ func picture(delta_ms: int) -> void:
 	elif _hand.due(delta_ms):
 		_send_hand()
 	stats.step(_now_ms)
-	play.show_numbers(stats.run, states_received)
+	if play.is_visible_in_tree():
+		play.show_numbers(stats.run, states_received)
 
 
 ## Asked every picture, so the pace is that of the time, not of the seat.
@@ -238,11 +239,14 @@ func _run_finder() -> void:
 func _show_found() -> void:
 	if not found_view.visible or not finder.running():
 		return
-	var hosts := finder.hosts()
-	if _awaiting(hosts):
+	if _awaiting():
 		# The view shows a host, so an emptied list is news once the wait is over.
 		_listing = true
-	elif not hosts.is_empty() or finder.overflowed() or not finder.searching():
+		return
+	if not found_view.is_news(finder.revision(), finder.searching()):
+		return
+	var hosts := finder.hosts()
+	if not hosts.is_empty() or finder.overflowed() or not finder.searching():
 		found_view.show_choice(HostChoice.of(hosts, finder.overflowed()))
 		_listing = true
 	elif _listing:
@@ -252,11 +256,11 @@ func _show_found() -> void:
 
 ## True while the new search has not heard the player's host and may still: others that answer first do not take
 ## its place. Once heard, or with no claim on a host, the wait is over.
-func _awaiting(hosts: Array[FoundHost]) -> bool:
+func _awaiting() -> bool:
 	if _await_ms == 0:
 		return false
 	var claimed := found_view.claimed_address()
-	if claimed == "" or hosts.any(func(host: FoundHost) -> bool: return host.address == claimed):
+	if claimed == "" or finder.hosts().any(func(host: FoundHost) -> bool: return host.address == claimed):
 		_await_ms = 0
 	return _await_ms > 0
 
@@ -392,8 +396,3 @@ func _show_page() -> void:
 		_await_ms = 0
 		found_view.show_searching()
 		found_view.focus_first()
-
-
-## Placeholder words for a device that typed too many wrong codes.
-func wait_words() -> String:
-	return PlayerWords.wait_words()
