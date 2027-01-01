@@ -89,7 +89,9 @@ func follow(host: HostPage, joined: bool, finger := false, pages: PointsGate = n
 	if _piece == null:
 		player.want("")
 	else:
-		player.want(_path, _piece.loop_at_s, _drums, _piece.layer)
+		# A game's piece starts at its beginning; the pages' pieces go on where they were.
+		var from_start := _piece.game == "rally" or _piece.game == "shape"
+		player.want(_path, _piece.loop_at_s, _drums, _piece.layer, from_start)
 
 
 ## Whether another page or game shows than at the last look: the party's turn goes up with each of its pages.

@@ -86,6 +86,22 @@ func test_after_the_winners_moment_the_town_s_piece_goes_on_where_it_was() -> vo
 	eq(_voice().from_s, 0.5, "where it was")
 
 
+## A race's piece left at 0.5 s for another race's and wanted back 1 s later starts at its beginning: the game's
+## piece does not go on where it was. The page's piece above still goes on.
+func test_a_race_piece_left_and_wanted_again_starts_at_its_beginning() -> void:
+	await _to_card()
+	await _to_phase(Party.Phase.GAME)
+	eq(await _plays(), "rally-1.ogg", "the race's")
+	_gate().player.position_of = func(_voice_asked: AudioStreamPlayer) -> float: return 0.5
+	Choices.current().rally = "rally-2.ogg"
+	await _pictures_drawn(2)
+	eq(await _plays(), "rally-2.ogg", "another race's piece")
+	Choices.current().rally = "rally-1.ogg"
+	await _pictures_drawn(2)
+	eq(await _plays(), "rally-1.ogg", "the race's again")
+	eq(_voice().from_s, 0.0, "from its start")
+
+
 ## Halfway both are at half; then the page's piece is gone.
 func test_the_page_s_piece_fades_as_the_game_s_comes_in() -> void:
 	await _to_card()

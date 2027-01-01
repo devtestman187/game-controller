@@ -23,6 +23,7 @@ var _wanted := ""
 var _loop_at_s := 0.0
 var _wanted_drums := ""
 var _wanted_layer: MusicList.Layer
+var _wanted_from_start := false
 var _busy := false
 ## The piece playing or fading in, and the one being loaded with its drum layer.
 var _current := ""
@@ -48,11 +49,14 @@ func _ready() -> void:
 
 
 ## `drums` is the path of the piece's drum layer and `layer` its beats; "" and null without a busier version.
-func want(path: String, loop_at_s: float = 0.0, drums := "", layer: MusicList.Layer = null) -> void:
+## `from_start`: a game's piece, which starts at its beginning even when it was left a moment ago.
+func want(path: String, loop_at_s: float = 0.0, drums := "", layer: MusicList.Layer = null,
+		from_start := false) -> void:
 	_wanted = path
 	_loop_at_s = loop_at_s
 	_wanted_drums = drums
 	_wanted_layer = layer
+	_wanted_from_start = from_start
 
 
 ## Whether the busier version is to be heard; it comes and goes on the piece's next beat.
@@ -181,7 +185,7 @@ func _voice(piece: AudioStream, drums: AudioStream) -> Voice:
 	voice.volume_linear = 0.0
 	voice.path = _current
 	var left: Vector2 = _left.get(_current, Vector2.ZERO)
-	if _left.has(_current) and _time_s - left.y <= RESUME_S:
+	if _left.has(_current) and _time_s - left.y <= RESUME_S and not _wanted_from_start:
 		voice.from_s = left.x
 	add_child(voice)
 	voice.play(voice.from_s)

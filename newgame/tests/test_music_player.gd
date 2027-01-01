@@ -165,6 +165,20 @@ func test_a_piece_left_less_than_30_s_ago_goes_on_where_it_was() -> void:
 	eq(_started_at(), 0.0, "31 s away")
 
 
+## The same piece left at 0.5 s and wanted again 1 s later: a game's piece is asked to start from its beginning, so
+## it does not go on where it was. Without the last argument it would go on at 0.5 s.
+func test_a_piece_wanted_from_its_start_starts_at_0_s_even_when_left_recently() -> void:
+	await _make()
+	player.position_of = func(_voice: AudioStreamPlayer) -> float: return 0.5
+	player.want("tone_a")
+	_pass(1.0)
+	player.want("tone_b")
+	_pass(1.0)
+	player.want("tone_a", 0.0, "", null, true)
+	_pass(1.0)
+	eq(_started_at(), 0.0, "from its start")
+
+
 ## Where the newest voice was started, in seconds.
 func _started_at() -> float:
 	var voices := _voices()
