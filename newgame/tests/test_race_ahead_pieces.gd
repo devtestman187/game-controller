@@ -36,9 +36,9 @@ const RECORDED := [
 	[3, "bow", "frog", "tongue", "35fcd41d8bb63ede0baca146b965e19c", "620e8185c5a6ca0dc4ea1f1f55f505b0",
 		"078d60f6365b4767db14ea8c1d680a36"],
 ]
-## loop_b's town as made whole (398ddb30b, again since the new curb, the starting grid and the ramps' walls on the
-## road's edge): each node's name, arrays' md5 and instances, then the md5 of that.
-const RECORDED_TOWN := "20d6549e51b1871c0bec94ef7e3a4cbb"
+## loop_b's town as made whole (398ddb30b, again since the new curb, the starting grid, the ramps' walls on the road's
+## edge and the curb's runs that end in red): each node's name, arrays' md5 and instances, then the md5 of that.
+const RECORDED_TOWN := "2cfca12132362946e41b62ab2d006682"
 
 var _now_ms := 0
 
