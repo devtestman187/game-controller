@@ -32,7 +32,7 @@ const UP := Vector2(0.6, 0.9)
 const DOWN := Vector2(5.0, 0.85)
 const PAD_AT := Vector3(4.5, Shapes.WATER_Y, 2.5)
 ## The vehicles beside the pool, for first, second, third and fourth: place and turn.
-const PARKED: Array[Vector3] = [Vector3(-6.4, 0, 3.6), Vector3(-9.0, 0, 1.4), Vector3(7.4, 0, 3.4),
+const PARKED: Array[Vector3] = [Vector3(-7.0, 0, 2.7), Vector3(-9.0, 0, 1.4), Vector3(7.6, 0, 2.7),
 	Vector3(9.4, 0, 0.8)]
 const PARKED_TURN: Array[float] = [2.6, 2.3, -2.6, -2.3]
 
