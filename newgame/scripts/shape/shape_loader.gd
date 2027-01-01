@@ -27,6 +27,9 @@ const COLOR_NAMES: Dictionary[String, String] = {
 	"steel": "#7EA6C9", "sand": "#B3A285",
 }
 
+## Made once: made anew for every piece it was a fifth of the time a puzzle takes to read.
+static var _hex_color := RegEx.create_from_string("^#[0-9a-fA-F]{6}$")
+
 var error: String = ""
 ## The game refuses two pieces with one id. The rules checker turns this on so it can report them instead.
 var allow_duplicate_ids: bool = false
@@ -229,7 +232,7 @@ func _color(value: Variant, field: String) -> Color:
 	if value is String:
 		var name: String = value
 		var hex: String = COLOR_NAMES.get(name, name)
-		if RegEx.create_from_string("^#[0-9a-fA-F]{6}$").search(hex) != null:
+		if _hex_color.search(hex) != null:
 			return Color.html(hex)
 	_fail(field, "want a color name or \"#RRGGBB\"")
 	return Color.BLACK
