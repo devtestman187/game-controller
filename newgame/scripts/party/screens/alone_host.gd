@@ -23,6 +23,12 @@ func next_puzzle() -> String:
 	return last_puzzle
 
 
+## The Shape Race's round is over, and its ending begins.
+func shape_decided(finished: bool) -> void:
+	var alone: PartyAlone = party_host
+	alone.shape_decided(finished, last_puzzle)
+
+
 ## The Shape Race's end card has stood; the pages hear of it like of any step.
 func shape_done(finished: bool) -> void:
 	var alone: PartyAlone = party_host

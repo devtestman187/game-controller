@@ -7,8 +7,10 @@ extends Node3D
 ## for the start page, from the Back on the choice; the Back on the end card goes to the choice.
 signal finished
 signal back_requested
-## A party's round: its "Pause", and once its end card has stood, whether the picture was finished in time.
+## A party's round: its "Pause", and whether the picture was finished in time, as the round ends and again once its end
+## card has stood.
 signal pause_asked
+signal party_decided(finished: bool)
 signal party_over(finished: bool)
 
 ## How long a party's end card stands before the results, in seconds: time to read its two lines.
@@ -271,6 +273,7 @@ func _deal(puzzle: Puzzle) -> void:
 
 ## A finished picture goes through the ending step; time up has no winner and no ending.
 func _end() -> void:
+	party_decided.emit(game.phase == Round.Phase.FINISHED)
 	marks.end(Marks.PLAYER if game.phase == Round.Phase.FINISHED else -1)
 	if game.phase != Round.Phase.FINISHED:
 		_show_card()
@@ -288,6 +291,14 @@ func _keep_model_in_view() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var home := Rect2(-fit.layout.origin / fit.layout.px_per_unit, size / fit.layout.px_per_unit)
 	celebration.reveal.keep_in(view.close_shows().intersection(home))
+
+
+## The results are up over this screen: a finale still running and the card are gone, and take no press and no time.
+func leave_ending() -> void:
+	if flow.screen == Flow.Screen.ENDING:
+		_show_card()
+	_card_left_s = 0.0
+	ending.hide()
 
 
 func _show_card() -> void:

@@ -57,6 +57,9 @@ func follow(host: HostPage, graphics: Graphics, finger: bool, safe: Variant) -> 
 	_build_ahead(host, party)
 	# It opens in the game only; under the results the one that was played stays.
 	var shown := OnScreen.kind(party) == Result.Game.SHAPE_RACE and (up() or party.phase == Party.Phase.GAME)
+	# Also after a skip, which comes before the page's own ending is over.
+	if scene != null and party.phase == Party.Phase.RESULTS:
+		scene.leave_ending()
 	if shown == up():
 		return
 	if not shown:
@@ -136,6 +139,7 @@ func _open_scene(alone: AloneHost, graphics: Graphics, finger: bool, safe: Varia
 	scene.finger = finger
 	scene.safe = safe
 	scene.pause_asked.connect(pause.emit)
+	scene.party_decided.connect(alone.shape_decided)
 	scene.party_over.connect(alone.shape_done)
 	_shell.add_child(scene)
 	# Entering the tree dealt the round; the reward names what is on the board, which a broken file can change.

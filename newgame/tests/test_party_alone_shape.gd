@@ -420,7 +420,7 @@ func _no_then_keep_then_skip(finger: bool, at: String) -> void:
 		page.go_back()
 		await settle()
 	await _use(page.pause.skip, finger)
-	eq(_party().phase, Party.Phase.BOARD, "Skip this game, " + at)
+	eq(_party().phase, Party.Phase.RESULTS, "Skip this game, " + at)
 
 
 func test_a_finger_works_every_pause_button_over_the_ending() -> void:

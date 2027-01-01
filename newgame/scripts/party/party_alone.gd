@@ -48,7 +48,12 @@ func steer(held: Steer.Kind) -> void:
 	race.input(SEAT, Steer.sign_of(held))
 
 
-## The Shape Race is over: the puzzle was finished in time, or not.
+## The puzzle was finished in time, or not, and its ending still shows: it counts if the party leaves it there.
+func shape_decided(finished: bool, puzzle: String) -> void:
+	party.ending = PartyShape.result(SEAT, finished, puzzle)
+
+
+## The Shape Race is over, its ending too.
 func shape_done(finished: bool, puzzle: String) -> void:
 	party.game_done(PartyShape.result(SEAT, finished, puzzle))
 	_follow_party()

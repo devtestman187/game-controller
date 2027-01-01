@@ -191,6 +191,7 @@
 2666 test_party_alone_after.gd
 1203 test_party_alone_settings.gd
 11987 test_party_alone_shape.gd
+2405 test_party_alone_skip.gd
 2178 test_party_alone_town.gd
 1383 test_party_alone_tuning.gd
 106 test_party_asks.gd
