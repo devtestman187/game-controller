@@ -19,6 +19,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
+const Options := preload("res://scripts/race/race_options.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
 const PageStick := preload("res://scripts/party/screens/page_stick.gd")
@@ -132,8 +133,9 @@ func refresh() -> void:
 	var switches := {_motion: [MOTION_WORDS, _graphics.high_fps()],
 		_upscale: [UPSCALE_WORDS, _graphics.upscaling()]}
 	if _phone:
-		_refresh_cards()
-		switches[_floating] = [FLOATING_WORDS, _read_tuning().floating_stick]
+		var tuning := _read_tuning()
+		_refresh_cards(tuning)
+		switches[_floating] = [FLOATING_WORDS, tuning.floating_stick]
 	for b: Button in switches:
 		b.text = "%s: %s" % [switches[b][0], "On" if switches[b][1] else "Off"]
 	# This device's own choice, also while a host's set counts.
@@ -152,12 +154,13 @@ func _build_cards() -> void:
 	_name_row = _add_card("name", NAME_WORDS, PackedStringArray([""]), false)
 	_name_row.picked.connect(func(_index: int) -> void: name_chosen.emit())
 	_camera_row = _add_card(_camera.key, _camera.words, _camera.texts, false)
-	_camera_row.picked.connect(func(index: int) -> void: _take(_camera, index))
+	_camera_row.picked.connect(func(index: int) -> void: _keep(Sliders.load_from(_race), _camera, index))
 	_stick_row = _add_card(_stick.key, _stick.word, _stick_texts(), true)
 	_stick_row.stepped.connect(_step_stick)
 	_tilt_row = _add_card(_tilt.key, _tilt.words, _tilt.texts, true)
 	_tilt_row.stepped.connect(func(by: int) -> void:
-		_take(_tilt, _tilt.index_in(Sliders.load_from(_race)) + by))
+		var options := Sliders.load_from(_race)
+		_keep(options, _tilt, _tilt.index_in(options) + by))
 
 
 func _add_card(key: String, words: String, texts: PackedStringArray, with_steps: bool) -> Row:
@@ -178,19 +181,18 @@ func _read_tuning() -> Tuning:
 	return Tuning.from_text(_tuning.read())
 
 
-func _refresh_cards() -> void:
+func _refresh_cards(tuning: Tuning) -> void:
 	var options := Sliders.load_from(_race)
 	_camera_row.put(_camera.index_in(options))
 	_tilt_row.put(_tilt.index_in(options))
-	_stick_row.put(roundi((_read_tuning().shown(_stick) - _stick.low) / _stick.step))
+	_stick_row.put(roundi((tuning.shown(_stick) - _stick.low) / _stick.step))
 	# A phone with no name yet shows the asking words on the button, once.
 	var name := _names.saved()
 	_name_row.buttons[0].text = name if name != "" else NAME_WORDS
 	(_name_row.find_child("name_name", false, false) as Label).visible = name != ""
 
 
-func _take(row: SliderRow, index: int) -> void:
-	var options := Sliders.load_from(_race)
+func _keep(options: Options, row: SliderRow, index: int) -> void:
 	var before := row.index_in(options)
 	row.put(options, index)
 	if row.index_in(options) != before:

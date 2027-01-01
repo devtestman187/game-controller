@@ -2,6 +2,7 @@
 extends "res://scripts/graphics_file.gd"
 
 var text := ""
+var reads := 0
 
 
 func _init(content: String = "") -> void:
@@ -10,6 +11,7 @@ func _init(content: String = "") -> void:
 
 
 func read() -> String:
+	reads += 1
 	return text
 
 

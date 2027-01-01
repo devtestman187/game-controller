@@ -172,15 +172,15 @@ func _add_race_row(key: String, with_steps: bool) -> Row:
 	var row := _add_row(key, own.words, own.texts, with_steps)
 	if with_steps:
 		row.stepped.connect(func(by: int) -> void:
-			_take(key, own.index_in(Sliders.load_from(race_file)) + by))
+			var options := Sliders.load_from(race_file)
+			_keep(options, own, own.index_in(options) + by))
 	else:
-		row.picked.connect(func(index: int) -> void: _take(key, index))
+		row.picked.connect(func(index: int) -> void: _keep(Sliders.load_from(race_file), own, index))
 	return row
 
 
-func _take(key: String, index: int) -> void:
-	var options := Sliders.load_from(race_file)
-	_race_rows[key].put(options, index)
+func _keep(options: Options, row: SliderRow, index: int) -> void:
+	row.put(options, index)
 	Sliders.save(options, race_file)
 	race_saved.emit()
 	refresh()

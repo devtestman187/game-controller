@@ -6,6 +6,7 @@ extends "res://tests/case.gd"
 const Readability := preload("res://tests/readability.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Gate := preload("res://scripts/party/screens/settings_gate.gd")
+const SettingsPage := preload("res://scripts/party/screens/settings_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
@@ -218,6 +219,23 @@ func test_camera_and_tilt_go_to_the_races_file() -> void:
 	await _press("camera_tilt_deg_minus")
 	await _press("camera_tilt_deg_minus")
 	eq(_options().camera_tilt_deg, 55.0, "two steps down from 65")
+
+
+## Once to change it, and once to show what was really kept.
+func test_a_press_reads_its_file_twice_at_most() -> void:
+	var race := FakeRaceFile.new()
+	var tuning := FakeGraphicsFile.new()
+	var page := SettingsPage.new(true, _graphics(60.0, false), race, tuning, NameFile.new())
+	await mount(page, SCREENS[1][0])
+	page.lay_out(SCREENS[1][1])
+	page.show_page()
+	# [the button, reads of the race's file, reads of the stick's file]; each press shows both files once.
+	for row: Array in [["camera_tilt_deg_plus", 2, 1], ["camera_view_2", 2, 1], ["stick_size_minus", 1, 2],
+			["FloatingStick", 1, 2]]:
+		race.reads = 0
+		tuning.reads = 0
+		(page.find_child(row[0], true, false) as Button).pressed.emit()
+		eq([race.reads, tuning.reads], [row[1], row[2]], "reads for %s" % row[0])
 
 
 func test_picture_switches_go_to_the_graphics_file() -> void:
