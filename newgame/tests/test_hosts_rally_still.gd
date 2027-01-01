@@ -1,0 +1,106 @@
+## What the Rally's lines still say when their turn comes after a wait: a leader who changed meanwhile is not
+## announced. The race is made by hand: teal (p0), purple (p1) and blue (p2), in that order at first.
+extends "res://tests/case.gd"
+
+const Rally := preload("res://scripts/party/screens/hosts_rally.gd")
+const Ear := preload("res://tests/hosts_ear.gd")
+const Race := preload("res://tests/hosts_race.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Moment := preload("res://scripts/sound/hosts_moment.gd")
+
+const TEAL := 3
+const PURPLE := 2
+const BLUE := 0
+## The step of the made-up time.
+const STEP_S := 0.1
+
+var _ear: Ear
+var _rally: Rally
+var _race: Race
+
+
+func _make(laps := 3) -> void:
+	var colors: Array[int] = [TEAL, PURPLE, BLUE]
+	var people: Array[RacePlayer] = []
+	for i in colors.size():
+		people.append(RacePlayer.new("p%d" % i, colors[i]))
+	_ear = Ear.new()
+	_rally = Rally.new(_ear)
+	_race = Race.new(laps, people)
+	# Well apart, early in the first lap.
+	for i in colors.size():
+		_race.place_at("p%d" % i, 6.0 - 2.0 * i)
+		_race.gap("p%d" % i, -1.0 if i == 0 else 1.0 * i)
+	_race.sim.race_time_s = 10.0
+	_rally.picture(_race, 0)
+	_ear.told.clear()
+	# The talk is busy: what is told waits for its turn().
+	_ear.deaf = true
+
+
+func unmount() -> void:
+	super()
+	if _ear != null:
+		_ear.free()
+		_ear = null
+
+
+func _run(seconds: float) -> void:
+	for i in roundi(seconds / STEP_S):
+		_race.sim.race_time_s += STEP_S
+		_rally.picture(_race, 0)
+
+
+func _order(ids: Array[String]) -> void:
+	_race.order = ids
+	_run(STEP_S)
+
+
+# The latest moment told with that lead.
+func _waiting(slug: String) -> Moment:
+	var at := _ear.leads().rfind(slug)
+	check(at >= 0, "told: %s in %s" % [slug, _ear.leads()])
+	return null if at < 0 else _ear.told[at]
+
+
+# Whether it starts while nothing changed, and whether after the order became this.
+func _before_and_after(slug: String, ids: Array[String]) -> Array[bool]:
+	var moment := _waiting(slug)
+	if moment == null:
+		return []
+	var before := _ear.turn(moment)
+	_order(ids)
+	return [before, _ear.turn(moment)]
+
+
+func test_a_new_leader_who_lost_the_lead_while_waiting_is_not_announced() -> void:
+	_make()
+	_order(["p1", "p0", "p2"])
+	_run(1.0)
+	eq(_before_and_after("man-purple-takes-the-lead", ["p2", "p1", "p0"]), [true, false] as Array[bool], "starts")
+
+
+func test_a_leader_far_ahead_who_lost_the_lead_while_waiting_is_not_out_in_front() -> void:
+	_make()
+	_race.gap("p1", 2.5)
+	_run(1.0)
+	eq(_before_and_after("man-teal-is-out-in-front", ["p1", "p0", "p2"]), [true, false] as Array[bool], "starts")
+
+
+func test_after_a_long_quiet_a_leader_who_lost_the_lead_while_waiting_is_not_out_in_front() -> void:
+	_make()
+	_race.gap("p1", 0.5)
+	_run(12.4)
+	var moment := _waiting("man-teal-is-out-in-front")
+	# The one of the long quiet comes with her answer.
+	check(moment != null and moment.reply.is_valid(), "the long quiet's")
+	eq(_before_and_after("man-teal-is-out-in-front", ["p1", "p0", "p2"]), [true, false] as Array[bool], "starts")
+
+
+func test_news_that_waited_more_than_1_s_does_not_start() -> void:
+	_make()
+	_order(["p1", "p0", "p2"])
+	_run(1.0)
+	var moment := _waiting("man-purple-takes-the-lead")
+	if moment != null:
+		eq([_ear.turn(moment, 0.9), _ear.turn(moment, 1.1)], [true, false], "starts")

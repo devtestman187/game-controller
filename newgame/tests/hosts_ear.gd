@@ -10,11 +10,18 @@ var deaf := false
 
 func say(moment: Moment) -> void:
 	told.append(moment)
-	if deaf:
-		return
+	if not deaf:
+		turn(moment)
+
+
+## The turn of a moment that has waited this long: whether it starts, asked as the real player asks.
+func turn(moment: Moment, waited_s := 0.0) -> bool:
+	if moment.too_late(waited_s) or not moment.holds():
+		return false
 	if moment.said.is_valid():
 		moment.said.call()
 	started.emit(moment.lead.slug())
+	return true
 
 
 func is_held() -> bool:
