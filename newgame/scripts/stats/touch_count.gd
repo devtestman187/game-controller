@@ -19,21 +19,23 @@ extends RefCounted
 ##   ps  seconds playing, from begin to finish
 ## The maps (pr, hs, hm, em, nm, so, rp) hold only the keys that are not zero.
 
+const Limits := preload("res://scripts/stats/touch_limits.gd")
+
 const MAX_BUTTONS := 12 ## The phone's buttons (8 today) with room to spare.
 const EMPTY_SLOT := MAX_BUTTONS ## The slot after the buttons: taps on nothing in the rapid count.
 const EMPTY_NAME := "empty"
 const MAX_TOUCHES := 10 ## Fingers at once; a finger id outside 0 to 9 is ignored.
 const RECENT_TAPS := 16 ## Taps kept for the rapid count: the newest ones within the window. Fixed, so nothing grows.
 const NO_BUTTON := -1
-const GRID_COLUMNS := 6
-const GRID_ROWS := 3
+const GRID_COLUMNS := Limits.GRID_COLUMNS
+const GRID_ROWS := Limits.GRID_ROWS
 const NEAR_MISS_MM := 8.0 ## Old app: an empty tap this close to a control is a near miss.
 const RAPID_COUNT := 4 ## Old app: this many taps on one spot within the window are one rapid tap.
 const RAPID_WINDOW_S := 1.0
 const RAPID_RADIUS_MM := 6.0 ## Old app: "one spot" is within this distance of the newest tap.
 const STICK_EDGE := 0.95 ## Old app: a stick this far out is at full deflection.
-const MOST_COUNT := 100000 ## Counts stop here in the result (a message has a size limit).
-const MOST_SECONDS := 36000.0 ## Seconds stop here in the result: ten hours.
+const MOST_COUNT := Limits.MOST_COUNT
+const MOST_SECONDS := Limits.MOST_SECONDS
 
 var _area_w: float
 var _area_h: float

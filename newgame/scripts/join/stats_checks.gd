@@ -4,7 +4,7 @@ extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 const Values := preload("res://scripts/join/value_checks.gd")
-const Touch := preload("res://scripts/stats/touch_count.gd")
+const Touch := preload("res://scripts/stats/touch_limits.gd")
 
 const TYPES: Array[String] = [Message.SHARE, Message.TALLY]
 const GAMES: Array[String] = [Message.KIND_RALLY, Message.KIND_SHAPE]
