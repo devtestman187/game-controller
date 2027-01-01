@@ -85,3 +85,17 @@ func test_what_holds_objects_or_grows_is_a_store() -> void:
 func test_a_store_is_emptied_when_its_own_script_is_named() -> void:
 	eq(Habits.emptied(_planted("kept_state.gd.txt")),
 		["res://scripts/cups.gd _built", "res://scripts/toys.gd _built"] as Array[String], "named")
+
+
+func test_no_script_has_a_copy_of_anothers_function() -> void:
+	eq(Known.changes(Habits.copies(_scripts()), Known.COPIES), [] as Array[String], "copied functions")
+
+
+## The same lines under another name or in a class are a copy. Five lines, other words in a string or the same lines
+## twice in one script are none.
+func test_six_same_lines_in_two_scripts_are_a_copy() -> void:
+	var planted: Dictionary[String, String] = {
+		"one.gd": _planted("copies_one.gd.txt"), "other.gd": _planted("copies_other.gd.txt")}
+	eq(Habits.copies(planted), ["one.gd middle = other.gd center"] as Array[String], "copies")
+	planted["third.gd"] = planted["one.gd"]
+	eq(Habits.copies(planted).has("one.gd middle = other.gd center = third.gd middle"), true, "three of them")

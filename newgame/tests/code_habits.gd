@@ -5,6 +5,8 @@ extends RefCounted
 const CodeText := preload("res://tests/code_text.gd")
 ## The one script that saves: beside the old file, then in its place.
 const SAVES := "res://scripts/text_file.gd"
+## A body of this many lines in two scripts is a copy; shorter ones are alike by chance.
+const COPY_LINES := 6
 ## Types that hold one value and never grow. A Callable is a way to make something, not what was made.
 const PLAIN: Array[String] = ["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector2i",
 	"Vector3", "Vector3i", "Vector4", "Rect2", "Color", "Basis", "Transform2D", "Transform3D", "Callable"]
@@ -58,4 +60,51 @@ static func emptied(code: String) -> Array[String]:
 			var store := "%s %s" % [script.get_string(2), found.get_string(1)]
 			if not out.has(store):
 				out.append(store)
+	return out
+
+
+## Functions whose bodies are the same text, line for line, in two scripts or more: "<path> <name> = <path> <name>".
+static func copies(code: Dictionary[String, String]) -> Array[String]:
+	var places: Dictionary[String, PackedStringArray] = {}
+	for path in code:
+		var bodies := _bodies(code[path])
+		for body in bodies:
+			if body.count("\n") >= COPY_LINES:
+				var owners: PackedStringArray = places.get(body, PackedStringArray())
+				owners.append("%s %s" % [path, bodies[body]])
+				places[body] = owners
+	var out: Array[String] = []
+	for body in places:
+		var owners := places[body]
+		if owners.size() > 1:
+			owners.sort()
+			out.append(" = ".join(owners))
+	return out
+
+
+## Each function's body, a line break after every line and no empty ones, as if it stood at the edge: body and name.
+## Of functions that are the same within one script only the last counts.
+static func _bodies(code: String) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	var name := ""
+	var edge := 0
+	var in_head := false
+	var body := PackedStringArray()
+	for line in (code + "\nend").split("\n"):
+		var words := line.strip_edges()
+		if words == "":
+			continue
+		var indent := line.length() - line.strip_edges(true, false).length()
+		if name != "" and not in_head and indent <= edge:
+			out["\n".join(body) + "\n"] = name
+			name = ""
+		if in_head:
+			in_head = not words.ends_with(":")
+		elif name != "":
+			body.append(line.substr(edge).strip_edges(false, true))
+		elif words.begins_with("func ") or words.begins_with("static func "):
+			name = words.get_slice("func ", 1).get_slice("(", 0)
+			edge = indent
+			in_head = not words.ends_with(":")
+			body.clear()
 	return out

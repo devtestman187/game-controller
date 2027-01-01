@@ -1,0 +1,45 @@
+## Planted: what copies_other.gd.txt has too. Only the first function is a copy of 6 lines.
+
+
+func middle(points: Array[Vector2]) -> Vector2:
+	var sum := Vector2.ZERO
+	var count := 0
+	for point in points:
+		sum += point
+		count += 1
+	return sum / count
+
+
+func five_lines(points: Array[Vector2]) -> Vector2:
+	var sum := Vector2.ZERO
+	for point in points:
+		sum += point
+	sum /= points.size()
+	return sum
+
+
+func other_words() -> void:
+	var label := Label.new()
+	label.text = "one"
+	label.name = "Words"
+	label.visible = true
+	label.size = Vector2.ONE
+	add_child(label)
+
+
+func twice_here() -> void:
+	step(1)
+	step(2)
+	step(3)
+	step(4)
+	step(5)
+	step(6)
+
+
+func twice_here_again() -> void:
+	step(1)
+	step(2)
+	step(3)
+	step(4)
+	step(5)
+	step(6)

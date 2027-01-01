@@ -1,0 +1,32 @@
+## Planted: see copies_one.gd.txt.
+
+
+class Inner:
+	## Under another name, in a class, with comments, blank lines and a head over two lines: still a copy.
+	static func center(
+			points: Array[Vector2]) -> Vector2:
+		var sum := Vector2.ZERO
+		# How many.
+		var count := 0
+
+		for point in points:
+			sum += point # one more
+			count += 1
+		return sum / count
+
+
+func five_lines(points: Array[Vector2]) -> Vector2:
+	var sum := Vector2.ZERO
+	for point in points:
+		sum += point
+	sum /= points.size()
+	return sum
+
+
+func other_words() -> void:
+	var label := Label.new()
+	label.text = "other"
+	label.name = "Words"
+	label.visible = true
+	label.size = Vector2.ONE
+	add_child(label)

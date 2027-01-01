@@ -41,6 +41,13 @@ const NEED_NOT_BE_EMPTIED: Dictionary[String, String] = {
 	"res://scripts/town/town_toy.gd _paint": "one paint",
 }
 
+## Known on Jan 1, 2027, as all lists below: functions that stand in two scripts or more.
+const COPIES: Array[String] = [
+	"res://scripts/house_trial/trial.gd _enter_tree = res://scripts/title_trial.gd _enter_tree",
+	"res://scripts/models.gd mesh = res://scripts/title/title_batch.gd mesh",
+	"res://scripts/race/race_podium_view.gd _is_press = res://scripts/shape/shape_finale.gd _skips",
+]
+
 
 ## One line for each case that is not on the list and for each on the list that is gone: a list only gets shorter.
 static func changes(found: Array[String], known: Array[String]) -> Array[String]:
