@@ -231,6 +231,17 @@ func test_the_crown_shows_over_the_street() -> void:
 	check(town.camera.transform.origin.z > eye.origin.z, "the camera steps back for the crown")
 
 
+## The gate says it at every change of the town, most of which leave the crown as it is.
+func test_saying_the_same_of_the_crown_again_aims_nothing() -> void:
+	var town := await _town([_lot(1, "Mia", []), _lot(2, "Leo", [])] as Array[ViewLot])
+	for on: bool in [false, true]:
+		town.show_crown(on)
+		var aims := town.aims
+		var writes := town.signs.writes
+		town.show_crown(on)
+		eq([town.aims - aims, town.signs.writes - writes], [0, 0], "aimed and written again, crown %s" % on)
+
+
 func test_after_a_game_the_row_is_as_wide_as_its_players_and_in_the_middle() -> void:
 	# Taken seats of 4, the party has played, then where their houses stand: 6.5 apart around the middle.
 	var cases: Array = [[[1], true, [0.0]], [[1, 2], true, [-3.25, 3.25]], [[1, 3], true, [-3.25, 3.25]],

@@ -137,7 +137,7 @@ func steps(lots: Array[ViewLot], above_px: float, below_px: float) -> Array[Step
 ## The big crown in the sky over the street, for the start of a party; the camera steps back to hold it.
 func show_crown(on: bool) -> void:
 	crown_asked = on
-	if _built.has_node("Surroundings"):
+	if _built.has_node("Surroundings") and (_aim_is_due() or _said() != _signed):
 		_aim()
 		_write(_said())
 
