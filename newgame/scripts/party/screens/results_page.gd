@@ -64,7 +64,7 @@ var _host: HostPage
 var _turn := 0
 var _shown := ShownParty.new()
 var _card := Panel.new()
-var _title: Label
+var _title := Parts.line("Title", "")
 var _rows: Array[Row] = []
 var _sides := Sides.new()
 ## Each car's face, by car id, painted once.
@@ -149,9 +149,6 @@ func _init() -> void:
 	_card.name = "ResultCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
-	_title = Style.label("", Style.title_font(), 16)
-	_title.name = "Title"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card.add_child(_title)
 	for i in ROWS:
 		_rows.append(Row.new(str(i)))
@@ -302,8 +299,4 @@ func _show_onward(last: bool) -> void:
 
 
 func _show_title(words: String) -> void:
-	if _title.text == words:
-		return
-	_title.text = words
-	_title.visible = words != ""
-	_writes += 1
+	_writes += int(Parts.write(_title, words))

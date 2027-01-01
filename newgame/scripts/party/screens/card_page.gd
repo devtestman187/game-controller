@@ -15,7 +15,6 @@ const Result := preload("res://scripts/party/party_result.gd")
 const Kinds := preload("res://scripts/party/party_kinds.gd")
 const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
-const Player := preload("res://scripts/party/party_player.gd")
 const PageAhead := preload("res://scripts/party/screens/page_ahead.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 
@@ -40,7 +39,7 @@ const MIDDLE_HALF := 0.329
 var finger := false
 ## Changes made to what is on screen.
 var writes := 0
-## What the race after this card will need, made while it stands.
+## What the race after this card will need, made while it stands; null before any other game.
 var ahead: RaceAhead
 ## Times the page's words were worked out: only when what they say changed.
 var builds := 0
@@ -107,7 +106,8 @@ func _init() -> void:
 ## Once, in the tree and laid out.
 func show_host(host: HostPage) -> void:
 	_host = host
-	ahead = RaceAhead.new(false, host.draws_race_for_one(finger), host.party_host.party.players)
+	if host.party_host.party.kind() == Result.Game.RALLY:
+		_start_race_ahead()
 	corner.visible = finger
 	# Over a game the results stay below the finger's "Pause".
 	var under := Parts.corner_rect(_area).end.y if finger else 0.0
@@ -121,9 +121,10 @@ func lay_out(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
-	_place_line(_game, GAME_TOP, GAME_TEXT)
-	_place_line(_kind, KIND_TOP, BIG_TEXT)
-	_place_line(_ready_line, READY_TOP, BIG_TEXT)
+	var big_px := int(area.size.y * BIG_TEXT)
+	Parts.place_line(_game, area, GAME_TOP, int(area.size.y * GAME_TEXT), GAME_WIDE)
+	Parts.place_line(_kind, area, KIND_TOP, big_px)
+	Parts.place_line(_ready_line, area, READY_TOP, big_px)
 	_place_art(_cars, CARS_TOP, CARS_HIGH)
 	_place_art(_controls, CONTROLS_TOP, CONTROLS_HIGH)
 	# The puzzle's one picture has the room of the Rally's two.
@@ -148,7 +149,7 @@ func refresh() -> void:
 		return
 	var party: Party = _host.party_host.party
 	# Also while nobody is here and the card waits: it says for whom. And under Pause, where the shade shows it.
-	_show_nobody(not party.players.is_empty() and party.players.all(func(p: Player) -> bool: return not p.here))
+	_show_nobody(not party.players.is_empty() and not party.anyone_here())
 	_away.show_players(party.players)
 	if covered:
 		return
@@ -201,11 +202,17 @@ func _make_ahead() -> void:
 	if _host == null or covered:
 		return
 	if _host.party_host.party.kind() == Result.Game.RALLY:
+		if ahead == null:
+			_start_race_ahead()
 		ahead.follow(_host.party_host.party.players)
 		if ahead.left() > 0:
 			ahead.step()
 			return
 	_pages.step()
+
+
+func _start_race_ahead() -> void:
+	ahead = RaceAhead.new(false, _host.draws_race_for_one(finger), _host.party_host.party.players)
 
 
 func _exit_tree() -> void:
@@ -217,22 +224,9 @@ func _exit_tree() -> void:
 
 
 func _line(node_name: String) -> Label:
-	var line := Style.label("", Style.title_font(), 16)
-	line.name = node_name
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var line := Parts.line(node_name, "")
 	add_child(line)
 	return line
-
-
-## Across the whole safe width, so that new words stay centered without being placed again.
-func _place_line(line: Label, top: float, text: float) -> void:
-	line.add_theme_font_size_override("font_size", int(_area.size.y * text))
-	var high := ceilf(line.get_theme_font("font").get_height(int(_area.size.y * text)))
-	line.position = Vector2(_area.position.x, floorf(_area.position.y + _area.size.y * top))
-	line.size = Vector2(_area.size.x, high)
-	if line == _game:
-		line.position.x += _area.size.x * (1.0 - GAME_WIDE) / 2.0
-		line.size.x = _area.size.x * GAME_WIDE
 
 
 func _place_art(picture: CardArt, top: float, high: float) -> void:

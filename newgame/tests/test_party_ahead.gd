@@ -182,6 +182,5 @@ func test_a_puzzle_s_card_makes_nothing() -> void:
 	card = page.card
 	check(card != null, "the second card")
 	eq(_party().kind(), 1, "a puzzle")
-	var left := card.ahead.left()
 	_pictures(10)
-	eq(card.ahead.left(), left, "nothing made for a puzzle")
+	check(card.ahead == null, "nothing of the race is queued or made for a puzzle")
