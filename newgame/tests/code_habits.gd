@@ -14,6 +14,8 @@ const PLAIN: Array[String] = ["bool", "int", "float", "String", "StringName", "N
 ## Any of the engine's ways to open a file, with all that stands between its brackets.
 static var _open := RegEx.create_from_string("FileAccess\\.open\\w*(\\((?:[^()]++|(?1))*\\))")
 static var _static := RegEx.create_from_string("(?m)^[ \\t]*static var (\\w+)([^\\n]*)$")
+static var _wait := RegEx.create_from_string("\\b(create_timer|OS\\.delay_[mu]sec)\\(")
+static var _reason := RegEx.create_from_string("# wait: \\S")
 static var _preloaded := RegEx.create_from_string("const (\\w+) := preload\\(\"([^\"]+)\"\\)")
 
 
@@ -60,6 +62,22 @@ static func emptied(code: String) -> Array[String]:
 			var store := "%s %s" % [script.get_string(2), found.get_string(1)]
 			if not out.has(store):
 				out.append(store)
+	return out
+
+
+## Waits for a fixed real time without a reason, "# wait: <reason>" on the line or the one before: the line numbers.
+## Takes the text with its comments.
+static func bare_waits(text: String) -> Array[int]:
+	var out: Array[int] = []
+	if _wait.search(text) == null:
+		return out
+	var lines := text.replace("\r", "").split("\n")
+	var code := CodeText.without_strings(CodeText.without_comments("\n".join(lines))).split("\n")
+	for i in code.size():
+		if _wait.search(code[i]) == null or _reason.search(lines[i]) != null:
+			continue
+		if i == 0 or not lines[i - 1].strip_edges().begins_with("#") or _reason.search(lines[i - 1]) == null:
+			out.append(i + 1)
 	return out
 
 

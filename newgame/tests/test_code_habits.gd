@@ -68,6 +68,26 @@ func test_a_store_is_emptied_when_its_own_script_is_named() -> void:
 		["res://scripts/cups.gd _built", "res://scripts/toys.gd _built"] as Array[String], "named")
 
 
+## A test waits for what it is about, not for a time. Tests, their bases and the measurements alike.
+func test_a_wait_for_a_fixed_time_says_why() -> void:
+	var found: Array[String] = []
+	var texts := CodeText.read("res://tests")
+	check(texts.size() > 500, "test scripts read: %d" % texts.size())
+	for path in texts:
+		for line in Habits.bare_waits(texts[path]):
+			found.append(path)
+	eq(Known.changes(found, Known.listed(Known.BARE_WAITS)), [] as Array[String], "waits without a reason")
+
+
+func test_a_wait_without_a_reason_is_reported() -> void:
+	eq(Habits.bare_waits(FileAccess.get_file_as_string(CodeText.PLANTED + "waits.gd.txt")), [5, 6, 18, 22] as Array[int],
+		"waits")
+
+
+func test_a_list_with_numbers_names_each_path_that_often() -> void:
+	eq(Known.listed({"a": 2, "b": 1} as Dictionary[String, int]), ["a", "a", "b"] as Array[String], "listed")
+
+
 func test_no_script_has_a_copy_of_anothers_function() -> void:
 	eq(Known.changes(Habits.copies(CodeText.game()), Known.COPIES), [] as Array[String], "copied functions")
 
