@@ -29,13 +29,12 @@ static func read(path: String, rng: RandomNumberGenerator, offered: Array[int]) 
 ## What the file holds, of today's version or of the one before the seed; empty when it holds neither whole. Each
 ## version is believed with its own fields only.
 static func _data(path: String) -> Dictionary:
-	var data := SavedJson.read(path, PartySave.VERSION)
-	if not data.is_empty():
-		return data if data.has(PartySave.SEED_KEY) else {}
-	data = SavedJson.read(path, PartySave.NO_ANIMAL_VERSION)
-	if not data.is_empty():
-		return data if data.has(PartySave.SEED_KEY) else {}
-	data = SavedJson.read(path, PartySave.UNSEEDED_VERSION)
+	var files := SavedJson.read_both(path)
+	for version: int in [PartySave.VERSION, PartySave.NO_ANIMAL_VERSION]:
+		var seeded := SavedJson.of_version(files, version)
+		if not seeded.is_empty():
+			return seeded if seeded.has(PartySave.SEED_KEY) else {}
+	var data := SavedJson.of_version(files, PartySave.UNSEEDED_VERSION)
 	return {} if data.has(PartySave.SEED_KEY) else data
 
 

@@ -62,6 +62,12 @@ static func allowed(party: Party, actor: int, what: What) -> bool:
 	return false
 
 
+## Whether take() would begin a party by this: a Start in the lobby or a Play again.
+static func begins_party(party: Party, actor: int, what: What, turn: int) -> bool:
+	var begins := what == What.AGAIN or (what == What.START and party.phase == Party.Phase.LOBBY)
+	return begins and turn == party.turn and allowed(party, actor, what)
+
+
 static func _apply(party: Party, actor: int, what: What) -> void:
 	match what:
 		What.READY, What.UNREADY:

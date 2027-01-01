@@ -49,10 +49,22 @@ const PUZZLE_MARK := ":"
 const DOUBLE_MARK := "x"
 const NO_PUZZLE := "-"
 
-## What a phone can ask for. It is only a request: who asks comes from the connection.
+## What a phone can ask for. It is only a request: who asks comes from the connection. In the order of
+## party_asks.gd's What, and PARTY_PHASES and KINDS in that of party.gd's Phase and party_result.gd's Game
+## (test_party_words.gd).
 const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh",
 	"pick_0", "pick_1", "pick_2", "pick_3"]
-const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end", "reward", "goal", "teams"]
+const ON_LOBBY := "lobby"
+const ON_CARD := "card"
+const ON_GAME := "game"
+const ON_RESULTS := "results"
+const ON_BOARD := "board"
+const ON_END := "end"
+const ON_REWARD := "reward"
+const ON_GOAL := "goal"
+const ON_TEAMS := "teams"
+const PARTY_PHASES: Array[String] = [ON_LOBBY, ON_CARD, ON_GAME, ON_RESULTS, ON_BOARD, ON_END, ON_REWARD, ON_GOAL,
+	ON_TEAMS]
 ## The next or present game's kind; empty when there is none.
 const KINDS: Array[String] = ["", "rally", "shape"]
 ## Why a host says goodbye on purpose, so a phone does not take it for a lost link.

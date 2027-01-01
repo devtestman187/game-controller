@@ -8,6 +8,9 @@ const FoundHost := preload("res://scripts/join/found_host.gd")
 const MAX_HOSTS := 8
 const EXPIRE_MS := 5000
 
+## Goes up when hosts() or overflowed() would say something else than before, so that a page draws the list only then.
+var revision := 0
+
 var _hosts: Dictionary[String, FoundHost] = {}
 ## How long ago each address was heard.
 var _age_ms: Dictionary[String, int] = {}
@@ -15,26 +18,29 @@ var _age_ms: Dictionary[String, int] = {}
 var _overflow_ms := 0
 
 
-## Returns FoundHost.bad_field(entry): empty when the entry was good, even if there was no room for it.
-func hear(entry: Variant) -> String:
+## An entry that is no host's changes nothing, and a new host for which there is no room only marks the list.
+func hear(entry: Variant) -> void:
 	var host: FoundHost = FoundHost.read(entry)
 	if host == null:
-		return FoundHost.bad_field(entry)
-	if not _hosts.has(host.address) and _hosts.size() >= MAX_HOSTS:
-		_overflow_ms = EXPIRE_MS
-		return ""
+		return
+	var known: FoundHost = _hosts.get(host.address)
+	if known == null and _hosts.size() >= MAX_HOSTS:
+		_set_overflow(EXPIRE_MS)
+		return
+	if known == null or known.port != host.port or known.name != host.name:
+		revision += 1
 	_hosts[host.address] = host
 	_age_ms[host.address] = 0
-	return ""
 
 
 func lose(address: String) -> void:
-	_hosts.erase(address)
+	if _hosts.erase(address):
+		revision += 1
 	_age_ms.erase(address)
 
 
 func step(delta_ms: int) -> void:
-	_overflow_ms = maxi(_overflow_ms - delta_ms, 0)
+	_set_overflow(maxi(_overflow_ms - delta_ms, 0))
 	for address: String in _age_ms.keys():
 		_age_ms[address] += delta_ms
 		if _age_ms[address] >= EXPIRE_MS:
@@ -42,6 +48,7 @@ func step(delta_ms: int) -> void:
 
 
 func clear() -> void:
+	revision += 1
 	_hosts.clear()
 	_age_ms.clear()
 	_overflow_ms = 0
@@ -53,3 +60,9 @@ func hosts() -> Array[FoundHost]:
 
 func overflowed() -> bool:
 	return _overflow_ms > 0
+
+
+func _set_overflow(left_ms: int) -> void:
+	if (left_ms > 0) != overflowed():
+		revision += 1
+	_overflow_ms = left_ms

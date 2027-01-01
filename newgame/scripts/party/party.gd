@@ -25,7 +25,7 @@ enum Phase { LOBBY, CARD, GAME, RESULTS, BOARD, END, REWARD, GOAL, TEAMS }
 const SCREEN := -1
 ## No player and not the big screen: nobody leads, or the party paused itself.
 const NOBODY := -2
-const LENGTHS: Array[int] = [3, 5, 7]
+const LENGTHS: Array[int] = [3, 5, Limits.MOST_GAMES]
 const START_LENGTH := 5
 ## How long the get-ready card shows before the game starts by itself.
 const CARD_MS := 3000
@@ -37,7 +37,7 @@ const GOAL_MS := 5000
 ## The goal's first moment, in which "Go on" does nothing: what to play for is seen at least this long.
 const GOAL_FRESH_S := 1.2
 ## After this long away a lobby player is removed: the place is free and Start no longer waits for them.
-const LOBBY_AWAY_MS := 30000
+const LOBBY_AWAY_MS := Limits.LOBBY_KEPT_MS
 ## Seats are numbered from 1, as the codec carries them.
 const SEATS := Limits.SEATS
 
@@ -193,10 +193,10 @@ func champions() -> Array[int]:
 func crowned() -> Array[int]:
 	if players.size() != 1:
 		return champions()
-	var parts := HouseFloor.parts_of(Entry.floors(players[0].entries))
-	var none: Array[int] = []
-	var one: Array[int] = [players[0].number]
-	return one if HouseEnd.reaches(parts, length) else none
+	var crown: Array[int] = [players[0].number]
+	if not HouseEnd.reaches(HouseFloor.parts_of(Entry.floors(players[0].entries)), length):
+		crown.clear()
+	return crown
 
 
 func set_length(games: int) -> bool:
@@ -207,7 +207,8 @@ func set_length(games: int) -> bool:
 
 
 func set_ready(number: int, ready: bool) -> void:
-	player(number).ready = ready
+	if player(number) != null:
+		player(number).ready = ready
 
 
 func step(delta_ms: int) -> void:
@@ -353,8 +354,7 @@ func _enter(next: Phase) -> void:
 ## A game's way in: the sides' page where there are two to pick from and somebody to wait for, else the card.
 func _to_round() -> void:
 	_sides.deal(players, kinds, games_played, party_seed, one_team)
-	var picking := _sides.has_choice() and not Sides.settled(players)
-	_enter(Phase.TEAMS if picking else Phase.CARD)
+	_enter(Phase.TEAMS if _sides.has_choice() and not Sides.settled(players) else Phase.CARD)
 
 
 ## A page that stays for its own time and takes no "Next" at first.

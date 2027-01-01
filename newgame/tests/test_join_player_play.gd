@@ -82,6 +82,22 @@ func test_shows_sent_lost_and_round_trips() -> void:
 	eq(shown("Slowest"), "Slowest 60 ms", "slowest")
 
 
+## The race covers this page: its numbers are written again only once it shows.
+func test_numbers_nobody_sees_are_not_written() -> void:
+	start()
+	await open_join(server.port())
+	seat_me()
+	joiner.picture(PICTURE_MS)
+	var before := shown("Sent")
+	joiner.play.visible = false
+	for i in 3:
+		joiner.picture(PICTURE_MS)
+	eq(shown("Sent"), before, "hidden")
+	joiner.play.visible = true
+	joiner.picture(PICTURE_MS)
+	eq(shown("Sent"), "Sent %d" % joiner.stats.run.sent, "shown again")
+
+
 func test_host_and_join_pages_together_lose_nothing() -> void:
 	await open_host()
 	await open_join(server.port())

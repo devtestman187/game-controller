@@ -1,5 +1,5 @@
-## The trial log of finding the host: turns numbers into lines with a fixed prefix and prints them, always in this
-## trial app, since a phone takes no flags. The phone's line is one per try, a try being one search; the host's line
+## The trial log of finding the host: turns numbers into lines with a fixed prefix and prints them. It is off until
+## turned on, which only the "Host and join" page does: a party's phone prints nothing. The phone's line is one per try, a try being one search; the host's line
 ## says what its answerer has counted. Lines hold numbers, the OS and the kind of device: never an address, join
 ## number, code, secret or device id.
 extends RefCounted
@@ -14,6 +14,8 @@ const HOST_PREFIX := "FIND-HOST"
 ## The host's numbers change with every question, so its line comes at most this often.
 const HOST_EVERY_MS := 10000
 
+## Set before the first search or host. While off no search is counted and nothing is printed.
+var on := false
 ## Also given each phone line, to keep where it can be read without a cable.
 var keep := Callable()
 
@@ -31,6 +33,8 @@ var _host_line_ms := -HOST_EVERY_MS
 
 ## A search has started on this finder.
 func begin(finder: Finder) -> void:
+	if not on:
+		return
 	_trial = finder.trial
 	_seen = false
 	_first = finder.last_good == ""
@@ -110,6 +114,7 @@ static func _sends(results: Dictionary[int, int]) -> String:
 
 
 ## The one place a trial line is printed.
-static func _print(line: String) -> String:
-	print(line)
+func _print(line: String) -> String:
+	if on:
+		print(line)
 	return line

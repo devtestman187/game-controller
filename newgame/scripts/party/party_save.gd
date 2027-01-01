@@ -11,6 +11,8 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 const Result := preload("res://scripts/party/party_result.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const PartyChecks := preload("res://scripts/join/party_checks.gd")
+const Values := preload("res://scripts/join/value_checks.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 
@@ -29,11 +31,8 @@ const MAX_TURN := 1000000000
 const MAX_NUMBER := 1000000
 ## Less than a phone can be told by one game's largest gain, so that the next game's points can still be told.
 const MAX_POINTS := Codec.PARTY_MAX_POINTS - Codec.PARTY_MAX_GAIN
-## The plan's longest name.
-const MAX_NAME_LENGTH := 10
 ## A SHA-256 as hex.
 const HASH_LENGTH := 64
-const HEX_DIGITS := "0123456789abcdef"
 const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players", SEED_KEY]
 const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash", "rewards",
 		"entries"]
@@ -54,14 +53,14 @@ static func to_data(party: Party) -> Dictionary:
 static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
 	var seeded := data.has(SEED_KEY)
 	var fields := FIELDS if seeded else FIELDS.filter(func(field: String) -> bool: return field != SEED_KEY)
-	if not _has_exactly(data, fields) or (seeded and not _is_whole(data[SEED_KEY], 0, MAX_SEED)):
+	if not _has_exactly(data, fields) or (seeded and not Values.is_whole(data[SEED_KEY], 0, MAX_SEED)):
 		return null
 	var length: Variant = data["length"]
-	if not _is_whole(length, 0, MAX_TURN) or not Party.LENGTHS.has(int(length)):
+	if not Values.is_whole(length, 0, MAX_TURN) or not Party.LENGTHS.has(int(length)):
 		return null
 	var kinds := _kinds(data["kinds"])
-	var bounds_ok := _is_whole(data["turn"], 0, MAX_TURN) and _is_whole(data["played"], 0, int(length)) \
-			and _is_whole(data["highest"], 1, MAX_NUMBER)
+	var bounds_ok := Values.is_whole(data["turn"], 0, MAX_TURN) and Values.is_whole(data["played"], 0, int(length)) \
+			and Values.is_whole(data["highest"], 1, MAX_NUMBER)
 	if kinds.is_empty() or not bounds_ok:
 		return null
 	var players := _players(data["players"], int(data["highest"]), int(data["played"]), int(length))
@@ -99,7 +98,7 @@ static func _kinds(value: Variant) -> Array[int]:
 	if list.size() > longest:
 		return kinds
 	for kind: Variant in list:
-		if not _is_whole(kind, 0, Result.Game.size() - 1):
+		if not Values.is_whole(kind, 0, Result.Game.size() - 1):
 			return [] as Array[int]
 		kinds.append(int(kind))
 	return kinds
@@ -139,8 +138,8 @@ static func _player(value: Variant, highest: int, played: int, length: int) -> P
 	var data: Dictionary = value
 	if not _has_exactly(data, PLAYER_FIELDS):
 		return null
-	var in_range := _is_whole(data["number"], 1, highest) and _is_whole(data["seat"], 1, Party.SEATS) \
-			and _is_whole(data["points"], 0, MAX_POINTS)
+	var in_range := Values.is_whole(data["number"], 1, highest) and Values.is_whole(data["seat"], 1, Party.SEATS) \
+			and Values.is_whole(data["points"], 0, MAX_POINTS)
 	if not in_range or not _is_name(data["name"]) or not _is_hash(data["secret_hash"]):
 		return null
 	var look := _look(data["parts"])
@@ -208,7 +207,7 @@ static func _look(value: Variant) -> Look:
 	var data: Dictionary = value
 	if not data.has("color") or not data.keys().all(func(key: String) -> bool: return Look.SAVED.has(key)):
 		return null
-	if not _is_whole(data["color"], 0, Limits.PLAYER_COLORS - 1):
+	if not Values.is_whole(data["color"], 0, Limits.PLAYER_COLORS - 1):
 		return null
 	var read := PlayerLook.read(int(data["color"]), data.get("hat"), data.get("animal"), data.get("face"))
 	return Look.new(read.color, read.hat, read.animal, read.face)
@@ -218,31 +217,14 @@ static func _has_exactly(data: Dictionary, fields: Array) -> bool:
 	return data.size() == fields.size() and data.has_all(fields)
 
 
-## A number with no fraction from low to high. JSON reads every number as a float.
-static func _is_whole(value: Variant, low: int, high: int) -> bool:
-	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
-		return false
-	var number: float = value
-	return number >= low and number <= high and number == floorf(number)
-
-
 ## Which letters a name may use is the name rules' business; here only its type and length.
 static func _is_name(value: Variant) -> bool:
 	if not value is String:
 		return false
 	var text: String = value
-	return text.length() <= MAX_NAME_LENGTH
+	return text.length() <= Names.MAX_CHARS
 
 
+## Empty for a player the link had no seat for.
 static func _is_hash(value: Variant) -> bool:
-	if not value is String:
-		return false
-	var text: String = value
-	if text.is_empty():
-		return true
-	if text.length() != HASH_LENGTH:
-		return false
-	for character in text:
-		if not HEX_DIGITS.contains(character):
-			return false
-	return true
+	return Values.is_made_of(value, 0, "") or Values.is_made_of(value, HASH_LENGTH, Codec.HEX_DIGITS)

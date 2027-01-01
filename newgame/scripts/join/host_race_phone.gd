@@ -4,11 +4,17 @@ extends RefCounted
 const Steer := preload("res://scripts/rally/steer.gd")
 const Message := preload("res://scripts/join/message.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const Limits := preload("res://scripts/limits.gd")
 
 ## A time so long ago that whatever it stamps counts as old.
 const NEVER_MS := -1000000
 
-var seat := 0
+var seat := 0:
+	set(value):
+		seat = value
+		wait_color = PlayerLook.of_seat(value).color % Limits.RACE_CARS
+## What a phone without a car is told as its color: it follows from the seat, and is asked for in every picture.
+var wait_color := 0
 var connected := true
 ## The host dropped the connection and no input has come since: the computer drives.
 var away := false

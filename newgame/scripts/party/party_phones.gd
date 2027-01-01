@@ -20,6 +20,8 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## At most 10 messages a second to a phone.
 const GAP_MS := 100
+## Players are numbered from 1.
+const NO_NUMBER := 0
 
 ## How many messages were made, so a test can tell that none is made when nothing changed.
 var made := 0
@@ -34,7 +36,7 @@ var colors := 0
 var _party: Party
 ## Takes (player: int, message: Message) and returns false when the link took nothing.
 var _send: Callable
-## By player number.
+## By player number; one that is gone leaves with its player.
 var _phones: Dictionary[int, Phone] = {}
 var _now_ms := 0
 var _news := News.new()
@@ -66,13 +68,7 @@ func came(seat: int, number: int) -> void:
 		phone = Phone.new()
 		phone.tried_ms = _now_ms - GAP_MS
 		_phones[number] = phone
-	phone.seat = seat
-	phone.connected = true
-	phone.sent = null
-	phone.looks = null
-	phone.lot_text = ""
-	phone.lot_seen = Phone.NOT_SEEN
-	phone.told_looks = false
+	phone.welcome(seat)
 
 
 func gone(seat: int) -> void:
@@ -126,8 +122,12 @@ func step(delta_ms: int) -> void:
 	_phase = _party.phase
 	if _news.changed(_party, colors):
 		_version += 1
+	var lapsed := NO_NUMBER
 	for number: int in _phones:
 		var phone := _phones[number]
+		if not phone.connected and _party.player(number) == null:
+			lapsed = number
+			continue
 		if back_in_lobby:
 			phone.looks = null
 		# A phone that is owed looks is asked whatever the party's news says.
@@ -136,6 +136,9 @@ func step(delta_ms: int) -> void:
 		var player := _party.player(number)
 		if phone.connected and player != null and _now_ms - phone.tried_ms >= GAP_MS:
 			_tell_one(player, phone)
+	# One a picture, as the store is not changed while it is walked. A phone that comes back after that is a new one.
+	if lapsed != NO_NUMBER:
+		_phones.erase(lapsed)
 
 
 # A phone is settled only by a picture in which there was nothing to try for it: what the link did not take, and what

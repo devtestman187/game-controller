@@ -55,7 +55,7 @@ static func _turns(pool: Array[int], length: int) -> Array[int]:
 # One round: every kind once in a chance order, cut to the `left` games still to fill; `last` ends the list.
 static func _round(pool: Array[int], before: Array[int], last: int, left: int,
 		rng: RandomNumberGenerator) -> Array[int]:
-	var order := _shuffled(pool, rng)
+	var order := shuffled(pool, rng)
 	var ends := left <= pool.size()
 	if ends:
 		order.erase(last)
@@ -72,7 +72,8 @@ static func _round(pool: Array[int], before: Array[int], last: int, left: int,
 	return order
 
 
-static func _shuffled(pool: Array[int], rng: RandomNumberGenerator) -> Array[int]:
+## A copy in an order of the generator's chance; party_teams.gd deals the sides by it too.
+static func shuffled(pool: Array[int], rng: RandomNumberGenerator) -> Array[int]:
 	var out: Array[int] = pool.duplicate()
 	for i in range(out.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)

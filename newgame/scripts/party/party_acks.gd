@@ -33,7 +33,9 @@ func gone(seat: int) -> void:
 
 
 func applied(seat: int, input: int) -> void:
-	_phones[seat].applied = input
+	var phone: Phone = _phones.get(seat)
+	if phone != null:
+		phone.applied = input
 
 
 ## Right after the step that applied the inputs, so that the acked one's round trip holds no wait of the host's.

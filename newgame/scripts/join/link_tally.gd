@@ -37,10 +37,12 @@ func avg_ms() -> float:
 
 ## Nearest rank: the round trip that 95 in 100 are no slower than.
 func p95_ms() -> int:
+	if received == 0:
+		return 0
 	var rank := ceili(received * 95 / 100.0)
 	var seen := 0
 	for ms in _counts.size():
 		seen += _counts[ms]
-		if rank > 0 and seen >= rank:
+		if seen >= rank:
 			return ms
 	return 0

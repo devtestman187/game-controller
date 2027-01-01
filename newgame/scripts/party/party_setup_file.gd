@@ -31,12 +31,7 @@ var path := default_path
 
 ## The last length chosen, in games.
 func length() -> int:
-	var held: Variant = SavedJson.read(path, VERSION).get(LENGTH_KEY)
-	for games in Party.LENGTHS:
-		# A saved number comes back as a float.
-		if typeof(held) == TYPE_FLOAT and held == float(games):
-			return games
-	return Party.START_LENGTH
+	return _one_of(LENGTH_KEY, Party.LENGTHS, Party.START_LENGTH)
 
 
 ## The last length chosen, in games, is written here.
@@ -48,11 +43,7 @@ func set_length(games: int) -> Error:
 
 ## Which puzzles the next Shape Race takes when playing alone: one of PUZZLES.
 func puzzles() -> String:
-	var held: Variant = SavedJson.read(path, VERSION).get(PUZZLES_KEY)
-	for level in PUZZLES:
-		if typeof(held) == TYPE_STRING and held == level:
-			return level
-	return PUZZLES_START
+	return _one_of(PUZZLES_KEY, PUZZLES, PUZZLES_START)
 
 
 func set_puzzles(level: String) -> Error:
@@ -63,11 +54,7 @@ func set_puzzles(level: String) -> Error:
 
 ## How long one puzzle of the next Shape Race may take when playing alone, in seconds.
 func puzzle_time_s() -> int:
-	var held: Variant = SavedJson.read(path, VERSION).get(PUZZLE_TIME_KEY)
-	for seconds in PUZZLE_TIMES_S:
-		if typeof(held) == TYPE_FLOAT and held == float(seconds):
-			return seconds
-	return PUZZLE_TIME_START_S
+	return _one_of(PUZZLE_TIME_KEY, PUZZLE_TIMES_S, PUZZLE_TIME_START_S)
 
 
 func set_puzzle_time_s(seconds: int) -> Error:
@@ -78,11 +65,7 @@ func set_puzzle_time_s(seconds: int) -> Error:
 
 ## Which games the party plays: one of GAMES. A file from before this choice means both.
 func game_choice() -> String:
-	var held: Variant = SavedJson.read(path, VERSION).get(GAMES_KEY)
-	for choice in GAMES:
-		if typeof(held) == TYPE_STRING and held == choice:
-			return choice
-	return GAMES_START
+	return _one_of(GAMES_KEY, GAMES, GAMES_START)
 
 
 func set_game_choice(choice: String) -> Error:
@@ -99,6 +82,17 @@ func one_team() -> bool:
 
 func set_one_team(on: bool) -> Error:
 	return _keep(ONE_TEAM_KEY, on)
+
+
+# What is saved under this key when it is one of those allowed, else where a new player starts.
+func _one_of(key: String, allowed: Array, start: Variant) -> Variant:
+	var held: Variant = SavedJson.read(path, VERSION).get(key)
+	for one: Variant in allowed:
+		# A saved number comes back as a float.
+		var saved_as: Variant = float(one) if one is int else one
+		if typeof(held) == typeof(saved_as) and held == saved_as:
+			return one
+	return start
 
 
 func _keep(key: String, value: Variant) -> Error:

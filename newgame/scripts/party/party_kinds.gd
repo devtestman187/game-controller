@@ -5,8 +5,6 @@ extends RefCounted
 const Result := preload("res://scripts/party/party_result.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-## Whether the Shape Race can be played with phones.
-const SHAPE_WITH_PHONES := true
 ## Two boards need a big screen: below this the smallest piece is too small to see from a sofa (the plan).
 const SHAPE_LEAST_SCREEN := Vector2i(1280, 720)
 
@@ -111,7 +109,7 @@ static func _shape_race() -> Kind:
 	# Its results name their puzzle; a floor without one would pass for a Rally's.
 	kind.prize = "present"
 	kind.teams = true
-	kind.phones = SHAPE_WITH_PHONES
+	kind.phones = true
 	kind.least_screen = SHAPE_LEAST_SCREEN
 	kind.choice = "shape"
 	kind.game = "res://scripts/party/party_shape_game.gd"

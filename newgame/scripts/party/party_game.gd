@@ -66,11 +66,6 @@ func is_over() -> bool:
 	return false
 
 
-## What a save has to hold of this game; nothing where a game is simply played again.
-func to_save() -> Dictionary:
-	return {}
-
-
 ## The host's choices for the next party's games.
 func read_choices() -> void:
 	pass

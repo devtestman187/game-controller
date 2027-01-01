@@ -15,7 +15,7 @@ const LEFT_SHARE := 0.02
 ## The page's caption starts just under this, 48 px high on a phone of 390 included.
 const HIGH_SHARE := 0.12
 ## The least a finger's button is high.
-const MIN_TOUCH_PX := 48.0
+const MIN_TOUCH_PX := preload("res://scripts/limits.gd").MIN_TOUCH_PX
 
 var button := Style.button("")
 

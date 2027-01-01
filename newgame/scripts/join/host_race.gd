@@ -249,7 +249,7 @@ func _message_for(phone: Phone) -> Message:
 		message.lap = 0
 		message.laps = 1
 		message.bolts = 0
-		message.color = PlayerLook.of_seat(phone.seat).color % Limits.RACE_CARS
+		message.color = phone.wait_color
 		return message
 	message.phase = _phase()
 	message.place = session.step_place_of(phone.car)

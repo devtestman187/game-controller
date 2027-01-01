@@ -5,12 +5,10 @@ extends RefCounted
 
 const Codec := preload("res://scripts/join/codec.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
+const Limits := preload("res://scripts/limits.gd")
 
-## How long a lobby keeps the seat of a silent or gone player: a short Wi-Fi drop must not swap players, and a player
-## who walked off must not hold up the party.
-const SEAT_KEPT_MS := 30000
 ## As many secrets as seats; past that, the player gone longest is forgotten.
-const REMEMBERED := 8
+const REMEMBERED := Codec.SEATS
 
 ## How many players may hold a seat at once, 1 to Codec.SEATS.
 var cap := Codec.SEATS:
@@ -148,7 +146,7 @@ func _find(secret: String) -> Player:
 
 
 func _holds(player: Player, now_ms: int) -> bool:
-	return _closed or player.connection != Player.NOWHERE or now_ms - player.gone_ms < SEAT_KEPT_MS
+	return _closed or player.connection != Player.NOWHERE or now_ms - player.gone_ms < Limits.LOBBY_KEPT_MS
 
 
 func _holders(now_ms: int) -> Array[Player]:

@@ -1,5 +1,6 @@
 ## A player's link numbers. Note every input sent and every ack a state brings, each with its time, and call step()
-## as time passes: it prints one LINK line every 10 s, and finish() prints the LINK-FINAL line for the whole run.
+## as time passes: it gives one LINK line every 10 s, and finish() gives the LINK-FINAL line for the whole run. They
+## are printed only with `prints` set.
 ## The host applies every input it gets, in order, so an ack answers its own input and all the older ones. An input
 ## is lost when nothing has answered it within LinkTally.LOST_AFTER_MS, or when cut() says its connection ended;
 ## until then it is in flight. An ack alone cannot show what never arrived, so a state also carries the host's count of
@@ -35,6 +36,8 @@ func _init(seat_now: int) -> void:
 
 ## True for the host's numbers about one player: its lines hold only what the host skipped and dropped.
 var host_side := false
+## Whether the lines are printed: on the trial's "Host and join" page only.
+var prints := false
 ## The player's seat now.
 var seat: int
 
@@ -149,5 +152,6 @@ func _report(prefix: String, tally: LinkTally, span_ms: int) -> String:
 		line = "%s seat=%d seconds=%.1f sent=%d received=%d lost=%d flying=%d avg_ms=%.1f p95_ms=%d max_ms=%d" % [
 			prefix, seat, span_ms / 1000.0, tally.sent, tally.received, tally.lost, flying(), tally.avg_ms(),
 			tally.p95_ms(), tally.max_ms]
-	print(line)
+	if prints:
+		print(line)
 	return line

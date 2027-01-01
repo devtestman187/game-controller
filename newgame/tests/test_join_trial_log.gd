@@ -1,4 +1,4 @@
-## The trial log: what each line holds, when it comes out, that it needs no flag and that no line holds an address.
+## The trial log: what each line holds, when it comes out, that it needs no flag on its page and that no line holds an address.
 ## The device is 192.168.1.20 and the socket has no network.
 extends "res://tests/join_player_case.gd"
 
@@ -21,6 +21,11 @@ class Printed extends Logger:
 var printed := Printed.new()
 var socket := FakeSocket.new()
 var trial_log := TrialLog.new()
+
+
+func _init() -> void:
+	super()
+	trial_log.on = true
 
 
 func _interfaces() -> Array:

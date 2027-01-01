@@ -17,7 +17,7 @@ const MESSAGE_SHARE := Vector2(0.49, 0.06)
 const CAPTION_SPAN := Vector2(0.125, 0.28)
 const FIELD_SPAN := Vector2(0.425, 0.45)
 ## The least height a finger can hit.
-const MIN_TOUCH_PX := 48.0
+const MIN_TOUCH_PX := preload("res://scripts/limits.gd").MIN_TOUCH_PX
 
 signal submitted
 

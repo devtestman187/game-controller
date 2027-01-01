@@ -59,8 +59,13 @@ func clear() -> void:
 ## With one player here there is nobody to trade with; else everybody who is here has to be ready. With nobody here the
 ## party waits, as the lobby does.
 static func settled(players: Array[Player]) -> bool:
-	var here := players.filter(func(player: Player) -> bool: return player.here)
-	return here.size() == 1 or (not here.is_empty() and here.all(func(player: Player) -> bool: return player.ready))
+	var here := 0
+	var ready := 0
+	for player in players:
+		if player.here:
+			here += 1
+			ready += int(player.ready)
+	return here == 1 or (here > 0 and ready == here)
 
 
 func _put() -> void:

@@ -7,6 +7,7 @@ extends "res://scripts/party/party_game.gd"
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Big := preload("res://scripts/shape/shape_big_layout.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
+const KeptLoader := preload("res://scripts/party/kept_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
@@ -35,11 +36,15 @@ const MANY_HANDS_PIECES := 8
 
 ## What a game is made of: known from the start or from the card, the match itself only once the search is done.
 class Plan:
-	var key: String
 	var puzzle: Puzzle
 	var deal_seed: int
 	var numbers: Array[int] = []
 	var side_of := PackedInt32Array()
+	## The rest of what the picture was picked by.
+	var one_team: bool
+	var choice: String
+	## How many floors the towers had: one is only ever added, or all are cleared for a new party.
+	var floors: int
 
 
 ## Who stands where, in player order: 0 Left, 1 Right; and whether everybody builds on one board. The party's to say.
@@ -49,7 +54,7 @@ var one_team := false
 var view := Vector2(1920, 1080)
 var safe := Rect2(Vector2.ZERO, Vector2(1920, 1080))
 var phone := false
-var loader := Loader.new()
+var loader: Loader = KeptLoader.new()
 ## Null while the game gets ready.
 var layout: Big
 ## Null while the game gets ready.
@@ -92,12 +97,14 @@ func on_screen(screen_view: Vector2, screen_safe: Rect2, screen_phone: bool) -> 
 
 
 func stand(of_sides: PackedInt32Array, together: bool) -> void:
-	sides = of_sides.duplicate()
+	# A copy, as the party goes on changing its own; told in every picture, so only when they differ.
+	if sides != of_sides:
+		sides = of_sides.duplicate()
 	one_team = together
 
 
 func ahead(players: Array[Player], draw: Callable) -> void:
-	if not _on and not players.is_empty() and (_plan == null or _plan.key != _key(players)):
+	if not _on and not players.is_empty() and not _plan_fits(players):
 		_make_plan(players, draw.call())
 
 
@@ -109,9 +116,8 @@ func drop_ahead() -> void:
 func start(players: Array[Player], game_seed: int) -> bool:
 	if players.is_empty():
 		return false
-	if _plan == null or _plan.key != _key(players):
-		if not _make_plan(players, game_seed):
-			return false
+	if not _plan_fits(players) and not _make_plan(players, game_seed):
+		return false
 	# Sides may have changed since the picture was picked.
 	_plan.side_of = _side_of(_plan.numbers, _plan.deal_seed)
 	_on = true
@@ -214,11 +220,24 @@ func _index_of(number: int) -> int:
 	return -1 if _plan == null else _plan.numbers.find(number)
 
 
-# What a plan was made from: a change of any of it asks for a new one. Who stands on which side is not in it, as the
-# picture is the same for all of them: a change of side while sides are picked picks nothing anew.
-func _key(players: Array[Player]) -> String:
-	var numbers := players.map(func(player: Player) -> int: return player.number)
-	return str([numbers, one_team, _puzzle_choice, _used(players)])
+# Whether there is a plan and it was made from what holds now: a change of any of it asks for a new one. Who stands on
+# which side is not in it, as the picture is the same for all of them: a change of side while sides are picked picks
+# nothing anew. Asked in every picture of the sides' page and the card, so it builds nothing.
+func _plan_fits(players: Array[Player]) -> bool:
+	if _plan == null or _plan.one_team != one_team or _plan.choice != _puzzle_choice \
+			or _plan.numbers.size() != players.size() or _plan.floors != _floors(players):
+		return false
+	for i in players.size():
+		if _plan.numbers[i] != players[i].number:
+			return false
+	return true
+
+
+func _floors(players: Array[Player]) -> int:
+	var count := 0
+	for player in players:
+		count += player.entries.size()
+	return count
 
 
 # The puzzles the towers show, the newest last.
@@ -237,7 +256,9 @@ func _used(players: Array[Player]) -> Array[String]:
 func _make_plan(players: Array[Player], game_seed: int) -> bool:
 	_abandon()
 	var plan := Plan.new()
-	plan.key = _key(players)
+	plan.one_team = one_team
+	plan.choice = _puzzle_choice
+	plan.floors = _floors(players)
 	plan.deal_seed = game_seed
 	for player in players:
 		plan.numbers.append(player.number)

@@ -19,7 +19,7 @@ const Graphics := preload("res://scripts/graphics.gd")
 
 const ALL_INTERFACES := "*"
 ## The least height a finger can hit.
-const MIN_TOUCH_PX := 48.0
+const MIN_TOUCH_PX := preload("res://scripts/limits.gd").MIN_TOUCH_PX
 
 @warning_ignore("unused_signal")
 signal finished
@@ -107,6 +107,7 @@ func _open_join() -> void:
 	player.finder = make_finder.call(interfaces)
 	player.last_host = last_host
 	player.loopback_ok = loopback_ok
+	player.trial_log.on = true
 	player.trial_log.keep = _keep_search
 	add_child(player)
 	player.race.driving_changed.connect(_on_driving_changed)

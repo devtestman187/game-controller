@@ -65,6 +65,7 @@ func _ready() -> void:
 		rally.cannot_host()
 		return
 	_hosting = true
+	trial_log.on = true
 	trial_log.host_opened(server.answerer)
 	var found: PackedStringArray = addresses.call()
 	view.show_address(LocalAddress.pick(found))
@@ -122,6 +123,7 @@ func _on_joined(seat: int) -> void:
 	if not _stats.has(seat):
 		_stats[seat] = LinkStats.new(seat)
 		_stats[seat].host_side = true
+		_stats[seat].prints = trial_log.on
 		_stats[seat].step(_now_ms)
 	_acks[seat] = 0
 	_seqs[seat] = 0

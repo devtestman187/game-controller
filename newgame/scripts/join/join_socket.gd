@@ -5,10 +5,9 @@ extends RefCounted
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Link := preload("res://scripts/join/host_link.gd")
+const Limits := preload("res://scripts/limits.gd")
 
-## A host that sends nothing for longer than this is gone; it answers every ping. Also how long one attempt may take.
-const SILENCE_MS := 4000
-## Well inside the host's own 4000 ms limit.
+## Well inside Limits.SILENCE_MS, after which each end gives the other up. That is also how long one attempt may take.
 const PING_MS := 1000
 ## Room for the states that pile up while the game stalls; a longer message than this ends the connection.
 const INBOUND_BYTES := 4096
@@ -42,7 +41,7 @@ func pass_time(delta_ms: int) -> void:
 
 
 func is_silent() -> bool:
-	return _quiet_ms > SILENCE_MS
+	return _quiet_ms > Limits.SILENCE_MS
 
 
 ## True when the time passed here makes a ping due.
