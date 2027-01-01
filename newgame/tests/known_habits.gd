@@ -265,6 +265,28 @@ const BARE_WAITS: Dictionary[String, int] = {
 }
 
 
+## How long each list may be: as on Jan 1, 2027.
+## FOR THE REVIEWER: a line added to a list under NEED_NOT_BE_EMPTIED, or a number made larger there or here, is a fault.
+## The new case is put right instead. NEED_NOT_BE_EMPTIED may grow, by a store whose reason is true.
+const MOST: Dictionary[String, int] = {"COPIES": 3, "UNREACHED": 20, "UNCALLED": 41, "AGAINST_THE_ORDER": 12,
+	"USING_TRIALS": 37, "FULL": 11, "FULL's lines": 4281, "BARE_WAITS": 106}
+
+
+static func sizes() -> Dictionary[String, int]:
+	return {"COPIES": COPIES.size(), "UNREACHED": UNREACHED.size(), "UNCALLED": UNCALLED.size(),
+		"AGAINST_THE_ORDER": AGAINST_THE_ORDER.size(), "USING_TRIALS": USING_TRIALS.size(), "FULL": FULL.size(),
+		"FULL's lines": listed(FULL).size(), "BARE_WAITS": listed(BARE_WAITS).size()}
+
+
+## The lists that are longer than they may be.
+static func over(lengths: Dictionary[String, int], most: Dictionary[String, int]) -> Array[String]:
+	var out: Array[String] = []
+	for list in lengths:
+		if lengths[list] > most[list]:
+			out.append("%s: %d, at most %d" % [list, lengths[list], most[list]])
+	return out
+
+
 ## A list with numbers as changes() takes it: each path as often as its number says.
 static func listed(counts: Dictionary[String, int]) -> Array[String]:
 	var out: Array[String] = []

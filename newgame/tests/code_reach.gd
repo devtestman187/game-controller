@@ -2,9 +2,10 @@
 ## the game calls. Every check takes texts without comments (code_text.gd), by path.
 extends RefCounted
 
-## What the engine calls by itself.
-const ENGINE_CALLS: Array[String] = ["_init", "_ready", "_process", "_physics_process", "_enter_tree", "_exit_tree",
-	"_notification", "_input", "_unhandled_input", "_gui_input", "_draw", "_to_string", "_get_minimum_size", "_has_point"]
+## What the engine calls by itself on every object; what it calls on its own classes it lists itself (_engine_calls()).
+const OBJECT_CALLS: Array[String] = ["_init", "_static_init", "_notification", "_set", "_get", "_get_property_list",
+	"_validate_property", "_property_can_revert", "_property_get_revert", "_to_string", "_iter_init", "_iter_next",
+	"_iter_get"]
 
 static var _named := RegEx.create_from_string("\"(res://[^\"]+)\"")
 static var _function := RegEx.create_from_string("(?m)^[ \\t]*(?:static )?func (\\w+)\\(")
@@ -50,7 +51,21 @@ static func uncalled(code: Dictionary[String, String], others: String) -> Array[
 			if left.has(word):
 				left[word] += 1
 	var out: Array[String] = []
+	var engine := _engine_calls()
 	for each in made:
-		if left[each[1]] == 0 and not ENGINE_CALLS.has(each[1]):
+		if left[each[1]] == 0 and not engine.has(each[1]):
 			out.append(" ".join(each))
+	return out
+
+
+## Every function a script may have for the engine to call, whatever it extends.
+static func _engine_calls() -> Dictionary[String, bool]:
+	var out: Dictionary[String, bool] = {}
+	for name in OBJECT_CALLS:
+		out[name] = true
+	for kind in ClassDB.get_class_list():
+		for method: Dictionary in ClassDB.class_get_method_list(kind, true):
+			var flags: int = method.flags
+			if flags & METHOD_FLAG_VIRTUAL != 0:
+				out[str(method.name)] = true
 	return out

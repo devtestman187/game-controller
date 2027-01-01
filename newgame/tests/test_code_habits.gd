@@ -40,6 +40,37 @@ func test_a_list_tells_what_is_new_and_what_is_gone() -> void:
 	eq(Known.changes(["a", "a", "b"] as Array[String], known), ["new: a"] as Array[String], "a second one")
 
 
+func test_no_list_is_longer_than_on_the_first_day() -> void:
+	var sizes := Known.sizes()
+	eq(sizes.keys(), Known.MOST.keys(), "lists with a limit")
+	eq(Known.over(sizes, Known.MOST), [] as Array[String], "lists that grew")
+
+
+func test_a_list_that_grew_is_reported() -> void:
+	eq(Known.over({"a": 3, "b": 2} as Dictionary[String, int], {"a": 2, "b": 2} as Dictionary[String, int]),
+		["a: 3, at most 2"] as Array[String], "grown")
+
+
+## Counts the errors: the runner takes one for a failed test, so it does not listen meanwhile.
+class Heard extends Logger:
+	var errors := 0
+
+	func _log_error(..._what: Array) -> void:
+		errors += 1
+
+
+## Otherwise every check would pass a script it never saw.
+func test_a_script_that_cannot_be_read_is_an_error() -> void:
+	var heard := Heard.new()
+	var runner: Logger = tree.get("_catcher")
+	OS.remove_logger(runner)
+	OS.add_logger(heard)
+	CodeText.text_of("res://tests/no_such_script.gd")
+	OS.remove_logger(heard)
+	OS.add_logger(runner)
+	check(heard.errors > 0, "no error was said")
+
+
 ## Who lets it go is written down for each: tests/kept_state.gd empties it, or the list says why nobody need.
 func test_every_store_is_emptied_or_says_why_not() -> void:
 	var found: Array[String] = []

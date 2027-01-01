@@ -3,6 +3,7 @@
 extends "res://tests/case.gd"
 
 const Rules := preload("res://tests/code_rules.gd")
+const CodeText := preload("res://tests/code_text.gd")
 const Known := preload("res://tests/known_habits.gd")
 ## The planted scripts end in .gd.txt so Godot does not load them and the project scan does not read them.
 const PLANTED := "res://tests/fixtures/rules/"
@@ -22,7 +23,7 @@ func _planted(fixture: String, is_test := false) -> Array[String]:
 func _project() -> Dictionary[String, String]:
 	if _texts.is_empty():
 		for path in Rules.scripts("res://"):
-			_texts[path] = FileAccess.get_file_as_string(path)
+			_texts[path] = CodeText.text_of(path)
 	for path: String in ["res://scripts/speed_log.gd", "res://tests/run.gd"]:
 		check(_texts.has(path), "the scan reads " + path)
 	return _texts

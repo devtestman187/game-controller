@@ -1,0 +1,70 @@
+## Planted: what the engine calls by itself, and one function at the end that only looks like it.
+extends Control
+
+
+func _init() -> void:
+	pass
+
+
+func _ready() -> void:
+	pass
+
+
+func _notification(what: int) -> void:
+	pass
+
+
+func _set(property: StringName, value: Variant) -> bool:
+	return false
+
+
+func _get(property: StringName) -> Variant:
+	return null
+
+
+func _get_property_list() -> Array[Dictionary]:
+	return []
+
+
+func _validate_property(property: Dictionary) -> void:
+	pass
+
+
+func _property_can_revert(property: StringName) -> bool:
+	return false
+
+
+func _property_get_revert(property: StringName) -> Variant:
+	return null
+
+
+func _to_string() -> String:
+	return ""
+
+
+func _shortcut_input(event: InputEvent) -> void:
+	pass
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	pass
+
+
+func _can_drop_data(at: Vector2, data: Variant) -> bool:
+	return false
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	pass
+
+
+func _log_message(message: String, error: bool) -> void:
+	pass
+
+
+func _log_error(what: Array) -> void:
+	pass
+
+
+func _readied() -> void:
+	pass

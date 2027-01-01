@@ -58,3 +58,8 @@ func test_something_in_the_game_calls_every_function() -> void:
 func test_a_function_that_only_tests_or_nobody_calls_is_reported() -> void:
 	eq(Reach.uncalled(_small_game(), "Used.of_a_tool()"),
 		["res://scripts/page.gd only_tests", "res://scripts/used.gd nobody"] as Array[String], "uncalled")
+
+
+func test_what_the_engine_calls_is_not_reported() -> void:
+	var planted: Dictionary[String, String] = {"a.gd": CodeText.planted("reach_engine.gd.txt")}
+	eq(Reach.uncalled(planted, ""), ["a.gd _readied"] as Array[String], "uncalled")

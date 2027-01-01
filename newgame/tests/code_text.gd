@@ -19,8 +19,16 @@ static func read(folder: String) -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
 	for path in Rules.scripts(folder):
 		if not path.get_file().begins_with(PROBE):
-			out[path] = FileAccess.get_file_as_string(path).replace("\r", "")
+			out[path] = text_of(path)
 	return out
+
+
+## An empty text is an error: every check would pass it unseen.
+static func text_of(path: String) -> String:
+	var text := FileAccess.get_file_as_string(path)
+	if text == "":
+		push_error("nothing read from " + path)
+	return text.replace("\r", "")
 
 
 ## The game's own scripts without comments, read once a run. A test that finds none there has nothing to check.
@@ -36,10 +44,7 @@ static func game() -> Dictionary[String, String]:
 
 ## A planted script without comments. The files end in .gd.txt, so that Godot does not load them.
 static func planted(file: String) -> String:
-	var text := FileAccess.get_file_as_string(PLANTED + file)
-	if text == "":
-		push_error("nothing planted in " + file)
-	return without_comments(text.replace("\r", ""))
+	return without_comments(text_of(PLANTED + file))
 
 
 ## The lines keep their numbers; what strings hold stays, a "#" in one too.
