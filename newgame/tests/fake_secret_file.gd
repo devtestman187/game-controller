@@ -8,5 +8,9 @@ func _load() -> String:
 	return kept
 
 
+func _drop_second() -> void:
+	pass
+
+
 func _store(value: String) -> void:
 	kept = value

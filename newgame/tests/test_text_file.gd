@@ -35,6 +35,21 @@ func test_a_write_that_fails_leaves_the_old_text() -> void:
 	DirAccess.remove_absolute(path + ".new")
 
 
+## The storage is full halfway through the text.
+class Full extends "res://scripts/text_file.gd":
+	func _fill(file: FileAccess, text: String) -> Error:
+		file.store_string(text.left(2))
+		return ERR_FILE_CANT_WRITE
+
+
+func test_a_write_that_stops_halfway_leaves_the_old_text_and_no_second_file() -> void:
+	var path := _fresh()
+	eq(TextFile.new(path).put("old"), OK, "the first write")
+	eq(Full.new(path).put("next"), ERR_FILE_CANT_WRITE, "the failure is told")
+	eq(FileAccess.get_file_as_string(path), "old", "what was there")
+	eq(FileAccess.file_exists(path + ".new"), false, "a second file stays")
+
+
 func test_half_a_file_from_a_cut_is_not_read_and_not_in_the_way() -> void:
 	var file := TextFile.new(_fresh())
 	file.write("whole")

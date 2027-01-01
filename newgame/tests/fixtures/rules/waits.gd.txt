@@ -1,0 +1,31 @@
+## Planted: a test that waits. Four of its waits have no reason; create_timer( in this comment is none.
+
+
+func bare() -> void:
+	await tree.create_timer(0.5).timeout
+	OS.delay_msec(20)
+
+
+func with_a_reason() -> void:
+	OS.delay_msec(20) # wait: the socket needs real time
+	# wait: two pictures of the fade
+	await tree.create_timer(0.5).timeout
+
+
+func too_far_off() -> void:
+	# wait: this one is for the line under it
+	pass
+	OS.delay_usec(5)
+
+
+func without_words() -> void:
+	OS.delay_msec(5) # wait:
+
+
+func on_the_line_before() -> void:
+	OS.delay_msec(5) # wait: a packet
+	check(true, "no wait here")
+
+
+func in_a_text() -> String:
+	return "OS.delay_msec(5)"

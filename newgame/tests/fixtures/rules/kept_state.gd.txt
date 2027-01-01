@@ -1,0 +1,8 @@
+## Planted: a list of stores. Only these two are named: a name in this comment, Cups._left, is none.
+
+const Cups := preload("res://scripts/cups.gd")
+const Toys := preload("res://scripts/toys.gd")
+
+
+func stores() -> Array:
+	return [Cups._built, Toys._built, Other._built]

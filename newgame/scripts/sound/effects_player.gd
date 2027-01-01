@@ -60,11 +60,6 @@ func load_ahead() -> void:
 	_files.ask()
 
 
-## Null while the file is not there.
-func file_of(path: String) -> AudioStream:
-	return _files.stream(path)
-
-
 ## How many files are being made into raw samples.
 func making() -> int:
 	return _files.making()

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Codec := preload("res://scripts/join/codec.gd")
 const FoundHost := preload("res://scripts/join/found_host.gd")
+const TextFile := preload("res://scripts/text_file.gd")
 const Values := preload("res://scripts/join/value_checks.gd")
 
 var path: String
@@ -48,10 +49,11 @@ func write(url: String, secret: String) -> void:
 	_store(url + "\n" + secret)
 
 
-## Only that host's secret: a refusal says nothing about another's.
+## Only that host's secret: a refusal says nothing about another's. What a cut-off write left beside the file goes too.
 func forget(url: String) -> void:
 	if read(url) != "":
 		_store("")
+	_drop_second()
 
 
 static func _is_secret(text: String) -> bool:
@@ -59,12 +61,14 @@ static func _is_secret(text: String) -> bool:
 
 
 func _load() -> String:
-	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	return TextFile.new(path).read()
+
+
+func _drop_second() -> void:
+	TextFile.new(path).drop_second()
 
 
 func _store(text: String) -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("cannot save the seat: " + error_string(FileAccess.get_open_error()))
-		return
-	file.store_string(text)
+	var failed := TextFile.new(path).put(text)
+	if failed != OK:
+		push_error("cannot save the seat: " + error_string(failed))

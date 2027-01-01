@@ -44,14 +44,6 @@ static func paint(piece: MeshInstance3D, share: float) -> void:
 		piece.set_instance_shader_parameter(GONE, share)
 
 
-## A piece half on its way, for the loading screen's first draw.
-static func warm_up_node() -> Node3D:
-	var piece := MeshInstance3D.new()
-	piece.mesh = BoxMesh.new()
-	paint(piece, 0.5)
-	return piece
-
-
 static func shadow(share: float) -> GeometryInstance3D.ShadowCastingSetting:
 	return (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if share > 0.0
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)

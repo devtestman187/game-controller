@@ -43,7 +43,7 @@ func _ready_streams(player: Player) -> Dictionary[StringName, AudioStream]:
 	for picture in MOST_PICTURES:
 		player.step(0.0)
 		for kind: StringName in List.FILES:
-			var stream := player.file_of(List.paths(kind)[0])
+			var stream := player._files.stream(List.paths(kind)[0])
 			if stream != null:
 				out[kind] = stream
 		if out.size() == List.FILES.size():

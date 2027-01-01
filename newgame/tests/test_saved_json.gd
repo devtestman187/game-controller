@@ -115,6 +115,18 @@ func test_when_a_rename_failed_the_newest_save_is_read() -> void:
 	_clean()
 
 
+## Unlike other text files: a save that could not take its place is still the newest one. A folder with something in it
+## stands where the first file goes.
+func test_a_save_that_cannot_take_its_place_is_kept_beside_it() -> void:
+	_clean()
+	DirAccess.make_dir_recursive_absolute(PATH + "/inside")
+	check(SavedJson.write(PATH, 2, {"a": "Moon"}) != OK, "the failure is told")
+	eq(_read(), {"a": "Moon"}, "read")
+	DirAccess.remove_absolute(PATH + "/inside")
+	DirAccess.remove_absolute(PATH)
+	_clean()
+
+
 func test_the_first_file_is_read_when_the_second_is_broken() -> void:
 	_clean()
 	_put_text(PATH, '{"version":2,"a":"Fox"}')

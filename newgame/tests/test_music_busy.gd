@@ -147,6 +147,7 @@ func _to_shape_race() -> void:
 	for i in MOST_WAITS:
 		if page.host.party_host.shape.game_match != null:
 			break
+		# wait: a worker makes the match; the loop ends as soon as it is there.
 		OS.delay_msec(5)
 		page.host.picture(FRAME_MS)
 	check(page.host.party_host.shape.game_match != null, "the match is there")

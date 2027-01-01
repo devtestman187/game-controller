@@ -4,6 +4,8 @@
 extends RefCounted
 
 const SCRIPT_LINES := 400
+## A script with more lines than this is split before anything is added to it.
+const ROOM_LINES := 370
 const TEST_LINES := 500
 const FUNC_LINES := 40
 const PARAMS := 5
@@ -12,7 +14,7 @@ const PARAMS := 5
 ## One line per broken limit: path, line, what and how much.
 static func check_text(path: String, text: String, is_test: bool) -> Array[String]:
 	var faults: Array[String] = []
-	var lines := text.replace("\r", "").trim_suffix("\n").split("\n")
+	var lines := _lines(text)
 	var limit := TEST_LINES if is_test else SCRIPT_LINES
 	if lines.size() > limit:
 		faults.append("%s:%d file: %d lines, limit %d" % [path, lines.size(), lines.size(), limit])
@@ -23,6 +25,29 @@ static func check_text(path: String, text: String, is_test: bool) -> Array[Strin
 		var head := code[i].strip_edges()
 		if head.begins_with("func ") or head.begins_with("static func "):
 			_check_function(path, code, i, faults)
+	return faults
+
+
+static func line_count(text: String) -> int:
+	return _lines(text).size()
+
+
+static func _lines(text: String) -> PackedStringArray:
+	return text.replace("\r", "").trim_suffix("\n").split("\n")
+
+
+## Scripts over ROOM_LINES, of which `full` names the ones that were so before and how long each was. Those may shrink
+## and not grow, and no other may join them.
+static func room(lengths: Dictionary[String, int], full: Dictionary[String, int]) -> Array[String]:
+	var faults: Array[String] = []
+	for path in lengths:
+		if lengths[path] > ROOM_LINES and not full.has(path):
+			faults.append("%s: %d lines, split it before it passes %d" % [path, lengths[path], ROOM_LINES])
+		elif lengths[path] > full.get(path, ROOM_LINES):
+			faults.append("%s: %d lines, it had %d" % [path, lengths[path], full[path]])
+	for path in full:
+		if lengths.get(path, 0) <= ROOM_LINES:
+			faults.append("%s: no longer over %d, take it off the list" % [path, ROOM_LINES])
 	return faults
 
 
@@ -46,6 +71,8 @@ static func scripts(dir: String) -> Array[String]:
 
 ## The line without its comment and without what its strings hold, so that brackets and colons can be counted.
 static func _bare(line: String) -> String:
+	if not line.contains("\"") and not line.contains("'"):
+		return line.get_slice("#", 0)
 	var out := ""
 	var quote := ""
 	var escaped := false
