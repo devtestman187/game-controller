@@ -1,0 +1,249 @@
+## The sound effects' player and bag: every sound of a kind comes once before one comes again, two tire sounds at most,
+## one gravel loop, quiet in a pause and in the background, and a file that is not there is left out.
+extends "res://tests/case.gd"
+
+const Bag := preload("res://scripts/sound/sound_bag.gd")
+const Player := preload("res://scripts/sound/effects_player.gd")
+const MusicLoader := preload("res://scripts/sound/music_loader.gd")
+
+
+## Every file is there at once as one second of silence, or none is.
+class FakeLoader extends MusicLoader:
+	var there := true
+	var asked: Array[String] = []
+
+	func start(path: String) -> void:
+		asked.append(path)
+
+	func state(_path: String) -> State:
+		return State.READY if there else State.FAILED
+
+	func take(_path: String) -> AudioStream:
+		var wave := AudioStreamWAV.new()
+		wave.mix_rate = 8000
+		var bytes := PackedByteArray()
+		bytes.resize(8000)
+		wave.data = bytes
+		wave.format = AudioStreamWAV.FORMAT_8_BITS
+		return wave
+
+
+func _player(there := true) -> Player:
+	var out := Player.new()
+	var fake := FakeLoader.new()
+	fake.there = there
+	out.loader = fake
+	tree.root.add_child(out)
+	out.set_process(false)
+	out.set_volume(60)
+	out.load_ahead()
+	out.step(0.0)
+	return out
+
+
+func _end(player: Player) -> void:
+	tree.root.remove_child(player)
+	player.free()
+
+
+# 200 draws of 4: 50 whole bags, each with all four, and no number twice in a row, also across two bags.
+func test_the_bag_gives_each_once_and_never_the_same_twice_in_a_row() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var bag := Bag.new(4, rng)
+	var drawn: Array[int] = []
+	for i in 200:
+		drawn.append(bag.next())
+	var whole := 0
+	for i in 50:
+		var part := drawn.slice(i * 4, i * 4 + 4)
+		part.sort()
+		whole += int(part == [0, 1, 2, 3])
+	eq(whole, 50, "bags with every one")
+	var twice := 0
+	for i in range(1, 200):
+		twice += int(drawn[i] == drawn[i - 1])
+	eq(twice, 0, "the same twice in a row")
+
+
+func test_each_kind_plays_once_on_the_effects_bus() -> void:
+	for kind: StringName in [&"firework", &"show", &"crowd_crown", &"crowd_trophy", &"crowd_finish",
+			&"crowd_opening"]:
+		var player := _player()
+		player.play(kind)
+		var voices := player.sounding(kind)
+		eq(voices.size(), 1, str(kind))
+		if not voices.is_empty():
+			eq(voices[0].bus, &"Effects", str(kind) + " bus")
+		player.step(1.1)
+		eq(player.sounding(kind).size(), 0, str(kind) + " is let go at its end")
+		_end(player)
+
+
+# Beside the music's 60%: fireworks and the crown's crowd as loud, other crowds 6 dB, tires 10, gravel 20 lower.
+func test_the_levels() -> void:
+	var player := _player()
+	var wanted: Dictionary[StringName, float] = {&"firework": 0.0, &"show": 0.0, &"crowd_crown": 0.0,
+		&"crowd_trophy": -6.0, &"crowd_finish": -6.0, &"crowd_opening": -6.0}
+	for kind in wanted:
+		player.play(kind)
+		var voices := player.sounding(kind)
+		check(not voices.is_empty() and absf(voices[0].volume_db - wanted[kind]) < 0.01, str(kind))
+	player.drift("a", true)
+	player.gravel(true)
+	player.step(0.3)
+	var tire := player.sounding(&"tire")
+	check(not tire.is_empty() and absf(tire[0].volume_db + 10.0) < 0.01, "tire")
+	var stones := player.sounding(&"gravel")
+	check(not stones.is_empty() and absf(stones[0].volume_db + 20.0) < 0.01, "gravel")
+	var bus := AudioServer.get_bus_index("Effects")
+	check(bus >= 0 and absf(AudioServer.get_bus_volume_linear(bus) - 0.6) < 0.001, "the bus at the music's 60%")
+	_end(player)
+
+
+func test_two_tires_at_most() -> void:
+	var player := _player()
+	for car: String in ["a", "b", "c"]:
+		player.drift(car, true)
+	player.drift("a", true)
+	player.step(0.1)
+	eq(player.sounding(&"tire").size(), 2, "three cars drift")
+	_end(player)
+
+
+# The fade takes 0.12 s.
+func test_a_drift_that_ends_fades() -> void:
+	var player := _player()
+	player.drift("a", true)
+	player.step(0.3)
+	player.drift("a", false)
+	player.step(0.06)
+	var voices := player.sounding(&"tire")
+	eq(voices.size(), 1, "still there half way")
+	if not voices.is_empty():
+		check(voices[0].volume_linear < 0.2 and voices[0].volume_linear > 0.1, "half as loud")
+	player.step(0.07)
+	eq(player.sounding(&"tire").size(), 0, "gone")
+	_end(player)
+
+
+# The sound is 1 s long: 0.12 s before its end the next one starts over it.
+func test_a_long_drift_goes_on_with_another() -> void:
+	var player := _player()
+	player.drift("a", true)
+	player.step(0.87)
+	var first := player.sounding(&"tire")
+	player.step(0.02)
+	eq(player.sounding(&"tire").size(), 2, "crossing")
+	player.step(0.12)
+	var after := player.sounding(&"tire")
+	eq(after.size(), 1, "one again")
+	check(not after.is_empty() and not first.is_empty() and after[0] != first[0], "another voice")
+	_end(player)
+
+
+# The fades take 0.2 s.
+func test_one_gravel_loop_fades_in_and_out() -> void:
+	var player := _player()
+	player.gravel(true)
+	player.step(0.1)
+	player.gravel(true)
+	var voices := player.sounding(&"gravel")
+	eq(voices.size(), 1, "one loop")
+	if not voices.is_empty():
+		check(voices[0].volume_linear > 0.04 and voices[0].volume_linear < 0.06, "half way in")
+	player.step(2.0)
+	eq(player.sounding(&"gravel").size(), 1, "it goes on past the file's length")
+	player.gravel(false)
+	player.step(0.21)
+	eq(player.sounding(&"gravel").size(), 0, "gone")
+	_end(player)
+
+
+func test_a_pause_stops_tires_and_gravel() -> void:
+	var player := _player()
+	player.drift("a", true)
+	player.gravel(true)
+	player.step(0.1)
+	player.hold(true)
+	player.drift("a", true)
+	player.gravel(true)
+	eq(player.sounding(&"tire").size() + player.sounding(&"gravel").size(), 0, "paused")
+	player.hold(false)
+	player.drift("a", true)
+	eq(player.sounding(&"tire").size(), 1, "going on")
+	_end(player)
+
+
+func test_the_background_is_silent_and_so_is_the_music_at_nothing() -> void:
+	var player := _player()
+	player.play(&"firework")
+	player.set_away(true)
+	var voices := player.sounding(&"firework")
+	check(not voices.is_empty() and voices[0].stream_paused, "held")
+	var bus := AudioServer.get_bus_index("Effects")
+	check(bus >= 0 and AudioServer.is_bus_mute(bus), "muted")
+	player.step(5.0)
+	eq(player.sounding(&"firework").size(), 1, "no time passes away")
+	player.set_away(false)
+	check(bus >= 0 and not AudioServer.is_bus_mute(bus), "back")
+	player.set_volume(0)
+	eq(player.sounding(&"firework").size(), 0, "off")
+	player.play(&"firework")
+	eq(player.sounding(&"firework").size(), 0, "nothing starts")
+	_end(player)
+
+
+# 4 dB down while a crowd or fireworks play, back in 0.5 s.
+func test_the_music_s_dip_comes_back() -> void:
+	var player := _player()
+	player.drift("a", true)
+	player.step(0.1)
+	eq(player.duck_db(), 0.0, "a tire leaves the music")
+	player.play(&"crowd_finish")
+	player.step(0.1)
+	eq(player.duck_db(), -4.0, "down")
+	player.step(0.9)
+	player.step(0.25)
+	check(absf(player.duck_db() + 2.0) < 0.01, "half way back: %f" % player.duck_db())
+	player.step(0.25)
+	eq(player.duck_db(), 0.0, "back")
+	_end(player)
+
+
+func test_a_fade_ends_a_crowd() -> void:
+	var player := _player()
+	player.play(&"crowd_opening")
+	eq(player.sounding(&"crowd_opening").size(), 1, "it plays")
+	player.fade_out(&"crowd_opening", 0.2)
+	player.step(0.21)
+	eq(player.sounding(&"crowd_opening").size(), 0, "gone")
+	_end(player)
+
+
+func test_a_file_that_is_not_there_is_left_out() -> void:
+	var player := _player(false)
+	player.play(&"firework")
+	player.drift("a", true)
+	player.gravel(true)
+	player.step(0.1)
+	eq(player.sounding(&"firework").size(), 0, "nothing")
+	eq((player.loader as FakeLoader).asked.size(), 26, "all 26 files were asked for")
+	_end(player)
+
+
+# The real files, by the brief: 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds.
+func test_the_sounds_and_their_credits_go_into_both_exports() -> void:
+	var player := _player()
+	for path: String in (player.loader as FakeLoader).asked:
+		check(ResourceLoader.exists(path), path)
+	eq((player.loader as FakeLoader).asked.size(), 26, "files")
+	_end(player)
+	var presets := ConfigFile.new()
+	eq(presets.load("res://export_presets.cfg"), OK, "read")
+	for section: String in ["preset.0", "preset.1"]:
+		var filter: String = presets.get_value(section, "include_filter", "")
+		check(filter.split(",").has("assets/sounds/CREDITS.md"), section + " carries the credits")
+	var text := FileAccess.get_file_as_string("res://assets/sounds/CREDITS.md")
+	check(text.contains("Sound effects computed for this game"), "the computed ones")
+	check(text.contains("Stable Audio 3 (Stability AI)"), "the generated ones")
