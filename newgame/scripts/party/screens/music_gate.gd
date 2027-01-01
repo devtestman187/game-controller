@@ -14,6 +14,7 @@ const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const HostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
+const MasterLimit := preload("res://scripts/sound/master_limit.gd")
 
 ## The title, the lobby and the town; the winners' moment and the party's end.
 const PAGE_FILE := "dance-c.ogg"
@@ -31,6 +32,7 @@ var hosts := HostsGate.new()
 
 func _init() -> void:
 	name = "MusicGate"
+	MasterLimit.ensure()
 	player.loader = default_loader.call()
 	add_child(player)
 	add_child(effects)
