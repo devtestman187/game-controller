@@ -41,6 +41,9 @@ const FIRST_PRINTING := 0x20
 const BASE64 := "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\\z"
 
 
+## Compiled once: names are read in every party message.
+static var _base64 := RegEx.create_from_string(BASE64)
+
 ## The curly apostrophe an iPhone types by itself, and the straight one the rules keep.
 const CURLY_APOSTROPHE := "\u2019"
 const STRAIGHT_APOSTROPHE := "'"
@@ -90,7 +93,7 @@ static func to_wire(text: String) -> String:
 ## The name a wire form holds, checked with every rule again, or "".
 static func from_wire(wire: String) -> String:
 	# Checked before decoding: the engine writes an error for bad input.
-	if wire == "" or RegEx.create_from_string(BASE64).search(wire) == null:
+	if wire == "" or _base64.search(wire) == null:
 		return ""
 	return clean(_from_utf8(Marshalls.base64_to_raw(wire)))
 
