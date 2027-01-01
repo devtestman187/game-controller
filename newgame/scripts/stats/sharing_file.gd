@@ -19,6 +19,9 @@ const ID_PATTERN := "^[0-9a-f]{32}$"
 ## Where the app keeps its answers; tests replace it, so none touches the player's file.
 static var default_path := "user://data_sharing.json"
 
+## Counts the answers given in this run, so that a reader can notice one without reading the file.
+static var changes := 0
+
 var path: String
 
 
@@ -92,6 +95,7 @@ func _answer_key(key: String, yes: bool) -> Error:
 	var held := _held()
 	var answer: String = YES if yes else NO
 	held[key] = answer
+	changes += 1
 	var failed := SavedJson.write(path, VERSION, held)
 	if failed == OK or yes:
 		return failed

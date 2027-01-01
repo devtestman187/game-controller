@@ -110,8 +110,8 @@ const UNCALLED: Array[String] = [
 ## Scripts that use a folder that stands above or beside theirs.
 const AGAINST_THE_ORDER: Array[String] = [
 	"res://scripts/join/host_rules.gd -> res://scripts/party/party_names.gd",
-	"res://scripts/join/join_client.gd -> res://scripts/party/party_names.gd",
 	"res://scripts/join/join_party.gd -> res://scripts/party/party_names.gd",
+	"res://scripts/join/join_says.gd -> res://scripts/party/party_names.gd",
 	"res://scripts/join/join_party.gd -> res://scripts/party/saved_json.gd",
 	"res://scripts/join/party_checks.gd -> res://scripts/party/party_names.gd",
 	"res://scripts/race/race_driver_mesh.gd -> res://scripts/shape/worker_faces.gd",
@@ -165,7 +165,6 @@ const USING_TRIALS: Array[String] = [
 ## Scripts of more than 370 lines and how many each has.
 const FULL: Dictionary[String, int] = {
 	"res://scripts/house/house_town.gd": 379,
-	"res://scripts/join/join_client.gd": 395,
 	"res://scripts/join/player_page.gd": 399,
 	"res://scripts/party/party.gd": 400,
 	"res://scripts/party/party_host.gd": 382,

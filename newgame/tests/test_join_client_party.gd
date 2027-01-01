@@ -16,13 +16,13 @@ func _welcomed(player: JoinClient) -> void:
 	check(reaches(player, JoinClient.State.PLAYING), "seated")
 
 
-## What the fake host heard, joins and pings aside, after the line has been quiet a moment.
+## What the fake host heard, joins, pings and the share (test_stats_phone.gd's) aside, after the line has been quiet a moment.
 func _said() -> Array[String]:
 	for i in 40:
 		tick(5)
 	var said: Array[String] = []
 	for packet in fake.heard:
-		if not packet.contains('"t":"join"') and not packet.contains('"t":"ping"'):
+		if not ['"t":"join"', '"t":"ping"', '"t":"share"'].any(func(t: String) -> bool: return packet.contains(t)):
 			said.append(packet)
 	return said
 
