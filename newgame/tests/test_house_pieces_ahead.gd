@@ -79,7 +79,7 @@ func test_a_prize_is_measured_in_pieces_before_it_is_fitted() -> void:
 	var look := PlayerLook.new(1, "cap")
 	var steps := HousePrizes.ready_steps(HouseFloor.of("", 3), look)
 	_run_until(steps, "prize")
-	var turn := HousePrizes._turns[HousePrizes._key("", 3, look)]
+	var turn := HousePrizes._prize("", 3, look, false).turn
 	eq(turn.is_measured(), false, "not yet after the prize's own step")
 	var measures := 0
 	for step in steps:
@@ -217,8 +217,6 @@ func _clear() -> void:
 
 static func _empty() -> void:
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
-	HousePrizes._turns.clear()
 	HousePrizes._places.clear()
 	HousePrizes._lefts.clear()
 	HouseSight._kept.clear()

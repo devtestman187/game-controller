@@ -23,9 +23,8 @@ var _held: Array[Dictionary] = []
 
 
 func _init() -> void:
-	_stores = [HousePrizes._raw, HousePrizes._boxes, HousePrizes._turns, HousePrizes._places, HouseStatue._data,
-		TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs, DollHead._wings,
-		TrayFit._scales]
+	_stores = [HouseStatue._data, TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs,
+		DollHead._wings, TrayFit._scales]
 	for store in _limited():
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:
@@ -43,5 +42,5 @@ func restore() -> void:
 
 
 func _limited() -> Array[KeptFew]:
-	return [HouseCups._built, TownCup._cars_built, TownCup._parts, TownReward._built, TownToy._built,
+	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built, TownCup._parts, TownReward._built, TownToy._built,
 		ToyMeshes._built, ToyMeshes._pieces, DollHead._heads, Head._painted, WorkerMeshes._built]

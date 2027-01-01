@@ -85,9 +85,15 @@ static func _made(data: ModelData, ink: Color) -> HouseStatue:
 	out.arrays[Mesh.ARRAY_VERTEX] = at
 	out.arrays[Mesh.ARRAY_NORMAL] = out_of
 	out.arrays[Mesh.ARRAY_COLOR] = paint
-	out.bounds = AABB(at[0], Vector3.ZERO)
-	for p in at:
-		out.bounds = out.bounds.expand(p)
+	out.bounds = box_of(at)
+	return out
+
+
+## The box around these corners.
+static func box_of(points: PackedVector3Array) -> AABB:
+	var out := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		out = out.expand(point)
 	return out
 
 

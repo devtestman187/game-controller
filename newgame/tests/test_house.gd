@@ -74,7 +74,6 @@ func test_adding_a_floor_builds_no_older_one_again() -> void:
 	var house := _built(floors.slice(0, 3), true)
 	# Emptied, so that any older prize built again would show up in it (no public way to see what was computed).
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
 	var steps := house.add_steps(floors[3])
 	eq(_kinds(steps, "floor") + _kinds(steps, "base") + _kinds(steps, "roof"), 1, "pieces to build for one floor more")
 	_run(steps)
@@ -142,7 +141,6 @@ func test_no_step_takes_long_and_whole_houses_count_their_triangles() -> void:
 	var floors := _eight()
 	# Emptied, so that the first round computes every prize (no public way to forget them).
 	HousePrizes._raw.clear()
-	HousePrizes._boxes.clear()
 	HouseCups._built.clear()
 	HouseStatue._data.clear()
 	var kinds: Array[String] = []

@@ -4,6 +4,7 @@
 extends "res://tests/case.gd"
 
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
+const HouseCups := preload("res://scripts/house/house_cups.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -189,6 +190,25 @@ func test_a_raw_prize_is_made_ahead_in_steps_and_only_once() -> void:
 		step.run.call()
 	eq(HousePrizes.ready_steps(each, look).size(), 0, "steps once it is made")
 	check(is_same(HousePrizes.raw("", 3, look), HousePrizes.raw("", 3, look)), "the same mesh, not built again")
+
+
+func test_a_statue_is_kept_once_for_a_color_whoever_wears_it() -> void:
+	var first := HousePrizes.raw("dragon", 3, PlayerLook.new(2, "cap", PlayerLook.ANIMALS[0], PlayerLook.FACES[0]))
+	var other := HousePrizes.raw("dragon", 3, PlayerLook.new(2, "", PlayerLook.ANIMALS[3], PlayerLook.FACES[2]))
+	check(is_same(first, other), "another animal and face have the same statue")
+	var blue := HousePrizes.raw("dragon", 3, PlayerLook.new(0, "cap", PlayerLook.ANIMALS[0], PlayerLook.FACES[0]))
+	check(not is_same(first, blue), "another color has its own")
+
+
+## The car alone is the one that also stands beside a cup: pressing it for a floor must not press that one.
+func test_a_prize_leaves_the_car_it_is_made_from_as_it_was() -> void:
+	HousePrizes._raw.clear()
+	var look := PlayerLook.new(5, "cap")
+	var car: PackedVector3Array = HouseCups.car(look).arrays[Mesh.ARRAY_NORMAL]
+	var before := car.duplicate()
+	HousePrizes.raw("", 1, look)
+	var after: PackedVector3Array = HouseCups.car(look).arrays[Mesh.ARRAY_NORMAL]
+	check(after == before, "the shared car's normals changed")
 
 
 # The box of the prize alone, in a floor standing at 0.
