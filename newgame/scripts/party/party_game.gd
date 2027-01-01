@@ -56,12 +56,13 @@ func gone(_seat: int) -> void:
 	pass
 
 
-## Asked after every picture of the game: null while it runs, then the same every time.
+## Asked after every picture of the game: null until it is decided, then the same every time, also while its ending
+## still shows. A party that leaves during the ending counts it.
 func result(_players: Array[Player]) -> Result:
 	return null
 
 
-## Whether the last asked result is there.
+## Whether the last asked result is there and the game's ending has been shown: the party then goes on to the results.
 func is_over() -> bool:
 	return false
 
