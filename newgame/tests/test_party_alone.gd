@@ -18,8 +18,7 @@ var SAVE := run_path("party_alone.json")
 var CHOICES := run_path("party_alone_choices.json")
 const SCREEN := Vector2i(844, 390)
 const FRAME_MS := 100
-## Far past the end of a one-lap race, and of the card before it.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 ## Rally's points by place among the four cars (the plan's "Points").
 const POINTS: Array[int] = [3, 2, 1, 1]
 ## Laps 10, help Off, speed 2 and one step of 0.25 up.
@@ -96,8 +95,7 @@ func _to_phase(phase: Party.Phase) -> bool:
 
 ## From setup to a race that drives: past the card and the race's own count, with one short fast lap.
 func _to_driving() -> bool:
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	await _press(page.setup, "Start")
 	if not await _to_phase(Party.Phase.GAME):
 		return false

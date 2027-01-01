@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Step 0 test apk: exports the pack from newgame/ and builds the profile apk that runs it (tv_test_app's gated
-# Godot test path, id suffix .step0). Installs nothing, calls no adb, and builds offline.
+# Test apk of the new game for an Android TV or tablet: exports the pack from newgame/ and builds the profile apk that
+# runs it (tv_test_app's gated Godot test path). Its id suffix .step0 and label "TP step0" are from the game's first
+# trial; they keep it beside the real app on a device. Installs nothing, calls no adb, and builds offline.
 #
 # Usage: newgame/tools/build-android.sh <armeabi-v7a|arm64-v8a>
 #        newgame/tools/build-android.sh --check <apk> <armeabi-v7a|arm64-v8a>

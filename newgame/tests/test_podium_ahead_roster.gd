@@ -12,8 +12,8 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 const SCREEN_MS := 16
-const MOST_PICTURES := 900
-## The same race every run: it ends 858 to 877 pictures after the card. Unseeded, some took more than 900.
+const MOST_PICTURES := RACE_MOST_PICTURES
+## The same race every run.
 const RACE_SEED := 4
 ## Longer than the whole card, so that it ends before anything is asked to build again.
 const CARD_END_MS := 5000

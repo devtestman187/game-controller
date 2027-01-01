@@ -16,8 +16,7 @@ const SCREENS: Array = [
 const FRAME_MS := 100
 ## The card lasts 3 s and the race's start count 3 s: 70 pictures of 100 ms are past both.
 const DRIVING_PICTURES := 70
-## Far past the end of a one-lap race.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 
 var page: Page
 ## How many play: one, unless a test is about what two or more see.
@@ -56,8 +55,7 @@ func _to_card(screen: Array = SCREENS[1], kind := Page.Kind.BIG, goal_ms := 0) -
 	_party().player(1).name = "Leo"
 	for seat in range(2, players + 1):
 		_party().join(seat, seat).name = "Ava"
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()

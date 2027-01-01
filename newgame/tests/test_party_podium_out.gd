@@ -11,7 +11,7 @@ const PodiumView := preload("res://scripts/race/race_podium_view.gd")
 const Device := preload("res://scripts/device.gd")
 
 const SIZE := Vector2i(1280, 720)
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 const FRAME_MS := 100
 
 var page: Page
@@ -54,8 +54,7 @@ func _to_ending(count: int, at_ms := 500) -> bool:
 	page.host.set_process(false)
 	for seat in range(1, count + 1):
 		_party().join(seat, seat)
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 	page.lobby.refresh()
 	(page.lobby.find_child("Start", true, false) as Button).pressed.emit()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()

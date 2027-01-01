@@ -31,8 +31,6 @@ const PIECES := TOWN + CARS * 2 + FACES * 6 + CARS * 4 + DRIVERS + DRIVERS
 const PIECE_LIMIT_MS := 15.0
 ## The card stands 3 s: 188 pictures of 16 ms. Inside that: 183 pieces.
 const CARD_PICTURES := 186
-## The cards the pictures are timed over.
-const TIMED_CARDS := 3
 
 var page: Page
 var _port := 0
@@ -99,31 +97,26 @@ func test_a_driver_is_built_once_and_wears_the_race_s_own_material() -> void:
 	eq(DriverMesh.kept(), 7, "drivers kept")
 
 
-## One card from nothing: each picture makes at most one piece and all are made. Lowers each picture's entry in
-## `fastest_ms` to what it took this time.
-func _time_a_card(fastest_ms: Array[float]) -> void:
+## One go: a card from nothing, and each picture's time in ms. A picture makes at most one piece and all are made.
+func _card_ms() -> Array[float]:
+	unmount()
 	var card := await _to_card()
 	eq(card.ahead.left(), PIECES, "to make")
+	var took: Array[float] = []
 	for i in CARD_PICTURES:
 		var before := card.ahead.left()
 		var from := Time.get_ticks_usec()
 		_pictures(1)
-		fastest_ms[i] = minf(fastest_ms[i], (Time.get_ticks_usec() - from) / 1000.0)
+		took.append((Time.get_ticks_usec() - from) / 1000.0)
 		check(before - card.ahead.left() <= 1, "one piece a picture, made %d" % (before - card.ahead.left()))
 	eq(card.ahead.left(), 0, "all made while the card stands")
+	return took
 
 
 ## The limit is on the work in a picture, but the clock also counts the time this process waits for a busy PC. Such a
 ## wait hits one picture by chance, while a slow piece is slow on every card: so each picture counts at its fastest.
 func test_the_card_makes_one_piece_a_picture_until_all_are_made() -> void:
-	var fastest_ms: Array[float] = []
-	fastest_ms.resize(CARD_PICTURES)
-	fastest_ms.fill(INF)
-	for i in TIMED_CARDS:
-		if i > 0:
-			unmount()
-		await _time_a_card(fastest_ms)
-	var slowest: float = fastest_ms.max()
+	var slowest: float = (await smallest(_card_ms, PIECE_LIMIT_MS)).max()
 	check(slowest <= PIECE_LIMIT_MS, "a card's picture took %.1f ms" % slowest)
 	eq(HeadPicture.kept(), FACES, "faces")
 	eq(DriverMesh.kept(), DRIVERS, "drivers")

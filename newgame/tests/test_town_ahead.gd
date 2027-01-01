@@ -9,12 +9,11 @@ const Layout := preload("res://scripts/town/town_layout.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Reward := preload("res://scripts/party/party_reward.gd")
 const Message := preload("res://scripts/join/message.gd")
+const KeptState := preload("res://tests/kept_state.gd")
 
 const SCREEN := Vector2i(1280, 720)
 ## The job's limit for one piece on this PC; the TV runs scripts about 13 times slower.
 const MOST_PIECE_MS := 8.0
-## Each piece is timed this often and the best time counts, so that one hiccup of the PC fails nothing.
-const TIMED_BUILDS := 3
 const PICTURES_MOST := 600
 
 
@@ -82,24 +81,27 @@ func test_one_piece_a_picture_and_done_said_once() -> void:
 
 
 func test_no_piece_is_over_the_limit() -> void:
-	var best: Array[float] = []
 	var kinds: Array[String] = []
-	for build in TIMED_BUILDS:
-		var view := await _view()
-		# Other hats each time: meshes not built before, as on a first build.
-		var steps := view.steps(_lots(4, build + 1), 0.0, 0.0)
-		for i in steps.size():
-			var start := Time.get_ticks_usec()
-			steps[i].run.call()
-			var ms := (Time.get_ticks_usec() - start) / 1000.0
-			if build == 0:
-				best.append(ms)
-				kinds.append(steps[i].kind)
-			elif i < best.size():
-				best[i] = minf(best[i], ms)
-		unmount()
+	var best := await smallest(_town_ms.bind(KeptState.new(), kinds), MOST_PIECE_MS)
+	check(best.size() > 10, "%d pieces" % best.size())
 	for i in best.size():
 		check(best[i] <= MOST_PIECE_MS, "piece %d %s: %.1f ms of %.0f" % [i, kinds[i], best[i], MOST_PIECE_MS])
+
+
+# One go: each piece's time in ms of a town built from the stores as they were, so that every go is a first build. The
+# hats are not the seats' own, which a test before this one may have built.
+func _town_ms(stores: KeptState, kinds: Array[String]) -> Array[float]:
+	stores.restore()
+	kinds.clear()
+	var view := await _view()
+	var took: Array[float] = []
+	for step in view.steps(_lots(4, 1), 0.0, 0.0):
+		var start := Time.get_ticks_usec()
+		step.run.call()
+		took.append((Time.get_ticks_usec() - start) / 1000.0)
+		kinds.append(step.kind)
+	unmount()
+	return took
 
 
 func test_a_list_replaced_half_way_ends_as_the_new_one() -> void:

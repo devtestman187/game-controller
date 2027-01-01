@@ -122,6 +122,21 @@ rct=$?
 if [ "$rct" = 124 ] && [ ! -e "$tmp/lock" ] && [ -z "$(ls -A "$tmproot" 2> /dev/null)" ]; then r=0; else r=1; fi
 report "an interrupted run removes its lock and temp files (killed after 4s)" "$r"
 
+# A failed script's whole log is kept and named; the log of one that passed beside it is not, nor its name.
+log_dir="$tmp/log"
+logroot="$tmp/logroot"
+mkdir -p "$log_dir" "$logroot"
+cp "$pass_dir/ok-test.sh" "$log_dir/"
+printf '#!/usr/bin/env bash\necho "FAIL the case"\necho "why it failed"\nexit 1\n' > "$log_dir/bad-test.sh"
+rc=0
+TMPDIR="$logroot" SELFTEST_LOCK="$tmp/lock" bash "$selftest" "$log_dir" > "$out" 2>&1 || rc=$?
+left="$(cd "$logroot" && find . -type f | sed 's|^\./thumbparty-selftest-[^/]*/||')"
+if [ "$rc" = 1 ] && [ "$left" = bad-test.sh.log ] &&
+  grep -qx 'why it failed' "$logroot"/thumbparty-selftest-*/bad-test.sh.log &&
+  grep -qxF '  FAIL log: bad-test.sh.log in the newest thumbparty-selftest-* folder under the system temp dir' "$out" &&
+  ! grep -qF 'ok-test.sh.log' "$out" && last | grep -qF 'RESULT: FAILED:'; then r=0; else r=1; fi
+report "a failed script's log is kept and its place said, a passing one's is not" "$r"
+
 # norm <file>: the output with every run time (s) replaced, so runs compare equal.
 norm() { sed -E 's/[0-9]+s\)/Ns)/g' "$1"; }
 

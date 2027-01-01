@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Speed test trial: exports newgame/ as the pack the iPhone app carries, in place of the 3D map's file at
-# controller_app/ios/GodotMap/Runner.pck (git restores that one). Builds no app and calls no other tool.
+# Exports newgame/ as the pack the iPhone app starts, controller_app/ios/GodotMap/Runner.pck. Builds no app and calls
+# no other tool.
 # The pack is committed, so it goes stale when newgame/ changes: each export also writes ios-pack-sources.txt
 # (the pack's sha256, then the git hash and path of every exported source), and --check compares the two.
 #

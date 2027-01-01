@@ -23,8 +23,7 @@ const NOTCHED := Vector2i(956, 440)
 const NOTCHED_SAFE := Rect2(62, 0, 832, 419)
 const FRAME_MS := 100
 const CARD_PICTURE_MS := 16
-## Far past the end of a one-lap race, and of the card before it.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 ## The camera's angle down is read from its transform.
 const ANGLE_SLACK_DEG := 0.01
 ## Four cars, one of each color, each with a driver in seven poses.
@@ -71,10 +70,7 @@ func _ready_host() -> void:
 	page.host.set_process(false)
 	var rally: Array[int] = [Result.Game.RALLY]
 	_party().offered = rally
-	# "Start" reads the race's file, which would set the laps back.
-	page.host.party_host.race_file = null
-	page.host.party_host.options.laps = 1
-	page.host.party_host.options.car_speed = 5.0
+	one_quick_lap(page.host)
 
 
 func _to_setup() -> void:

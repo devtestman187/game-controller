@@ -36,8 +36,14 @@ const NetFakeMusicLoader := preload("res://tests/fake_music_loader.gd")
 const NetEffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const NetHostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
 const NetAskAhead := preload("res://scripts/sound/ask_ahead.gd")
+const NetRallyRules := preload("res://scripts/rally/rally_rules.gd")
+const NetPodium := preload("res://scripts/race/race_podium_clock.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
+## Pictures of 100 ms in which a party's one-lap race is over whatever happens in it, so that only one that hangs takes
+## more: the goal, the card, the start's count, the rules' own stop (one lap gets no more than it) and the podium.
+const RACE_MOST_PICTURES := int((PartyRules.GOAL_MS + PartyRules.CARD_MS + NetPodium.LENGTH_MS) / 100.0) \
+	+ (NetRallyRules.COUNTDOWN_S + NetRallyRules.HARD_STOP_S) * 10
 ## The most goes at a time measurement before its smallest counts as what the work costs.
 const TIMING_TRIES := 12
 ## After the first few goes each next one waits this long: a neighbor's busy second would spoil all of them at once.
@@ -47,6 +53,7 @@ const TIMING_REST_MS := 200
 var tree: SceneTree
 var checks := 0
 var failures: Array[String] = []
+var not_looked: Array[String] = []
 var _mounted: Array[Node] = []
 
 
@@ -122,11 +129,19 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 	check(typeof(got) == typeof(want) and got == want, "%s: got %s, want %s" % [what, got, want])
 
 
+## This device cannot show what the test looks at. The runner counts the test as skipped, never as passed.
+func skip(why: String) -> void:
+	not_looked.append(why)
+
+
 ## What work costs, not how busy the PC is: `measure` gives the costs of the parts of one go (always as many), and is
-## asked again until every part has been within `limit`, at most TIMING_TRIES times. Returns each part's smallest.
+## asked again until every part has been within `limit`, at most TIMING_TRIES times. Returns each part's smallest. All in
+## ms, and said in the log on a pass too. tools/newgame-tests.sh runs a file that calls this with nothing beside it.
 func smallest(measure: Callable, limit: float) -> Array[float]:
 	var best: Array[float] = []
+	var goes := 0
 	for attempt in TIMING_TRIES:
+		goes += 1
 		if attempt >= TIMING_QUICK:
 			OS.delay_msec(TIMING_REST_MS)
 		var took: Array[float] = await measure.call()
@@ -136,6 +151,8 @@ func smallest(measure: Callable, limit: float) -> Array[float]:
 			best[i] = minf(best[i], took[i])
 		if best.all(func(cost: float) -> bool: return cost <= limit):
 			break
+	var most: float = best.max() if not best.is_empty() else 0.0
+	print("MEASURED %.2f ms at most of %d parts, limit %.2f, goes %d" % [most, best.size(), limit, goes])
 	return best
 
 
@@ -157,6 +174,14 @@ func past_goal(party: PartyRules) -> void:
 	for page: int in [PartyRules.Phase.GOAL, PartyRules.Phase.TEAMS]:
 		if party.phase == page:
 			party.next_step()
+
+
+## The Rally of this host's party is one fast lap. The race's file is taken away: "Start" reads it, which would set the
+## race back to five laps at the normal speed.
+func one_quick_lap(host: NetHostPage) -> void:
+	host.party_host.race_file = null
+	host.party_host.options.laps = 1
+	host.party_host.options.car_speed = 5.0
 
 
 ## The phone's gate of a party page on a phone or tablet; the page itself names only its base, so that a TV reads none

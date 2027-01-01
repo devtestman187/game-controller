@@ -12,8 +12,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 
 const SEED := 3
-## 100 s of race in pictures of 100 ms: far past the end of a one-lap race, so a race that hangs fails.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 
 var race: HostRace
 var rally := PartyRally.new()

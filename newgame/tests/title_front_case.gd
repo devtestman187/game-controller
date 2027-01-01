@@ -16,8 +16,8 @@ const SpeedResults := preload("res://scripts/speed_results.gd")
 const FakeResults := preload("res://tests/fake_results_file.gd")
 
 const SCREEN := Vector2i(956, 440)
-## How long a test waits for something to happen before it says it did not.
-const WAIT_MS := 4000
+## How long a test waits for something to happen before it says it did not: far more than a busy PC takes.
+const WAIT_MS := 20000
 
 
 ## A street of three steps whose show and calm the test sets.

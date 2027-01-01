@@ -13,8 +13,8 @@ const FACES: Array[String] = ["smile", "wink", "tongue", "teeth", "googly", "sta
 const HATS: Array[String] = ["none", "antenna", "bow", "cap", "tuft", "party"]
 const BLUE := Color("#3494f3")
 ## The brief's limit for a head at its own size, and for one step of a large one.
-const LIMIT_US := 8000
-const WHOLE_LIMIT_US := 12000
+const LIMIT_MS := 8.0
+const WHOLE_LIMIT_MS := 12.0
 const LARGE := 5
 ## The brief's contrast between eyes or mouth and the face.
 const CONTRAST := 3.0
@@ -233,18 +233,20 @@ func test_eyes_and_mouths_stand_out_from_every_color() -> void:
 	eq(faint.slice(0, 5), [] as Array[String], "%d faint parts" % faint.size())
 
 
-## The longest of the steps of one head, in microseconds; the best of 3 tries, as other work runs on this PC.
-func _longest_step_us(look: Look, happy: bool, times: int) -> int:
-	var best := 1 << 40
-	for attempt in 3:
-		Head.forget()
-		var longest := 0
-		for step in Head.steps(BLUE, look, happy, times):
-			var started := Time.get_ticks_usec()
-			step.run.call()
-			longest = maxi(longest, Time.get_ticks_usec() - started)
-		best = mini(best, longest)
-	return best
+## The longest of the steps of one head, in ms.
+func _longest_step_ms(look: Look, times: int) -> float:
+	return (await smallest(_go_ms.bind(look, times), LIMIT_MS))[0]
+
+
+## One go: a head painted anew, and its longest step in ms.
+func _go_ms(look: Look, times: int) -> Array[float]:
+	Head.forget()
+	var longest := 0
+	for step in Head.steps(BLUE, look, false, times):
+		var started := Time.get_ticks_usec()
+		step.run.call()
+		longest = maxi(longest, Time.get_ticks_usec() - started)
+	return [longest / 1000.0]
 
 
 func _heavy() -> Array[Look]:
@@ -252,12 +254,12 @@ func _heavy() -> Array[Look]:
 		Look.new("bunny", "star", "bow"), Look.new("dino", "teeth", "tuft")]
 
 
-## What painting one head anew takes, in microseconds, as one part for smallest().
-func _paint_us(look: Look) -> Array[float]:
+## What painting one head anew takes, in ms, as one part for smallest().
+func _paint_ms(look: Look) -> Array[float]:
 	Head.forget()
 	var started := Time.get_ticks_usec()
 	var picture := Head.paint(BLUE, look)
-	var took: Array[float] = [float(Time.get_ticks_usec() - started)]
+	var took: Array[float] = [(Time.get_ticks_usec() - started) / 1000.0]
 	check(picture.get_image().get_used_rect().size.x > 64, "a head is painted")
 	return took
 
@@ -266,8 +268,8 @@ func _paint_us(look: Look) -> Array[float]:
 ## (the big head in a tap, head pictures without steps), and takes up to 8.2 ms on a busy PC.
 func test_a_whole_head_is_painted_within_12_ms() -> void:
 	for look in _heavy():
-		var best: float = (await smallest(_paint_us.bind(look), WHOLE_LIMIT_US))[0]
-		check(best <= WHOLE_LIMIT_US, "%s: %d us, limit %d" % [_name(look, false), best, WHOLE_LIMIT_US])
+		var best: float = (await smallest(_paint_ms.bind(look), WHOLE_LIMIT_MS))[0]
+		check(best <= WHOLE_LIMIT_MS, "%s: %.2f ms, limit %.0f" % [_name(look, false), best, WHOLE_LIMIT_MS])
 
 
 ## Two halves, so that each step stays well under the 8 ms that one band of all 128 rows came close to or passed.
@@ -290,14 +292,14 @@ func test_a_head_at_its_own_size_is_painted_in_two_steps() -> void:
 	one.generate_mipmaps()
 	check(one.get_data() == whole.get_data(), "the same as painted in one band")
 	for heavy in _heavy():
-		var longest := _longest_step_us(heavy, false, 1)
-		check(longest <= LIMIT_US, "%s: a step of %d us, limit %d" % [_name(heavy, false), longest, LIMIT_US])
+		var longest := await _longest_step_ms(heavy, 1)
+		check(longest <= LIMIT_MS, "%s: a step of %.2f ms, limit %.0f" % [_name(heavy, false), longest, LIMIT_MS])
 
 
 func test_each_step_of_a_large_head_is_within_8_ms() -> void:
 	for look in _heavy():
-		var longest := _longest_step_us(look, false, LARGE)
-		check(longest <= LIMIT_US, "%s: a step of %d us, limit %d" % [_name(look, false), longest, LIMIT_US])
+		var longest := await _longest_step_ms(look, LARGE)
+		check(longest <= LIMIT_MS, "%s: a step of %.2f ms, limit %.0f" % [_name(look, false), longest, LIMIT_MS])
 		check(Head.steps(BLUE, look, false, LARGE).is_empty(), "a painted head has no steps left")
 		check(Head.kept() == 1, "the steps leave the picture kept")
 

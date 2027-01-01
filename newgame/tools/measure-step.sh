@@ -21,10 +21,7 @@ if [ ! -d "$old" ]; then
 fi
 if [ ! -f "$old/tests/rally/measure_session.gd" ]; then
 	cp "$new/tests/measure_rally_step.gd" "$old/tests/"
-	for file in measure_step measure_session step_split_probe timed_session timed_track timed_car_items \
-			timed_car_edges timed_bump; do
-		cp "$new/tests/rally/$file.gd" "$old/tests/rally/"
-	done
+	cp "$new"/tests/rally/{measure_*,timed_*,step_split_probe}.gd "$old/tests/rally/"
 fi
 for dir in "$old" "$new"; do
 	# The copy of a commit never changes, so it is imported once; this folder may have new files.

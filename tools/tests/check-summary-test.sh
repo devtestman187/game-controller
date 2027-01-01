@@ -53,6 +53,7 @@ echo "$stub_name $*" >> "${STUB_LOG:?}"
 case "${1:-}" in
   format) rc="${STUB_FORMAT_RC:-0}" ;;
   analyze) rc="${STUB_ANALYZE_RC:-0}" ;;
+  pub) rc=0 ;; # a fresh worktree has no packages yet, so check.sh gets them first
   *) rc="${STUB_TEST_RC:-0}"; echo "+1: All tests passed!" ;;
 esac
 exit "$rc"

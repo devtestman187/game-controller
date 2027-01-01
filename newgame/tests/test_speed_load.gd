@@ -26,7 +26,8 @@ func _median_ms(work: Callable) -> float:
 
 
 func test_a_busy_loop_of_4_ms_takes_4_to_5_ms() -> void:
-	var took := _median_ms(func() -> void: StandIn.busy(4))
+	var go := func() -> Array[float]: return [_median_ms(func() -> void: StandIn.busy(4))]
+	var took: float = (await smallest(go, 5.0))[0]
 	check(took >= 4.0 and took <= 5.0, "busy(4) took %.3f ms" % took)
 
 

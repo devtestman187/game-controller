@@ -17,8 +17,7 @@ static var SAVE_PATH: String = SAVE_FOLDER + "/party.json"
 const RACE_PICTURE_MS := 100
 ## Phones ping this often, in pictures, so that the host's 4 s of silence never pass.
 const PING_EVERY := 10
-## Far past the end of a one-lap race, so a race that hangs fails.
-const MOST_PICTURES := 1500
+const MOST_PICTURES := RACE_MOST_PICTURES
 ## Long enough for a packet to cross the loopback.
 const LINE_MS := 20
 

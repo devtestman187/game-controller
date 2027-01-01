@@ -12,8 +12,7 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 
 const SIZE := Vector2i(1280, 720)
-## Far past the end of a one-lap race, so a race that hangs fails.
-const MOST_PICTURES := 900
+const MOST_PICTURES := RACE_MOST_PICTURES
 
 var _view: SubViewport
 var _host: HostPage
@@ -113,6 +112,23 @@ func _stands(count: int, on_steps: int, on_pad: int) -> void:
 	var session := _host.party_host.race.session
 	var humans := session.places().filter(func(id: String) -> bool: return count == 1 or id.begins_with("s"))
 	check(stage.toys[0].get_parent() == stage.holder_of(humans[0]), "the winner is on 1, %d players" % count)
+
+
+## A test that waits for a race's end is as long in every run: the same party has the same race.
+func test_the_same_party_races_for_as_many_pictures_every_time() -> void:
+	var lengths: Array[int] = []
+	for go in 2:
+		await _open(2)
+		_race()
+		var race := _host.party_host.race.session
+		var pictures := 0
+		while not race.race_over() and pictures < MOST_PICTURES:
+			_host.picture(100)
+			pictures += 1
+		lengths.append(pictures)
+		unmount()
+	check(lengths[0] > 0 and lengths[0] < MOST_PICTURES, "the race ends: %d pictures" % lengths[0])
+	eq(lengths[1], lengths[0], "pictures of the second race")
 
 
 ## All is built while the count runs and drawn once under the ground, where the race's camera looks: the ending then
