@@ -98,7 +98,7 @@ func _car_box(view: View, id: String) -> Rect2:
 	var body := view.cars[id] as MeshInstance3D
 	var points: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	points = points.duplicate()
-	points.append_array(Frame.fittings())
+	points.append_array(Frame.fittings(body.get_meta("vehicle")))
 	var box := Rect2(view.camera.unproject_position(body.global_transform * points[0]), Vector2.ZERO)
 	for p in points:
 		box = box.expand(view.camera.unproject_position(body.global_transform * p))

@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
@@ -35,10 +35,10 @@ const MARK_UP := 0.03
 const MARK_LAP := 1.15
 ## A wheel that moved farther than this in one picture was put there, and leaves no mark on the way.
 const LEAP_UNITS := 2.0
-## The back wheels in the speed scene's list.
-const BACK_WHEELS: Array[int] = [2, 3]
-## Just behind and above the foot of a wheel, in the car's units.
-const THROWN_FROM := Vector3(0.0, -0.3, 0.3)
+## A car has two rear wheels, whatever it is (vehicle.gd).
+const BACK_WHEELS := 2
+## Clods and dust come off this far short of a rear wheel's hind edge, in the car's units (vehicle.gd behind()).
+const THROWN_SHORT := 0.25
 
 var clods: MultiMeshInstance3D
 var dust: MultiMeshInstance3D
@@ -68,7 +68,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	marks = _pool(kit, parent, Meshes.kept_mark(), _mark_kind())
 	_clod_due.resize(cars)
 	_dust_due.resize(cars)
-	_ends.resize(cars * BACK_WHEELS.size())
+	_ends.resize(cars * BACK_WHEELS)
 	_marking.resize(_ends.size())
 	leaves = Leaves.new(kit, parent, bodies)
 	clear()
@@ -127,7 +127,7 @@ func _throw_clods(body: Node3D, due: float, now: float) -> float:
 	while next <= now:
 		_thrown += 1
 		var basis := body.transform.basis
-		var from := body.transform * (CarParts.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
+		var from := _thrown_from(body)
 		# Back, up and to the side, in the car's units a second.
 		var way := basis * Vector3(lerpf(-1.4, 1.4, _chance(0.618)), lerpf(3.0, 4.8, _chance(0.755)),
 			lerpf(1.0, 2.5, _chance(0.57)))
@@ -143,7 +143,7 @@ func _throw_dust(body: Node3D, due: float, now: float) -> float:
 	while next <= now:
 		_thrown += 1
 		var basis := body.transform.basis
-		var from := body.transform * (CarParts.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
+		var from := _thrown_from(body)
 		var way := basis * Vector3(lerpf(-0.6, 0.6, _chance(0.618)), lerpf(0.3, 0.9, _chance(0.755)),
 			lerpf(0.6, 1.4, _chance(0.57)))
 		var size := DUST_SIZE_UNITS * basis.get_scale().x
@@ -154,12 +154,13 @@ func _throw_dust(body: Node3D, due: float, now: float) -> float:
 
 # A piece of mark behind each back wheel, each time it has gone far enough.
 func _mark(body: Node3D, car: int, on: bool, now: float) -> void:
-	for wheel in BACK_WHEELS.size():
-		var at := car * BACK_WHEELS.size() + wheel
+	var vehicle: Vehicle = body.get_meta(Vehicle.META)
+	for wheel in BACK_WHEELS:
+		var at := car * BACK_WHEELS + wheel
 		if not on:
 			_marking[at] = 0
 			continue
-		var point := body.transform * CarParts.WHEEL_AT[BACK_WHEELS[wheel]]
+		var point := body.transform * vehicle.rear_hubs[wheel]
 		point.y = MARK_UP
 		var way := point - _ends[at]
 		var length := way.length()
@@ -172,6 +173,12 @@ func _mark(body: Node3D, car: int, on: bool, now: float) -> void:
 			_pools[2].add(_ends[at] + way / 2.0, Vector3.ZERO, shape, now)
 		_ends[at] = point
 		_marking[at] = 1
+
+
+# Behind one rear wheel and then the other, in the world.
+func _thrown_from(body: Node3D) -> Vector3:
+	var vehicle: Vehicle = body.get_meta(Vehicle.META)
+	return body.transform * vehicle.behind(_thrown % 2, THROWN_SHORT)
 
 
 # A spread of values 0..1 that is the same in every run.

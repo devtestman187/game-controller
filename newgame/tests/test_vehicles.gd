@@ -58,6 +58,34 @@ func test_the_driver_sits_where_they_do_today() -> void:
 		eq(Table.of(animal).driver_at, CarParts.DRIVER_AT, animal)
 
 
+func near(got: float, want: float, off: float, what: String) -> void:
+	check(absf(got - want) <= off, "%s: got %s, want %s" % [what, got, want])
+
+
+## What the race asks of a vehicle: its two outer axles, its rear wheels, and a third axle between.
+func test_a_vehicle_knows_its_axles_and_rear_wheels() -> void:
+	# Today's car: axles 1.25 either side, rear wheels 0.97 out, radius 0.55.
+	var today := Table.of("unicorn")
+	eq([today.front_units, today.back_units], [1.25, 1.25], "today's axles")
+	eq(today.rear_hubs, [Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)] as Array[Vector3], "today's rear")
+	eq(today.rear_radius, 0.55, "today's radius")
+	check(is_nan(today.middle_z), "today's car has two axles")
+	# The truck: wheels at z -1.38, 0.55 and 1.5, each 0.86 of today's 0.55 = 0.473.
+	var truck := Table.of("bear")
+	near(truck.front_units, 1.38, 1e-6, "truck's front")
+	near(truck.back_units, 1.5, 1e-6, "truck's back")
+	near(truck.middle_z, 0.55, 1e-6, "truck's middle axle")
+	near(truck.rear_radius, 0.473, 1e-6, "truck's radius")
+	near(truck.rear_hubs[0].x, -0.97, 1e-6, "truck's left")
+	near(truck.rear_hubs[1].z, 1.5, 1e-6, "truck's right")
+	# The tractor's big back wheels: 1.75 of 0.55 = 0.9625.
+	near(Table.of("elephant").rear_radius, 0.9625, 1e-6, "tractor's radius")
+	# The motorcycle's one front wheel is not among its rear ones.
+	var bike := Table.of("lion")
+	eq(bike.rear_hubs.size(), 2, "motorcycle's rear wheels")
+	near(bike.rear_hubs[0].z, 1.25, 1e-6, "motorcycle's rear")
+
+
 func test_body_and_wheels_are_inside_todays_room() -> void:
 	var wheel := Cars.wheel_mesh().get_aabb()
 	for animal: String in PlayerLook.ANIMALS:

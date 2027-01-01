@@ -7,7 +7,8 @@ const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Map := preload("res://scripts/race/race_map.gd")
-const SpeedCars := preload("res://scripts/speed_cars.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 
 ## Shares of the screen's height: the loop's own, and the free ground under it.
@@ -30,9 +31,10 @@ const WIDE_CLEAR_EXTRA := 2.5
 const PLACES := 200
 ## The directions in which a mesh's furthest points are kept: the neighbors of a cube's middle.
 const DIRECTIONS := 27
-## What of a car stands outside its body mesh, in the car's units: the wheels' outer corners and the wind-up key.
-const WHEEL_REACH := Vector3(1.2, 1.1, 1.8)
-const KEY_REACH := Vector3(0.7, 1.0, 2.95)
+## What of a car stands outside its body mesh, in the car's units: half a wheel's width past its middle, and the
+## wind-up key's wings out and behind its middle.
+const WHEEL_HALF_WIDE := 0.23
+const KEY_WINGS := Vector3(0.7, 0.0, 0.7)
 
 
 ## True for a board with more tiles across than down, whose loop is framed by the width.
@@ -156,13 +158,20 @@ static func furthest(all: PackedVector3Array) -> PackedVector3Array:
 
 
 ## The wheels and the key, which are drawn apart from the body, as points round a car in its own units.
-static func fittings() -> PackedVector3Array:
+static func fittings(car: Vehicle) -> PackedVector3Array:
+	var reach := AABB()
+	for at in car.wheels:
+		var size := at.basis.get_scale()
+		var radius := CarParts.WHEEL_RADIUS * size.y
+		var far := Vector3(absf(at.origin.x) + WHEEL_HALF_WIDE * size.x, 2.0 * radius, at.origin.z + radius)
+		reach = reach.expand(Vector3(far.x, far.y, at.origin.z - radius)).expand(far)
 	var out := PackedVector3Array()
+	var key := car.key_at + KEY_WINGS
 	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			out.append(Vector3(x * WHEEL_REACH.x, 0.0, z * WHEEL_REACH.z))
-			out.append(Vector3(x * WHEEL_REACH.x, WHEEL_REACH.y, z * WHEEL_REACH.z))
-		out.append(Vector3(x * KEY_REACH.x, KEY_REACH.y, KEY_REACH.z))
+		for z: float in [reach.position.z, reach.end.z]:
+			out.append(Vector3(x * reach.end.x, 0.0, z))
+			out.append(Vector3(x * reach.end.x, reach.end.y, z))
+		out.append(Vector3(x * key.x, key.y, key.z))
 	return out
 
 

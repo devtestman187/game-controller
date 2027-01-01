@@ -5,7 +5,7 @@
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
@@ -41,9 +41,10 @@ const FLAT_UP := 0.02
 const MARK_LAP := 1.15
 ## A wheel that moved farther than this in one picture was put there, and leaves no mark on the way.
 const LEAP_UNITS := 2.0
-const BACK_WHEELS: Array[int] = [2, 3]
-## Low and just behind a back wheel, in the car's units.
-const THROWN_FROM := Vector3(0.0, -0.3, 0.45)
+## A car has two rear wheels, whatever it is (vehicle.gd).
+const BACK_WHEELS := 2
+## Smoke and sparks come off this far short of a rear wheel's hind edge, in the car's units (vehicle.gd behind()).
+const THROWN_SHORT := 0.1
 ## The back of the car, under its wind-up key.
 const FLAME_AT := Vector3(0.0, 0.55, 2.05)
 ## The flame shrinks away over the boost's last moment.
@@ -84,7 +85,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	_flame_buffer.resize(cars * PLACE_NUMBERS)
 	_smoke_due.resize(cars)
 	_spark_due.resize(cars)
-	_ends.resize(cars * BACK_WHEELS.size())
+	_ends.resize(cars * BACK_WHEELS)
 	_marking.resize(_ends.size())
 	clear()
 
@@ -170,14 +171,16 @@ func _throw_sparks(body: Node3D, tier: int, due: float, now: float) -> float:
 
 # Behind one back wheel and then the other.
 func _behind_wheel(body: Node3D) -> Vector3:
-	return body.transform * (CarParts.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
+	var vehicle: Vehicle = body.get_meta(Vehicle.META)
+	return body.transform * vehicle.behind(_thrown % 2, THROWN_SHORT)
 
 
 # A piece of mark behind each back wheel, each time it has gone far enough, on flat road only.
 func _mark(body: Node3D, car: int, on: bool, now: float) -> void:
-	for wheel in BACK_WHEELS.size():
-		var at := car * BACK_WHEELS.size() + wheel
-		var from := CarParts.WHEEL_AT[BACK_WHEELS[wheel]]
+	var vehicle: Vehicle = body.get_meta(Vehicle.META)
+	for wheel in BACK_WHEELS:
+		var at := car * BACK_WHEELS + wheel
+		var from := vehicle.rear_hubs[wheel]
 		var point := body.transform * Vector3(from.x, 0.0, from.z)
 		if not on or point.y > FLAT_UP:
 			_marking[at] = 0
