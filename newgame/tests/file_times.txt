@@ -375,6 +375,7 @@
 25075 test_party_shape_parties.gd
 35463 test_party_shape_puzzles.gd
 7675 test_party_shape_real.gd
+38709 test_party_shape_skip.gd
 27656 test_party_shape_trouble.gd
 9779 test_party_sides_phone.gd
 3005 test_party_sides_results.gd

@@ -170,6 +170,9 @@ func step(delta_ms: int, exact_s: float) -> void:
 
 func hold(paused: bool, playing: bool) -> void:
 	_held = paused or not playing
+	# The party left the game, by whatever way: the look is over at once, or its evening would stay under the results.
+	if not playing:
+		ending_left_ms = 0
 
 
 ## A count again before the clock and the hands go on.
@@ -196,11 +199,12 @@ func gone(seat: int) -> void:
 		game_match.leave(index)
 
 
-## Null until the look at the boards is over.
+## There as soon as the match is decided, so that it counts if the party leaves during the look at the boards.
 func result(_players: Array[Player]) -> Result:
-	return _result if is_over() else null
+	return _result
 
 
+## Over once the look at the boards is.
 func is_over() -> bool:
 	return _result != null and ending_left_ms == 0
 

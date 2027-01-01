@@ -177,11 +177,17 @@ func test_skip_game_in_the_match_by_the_leaders_phone() -> void:
 	_skipped()
 
 
-func test_skip_game_in_the_ending() -> void:
+## Decided, so it is not passed over (test_party_shape_skip.gd has what it gives).
+func test_skip_game_in_the_ending_leads_to_the_results() -> void:
 	await to_shape_match(2)
 	fill(0, game_match().boards[0].lies.size())
 	go(5)
-	_skip()
+	page.go_back()
+	go()
+	page.pause.skip.pressed.emit()
+	go()
+	eq([party().phase, party().games_played, party().paused], [Party.Phase.RESULTS, 2, false], "counted")
+	shows(["shape", "results"], ["results"], "after Skip game")
 
 
 func shows_on(ats: Array[int], small: Array[String]) -> void:

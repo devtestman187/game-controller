@@ -191,7 +191,7 @@ func test_a_start_after_asking_early_takes_the_same_picture() -> void:
 		eq(of_match.boards[0].puzzle.id, asked, "the same one")
 
 
-func test_the_result_waits_until_the_finished_picture_came_to_life() -> void:
+func test_the_game_is_over_only_once_the_finished_picture_came_to_life() -> void:
 	# What is on the boards at the end, and how long the big screen shows it before the results.
 	for case: Array in [["finished", 6000], ["more pieces", 1500], ["draw", 1500]]:
 		make(2, [0, 1])
@@ -210,7 +210,8 @@ func test_the_result_waits_until_the_finished_picture_came_to_life() -> void:
 		eq(of_match.phase, Match.Phase.OVER, "%s: the match is over" % case[0])
 		var most: int = case[1]
 		pictures(most / PICTURE_MS - 1)
-		eq([game.result(players), game.is_over()], [null, false], "%s: still shown" % case[0])
+		# The result is there already, for a party that leaves now.
+		eq([game.result(players) != null, game.is_over()], [true, false], "%s: still shown" % case[0])
 		# Who leaves now was there for the whole game.
 		game.gone(2)
 		game.hold(true, true)
