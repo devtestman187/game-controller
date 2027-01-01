@@ -14,72 +14,10 @@
 set -u
 export CHECK_CACHE=0 # these cases rerun the same stub tree with other outcomes: no result cache
 
-cd "$(dirname "$0")/../.." || exit 2
-check="$(pwd)/tools/check.sh"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-failfast-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
-mkdir -p "$TMPDIR" || exit 2
-
-fails=0
-cases=0
-pass() { echo "PASS $1"; }
-fail() { echo "FAIL $1"; fails=$((fails + 1)); }
-
-# report <case> <0 passed | 1 failed>: on a failure, show what check.sh printed.
-report() {
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    pass "$1"
-  else
-    fail "$1"
-    sed 's/^/    | /' "$out"
-  fi
-}
-
-out="$tmp/out.txt"
+. "$(dirname "$0")/check-stub-lib.sh"
 last() { tail -n 1 "$out"; }
-
-# The stubs: each logs "<command> <args>" and exits with the stub's rc for its
-# first word; a test call also prints a suite's last line, so check.sh counts it.
-cat > "$tmp/stub-body.sh" <<'FIXTURE'
-echo "$stub_name $*" >> "${STUB_LOG:?}"
-case "${1:-}" in
-  format) rc="${STUB_FORMAT_RC:-0}" ;;
-  analyze) rc="${STUB_ANALYZE_RC:-0}" ;;
-  pub) rc=0 ;; # a fresh worktree has no packages yet, so check.sh gets them first
-  *) rc="${STUB_TEST_RC:-0}"; echo "+1: All tests passed!" ;;
-esac
-exit "$rc"
-FIXTURE
-cat > "$tmp/dart" <<'FIXTURE'
-#!/usr/bin/env bash
-stub_name=dart
-. "$(dirname "$0")/stub-body.sh"
-FIXTURE
-cat > "$tmp/flutter" <<'FIXTURE'
-#!/usr/bin/env bash
-stub_name=flutter
-. "$(dirname "$0")/stub-body.sh"
-FIXTURE
-chmod +x "$tmp/dart" "$tmp/flutter"
-
-# set_env [NAME=value ...]: the stub environment for the next run, then these
-# overrides (a fresh case never sees the one before: the rc knobs reset, and
-# CHECK_FAIL_FAST is unset unless the case names it).
-set_env() {
-  unset CHECK_FAIL_FAST
-  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
-  export STUB_FORMAT_RC=0 STUB_ANALYZE_RC=0 STUB_TEST_RC=0
-  for assignment in "$@"; do export "$assignment"; done
-}
-
-rc=0
-run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
-  : > "$STUB_LOG"
-  rc=0
-  bash "$check" "$@" > "$out" 2>&1 || rc=$?
-}
+set_env() { fresh_stubs "$@"; }
+run() { run_check "$src/tools/check.sh" "$@"; }
 calls() { # <first word>: how many stub calls ran it (format, analyze or test)
   grep -cE "^(dart|flutter) $1( |$)" "$STUB_LOG" 2> /dev/null
 }
@@ -145,9 +83,4 @@ run analyze
 if [ "$rc" = 2 ] && grep -qF 'CHECK_FAIL_FAST must be 0 or 1' "$out"; then r=0; else r=1; fi
 report "CHECK_FAIL_FAST other than 0 or 1 is bad input (exit 2)" "$r"
 
-if [ "$fails" -gt 0 ]; then
-  echo "RESULT: FAILED: $fails of $cases case(s) failed"
-  exit 1
-fi
-echo "RESULT: ok: $cases case(s) passed"
-exit 0
+finish
