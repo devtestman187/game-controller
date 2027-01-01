@@ -13,6 +13,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Words := preload("res://scripts/race/race_party_times.gd")
 
 ## Screen and safe area: whole screens, and a notch or rounded corner on one side only, left or right.
 const CASES: Array[Array] = [
@@ -235,7 +236,20 @@ func test_a_row_with_lap_and_split_stays_clear_too() -> void:
 		check(not hud.ranking.rows[0].split_label.text.is_empty(), "no split shown")
 		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session, screen, swept)), [] as Array[String],
 			"split row %s %s" % [screen, safe])
+		# The race gives whatever split it gives; the widest a row can show is a "+" with the widest digits, so the row
+		# is also given that one itself. Its private _show_row is the only way to force it: no race is sure to reach it.
+		hud.ranking._show_row(0, session.places()[0], _widest_split())
+		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session, screen, swept)), [] as Array[String],
+			"widest split row %s %s" % [screen, safe])
 		unmount()
+
+
+func _widest_split() -> Words.Row:
+	var row := Words.Row.new()
+	row.text = "0:00.0"
+	row.split = "+88.8"
+	row.tone = Words.Tone.SLOWER
+	return row
 
 
 # Margin, size and overlap of what shows, whatever the screen: 2.5 percent of 1080 is 27 px, so text is at least 27,
