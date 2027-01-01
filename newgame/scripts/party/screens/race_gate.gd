@@ -19,6 +19,7 @@ const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const ResultsPage := preload("res://scripts/party/screens/results_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const ShapeGate := preload("res://scripts/party/screens/shape_gate.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 
 ## The other game, which takes the race's place.
 var shapes: ShapeGate
@@ -72,61 +73,49 @@ func follow_race(host: HostPage) -> void:
 	var phase: Party.Phase = host.party_host.party.phase
 	var racing := host.party_host.race.session != null \
 		and (phase == Party.Phase.GAME or (rally != null and phase == Party.Phase.RESULTS))
-	if racing == (rally != null):
-		return
-	if not racing:
-		_shell.remove_child(rally)
-		rally.queue_free()
+	if rally != null and not racing:
+		Pages.close(rally)
 		rally = null
-		return
-	rally = RallyPage.new()
-	rally.graphics = graphics
-	rally.finger = finger
-	rally.ahead = ahead
-	rally.after_card = true
-	ahead = null
-	rally.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rally.pause.connect(pause.emit)
-	_shell.add_child(rally)
-	added.emit()
-	rally.show_host(host)
+	elif rally == null and racing:
+		rally = RallyPage.new()
+		rally.graphics = graphics
+		rally.finger = finger
+		rally.ahead = ahead
+		rally.after_card = true
+		ahead = null
+		rally.pause.connect(pause.emit)
+		Pages.open(_shell, rally)
+		added.emit()
+		rally.show_host(host)
 
 
 func follow_results(host: HostPage) -> void:
 	var shown := playing() and host.party_host.party.phase == Party.Phase.RESULTS
-	if shown == (results != null):
-		return
-	if not shown:
-		_shell.remove_child(results)
-		results.queue_free()
+	if results != null and not shown:
+		Pages.close(results)
 		results = null
-		return
-	results = ResultsPage.new()
-	results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	results.next_chosen.connect(asked.emit.bind(Asks.What.NEXT))
-	_shell.add_child(results)
-	added.emit()
-	results.show_host(host)
+	elif results == null and shown:
+		results = ResultsPage.new()
+		results.next_chosen.connect(asked.emit.bind(Asks.What.NEXT))
+		Pages.open(_shell, results)
+		added.emit()
+		results.show_host(host)
 
 
 ## The sides' page and the get-ready card, the two pages before a game.
 func follow_card(host: HostPage) -> void:
 	_follow_teams(host)
 	var shown := host.party_host.party.phase == Party.Phase.CARD
-	if shown == (card != null):
-		return
-	if not shown:
-		_shell.remove_child(card)
-		card.queue_free()
+	if card != null and not shown:
+		Pages.close(card)
 		card = null
-		return
-	card = CardPage.new()
-	card.finger = finger
-	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	card.pause.connect(pause.emit)
-	_shell.add_child(card)
-	added.emit()
-	card.show_host(host)
+	elif card == null and shown:
+		card = CardPage.new()
+		card.finger = finger
+		card.pause.connect(pause.emit)
+		Pages.open(_shell, card)
+		added.emit()
+		card.show_host(host)
 
 
 ## Back on a game or a page before it asks for Pause, as the page's button does. False where there is none.
@@ -197,18 +186,14 @@ func _drop_ahead() -> void:
 
 func _follow_teams(host: HostPage) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.TEAMS
-	if shown == (teams != null):
-		return
-	if not shown:
-		_shell.remove_child(teams)
-		teams.queue_free()
+	if teams != null and not shown:
+		Pages.close(teams)
 		teams = null
-		return
-	teams = TeamsPage.new()
-	teams.finger = finger
-	teams.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	teams.start_chosen.connect(asked.emit.bind(Asks.What.START))
-	teams.pause.connect(pause.emit)
-	_shell.add_child(teams)
-	added.emit()
-	teams.show_host(host)
+	elif teams == null and shown:
+		teams = TeamsPage.new()
+		teams.finger = finger
+		teams.start_chosen.connect(asked.emit.bind(Asks.What.START))
+		teams.pause.connect(pause.emit)
+		Pages.open(_shell, teams)
+		added.emit()
+		teams.show_host(host)

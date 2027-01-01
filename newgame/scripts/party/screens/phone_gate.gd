@@ -6,6 +6,7 @@ const PhonePage := preload("res://scripts/party/screens/phone_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 const QuietReturn := preload("res://scripts/party/screens/quiet_return.gd")
 const JoinPage := preload("res://scripts/join/join_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
@@ -95,20 +96,18 @@ func pass_time(delta_s: float) -> void:
 
 func _open_namer() -> void:
 	namer = NamePage.new()
-	namer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	namer.done.connect(_on_named)
 	namer.back_chosen.connect(_on_name_back)
 	if phone != null:
 		phone.visible = false
 		_back.visible = false
-	_shell.add_child(namer)
+	Pages.open(_shell, namer)
 	added.emit()
 	namer.open(_name, 0 if phone == null else phone.player.client.seat())
 
 
 func _close_namer() -> void:
-	_shell.remove_child(namer)
-	namer.queue_free()
+	Pages.close(namer)
 	namer = null
 
 
@@ -210,10 +209,8 @@ func _place_back() -> void:
 ## Closing the client ends the asking; the pages go at once, so the next press can't reach them.
 func _leave() -> void:
 	phone.player.client.close()
-	_shell.remove_child(phone)
-	phone.queue_free()
+	Pages.close(phone)
 	phone = null
-	_shell.remove_child(_back)
-	_back.queue_free()
+	Pages.close(_back)
 	_back = null
 	left.emit()

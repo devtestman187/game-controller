@@ -10,6 +10,7 @@ const Party := preload("res://scripts/party/party.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const PausePage := preload("res://scripts/party/screens/pause_page.gd")
 const AwayHeads := preload("res://scripts/party/screens/away_heads.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 
 ## The share of the safe width that who is away may take over the Pause's card: left of the race's ranking, which is
 ## still seen through the shade.
@@ -56,8 +57,7 @@ func follow(host: HostPage, behind: Button) -> void:
 		_away.show_players(party.players)
 	if shown or page == null:
 		return
-	_shell.remove_child(page)
-	page.queue_free()
+	Pages.close(page)
 	page = null
 	if behind != null:
 		behind.grab_focus()
@@ -65,14 +65,13 @@ func follow(host: HostPage, behind: Button) -> void:
 
 func _open(host: HostPage) -> void:
 	page = PausePage.new()
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.go_on_chosen.connect(_ask.bind(Asks.What.GO_ON))
 	page.skip_chosen.connect(_ask.bind(Asks.What.SKIP))
 	page.end_chosen.connect(_ask.bind(Asks.What.END))
 	# The Shape Race's controls stand under a Node3D, so they are drawn and pressed by when they entered the tree, over
 	# every page of the shell. As a top item of its own the Pause, the later one, lies over them.
 	page.top_level = true
-	_shell.add_child(page)
+	Pages.open(_shell, page)
 	page.lay_out(_area)
 	page.show_host(host)
 	_away = AwayHeads.new()

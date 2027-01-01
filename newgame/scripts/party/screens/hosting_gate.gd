@@ -26,6 +26,7 @@ const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const TownGate := preload("res://scripts/party/screens/town_gate.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 
 ## The picking page and the name page over it, in "Play here" only; null unless open. The picking page keeps its own
 ## quick-tap guard, so the shell lets its time pass and asks it about Back.
@@ -72,8 +73,7 @@ func go_back() -> bool:
 		_close_question()
 		_close_host()
 		return false
-	_shell.remove_child(lobby)
-	lobby.queue_free()
+	Pages.close(lobby)
 	lobby = null
 	_close_host()
 	return false
@@ -90,8 +90,7 @@ func stand_behind(covered: bool, _rally: RallyPage) -> void:
 func close_setup() -> void:
 	if more != null:
 		_close_more()
-	_shell.remove_child(setup)
-	setup.queue_free()
+	Pages.close(setup)
 	setup = null
 
 
@@ -112,12 +111,11 @@ func _open_lobby(tv: bool) -> void:
 	_shell.add_child(town)
 	lobby = _new_lobby()
 	lobby.tv = tv
-	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.back_chosen.connect(back_chosen.emit)
 	lobby.start_chosen.connect(_on_start)
 	lobby.settings_chosen.connect(settings_chosen.emit)
 	lobby.town_changed.connect(town_changed.emit)
-	_shell.add_child(lobby)
+	Pages.open(_shell, lobby)
 	added.emit()
 	lobby.show_host(host, town)
 
@@ -137,18 +135,16 @@ func _open_host(page: HostPage, ask := false) -> void:
 
 func _open_question(tv: bool) -> void:
 	question = GoOnPage.new()
-	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	question.go_on_chosen.connect(_on_go_on.bind(tv))
 	question.new_chosen.connect(_on_new_party.bind(tv))
 	question.back_chosen.connect(back_chosen.emit)
-	_shell.add_child(question)
+	Pages.open(_shell, question)
 	added.emit()
 	question.focus_start()
 
 
 func _close_question() -> void:
-	_shell.remove_child(question)
-	question.queue_free()
+	Pages.close(question)
 	question = null
 
 
@@ -175,12 +171,10 @@ func _start_new(tv: bool) -> void:
 
 # Out of the tree at once, so the phones are told and the port is free before anything else happens.
 func _close_host() -> void:
-	_shell.remove_child(host)
-	host.queue_free()
+	Pages.close(host)
 	host = null
 	if town != null:
-		_shell.remove_child(town)
-		town.queue_free()
+		Pages.close(town)
 		town = null
 
 
@@ -192,12 +186,11 @@ func _on_start(_turn: int) -> void:
 
 func _open_setup() -> void:
 	setup = Setup.new()
-	setup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup.back_chosen.connect(_leave_setup)
 	setup.length_chosen.connect(_on_length)
 	setup.start_chosen.connect(_on_setup_start)
 	setup.more_chosen.connect(_open_more)
-	_shell.add_child(setup)
+	Pages.open(_shell, setup)
 	added.emit()
 	setup.show_host(host)
 
@@ -232,17 +225,15 @@ func _open_more() -> void:
 	more.phone_rows = host.party_host.party.offered.has(Result.Game.SHAPE_RACE)
 	more.race_file = race_file
 	more.setup_file = SetupFile.new()
-	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	more.back_chosen.connect(_close_more)
 	more.race_saved.connect(host.party_host.read_choices)
-	_shell.add_child(more)
+	Pages.open(_shell, more)
 	added.emit()
 	more.show_page()
 
 
 func _close_more() -> void:
-	_shell.remove_child(more)
-	more.queue_free()
+	Pages.close(more)
 	more = null
 	setup.visible = true
 	setup.focus_more()

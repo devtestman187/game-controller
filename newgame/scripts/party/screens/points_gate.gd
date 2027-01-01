@@ -20,6 +20,7 @@ const EndPage := preload("res://scripts/party/screens/end_page.gd")
 const RewardPage := preload("res://scripts/party/screens/reward_page.gd")
 const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 
 ## Each null unless it is on the screen.
 var board: BoardPage
@@ -59,8 +60,7 @@ func follow(host: HostPage, town: TownGate) -> void:
 		_open_reward(host, town)
 		return
 	if reward != null and not in_reward:
-		_shell.remove_child(reward)
-		reward.queue_free()
+		Pages.close(reward)
 		reward = null
 	if town == null or in_reward:
 		return
@@ -78,79 +78,65 @@ func follow(host: HostPage, town: TownGate) -> void:
 func _open_reward(host: HostPage, town: TownGate) -> void:
 	reward = RewardPage.new()
 	reward.finger = finger
-	reward.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	reward.go_chosen.connect(_ask.bind(Asks.What.NEXT))
 	reward.pause.connect(pause.emit)
 	reward.town_changed.connect(town_changed.emit)
-	_shell.add_child(reward)
+	Pages.open(_shell, reward)
 	added.emit()
 	reward.show_host(host, town, _ahead)
 
 
 func _follow_goal(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.GOAL
-	if shown == (goal != null):
-		return
-	if not shown:
-		_shell.remove_child(goal)
-		goal.queue_free()
+	if goal != null and not shown:
+		Pages.close(goal)
 		goal = null
-		return
-	goal = GoalPage.new()
-	goal.finger = finger
-	goal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	goal.go_chosen.connect(_ask.bind(Asks.What.NEXT))
-	goal.pause.connect(pause.emit)
-	goal.town_changed.connect(town_changed.emit)
-	_shell.add_child(goal)
-	added.emit()
-	goal.show_host(host, town)
+	elif goal == null and shown:
+		goal = GoalPage.new()
+		goal.finger = finger
+		goal.go_chosen.connect(_ask.bind(Asks.What.NEXT))
+		goal.pause.connect(pause.emit)
+		goal.town_changed.connect(town_changed.emit)
+		Pages.open(_shell, goal)
+		added.emit()
+		goal.show_host(host, town)
 
 
 func _follow_board(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.BOARD
-	if shown == (board != null):
-		return
-	if not shown:
-		_shell.remove_child(board)
-		board.queue_free()
+	if board != null and not shown:
+		Pages.close(board)
 		board = null
-		return
-	board = BoardPage.new()
-	board.finger = finger
-	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	board.next_chosen.connect(_ask.bind(Asks.What.NEXT))
-	board.pause.connect(pause.emit)
-	board.town_changed.connect(town_changed.emit)
-	_shell.add_child(board)
-	added.emit()
-	board.show_host(host, town)
+	elif board == null and shown:
+		board = BoardPage.new()
+		board.finger = finger
+		board.next_chosen.connect(_ask.bind(Asks.What.NEXT))
+		board.pause.connect(pause.emit)
+		board.town_changed.connect(town_changed.emit)
+		Pages.open(_shell, board)
+		added.emit()
+		board.show_host(host, town)
 
 
 func _follow_end(host: HostPage, town: TownGate) -> void:
 	var shown := host.party_host.party.phase == Party.Phase.END
-	if shown == (ending != null):
-		return
-	if not shown:
+	if ending != null and not shown:
 		close_end()
-		return
-	ending = EndPage.new()
-	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ending.again_chosen.connect(_ask.bind(Asks.What.AGAIN))
-	ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
-	ending.town_changed.connect(town_changed.emit)
-	_shell.add_child(ending)
-	added.emit()
-	ending.show_host(host, town)
+	elif ending == null and shown:
+		ending = EndPage.new()
+		ending.again_chosen.connect(_ask.bind(Asks.What.AGAIN))
+		ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
+		ending.town_changed.connect(town_changed.emit)
+		Pages.open(_shell, ending)
+		added.emit()
+		ending.show_host(host, town)
 
 
 ## Nothing to do where no end page is up.
 func close_end() -> void:
-	if ending == null:
-		return
-	_shell.remove_child(ending)
-	ending.queue_free()
-	ending = null
+	if ending != null:
+		Pages.close(ending)
+		ending = null
 
 
 ## Back on the goal, the board or the moment asks for Pause, as its button does. False where there is none of them.

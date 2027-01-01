@@ -21,6 +21,7 @@ const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const ShapePage := preload("res://scripts/party/screens/shape_page.gd")
+const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 const SCENE := preload("res://scenes/shape.tscn")
 
 ## The lone player's page; null unless it is on the screen.
@@ -85,8 +86,7 @@ func close() -> void:
 	var page: Node = scene if scene != null else place
 	if page == null:
 		return
-	_shell.remove_child(page)
-	page.queue_free()
+	Pages.close(page)
 	scene = null
 	place = null
 
@@ -121,10 +121,8 @@ func _open_place(host: HostPage, graphics: Graphics, finger: bool) -> void:
 	place.name = "ShapePlace"
 	place.finger = finger
 	place.graphics = graphics
-	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.pause.connect(pause.emit)
-	_shell.add_child(place)
+	Pages.open(_shell, place)
 	added.emit()
 	place.show_host(host)
 
