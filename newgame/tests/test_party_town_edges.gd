@@ -19,7 +19,7 @@ const SAVED := '{"msaa": 4, "scale": 0.75}'
 const SCREEN := Vector2i(1280, 800)
 const FRAME_MS := 100
 ## Far past the end of a one-lap race.
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 
 
 ## Counts the writes that change the watched screen's smoothing: each makes its buffers anew.

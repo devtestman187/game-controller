@@ -15,7 +15,7 @@ const PICTURES := 60
 const SHORT_MS := 1
 const FRAME_MS := 100
 ## Far past the end of a one-lap race.
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 
 var page: Page
 var _port := 0

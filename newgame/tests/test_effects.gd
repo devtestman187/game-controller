@@ -251,7 +251,10 @@ func test_the_sounds_and_their_credits_go_into_both_exports() -> void:
 	eq(presets.load("res://export_presets.cfg"), OK, "read")
 	for section: String in ["preset.0", "preset.1"]:
 		var filter: String = presets.get_value(section, "include_filter", "")
-		check(filter.split(",").has("assets/sounds/CREDITS.md"), section + " carries the credits")
+		for file: String in ["assets/sounds/CREDITS.md", "assets/voices/CREDITS.md"]:
+			check(filter.split(",").has(file), "%s carries %s" % [section, file])
+	var voices := FileAccess.get_file_as_string("res://assets/voices/CREDITS.md")
+	check(voices.contains("Qwen3-TTS") and voices.contains("dots.tts"), "the voices' models")
 	var text := FileAccess.get_file_as_string("res://assets/sounds/CREDITS.md")
 	check(text.contains("Sound effects computed for this game"), "the computed ones")
 	check(text.contains("Stable Audio 3 (Stability AI)"), "the generated ones")

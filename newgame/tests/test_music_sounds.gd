@@ -4,7 +4,8 @@ extends "res://tests/music_case.gd"
 
 const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const Player := preload("res://scripts/sound/effects_player.gd")
-const CREDIT := "Music made with ACE Music - acemusic.ai"
+const CREDITS: Array[String] = ["Music made with ACE Music - acemusic.ai",
+	"Hosts' voices made with AI: Qwen3-TTS and dots.tts"]
 
 ## Each sound's kind, in the order the sounds started.
 var _told: Array[String] = []
@@ -62,7 +63,7 @@ func test_sounds_and_voices_are_there_at_the_next_start() -> void:
 	eq(again.voices, true, "on again")
 
 
-func test_the_page_is_called_sound_and_has_five_rows_and_the_credit() -> void:
+func test_the_page_is_called_sound_and_has_five_rows_and_the_credits() -> void:
 	await _open_sound()
 	eq((_seen("Title") as Label).text, "Sound", "title")
 	var names: Array[String] = []
@@ -75,8 +76,18 @@ func test_the_page_is_called_sound_and_has_five_rows_and_the_credit() -> void:
 	eq(names, ["Music", "Sounds", "Voices", "Rally music", "Shape Race music"] as Array[String], "names")
 	eq([_words("sounds"), _words("voices")], ["60%", "On"], "choices")
 	check(tops[1].y > tops[0].y and tops[2].y > tops[1].y and tops[4].y > tops[3].y, "order: %s" % [tops])
-	var credit := _seen("Credit") as Label
-	eq("" if credit == null else credit.text, CREDIT, "the credit")
+	var credits: Array[String] = []
+	var bottom := maxf((_seen("music_voices") as Control).get_global_rect().end.y,
+		(_seen("music_shape") as Control).get_global_rect().end.y)
+	for key: String in ["Credit", "VoicesCredit"]:
+		var label := _seen(key) as Label
+		credits.append("" if label == null else label.text)
+		if label != null:
+			var rect := label.get_global_rect()
+			check(rect.position.y >= bottom, "%s is under what stands above it" % key)
+			check(label.get_viewport_rect().encloses(rect), "%s is whole: %s" % [key, rect])
+			bottom = rect.end.y
+	eq(credits, CREDITS, "the credits")
 
 
 func test_the_remote_goes_down_through_the_rows_in_order() -> void:

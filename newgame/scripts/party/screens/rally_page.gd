@@ -128,6 +128,7 @@ func show_host(host: HostPage) -> void:
 	# After the page's own: the ending hides what the page has just drawn.
 	var ending := PodiumView.new(self, ending_built, after_card and _picture is PartyPicture)
 	add_child(ending)
+	ending.burst.connect(host.podium_burst.emit)
 	host.stepped.connect(ending.follow)
 
 

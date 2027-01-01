@@ -60,11 +60,6 @@ func let_go() -> void:
 	_streams.clear()
 
 
-## Whether every line wanted so far has been looked for.
-func all_asked() -> bool:
-	return _ahead.is_empty()
-
-
 func collect() -> void:
 	_ahead.next_picture()
 	if _waiting.is_empty():

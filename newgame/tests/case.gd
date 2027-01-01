@@ -35,6 +35,7 @@ const NetMusicLoader := preload("res://scripts/sound/music_loader.gd")
 const NetFakeMusicLoader := preload("res://tests/fake_music_loader.gd")
 const NetEffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const NetHostsGate := preload("res://scripts/party/screens/hosts_gate.gd")
+const NetAskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 ## The most goes at a time measurement before its smallest counts as what the work costs.
@@ -99,8 +100,10 @@ func _init() -> void:
 	NetClient.default_secret_file = func() -> NetSecretFile: return NetFakeSecretFile.new()
 
 
-## No effect loads a real file, and the hosts find no recording; test_hosts_gate.gd gives them its own.
+## No effect loads a real file, and the hosts find no recording; test_hosts_gate.gd gives them its own. What is loaded
+## is asked for in one picture; test_hosts_ahead.gd has the real limit.
 static func _no_sounds() -> void:
+	NetAskAhead.picture_us = 60_000_000
 	NetEffectsGate.default_loader = func() -> NetMusicLoader: return NetFakeMusicLoader.new()
 	NetHostsGate.default_loader = func() -> NetMusicLoader: return NetFakeMusicLoader.new()
 	NetHostsGate.default_exists = func(_path: String) -> bool: return false

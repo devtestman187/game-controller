@@ -1,5 +1,5 @@
 ## Settings' "Sound": the music's and the sounds' loudness, the voices and each game's piece, on a page of its own, as
-## Settings is full on a phone. Two columns, so that a phone needs no scrolling, and the music maker's credit under them.
+## Settings is full on a phone. Two columns, so that a phone needs no scrolling, and the credits under them.
 extends Control
 
 signal back_chosen
@@ -12,6 +12,7 @@ const StickLatch := preload("res://scripts/stick_latch.gd")
 
 const TITLE_WORDS := "Sound"
 const CREDIT_WORDS := "Music made with ACE Music - acemusic.ai"
+const VOICES_CREDIT_WORDS := "Hosts' voices made with AI: Qwen3-TTS and dots.tts"
 ## The left column's rows, whose choices are short; the others stand in the right one, names over their buttons.
 const LEFT: Array[String] = [Choices.VOLUME_KEY, Choices.SOUNDS_KEY, Choices.VOICES_KEY]
 ## Buttons here are at least this high and wide.
@@ -32,6 +33,7 @@ const NAME_WIDE := 0.3
 
 var _title := Style.label(TITLE_WORDS, Style.title_font(), 16)
 var _credit := Style.label(CREDIT_WORDS, Style.title_font(), 16)
+var _voices_credit := Style.label(VOICES_CREDIT_WORDS, Style.title_font(), 16)
 var _back := Parts.button("Back", "Back")
 var _rows: Array[MusicRow] = []
 var _latch := StickLatch.new()
@@ -43,6 +45,8 @@ func _init() -> void:
 	add_child(_title)
 	_credit.name = "Credit"
 	add_child(_credit)
+	_voices_credit.name = "VoicesCredit"
+	add_child(_voices_credit)
 	_back.pressed.connect(back_chosen.emit)
 	add_child(_back)
 	for key: String in LEFT + MusicRow.GAMES:
@@ -71,9 +75,12 @@ func lay_out(area: Rect2) -> void:
 	_title.add_theme_font_size_override("font_size", int(high * TITLE_TEXT))
 	Style.fit(_title)
 	_title.position = Vector2(area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
-	_credit.add_theme_font_size_override("font_size", maxi(int(high * CREDIT_TEXT), CREDIT_LEAST_PX))
-	Style.fit(_credit)
-	_credit.position = Vector2(area.get_center().x - _credit.size.x / 2.0, area.end.y - high * FOOT - _credit.size.y)
+	var bottom := area.end.y - high * FOOT
+	for line: Label in [_voices_credit, _credit]:
+		line.add_theme_font_size_override("font_size", maxi(int(high * CREDIT_TEXT), CREDIT_LEAST_PX))
+		Style.fit(line)
+		bottom -= line.size.y
+		line.position = Vector2(area.get_center().x - line.size.x / 2.0, bottom)
 	var top := corner.end.y + high * TOP_GAP
 	_lay_out_rows(area, top, _credit.position.y - high * FOOT)
 

@@ -24,7 +24,7 @@ const NOTCHED_SAFE := Rect2(62, 0, 832, 419)
 const FRAME_MS := 100
 const CARD_PICTURE_MS := 16
 ## Far past the end of a one-lap race, and of the card before it.
-const MOST_PICTURES := 1000
+const MOST_PICTURES := 1500
 ## The camera's angle down is read from its transform.
 const ANGLE_SLACK_DEG := 0.01
 ## Four cars, one of each color, each with a driver in seven poses.

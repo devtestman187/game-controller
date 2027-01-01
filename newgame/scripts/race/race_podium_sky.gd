@@ -4,6 +4,7 @@ extends Node3D
 
 const Models := preload("res://scripts/models.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
+const ToyPaint := preload("res://scripts/toy_paint.gd")
 
 ## The bursts stand this far ahead of the camera, in the fireworks' own stage of 31 units from middle to top.
 const AHEAD := 52.0
@@ -13,7 +14,8 @@ const PLACES: Array[Vector4] = [Vector4(-37, 19, 2.1, 9), Vector4(37, 20, 2.72, 
 const CONFETTI := 150
 const CONFETTI_AHEAD := 12.0
 const CONFETTI_FROM_S := 1.6
-const CONFETTI_INKS: Array[Color] = [Color("#3494f3"), Color("#b35cf0"), Color("#ff69bd"), Color("#ffd23f"),
+## Paint that names no player; the blue is the toys' own.
+const CONFETTI_INKS: Array[Color] = [ToyPaint.COLORS[0], Color("#b35cf0"), Color("#ff69bd"), Color("#ffd23f"),
 	Color.WHITE]
 
 var _works := Fireworks.new()

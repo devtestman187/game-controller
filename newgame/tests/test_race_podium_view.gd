@@ -8,6 +8,8 @@ const Graphics := preload("res://scripts/graphics.gd")
 const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Party := preload("res://scripts/party/party.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 
 const SIZE := Vector2i(1280, 720)
 ## Far past the end of a one-lap race, so a race that hangs fails.
@@ -167,6 +169,54 @@ func test_trees_out_of_the_ponds_sight_are_left_out_and_come_back() -> void:
 	_out_of_game()
 	_host.picture(100)
 	check(trees.multimesh == all, "all the trees again")
+
+
+## Each racer's own vehicle is parked at the pond, in the color set in use, and its wheels are on the ground (the
+## fountain's y 0).
+func test_the_parked_vehicles_are_the_racers_own_and_stand_on_the_ground() -> void:
+	await _open(4)
+	var animals: Dictionary[String, bool] = {}
+	for set_number: int in [PlayerColors.EVERYONE, PlayerColors.RED_GREEN, PlayerColors.BLUE_YELLOW]:
+		PlayerColors.use(set_number)
+		_race()
+		if not _to_ending(1500):
+			break
+		var stage := _ending().stage
+		# The vehicles have no public name: the stage only shows them.
+		var parked: Dictionary[String, Node3D] = stage._vehicles
+		var shown := 0
+		for id: String in parked:
+			var car := parked[id]
+			if not car.visible:
+				continue
+			shown += 1
+			var body := car.get_child(0) as MeshInstance3D
+			eq(body.mesh, (_page.view.cars[id] as MeshInstance3D).mesh, "%s's own, set %d" % [id, set_number])
+			var low := _lowest(car.get_child(1) as MultiMeshInstance3D, id)
+			check(absf((car.transform * Vector3(0, low, 0)).y) < 0.01, "%s's wheels, set %d: %f" % [id, set_number, low])
+		eq(shown, 4, "four parked, set %d" % set_number)
+		for player in _host.party_host.race.session.players:
+			animals[player.animal] = true
+		_out_of_game()
+		_close_race()
+		_host.party_host.ask(Asks.What.NEXT, _host.party_host.party.turn)
+		_host.picture(8000)
+	PlayerColors.use(PlayerColors.EVERYONE)
+	check(animals.size() > 1, "more than one kind of vehicle: %s" % [animals.keys()])
+
+
+# How far down the wheels reach, in the car's own units. The renderer of the tests keeps no instance places, so they
+# are the ones of the racer's vehicle.
+func _lowest(wheels: MultiMeshInstance3D, id: String) -> float:
+	var out := INF
+	var box := wheels.multimesh.mesh.get_aabb()
+	var players := _host.party_host.race.session.players
+	var animal: String = players.filter(func(player: Object) -> bool: return player.get("id") == id)[0].animal
+	var places := Table.of(animal).wheels
+	eq(wheels.multimesh.instance_count, places.size(), "%s's wheels" % id)
+	for at in places:
+		out = minf(out, (at * box).position.y)
+	return out
 
 
 func test_two_players_get_two_steps() -> void:
