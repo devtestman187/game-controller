@@ -187,7 +187,6 @@ public final class GodotHostController {
             Bundle.main.executablePath ?? "",
             "--rendering-method", "mobile",
             "--rendering-driver", "metal",
-            "--audio-driver", "Dummy",
         ]
         if let folder = map?[GodotHostNames.record] as? String, !folder.isEmpty {
             args.append("--log-file")

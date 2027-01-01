@@ -69,6 +69,22 @@ static func car(look: PlayerLook) -> HouseStatue:
 	return _built.take(key)
 
 
+## Makes the head at the wheel for the next car of that look: a step of its own, a third of the car's work.
+static func head_ahead(look: PlayerLook) -> void:
+	if not _built.has(_head_key(look)):
+		_keep(_head_key(look), _head(look))
+
+
+static func _head_key(look: PlayerLook) -> String:
+	return "head %s %s" % [look.paint_key(), look.hat]
+
+
+static func _head(look: PlayerLook) -> HouseStatue:
+	var head := Models.Mesher.new()
+	(load(SMALL_HEAD) as GDScript).call("add", head, look)
+	return _taken(head)
+
+
 static func _keep(key: String, prize: HouseStatue) -> void:
 	# A position and a normal of 12 bytes each and a color of 16 a corner.
 	_built.put(key, prize, _points_of(prize).size() * 40)
@@ -136,13 +152,13 @@ static func _car(look: PlayerLook) -> HouseStatue:
 	var body := Models.Mesher.new()
 	(load(LIGHT_BODIES) as GDScript).call("add", body, look.animal, ink)
 	body.cylinder(Vector3(0, 1.45, HEAD_AT.z), Vector3(0.7, 0.5, 0.6), ink.darkened(0.15), 6)
-	var head := Models.Mesher.new()
-	(load(SMALL_HEAD) as GDScript).call("add", head, look)
+	var head: HouseStatue = _built.take(_head_key(look)) if _built.has(_head_key(look)) else _head(look)
+	_built.drop(_head_key(look))
 	var turn := Basis(Vector3.UP, deg_to_rad(CAR_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE)
 	var head_turn := Basis(Vector3.UP, deg_to_rad(HEAD_TURN_DEG)).scaled(Vector3.ONE * CAR_SCALE * HEAD_SIZE)
 	var out := _empty()
 	_append(out, _taken(body), Transform3D(turn, Vector3.ZERO))
-	_append(out, _taken(head), Transform3D(head_turn, turn * HEAD_AT))
+	_append(out, head, Transform3D(head_turn, turn * HEAD_AT))
 	return _standing(out)
 
 
