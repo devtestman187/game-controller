@@ -10,7 +10,9 @@ enum State { TRAY, HELD, LOOSE, WRONG, LOCKED, ON_SHELF }
 var changes: int = 0
 var state: State = State.TRAY:
 	set(value):
-		changes += int(value != state)
+		if value != state:
+			changes += 1
+			wrong_s = 0.0
 		state = value
 var pos: Vector2 = Vector2.ZERO:
 	set(value):
@@ -28,3 +30,5 @@ var layer: int = 0:
 		layer = value
 ## The index of the piece whose target this one fills, or -1.
 var slot: int = -1
+## How long the piece has lain WRONG, in play time: the board counts it, and a pause does not.
+var wrong_s: float = 0.0

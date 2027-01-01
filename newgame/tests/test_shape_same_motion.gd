@@ -88,7 +88,9 @@ func _board(view: BigView, side: int) -> float:
 	var values := PackedFloat64Array()
 	for i in node.pieces.size():
 		_add(values, node.pieces[i].transform)
-		values.append(float(node.pieces[i].cast_shadow))
+		# Recorded before a piece long in a wrong place turned see-through, and so lost its shadow: counted as it was.
+		var faded := node.pieces[i].material_override != null
+		values.append(1.0 if faded else float(node.pieces[i].cast_shadow))
 		values.append(float(node.shades[i].visible))
 		if node.shades[i].visible:
 			_add(values, node.shades[i].transform)
