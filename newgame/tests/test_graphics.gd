@@ -85,7 +85,7 @@ func test_the_real_file_reads_what_is_there_and_nothing_when_missing() -> void:
 	var saved := GraphicsFile.new("res://tests/fixtures/graphics_saved.json")
 	eq(saved.read().strip_edges(), '{"high_fps": true}', "content")
 	eq(GraphicsFile.new("res://tests/fixtures/no_such_file.json").read(), "", "missing")
-	eq(GraphicsFile.new().path, "user://graphics.json", "the player's file")
+	eq(Graphics.PATH, "user://graphics.json", "the player's file")
 
 
 func test_a_broken_file_means_the_defaults() -> void:

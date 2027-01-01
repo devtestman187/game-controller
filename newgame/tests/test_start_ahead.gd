@@ -20,7 +20,7 @@ const MAY_PRELOAD: Array[String] = [
 	# The names of what the title reads, and where the trial page's buttons go: a few lines each.
 	"res://scripts/title/title_list.gd", "res://scripts/start_rows.gd",
 	# The command line, the picture's settings and the player colors, each set before the first picture.
-	"res://scripts/flags.gd", "res://scripts/graphics.gd", "res://scripts/graphics_file.gd",
+	"res://scripts/flags.gd", "res://scripts/graphics.gd", "res://scripts/text_file.gd",
 	"res://scripts/pacer.gd", "res://scripts/gpu.gd", "res://scripts/device.gd",
 	"res://scripts/party/color_help.gd", "res://scripts/party/saved_json.gd", "res://scripts/player_colors.gd",
 	"res://scripts/speed_results.gd", "res://scripts/results_file.gd", "res://scripts/speed_result.gd",

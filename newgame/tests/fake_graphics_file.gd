@@ -5,7 +5,7 @@ var text := ""
 
 
 func _init(content: String = "") -> void:
-	super()
+	super("")
 	text = content
 
 
