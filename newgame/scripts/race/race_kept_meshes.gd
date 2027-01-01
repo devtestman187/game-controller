@@ -5,7 +5,8 @@ extends RefCounted
 const Kit := preload("res://scripts/speed_kit.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 
-## The most bytes of meshes kept: all of one color set's take under half of it.
+## The most bytes of meshes kept. One color set's eight vehicles in eight colors take most of it, so that people who
+## try many looks push the oldest bodies out. A race's own are the last used, and so the last to go.
 const MOST_BYTES := 2 * 1024 * 1024
 
 ## Times a mesh was made.
