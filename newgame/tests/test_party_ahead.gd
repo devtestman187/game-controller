@@ -13,6 +13,7 @@ const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 
 const SIZE := Vector2i(956, 440)
 ## A screen's picture at 60 a second.
@@ -22,14 +23,14 @@ const FRAME_MS := 16
 const CARS := 4
 const FACES := CARS * 2
 const DRIVERS := CARS * 7
-## With nothing made before, the card also builds the town, in 55 pieces (see test_party_still_ahead.gd), paints each
-## face in 6, builds each driver's head in 4 and works out the outline of each pose's driver, the last one's piece with
-## the car's own.
+## With nothing made before, the card also builds the town, in 55 pieces (see test_party_still_ahead.gd), each car's
+## vehicle body in 2, paints each face in 6, builds each driver's head in 4 and works out the outline of each pose's
+## driver, the last one's piece with the car's own.
 const TOWN := 55
-const PIECES := TOWN + FACES * 6 + CARS * 4 + DRIVERS + DRIVERS
+const PIECES := TOWN + CARS * 2 + FACES * 6 + CARS * 4 + DRIVERS + DRIVERS
 const PIECE_LIMIT_MS := 15.0
-## The card stands 3 s: 188 pictures of 16 ms. Inside that.
-const CARD_PICTURES := 180
+## The card stands 3 s: 188 pictures of 16 ms. Inside that: 183 pieces.
+const CARD_PICTURES := 186
 ## The cards the pictures are timed over.
 const TIMED_CARDS := 3
 
@@ -66,6 +67,7 @@ func _to_card() -> CardPage:
 	DriverMesh.forget()
 	Scenery.forget()
 	Poses.forget()
+	Kept.forget()
 	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	past_goal(_party())
 	page.host.picture(0)

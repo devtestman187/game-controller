@@ -22,6 +22,9 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Limits := preload("res://scripts/limits.gd")
+const Table := preload("res://scripts/vehicles/vehicle_table.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 
 ## Both screens draw the cars this much under the size they were made for: a tenth smaller, so that they have room.
 const SMALLER := 0.9
@@ -42,7 +45,7 @@ const CROWN_REACH := 0.47
 const CROWN_SLACK := 0.1
 const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
-const KEY_AT := Vector3(0, 1.0, 2.25)
+const KEY_AT := Table.KEY_AT
 const KEY_TURN_RAD_PER_S := 4.0
 ## The colors of a race for one with no look picked: the player is blue, the computer cars take the next ones. The
 ## places card of that race reads it too, so a car has one color everywhere.
@@ -57,6 +60,9 @@ var _grounds: Grounds
 var _keys: MultiMeshInstance3D
 ## Each car's place in the grid's order.
 var _index: Dictionary[String, int] = {}
+## In that order: what each car is, and where its wheels start among all the cars' wheels, with one more for the end.
+var _vehicles: Array[Vehicle] = []
+var _first_wheel := PackedInt32Array()
 ## The wheels' and keys' buffers as rows of four numbers, three rows a place: kept and written over each picture.
 var _wheel_rows := PackedVector4Array()
 var _key_rows := PackedVector4Array()
@@ -68,8 +74,8 @@ var _noses: Dictionary[String, NoseEase] = {}
 ## How far the nose of the car being placed points into its corner.
 var _nose_rad := 0.0
 var _looks: Array[CarLook]
-## How far the axles are from a car's middle at the size in use, and where such a car can be on a ramp.
-var _half_base := 0.0
+## Half the longest wheel base of the race's cars at the size in use, and where such a car can be on a ramp.
+var _longest_half := 0.0
 var _reach: Reach
 ## The race's time of the picture being placed.
 var _time_s := 0.0
@@ -82,20 +88,26 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	_scale = car_scale
 	_looks = looks if not looks.is_empty() else grid_looks()
 	var drivers := DriverMesh.new(kit, [] as Array[CarLook])
+	_first_wheel.append(0)
+	for look in _looks:
+		_vehicles.append(Table.of(look.animal))
+		_first_wheel.append(_first_wheel[-1] + _vehicles[-1].wheels.size())
 	var blank: Array[Transform3D] = []
-	blank.resize(_looks.size() * 4)
+	blank.resize(maxi(_first_wheel[-1], _looks.size()))
 	blank.fill(Transform3D.IDENTITY)
-	wheels = kit.multi(wheel_mesh(), "Wheels", blank, false, parent)
+	wheels = kit.multi(wheel_mesh(), "Wheels", blank.slice(0, _first_wheel[-1]), false, parent)
 	_keys = kit.multi(key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
-	_wheel_rows.resize(_looks.size() * 4 * 3)
+	_wheel_rows.resize(_first_wheel[-1] * 3)
 	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
+		var vehicle := _vehicles[_index.size()]
 		_index[look.id] = _index.size()
-		var body := kit.instance(body_mesh(look.ink()), look.id, false, parent)
+		var body := kit.instance(Meshes.body_mesh(look.animal, look.ink()), look.id, false, parent)
 		var driver := kit.instance(drivers.mesh_in(look, DriverState.Kind.PLAIN), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), CarParts.DRIVER_AT)
 		bodies[look.id] = body
+		body.set_meta(Vehicle.META, vehicle)
 		if look.marked:
 			body.set_meta(CROWN_META, Vector3(0, _crown_high(driver.mesh), MARKER_CROWN.z))
 		_eases[look.id] = RampEase.new()
@@ -106,11 +118,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 			_mark(kit, body)
 
 
-## A car's body in this color, and every car's wheel and wind-up key: kept (race_kept_meshes.gd).
-static func body_mesh(ink: Color) -> ArrayMesh:
-	return Kept.mesh([&"car", ink], func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).body_mesh(ink))
-
-
+## Every car's wheel and wind-up key: kept (race_kept_meshes.gd), as the bodies are (vehicle_meshes.gd).
 static func wheel_mesh() -> ArrayMesh:
 	return Kept.mesh(&"wheel", func() -> ArrayMesh: return SpeedCars.new(Kept.kit()).wheel_mesh())
 
@@ -165,9 +173,12 @@ func resize(car_scale: float) -> void:
 func place(session: RaceSession) -> void:
 	var share := session.draw_share()
 	_time_s = session.blend.time_s(session.sim, share)
-	_half_base = absf(CarParts.WHEEL_AT[0].z) * _scale
-	if _reach == null or not _reach.covers(session.sim.track, _half_base):
-		_reach = Reach.new(session.sim.track, _half_base)
+	var longest := 0.0
+	for vehicle in _vehicles:
+		longest = maxf(longest, (vehicle.front_units + vehicle.back_units) / 2.0)
+	_longest_half = longest * _scale
+	if _reach == null or not _reach.covers(session.sim.track, _longest_half):
+		_reach = Reach.new(session.sim.track, _longest_half)
 	for i in _looks.size():
 		var id := _looks[i].id
 		var to := session.blend.to_of(id, session.sim)
@@ -182,8 +193,8 @@ func shift(id: String, by: Vector3) -> void:
 		_grounds.shift(i, by)
 	else:
 		shadows[id].position += by
-	for w in 4:
-		_shift_rows(_wheel_rows, i * 4 + w, by)
+	for w in range(_first_wheel[i], _first_wheel[i + 1]):
+		_shift_rows(_wheel_rows, w, by)
 	_shift_rows(_key_rows, i, by)
 
 
@@ -195,15 +206,29 @@ func write() -> void:
 		_grounds.write()
 
 
-# A car's four wheels are turned alike and differ only in where they are.
-func _store_wheels(i: int, body: Transform3D, spin: Basis) -> void:
-	var turned := (body.basis * spin).transposed()
-	var x := Vector4(turned.x.x, turned.x.y, turned.x.z, 0.0)
-	var y := Vector4(turned.y.x, turned.y.y, turned.y.z, 0.0)
-	var z := Vector4(turned.z.x, turned.z.y, turned.z.z, 0.0)
-	var from := i * 12
-	for w in 4:
-		var origin := body * CarParts.WHEEL_AT[w]
+# `rolled` is how far the car has driven, in units. Each wheel turns by its own radius; most of a car's wheels are
+# alike, and are worked out once. A third axle hangs `sag` car units lower than the body holds it.
+func _store_wheels(i: int, body: Transform3D, rolled: float, sag: float) -> void:
+	var sized := Basis.IDENTITY
+	var x := Vector4.ZERO
+	var y := Vector4.ZERO
+	var z := Vector4.ZERO
+	var from := _first_wheel[i] * 3
+	var places := _vehicles[i].wheels
+	for w in places.size():
+		var wheel := places[w]
+		if w == 0 or wheel.basis != sized:
+			sized = wheel.basis
+			var radius := CarParts.WHEEL_RADIUS * sized.get_scale().y
+			var spin := Basis(Vector3.RIGHT, -fposmod(rolled / radius, TAU))
+			var turned := (body.basis * sized * spin).transposed()
+			x = Vector4(turned.x.x, turned.x.y, turned.x.z, 0.0)
+			y = Vector4(turned.y.x, turned.y.y, turned.y.z, 0.0)
+			z = Vector4(turned.z.x, turned.z.y, turned.z.z, 0.0)
+		var held := wheel.origin
+		if held.z == _vehicles[i].middle_z:
+			held.y -= sag
+		var origin := body * held
 		x.w = origin.x
 		y.w = origin.y
 		z.w = origin.z
@@ -264,7 +289,8 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	var flat := Basis.looking_at(Map.heading(yaw))
 	var at := from.at.lerp(to.at, share)
 	var jumping := from.airborne or to.airborne
-	var ride := _ride_over(id, track, from, to, share) if jumping else _ride_on(id, track, at, yaw)
+	var vehicle := _vehicles[i]
+	var ride := _ride_over(id, track, from, to, share) if jumping else _ride_on(id, track, at, yaw, vehicle)
 	var turned := flat * Basis(Vector3.RIGHT, ride.y)
 	var where := Map.to_world(track, at.x, at.y, ride.x)
 	var body := bodies[id]
@@ -281,12 +307,13 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 		_grounds.place(i, ground)
 	else:
 		shadows[id].transform = ground
-	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / CarParts.WHEEL_RADIUS
-	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	var whole := body.transform
-	_store_wheels(i, whole, spin)
+	var sag := 0.0
+	if not jumping and ride.x > 0.0 and not is_nan(vehicle.middle_z):
+		sag = _sag(track, at, yaw, ride, vehicle)
+	_store_wheels(i, whole, lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE, sag)
 	var wind := Basis(Vector3.BACK, fposmod(_time_s * KEY_TURN_RAD_PER_S + i, TAU))
-	_store(_key_rows, i, whole * Transform3D(wind, KEY_AT))
+	_store(_key_rows, i, whole * Transform3D(wind, vehicle.key_at))
 
 
 func _yaw(from: Pose, to: Pose, share: float) -> float:
@@ -295,8 +322,8 @@ func _yaw(from: Pose, to: Pose, share: float) -> float:
 
 # How the car stands, as (height, pitch, shadow's height, shadow's pitch). On the ground at both ends it stands on the
 # slope under where it is drawn.
-func _ride_on(id: String, track: RallyTrack, at: Vector2, yaw: float) -> Vector4:
-	var stance := _stance(track, at, yaw)
+func _ride_on(id: String, track: RallyTrack, at: Vector2, yaw: float, vehicle: Vehicle) -> Vector4:
+	var stance := _stance(track, at, yaw, vehicle)
 	var height := _eases[id].height(stance.x, at, _time_s)
 	# The nose comes up with the car.
 	var pitch := stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
@@ -307,20 +334,41 @@ func _ride_on(id: String, track: RallyTrack, at: Vector2, yaw: float) -> Vector4
 func _ride_over(id: String, track: RallyTrack, from: Pose, to: Pose, share: float) -> Vector4:
 	# A car in the air is on no slope: the ramp's easing starts over when it is down.
 	_eases[id].forget()
-	return _end_of(track, from).lerp(_end_of(track, to), share)
+	var vehicle := _vehicles[_index[id]]
+	return _end_of(track, from, vehicle).lerp(_end_of(track, to, vehicle), share)
 
 
 # The same four for one end of a step that has a jump in it.
-func _end_of(track: RallyTrack, pose: Pose) -> Vector4:
+func _end_of(track: RallyTrack, pose: Pose, vehicle: Vehicle) -> Vector4:
 	if pose.airborne:
 		var t := pose.jump_progress
-		return Vector4(_air_height(t), JUMP_PITCH_RAD * (1.0 - 2.0 * t), 0.0, 0.0)
-	var stance := _stance(track, pose.at, pose.heading + _nose_rad)
+		var height := _air_height(t)
+		# Low over the road the car levels out, so that no wheel of either axle reaches into it.
+		var nose_down := asin(minf(height / (vehicle.front_units * _scale), 1.0))
+		var nose_up := asin(minf(height / (vehicle.back_units * _scale), 1.0))
+		return Vector4(height, clampf(JUMP_PITCH_RAD * (1.0 - 2.0 * t), -nose_down, nose_up), 0.0, 0.0)
+	var stance := _stance(track, pose.at, pose.heading + _nose_rad, vehicle)
 	return Vector4(stance.x, stance.y, stance.x, stance.y)
 
 
-func _stance(track: RallyTrack, at: Vector2, yaw: float) -> Vector2:
-	return Ramps.stance(track, at, yaw, _half_base, _reach)
+# The height of the car's place and its pitch. The slope is read under both axles, whose middle need not be the car's
+# place.
+func _stance(track: RallyTrack, at: Vector2, yaw: float, vehicle: Vehicle) -> Vector2:
+	var half := (vehicle.front_units + vehicle.back_units) / 2.0 * _scale
+	var ahead := (vehicle.front_units - vehicle.back_units) / 2.0 * _scale
+	var middle := at
+	if ahead != 0.0:
+		middle += Vector2.from_angle(yaw) * (ahead / Map.UNITS_PER_TILE)
+	var out := Ramps.stance(track, middle, yaw, half, _reach)
+	return Vector2(out.x - ahead * tan(out.y), out.y)
+
+
+# At the foot of a ramp a straight car holds a third, middle axle off the road: how far, in car units.
+func _sag(track: RallyTrack, at: Vector2, yaw: float, ride: Vector4, vehicle: Vehicle) -> float:
+	var back := vehicle.middle_z * _scale
+	var spot := at - Vector2.from_angle(yaw) * (back / Map.UNITS_PER_TILE)
+	var ground := Ramps.stance(track, spot, yaw, 0.0, _reach).x
+	return maxf(0.0, ride.x - back * tan(ride.y) - ground) / _scale
 
 
 static func _air_height(t: float) -> float:

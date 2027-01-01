@@ -122,8 +122,10 @@ func test_the_wheels_follow_the_slope_up_to_the_lip() -> void:
 		_put(session, progress, -0.5)
 		world.update(session)
 		var body: Node3D = world.cars["you"]
-		for wheel: Vector2 in [Vector2(-0.97, -1.25), Vector2(0.97, -1.25), Vector2(-0.97, 1.25),
-				Vector2(0.97, 1.25)]:
+		# The player with no look picked is blue, a bear: their truck's six wheels are at x 0.97 each side and these z,
+		# from the vehicles' table. The middle axle hangs at the foot, which is looked at with the wheels themselves
+		# (test_vehicles_race.gd).
+		for wheel: Vector2 in [Vector2(-0.97, -1.38), Vector2(0.97, -1.38), Vector2(-0.97, 1.5), Vector2(0.97, 1.5)]:
 			var touch := body.transform * Vector3(wheel.x, 0, wheel.y)
 			var want := HIGH * maxf(0.0, LONG - (touch.z - lip.z)) / LONG
 			check(absf(touch.y - want) < 0.06, "at %.2f wheel %s is %.2f high, the road %.2f" % [progress, wheel,

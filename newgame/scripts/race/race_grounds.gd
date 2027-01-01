@@ -9,23 +9,25 @@ const Kept := preload("res://scripts/race/race_kept_meshes.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-## Keeps both grounds over the road. One mesh serves every seat: its marked corners take the instance's color, its
-## rim stays white.
+## Keeps both grounds over the road. One mesh serves every seat: its marked corners take the instance's color.
 const DISC_SHADER := preload("res://scripts/race/race_disc.gdshader")
 
-## The disc in the seat's color, and its white rim, as half widths in units before the car's scale.
-const HALO := Vector2(2.1, 2.7)
-const HALO_RIM := 0.3
+## The disc, as half widths in units before the car's scale, and how wide its rim in the seat's full color is. The
+## middle inside it is pale, so that the car stands out against it.
+const HALO := Vector2(2.4, 3.0)
+const HALO_RIM := 0.7
+## How much of the seat's color the middle keeps over white.
+const PALE_SHARE := 0.25
 const DISC_CORNERS := 24
-## The color lies this far over the rim, and each car's disc this far over the one before it, in units before the
+## The middle lies this far over the rim, and each car's disc this far over the one before it, in units before the
 ## car's scale: at one height two that overlap would flicker.
 const FILL_UP := 0.006
 const CAR_UP := 0.012
 ## The computer car's shadow, as half widths in units before the car's scale.
 const SHADE := Vector2(1.5, 1.8)
 ## A MultiMesh's buffer holds, for each instance, three rows of four numbers for its place and then, for a disc, a
-## tint and the seat's color, four numbers each. The tint is white, so that the rim stays white: without one, the
-## Compatibility renderer tinted the rim green. The whole buffer is written, which the headless renderer keeps too,
+## tint and the seat's color, four numbers each. The tint is white, so that it colors nothing: without one, the
+## Compatibility renderer tinted the disc green. The whole buffer is written, which the headless renderer keeps too,
 ## so that the tests read what is drawn.
 const PLACE_NUMBERS := 12
 const COLOR_NUMBERS := 4
@@ -155,22 +157,22 @@ func _add_draw(node: MultiMeshInstance3D, looks: Array[CarLook], colored: bool) 
 	_buffers.append(buffer)
 
 
-# The rim, and over it the disc that shows the seat's color, its corners marked with a 1 in their UV.
+# The rim in the seat's color, its corners marked with a 1 in their UV, and inside it the pale middle, marked 2.
 static func _disc_mesh() -> ArrayMesh:
 	var m := Models.Mesher.new()
-	# The rim is a ring, not a whole disc under the color: held over the road, the two would cross each other.
-	var outer := HALO + Vector2.ONE * HALO_RIM
+	# The rim is a ring, not a whole disc under the middle: held over the road, the two would cross each other.
+	var inner := HALO - Vector2.ONE * HALO_RIM
 	for i in DISC_CORNERS:
 		var a := Vector2.from_angle(TAU * i / DISC_CORNERS)
 		var b := Vector2.from_angle(TAU * (i + 1) / DISC_CORNERS)
-		m.quad(PackedVector3Array([_on_ground(a * HALO), _on_ground(a * outer), _on_ground(b * outer),
-			_on_ground(b * HALO)]), Kit.WHITE)
-	m.disc(Vector3(0, FILL_UP, 0), HALO, Kit.WHITE, DISC_CORNERS)
+		m.quad(PackedVector3Array([_on_ground(a * inner), _on_ground(a * HALO), _on_ground(b * HALO),
+			_on_ground(b * inner)]), Kit.WHITE)
+	m.disc(Vector3(0, FILL_UP, 0), inner, Kit.WHITE, DISC_CORNERS)
 	var arrays := m.mesh(null).surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var marks := PackedVector2Array()
 	for p in points:
-		marks.append(Vector2(1.0 if p.y > FILL_UP / 2.0 else 0.0, 0.0))
+		marks.append(Vector2(2.0 if p.y > FILL_UP / 2.0 else 1.0, 0.0))
 	arrays[Mesh.ARRAY_TEX_UV] = marks
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -202,4 +204,5 @@ static func warm_up_node() -> MultiMeshInstance3D:
 static func _material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = DISC_SHADER
+	material.set_shader_parameter("pale_share", PALE_SHARE)
 	return material

@@ -5,7 +5,6 @@ extends RefCounted
 
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 
 
@@ -36,8 +35,9 @@ func parts(world: RaceWorld) -> Array[Part]:
 		out.append(_part(name.to_lower(), body.transform * mesh.transform, _hull(mesh.mesh)))
 	# Wheels and key are drawn from the cars' own rows: each stands as far turned as in this picture.
 	var index: int = world._cars._index["you"]
-	for w in CarParts.WHEEL_AT.size():
-		out.append(_part("wheel %d" % w, _placed(world._cars._wheel_rows, index * 4 + w), _hull(_wheel)))
+	var first: int = world._cars._first_wheel[index]
+	for w in world._cars._first_wheel[index + 1] - first:
+		out.append(_part("wheel %d" % w, _placed(world._cars._wheel_rows, first + w), _hull(_wheel)))
 	out.append(_part("key", _placed(world._cars._key_rows, index), _hull(_key)))
 	return out
 

@@ -11,6 +11,8 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 
 ## The whale body's corners, normals and colors as the code at 398ddb30b made them, as MD5 of each array's bytes:
 ## the recording of the picture as it was, for the body cut into pieces.
@@ -93,6 +95,43 @@ func test_the_store_stays_under_its_bytes() -> void:
 	await mount(view, Vector2i(1920, 1080))
 	view.show_session(_session())
 	check(Kept.held() > 0 and Kept.held() <= Kept.MOST_BYTES, "%d bytes held" % Kept.held())
+
+
+# Every vehicle in every color, as people trying looks would fill the store: 64 bodies of the set.
+func _try_every_look() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		for color in 8:
+			Meshes.body_mesh(animal, PlayerColors.of(color))
+
+
+func test_a_race_s_bodies_stay_kept_while_it_is_planned_and_runs() -> void:
+	Kept.forget()
+	var view := View.new()
+	await mount(view, Vector2i(1920, 1080))
+	for race in 10:
+		# Three color sets, so that the store is filled past its limit and has to drop bodies.
+		PlayerColors.use(race % 3)
+		_try_every_look()
+		var players: Array[RacePlayer] = []
+		for i in 4:
+			var animal: String = PlayerLook.ANIMALS[(race * 3 + i) % 8]
+			players.append(RacePlayer.new("s%d" % i, (race + i) % 8, "", animal))
+		var options := Options.new()
+		options.track_id = "loop_b"
+		var session := RaceSession.new(options, 1, players)
+		view.plan(session)
+		while view.left() > 0:
+			view.step()
+		view.show_session(session)
+		view.update()
+		for i in 4:
+			var mesh := (view.cars["s%d" % i] as MeshInstance3D).mesh
+			var ink := PlayerColors.of(players[i].color)
+			check(Kept.has([&"vehicle", players[i].animal, ink]),
+				"race %d: the %s's body was dropped" % [race, players[i].animal])
+			check(Meshes.body_mesh(players[i].animal, ink) == mesh, "race %d: car %d has another body" % [race, i])
+		check(Kept.held() <= Kept.MOST_BYTES, "race %d: %d bytes held" % [race, Kept.held()])
+	PlayerColors.use(0)
 
 
 func test_the_whale_s_body_in_pieces_is_the_body_as_it_was() -> void:

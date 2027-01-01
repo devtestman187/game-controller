@@ -3,7 +3,6 @@
 extends "res://tests/above_view_case.gd"
 
 const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
-const CarParts := preload("res://scripts/car_hats_and_places.gd")
 
 
 # The race as it starts, seen Near at 50 degrees.
@@ -48,16 +47,18 @@ func test_each_part_of_the_car_is_outlined_where_the_engine_draws_its_points() -
 	var world := await _start()
 	var parts := _outline.parts(world)
 	var seen := Outline.seen(world.camera, parts)
-	# Body, driver, pointer, four wheels and the key.
-	eq(parts.size(), 8, "parts of the car")
+	# Body, driver, pointer, the truck's six wheels and the key: the blue player is a bear.
+	eq(parts.size(), 10, "parts of the car")
 	for i in parts.size():
 		var want := _drawn(world, parts[i])
 		var got := Outline.around(Outline.to_pixels(Vector2(SCREENS[0])) * seen[i])
 		check(got.position.distance_to(want.position) < 0.5 and got.end.distance_to(want.end) < 0.5,
 			"%s: got %s, want %s" % [parts[i].name, got, want])
-	# The wheels and the key stand where the car holds them, at the places the speed scene's cars are built by.
+	# The wheels and the key stand where the car holds them: the truck's axles, each wheel 0.86 of 0.55 high.
 	var car := (world.cars["you"] as Node3D).transform
-	var held: Array[Vector3] = CarParts.WHEEL_AT.duplicate()
+	var held: Array[Vector3] = []
+	for z: float in [-1.38, 0.55, 1.5]:
+		held.append_array([Vector3(-0.97, 0.473, z), Vector3(0.97, 0.473, z)])
 	held.append(Vector3(0, 1.0, 2.25))
 	for i in held.size():
 		var part := parts[3 + i]

@@ -24,6 +24,8 @@ const DirtWarmUp := preload("res://scripts/race/race_dirt_warm_up.gd")
 const RaceTimers := preload("res://scripts/race/race_timers.gd")
 const Light := preload("res://scripts/race/race_party_light.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15 * Cars.SMALLER
@@ -126,7 +128,7 @@ func plan(session: RaceSession) -> void:
 	_planned = _key_of(session, looks)
 	_todo.clear()
 	for look in looks:
-		_todo.append(Cars.body_mesh.bind(look.ink()))
+		_todo.append_array(Meshes.body_pieces(look.animal, look.ink()))
 	_todo.append_array([_new_field.bind(session, looks), _new_cars.bind(looks), _new_poses.bind(session, looks)])
 	for look in looks:
 		_todo.append(_outline_car.bind(look.id))
@@ -354,7 +356,8 @@ func _new_poses(session: RaceSession, looks: Array[CarLook]) -> void:
 func _outline_car(id: String) -> void:
 	var body := cars[id] as MeshInstance3D
 	var own := Frame.outline(body.mesh)
-	own.append_array(Frame.fittings())
+	var vehicle: Vehicle = body.get_meta(Vehicle.META)
+	own.append_array(Frame.fittings(vehicle))
 	var driver := _drivers[id]
 	_outlines[id] = [own, Frame.outline(_grounds.mesh_of(id))]
 	# The driver turns about their own place, so they reach no further than that place and their length.

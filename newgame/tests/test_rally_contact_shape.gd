@@ -8,6 +8,9 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RaceCars := preload("res://scripts/race/race_cars.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const Table := preload("res://scripts/vehicles/vehicle_table.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 
@@ -118,11 +121,27 @@ func test_the_hedge_holds_a_cars_side_not_its_middle() -> void:
 
 
 func test_the_touching_shape_is_nine_tenths_of_the_car_drawn_on_the_big_screen() -> void:
-	var body := RaceCars.body_mesh(Color.BLUE).get_aabb()
+	# Today's car body, the measure the shape was made from.
+	var body := Meshes.body_mesh("", Color.BLUE).get_aabb()
 	var drawn := Vector2(body.size.x, body.size.z) * PartyView.CAR_SCALE / 3.2
 	near(PartyView.CAR_SCALE, 1.035, 1e-6, "big screen, a tenth under 1.15")
 	near(2.0 * Rules.CAR_CONTACT_HALF_WIDE_TILES, 0.9 * drawn.x, 0.006, "wide")
 	near(2.0 * Rules.CAR_CONTACT_HALF_LONG_TILES, 0.9 * drawn.y, 0.006, "long")
+
+
+# Each vehicle with its wheels. Today's whole car is 2.48 by 4.11 and the shape 1.71 by 3.6 of its units: 0.69 of the
+# width and 0.88 of the length. No vehicle is larger than that car, and none so small that the shape sticks out far.
+func test_the_touching_shape_against_all_eight_vehicles() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		var box := Meshes.body_mesh(animal, Color.BLUE).get_aabb()
+		for at in Table.of(animal).wheels:
+			box = box.merge(at * RaceCars.wheel_mesh().get_aabb())
+		var drawn := Vector2(box.size.x, box.size.z) * PartyView.CAR_SCALE / 3.2
+		var wide := 2.0 * Rules.CAR_CONTACT_HALF_WIDE_TILES / drawn.x
+		var long := 2.0 * Rules.CAR_CONTACT_HALF_LONG_TILES / drawn.y
+		print("CONTACT %s wide %.2f long %.2f" % [animal, wide, long])
+		check(wide >= 0.66 and wide <= 0.76, "%s: the shape is %.2f of its width" % [animal, wide])
+		check(long >= 0.86 and long <= 0.95,"%s: the shape is %.2f of its length" % [animal, long])
 
 
 func test_the_race_for_one_draws_its_cars_a_tenth_smaller_too() -> void:
