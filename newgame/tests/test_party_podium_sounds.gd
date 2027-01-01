@@ -1,0 +1,161 @@
+## A whole Rally with its ending and everything on, from the line to the results: what is heard, in which order and
+## when. The times are the ending's clock (6 s, its first firework at 2.1 s); a picture is 100 ms.
+extends "res://tests/party_sounds_case.gd"
+
+const Words := preload("res://scripts/party/screens/hosts_rally_words.gd")
+
+## The first burst of the ending opens at 2.1 s.
+const BURST_MS := 2100
+## An engine fades in 0.4 s; one picture more.
+const ENGINES_GONE_MS := 500
+
+## What started since the race was over, as [sound's kind, the ending's clock in ms, -1 after it].
+var _after: Array[Array] = []
+
+
+# A Rally driven by the computer for `count` players, up to the picture in which the race is over.
+func _to_the_line(count: int, podium := true) -> void:
+	var choices := Choices.current()
+	choices.sounds = 60
+	choices.volume = 60
+	choices.voices = true
+	players = count
+	await _to_card()
+	if not podium:
+		page.host.party_host.podium_ms = 0
+	_listen()
+	_party().kinds = [Result.Game.RALLY] as Array[int]
+	_party().length = 1
+	await _in_phase(Party.Phase.GAME)
+	await _until(func() -> bool: return _session().race_over() or (not podium and _party().phase != Party.Phase.GAME),
+		"the race is over")
+	_after.clear()
+	_gate().effects.player.started.connect(
+		func(kind: StringName, _path: String) -> void: _after.append([String(kind), _clock_ms()]))
+
+
+func _clock_ms() -> int:
+	var clock := page.host.party_host.podium
+	return -1 if clock == null or _party().phase != Party.Phase.GAME else clock.at_ms
+
+
+func _pictures_on(count: int) -> void:
+	for i in count:
+		await _picture()
+
+
+func _fireworks() -> int:
+	return _after.filter(func(entry: Array) -> bool: return entry[0] == "firework").size()
+
+
+func _engines() -> int:
+	var out := 0
+	for id: String in _session().sim.cars:
+		out += _gate().effects.engines.sounding(id).size()
+	return out
+
+
+func _rally_piece() -> String:
+	var piece := Choices.current().piece_for("rally", MusicList.shared())
+	return MusicList.shared().path_of(piece)
+
+
+# A car's tires, a bolt and the rules' events, which the race would be heard by.
+func _race_noises() -> void:
+	var id: String = _session().players[0].id
+	var car: RallyCar = _session().sim.cars[id]
+	car.bolts += 1
+	car._drift_dir = Steer.Kind.LEFT
+	var events: Array[RallySimEvent] = []
+	for kind in SENT:
+		events.append(RallySimEvent.new(id, kind))
+	page.host.party_host.race.happened.emit(events)
+
+
+func test_from_the_line_to_the_results() -> void:
+	await _to_the_line(PLAYERS)
+	var said_at_line := _said.size()
+	var engines_at_line := _engines()
+	check(engines_at_line > 0, "an engine still runs at the line: it is not cut")
+	var late_engines := 0
+	var pieces: Dictionary[String, bool] = {}
+	var engines: Dictionary[int, int] = {}
+	for i in MOST_PICTURES:
+		if _party().phase != Party.Phase.GAME:
+			break
+		if _clock_ms() == 3000:
+			_race_noises()
+		await _picture()
+		var at := _clock_ms()
+		if at >= 0:
+			engines[at] = _engines()
+		if at >= ENGINES_GONE_MS:
+			late_engines += _engines()
+		pieces[_gate().player.playing_path()] = true
+	check(engines.get(100, 0) > 0, "the engines fade into the first picture: %s" % [engines.get(100)])
+	eq(late_engines, 0, "no engine from 0.5 s on")
+	eq(_party().phase, Party.Phase.RESULTS, "the results")
+	for i in 20:
+		await _picture()
+		pieces[_gate().player.playing_path()] = true
+	eq(pieces.keys(), [_rally_piece()], "the race's piece plays on, no gap and no other")
+	eq(_after, [["firework", BURST_MS]], "one firework, with the first burst, and nothing of the race")
+	eq(_sounds.get(EffectsList.FINISH, 0), 1, "the finish crowd at the line, once")
+	eq(_wins(), 1, "one winner's line: %s" % [_said])
+	var later: Array = _said.slice(said_at_line).filter(
+		func(slug: String) -> bool: return not slug.ends_with("-wins") and slug != Words.WHAT_A_RACE)
+	eq(later, [], "no race line once the podium stands")
+
+
+func test_skipped_before_the_burst_there_is_no_firework() -> void:
+	await _to_the_line(PLAYERS)
+	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	check(page.host.party_host.podium.press(), "skipped")
+	await _in_phase(Party.Phase.RESULTS)
+	await _pictures_on(30)
+	eq(_fireworks(), 0, "no burst was seen")
+
+
+func test_a_pause_holds_the_firework_and_it_comes_once() -> void:
+	await _to_the_line(PLAYERS)
+	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.PAUSE, _party().turn), "paused")
+	await _pictures_on(40)
+	eq(_fireworks(), 0, "paused")
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.GO_ON, _party().turn), "on")
+	await _in_phase(Party.Phase.RESULTS)
+	await _pictures_on(30)
+	eq(_fireworks(), 1, "once")
+
+
+func test_ended_or_left_before_the_burst_there_is_no_firework() -> void:
+	await _to_the_line(PLAYERS)
+	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.PAUSE, _party().turn), "paused")
+	check(Asks.take(_party(), Party.SCREEN, Asks.What.END, _party().turn), "ended")
+	await _pictures_on(30)
+	eq(_fireworks(), 0, "the party ended")
+	page.go_back()
+	await settle()
+	check(page.host == null, "on the title")
+	eq(_gate().effects.player.sounding(EffectsList.FIREWORK).size(), 0, "nothing left")
+
+
+## As on the results page: where a computer car won, nobody is named and nothing bursts aloud.
+func test_a_computer_car_s_win_has_no_firework() -> void:
+	await _to_the_line(1)
+	await _until(func() -> bool: return _clock_ms() >= 500, "the ending")
+	var places: Array[int] = _party().ending.places
+	places.erase(0)
+	places.push_front(0)
+	await _in_phase(Party.Phase.RESULTS)
+	await _pictures_on(30)
+	eq(_fireworks(), 0, "none")
+
+
+func test_a_rally_without_an_ending_has_the_firework_at_the_results() -> void:
+	await _to_the_line(PLAYERS, false)
+	await _in_phase(Party.Phase.RESULTS)
+	await _pictures_on(30)
+	eq(_sounds.get(EffectsList.FIREWORK, 0), 1, "once, at the results")
+

@@ -14,6 +14,7 @@ const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const RaceSounds := preload("res://scripts/party/screens/race_sounds_gate.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
 
 ## How long a moment's sound takes to go once its page is left.
 const MOMENT_FADE_S := 0.3
@@ -40,6 +41,8 @@ var _scene := Party.Phase.LOBBY
 ## What has had its sound: a Shape Race's match, a Rally's result, a moment's result and a party's end.
 var _cheered_match: Match
 var _cheered_result: Result
+## The race that had an ending: its firework is the ending's burst, heard or not, and none follows at the results.
+var _ended_race: RaceSession
 var _prized: Result
 var _ending: Party
 var _crowned := false
@@ -115,6 +118,16 @@ func _listen_to(host: HostPage) -> void:
 	_heard = host
 	host.party_host.race.happened.connect(_race.hear)
 	host.stepped.connect(_hear_race)
+	host.podium_burst.connect(_hear_burst)
+
+
+# The ending's first firework, before the party has the result: heard where the results page will name a winner.
+func _hear_burst() -> void:
+	if not _listening or player.held():
+		return
+	var party := _heard.party_host.party
+	if party.ending != null and _names_a_winner(party, party.ending):
+		player.play(List.FIREWORK)
 
 
 func _raced(host: HostPage) -> bool:
@@ -145,8 +158,11 @@ func _leave_scene(phase: Party.Phase) -> void:
 		player.fade_out(kind, MOMENT_FADE_S)
 
 
-# One firework a game: a Shape Race's as its match is won, a Rally's as the results show the winner.
+# One firework a game: a Shape Race's as its match is won, a Rally's with its ending's burst, or, without an ending, as
+# the results show the winner.
 func _follow_winners(host: HostPage, party: Party) -> void:
+	if host.party_host.podium != null:
+		_ended_race = host.party_host.race.session
 	if player.held():
 		return
 	# "Play here" has no Shape Race at all.
@@ -159,7 +175,8 @@ func _follow_winners(host: HostPage, party: Party) -> void:
 		_cheered_match = game_match
 		player.play(List.FIREWORK)
 	var result := party.last_result
-	if party.phase == Party.Phase.RESULTS and host.party_host.race.session != null and result != null \
+	var session := host.party_host.race.session
+	if party.phase == Party.Phase.RESULTS and session != null and session != _ended_race and result != null \
 			and result != _cheered_result and result.kind == Result.Game.RALLY and _names_a_winner(party, result):
 		_cheered_result = result
 		player.play(List.FIREWORK)
