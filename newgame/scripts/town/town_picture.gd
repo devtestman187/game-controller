@@ -3,8 +3,6 @@ extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
-const Piece := preload("res://scripts/shape/shape_piece.gd")
-const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Stand := preload("res://scripts/town/town_stand.gd")
 
 ## The most the picture is wide or high, in the stand's units.
@@ -20,7 +18,7 @@ static func add(m: Models.Mesher, puzzle: Puzzle) -> void:
 	var shapes: Array[PackedVector2Array] = []
 	var box := Rect2()
 	for piece in puzzle.pieces:
-		var corners := _corners(piece)
+		var corners := piece.on_target(CIRCLE_CORNERS)
 		if shapes.is_empty():
 			box = Rect2(corners[0], Vector2.ZERO)
 		for corner in corners:
@@ -36,16 +34,6 @@ static func add(m: Models.Mesher, puzzle: Puzzle) -> void:
 		for corner in shapes[i]:
 			up.append(Vector2(corner.x - foot.x, foot.y - corner.y) * scale + Vector2(0, Stand.HIGH + 0.5))
 		_slab(m, up, i * STEP, puzzle.pieces[i].color)
-
-
-static func _corners(piece: Piece) -> PackedVector2Array:
-	var outline := piece.outline
-	if outline.kind != Outline.Kind.CIRCLE:
-		return outline.placed(piece.target, piece.target_angle_deg)
-	var out := PackedVector2Array()
-	for i in CIRCLE_CORNERS:
-		out.append(piece.target + Vector2.from_angle(TAU * i / CIRCLE_CORNERS) * outline.radius)
-	return out
 
 
 static func _slab(m: Models.Mesher, shape: PackedVector2Array, forward: float, color: Color) -> void:

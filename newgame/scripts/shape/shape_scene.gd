@@ -37,7 +37,7 @@ const Finale := preload("res://scripts/shape/shape_finale.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
-const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
+const Constants := preload("res://scripts/shape/shape_constants.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const TuningPage := preload("res://scripts/shape/shape_tuning_page.gd")
@@ -260,7 +260,7 @@ func _deal(puzzle: Puzzle) -> void:
 	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone, 1.0 if tv else values.stick_size)
 	# One of the starts the puzzle checker proves, so no round gets a layout nobody has checked.
 	var rng := RandomNumberGenerator.new()
-	rng.seed = randi_range(0, Tray.TRAY_START_COUNT - 1)
+	rng.seed = randi_range(0, Constants.TRAY_START_COUNT - 1)
 	game = Round.new(puzzle, rng, fit, values)
 	print(game.board.tuning.log_line(puzzle.id))
 	# Before the board is built anew, so that the last picture leaves the old one.

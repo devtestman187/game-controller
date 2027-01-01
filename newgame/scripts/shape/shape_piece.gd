@@ -15,3 +15,13 @@ var target_angle_deg: float = 0.0
 var rotated: bool = false
 ## A piece two team players carry together; for one player it is an ordinary piece.
 var big: bool = false
+
+
+## Its corners where it belongs, in board units; a circle gets this many, the first at its right.
+func on_target(circle_corners: int) -> PackedVector2Array:
+	if outline.kind != Outline.Kind.CIRCLE:
+		return outline.placed(target, target_angle_deg)
+	var out := PackedVector2Array()
+	for i in circle_corners:
+		out.append(target + Vector2.from_angle(TAU * i / circle_corners) * outline.radius)
+	return out

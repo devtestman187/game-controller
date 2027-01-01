@@ -11,7 +11,7 @@ const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 
 ## Every puzzle must fit the tray at the starts 0 up to this.
-const TRAY_START_COUNT := 200
+const TRAY_START_COUNT := Constants.TRAY_START_COUNT
 ## The start the overflow is measured at, as today's checker does.
 const OVERFLOW_START := 1
 ## How far past an edge, in board units, still counts as inside: rounding of turned corners.

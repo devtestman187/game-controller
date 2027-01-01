@@ -54,6 +54,8 @@ const TRAY_GAP := 2.0
 const START_X := 8.0
 ## Start angles are drawn again this often when the pieces do not fit the tray.
 const DEAL_ATTEMPTS := 60
+## A round starts as one of the starts 0 up to this; the puzzle checker proves every one of them.
+const TRAY_START_COUNT := 200
 ## The least a turned piece starts away from a correct angle, so that it does not look almost right.
 const LEVEL_START_DEG: Dictionary[String, float] = {"easy": 30.0, "medium": 60.0, "hard": 90.0}
 

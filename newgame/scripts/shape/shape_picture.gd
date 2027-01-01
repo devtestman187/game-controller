@@ -2,7 +2,6 @@
 extends Control
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
-const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Style := preload("res://scripts/style.gd")
 
 const EDGE_PX := 1.5
@@ -20,11 +19,7 @@ func _draw() -> void:
 	var shapes: Array[PackedVector2Array] = []
 	var box := Rect2()
 	for piece in puzzle.pieces:
-		var corners := piece.outline.placed(piece.target, piece.target_angle_deg)
-		if piece.outline.kind == Outline.Kind.CIRCLE:
-			corners = PackedVector2Array()
-			for i in CIRCLE_CORNERS:
-				corners.append(piece.target + Vector2.from_angle(TAU * i / CIRCLE_CORNERS) * piece.outline.radius)
+		var corners := piece.on_target(CIRCLE_CORNERS)
 		if shapes.is_empty():
 			box = Rect2(corners[0], Vector2.ZERO)
 		for corner in corners:
