@@ -33,7 +33,7 @@ func _limiters() -> int:
 
 
 func test_a_mix_far_over_the_top_comes_out_at_most_at_minus_1_db() -> void:
-	var gate := MusicGate.new()
+	var gate := MusicGate.new(null)
 	var capture := AudioEffectCapture.new()
 	capture.buffer_length = 2.0
 	AudioServer.add_bus_effect(0, capture)
