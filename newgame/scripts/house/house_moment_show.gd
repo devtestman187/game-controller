@@ -5,6 +5,7 @@
 extends RefCounted
 
 const HouseTown := preload("res://scripts/house/house_town.gd")
+const HouseView := preload("res://scripts/house/house_view.gd")
 const Moment := preload("res://scripts/house/house_moment.gd")
 const Act := preload("res://scripts/house/house_moment_act.gd")
 const Plus := preload("res://scripts/house/house_moment_plus.gd")
@@ -147,11 +148,7 @@ func _row_eye() -> Transform3D:
 
 
 static func _seen(part: MeshInstance3D, camera: Camera3D) -> Rect2:
-	var box := part.mesh.get_aabb()
-	var out := Rect2(camera.unproject_position(part.global_transform * box.get_endpoint(0)), Vector2.ZERO)
-	for corner in range(1, 8):
-		out = out.expand(camera.unproject_position(part.global_transform * box.get_endpoint(corner)))
-	return out
+	return HouseView.seen(camera, part.mesh.get_aabb(), part.global_transform)
 
 
 ## Ends it at once, at any time: the town stands as after the game.

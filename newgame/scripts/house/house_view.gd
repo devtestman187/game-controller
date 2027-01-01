@@ -57,6 +57,14 @@ func write(signs: Signs, camera: Camera3D, lots: Array[ViewLot], spots: Array[Ve
 	signs.place(lots, feet, tops, wide, 0.0 if to_the_edge else screen.y - bottom_px())
 
 
+## What `box`, placed by `place`, covers on the camera's screen.
+static func seen(camera: Camera3D, box: AABB, place := Transform3D.IDENTITY) -> Rect2:
+	var out := Rect2(camera.unproject_position(place * box.get_endpoint(0)), Vector2.ZERO)
+	for i in range(1, 8):
+		out = out.expand(camera.unproject_position(place * box.get_endpoint(i)))
+	return out
+
+
 # A page that keeps much more than the layout's button (a phone's inset is less) has a taller button of its own
 # there, which no house may stand beside and no writing under.
 func _held() -> bool:

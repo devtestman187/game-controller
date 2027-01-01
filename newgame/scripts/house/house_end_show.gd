@@ -8,6 +8,7 @@ const EndFireworks := preload("res://scripts/house/house_end_fireworks.gd")
 const Finale := preload("res://scripts/house/house_end_sky.gd")
 const DUSK_SHADER := preload("res://scripts/house/house_end_dusk.gdshader")
 const HouseTown := preload("res://scripts/house/house_town.gd")
+const HouseView := preload("res://scripts/house/house_view.gd")
 const HouseCrown := preload("res://scripts/house/house_crown.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
@@ -202,15 +203,10 @@ func _place_fireworks() -> void:
 
 # What the toy covers on the screen, `over` higher than it stands.
 func _toy_box(toy: Node3D, over: float) -> Rect2:
-	var camera := _view.camera
 	var foot := (toy.get_parent() as Node3D).position + toy.position
 	var from := foot - Vector3(Layout.TOY_STANDING_HALF + TOY_MARGIN, TOY_MARGIN, Layout.TOY_DEEP_HALF)
-	var all := AABB(from, Vector3(Layout.TOY_STANDING_HALF * 2.0 + TOY_MARGIN * 2.0, Layout.TOY_HIGH + over,
-		Layout.TOY_DEEP_HALF * 2.0))
-	var out := Rect2(camera.unproject_position(all.get_endpoint(0)), Vector2.ZERO)
-	for i in range(1, 8):
-		out = out.expand(camera.unproject_position(all.get_endpoint(i)))
-	return out
+	return HouseView.seen(_view.camera, AABB(from, Vector3(Layout.TOY_STANDING_HALF * 2.0 + TOY_MARGIN * 2.0,
+		Layout.TOY_HIGH + over, Layout.TOY_DEEP_HALF * 2.0)))
 
 
 # A sheet across the picture, facing the camera, from over its top down to where it meets the lawn.

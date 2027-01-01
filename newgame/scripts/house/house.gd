@@ -9,7 +9,6 @@ const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const HousePrizes := preload("res://scripts/house/house_prizes.gd")
 const HouseMotion := preload("res://scripts/house/house_motion.gd")
 const HousePaint := preload("res://scripts/house/house_paint.gd")
-const Sizes := preload("res://scripts/house/house_sizes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Step := preload("res://scripts/town/town_step.gd")
 const TownMesh := preload("res://scripts/town/town_mesh.gd")
@@ -65,10 +64,9 @@ func _process(delta: float) -> void:
 
 func _prize_ids() -> PackedInt32Array:
 	var out := PackedInt32Array()
-	var foot := Sizes.BASE_HIGH
-	for each in _shown:
-		out.append(HouseMotion.prize_id(_look.color, foot))
-		foot = HouseMesh.floor_top(each, foot)
+	var feet := HouseMesh.feet(_shown)
+	for i in _shown.size():
+		out.append(HouseMotion.prize_id(_look.color, feet[i]))
 	return out
 
 
@@ -84,13 +82,12 @@ func steps(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart := fa
 		return out
 	var new_floors: Dictionary[String, HouseFloor] = {}
 	var new_feet: Dictionary[String, float] = {}
-	var foot := Sizes.BASE_HIGH
-	for each in wanted:
-		var key := _floor_name(each, _look, houses, foot)
+	var feet := HouseMesh.feet(wanted)
+	for i in wanted.size():
+		var key := _floor_name(wanted[i], _look, houses, feet[i])
 		if not _parts.has(key):
-			new_floors[key] = each
-			new_feet[key] = foot
-		foot = HouseMesh.floor_top(each, foot)
+			new_floors[key] = wanted[i]
+			new_feet[key] = feet[i]
 	for each: HouseFloor in new_floors.values():
 		out.append_array(HousePrizes.ready_steps(each, _look))
 	if not _parts.has(_name(_look, houses, "base")):
@@ -188,10 +185,7 @@ func _place_flag(floors: Array[HouseFloor], look: PlayerLook, houses: int) -> vo
 		var made := HouseMesh.new()
 		made.add_flag(look, houses, 0.0, gold_flag)
 		_parts[key] = made.mesh(HousePaint.material())
-	var top := Sizes.BASE_HIGH
-	for each in floors:
-		top = HouseMesh.floor_top(each, top)
-	_show(_flag, _parts[key], top)
+	_show(_flag, _parts[key], HouseMesh.feet(floors)[-1])
 	show_flag(_flag_shown)
 
 
@@ -210,19 +204,18 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 	var made := HouseMesh.new()
 	_base(look, houses)
 	_put(made, _name(look, houses, "base"), 0.0)
-	var foot := Sizes.BASE_HIGH
+	var feet := HouseMesh.feet(floors)
 	for i in floors.size() - int(alone):
-		_floor(floors[i], look, houses, foot)
-		_put(made, _floor_name(floors[i], look, houses, foot), foot)
-		foot = HouseMesh.floor_top(floors[i], foot)
+		_floor(floors[i], look, houses, feet[i])
+		_put(made, _floor_name(floors[i], look, houses, feet[i]), feet[i])
 	_show(_newest, null, 0.0)
 	if not alone:
 		_top(look, houses)
-		_put(made, _name(look, houses, _roof_piece()), foot)
+		_put(made, _name(look, houses, _roof_piece()), feet[-1])
 		_show(_roof, null, 0.0)
 	else:
-		_show(_newest, _floor(floors[-1], look, houses, foot), foot)
-		_show(_roof, _top(look, houses), HouseMesh.floor_top(floors[-1], foot))
+		_show(_newest, _floor(floors[-1], look, houses, feet[-2]), feet[-2])
+		_show(_roof, _top(look, houses), feet[-1])
 	_show(_body, made.mesh(HousePaint.material()), 0.0)
 	_place_flag(floors, look, houses)
 	_shown = floors
@@ -245,10 +238,9 @@ static func _show(node: MeshInstance3D, mesh: ArrayMesh, foot: float) -> void:
 # heights, and the roof and flag kinds, which are few. Another color set, hat or width goes with the rest.
 func _keep_standing(floors: Array[HouseFloor], look: PlayerLook, houses: int) -> void:
 	var kept: Array[String] = [_name(look, houses, "base")]
-	var foot := Sizes.BASE_HIGH
-	for each in floors:
-		kept.append(_floor_name(each, look, houses, foot))
-		foot = HouseMesh.floor_top(each, foot)
+	var feet := HouseMesh.feet(floors)
+	for i in floors.size():
+		kept.append(_floor_name(floors[i], look, houses, feet[i]))
 	var roof := _name(look, houses, "roof ")
 	var flag := _name(look, houses, "flag ")
 	for key: String in _parts.keys():

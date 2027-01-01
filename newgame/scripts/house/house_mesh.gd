@@ -69,6 +69,14 @@ static func floor_top(each: HouseFloor, foot: float) -> float:
 	return foot + Sizes.PART * each.parts()
 
 
+## Where each floor of a house stands, from the lowest, and last where the roof does.
+static func feet(floors: Array[HouseFloor]) -> Array[float]:
+	var out: Array[float] = [Sizes.BASE_HIGH]
+	for each in floors:
+		out.append(floor_top(each, out[-1]))
+	return out
+
+
 ## How much larger than a plain floor's a floor's stars are drawn: a golden floor's as large as its roof's width
 ## lets them be, up to STAR_GOLD_MOST.
 static func star_size(each: HouseFloor, houses: int) -> float:
