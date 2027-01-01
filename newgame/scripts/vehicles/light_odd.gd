@@ -128,7 +128,10 @@ static func _wings(m: Pen, side: float, c: Color) -> void:
 		Vector3(side * 1.18, 1.04, -0.8), Vector3(side * 0.4, 1.04, -0.75)],
 		[Vector3(side * 0.4, 1.24, -1.85), Vector3(side * 1.18, 1.18, -1.45),
 		Vector3(side * 1.18, 1.18, -0.8), Vector3(side * 0.4, 1.24, -0.75)], c)
-	Shapes.box(m, Vector3(side * 1.18, 1.14, -1.14), Vector3(0.12, 0.24, 0.72), Pen.CREAM)
+	m.quad([Vector3(side * 1.24, 1.02, -1.5), Vector3(side * 1.24, 1.02, -0.78), Vector3(side * 1.24, 1.26, -0.78),
+		Vector3(side * 1.24, 1.26, -1.5)], Pen.CREAM, Vector3(side, 0, 0))
+	m.quad([Vector3(side * 1.08, 1.2, -1.47), Vector3(side * 1.24, 1.2, -1.47), Vector3(side * 1.24, 1.2, -0.8),
+		Vector3(side * 1.08, 1.2, -0.8)], Pen.CREAM)
 	m.slab([Vector3(side * 0.5, 0.96, 0.85), Vector3(side * 0.5, 0.96, 1.5),
 		Vector3(side * 0.62, 0.96, 1.5), Vector3(side * 0.62, 0.96, 0.85)],
 		[Vector3(side * 1.06, 1.34, 1.4), Vector3(side * 1.06, 1.34, 1.95),

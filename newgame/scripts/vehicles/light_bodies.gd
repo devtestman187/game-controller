@@ -51,7 +51,8 @@ static func body(m: Models.Mesher, animal: String, ink: Color) -> void:
 	m.add_shifted(p)
 
 
-# A dark tire with a pale hub on its outer side; a wheel in the middle shows both sides.
+# A dark tire, closed at both ends as the far wheels are seen from inside, with a pale hub on its outer side; a wheel
+# in the middle has one on each side.
 static func _wheel(m: Pen, at: Transform3D) -> void:
 	var size := at.basis.get_scale()
 	var radius := CarParts.WHEEL_RADIUS * size.y
@@ -59,10 +60,8 @@ static func _wheel(m: Pen, at: Transform3D) -> void:
 	var sides := SIDES_BIG if radius > BIG_RADIUS else SIDES
 	var middle := at.origin
 	Road.tube(m, [middle - half, middle + half], Vector2(radius, radius), Kit.INK, sides)
-	var shown: Array[float] = [signf(middle.x)]
-	if is_zero_approx(middle.x):
-		shown = [-1.0, 1.0]
-	for side in shown:
+	for side: float in [-1.0, 1.0]:
 		var face := middle + half * side
 		Road.cap(m, face, Vector3(side, 0, 0), Vector2(radius, sides), Kit.INK)
-		Road.cap(m, face + Vector3(0.02 * side, 0, 0), Vector3(side, 0, 0), Vector2(radius * 0.52, 6), Kit.CREAM)
+		if is_zero_approx(middle.x) or side == signf(middle.x):
+			Road.cap(m, face + Vector3(0.02 * side, 0, 0), Vector3(side, 0, 0), Vector2(radius * 0.52, 6), Kit.CREAM)
