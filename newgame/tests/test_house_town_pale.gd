@@ -98,6 +98,29 @@ func test_the_floors_stand_as_told_before_and_after_they_are_built() -> void:
 	eq(_grown(town), [3.0, 3.0], "kept by floors built anew")
 
 
+## The board before the last game says the same at every picture once its floor has risen.
+func test_saying_the_same_again_writes_nothing() -> void:
+	var town := await _town(2, 3)
+	_say(town, 1.0, 2.0, 5.0)
+	# Put elsewhere by hand: what is still so after the next picture was not written again.
+	var paint := town.pale_of(0).material_override as ShaderMaterial
+	paint.set_shader_parameter("grown", 0.25)
+	paint.set_shader_parameter("glint", 0.5)
+	town.toy_of(0).position.y = 50.0
+	_say(town, 1.0, 2.0, 5.0)
+	eq([paint.get_shader_parameter("grown"), paint.get_shader_parameter("glint"), town.toy_of(0).position.y],
+		[0.25, 0.5, 50.0], "after the same again")
+	_say(town, 1.5, 2.5, 6.0)
+	eq([paint.get_shader_parameter("grown"), paint.get_shader_parameter("glint")], [1.5, 6.0], "after another")
+	_toys_at(town, ROOF + 2.5)
+
+
+func _say(town: HouseTown, grown: float, lift: float, glint: float) -> void:
+	town.show_pale(grown, 1.0)
+	town.lift_toys(lift)
+	town.shine_pale(glint)
+
+
 func test_the_toys_are_lifted_in_any_order() -> void:
 	var town := HouseTown.new()
 	await mount(town, SCREEN)

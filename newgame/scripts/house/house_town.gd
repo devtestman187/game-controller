@@ -9,6 +9,7 @@ signal lot_stood(index: int, holder: Node3D)
 const House := preload("res://scripts/house/house.gd")
 const HouseFree := preload("res://scripts/house/house_free.gd")
 const HousePale := preload("res://scripts/house/house_pale.gd")
+const HouseLast := preload("res://scripts/house/house_last.gd")
 const HouseFloor := preload("res://scripts/house/house_floor.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
@@ -63,6 +64,8 @@ var _signed: Array = []
 var _pale_grown := 0.0
 var _pale_alpha := 1.0
 var _lift := 0.0
+## What shine_pale was last told; floors built later start without a shine.
+var _glint := HouseLast.NO_SHINE
 var _crown_share := 0.0
 var _crown_lot := 0
 
@@ -140,8 +143,7 @@ func show_crown(on: bool) -> void:
 
 
 func house_of(index: int) -> House:
-	var holder := _holder(index)
-	return null if holder == null else holder.get_node_or_null("House") as House
+	return _built.get_node_or_null("Lot%d/House" % index) as House
 
 
 func toy_of(index: int) -> Node3D:
@@ -154,12 +156,14 @@ func writing_of(index: int) -> Writing:
 
 
 func pale_of(index: int) -> HousePale:
-	var holder := _holder(index)
-	return null if holder == null else holder.get_node_or_null("Pale") as HousePale
+	return _built.get_node_or_null("Lot%d/Pale" % index) as HousePale
 
 
-## Every lot's pale floors: `grown` of them stand, the last one part grown, seen by `alpha`.
+## Every lot's pale floors: `grown` of them stand, the last one part grown, seen by `alpha`. A page says this, and
+## lift_toys and shine_pale, at every picture: nothing is done while it stays the same.
 func show_pale(grown: float, alpha: float) -> void:
+	if grown == _pale_grown and alpha == _pale_alpha:
+		return
 	_pale_grown = grown
 	_pale_alpha = alpha
 	for i in Layout.HOUSES_MOST:
@@ -179,6 +183,9 @@ func _flag_by_pale(index: int) -> void:
 
 ## A shine over every lot's pale floors, its middle `at` over their foot; house_last.NO_SHINE for none.
 func shine_pale(at: float) -> void:
+	if at == _glint:
+		return
+	_glint = at
 	for i in Layout.HOUSES_MOST:
 		var pale := pale_of(i)
 		if pale != null:
@@ -187,6 +194,8 @@ func shine_pale(at: float) -> void:
 
 ## Every toy stands this far over its roof.
 func lift_toys(height: float) -> void:
+	if height == _lift:
+		return
 	_lift = height
 	for i in Layout.HOUSES_MOST:
 		var toy := toy_of(i)
@@ -213,7 +222,7 @@ func tallest() -> float:
 
 ## Where the camera stands for the whole row as the town is now; the moment after a game starts and ends there.
 func row_eye() -> Transform3D:
-	return _eye()
+	return _view().eye()
 
 
 ## The places the row is laid out for: every lot while a free one is shown (the lobby), else only the taken ones.
@@ -250,17 +259,6 @@ func _view() -> View:
 	return out
 
 
-func _eye() -> Transform3D:
-	return _view().eye()
-
-
-func _crown_wrong() -> bool:
-	var surround := _built.get_node_or_null("Surroundings")
-	if surround == null:
-		return crown_asked
-	return (surround.get_node("Crown") as Node3D).visible != crown_asked
-
-
 ## steps() aims nothing while posed, or the picture would jump; whoever ends the moment aims here what came due.
 func aim_if_due() -> void:
 	if _aim_is_due():
@@ -269,13 +267,15 @@ func aim_if_due() -> void:
 
 
 func _aim_is_due() -> bool:
-	return camera.transform != _eye() or _aimed != _eye() or _crown_wrong() \
+	var eye := _view().eye()
+	var crown := _built.get_node_or_null("Surroundings/Crown") as Node3D
+	return camera.transform != eye or _aimed != eye or (crown != null and crown.visible) != crown_asked \
 		or Vector2(crown_under, tallest()) != _hung or not is_equal_approx(GoalLine.height_in(_built), _crown_at())
 
 
 func _aim() -> void:
 	aims += 1
-	camera.transform = _eye()
+	camera.transform = _view().eye()
 	_aimed = camera.transform
 	var surround := _built.get_node("Surroundings") as Node3D
 	Surround.show_crown(surround, crown_asked, _sky_height())
