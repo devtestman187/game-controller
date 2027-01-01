@@ -183,8 +183,7 @@ func _ready() -> void:
 	_street.own_toy = kind == Kind.PHONE
 	_street.saves = kind == Kind.PHONE or _finger()
 	_street.open()
-	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it. Elsewhere a press made
-	# before this page was there counts now.
+	# A TV goes straight to the lobby, the title waiting behind it. Elsewhere a press made before this page counts now.
 	if kind == Kind.TV:
 		asked.emit(&"host")
 	else:
@@ -213,12 +212,13 @@ func _process(delta: float) -> void:
 			ahead.step()
 
 
-# Ahead of the GUI. A child gets an event first; none that steers takes it from here.
+# Ahead of the GUI, after the children, of whom none that steers takes it. Only a press looks for the page in front.
 func _input(event: InputEvent) -> void:
 	_street.touched(event)
-	_watch()
-	if _fresh.swallows(event):
-		get_viewport().set_input_as_handled()
+	if Fresh.is_press(event):
+		_watch()
+		if _fresh.press():
+			get_viewport().set_input_as_handled()
 
 
 ## Lets the pages' own time pass.
