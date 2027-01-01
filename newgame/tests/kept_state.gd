@@ -42,5 +42,6 @@ func restore() -> void:
 
 
 func _limited() -> Array[KeptFew]:
-	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built, TownCup._parts, TownReward._built, TownToy._built,
-		ToyMeshes._built, ToyMeshes._pieces, DollHead._heads, Head._painted, WorkerMeshes._built]
+	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built,
+		TownCup._parts, TownReward._built, TownToy._built, ToyMeshes._built, ToyMeshes._pieces, DollHead._heads,
+		Head._painted, WorkerMeshes._built]

@@ -98,7 +98,7 @@ static func prize_id(color: int, foot: float) -> int:
 
 
 static func code(kind: Kind, id: int, share := 1.0, cup := false) -> float:
-	return (GLEAM_STEP if cup else 0) +kind * KIND_STEP + id + clampf(share, 0.0, 1.0) * SHARE_SPAN
+	return (GLEAM_STEP if cup else 0) + kind * KIND_STEP + id + clampf(share, 0.0, 1.0) * SHARE_SPAN
 
 
 static func kind_of(mark: Vector2) -> Kind:

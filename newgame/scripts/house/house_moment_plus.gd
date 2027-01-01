@@ -7,7 +7,7 @@ const House := preload("res://scripts/house/house.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const HouseMesh := preload("res://scripts/house/house_mesh.gd")
 const Layout := preload("res://scripts/house/house_layout.gd")
-const Moment :=preload("res://scripts/house/house_moment.gd")
+const Moment := preload("res://scripts/house/house_moment.gd")
 const Style := preload("res://scripts/style.gd")
 
 ## Gold with an ink edge, this many px on a picture SCREEN_HIGH_PX high (players are as young as 6), and the edge's

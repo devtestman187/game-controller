@@ -240,7 +240,7 @@ func _commit(floors: Array[HouseFloor], look: PlayerLook, houses: int, apart: bo
 		_put(made, _name(look, houses, _roof_piece()), foot)
 		_show(_roof, null, 0.0)
 	else:
-		_show(_newest,_floor(floors[-1], look, houses, foot), foot)
+		_show(_newest, _floor(floors[-1], look, houses, foot), foot)
 		_show(_roof, _top(look, houses), HouseMesh.floor_top(floors[-1], foot))
 	_show(_body, made.mesh(HousePaint.material()), 0.0)
 	_place_flag(floors, look, houses)
