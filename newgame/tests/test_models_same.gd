@@ -76,6 +76,17 @@ func test_loose_triangles_keep_every_corner() -> void:
 	_same(&"flat", [p[0], p[1], p[1], PAINT, Vector3.UP])
 
 
+## Few corners: the engine warns of each that has no way out, and makes its normal zero.
+func test_a_shape_with_no_size_one_way_or_no_normals_keeps_every_corner() -> void:
+	_same(&"ball", [AT, Vector3(1, 0, 1), PAINT, Vector2i(4, 3), PI])
+	_same(&"cylinder", [AT, Vector3(1, 1, 0), PAINT, 3])
+	_same(&"cylinder", [AT, Vector3(1, 0.5, 0), PAINT, 3])
+	# Normals handed in that are no numbers: no comparison with them is true.
+	var none := Vector3(NAN, NAN, NAN)
+	_same(&"tri", [PackedVector3Array([AT, AT + Vector3.RIGHT, AT + Vector3.BACK]), PAINT,
+		PackedVector3Array([none, none, none])])
+
+
 func test_the_triangles_of_each_shape() -> void:
 	var count := func(shape: Callable) -> int:
 		var m := Models.Mesher.new()

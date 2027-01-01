@@ -57,7 +57,7 @@ class Mesher:
 	func _face(p: PackedVector3Array, n: PackedVector3Array, at: Vector3i, color: Color) -> void:
 		var a := p[at.x]
 		# Godot's front faces are clockwise.
-		if (p[at.y] - a).cross(p[at.z] - a).dot(n[at.x] + n[at.y] + n[at.z]) > 0.0:
+		if not (p[at.y] - a).cross(p[at.z] - a).dot(n[at.x] + n[at.y] + n[at.z]) <= 0.0:
 			at = Vector3i(at.x, at.z, at.y)
 		_points.append(a)
 		_points.append(p[at.y])

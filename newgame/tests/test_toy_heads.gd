@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 const Heads := preload("res://scripts/toys/heads.gd")
 const Head := preload("res://scripts/toys/head.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
-const ToyMeshes :=preload("res://scripts/toys/toy_meshes.gd")
+const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Alone := preload("res://tests/toy_alone.gd")
 

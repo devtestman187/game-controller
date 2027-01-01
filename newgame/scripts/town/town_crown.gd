@@ -38,6 +38,9 @@ static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstan
 	if not _built.has(away):
 		var mesh := _carved(material)
 		_built[away] = TownMesh.gray(mesh, material) if away else mesh
+	# A holder of the crown alone has no body.
+	if toy.has_node("Body") and not toy.get_meta(Toy.FOR_CROWN, false):
+		push_warning("a crown on a toy not made for one: its hat stays as it is")
 	var out := TownMesh.node(toy, "Crown", _built[away])
 	var place: Transform3D = toy.get_meta(Toy.CROWN_PLACE, Transform3D.IDENTITY)
 	out.transform = Transform3D(Basis.IDENTITY, Vector3(0, HEAD_TOP, 0)) * place

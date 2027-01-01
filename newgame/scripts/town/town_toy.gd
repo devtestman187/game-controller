@@ -36,6 +36,8 @@ const ARM_SHADE := 0.25
 ## On the body of a toy made for a crown, where its hat or halo is worn another way there: its two bodies.
 const UNDER_CROWN := &"body_under_crown"
 const BARE := &"body_bare"
+## On a toy made for a crown.
+const FOR_CROWN := &"for_crown"
 ## On a toy: where its animal's head wants the crown, against the usual place.
 const CROWN_PLACE := &"crown_place"
 ## An angel's halo is at most this high over the head's middle, in head radii, so that the toy stays in the room the
@@ -163,14 +165,15 @@ func make(look: PlayerLook, arms_up := false, away := false, crowned := false) -
 		TownMesh.node(out, part, null)
 	var place: Transform3D = _head_code().call("crown_place", look.animal)
 	out.set_meta(CROWN_PLACE, place)
-	_dress_toy(out, look, arms_up, away, crowned)
+	out.set_meta(FOR_CROWN, crowned)
+	_dress_toy(out, look, arms_up, away)
 	return out
 
 
 ## Changes a made toy's meshes to this look and pose, keeping its nodes and the crown on it.
 func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
+	_dress_toy(toy, look, arms_up, away)
 	var crown := toy.get_node_or_null("Crown") as Node3D
-	_dress_toy(toy, look, arms_up, away, crown != null)
 	if crown != null:
 		wear_crown(toy, crown.visible)
 
@@ -187,11 +190,11 @@ static func arm(toy: Node3D, side: int) -> MeshInstance3D:
 	return toy.get_node(ARMS[side]) as MeshInstance3D
 
 
-func _dress_toy(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool, crowned: bool) -> void:
+func _dress_toy(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
 	var body := toy.get_node("Body") as MeshInstance3D
 	body.mesh = _body_mesh(look, arms_up, away)
 	# A meta set to null is taken off.
-	var two := crowned and _changes_under_crown(look)
+	var two: bool = toy.get_meta(FOR_CROWN, false) and _changes_under_crown(look)
 	body.set_meta(BARE, body.mesh if two else null)
 	body.set_meta(UNDER_CROWN, _body_mesh(_under_crown(look), arms_up, away, CROWN_HALO) if two else null)
 	for side in 2:
