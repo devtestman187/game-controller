@@ -10,6 +10,7 @@ const VERSION := 1
 const VOLUMES: Array[int] = [0, 20, 40, 60, 80, 100]
 const FIRST_VOLUME := 60
 const VOLUME_KEY := "volume"
+const VOICES_KEY := "voices"
 const OFF := "off"
 const OFF_WORDS := "Off"
 
@@ -22,6 +23,8 @@ var volume := FIRST_VOLUME
 ## Each a file of the list, OFF, or "" for the list's first piece of that game.
 var rally := ""
 var shape := ""
+## The two hosts who talk during the games.
+var voices := true
 
 
 ## The choices of the default file, read once: the rows that change them and the player that follows them share it.
@@ -44,11 +47,15 @@ static func load_from(file_path: String) -> Same:
 		var file: Variant = held.get(game)
 		if typeof(file) == TYPE_STRING:
 			out.set(game, file)
+	var talk: Variant = held.get(VOICES_KEY)
+	if typeof(talk) == TYPE_BOOL:
+		out.voices = talk
 	return out
 
 
 func save() -> Error:
-	return SavedJson.write(path, VERSION, {VOLUME_KEY: volume, "rally": rally, "shape": shape})
+	return SavedJson.write(path, VERSION,
+		{VOLUME_KEY: volume, "rally": rally, "shape": shape, VOICES_KEY: voices})
 
 
 ## The piece that plays in `game`; null for Off, or where the list has none.
