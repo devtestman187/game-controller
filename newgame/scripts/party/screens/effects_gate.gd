@@ -79,6 +79,8 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 		player.stop_all()
 		player.pause_short(false)
 		_race_engines.stop_all()
+		_cheered_match = null
+		_ended_race = null
 	_sample(joined, volume)
 	if not _listening:
 		return
@@ -161,13 +163,19 @@ func _leave_scene(phase: Party.Phase) -> void:
 # One firework a game: a Shape Race's as its match is won, a Rally's with its ending's burst, or, without an ending, as
 # the results show the winner.
 func _follow_winners(host: HostPage, party: Party) -> void:
-	if host.party_host.podium != null:
-		_ended_race = host.party_host.race.session
-	if player.held():
-		return
+	var session := host.party_host.race.session
 	# "Play here" has no Shape Race at all.
 	var shape := host.party_host.shape
 	var game_match: Match = null if shape == null else shape.game_match
+	# Both are kept only while their game stands, so that no finished game stays in memory.
+	if host.party_host.podium != null:
+		_ended_race = session
+	elif session != _ended_race:
+		_ended_race = null
+	if game_match != _cheered_match:
+		_cheered_match = null
+	if player.held():
+		return
 	# party.kind() is the next game's from the results on.
 	if party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE and game_match != null \
 			and game_match != _cheered_match and game_match.phase == Match.Phase.OVER \
@@ -175,7 +183,6 @@ func _follow_winners(host: HostPage, party: Party) -> void:
 		_cheered_match = game_match
 		player.play(List.FIREWORK)
 	var result := party.last_result
-	var session := host.party_host.race.session
 	if party.phase == Party.Phase.RESULTS and session != null and session != _ended_race and result != null \
 			and result != _cheered_result and result.kind == Result.Game.RALLY and _names_a_winner(party, result):
 		_cheered_result = result

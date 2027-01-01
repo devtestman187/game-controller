@@ -89,6 +89,21 @@ func test_a_dot_takes_its_cars_color_whatever_the_car_is_called() -> void:
 	map.free()
 
 
+## A car that is not in the next race has no head there: drawn from the last race's place, its picture would be missing.
+func test_the_next_race_keeps_no_car_of_the_last_one() -> void:
+	var map := HudMap.new()
+	map.size = Vector2(200, 200)
+	map.player_id = "s5"
+	map.show_cars(RaceSession.new(Options.new(), 1, [RacePlayer.new("s5", 4), RacePlayer.new("s8", 7)] as Array[RacePlayer]))
+	# A car with no place on the map reads as the board's corner.
+	var nowhere := map.on_map(Vector2.ZERO)
+	check(map.dot_at("s8") != nowhere, "s8 is on the map in its own race")
+	map.show_cars(RaceSession.new(Options.new(), 1, [RacePlayer.new("s5", 4)] as Array[RacePlayer]))
+	eq(map.dot_at("s8"), nowhere, "s8 in a race without it")
+	check(map.dot_at("s5") != nowhere, "s5 is on the map")
+	map.free()
+
+
 func test_loop_b_box_keeps_its_boards_shape_in_the_width_left() -> void:
 	for i in SCREENS.size():
 		var hud: Hud = await _full_hud("loop_b", SCREENS[i])

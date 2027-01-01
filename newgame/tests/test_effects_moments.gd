@@ -6,6 +6,7 @@ const EffectsGate := preload("res://scripts/party/screens/effects_gate.gd")
 const Match := preload("res://scripts/shape/shape_match.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const TownState := preload("res://tests/town_state.gd")
+const RallyEnd := preload("res://tests/rally_end.gd")
 
 ## Each sound's kind, in the order the sounds started.
 var _told: Array[String] = []
@@ -127,6 +128,31 @@ func test_a_finished_shape_race_has_one_firework_and_none_again_at_its_results()
 	eq(_times("firework"), 1, "the winners cheer")
 	await _to_phase(Party.Phase.RESULTS)
 	eq(_times("firework"), 1, "once a game, also with two winners")
+
+
+## Its board, pieces and pictures would otherwise stay in memory until the next Shape Race is won.
+func test_a_cheered_shape_race_is_let_go_once_the_party_goes_on() -> void:
+	await _shape_over(0)
+	eq(_times("firework"), 1, "cheered")
+	var finished: WeakRef = weakref(page.host.party_host.shape.game_match)
+	await _to_phase(Party.Phase.RESULTS)
+	check(finished.get_ref() != null, "on the screen under the results")
+	_party().next_step()
+	await _pictures(3)
+	eq(finished.get_ref(), null, "the finished match")
+
+
+func test_a_race_with_an_ending_is_let_go_once_the_party_goes_on() -> void:
+	await _in_game(1, [Result.Game.RALLY, Result.Game.SHAPE_RACE] as Array[int])
+	var finished: WeakRef = weakref(page.host.party_host.race.session)
+	var places: Array[int] = [1]
+	await RallyEnd.in_order(page.host.party_host.race, places, _pictures.bind(1))
+	# The party has one player; the computer's cars come home by the last call.
+	await _to_phase(Party.Phase.RESULTS)
+	check(finished.get_ref() != null, "on the screen under the results")
+	_party().next_step()
+	await _pictures(3)
+	eq(finished.get_ref(), null, "the finished race")
 
 
 func test_a_shape_race_nobody_wins_has_none() -> void:
