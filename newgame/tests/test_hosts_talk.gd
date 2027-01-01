@@ -216,6 +216,51 @@ func test_turned_off_in_a_sentence_it_stops() -> void:
 	eq([_talk.talking(), _sounding()], [false, 0], "stopped")
 
 
+func test_turned_off_the_loaded_recordings_are_let_go() -> void:
+	_make()
+	var kept: WeakRef = weakref(_talk.takes.take("man-a"))
+	check(kept.get_ref() != null, "loaded")
+	_talk.set_on(false)
+	eq([kept.get_ref() == null, _talk.takes.take("man-a") == null], [true, true], "gone and not to be had")
+
+
+func test_turned_on_again_they_load_as_before() -> void:
+	_make()
+	_talk.set_on(false)
+	_talk.set_on(true)
+	_talk.load_ahead(LINES)
+	_talk.step(0.0)
+	_talk.say(_moment("man-a"))
+	# 7 lines of one take each, asked for twice.
+	eq([_loader.asked.size(), _said], [14, ["man-a"] as Array[String]], "asked and said")
+
+
+func test_a_recording_still_loading_when_turned_off_is_not_kept() -> void:
+	_make(false)
+	_loader.holding = true
+	_talk.set_on(true)
+	_talk.load_ahead(LINES)
+	_talk.set_on(false)
+	_loader.holding = false
+	_talk.step(0.0)
+	# Every load begun is taken, as the engine asks, and none stays. No call shows what is kept.
+	eq([_loader.taken.size(), _talk.takes._streams.size()], [7, 0], "taken, kept")
+
+
+func test_turned_on_while_still_loading_nothing_is_asked_twice() -> void:
+	_make(false)
+	_loader.holding = true
+	_talk.set_on(true)
+	_talk.load_ahead(LINES)
+	_talk.set_on(false)
+	_talk.set_on(true)
+	_talk.load_ahead(LINES)
+	_loader.holding = false
+	_talk.step(0.0)
+	_talk.say(_moment("man-a"))
+	eq([_loader.asked.size(), _said], [7, ["man-a"] as Array[String]], "asked once and said")
+
+
 func test_a_pause_stops_the_sentence_and_forgets_it() -> void:
 	_make()
 	_talk.say(_answered("man-a", "woman-b"))

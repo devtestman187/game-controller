@@ -44,6 +44,10 @@ func _init() -> void:
 ## `shapes`: the shell's Shape Race pages.
 func follow(host: HostPage, joined: bool, voices: bool, shapes: ShapeGate = null) -> void:
 	talk.set_on(voices and not joined)
+	if not talk.is_on():
+		# Off, they were let go.
+		_loading = false
+		_shape_loading = false
 	var party: Party = null
 	if host != null and host.party_host != null:
 		party = host.party_host.party

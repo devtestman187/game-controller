@@ -92,6 +92,23 @@ func test_turned_off_in_a_race_they_stop() -> void:
 	check(not _hosts().talk.talking(), "stopped")
 
 
+func test_turned_on_again_in_a_race_they_load_and_talk_as_before() -> void:
+	await _in_race()
+	var loader := _hosts().talk.takes.loader as HostsLoader
+	var first := loader.asked.size()
+	check(first > 0, "loaded")
+	Choices.current().voices = false
+	await _run_for(1)
+	Choices.current().voices = true
+	await _run_for(1)
+	eq(loader.asked.size(), 2 * first, "asked anew")
+	# The player takes what has loaded as it steps, and it was asked for after the last step.
+	await _run_for(1)
+	_said.clear()
+	_sentence()
+	eq(_said, ["man-go"] as Array[String], "talking again")
+
+
 func test_a_pause_stops_the_sentence_and_it_does_not_come_back() -> void:
 	await _in_race()
 	_sentence()

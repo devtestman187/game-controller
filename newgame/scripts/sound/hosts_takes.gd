@@ -31,9 +31,18 @@ func ask(slugs: Array[String]) -> void:
 			var path := FOLDER.path_join("%s-%d.ogg" % [slug, number])
 			if exists.call(path):
 				found.append(path)
-				_waiting.append(path)
-				loader.start(path)
+				# It may still be loading from before a let_go().
+				if not _waiting.has(path):
+					_waiting.append(path)
+					loader.start(path)
 		_paths[slug] = found
+
+
+## Lets the recordings go. A load already begun is still taken, as the engine asks, and then dropped.
+func let_go() -> void:
+	_paths.clear()
+	_bags.clear()
+	_streams.clear()
 
 
 func collect() -> void:
@@ -47,7 +56,13 @@ func collect() -> void:
 		if state == MusicLoader.State.FAILED:
 			push_warning("cannot load the voice " + path)
 			continue
-		_streams[path] = loader.take(path)
+		var stream := loader.take(path)
+		if _wanted(path):
+			_streams[path] = stream
+
+
+func _wanted(path: String) -> bool:
+	return _paths.values().any(func(found: Array) -> bool: return found.has(path))
 
 
 ## The next take of the line; null where it has none to play.

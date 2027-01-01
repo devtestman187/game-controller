@@ -64,7 +64,10 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
+## Turned off, the recordings are let go too: load_ahead() asks for them anew.
 func set_on(on: bool) -> void:
+	if _on and not on:
+		takes.let_go()
 	_on = on
 	if not on:
 		forget()
