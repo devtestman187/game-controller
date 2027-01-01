@@ -152,6 +152,7 @@ func _on_from_results(last: bool) -> void:
 	await _until(func() -> bool: return _party().reward_ms >= 4000, "the floors land")
 	_party().next_step()
 	await _picture()
+	eq(_engines_playing(), 0, "no engine runs after a game")
 	if last:
 		eq(_party().phase, Party.Phase.END, "the end")
 		return
@@ -167,7 +168,7 @@ func _whole_party(sounds: int, music: int, voices: bool) -> void:
 	_said.clear()
 	_engines_heard = 0
 	_music_heard = 0
-	var nodes_before := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var nodes_before := await _still_node_count()
 	var orphans_before := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var choices := Choices.current()
 	choices.sounds = sounds
@@ -205,13 +206,64 @@ func _gone(nodes_before: int, orphans_before: int) -> void:
 	for kind: StringName in EffectsList.FILES:
 		left += _gate().effects.player.sounding(kind).size()
 	eq([left, _gate().hosts.talk.talking()], [0, false], "nothing sounds on")
+	await _sounds_go_on(2.0)
+	_only_the_music("pop-a.ogg", "at the end")
+	var again := page.ending.find_child("NewParty", true, false) as Button
+	past_fresh(again)
+	again.pressed.emit()
+	await settle()
+	check(page.go_back(), "back from the lobby")
+	await _sounds_go_on(2.0)
+	check(page.host == null, "at the title")
+	_only_the_music("dance-c.ogg", "at the title")
 	unmount()
 	await settle()
 	await settle()
-	eq(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), nodes_before, "no node is left")
+	var nodes_after := await _still_node_count()
+	check(nodes_after <= nodes_before, "no node is left: %d, before %d" % [nodes_after, nodes_before])
 	# Orphans of earlier tests may go meanwhile; the party adds none.
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	check(orphans <= orphans_before, "no orphan more: %d, before %d" % [orphans, orphans_before])
+
+
+# Nodes of the test before may still wait to be freed: counted once the number stands still.
+func _still_node_count() -> int:
+	var count := -1
+	for i in 20:
+		var now := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+		if now == count:
+			break
+		count = now
+		await settle()
+	return count
+
+
+func _engines_playing() -> int:
+	return _gate().effects.engines.get_children().filter(
+		func(node: Node) -> bool: return (node as AudioStreamPlayer).playing).size()
+
+
+# The sounds' time with no race to step them by: their fades run out.
+func _sounds_go_on(seconds: float) -> void:
+	for i in ceili(seconds / STEP_S):
+		_gate().hosts.talk.step(STEP_S)
+		_gate().effects.player.step(STEP_S)
+		_gate().effects.engines.step(STEP_S)
+		_gate().player.step(STEP_S)
+	await settle()
+
+
+# No sound player runs but the music's one, with this piece, and the sounds and the hosts keep none.
+func _only_the_music(file: String, at: String) -> void:
+	var playing := page.find_children("*", "AudioStreamPlayer", true, false).filter(
+		func(node: Node) -> bool: return (node as AudioStreamPlayer).playing)
+	var others := playing.filter(func(node: Node) -> bool: return node.get_parent() != _gate().player)
+	# With "Music" at nothing, nothing at all.
+	var on := Choices.current().volume > 0
+	eq([others.size(), playing.size() - others.size()], [0, int(on)], "%s only the music plays" % at)
+	eq(_gate().player.playing_path().get_file(), file if on else "", "%s the piece" % at)
+	eq([_gate().effects.player.get_child_count(), _gate().hosts.talk.get_child_count()], [0, 0],
+		"%s no player is left over" % at)
 
 
 func _kinds_not_heard() -> Array[StringName]:
