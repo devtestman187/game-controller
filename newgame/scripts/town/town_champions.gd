@@ -72,7 +72,7 @@ func steps(lots: Array[ViewLot], layout: Layout) -> Array[Step]:
 			if old.transform != spot:
 				out.append(Step.new("champion moved", old.set_transform.bind(spot), true))
 			continue
-		out.append_array(_toys.ready_steps(lot.look, true, not lot.here))
+		out.append_array(_toys.ready_steps(lot.look, true, not lot.here, true))
 		if rich:
 			var asked: Dictionary[String, bool] = {}
 			out.append_array(_rewards.ready_steps(Reward.new(Message.REWARD_CUP), lot.look, true, asked))
@@ -97,7 +97,7 @@ func _make(index: int, lot: ViewLot, spot: Transform3D, made_from: Array) -> voi
 		_free(index)
 	var out := Node3D.new()
 	out.name = "Champ%d" % index
-	var toy := _toys.make(lot.look, true, not lot.here)
+	var toy := _toys.make(lot.look, true, not lot.here, true)
 	Crown.put_on(toy, _toys.material(), not lot.here).visible = true
 	out.add_child(toy)
 	var rich: bool = made_from[3]

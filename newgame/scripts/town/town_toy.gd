@@ -23,6 +23,8 @@ const TOY_FOR := "toy_for"
 ## The driver's neck sits this high over the ground.
 const NECK_HIGH := 0.85
 const SHOULDER := Vector3(0.5, 1.25, 0.05)
+## The arms' nodes, by side as in HANDS_DOWN.
+const ARMS: Array[String] = ["ArmRight", "ArmLeft"]
 ## Where the hands are, the one on -X first: hanging, and thrown up, past the ears and hats. Each pose's two are
 ## mirror images, so that the arms are one length and level (a child reads unlike arms as something wrong).
 const HANDS_DOWN: Array[Vector3] = [Vector3(-1.02, 0.72, 0.3), Vector3(1.02, 0.72, 0.3)]
@@ -31,8 +33,9 @@ const HANDS_UP: Array[Vector3] = [Vector3(-1.65, 2.85, 0.15), Vector3(1.65, 2.85
 const ARM_DOWN := Vector3(0.2, 0.17, 0.27)
 const ARM_UP := Vector3(0.24, 0.21, 0.4)
 const ARM_SHADE := 0.25
-## On a toy's body: the body it has under the crown, where its hat or halo is worn another way there.
+## On the body of a toy made for a crown, where its hat or halo is worn another way there: its two bodies.
 const UNDER_CROWN := &"body_under_crown"
+const BARE := &"body_bare"
 ## On a toy: where its animal's head wants the crown, against the usual place.
 const CROWN_PLACE := &"crown_place"
 ## An angel's halo is at most this high over the head's middle, in head radii, so that the toy stays in the room the
@@ -79,13 +82,15 @@ static func forget() -> void:
 
 
 ## The toy's meshes ahead of make(), in pieces: the head, the trunk, the body, the arms. None for what is made.
-func ready_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Step]:
-	if _built.has(_body_key(look, arms_up, away)):
+func ready_steps(look: PlayerLook, arms_up: bool, away: bool, crowned := false) -> Array[Step]:
+	var two := crowned and _changes_under_crown(look)
+	if _built.has(_body_key(look, arms_up, away)) \
+			and (not two or _built.has(_body_key(_under_crown(look), arms_up, away, CROWN_HALO))):
 		return []
 	var out: Array[Step] = [Step.new("toy head", _head_ahead.bind(look, HALO)),
 		Step.new("toy trunk", _trunk_ahead.bind(look, arms_up, away, HALO)),
 		Step.new("toy body", _body_mesh.bind(look, arms_up, away))]
-	if _changes_under_crown(look):
+	if two:
 		var under := _under_crown(look)
 		out.append(Step.new("toy head", _head_ahead.bind(under, CROWN_HALO)))
 		out.append(Step.new("toy trunk", _trunk_ahead.bind(under, arms_up, away, CROWN_HALO)))
@@ -101,19 +106,11 @@ func fine_steps(look: PlayerLook, arms_up: bool, away: bool) -> Array[Callable]:
 	var out: Array[Callable] = []
 	if _built.has(_body_key(look, arms_up, away)):
 		return out
-	var wears: Array = [[look, HALO]]
-	if _changes_under_crown(look):
-		wears.append([_under_crown(look), CROWN_HALO])
-	for wear: Array in wears:
-		var worn: PlayerLook = wear[0]
-		var halo: Vector2 = wear[1]
-		var head: Array[Callable] = []
-		head.assign(_head_code().call("head_pieces", worn, halo, HEAD_RUNS))
-		out.append_array(head)
-		out.append(_trunk_ahead.bind(worn, arms_up, away, halo))
-		for i in DRESS_STEPS:
-			out.append(_dress_ahead.bind(worn, arms_up, away, halo))
-		out.append(_body_mesh.bind(worn, arms_up, away, halo))
+	out.assign(_head_code().call("head_pieces", look, HALO, HEAD_RUNS))
+	out.append(_trunk_ahead.bind(look, arms_up, away, HALO))
+	for i in DRESS_STEPS:
+		out.append(_dress_ahead.bind(look, arms_up, away, HALO))
+	out.append(_body_mesh.bind(look, arms_up, away))
 	out.append(_arm_mesh.bind(look, 0, arms_up, away))
 	out.append(_arm_mesh.bind(look, 1, arms_up, away))
 	return out
@@ -133,15 +130,20 @@ static func calm_body(look: PlayerLook, away: bool) -> Mesh:
 	return _built.take(_body_key(look, false, away))
 
 
-## The holder's toy for this lot; made anew only when its look or pose has changed.
-func stand_on(holder: Node3D, lot: ViewLot) -> Node3D:
-	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers]
+## The same body, made now if it has not been.
+func calm_body_now(look: PlayerLook) -> Mesh:
+	return _body_mesh(look, false, false)
+
+
+## The holder's toy for this lot; made anew only when its look or pose has changed, or whether it is for a crown.
+func stand_on(holder: Node3D, lot: ViewLot, crowned := false) -> Node3D:
+	var toy_for := [lot.look.paint_key(), lot.look.hat, lot.here, lot.cheers, crowned]
 	var toy := holder.get_node_or_null("Toy") as Node3D
 	if toy == null or holder.get_meta(TOY_FOR) != toy_for:
 		if toy != null:
 			holder.remove_child(toy)
 			toy.free()
-		toy = make(lot.look, lot.cheers, not lot.here)
+		toy = make(lot.look, lot.cheers, not lot.here, crowned)
 		holder.add_child(toy)
 		holder.set_meta(TOY_FOR, toy_for)
 	return toy
@@ -152,29 +154,50 @@ func material() -> Material:
 	return _paint
 
 
-## The toy with its feet at the node's origin, facing +Z.
-func make(look: PlayerLook, arms_up := false, away := false) -> Node3D:
+## The toy with its feet at the node's origin, facing +Z. One that gets a crown (town_crown.gd) is made `crowned`: it
+## then has a second body, for its hat as it goes under one.
+func make(look: PlayerLook, arms_up := false, away := false, crowned := false) -> Node3D:
 	var out := Node3D.new()
 	out.name = "Toy"
-	var body := TownMesh.node(out, "Body", _body_mesh(look, arms_up, away))
+	for part: String in ["Body", ARMS[0], ARMS[1]]:
+		TownMesh.node(out, part, null)
 	var place: Transform3D = _head_code().call("crown_place", look.animal)
 	out.set_meta(CROWN_PLACE, place)
-	if _changes_under_crown(look):
-		body.set_meta(UNDER_CROWN, _body_mesh(_under_crown(look), arms_up, away, CROWN_HALO))
-	for side in 2:
-		var way := _way(side, arms_up)
-		var arm := TownMesh.node(out, "ArmRight" if side == 0 else "ArmLeft", _arm_mesh(look, side, arms_up, away))
-		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), _from(side, arms_up))
+	_dress_toy(out, look, arms_up, away, crowned)
 	return out
 
 
-## Changes a made toy's meshes to this look and pose, keeping its nodes.
+## Changes a made toy's meshes to this look and pose, keeping its nodes and the crown on it.
 func pose(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool) -> void:
-	(toy.get_node("Body") as MeshInstance3D).mesh = _body_mesh(look, arms_up, away)
+	var crown := toy.get_node_or_null("Crown") as Node3D
+	_dress_toy(toy, look, arms_up, away, crown != null)
+	if crown != null:
+		wear_crown(toy, crown.visible)
+
+
+## Which of its two bodies a toy made for a crown has on: the one for under a crown that is seen, or the bare one.
+static func wear_crown(toy: Node3D, seen: bool) -> void:
+	var body := toy.get_node_or_null("Body") as MeshInstance3D
+	if body != null and body.has_meta(UNDER_CROWN):
+		body.mesh = body.get_meta(UNDER_CROWN if seen else BARE)
+
+
+## A toy's arm: side 0 is its right one (-X), 1 its left.
+static func arm(toy: Node3D, side: int) -> MeshInstance3D:
+	return toy.get_node(ARMS[side]) as MeshInstance3D
+
+
+func _dress_toy(toy: Node3D, look: PlayerLook, arms_up: bool, away: bool, crowned: bool) -> void:
+	var body := toy.get_node("Body") as MeshInstance3D
+	body.mesh = _body_mesh(look, arms_up, away)
+	# A meta set to null is taken off.
+	var two := crowned and _changes_under_crown(look)
+	body.set_meta(BARE, body.mesh if two else null)
+	body.set_meta(UNDER_CROWN, _body_mesh(_under_crown(look), arms_up, away, CROWN_HALO) if two else null)
 	for side in 2:
-		var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as MeshInstance3D
-		arm.mesh = _arm_mesh(look, side, arms_up, away)
-		arm.transform = Transform3D(Basis(Quaternion(Vector3.UP, _way(side, arms_up).normalized())), _from(side, arms_up))
+		var on := arm(toy, side)
+		on.mesh = _arm_mesh(look, side, arms_up, away)
+		on.transform = Transform3D(Basis(Quaternion(Vector3.UP, _way(side, arms_up).normalized())), _from(side, arms_up))
 
 
 static func _head_code() -> GDScript:

@@ -33,7 +33,7 @@ const JEWEL_SIZE := Vector3(0.13, 0.15, 0.13)
 static var _built: Dictionary[bool, ArrayMesh] = {}
 
 
-## Puts a hidden crown on the toy, as its child "Crown"; gray for an away player's toy.
+## Puts a hidden crown on the toy (made `crowned`), as its child "Crown"; gray for an away player's toy.
 static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstance3D:
 	if not _built.has(away):
 		var mesh := _carved(material)
@@ -42,21 +42,12 @@ static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstan
 	var place: Transform3D = toy.get_meta(Toy.CROWN_PLACE, Transform3D.IDENTITY)
 	out.transform = Transform3D(Basis.IDENTITY, Vector3(0, HEAD_TOP, 0)) * place
 	out.visible = false
-	_dress_under(toy, out)
+	# The toy's body follows whether the crown is seen, whoever shows or hides it. A crown shown before the toy is in
+	# the tree tells nobody, so its coming into the tree counts too.
+	var dress := func() -> void: Toy.wear_crown(toy, out.visible)
+	out.visibility_changed.connect(dress)
+	out.tree_entered.connect(dress)
 	return out
-
-
-# The toy's body follows whether the crown is seen, whoever shows or hides it. A crown shown before the toy is in the
-# tree tells nobody, so its coming into the tree counts too.
-static func _dress_under(toy: Node3D, crown: MeshInstance3D) -> void:
-	var body := toy.get_node_or_null("Body") as MeshInstance3D
-	if body == null or not body.has_meta(Toy.UNDER_CROWN):
-		return
-	var bare := body.mesh
-	var under: Mesh = body.get_meta(Toy.UNDER_CROWN)
-	var dress := func() -> void: body.mesh = under if crown.visible else bare
-	crown.visibility_changed.connect(dress)
-	crown.tree_entered.connect(dress)
 
 
 # A place on the ring: `turn` in radians from the front (+Z).

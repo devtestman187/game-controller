@@ -51,12 +51,12 @@ func pose(acts: TitleActs, time_s: float, spots: Array[Vector3]) -> void:
 	var hop := absf(sin(acts.cheer_s * 5.0)) * HOP_HIGH * acts.cheer if cheers else 0.0
 	_cheering.position = spots[_winner] + Vector3(0, hop, 0)
 	for side in 2:
-		var arm := _cheering.get_node("ArmRight" if side == 0 else "ArmLeft") as Node3D
+		var arm := Toy.arm(_cheering, side)
 		arm.transform = Toy.arm_at(side, acts.cheer * (0.88 + 0.12 * sin(time_s * 10.0 + side * 2.0)), true)
 
 
 func _pose_arm(toy: Node3D, wave: float, time_s: float) -> void:
-	var arm := toy.get_node("ArmLeft") as Node3D
+	var arm := Toy.arm(toy, 1)
 	var reach := Toy.arm_at(1, wave * 0.85, false)
 	var swing := Basis(Vector3.BACK, sin(time_s * 9.0) * 0.35 * wave)
 	arm.transform = Transform3D(swing * reach.basis, reach.origin)

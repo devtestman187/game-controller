@@ -111,6 +111,22 @@ func test_the_same_look_shares_its_meshes() -> void:
 	other.free()
 
 
+## A second body, its hat as it goes under a crown, costs as much as the toy.
+func test_only_a_toy_for_a_crown_gets_a_second_body() -> void:
+	var look := PlayerLook.new(0, "bow")
+	var maker := Toy.new(Kit.new())
+	for crowned: bool in [false, true]:
+		Toy.forget()
+		# The head, the trunk and the body, twice for a crown, and the two arms.
+		eq(maker.ready_steps(look, false, false, crowned).size(), 8 if crowned else 5, "steps, crowned %s" % crowned)
+		maker.make(look, false, false, crowned).free()
+		eq(Toy._built.size(), 4 if crowned else 3, "meshes, crowned %s" % crowned)
+		eq(maker.ready_steps(look, false, false, crowned).size(), 0, "nothing left, crowned %s" % crowned)
+	Toy.forget()
+	maker.make(look).free()
+	check(maker.ready_steps(look, false, false, true).size() > 0, "a toy seen without a crown has more to make for one")
+
+
 func test_a_toy_casts_no_shadow() -> void:
 	var toy := _toy(PlayerLook.of_seat(3))
 	for name in TOWN_PARTS:

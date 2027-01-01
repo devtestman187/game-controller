@@ -130,7 +130,7 @@ func _mood(toy: Node3D) -> void:
 	var built: Mesh = toy.get_meta(BUILT_BODY)
 	body.mesh = built if landed() else calm_body
 	for side in 2:
-		(toy.get_node("ArmRight" if side == 0 else "ArmLeft") as Node3D).transform = Toy.arm_at(side, up, true)
+		Toy.arm(toy, side).transform = Toy.arm_at(side, up, true)
 
 
 ## The "+" before it has a floor to stand beside.

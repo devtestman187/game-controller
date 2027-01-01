@@ -244,7 +244,7 @@ func test_four_crowned_lots_with_full_shelves_stay_within_the_triangle_limit() -
 # champions' is.
 func _crowned(hat: String, cheers := false, away := false) -> Node3D:
 	var kit := Kit.new()
-	var toy := Toy.new(kit).make(PlayerLook.new(0, hat), cheers, away)
+	var toy := Toy.new(kit).make(PlayerLook.new(0, hat), cheers, away, true)
 	Crown.put_on(toy, kit.material, away).visible = true
 	await mount(toy, SCREEN)
 	return toy
@@ -308,6 +308,21 @@ func test_without_the_crown_a_hat_is_as_it_was_and_comes_back() -> void:
 		crown.visible = true
 		eq(_body(toy) != _body(plain), moved, hat + ": and under it again")
 		plain.free()
+
+
+func test_a_crowned_toy_in_a_new_pose_wears_that_pose_s_hats() -> void:
+	var toy := await _crowned("bow")
+	var crown := toy.get_node("Crown") as Node3D
+	var look := PlayerLook.new(0, "bow")
+	var maker := Toy.new(Kit.new())
+	maker.pose(toy, look, true, false)
+	var plain := maker.make(look, true)
+	check(_body(toy) != _body(plain), "the bow stays under the crown")
+	crown.visible = false
+	check(_body(toy) == _body(plain), "the crown gone: cheering, the bow as ever")
+	crown.visible = true
+	check(_body(toy) != _body(plain), "and under it again")
+	plain.free()
 
 
 func test_an_away_toys_hat_under_the_crown_is_gray() -> void:

@@ -57,7 +57,7 @@ func _toy_reach() -> Vector2:
 	var out := Vector2.ZERO
 	for look in _looks():
 		for built_up: bool in [false, true]:
-			var toy := toys.make(look, built_up)
+			var toy := toys.make(look, built_up, false, true)
 			var crown := Crown.put_on(toy, toys.material())
 			var body := toy.get_node("Body") as MeshInstance3D
 			out = out.max(_reach(body, Transform3D.IDENTITY))

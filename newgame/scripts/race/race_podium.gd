@@ -241,7 +241,7 @@ func _cheer(toy: Node3D, place: int, t_s: float) -> void:
 	elif place < _steps:
 		toy.position.y = 0.09 * absf(sin(t_s * 4.0 + place))
 	for side in 2:
-		var arm := toy.get_node("ArmRight" if side == 0 else "ArmLeft") as Node3D
+		var arm := TownToy.arm(toy, side)
 		if place < _steps:
 			arm.transform = TownToy.arm_at(side, (0.93 if place == 0 else 0.74) + 0.07 * wave, true)
 		else:
