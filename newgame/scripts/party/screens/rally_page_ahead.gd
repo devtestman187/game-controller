@@ -17,6 +17,7 @@ const Player := preload("res://scripts/party/party_player.gd")
 const Looks := preload("res://scripts/party/party_looks.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const FirstDraw := preload("res://scripts/race/race_dirt_first_draw.gd")
+const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
 
 ## Whether the dirt's first draw was made, once for all races: its shapes are kept, and so what the driver made for them.
 static var warmed := false
@@ -106,7 +107,9 @@ func _begin(shell: Control, players: Array[Player], area: Rect2) -> void:
 	for player in players:
 		_seats.append(player.seat)
 	_steps = [_make_view, _make_stand_in.bind(players.duplicate()), _plan, _make_hud, _put_up.bind(shell),
-		_queue_lay_out.bind(area), _faces_up, _count_up, _fill, _draw_dirt_once]
+		_queue_lay_out.bind(area), _faces_up, _count_up, _fill, _draw_dirt_once,
+		# The ending's fireworks: their shader is made ready here, where the card stands still.
+		func() -> void: Fireworks.warm_up_node().free()]
 
 
 func _make_view() -> void:

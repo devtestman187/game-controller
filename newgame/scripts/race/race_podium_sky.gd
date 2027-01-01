@@ -31,7 +31,6 @@ func _init(fov: float, inks: Array[Color]) -> void:
 	_works.set_places(PackedVector4Array(PLACES))
 	recolor(inks)
 	add_child(_works)
-	_build_confetti()
 
 
 ## The fireworks in these colors, in turn.
@@ -52,7 +51,8 @@ func recolor(inks: Array[Color]) -> void:
 	material.set_shader_parameter("ember", ember)
 
 
-func _build_confetti() -> void:
+## Its own step, after the fireworks: both at once are too much for one picture. Before the first pose().
+func build_confetti() -> void:
 	var m := Models.Mesher.new()
 	m.quad(PackedVector3Array([Vector3(-0.5, -0.32, 0), Vector3(0.5, -0.32, 0), Vector3(0.5, 0.32, 0),
 		Vector3(-0.5, 0.32, 0)]), Color.WHITE, Vector3.BACK)

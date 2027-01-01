@@ -49,6 +49,8 @@ var water := Water.new()
 var toys: Array[Node3D] = []
 
 var _kit := Kit.new()
+## Kept, as the steps it hands out are its own methods.
+var _maker := TownToy.new(_kit)
 var _todo: Array[Callable] = []
 var _holders: Dictionary[String, Node3D] = {}
 var _vehicles: Dictionary[String, Node3D] = {}
@@ -60,8 +62,12 @@ var _blowhole := Vector3.ZERO
 func _init(looks: Array[CarLook], steps: int) -> void:
 	name = "Podium"
 	_steps = steps
-	_todo = [_add_whale, _add_raft, _add_water]
+	# The toys' head code is read in its own picture: with a head it is too much for one.
+	_todo = [_add_whale, _add_raft, _add_water, func() -> void: load(TownToy.HEAD_CODE)]
+	# A toy is too much for one picture: its meshes are made in pieces first.
 	for look in looks:
+		for piece in _maker.ready_steps(look, true, false):
+			_todo.append(piece.run)
 		_todo.append_array([_add_toy.bind(look), _add_vehicle.bind(look)])
 
 
@@ -154,7 +160,7 @@ func _add_water() -> void:
 func _add_toy(look: CarLook) -> void:
 	var holder := Node3D.new()
 	holder.visible = false
-	var toy := TownToy.new(_kit).make(look, true)
+	var toy := _maker.make(look, true)
 	toy.scale = Vector3.ONE * TOY_SIZE
 	holder.add_child(toy)
 	for child in toy.get_children():
@@ -163,19 +169,27 @@ func _add_toy(look: CarLook) -> void:
 	_holders[look.id] = holder
 
 
+## The race's own kept meshes, as they are: joining them into one would read them back from the graphics card, which
+## waits on it. Three draws a car: the body, its wheels together and the key.
 func _add_vehicle(look: CarLook) -> void:
 	var car := Node3D.new()
 	car.visible = false
 	car.scale = Vector3.ONE * VEHICLE_SIZE
 	add_child(car)
-	# One mesh with its wheels and key: one draw for each.
-	var m := Models.Mesher.new()
-	m.add_mesh(Vehicles.body_mesh(look.animal, look.ink()), Transform3D.IDENTITY)
 	var kind := Table.of(look.animal)
-	for wheel: Transform3D in kind.wheels:
-		m.add_mesh(Cars.wheel_mesh(), wheel)
-	m.add_mesh(Cars.key_mesh(), Transform3D(Basis.IDENTITY, kind.key_at))
-	_mesh(car, m.mesh(paint))
+	_mesh(car, Vehicles.body_mesh(look.animal, look.ink()))
+	var wheels := MultiMesh.new()
+	wheels.transform_format = MultiMesh.TRANSFORM_3D
+	wheels.mesh = Cars.wheel_mesh()
+	wheels.instance_count = kind.wheels.size()
+	for i in kind.wheels.size():
+		wheels.set_instance_transform(i, kind.wheels[i])
+	var four := MultiMeshInstance3D.new()
+	four.multimesh = wheels
+	four.material_override = paint
+	four.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	car.add_child(four)
+	_mesh(car, Cars.key_mesh()).position = kind.key_at
 	_vehicles[look.id] = car
 
 

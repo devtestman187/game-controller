@@ -165,6 +165,7 @@ func _pose() -> void:
 	var there := smoothstep(0.0, GO_S, t) - smoothstep(BACK_FROM_S, _clock.length_ms / 1000.0, t)
 	camera.transform = _race_camera.global_transform.interpolate_with(_pond(size), there)
 	camera.fov = lerpf(_race_camera.fov, FOV, there)
+	_ahead.trim_trees(camera)
 	_ahead.sky.pose(t, size.x / size.y)
 	_ahead.sky.visible = there > 0.4
 	if t >= BURST_S and not _burst_sent:
@@ -196,6 +197,7 @@ func _end() -> void:
 	if is_instance_valid(stage):
 		stage.visible = false
 	_ahead.sky.visible = false
+	_ahead.restore_trees()
 	for node in _ahead.town_nodes:
 		if is_instance_valid(node):
 			node.material_override = null

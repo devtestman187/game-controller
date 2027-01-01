@@ -116,8 +116,9 @@ func test_all_is_built_and_drawn_once_during_the_count() -> void:
 	var session := _host.party_host.race.session
 	var ending: PodiumView = _ending()
 	var drawn := 0
-	for i in 40:
-		_host.picture(50)
+	# One step a picture, in the host's pictures of a sixtieth: the count is 3 s.
+	for i in 150:
+		_host.picture(16)
 		if ending.stage != null and ending.stage.visible:
 			drawn += 1
 			var at := ending.stage.global_position
@@ -151,6 +152,21 @@ func test_in_the_ending_the_show_light_and_the_windows_are_on_and_afterwards_off
 	_out_of_game()
 	_host.picture(100)
 	check(houses.material_override == null, "the houses as before")
+
+
+## At the pond the camera sees only part of the woods: the rest is not drawn, and is back afterwards.
+func test_trees_out_of_the_ponds_sight_are_left_out_and_come_back() -> void:
+	await _open(2)
+	_race()
+	var trees := _page.view.find_child("Trees", true, false) as MultiMeshInstance3D
+	var all := trees.multimesh
+	if not _to_ending(3000):
+		return
+	var shown := trees.multimesh.visible_instance_count
+	check(shown > 0 and shown < all.instance_count, "%d of %d trees" % [shown, all.instance_count])
+	_out_of_game()
+	_host.picture(100)
+	check(trees.multimesh == all, "all the trees again")
 
 
 func test_two_players_get_two_steps() -> void:
