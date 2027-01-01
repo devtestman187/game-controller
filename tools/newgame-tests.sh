@@ -25,20 +25,22 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 [ -f newgame/project.godot ] || { echo "skipped: no newgame folder"; exit 77; }
 
-# How long each test file took in ms, on a busy PC: "<ms> <file>" a line.
+# How long each test file took in ms with one run at a time: "<ms> <file>" a line. Written from a whole check, where
+# AT_ONCE runs share the PC, they are about a third longer, and the groups get smaller than they need to be.
 TIMES=newgame/tests/file_times.txt
-# A group is full at this much, so that a slower PC stays under the runner's own stop at 100 s. A file that takes more
-# is a group by itself.
-FULL_MS=70000
+# A group is full at this much, which is about 60 s beside the other groups: half the runner's own stop at 115 s, as
+# another program may be at work too. A file that takes more is a group by itself.
+FULL_MS=45000
 # What a file that TIMES does not know counts as.
 NEW_MS=5000
 # How many groups run at once. Whole runs on a quiet PC with 16 threads: 711 s with 4, 512 s with 6, 419 s with 8. 6
 # leaves room for other work on it.
 AT_ONCE=6
-# The runner stops itself at 100 s of tests; this is for a Godot that hangs, or a test that never gives a picture.
+# The runner stops itself at 115 s of tests; this is for a Godot that hangs, or a test that never gives a picture.
 KILL_S=150
-# A group that takes longer is near KILL_S: said at the end, so that TIMES is written anew before one is killed.
-SLOW_S=100
+# A group that takes longer is near the runner's stop: said at the end, so that TIMES is written anew before one is
+# stopped.
+SLOW_S=90
 
 # fill_groups <label>: reads test file names and prints the groups they make, "<label> <number>|<file>,<file>..." a line.
 fill_groups() {
@@ -212,7 +214,7 @@ summary() {
     awk '$1 == "SKIPPED" && NF == 2 { n += $2 } END { if (n) print "newgame: SKIPPED " n " tests that could not look" }'
   for i in "${!job_secs[@]}"; do
     [ "${job_secs[i]}" -le "$SLOW_S" ] ||
-      echo "WARNING newgame: the ${job_label[i]} took ${job_secs[i]} s, and a run is killed at $KILL_S s: write $TIMES anew (--times)"
+      echo "WARNING newgame: the ${job_label[i]} took ${job_secs[i]} s, and the runner stops itself at 115 s: write $TIMES anew (--times)"
   done
   echo "newgame: the ten slowest test files:"
   cat "${job_log[@]}" | tr -d '\r' | awk '$1 == "TIME" && NF == 3 { print $3 " ms " $2 }' | sort -rn | head -n 10

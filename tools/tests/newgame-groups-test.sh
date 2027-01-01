@@ -22,7 +22,7 @@ report "the longest files first, each into the first group with room; an unknown
 group_cases $GROUP_NAMES
 
 # The real files: each in exactly one group, the ones that hold a cost to a limit in the timed groups, and no group
-# over 70 s of the recorded times (5 s for a file with none) unless it is one long file. A new file needs no list.
+# over 45 s of the recorded times (5 s for a file with none) unless it is one long file. A new file needs no list.
 (cd "$src" && bash tools/newgame-tests.sh --groups) > "$out" 2>&1
 wrong="$(cd "$src/newgame/tests" && awk -F'|' '
   FILENAME == ARGV[1] { split($0, part, " "); ms[part[2]] = part[1]; next }
@@ -33,7 +33,7 @@ wrong="$(cd "$src/newgame/tests" && awk -F'|' '
       print "file " files[i] ($1 ~ /^timed/ ? " timed" : "")
       sum += (files[i] in ms) ? ms[files[i]] : 5000
     }
-    if (count > 1 && sum > 70000) print "overfull " $1 " " sum
+    if (count > 1 && sum > 45000) print "overfull " $1 " " sum
   }' file_times.txt "$out" | LC_ALL=C sort |
   diff - <(for f in test_*.gd; do
     if grep -q 'smallest(' "$f"; then echo "file $f timed"; else echo "file $f"; fi
@@ -50,8 +50,8 @@ printf 'TIME test_b.gd 7\r\nPASS test_b.gd test_x\nTIME test_zz_gone.gd 5\nTIME 
 (cd "$repo" && bash tools/newgame-tests.sh --times "$tmp/log.txt" && cat newgame/tests/file_times.txt) > "$out" 2>&1
 [ "$(cat "$out")" = "1234 test_a.gd
 7 test_b.gd
-20000 test_c.gd
-10000 test_d.gd
+15000 test_c.gd
+5000 test_d.gd
 1000 test_t.gd" ] && r=0 || r=1
 report "--times writes the times of a log, and a file it does not name keeps its own" "$r"
 echo "no times here" > "$tmp/log.txt"
@@ -76,7 +76,7 @@ esac
 printf 'RESULT: PASS 3\r\n'
 EOF
 chmod +x "$tmp/end-godot"
-sed 's/^SLOW_S=100$/SLOW_S=1/' "$src/tools/newgame-tests.sh" > "$repo/tools/newgame-tests.sh"
+sed 's/^SLOW_S=90$/SLOW_S=1/' "$src/tools/newgame-tests.sh" > "$repo/tools/newgame-tests.sh"
 rc=0
 (cd "$repo" && GODOT="$tmp/end-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
 if [ "$rc" = 0 ] && grep -q '^newgame: SKIPPED 3 tests that could not look$' "$out" &&

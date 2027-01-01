@@ -9,8 +9,9 @@
 ## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
 
-## Real time, so that a test that holds the pictures up counts in full.
-const LIMIT_MS := 100_000
+## Real time, so that a test that holds the pictures up counts in full. Under the 120 s a run may take;
+## tools/newgame-tests.sh makes its groups about half as long.
+const LIMIT_MS := 115_000
 const Case := preload("res://tests/case.gd")
 const FileFilter := preload("res://tests/file_filter.gd")
 const RunFolder := preload("res://tests/run_folder.gd")
