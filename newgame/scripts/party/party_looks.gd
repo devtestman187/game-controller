@@ -45,12 +45,7 @@ static func wish(players: Array[Player], player: Player, picked: PlayerLook, rem
 
 ## Message's "heads": for each color its holder's hat as its place in the pickable hats, or that nobody has it.
 static func heads(players: Array[Player]) -> String:
-	var marks := PackedStringArray()
-	marks.resize(Limits.PLAYER_COLORS)
-	marks.fill(Message.HEAD_FREE)
-	for player in players:
-		marks[player.look.color] = str(CarParts.PICKABLE_HATS.find(player.look.hat))
-	return "".join(marks)
+	return _by_color(players, func(look: PlayerLook) -> int: return CarParts.PICKABLE_HATS.find(look.hat))
 
 
 ## Whether these heads are still these players'. It builds nothing, since it is asked in every picture.
@@ -66,20 +61,20 @@ static func says(heads_said: String, players: Array[Player]) -> bool:
 
 ## The holders' animals and faces as their places in the lists, as heads() has their hats.
 static func animals(players: Array[Player]) -> String:
-	var marks := PackedStringArray()
-	marks.resize(Limits.PLAYER_COLORS)
-	marks.fill(Message.HEAD_FREE)
-	for player in players:
-		marks[player.look.color] = str(PlayerLook.ANIMALS.find(player.look.animal))
-	return "".join(marks)
+	return _by_color(players, func(look: PlayerLook) -> int: return PlayerLook.ANIMALS.find(look.animal))
 
 
 static func faces(players: Array[Player]) -> String:
+	return _by_color(players, func(look: PlayerLook) -> int: return PlayerLook.FACES.find(look.face))
+
+
+# One mark for each color: what `place_of` says of its holder's look, or that nobody has it.
+static func _by_color(players: Array[Player], place_of: Callable) -> String:
 	var marks := PackedStringArray()
 	marks.resize(Limits.PLAYER_COLORS)
 	marks.fill(Message.HEAD_FREE)
 	for player in players:
-		marks[player.look.color] = str(PlayerLook.FACES.find(player.look.face))
+		marks[player.look.color] = str(place_of.call(player.look))
 	return "".join(marks)
 
 

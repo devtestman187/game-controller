@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Result := preload("res://scripts/party/party_result.gd")
+const Picker := preload("res://scripts/party/party_picker.gd")
 
 const LEFT := 0
 const RIGHT := 1
@@ -107,12 +108,7 @@ func _members(side: int) -> PackedInt32Array:
 static func _deal_order(numbers: Array[int], party_seed: int, races_before: int) -> Array[int]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = party_seed
-	var order: Array[int] = numbers.duplicate()
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var held: int = order[i]
-		order[i] = order[j]
-		order[j] = held
+	var order := Picker.shuffled(numbers, rng)
 	var stays := 1 if order.size() >= FIRST_STAYS_FROM else 0
 	var turning: Array[int] = order.slice(stays)
 	var out: Array[int] = order.slice(0, stays)
