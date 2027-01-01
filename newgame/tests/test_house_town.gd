@@ -208,6 +208,18 @@ func test_a_color_set_change_builds_the_colors_anew() -> void:
 	PlayerColors.use(PlayerColors.EVERYONE)
 
 
+func test_a_shorter_row_leaves_no_name_of_the_longer_one() -> void:
+	var lots: Array[ViewLot] = []
+	for seat in range(1, 6):
+		lots.append(_lot(seat, "Mia", ["-1"]))
+	var town := await _town(lots)
+	eq(town.writing_of(4) != null, true, "the fifth player's name while they are here")
+	lots.pop_back()
+	town.show_town(lots, 0, 0)
+	eq(town.writing_of(4) == null, true, "no fifth name once they are removed")
+	eq(town.writing_of(3) != null, true, "the fourth name stays")
+
+
 func test_the_crown_shows_over_the_street() -> void:
 	var lots: Array[ViewLot] = [_lot(1, "Mia", []), _lot(2, "Leo", [])]
 	var town := await _town(lots)
