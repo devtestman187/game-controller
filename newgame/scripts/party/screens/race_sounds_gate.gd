@@ -13,6 +13,8 @@ const Drift := preload("res://scripts/race/race_drift.gd")
 
 ## How long the crowd of the start takes to go once the cars are off.
 const OPENING_FADE_S := 0.3
+## A car slower than this share of its cruise speed hardly rolls, and crunches no gravel.
+const GRAVEL_SPEED_SHARE := 0.1
 ## What each moment of the rules sounds like; the others have no sound.
 const SOUND_OF: Dictionary[RallyCar.Event, StringName] = {
 	RallyCar.Event.BUMP: List.BUMP, RallyCar.Event.WALL_BUMP: List.HEDGE, RallyCar.Event.TAKEOFF: List.TAKEOFF,
@@ -124,7 +126,8 @@ func _follow_cars(session: RaceSession, for_one: bool) -> void:
 		if for_one and id != session.players[0].id:
 			continue
 		var car: RallyCar = session.sim.cars[id]
-		gravel = gravel or (car.edges.on_grass() and not car.airborne())
+		var rolls := car.speed >= car.cruise * GRAVEL_SPEED_SHARE
+		gravel = gravel or (car.edges.on_grass() and not car.airborne() and rolls)
 	_player.gravel(gravel)
 
 

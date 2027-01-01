@@ -145,7 +145,7 @@ func _follow_winners(host: HostPage, party: Party) -> void:
 	# party.kind() is the next game's from the results on.
 	if party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE and game_match != null \
 			and game_match != _cheered_match and game_match.phase == Match.Phase.OVER \
-			and game_match.winner != Match.NOBODY:
+			and (game_match.winner != Match.NOBODY or game_match.why == Match.Why.FULL_BOARD):
 		_cheered_match = game_match
 		player.play(List.FIREWORK)
 	var result := party.last_result

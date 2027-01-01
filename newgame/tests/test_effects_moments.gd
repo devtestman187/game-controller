@@ -135,6 +135,37 @@ func test_a_shape_race_nobody_wins_has_none() -> void:
 	eq(_times("firework"), 0, "a draw")
 
 
+## Both boards full in the same step: a draw by the rules, and two finished pictures to cheer.
+func test_two_pictures_finished_at_once_have_one_firework() -> void:
+	await _shape_over(Match.NOBODY)
+	page.host.party_host.shape.game_match.why = Match.Why.FULL_BOARD
+	await _pictures(3)
+	eq(_times("firework"), 1, "once")
+	await _to_phase(Party.Phase.RESULTS)
+	eq(_times("firework"), 1, "and none again")
+
+
+## Each game has its own winner's firework and its own trophy.
+func test_the_second_game_of_a_party_has_its_firework_and_trophy_too() -> void:
+	await _in_game(1, [Result.Game.RALLY, Result.Game.RALLY] as Array[int])
+	for game in 2:
+		if game > 0:
+			# From the reward to the board, and from the board to the next round's card.
+			for step in 2:
+				_party().next_step()
+				await _pictures(1)
+			await _to_phase(Party.Phase.GAME)
+			await _to_driving()
+		await _done([1])
+		eq(_times("firework"), game + 1, "firework of game %d" % (game + 1))
+		await _to_reward()
+		for i in MOST_PICTURES:
+			if _party().reward_ms >= 1400:
+				break
+			await _pictures(1)
+		eq(_times("crowd_trophy"), game + 1, "trophy of game %d" % (game + 1))
+
+
 func test_the_trophy_s_crowd_comes_as_the_floor_lands_and_once() -> void:
 	await _rally_over()
 	await _to_reward()

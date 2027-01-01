@@ -10,6 +10,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
+const Driver := preload("res://scripts/rally/rally_driver.gd")
 
 const SHORT: Array[String] = ["bump", "hedge", "takeoff", "landing", "boost", "bolt", "count", "go"]
 
@@ -266,9 +267,12 @@ func _run(gate: EffectsGate) -> Array[Vector3]:
 	var session := RaceSession.new(options, 5, [RacePlayer.new("you")] as Array[RacePlayer])
 	var out: Array[Vector3] = []
 	var race: RaceSounds = null if gate == null else RaceSounds.new(gate.player)
+	# The computer's driver at the player's arrows, so that the car counts as watched and drifts.
+	var driver := Driver.new("you", RaceOptions.DRIVER_STRENGTH_DEFAULT, 100)
 	for picture in 30 * 120:
 		if session.race_over():
 			break
+		session.set_input("you", driver.steer(session.sim))
 		var events := session.run_for(1.0 / 30.0)
 		if gate != null:
 			race.hear(events)
@@ -292,8 +296,7 @@ func test_a_race_with_and_without_the_short_sounds_is_the_same_race() -> void:
 	gate.player.started.connect(func(kind: StringName, _path: String) -> void: _told.append(String(kind)))
 	var quiet := _run(null)
 	var heard := _run(gate)
-	# The car drives with nobody at its arrows, into the hedge.
-	check(_told.has("count") and _told.has("go") and _told.has("hedge"), "it was heard: %s" % [_short_told()])
+	check(_told.has("count") and _told.has("go") and _told.has("tire"), "it was heard, a drift too: %s" % [_told])
 	check(quiet.size() > 40, "a whole race: %d" % quiet.size())
 	eq(heard, quiet, "every car's way")
 	tree.root.remove_child(gate)

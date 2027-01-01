@@ -254,9 +254,10 @@ func _drifting() -> int:
 	return count
 
 
-## Null where nothing starts: off, or the file is not there.
+## Null where nothing starts: off, the app in the background (it would be heard late, on the way back), or the file is
+## not there.
 func _start(kind: StringName) -> Voice:
-	if _volume == 0 or (kind in List.SHORT and not _may_start_short(kind)):
+	if _volume == 0 or _away or (kind in List.SHORT and not _may_start_short(kind)):
 		return null
 	var paths := List.paths(kind)
 	if not _bags.has(kind):
@@ -274,7 +275,6 @@ func _start(kind: StringName) -> Voice:
 	add_child(voice.node)
 	_show(voice)
 	voice.node.play()
-	voice.node.stream_paused = _away
 	_voices.append(voice)
 	if kind in List.SHORT:
 		_limit.took(kind)
@@ -284,7 +284,7 @@ func _start(kind: StringName) -> Voice:
 
 func _may_start_short(kind: StringName) -> bool:
 	var in_all := _voices.filter(func(v: Voice) -> bool: return v.kind in List.SHORT).size()
-	return not _short_held and not _away and _limit.allows(kind, sounding(kind).size(), in_all, _crowded)
+	return not _short_held and _limit.allows(kind, sounding(kind).size(), in_all, _crowded)
 
 
 func _show(voice: Voice) -> void:

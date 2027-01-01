@@ -271,6 +271,29 @@ func test_the_app_going_into_the_background_silences_the_effects() -> void:
 	_end(player)
 
 
+func test_the_bus_stands_at_the_sounds_loudness() -> void:
+	var player := _player()
+	var bus := AudioServer.get_bus_index("Effects")
+	# Down from the helper's 60 too, and back from nothing.
+	for percent: int in [20, 40, 60, 100, 0, 20]:
+		player.set_volume(percent)
+		var level := AudioServer.get_bus_volume_linear(bus)
+		check(absf(level - percent / 100.0) < 0.001, "at %d: %f" % [percent, level])
+	_end(player)
+
+
+# They would be heard on the way back, long after their moment.
+func test_a_moment_asked_for_in_the_background_is_dropped() -> void:
+	var player := _player()
+	player.set_away(true)
+	for kind: StringName in [&"firework", &"crowd_crown", &"crowd_trophy"]:
+		player.play(kind)
+	player.set_away(false)
+	eq(player.sounding(&"firework").size() + player.sounding(&"crowd_crown").size()
+		+ player.sounding(&"crowd_trophy").size(), 0, "nothing plays late")
+	_end(player)
+
+
 func test_each_start_is_told_with_its_file() -> void:
 	var player := _player()
 	var told: Array[String] = []

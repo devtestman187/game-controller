@@ -199,6 +199,21 @@ func test_cars_on_the_gravel_are_one_loop() -> void:
 	eq(_on(&"gravel"), 0, "off")
 
 
+## Slower than a tenth of its cruise speed, a car on the grass crunches nothing.
+func test_a_car_that_barely_moves_has_no_gravel() -> void:
+	await _in_race()
+	await _calm()
+	_told.clear()
+	var car: RallyCar = _session().sim.cars[_mine()]
+	car.speed = car.cruise * 0.09
+	_set_car(_mine(), false, true)
+	await settle()
+	eq(_times("gravel"), 0, "at 9 %")
+	car.speed = car.cruise * 0.11
+	await settle()
+	eq(_times("gravel"), 1, "at 11 %")
+
+
 ## A screen that shows the race for one hears its own car only.
 func test_the_race_for_one_hears_its_own_car() -> void:
 	var session := _lone_session()
