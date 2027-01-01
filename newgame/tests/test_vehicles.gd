@@ -1,0 +1,140 @@
+## Each animal's own vehicle: one of its own, inside the room of today's car, on its wheels, cheap, in the player's
+## color, kept and let go like today's car.
+extends "res://tests/case.gd"
+
+const Table := preload("res://scripts/vehicles/vehicle_table.gd")
+const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+const Meshes := preload("res://scripts/vehicles/vehicle_meshes.gd")
+const Cars := preload("res://scripts/race/race_cars.gd")
+const Kept := preload("res://scripts/race/race_kept_meshes.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
+const CarParts := preload("res://scripts/car_hats_and_places.gd")
+const SeenPaint := preload("res://tests/seen_paint.gd")
+
+## The owner's approved list, in the animals' order (briefs/trophy/v1.md).
+const OWN: Array[String] = ["Semi truck", "Electric car", "F1 car", "Car", "Outboard boat", "Tractor",
+	"Motorcycle", "Jet car"]
+## Today's car, worked out from its shapes: the wheels' axle places 0.97 from the middle plus half a wheel 0.27, the
+## nose its lamps' 1.97 + 0.14, the tail its body's half length 2.0.
+const HALF_WIDTH := 1.24
+const NOSE_Z := -2.11
+const TAIL_Z := 2.0
+## The tractor's back wheels may stand out 3% more.
+const TRACTOR_WIDER := 1.03
+## 1.5 times today's body, whose block, roof, cabin, bumper and lamps make 348.
+const MOST_TRIANGLES := 522
+const MOST_BUILD_MS := 8.0
+const ROUND_OFF := 0.005
+
+
+func _body(animal: String) -> ArrayMesh:
+	return Meshes.body_mesh(animal, PlayerColors.of(0))
+
+
+func test_each_animal_has_its_own_vehicle() -> void:
+	var shapes := {}
+	for i in PlayerLook.ANIMALS.size():
+		var animal: String = PlayerLook.ANIMALS[i]
+		eq(Table.of(animal).label, OWN[i], animal + "'s vehicle")
+		shapes[hash(_body(animal).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])] = animal
+	eq(shapes.size(), 8, "different bodies")
+
+
+func test_an_unknown_animal_has_todays_car() -> void:
+	var car := Table.of("unicorn")
+	check(Meshes.body_mesh("unicorn", PlayerColors.of(1)) == Cars.body_mesh(PlayerColors.of(1)), "today's body")
+	var places: Array[Vector3] = []
+	for wheel in car.wheels:
+		places.append(wheel.origin)
+		eq(wheel.basis, Basis.IDENTITY, "today's wheel size")
+	eq(places, CarParts.WHEEL_AT, "today's wheel places")
+	eq(car.key_at, Cars.KEY_AT, "today's key place")
+	eq(car.driver_at, CarParts.DRIVER_AT, "today's driver place")
+
+
+func test_the_driver_sits_where_they_do_today() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		eq(Table.of(animal).driver_at, CarParts.DRIVER_AT, animal)
+
+
+func test_body_and_wheels_are_inside_todays_room() -> void:
+	var wheel := Cars.wheel_mesh().get_aabb()
+	for animal: String in PlayerLook.ANIMALS:
+		var box := _body(animal).get_aabb()
+		for at in Table.of(animal).wheels:
+			box = box.merge(at * wheel)
+		var half := HALF_WIDTH * (TRACTOR_WIDER if animal == "elephant" else 1.0)
+		var wide := maxf(-box.position.x, box.end.x)
+		check(wide <= half + ROUND_OFF, "%s reaches %.3f to a side, room %.3f" % [animal, wide, half])
+		check(box.position.z >= NOSE_Z - ROUND_OFF, "%s nose at %.3f" % [animal, box.position.z])
+		check(box.end.z <= TAIL_Z + ROUND_OFF, "%s tail at %.3f" % [animal, box.end.z])
+
+
+func test_the_tractors_back_wheels_stand_out_past_todays() -> void:
+	var wheel := Cars.wheel_mesh().get_aabb()
+	var out := 0.0
+	for at in Table.of("elephant").wheels:
+		if at.origin.z > 0.0:
+			out = maxf(out, (at * wheel).end.x)
+	check(out > HALF_WIDTH + 0.02 and out <= HALF_WIDTH * TRACTOR_WIDER, "back wheels reach %.3f" % out)
+
+
+func test_wheels_are_on_the_ground_and_nothing_is_under_it() -> void:
+	var wheel := Cars.wheel_mesh().get_aabb()
+	# The wheel's rim is a ring of 12 corners, one of them straight down: its radius 0.55 is its lowest point.
+	for animal: String in PlayerLook.ANIMALS:
+		var wheels := Table.of(animal).wheels
+		check(wheels.size() >= 3 and wheels.size() <= 6, "%s has %d wheels" % [animal, wheels.size()])
+		for at in wheels:
+			var low := at.origin.y - CarParts.WHEEL_RADIUS * at.basis.get_scale().y
+			check(absf(low) <= ROUND_OFF, "%s wheel's bottom at %.3f" % [animal, low])
+			check((at * wheel).position.y >= -0.05, "%s wheel sinks" % animal)
+		check(_body(animal).get_aabb().position.y >= 0.0, "%s body under the road" % animal)
+
+
+func test_a_body_has_few_triangles_and_one_surface() -> void:
+	for animal: String in PlayerLook.ANIMALS:
+		var mesh := _body(animal)
+		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var triangles := points.size() / 3
+		check(triangles <= MOST_TRIANGLES, "%s has %d triangles" % [animal, triangles])
+		eq(mesh.get_surface_count(), 1, animal + " draws")
+
+
+func test_half_of_what_is_seen_is_the_players_color() -> void:
+	# Yellow and blue: a pale ink and a deep one. Red-green's set shows that the color is the one handed in.
+	for set_number: int in [PlayerColors.EVERYONE, PlayerColors.RED_GREEN]:
+		PlayerColors.use(set_number)
+		for i in PlayerLook.ANIMALS.size():
+			var animal: String = PlayerLook.ANIMALS[i]
+			var ink := PlayerColors.of(i)
+			var part := SeenPaint.share(Meshes.body_mesh(animal, ink), ink)
+			check(part >= 0.5, "%s shows %.2f of its color in set %d" % [animal, part, set_number])
+
+
+func test_one_body_is_built_quickly() -> void:
+	var took := await smallest(func() -> Array[float]:
+		var out: Array[float] = [0.0]
+		for animal: String in PlayerLook.ANIMALS:
+			Kept.forget()
+			var from := Time.get_ticks_usec()
+			_body(animal)
+			out[0] = maxf(out[0], (Time.get_ticks_usec() - from) / 1000.0)
+		return out, MOST_BUILD_MS)
+	print("SLOWEST BODY ms %.2f" % took[0])
+	check(took[0] < MOST_BUILD_MS, "the slowest body takes %.2f ms" % took[0])
+
+
+func test_a_body_is_kept_and_then_let_go() -> void:
+	Kept.forget()
+	var held: Array[WeakRef] = []
+	for animal: String in PlayerLook.ANIMALS:
+		var mesh := _body(animal)
+		check(mesh == _body(animal), animal + " is made once")
+		held.append(weakref(mesh))
+		mesh = null
+	eq(Kept.builds, 8, "bodies made")
+	Kept.forget()
+	for ref in held:
+		check(ref.get_ref() == null, "nothing holds a forgotten body")
