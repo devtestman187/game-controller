@@ -11,6 +11,9 @@ const ORANGE := Color("#ff8a1c")
 ## looks brown; with its own light it is the same bright color in both renderers.
 const LIGHTS: Array[Color] = [Color.BLACK, YELLOW, ORANGE]
 
+## For a picture that joins the body to other parts under one plain material: a lit part is then painted its light's
+## color, as that material reads no light.
+var painted_light := false
 ## Each corner's texel of LIGHTS; empty for a body that gives none.
 var _uvs := PackedVector2Array()
 
@@ -18,6 +21,10 @@ var _uvs := PackedVector2Array()
 ## Makes everything added since there were `from` triangles give LIGHTS[light] itself. Draw it in black, or the sun's
 ## light adds to it.
 func light_since(from: int, light: int) -> void:
+	if painted_light:
+		for i in range(from * 3, _points.size()):
+			_colors[i] = LIGHTS[light]
+		return
 	var had := _uvs.size()
 	_uvs.resize(_points.size())
 	# Corners from before this part, and added since the part before, give none.
