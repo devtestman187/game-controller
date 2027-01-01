@@ -352,6 +352,17 @@ func test_all_48_loops_load_ahead_and_missing_ones_are_no_error_stop() -> void:
 	_end(engines)
 
 
+# A dog's car and a frog's boat have 6 loops each: they are the first 12, and nothing is asked for twice.
+func test_the_engines_of_who_plays_are_asked_for_first() -> void:
+	var engines := Engines.new()
+	var fake := NamedLoader.new()
+	engines.loader = fake
+	engines.load_ahead(["dog", "frog", "dog"] as Array[String])
+	eq(fake.asked.slice(0, 12), EngineList.paths("car") + EngineList.paths("boat"), "the first 12")
+	eq(fake.asked.size(), 48, "and the rest after them")
+	engines.free()
+
+
 # Making a loop raw takes 10 ms on the PC: it is done beside the pictures, and closing waits for it.
 func test_the_raw_loops_are_made_beside_the_pictures() -> void:
 	var engines := Engines.new()

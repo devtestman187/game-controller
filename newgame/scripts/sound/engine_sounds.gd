@@ -1,6 +1,6 @@
 ## Every racer's engine on the "Effects" bus: it is shown the race each picture and only reads it. The loops load ahead
 ## on a thread, and one that is not there yet is left out.
-extends Node
+extends "res://scripts/sound/sound_player.gd"
 
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const EffectFiles := preload("res://scripts/sound/effect_files.gd")
@@ -10,7 +10,7 @@ const EngineCar := preload("res://scripts/sound/engine_car.gd")
 const EngineLoop := preload("res://scripts/sound/engine_loop.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Limits := preload("res://scripts/limits.gd")
-const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
+const SoundFiles := preload("res://scripts/sound/sound_files.gd")
 
 const BUS := "Effects"
 ## Each of N engines is N to this power as loud as one alone: four together are 3 dB above one.
@@ -18,13 +18,17 @@ const CROWD_POWER := -0.25
 ## Float slack for sums of picture times.
 const SLACK := 0.0001
 
-var loader := MusicLoader.new()
+var loader: MusicLoader:
+	get:
+		return _files.loader
+	set(value):
+		_files.loader = value
 
+var _files := SoundFiles.new(_take_file)
 var _cars: Array[EngineCar] = []
 ## By engine type, its loops by step; null until a file has come.
 var _loops: Dictionary[String, Array] = {}
-var _waiting: Array[String] = []
-var _ahead: AskAhead
+## By path, the loops being made into raw samples.
 var _making: Dictionary[String, EngineLoop] = {}
 var _session: RaceSession
 var _volume := 0
@@ -36,7 +40,6 @@ var _talk := 0.0
 
 
 func _init() -> void:
-	_ahead = AskAhead.new(_start)
 	# The places are there from the start: a car taken before load_ahead() finds its loops as they come.
 	for type: String in List.TYPE_OF.values():
 		var loops: Array = []
@@ -50,15 +53,9 @@ func _init() -> void:
 			add_child(player)
 
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		set_away(true)
-	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
-		set_away(false)
-
-
-func _process(delta: float) -> void:
-	step(delta)
+## The effects' player sets the bus's loudness; whichever is there first makes it.
+func _ready() -> void:
+	bus_of(BUS)
 
 
 func _exit_tree() -> void:
@@ -67,17 +64,12 @@ func _exit_tree() -> void:
 	_making.clear()
 
 
-## Asks for every loop, a few a picture; step() goes on and collects them as they come.
-func load_ahead() -> void:
+## Asks for every loop, a few a picture, those of `animals` first; step() goes on and collects them as they come.
+func load_ahead(animals: Array[String] = []) -> void:
 	var wanted: Array[String] = []
-	for type: String in List.TYPE_OF.values():
-		wanted.append_array(List.paths(type))
-	_ahead.add(wanted)
-
-
-func _start(path: String) -> void:
-	_waiting.append(path)
-	loader.start(path)
+	for animal: String in animals + List.TYPE_OF.keys():
+		wanted.append_array(List.paths(List.type_of(animal)))
+	_files.ask(wanted)
 
 
 ## How many loops are being made into raw samples.
@@ -196,25 +188,20 @@ func _silence() -> void:
 
 ## A file that has come is turned into raw samples beside the pictures and put in its place when that is done.
 func _collect() -> void:
-	_ahead.next_picture()
-	for path: String in _making.keys():
-		if _making[path].done():
-			_place(path, _making[path].take())
-			_making.erase(path)
-	for path: String in _waiting.duplicate():
-		var state := loader.state(path)
-		if state == MusicLoader.State.LOADING:
-			continue
-		_waiting.erase(path)
-		if state == MusicLoader.State.FAILED:
-			push_warning("cannot load the sound " + path)
-			continue
-		var taken := loader.take(path)
-		if taken is AudioStreamOggVorbis:
-			_making[path] = EngineLoop.new(taken)
-		else:
-			EffectFiles.loop_whole(taken)
-			_place(path, taken)
+	if not _making.is_empty():
+		for path: String in _making.keys():
+			if _making[path].done():
+				_place(path, _making[path].take())
+				_making.erase(path)
+	_files.next_picture()
+
+
+func _take_file(path: String, taken: AudioStream) -> void:
+	if taken is AudioStreamOggVorbis:
+		_making[path] = EngineLoop.new(taken)
+	else:
+		EffectFiles.loop_from(taken, 0.0)
+		_place(path, taken)
 
 
 func _place(path: String, loop: AudioStream) -> void:

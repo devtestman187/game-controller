@@ -77,8 +77,12 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	_sample(joined, volume)
 	if not _listening:
 		return
-	if volume > 0:
-		_load()
+	if volume > 0 and not _loading:
+		# The engines of who is here come first.
+		var animals: Array[String] = []
+		for one in party.players:
+			animals.append(one.look.animal)
+		_load(animals)
 	_finger = finger
 	_listen_to(host)
 	player.pause_short(party.paused)
@@ -94,11 +98,11 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	_follow_end(party, pages)
 
 
-func _load() -> void:
+func _load(animals: Array[String] = []) -> void:
 	if not _loading:
 		_loading = true
 		player.load_ahead()
-		engines.load_ahead()
+		engines.load_ahead(animals)
 
 
 # One short sound at each new loudness, so that it is heard as it is picked; it waits for its file.

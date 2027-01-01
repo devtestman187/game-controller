@@ -1,7 +1,7 @@
 ## The player of the hosts' lines on the "Voices" bus. It is told of moments (hosts_moment.gd) and knows nothing of the
 ## game: one voice at a time and never cut, the answer after the lead if it still holds, what is too late left out, and
 ## quiet between. Off, held or in the background it says nothing and keeps nothing.
-extends Node
+extends "res://scripts/sound/sound_player.gd"
 
 const Takes := preload("res://scripts/sound/hosts_takes.gd")
 const Moment := preload("res://scripts/sound/hosts_moment.gd")
@@ -49,19 +49,8 @@ var _spoken: Array[Vector2] = []
 var _duck := 0.0
 
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		set_away(true)
-	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
-		set_away(false)
-
-
 func _ready() -> void:
-	_set_bus()
-
-
-func _process(delta: float) -> void:
-	step(delta)
+	AudioServer.set_bus_volume_linear(bus_of(BUS), BUS_SHARE)
 
 
 ## Turned off, the recordings are let go too: load_ahead() asks for them anew.
@@ -280,19 +269,5 @@ func _speak(slug: String, stream: AudioStream) -> void:
 
 
 func _drop_voice() -> void:
-	if _voice == null:
-		return
-	_voice.stop()
-	remove_child(_voice)
-	_voice.queue_free()
+	free_voice(_voice)
 	_voice = null
-
-
-func _set_bus() -> void:
-	var bus := AudioServer.get_bus_index(BUS)
-	if bus < 0:
-		AudioServer.add_bus()
-		bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, BUS)
-		AudioServer.set_bus_send(bus, "Master")
-	AudioServer.set_bus_volume_linear(bus, BUS_SHARE)

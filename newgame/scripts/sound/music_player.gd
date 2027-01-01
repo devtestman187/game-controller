@@ -1,8 +1,9 @@
 ## Plays one piece of music at a time on the "Music" bus: a new one loads on a thread, then the two cross-fade, and the
 ## old one is let go. It is told what is wanted and how loud; it knows nothing of the game.
-extends Node
+extends "res://scripts/sound/sound_player.gd"
 
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
+const EffectFiles := preload("res://scripts/sound/effect_files.gd")
 
 const BUS := "Music"
 const FADE_S := 0.6
@@ -30,19 +31,8 @@ var _duck_db := 0.0
 var _away := false
 
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		set_away(true)
-	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
-		set_away(false)
-
-
 func _ready() -> void:
 	_set_bus()
-
-
-func _process(delta: float) -> void:
-	step(delta)
 
 
 func want(path: String, loop_at_s: float = 0.0) -> void:
@@ -86,9 +76,9 @@ func playing_path() -> String:
 func step(delta_s: float) -> void:
 	var target := _wanted if _volume > 0 else ""
 	if _volume == 0:
-		_drop(_back)
+		free_voice(_back)
 		_back = null
-		_drop(_front)
+		free_voice(_front)
 		_front = null
 		_current = ""
 	_ask(target)
@@ -137,7 +127,7 @@ func _collect(target: String) -> void:
 
 ## The front piece becomes the one fading out and `next` (or nothing) takes its place.
 func _turn_over(next: AudioStreamPlayer) -> void:
-	_drop(_back)
+	free_voice(_back)
 	_back = _front
 	_back_from = 0.0 if _back == null else _back.volume_linear
 	_front = next
@@ -145,15 +135,7 @@ func _turn_over(next: AudioStreamPlayer) -> void:
 
 
 func _voice(stream: AudioStream) -> AudioStreamPlayer:
-	var ogg := stream as AudioStreamOggVorbis
-	if ogg != null:
-		ogg.loop = true
-		ogg.loop_offset = _loop_at_s
-	var wave := stream as AudioStreamWAV
-	if wave != null:
-		wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wave.loop_begin = roundi(_loop_at_s * wave.mix_rate)
-		wave.loop_end = roundi(wave.get_length() * wave.mix_rate)
+	EffectFiles.loop_from(stream, _loop_at_s)
 	var voice := AudioStreamPlayer.new()
 	voice.stream = stream
 	voice.bus = BUS
@@ -165,6 +147,9 @@ func _voice(stream: AudioStream) -> AudioStreamPlayer:
 
 
 func _fade(delta_s: float) -> void:
+	# The change is over: the engine makes something anew at each volume it is given.
+	if _fade_s == FADE_S and _back == null:
+		return
 	_fade_s = minf(_fade_s + delta_s, FADE_S)
 	var share := _fade_s / FADE_S
 	if _front != null:
@@ -173,25 +158,12 @@ func _fade(delta_s: float) -> void:
 		_back.volume_linear = _back_from * (1.0 - share)
 		# Within a hair of the end, which steps of a picture's length reach only roughly.
 		if is_equal_approx(share, 1.0):
-			_drop(_back)
+			free_voice(_back)
 			_back = null
 
 
-func _drop(voice: AudioStreamPlayer) -> void:
-	if voice == null:
-		return
-	voice.stop()
-	remove_child(voice)
-	voice.queue_free()
-
-
 func _set_bus() -> void:
-	var bus := AudioServer.get_bus_index(BUS)
-	if bus < 0:
-		AudioServer.add_bus()
-		bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, BUS)
-		AudioServer.set_bus_send(bus, "Master")
+	var bus := bus_of(BUS)
 	var share := QUIET_SHARE if _quiet else 1.0
 	AudioServer.set_bus_volume_linear(bus, _volume / PERCENT * share * db_to_linear(_duck_db))
 	AudioServer.set_bus_mute(bus, _away)
