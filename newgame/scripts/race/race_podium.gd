@@ -15,11 +15,12 @@ const Table := preload("res://scripts/vehicles/vehicle_table.gd")
 const Vehicles := preload("res://scripts/vehicles/vehicle_meshes.gd")
 const Cast := preload("res://scripts/race/race_podium_cast.gd")
 const Water := preload("res://scripts/race/race_podium_water.gd")
+const Look := preload("res://scripts/race/race_podium_look.gd")
 
 const TOY_SIZE := 0.8
 const VEHICLE_SIZE := 0.65
 ## The clear piece of stream between the whale and the raft, about a third of the whale's height over the water.
-const STREAM_GAP := 1.6
+const STREAM_GAP := 2.25
 ## How far the raft's deck is under its top: at rest it sits just over the blowhole.
 const DECK := 0.32
 const PULSE_UNITS := 0.16
@@ -36,8 +37,9 @@ const PARKED: Array[Vector3] = [Vector3(-7.0, 0, 2.7), Vector3(-9.0, 0, 1.4), Ve
 	Vector3(9.4, 0, 0.8)]
 const PARKED_TURN: Array[float] = [2.6, 2.3, -2.6, -2.3]
 
-## What everything here wears, brightened by the caller as the evening falls.
-var paint := StandardMaterial3D.new()
+## What the raft, toys, pad and vehicles wear, and the whale's own, a little more in the evening; see light().
+var paint := Look.show_paint(1.0)
+var whale_paint := Look.show_paint(Look.WHALE_STRENGTH)
 var whale := Node3D.new()
 ## The raft with its steps, numbers and the top toys.
 var raft := Node3D.new()
@@ -58,10 +60,6 @@ var _blowhole := Vector3.ZERO
 func _init(looks: Array[CarLook], steps: int) -> void:
 	name = "Podium"
 	_steps = steps
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.roughness = 1.0
-	paint.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	_todo = [_add_whale, _add_raft, _add_water]
 	for look in looks:
 		_todo.append_array([_add_toy.bind(look), _add_vehicle.bind(look)])
@@ -81,6 +79,12 @@ func left() -> int:
 ## The node that holds this car's toy.
 func holder_of(id: String) -> Node3D:
 	return _holders[id]
+
+
+## How far the show light is on, 0 day to 1 evening.
+func light(dark: float) -> void:
+	paint.set_shader_parameter("show", dark)
+	whale_paint.set_shader_parameter("show", dark)
 
 
 ## Puts the cars that stand, first place first (cast.who), on their steps and the pad; nobody else shows.
@@ -125,7 +129,7 @@ func _add_whale() -> void:
 		var m := Models.Mesher.new()
 		Shapes.body(m)
 		return m.mesh(Kept.kit().material))
-	_mesh(whale, body)
+	_mesh(whale, body).material_override = whale_paint
 	whale.basis = Basis(Vector3.UP, Whale.TURN_RAD)
 	whale.position = Basis(Vector3.UP, Whale.TURN_RAD) * Whale.ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT
 	_blowhole = whale.transform * Shapes.on_skin(Whale.BLOWHOLE)

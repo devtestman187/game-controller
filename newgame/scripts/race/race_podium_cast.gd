@@ -9,7 +9,8 @@ const STEP_WIDE := 3.04
 const STEP_DEEP := 2.24
 ## First, second, third: how high each step is and its color.
 const HIGH: Array[float] = [2.4, 1.84, 1.48]
-const BLOCKS: Array[Color] = [Color("#ffc93c"), Color("#9fc6e8"), Color("#ee9a5b")]
+## Gold, silver and bronze.
+const BLOCKS: Array[Color] = [Color("#ffc93c"), Color("#d6dae0"), Color("#d4834a")]
 const PLANKS: Array[Color] = [Color("#c58a4d"), Color("#b1763d")]
 const RING := Color("#e84a3c")
 const LEAF := Color("#3f9a4e")

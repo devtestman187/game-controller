@@ -29,12 +29,14 @@ func _init(fov: float, inks: Array[Color]) -> void:
 	_works.position = Vector3(0, 0, -AHEAD)
 	_works.scale = Vector3.ONE * (AHEAD * tan(deg_to_rad(fov * 0.5)) / STAGE_HALF)
 	_works.set_places(PackedVector4Array(PLACES))
-	_paint(_works.material_override as ShaderMaterial, inks)
+	recolor(inks)
 	add_child(_works)
 	_build_confetti()
 
 
-func _paint(material: ShaderMaterial, inks: Array[Color]) -> void:
+## The fireworks in these colors, in turn.
+func recolor(inks: Array[Color]) -> void:
+	var material := _works.material_override as ShaderMaterial
 	var first := PackedVector3Array()
 	var second := PackedVector3Array()
 	var ember := PackedVector3Array()

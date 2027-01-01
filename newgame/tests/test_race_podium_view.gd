@@ -108,6 +108,51 @@ func _stands(count: int, on_steps: int, on_pad: int) -> void:
 	check(stage.toys[0].get_parent() == stage.holder_of(humans[0]), "the winner is on 1, %d players" % count)
 
 
+## All is built while the count runs and drawn once under the ground, where the race's camera looks: the ending then
+## builds and compiles nothing.
+func test_all_is_built_and_drawn_once_during_the_count() -> void:
+	await _open(2)
+	_race()
+	var session := _host.party_host.race.session
+	var ending: PodiumView = _ending()
+	var drawn := 0
+	for i in 40:
+		_host.picture(50)
+		if ending.stage != null and ending.stage.visible:
+			drawn += 1
+			var at := ending.stage.global_position
+			check(at.y < 0.0, "under the ground: %s" % at)
+			var on_screen := _view.get_camera_3d().unproject_position(at)
+			check(Rect2(Vector2.ZERO, Vector2(SIZE)).has_point(on_screen), "where the camera looks: %s" % on_screen)
+	check(session.countdown_left_s() > 0.0, "the count still runs")
+	check(drawn >= 2, "drawn %d pictures" % drawn)
+	var stage := ending.stage
+	check(stage != null and stage.left() == 0 and not stage.visible, "built, and hidden again")
+	var built := ending.get_child_count()
+	if not _to_ending(1500):
+		return
+	check(ending.stage == stage, "the same stage")
+	# The camera and its sky were there too; nothing new.
+	eq(ending.get_child_count(), built, "no new node at the ending")
+
+
+func test_in_the_ending_the_show_light_and_the_windows_are_on_and_afterwards_off() -> void:
+	await _open(2)
+	_race()
+	var houses := _page.view.find_child("Houses0", true, false) as MultiMeshInstance3D
+	check(houses != null and houses.material_override == null, "the race's houses")
+	if not _to_ending(3000):
+		return
+	var paint := _ending().stage.paint as Material
+	check(paint is ShaderMaterial and float((paint as ShaderMaterial).get_shader_parameter("show")) > 0.9,
+		"the show light")
+	var lit := houses.material_override as ShaderMaterial
+	check(lit != null and float(lit.get_shader_parameter("show")) > 0.9, "windows lit")
+	_out_of_game()
+	_host.picture(100)
+	check(houses.material_override == null, "the houses as before")
+
+
 func test_two_players_get_two_steps() -> void:
 	await _stands(2, 2, 0)
 

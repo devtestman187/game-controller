@@ -1,6 +1,7 @@
-## Shows the Rally's ending over the party's race page. It builds the podium ahead, one step a picture, once a car is
-## home; while the host's ending clock runs it takes the camera to the whale and back, brings the evening, hides the
-## race's cars and overlay and takes the skipping press. Afterwards nothing of it is left. It only reads the clock.
+## Shows the Rally's ending over the party's race page. Everything is built ahead while the count runs
+## (race_podium_ahead.gd); while the host's ending clock runs it takes the camera to the whale and back, brings the
+## evening and the show light, hides the race's cars and overlay and takes the skipping press. Afterwards the race's
+## picture is as before. It only reads the clock.
 extends Node
 
 ## The first firework opens: the page's sound belongs here.
@@ -9,6 +10,7 @@ signal burst
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const Clock := preload("res://scripts/race/race_podium_clock.gd")
 const Stage := preload("res://scripts/race/race_podium.gd")
+const Ahead := preload("res://scripts/race/race_podium_ahead.gd")
 const SkyShow := preload("res://scripts/race/race_podium_sky.gd")
 const Cast := preload("res://scripts/race/race_podium_cast.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
@@ -18,8 +20,8 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const FOV := 30.0
 ## The pond's camera: how far down it looks, how far off it stands and what it looks at, in the fountain's units.
 const TILT_RAD := deg_to_rad(8.0)
-const AWAY := 24.5
-const LOOK_AT := Vector3(0, 6.0, 0)
+const AWAY := 25.6
+const LOOK_AT := Vector3(0, 6.35, 0)
 const GO_S := 1.0
 const BACK_FROM_S := 5.0
 const BURST_S := 2.1
@@ -27,16 +29,19 @@ const BURST_S := 2.1
 const FRONT_LIGHT := Vector3(0.35, -0.75, -0.65)
 ## The air is this much brighter than the Shape Race's evening, so that the town and trees round the pool still show.
 const AIR_MORE := 1.45
-## And what stands on the podium is this much brighter again than the Shape Race's toy.
-const TOY_BRIGHT := 1.25
 
-var stage: Stage
-var camera: Camera3D
+## Null until a race's first picture has been asked for.
+var stage: Stage:
+	get:
+		return null if _ahead == null else _ahead.stage
+var camera: Camera3D:
+	get:
+		return null if _ahead == null else _ahead.camera
 var showing := false
 
 var _page: RallyPage
 var _clock: Clock
-var _sky: SkyShow
+var _ahead: Ahead
 var _evening: Evening
 var _sun: DirectionalLight3D
 var _env: Environment
@@ -68,9 +73,9 @@ func follow() -> void:
 			_begin()
 		_pose()
 	elif showing:
+		# What was built stays, hidden, until the race goes.
 		_end()
-		_drop()
-	elif clock == null and _anyone_home():
+	elif clock == null:
 		_build_ahead()
 
 
@@ -84,10 +89,6 @@ func _scene() -> Node3D:
 	return whole if whole != null and whole.find_child("Fountain", true, false) != null else null
 
 
-func _anyone_home() -> bool:
-	return _session.sim.cars.values().any(func(car: Object) -> bool: return car.get("finished"))
-
-
 func _humans() -> Array[String]:
 	var out: Array[String] = []
 	for player in _session.players:
@@ -99,37 +100,29 @@ func _build_ahead() -> void:
 	var scene := _scene()
 	if scene == null:
 		return
-	if stage == null:
-		var ids: Array[String] = []
-		ids.assign(_session.sim.cars.keys())
-		var standing := Cast.who(ids, _humans()).size()
-		stage = Stage.new(Cars.looks_for(ids, _session.players), clampi(standing, 2, 3))
-		stage.visible = false
-		scene.find_child("Fountain", true, false).add_child(stage)
-	else:
-		stage.step()
+	if _ahead == null:
+		_ahead = Ahead.new(self, scene, _session, FOV)
+	_ahead.step()
 
 
 func _begin() -> void:
 	showing = true
 	_burst_sent = false
 	var scene := _scene()
-	if stage == null:
+	if _ahead == null:
 		_build_ahead()
-	stage.arrange(Cast.who(_session.places(), _humans()))
-	stage.visible = true
-	_race_camera = scene.get_viewport().get_camera_3d()
-	camera = Camera3D.new()
-	camera.near = 1.0
-	camera.far = 600.0
-	add_child(camera)
-	camera.make_current()
-	var inks: Array[Color] = []
+	_ahead.finish()
 	var ids := Cast.who(_session.places(), _humans())
+	stage.arrange(ids)
+	stage.visible = true
+	var inks: Array[Color] = []
 	for look in Cars.looks_for(ids.slice(0, 3), _session.players):
 		inks.append(look.ink())
-	_sky = SkyShow.new(FOV, inks)
-	camera.add_child(_sky)
+	_ahead.sky.recolor(inks)
+	for node in _ahead.town_nodes:
+		node.material_override = _ahead.town
+	_race_camera = scene.get_viewport().get_camera_3d()
+	camera.make_current()
 	_sun = scene.find_children("*", "DirectionalLight3D", true, false)[0]
 	_env = (scene.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
 	_sun_day = _sun.basis
@@ -166,13 +159,14 @@ func _pose() -> void:
 	_env.ambient_light_energy *= lerpf(1.0, AIR_MORE, dark)
 	var front := Basis.looking_at(FRONT_LIGHT.normalized())
 	_sun.basis = _sun_day.orthonormalized().slerp(front, dark)
-	stage.paint.albedo_color = Color.WHITE.lerp(_evening.lift().linear_to_srgb() * TOY_BRIGHT, dark)
+	stage.light(dark)
+	_ahead.town.set_shader_parameter("show", dark)
 	stage.pose(t)
 	var there := smoothstep(0.0, GO_S, t) - smoothstep(BACK_FROM_S, _clock.length_ms / 1000.0, t)
 	camera.transform = _race_camera.global_transform.interpolate_with(_pond(size), there)
 	camera.fov = lerpf(_race_camera.fov, FOV, there)
-	_sky.pose(t, size.x / size.y)
-	_sky.visible = there > 0.4
+	_ahead.sky.pose(t, size.x / size.y)
+	_ahead.sky.visible = there > 0.4
 	if t >= BURST_S and not _burst_sent:
 		_burst_sent = true
 		burst.emit()
@@ -199,16 +193,18 @@ func _end() -> void:
 	_hidden.clear()
 	if is_instance_valid(_race_camera):
 		_race_camera.make_current()
-	camera.get_parent().remove_child(camera)
-	camera.queue_free()
-	camera = null
+	if is_instance_valid(stage):
+		stage.visible = false
+	_ahead.sky.visible = false
+	for node in _ahead.town_nodes:
+		if is_instance_valid(node):
+			node.material_override = null
 
 
 func _drop() -> void:
-	if is_instance_valid(stage):
-		stage.get_parent().remove_child(stage)
-		stage.queue_free()
-	stage = null
+	if _ahead != null:
+		_ahead.drop()
+	_ahead = null
 
 
 ## A press on the host's screen skips, as in the Shape Race's ending. Not under Pause, and the corner's is its own.
