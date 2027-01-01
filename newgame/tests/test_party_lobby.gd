@@ -74,7 +74,7 @@ func test_the_lobby_reads_and_fits_at_four_screens_with_none_one_and_four() -> v
 			var at := "%d players at %s" % [count, size]
 			var r: Dictionary = Readability.check(lobby.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
-			# Three texts on the card and three buttons; the town's name cards are not the page's (test_town_signs_fit.gd).
+			# Three texts on the card and three buttons; the town's names are not the page's (test_house_town.gd).
 			eq(r.seen, 6, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()

@@ -1,4 +1,4 @@
-## The small repeated things of the town as meshes: trees, bushes and flowers, and the painted shade under them.
+## The small repeated things of the town as meshes: trees and bushes, and the painted shade under them.
 extends RefCounted
 
 const Models := preload("res://scripts/models.gd")
@@ -40,20 +40,6 @@ static func bush(kit: Kit) -> ArrayMesh:
 	m.disc(Vector3(0.2, 0.05, -0.3), Vector2(1.05, 0.7), shaded(Kit.GRASS))
 	m.ball(Vector3(-0.3, 0.45, 0), Vector3(0.65, 0.55, 0.65), Kit.LEAVES, Vector2i(8, 5))
 	m.ball(Vector3(0.4, 0.35, 0.15), Vector3(0.5, 0.42, 0.5), Kit.LEAVES.lightened(0.12), Vector2i(8, 5))
-	return m.mesh(kit.material)
-
-
-## A little bed of three flowers, for a corner of a lawn.
-static func flowers(kit: Kit) -> ArrayMesh:
-	var m := Models.Mesher.new()
-	for k in 3:
-		var at := Vector3((k - 1) * 0.48, 0, 0.16 if k == 1 else -0.08)
-		m.ball(at + Vector3(0, 0.08, 0), Vector3(0.24, 0.14, 0.22), Kit.LEAVES, Vector2i(5, 3))
-		m.cylinder(at + Vector3(0, 0.2, 0), Vector3(0.04, 0.03, 0.26), Kit.LEAVES.darkened(0.15), 3)
-		for i in 5:
-			var a := TAU * i / 5.0
-			m.ball(at + Vector3(cos(a) * 0.12, 0.34, sin(a) * 0.12), Vector3(0.11, 0.07, 0.11), BLOOMS[k], Vector2i(4, 2))
-		m.ball(at + Vector3(0, 0.39, 0), Vector3.ONE * 0.08, BLOOM_HEART, Vector2i(4, 2))
 	return m.mesh(kit.material)
 
 

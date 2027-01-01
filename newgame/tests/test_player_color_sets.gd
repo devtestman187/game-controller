@@ -9,8 +9,8 @@ const Models := preload("res://scripts/models.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
-const Cup := preload("res://scripts/town/town_cup.gd")
-const Reward := preload("res://scripts/town/town_reward.gd")
+const Cups := preload("res://scripts/house/house_cups.gd")
+const Statue := preload("res://scripts/house/house_statue.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
 const LookPage := preload("res://scripts/party/screens/look_page.gd")
 const Message := preload("res://scripts/join/message.gd")
@@ -18,8 +18,6 @@ const RaceAhead := preload("res://scripts/party/screens/race_ahead.gd")
 const Player := preload("res://scripts/party/party_player.gd")
 const Marks := preload("res://scripts/shape/shape_marks.gd")
 const SpeedTown := preload("res://scripts/speed_town.gd")
-const TownView := preload("res://scripts/town/town_view.gd")
-const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 
 ## Seat 1's blue in the everyone set and in the red-green set, from the job's lines.
 const FIRST := "3494f3"
@@ -67,23 +65,22 @@ func test_a_races_driver_mesh_follows_the_set() -> void:
 	_follows(func() -> Mesh: return drivers.mesh_in(look, 0), "the driver", true)
 
 
-func test_the_towns_car_and_cups_follow_the_set() -> void:
-	var cup := Cup.new(Kit.new())
+## By stars: the car alone, the silver cup and the gold one with it, and the last game's tall floor.
+func test_a_houses_car_and_cups_follow_the_set() -> void:
 	var look := PlayerLook.of_seat(1)
-	_follows(cup.car.bind(look), "the car")
-	_follows(cup.light.bind(look), "the light cup")
-	_follows(cup.full.bind(look), "the full cup")
+	for won: Array in [[1, false], [2, false], [3, false], [3, true]]:
+		var stars: int = won[0]
+		var tall: bool = won[1]
+		_follows(func() -> Mesh: return _joined(Cups.of(stars, look, tall)), "%d stars, tall %s" % [stars, tall])
+	# The cups by themselves: beside a car its blue would speak for them.
+	_follows(func() -> Mesh: return _joined(Cups.gold(look.ink())), "the gold cup")
+	_follows(func() -> Mesh: return _joined(Cups.silver(look.ink())), "the silver cup")
 
 
-func test_the_towns_stands_and_champion_cup_follow_the_set() -> void:
-	var reward := Reward.new(Kit.new())
-	var look := PlayerLook.of_seat(1)
-	_follows(reward.champion_cup_mesh.bind(look), "the champion's cup")
-	_follows(func() -> Mesh:
-		var stand := reward.stand(look)
-		var mesh := (stand.get_node("Mesh") as MeshInstance3D).mesh
-		stand.free()
-		return mesh, "the stand")
+func _joined(prize: Statue) -> Mesh:
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, prize.arrays)
+	return out
 
 
 func test_the_towns_toy_follows_the_set() -> void:
@@ -153,38 +150,6 @@ func test_the_shape_races_own_marker_follows_the_set() -> void:
 	check(_has(marks.toy.body.mesh, SECOND), "the toy is not the new blue")
 	check(_has(marks.toy.ring.mesh, SECOND), "the toy's ring is not the new blue")
 	marks.free()
-
-
-## A lot and a champion that stand already are built again, and their card's edge is written again.
-func test_a_town_that_stands_takes_the_new_set() -> void:
-	for champion: bool in [false, true]:
-		PlayerColors.use(0)
-		var lot := ViewLot.new()
-		lot.seat = 1
-		lot.name = "Ada"
-		lot.look = PlayerLook.of_seat(1)
-		lot.champion = champion
-		var lots: Array[ViewLot] = [lot]
-		var view := TownView.new()
-		await mount(view, SIZES[1])
-		var path := "Champ0/Toy/Body" if champion else "Lot0/Toy/Body"
-		view.show_town(lots, 0.0, 0.0)
-		check(_has(_town_mesh(view, path), FIRST), path + " at first")
-		eq(_card_edge(view), FIRST, "the card at first")
-		PlayerColors.use(1)
-		view.show_town(lots, 0.0, 0.0)
-		check(_has(_town_mesh(view, path), SECOND), path + " after the change")
-		eq(_card_edge(view), SECOND, "the card after the change")
-
-
-func _town_mesh(view: TownView, path: String) -> Mesh:
-	var holder := view.find_child(path.get_slice("/", 0), true, false)
-	return (holder.get_node(path.substr(path.find("/") + 1)) as MeshInstance3D).mesh
-
-
-func _card_edge(view: TownView) -> String:
-	var box := (view.signs.get_node("Card0") as Control).get_theme_stylebox("panel") as StyleBoxFlat
-	return box.border_color.to_html(false)
 
 
 ## Houses borrow a toy color as paint: today's purple, whatever the set says.

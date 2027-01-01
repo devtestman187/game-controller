@@ -30,18 +30,18 @@ const TIP_BALL := 0.13
 const JEWELS_AT: Array[float] = [-0.9, 0.0, 0.9]
 const JEWEL_SIZE := Vector3(0.13, 0.15, 0.13)
 
-static var _built: Dictionary[bool, ArrayMesh] = {}
+## The one crown's mesh, once it has been built.
+static var _built: ArrayMesh
 
 
-## Puts a hidden crown on the toy (made `crowned`), as its child "Crown"; gray for an away player's toy.
-static func put_on(toy: Node3D, material: Material, away := false) -> MeshInstance3D:
-	if not _built.has(away):
-		var mesh := _carved(material)
-		_built[away] = TownMesh.gray(mesh, material) if away else mesh
+## Puts a hidden crown on the toy (made `crowned`), as its child "Crown".
+static func put_on(toy: Node3D, material: Material) -> MeshInstance3D:
+	if _built == null:
+		_built = _carved(material)
 	# A holder of the crown alone has no body.
 	if toy.has_node("Body") and not toy.get_meta(Toy.FOR_CROWN, false):
 		push_warning("a crown on a toy not made for one: its hat stays as it is")
-	var out := TownMesh.node(toy, "Crown", _built[away])
+	var out := TownMesh.node(toy, "Crown", _built)
 	var place: Transform3D = toy.get_meta(Toy.CROWN_PLACE, Transform3D.IDENTITY)
 	out.transform = Transform3D(Basis.IDENTITY, Vector3(0, HEAD_TOP, 0)) * place
 	out.visible = false

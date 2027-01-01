@@ -1,8 +1,8 @@
 ## What stands in the whole tree right now: nodes, and the different meshes, materials and textures they draw with.
 ## Read from the nodes themselves, as headless has a dummy renderer whose own memory figures stay 0.
 ## What grows by design is counted apart, by its exact name, so that a second one (which Godot renames) is not:
-## a lot's rewards ("Reward*" on a "Lot*"), its "+N" sign ("More*" in "Signs") and the champions' paved square
-## ("Square" in "Built", made at a party's first end and then only hidden: town_pieces).
+## a lot's rewards ("Reward*" on a "Lot*") and its "+N" sign ("More*" in "Signs"). The town of houses has neither, and
+## test_party_evening_ten.gd holds it to that.
 extends RefCounted
 
 var nodes := 0
@@ -23,8 +23,6 @@ func take(root: Node) -> void:
 func _walk(node: Node, on_reward: bool) -> void:
 	var under := String(node.get_parent().name) if node.get_parent() != null else ""
 	var called := String(node.name)
-	if called == "Square" and under == "Built":
-		return
 	if called.begins_with("More") and under == "Signs":
 		more_signs += 1
 		more_nodes += 1 + node.find_children("*", "", true, false).size()
