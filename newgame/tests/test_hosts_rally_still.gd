@@ -144,6 +144,47 @@ func test_three_trips_so_far_is_not_said_after_a_fourth() -> void:
 	eq([after_three, _ear.turn(moment)], [true, false], "starts after 3 and after 4")
 
 
+## Whether the race is gone from memory once the hosts have left it and nobody else holds it.
+func _let_go() -> bool:
+	var race: WeakRef = weakref(_race)
+	_ear.told.clear()
+	_rally.leave()
+	_race = null
+	return race.get_ref() == null
+
+
+## A whole race's cars and track stayed for every race that had such news. Each case is told and never said, so it is
+## kept to be told again when the race is left.
+func test_a_race_with_news_kept_to_be_told_again_is_let_go() -> void:
+	_make()
+	check(_let_go(), "a race with no news")
+	_ear.free()
+	_make()
+	_order(["p1", "p0", "p2"])
+	_run(1.0)
+	_waiting("man-purple-takes-the-lead")
+	check(_let_go(), "after a new leader")
+	_ear.free()
+	_make()
+	for trip in 3:
+		_trip("p2")
+	_waiting("woman-thats-three-trips-into-the-gravel-so-far")
+	check(_let_go(), "after a third trip")
+	_ear.free()
+	_make()
+	_race.place_at("p1", 5.99)
+	_run(1.5)
+	_waiting("man-theyre-side-by-side")
+	check(_let_go(), "after two side by side")
+	_ear.free()
+	_make()
+	_race.gap("p1", 0.4)
+	_race.place_at("p0", 2.82 * _race.sim.track.length())
+	_run(0.3)
+	_waiting("man-its-going-to-be-close")
+	check(_let_go(), "after a close end")
+
+
 func test_news_that_waited_more_than_1_s_does_not_start() -> void:
 	_make()
 	_order(["p1", "p0", "p2"])

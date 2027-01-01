@@ -40,6 +40,11 @@ func _init(view: View, said: Said) -> void:
 	_said = said
 
 
+## The race is left: what is kept to be told again holds this object, and with it the race.
+func drop() -> void:
+	_news = null
+
+
 ## Somebody else has told that this car leads now.
 func heard_of(id: String) -> void:
 	_known = id
