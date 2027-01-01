@@ -63,9 +63,7 @@ static func part_of(place: float, step: int) -> float:
 	return clampf((place - STEPS[step]) / (STEPS[step + 1] - STEPS[step]), 0.0, 1.0)
 
 
-## The revs at that spot, on a log scale between the two steps.
-static func revs_at(type: String, step: int, part: float) -> float:
-	var revs: Array = REVS[type]
-	var low: float = revs[step]
-	var high: float = revs[step + 1]
-	return low * pow(high / low, part)
+## The revs at that spot, on a log scale between the two steps; `revs` are a type's, by step.
+static func revs_at(revs: Array[float], step: int, part: float) -> float:
+	var low := revs[step]
+	return low * pow(revs[step + 1] / low, part)

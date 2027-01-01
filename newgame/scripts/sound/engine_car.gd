@@ -20,9 +20,11 @@ var fade := 0.0
 ## True once it is to go: finished, the race over, or not this screen's.
 var done := false
 
-var _type := ""
 ## The type's loops by step; a place not loaded yet holds null.
 var _loops: Array = []
+## The type's revs by step, and the factor each loop is turned down by.
+var _revs: Array[float] = []
+var _trims: Array[float] = []
 var _seat_pitch := 1.0
 ## The step each player runs; -1 for none.
 var _steps: Array[int] = [-1, -1]
@@ -31,8 +33,11 @@ var _steps: Array[int] = [-1, -1]
 func take(of_car: RallyCar, type: String, loops: Array, seat_pitch: float) -> void:
 	drop()
 	car = of_car
-	_type = type
 	_loops = loops
+	_revs.assign(List.REVS[type])
+	_trims.clear()
+	for step in _revs.size():
+		_trims.append(db_to_linear(EffectsList.engine_trim_db(type, step)))
 	_seat_pitch = seat_pitch
 
 
@@ -53,7 +58,7 @@ func silence() -> void:
 func sound(level: float, may_start: int) -> int:
 	var step := List.step_of(place)
 	var part := List.part_of(place, step)
-	var revs := List.revs_at(_type, step, part)
+	var revs := List.revs_at(_revs, step, part)
 	# Two neighboring steps differ in parity, so each keeps its player while the other one changes.
 	var low := _wants(step, 1.0 - part)
 	var high := _wants(step + 1, part)
@@ -65,9 +70,10 @@ func sound(level: float, may_start: int) -> int:
 	var starts := int(low) + int(high) if late else 0
 	if starts > may_start:
 		starts = 0
-	# The mixer is held, so that both start at the same moment.
-	AudioServer.lock()
-	var clock := _clock()
+	# The mixer is held, so that both start at the same moment; a stop alone needs no hold.
+	if starts > 0:
+		AudioServer.lock()
+	var clock := _clock() if starts > 0 else 0.0
 	for slot in players.size():
 		var near := step if step % 2 == slot else step + 1
 		var wanted := low if near == step else high
@@ -76,7 +82,8 @@ func sound(level: float, may_start: int) -> int:
 			_stop(slot)
 		elif starts > 0:
 			_start(slot, near, clock)
-	AudioServer.unlock()
+	if starts > 0:
+		AudioServer.unlock()
 	return starts
 
 
@@ -86,15 +93,15 @@ func _wants(step: int, weight: float) -> bool:
 
 func _tune(step: int, weight: float, revs: float, level: float) -> void:
 	var player := players[step % 2]
-	player.volume_linear = sin(weight * PI / 2.0) * level * _trim(step)
-	player.pitch_scale = revs / float(List.REVS[_type][step]) * _seat_pitch
+	player.volume_linear = sin(weight * PI / 2.0) * level * _trims[step]
+	player.pitch_scale = revs / _revs[step] * _seat_pitch
 
 
 ## Where the engine is: the seconds of a loop that runs, times its revs. 0 when none does.
 func _clock() -> float:
 	for slot in players.size():
 		if _steps[slot] >= 0:
-			return players[slot].get_playback_position() * float(List.REVS[_type][_steps[slot]])
+			return players[slot].get_playback_position() * _revs[_steps[slot]]
 	return 0.0
 
 
@@ -102,13 +109,7 @@ func _start(slot: int, step: int, clock: float) -> void:
 	var loop: AudioStream = _loops[step]
 	_steps[slot] = step
 	players[slot].stream = loop
-	players[slot].play(fposmod(clock / float(List.REVS[_type][step]), EngineLoop.seconds(loop)))
-
-
-func _trim(step: int) -> float:
-	if not EffectsList.ENGINE_TRIM_DB.has(_type):
-		return 1.0
-	return db_to_linear(float(EffectsList.ENGINE_TRIM_DB[_type][step]))
+	players[slot].play(fposmod(clock / _revs[step], EngineLoop.seconds(loop)))
 
 
 func sounding() -> Array[AudioStreamPlayer]:
