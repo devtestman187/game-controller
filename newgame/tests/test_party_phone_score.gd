@@ -45,8 +45,12 @@ func _to_results(screen: Array = SCREENS[0], leads := true, games := 5, before :
 	await _finish([_mine(leads), 3 - _mine(leads)] as Array[int])
 
 
-func _to_board(screen: Array = SCREENS[0], leads := true, before := 0) -> void:
-	await _to_results(screen, leads, 5, before)
+func _to_board(screen: Array = SCREENS[0], leads := true) -> void:
+	await _to_results(screen, leads)
+	await _on_to_the_board()
+
+
+func _on_to_the_board() -> void:
 	hosting.ask(Asks.What.NEXT, hosting.party.turn)
 	await _watch_moment()
 	eq(hosting.party.phase, Party.Phase.BOARD, "board")
@@ -113,9 +117,14 @@ func test_a_gold_star_stands_beside_the_phones_gain_and_points() -> void:
 		unmount()
 
 
-func test_the_board_shows_the_points_and_the_leaders_next_game() -> void:
+## The leader's board with 4 games to go: what it says, what only other pages have, and last the press that changes it.
+func test_the_leaders_board_has_points_and_next_game_and_no_crown_or_last_words_or_back() -> void:
 	await _to_board()
 	eq(_shown(), ["Points=3", "Next=Next game"] as Array[String], "board")
+	eq(_words("LastGame"), "", "no words with 4 games to go")
+	check(_seen("LeaveJoin") == null, "none on the board")
+	check(not await _crowned(), "none on the board")
+	await _back_asks_for_pause("board")
 
 
 ## As the big screen: the board before the last game says that it brings two floors, over the player's house.
@@ -163,23 +172,27 @@ func _check_last_board(screen: Array, leads: bool) -> void:
 	check(not plate.intersects(box), "%s: the words %s cover the toy %s" % [at, plate, box])
 
 
-func test_the_board_before_an_earlier_game_has_no_such_words() -> void:
-	await _to_board()
-	eq(_words("LastGame"), "", "no words with 4 games to go")
-
-
 func test_the_board_tells_the_others_to_look_at_the_big_screen() -> void:
 	await _to_board(SCREENS[0], false)
 	eq(_shown(), ["Points=3", "LookUp=Look at the big screen"] as Array[String], "board")
 
 
-func test_the_end_gives_the_leader_play_again_and_new_party() -> void:
+## The leader's end, who is the champion: what it shows, Back that leaves nothing, and last Play again.
+func test_the_leaders_end_has_both_buttons_and_the_crown_and_play_again_starts_over() -> void:
 	await _to_end()
 	# The only game is the last one and counts double: 3 * 2 = 6.
 	eq(_shown(), ["Points=6", "Again=Play again", "Fresh=New party"] as Array[String], "end")
 	var again := _seen("Again") as Button
 	if again != null:
 		check(again.has_meta(Parts.MAIN_META), "Play again is the main button")
+	check(await _crowned(), "a crown on the champion's toy")
+	var turn := hosting.party.turn
+	check(shell.go_back(), "Back is used")
+	await _heard()
+	eq([hosting.party.phase, hosting.party.turn, hosting.party.paused], [Party.Phase.END, turn, false], "no change")
+	check(_phone() != null and _phone().player.client.state() == JoinClient.State.PLAYING, "stays")
+	await _press("Again")
+	eq(hosting.party.phase, Party.Phase.GOAL, "the goal again")
 
 
 func test_the_end_tells_the_others_to_look_at_the_big_screen() -> void:
@@ -211,11 +224,6 @@ func _to_end_second(before: int) -> void:
 	eq(hosting.party.phase, Party.Phase.END, "end")
 
 
-func test_the_champions_phone_wears_the_crown_at_the_end() -> void:
-	await _to_end()
-	check(await _crowned(), "a crown on the champion's toy")
-
-
 func test_second_place_has_no_crown() -> void:
 	await _to_end_second(0)
 	check(not await _crowned(), "no crown for 4 against 6")
@@ -239,11 +247,6 @@ func test_the_one_phone_left_has_no_crown_for_a_low_tower() -> void:
 	check(not await _crowned(), "no crown for a tower under the crown's height")
 
 
-func test_the_board_has_no_crown() -> void:
-	await _to_board()
-	check(not await _crowned(), "none on the board")
-
-
 func test_next_game_goes_from_the_results_to_the_board_and_on_to_the_card() -> void:
 	await _to_results()
 	await _press("Next")
@@ -253,19 +256,7 @@ func test_next_game_goes_from_the_results_to_the_board_and_on_to_the_card() -> v
 	eq(hosting.party.phase, Party.Phase.CARD, "card")
 
 
-func test_play_again_starts_the_party_over() -> void:
-	await _to_end()
-	await _press("Again")
-	eq(hosting.party.phase, Party.Phase.GOAL, "the goal again")
-
-
-func test_new_party_goes_to_the_lobby() -> void:
-	await _to_end()
-	await _press("Fresh")
-	eq(hosting.party.phase, Party.Phase.LOBBY, "lobby")
-
-
-func test_no_back_on_any_page_after_start() -> void:
+func test_no_back_on_any_page_after_start_until_new_party_leads_to_the_lobby() -> void:
 	await _in_lobby()
 	check(_seen("LeaveJoin") != null, "the lobby has Back")
 	hosting.ask(Asks.What.START, hosting.party.turn)
@@ -283,12 +274,8 @@ func test_no_back_on_any_page_after_start() -> void:
 	eq(hosting.party.phase, Party.Phase.END, "end")
 	check(_seen("LeaveJoin") == null, "none at the end")
 	await _press("Fresh")
+	eq(hosting.party.phase, Party.Phase.LOBBY, "lobby")
 	check(_seen("LeaveJoin") != null, "back in the lobby")
-
-
-func test_no_back_on_the_board() -> void:
-	await _to_board()
-	check(_seen("LeaveJoin") == null, "none on the board")
 
 
 func _back_asks_for_pause(what: String) -> void:
@@ -306,20 +293,6 @@ func test_the_phones_back_on_the_card_pauses_and_stays() -> void:
 func test_the_phones_back_on_the_results_pauses_and_stays() -> void:
 	await _to_results()
 	await _back_asks_for_pause("results")
-
-
-func test_the_phones_back_on_the_board_pauses_and_stays() -> void:
-	await _to_board()
-	await _back_asks_for_pause("board")
-
-
-func test_the_phones_back_at_the_end_leaves_nothing() -> void:
-	await _to_end()
-	var turn := hosting.party.turn
-	check(shell.go_back(), "Back is used")
-	await _heard()
-	eq([hosting.party.phase, hosting.party.turn, hosting.party.paused], [Party.Phase.END, turn, false], "no change")
-	check(_phone() != null and _phone().player.client.state() == JoinClient.State.PLAYING, "stays")
 
 
 func test_a_finger_that_was_steering_presses_nothing_that_appears_under_it() -> void:
@@ -362,8 +335,7 @@ func test_the_score_pages_are_readable_with_their_buttons_in_the_main_place() ->
 			await _to_results(screen, leads, 5, 996)
 			eq(_words("Points"), "999", "three digits")
 			await _is_readable(screen, "results %s %s" % [leads, screen[0]], 4)
-			unmount()
-			await _to_board(screen, leads, 996)
+			await _on_to_the_board()
 			# The name, the points and the button or "Look at the big screen".
 			await _is_readable(screen, "board %s %s" % [leads, screen[0]], 3)
 			unmount()
