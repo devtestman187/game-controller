@@ -7,7 +7,7 @@ extends RefCounted
 const World := preload("res://scripts/title/title_world.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
 const Graphics := preload("res://scripts/graphics.gd")
-const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 const HouseSky := preload("res://scripts/house/house_sky.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
@@ -42,7 +42,7 @@ var _gone: Callable
 var _repaint: Callable
 var _area := Rect2()
 ## What is left to build of a street made here.
-var _steps: Array[Step] = []
+var _steps := StepQueue.new()
 ## The sky-colored paper over a street still being built; null until one is made.
 var _sky: ColorRect
 var _turn := 0
@@ -122,12 +122,7 @@ func step(delta_s: float) -> void:
 	if world == null or not world.visible:
 		return
 	if not _steps.is_empty():
-		# What another thread is still making is waited for: running it now would stop the picture.
-		if not _steps[0].can_run():
-			return
-		var piece: Step = _steps.pop_front()
-		piece.run.call()
-		if _steps.is_empty():
+		if _steps.step() and _steps.is_empty():
 			_built()
 	elif _sky != null and _sky.visible:
 		_sky.modulate.a = maxf(_sky.modulate.a - delta_s / FADE_S, 0.0)
@@ -201,7 +196,7 @@ func _make() -> void:
 	_note_paint()
 	_shell.add_child(world)
 	_cover_with_sky()
-	_steps = world.steps()
+	_steps.add_steps(world.steps())
 	if _steps.is_empty():
 		_built()
 

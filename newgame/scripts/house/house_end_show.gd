@@ -16,7 +16,7 @@ const Crown := preload("res://scripts/town/town_crown.gd")
 const Sizes := preload("res://scripts/house/house_sizes.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Toy := preload("res://scripts/town/town_toy.gd")
-const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 const ViewLot := preload("res://scripts/town/town_view_lot.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
@@ -58,7 +58,7 @@ var _winners: Array[int] = []
 var _kept: Array[Rect2] = []
 var _toys := Toy.new(Kit.new())
 ## The meshes a pose will need, made one a picture while the crown is on its way.
-var _ahead: Array[Step] = []
+var _ahead := StepQueue.new()
 ## Made with the crown still on its way, so that the landing has nothing to build.
 var _fireworks: EndFireworks
 var _dusk: MeshInstance3D
@@ -85,9 +85,9 @@ func setup(view: HouseTown, lots: Array[ViewLot], winners: Array[int], hangs_at 
 		var lot := _lots[i]
 		if lot.free:
 			continue
-		_ahead.append_array(_toys.ready_steps(lot.look, false, not lot.here))
+		_ahead.add_steps(_toys.ready_steps(lot.look, false, not lot.here))
 		if _winners.has(i):
-			_ahead.append_array(_toys.ready_steps(_bare(lot.look), true, not lot.here))
+			_ahead.add_steps(_toys.ready_steps(_bare(lot.look), true, not lot.here))
 	if _winners.is_empty():
 		return
 	if _fireworks == null:
@@ -108,9 +108,7 @@ func play(seconds: float) -> void:
 	if over and _rests_at == _view.aims:
 		return
 	_rests_at = _view.aims if over and _ahead.is_empty() and _all_toys_stand() else -1
-	if not _ahead.is_empty():
-		var next: Step = _ahead.pop_front()
-		next.run.call()
+	_ahead.step()
 	var sits := HouseEnd.sits(seconds)
 	for i in _lots.size():
 		var toy := _view.toy_of(i)

@@ -20,19 +20,23 @@ func read() -> String:
 
 
 func write(text: String) -> void:
-	var failed := put(path, text)
+	var failed := put(text)
 	if failed != OK:
 		push_error("cannot save %s: %s" % [path, error_string(failed)])
 
 
 ## Writes the text beside what is there, then takes its place. What is there stays when that fails.
-static func put(to: String, text: String) -> Error:
-	var file := FileAccess.open(to + SECOND_SUFFIX, FileAccess.WRITE)
+func put(text: String) -> Error:
+	var file := FileAccess.open(path + SECOND_SUFFIX, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(text)
-	var stored := file.get_error()
+	var stored := _fill(file, text)
 	file.close()
 	if stored != OK:
 		return stored
-	return DirAccess.rename_absolute(to + SECOND_SUFFIX, to)
+	return DirAccess.rename_absolute(path + SECOND_SUFFIX, path)
+
+
+func _fill(file: FileAccess, text: String) -> Error:
+	file.store_string(text)
+	return file.get_error()

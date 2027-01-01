@@ -1,9 +1,11 @@
-## A versioned JSON file, written so that a cut leaves a whole copy behind: to a second file first, which is then
-## renamed over the first. Damage gives nothing and says nothing: JSON.new().parse pushes no engine error.
+## A versioned JSON file, written as text_file.gd does, so that a cut leaves a whole copy behind: to a second file
+## first, which is then renamed over the first. Damage gives nothing and says nothing: JSON.new().parse pushes no
+## engine error.
 extends RefCounted
 
-## Added to the path for the second file.
-const SECOND_SUFFIX := ".new"
+const TextFile := preload("res://scripts/text_file.gd")
+
+const SECOND_SUFFIX := TextFile.SECOND_SUFFIX
 const VERSION_KEY := "version"
 ## A saved file is far smaller than this; anything longer is not one of ours and is not parsed.
 const MAX_BYTES := 65536
@@ -25,15 +27,7 @@ const ESCAPED_BACKSLASH := "\\\\"
 static func write(path: String, version: int, data: Dictionary) -> Error:
 	var held := data.duplicate()
 	held[VERSION_KEY] = version
-	var file := FileAccess.open(path + SECOND_SUFFIX, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(_plain(JSON.stringify(held)))
-	var stored := file.get_error()
-	file.close()
-	if stored != OK:
-		return stored
-	return DirAccess.rename_absolute(path + SECOND_SUFFIX, path)
+	return TextFile.new(path).put(_plain(JSON.stringify(held)))
 
 
 ## What was written, without the version. Empty when neither file holds a whole save of this version.

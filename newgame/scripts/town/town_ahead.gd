@@ -3,12 +3,13 @@
 extends Node
 
 const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Nothing waits any more: the list given last has run, or was cancelled. Once for each wait, so a replaced list has
 ## no done of its own, and whoever awaits it is never left waiting.
 signal done
 
-var _steps: Array[Step] = []
+var _steps := StepQueue.new()
 var _building := false
 
 
@@ -20,7 +21,7 @@ func _ready() -> void:
 ## Takes this list instead of any other. It waits while out of the tree.
 func build(steps: Array[Step]) -> void:
 	_throw_out()
-	_steps = steps.duplicate()
+	_steps.add_steps(steps)
 	_building = true
 	set_process(true)
 
@@ -44,24 +45,18 @@ func run_now(steps: Array[Step]) -> void:
 
 
 func _throw_out() -> void:
-	var thrown := _steps
-	_steps = []
 	_building = false
 	set_process(false)
-	for step in thrown:
-		if step.dropped.is_valid():
-			step.dropped.call()
+	_steps.clear()
 
 
 ## The pieces still to do.
 func left() -> int:
-	return _steps.size()
+	return _steps.left()
 
 
 func _process(_delta: float) -> void:
-	if not _steps.is_empty():
-		var next: Step = _steps.pop_front()
-		next.run.call()
+	_steps.step()
 	# A step that ended its own list has said done already.
 	if _building and _steps.is_empty():
 		_building = false

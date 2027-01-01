@@ -38,7 +38,8 @@ var _voice: AudioStreamPlayer
 var _left_s := 0.0
 var _gap_s := 0.0
 var _answered := false
-## What is still to be asked after the running sentence: the answer, then a third one.
+## What is still to be asked after the running sentence: the answer, then a third one. No step queue (step_queue.gd):
+## each gives a line, and those with nothing to say are passed over until one speaks.
 var _next: Array[Callable] = []
 var _pending: Moment
 var _pending_age_s := 0.0

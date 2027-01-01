@@ -22,7 +22,7 @@ const Title := preload("res://scripts/party/screens/title_page.gd")
 const TitleName := preload("res://scripts/title/title_name.gd")
 const TitleWorld := preload("res://scripts/title/title_world.gd")
 const TitleList := preload("res://scripts/title/title_list.gd")
-const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## The party page's kinds and ways in, said again because that page may not be loaded here; a test holds them equal.
 enum Kind { PHONE, BIG, TV }
@@ -70,7 +70,7 @@ var reader: CodeAhead
 ## The games' effects were drawn here, under the paper.
 var drew_effects := false
 
-var _steps: Array[Step] = []
+var _steps := StepQueue.new()
 var _drawn := false
 ## Pictures waited for the name's own picture so far.
 var _waited := 0
@@ -101,7 +101,7 @@ func _ready() -> void:
 	world.own_look = _own_look()
 	world.name_sign = _name_sign()
 	add_child(world)
-	_steps = world.steps()
+	_steps.add_steps(world.steps())
 	resized.connect(_layout)
 	_layout()
 
@@ -202,12 +202,7 @@ func _build_page() -> void:
 # then one picture with all of it under the loading screen, and then the title is up.
 func _build() -> void:
 	if not _steps.is_empty():
-		var from_ms: int = clock.call()
-		while not _steps.is_empty() and _steps[0].can_run():
-			var step: Step = _steps.pop_front()
-			step.run.call()
-			if int(clock.call()) - from_ms >= BUILD_BUDGET_MS:
-				break
+		_steps.step_for(BUILD_BUDGET_MS, clock)
 		return
 	if world.name_sign != null and not world.name_sign.is_ready() and _waited < NAME_PICTURES:
 		_waited += 1

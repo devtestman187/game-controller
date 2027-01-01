@@ -15,6 +15,8 @@ const ToyMeshes := preload("res://scripts/toys/toy_meshes.gd")
 const Faces := preload("res://scripts/toys/faces.gd")
 const Head := preload("res://scripts/toys/head_picture.gd")
 const DollHead := preload("res://scripts/toys/doll_head.gd")
+const HeadMesh := preload("res://scripts/toys/head_mesh.gd")
+const Heads := preload("res://scripts/toys/heads.gd")
 const WorkerMeshes := preload("res://scripts/shape/worker_meshes.gd")
 const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
@@ -27,7 +29,7 @@ var _unmeasured: Array[HousePrize] = []
 
 func _init() -> void:
 	_stores = [HouseStatue._data, TownCrown._built, TownFit._statues, TownReward._models, Faces._built, Head._jobs,
-		DollHead._wings, TrayFit._scales]
+		DollHead._wings, TrayFit._scales, TownToy._trunks, HeadMesh._tops, Heads._kept]
 	for store in _limited():
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:
@@ -56,4 +58,4 @@ func restore() -> void:
 func _limited() -> Array[KeptFew]:
 	return [HousePrizes._raw, HousePrizes._places, HousePrizes._lefts, HouseCups._built, TownCup._cars_built,
 		TownCup._parts, TownReward._built, TownToy._built, ToyMeshes._built, ToyMeshes._pieces, DollHead._heads,
-		Head._painted, WorkerMeshes._built]
+		Head._painted, WorkerMeshes._built, HouseStatue._ahead]

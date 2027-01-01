@@ -13,6 +13,7 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const TownLoopB := preload("res://scripts/race/race_town_loop_b.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const PlayerColors := preload("res://scripts/player_colors.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## The town's repeated things that wear the ending's town paint.
 const TOWN: Array[String] = ["Houses*", "Trees", "Bushes", "PoolBushes"]
@@ -55,8 +56,8 @@ var _session: RaceSession
 var _made_for: Array[String] = []
 var _fov: float
 ## What is made, then what is first drawn under the ground.
-var _todo: Array[Callable] = []
-var _warm: Array[Callable] = []
+var _todo := StepQueue.new()
+var _warm := StepQueue.new()
 ## The town's things as drawn in hiding.
 var _stand_ins: Array[Node] = []
 
@@ -69,11 +70,11 @@ func _init(view: Node, scene: Node3D, session: RaceSession, fov: float) -> void:
 	# Kept from now: the color set may change before the race takes this up.
 	_made_for = _made_for_of(session)
 	_fov = fov
-	_todo = [_make_stage, _make_camera, _make_sky, _make_confetti, _find_town]
-	_warm = [_warm_on]
+	_todo.add_all([_make_stage, _make_camera, _make_sky, _make_confetti, _find_town])
+	_warm.add(_warm_on)
 	for i in WARM_PICTURES:
-		_warm.append(func() -> void: pass)
-	_warm.append(_warm_off)
+		_warm.add(func() -> void: pass)
+	_warm.add(_warm_off)
 
 
 ## One piece of what is left; nothing once all is done. The stage's own pieces come straight after it is made. With
@@ -81,12 +82,8 @@ func _init(view: Node, scene: Node3D, session: RaceSession, fov: float) -> void:
 func step(drawing := true) -> void:
 	if stage != null and stage.left() > 0:
 		stage.step()
-	elif not _todo.is_empty():
-		var piece: Callable = _todo.pop_front()
-		piece.call()
-	elif drawing and _view != null and not _warm.is_empty():
-		var turn: Callable = _warm.pop_front()
-		turn.call()
+	elif not _todo.step() and drawing and _view != null:
+		_warm.step()
 
 
 ## Draws only the trees `eye` can see as it stands now: they are the town's most triangles, and a MultiMesh is drawn
@@ -128,7 +125,7 @@ func _sees(eye: Camera3D, at: Transform3D) -> bool:
 
 ## The pieces queued and not yet run; a piece may queue more.
 func left() -> int:
-	return _todo.size() + _warm.size() + (0 if stage == null else stage.left())
+	return _todo.left() + _warm.left() + (0 if stage == null else stage.left())
 
 
 ## Whether something is still to be made; else only the first drawings are left.
@@ -250,8 +247,7 @@ func _reveal_in_turn() -> void:
 		if part.visible:
 			part.visible = false
 			turns.append(_show.bind(part))
-	turns.append_array(_warm)
-	_warm = turns
+	_warm.add_first(turns)
 
 
 func _show(part: Node3D) -> void:

@@ -7,6 +7,7 @@ const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## One picture stops starting new work after this long. A piece takes under 0.6 ms on the PC this was measured on, so
 ## a picture's share stays under 1.5 ms there; a slower device does one piece a picture.
@@ -31,7 +32,7 @@ class Text:
 ## are not lost between two pages that show numbers. By the file's path.
 static var _files: Dictionary[String, Font] = {}
 
-var _jobs: Array[Callable] = []
+var _jobs := StepQueue.new()
 ## Drops, for each head begun here, what of it is half painted.
 var _begun: Array[Callable] = []
 
@@ -39,34 +40,29 @@ var _begun: Array[Callable] = []
 func add_texts(texts: Array[Text]) -> void:
 	for text in texts:
 		for at in range(0, text.words.length(), LETTERS):
-			_jobs.append(_shape.bind(text.font, text.px, text.words.substr(at, LETTERS)))
+			_jobs.add(_shape.bind(text.font, text.px, text.words.substr(at, LETTERS)))
 
 
 ## Words that are worked out as a piece of their own: working out a page's sizes measures text too, which the page
 ## that queues them is not to pay for in its first picture. `make` returns an Array[Text].
 func add_later(make: Callable) -> void:
-	_jobs.append(func() -> void:
+	_jobs.add(func() -> void:
 		var texts: Array[Text] = make.call()
 		add_texts(texts))
 
 
 ## The head of this look, `times` as large, gray for somebody away.
 func add_head(look: PlayerLook, away: bool, times: int) -> void:
-	_jobs.append(_queue_head.bind(look, away, times))
+	_jobs.add(_queue_head.bind(look, away, times))
 
 
 func left() -> int:
-	return _jobs.size()
+	return _jobs.left()
 
 
 ## One picture's share of what is queued.
 func step() -> void:
-	var from := Time.get_ticks_usec()
-	while not _jobs.is_empty():
-		var job: Callable = _jobs.pop_front()
-		job.call()
-		if Time.get_ticks_usec() - from >= BUDGET_US:
-			return
+	_jobs.step_for(BUDGET_US, Time.get_ticks_usec)
 
 
 ## The page is going: what is queued is let go, and no head stays half painted. A finished head is kept.
@@ -91,5 +87,7 @@ func _queue_head(look: PlayerLook, away: bool, times: int) -> void:
 	var steps := HeadPicture.steps(color, drawn, false, times)
 	if not steps.is_empty():
 		_begun.append(HeadPicture.abandon.bind(color, drawn, false, times))
-	for i in range(steps.size() - 1, -1, -1):
-		_jobs.push_front(steps[i].run)
+	var runs: Array[Callable] = []
+	for band in steps:
+		runs.append(band.run)
+	_jobs.add_first(runs)

@@ -33,7 +33,7 @@ func test_what_is_written_is_read_again_and_no_file_is_empty() -> void:
 func test_a_save_cut_in_the_middle_keeps_the_choices_before_it() -> void:
 	var path := _path()
 	RaceFile.new(path).write(BEFORE)
-	Cut.new(path)._replace(AFTER)  # write() would report the cut, which the runner takes for a failure.
+	Cut.new(path).put(AFTER)  # write() would report the cut, which the runner takes for a failure.
 	eq(RaceFile.new(path).read(), BEFORE, "the choices after the cut")
 	RaceFile.new(path).write(AFTER)
 	eq(RaceFile.new(path).read(), AFTER, "the next save")

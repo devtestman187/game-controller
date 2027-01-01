@@ -12,6 +12,7 @@ const Ramps := preload("res://scripts/race/race_ramps.gd")
 const LoopBTown := preload("res://scripts/race/race_town_loop_b.gd")
 const Curbs := preload("res://scripts/race/race_curbs.gd")
 const Grid := preload("res://scripts/race/race_grid.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
@@ -41,7 +42,7 @@ static var builds := 0
 static var _kept: Dictionary[RallyTrack, PackedScene] = {}
 static var _kept_spots: Dictionary[RallyTrack, Array] = {}
 ## The pieces still to do of a town that was begun: whoever asks next goes on where it stands.
-static var _begun: Dictionary[RallyTrack, Array] = {}
+static var _begun: Dictionary[RallyTrack, StepQueue] = {}
 
 ## Where the things of the town stand, in tiles.
 var spots: Array[Vector2] = []
@@ -96,16 +97,16 @@ func pieces_left() -> int:
 		return 0
 	if not _begun.has(_track):
 		builds += 1
-		_begun[_track] = _pieces_of_the_town()
-	return _begun[_track].size()
+		_begun[_track] = StepQueue.new()
+		_begun[_track].add_all(_pieces_of_the_town())
+	return _begun[_track].left()
 
 
 ## One piece of the town; nothing once it is kept.
 func keep_piece() -> void:
 	if pieces_left() == 0:
 		return
-	var piece: Callable = _begun[_track].pop_front()
-	piece.call()
+	_begun[_track].step()
 	if _begun[_track].is_empty():
 		_begun.erase(_track)
 

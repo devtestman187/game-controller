@@ -80,6 +80,21 @@ func test_one_piece_a_picture_and_done_said_once() -> void:
 	eq(said, [3], "said once, after the last")
 
 
+func test_a_piece_that_waits_for_another_thread_is_not_run_before_it_can_be() -> void:
+	var ahead := Ahead.new()
+	await mount(ahead, SCREEN)
+	var ran: Array[int] = []
+	var there: Array[bool] = [false]
+	var waiting := Step.new("code", func() -> void: ran.append(1))
+	waiting.waits_for = func() -> bool: return there[0]
+	ahead.build([waiting])
+	await settle()
+	eq([ran.size(), ahead.left()], [0, 1], "ran and left while it waits")
+	there[0] = true
+	await settle()
+	eq([ran.size(), ahead.left()], [1, 0], "ran and left after")
+
+
 func test_no_piece_is_over_the_limit() -> void:
 	var kinds: Array[String] = []
 	var best := await smallest(_town_ms.bind(KeptState.new(), kinds), MOST_PIECE_MS)

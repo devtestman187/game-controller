@@ -5,7 +5,7 @@ extends RefCounted
 const Want := preload("res://scripts/party/screens/look_want.gd")
 const HeadPicture := preload("res://scripts/toys/head_picture.gd")
 const HeadLook := preload("res://scripts/toys/head_picture_look.gd")
-const Step := preload("res://scripts/town/town_step.gd")
+const StepQueue := preload("res://scripts/step_queue.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
 ## No new step is started in a picture that has already painted this long, in microseconds. A step takes at most a few
@@ -14,9 +14,10 @@ const FRAME_USEC := 6000
 ## Whose turn comes first: what is on the page at its small size, then the sharp ones, then the sheets not yet opened.
 enum Turn { SMALL, SHARP, LATER }
 
+## Heads by turn, no step queue (step_queue.gd): a head asked for later may have to come before one that waits.
 var _queues: Array[Array] = [[], [], []]
 ## What is left of the head being painted.
-var _steps: Array[Step] = []
+var _steps := StepQueue.new()
 var _current: Want
 
 
@@ -72,10 +73,8 @@ func _one_step() -> void:
 			if not queue.is_empty():
 				_current = queue.pop_front()
 				break
-		_steps = HeadPicture.steps(_current.color, _current.look, false, _current.times)
-	if not _steps.is_empty():
-		var step: Step = _steps.pop_front()
-		step.run.call()
+		_steps.add_steps(HeadPicture.steps(_current.color, _current.look, false, _current.times))
+	_steps.step()
 	if _steps.is_empty():
 		_current.put.call(HeadPicture.paint(_current.color, _current.look, false, _current.times))
 		_current = null
