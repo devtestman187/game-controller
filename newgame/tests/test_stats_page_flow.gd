@@ -8,8 +8,15 @@ const SharingFile := preload("res://scripts/stats/sharing_file.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
 const FakeWorld := preload("res://tests/title_fake_world.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+const SettingsPage := preload("res://scripts/party/screens/settings_page.gd")
+const NameFile := preload("res://scripts/party/name_file.gd")
+const FakeRaceFile := preload("res://tests/fake_race_file.gd")
+const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
+const FakeGpu := preload("res://tests/fake_gpu.gd")
 
 const SIZE := Vector2i(844, 390)
+const BIG := Vector2i(1280, 800)
 
 ## The street of the last page; only where a test asked for one with a show.
 var _world: FakeWorld
@@ -201,3 +208,22 @@ func test_not_offered_has_no_button_and_no_page() -> void:
 		await _press(page, "Settings")
 		check(_seen(page, "DataSharing") == null, "no button, kind %d" % kind)
 		unmount()
+
+
+## On a big screen "Data sharing" takes the row of the last switch, beside it and not over it, so no row is added.
+func test_big_screen_data_sharing_shares_the_switch_row() -> void:
+	var tuning := FakeGraphicsFile.new()
+	var graphics := Graphics.new(tuning, func() -> float: return 60.0, Graphics.Kind.MOBILE,
+		FakeGpu.new("metal", "mobile", true))
+	var page := SettingsPage.new(false, graphics, FakeRaceFile.new(), tuning, NameFile.new())
+	await mount(page, BIG)
+	page.lay_out(Rect2(Vector2.ZERO, Vector2(BIG)))
+	page.show_page()
+	var upscale := page.find_child("Upscale", true, false) as Button
+	var sharing := page.find_child("DataSharing", true, false) as Button
+	check(upscale != null and upscale.visible, "the picture switch is shown on a big screen")
+	check(sharing != null and sharing.visible, "Data sharing is shown")
+	if upscale == null or sharing == null:
+		return
+	eq(sharing.position.y, upscale.position.y, "the same row as the switch")
+	check(sharing.position.x >= upscale.position.x + upscale.size.x, "beside the switch, not over it: at x %s" % sharing.position.x)

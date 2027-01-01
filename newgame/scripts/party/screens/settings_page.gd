@@ -297,7 +297,7 @@ func _lay_out_test_pages(area: Rect2, corner: Rect2) -> void:
 ## A big screen: the switches stand along the foot, and "Colorblind mode" in the middle of the room over them, as high
 ## as its pictures at their widest, or all that room.
 func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
-	var count := _switches().size()
+	var count := Parts.switch_rows(_switches(), _sharing, _phone).size()
 	var gap := area.size.y * GAP
 	var block := high * count + gap * maxi(count - 1, 0)
 	_lay_out_switches(area, bottom - block, high)
@@ -308,21 +308,19 @@ func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
 	_colors.lay_out(Rect2(at, size), area, false)
 
 
-## A phone's switches share one line along the foot; a big screen's stand one under another from `top`.
+## A phone's switches share one line along the foot; a big screen's rows stand one under another from `top`, each centered.
 func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
-	var shown := _switches()
 	var gap := area.size.x * COLUMN_GAP
-	var left := area.position.x + area.size.x * SIDE
-	var wide := (area.size.x * (1.0 - SIDE * 2.0) - gap * (shown.size() - 1)) / maxi(shown.size(), 1)
 	var step := high + area.size.y * GAP
-	for i in shown.size():
-		var at := Vector2(left + (wide + gap) * i, top)
-		var size := Vector2(wide, high)
-		if not _phone:
-			size.x = area.size.x * SWITCH_WIDE
-			at = Vector2(area.get_center().x - size.x / 2.0, top + step * i)
-		Parts.place(shown[i], Rect2(at, size), SWITCH_TEXT, area)
-	_fit_switches(shown, int(area.size.y * SWITCH_TEXT))
+	var rows := Parts.switch_rows(_switches(), _sharing, _phone)
+	for i in rows.size():
+		var row: Array = rows[i]
+		var wide := (area.size.x * (1.0 - SIDE * 2.0) - gap * (row.size() - 1)) / maxi(row.size(), 1) if _phone \
+			else area.size.x * SWITCH_WIDE
+		var left := area.get_center().x - (wide * row.size() + gap * (row.size() - 1)) / 2.0
+		for j in row.size():
+			Parts.place(row[j], Rect2(Vector2(left + (wide + gap) * j, top + step * i), Vector2(wide, high)), SWITCH_TEXT, area)
+	_fit_switches(_switches(), int(area.size.y * SWITCH_TEXT))
 
 
 ## One text size for all the switches: the largest, up to px, that leaves every one its room in its longer state.
@@ -360,11 +358,7 @@ func _lines() -> Array[Array]:
 	for i in range(0, _cards.size(), 2):
 		out.append(_cards[i].buttons + _cards[i + 1].buttons)
 	out.append(_colors.buttons)
-	if _phone:
-		out.append(_switches())
-	else:
-		for b in _switches():
-			out.append([b])
+	out.append_array(Parts.switch_rows(_switches(), _sharing, _phone))
 	return out
 
 
