@@ -79,8 +79,8 @@ func _ready() -> void:
 		graphics = Graphics.new()
 	graphics.use_flags(flags)
 	graphics.apply_rate()
-	# The player colors this device chose, before any page paints with them.
-	ColorHelp.apply_saved()
+	ColorHelp.apply_saved()  # the player colors this device chose, before any page paints with them
+	if get_tree().current_scene == self: (load("res://scripts/stats/app_wire.gd") as GDScript).call("begin")
 	if results == null:
 		results = SpeedResults.new()
 	_build()

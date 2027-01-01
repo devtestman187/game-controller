@@ -35,6 +35,8 @@ const NEED_NOT_BE_EMPTIED: Dictionary[String, String] = {
 	"res://scripts/shape/worker_meshes.gd _paint": "one paint",
 	"res://scripts/sound/music_choices.gd _current": "one set of choices; case.gd empties it",
 	"res://scripts/sound/music_list.gd _shared": "one list; case.gd empties it",
+	"res://scripts/stats/app_wire.gd notes": "the run's one logger",
+	"res://scripts/stats/heard_names.gd _lock": "one lock",
 	"res://scripts/style.gd _files": "the font files",
 	"res://scripts/title/title_ahead.gd _code": "one script",
 	"res://scripts/title/title_name.gd _kept": "a new sheet drops the old one",

@@ -1,8 +1,10 @@
 ## A player's name: what is allowed, the number a double gets, and its form on the wire. Rules only. A refused name
-## comes back as "" and nothing is written anywhere: names never go into logs or error texts.
+## comes back as "" and nothing is written anywhere: names never go into logs or error texts. Each name that passes is
+## noted in memory (heard_names.gd), so that error_notes.gd can take it out of an error text.
 extends RefCounted
 
 const Limits := preload("res://scripts/limits.gd")
+const HeardNames := preload("res://scripts/stats/heard_names.gd")
 
 ## What a player without a name of their own is called, before their number (owner).
 const UNNAMED := "Player"
@@ -58,6 +60,7 @@ static func clean(text: String) -> String:
 	for i in name.length():
 		if not _allowed(name.unicode_at(i)):
 			return ""
+	HeardNames.note(name)
 	return name
 
 
@@ -78,6 +81,7 @@ static func unique(cleaned: String, others: Array[String]) -> String:
 	for number in range(2, MAX_PLAYERS + 1):
 		var numbered := "%s %d" % [base, number]
 		if not taken.has(numbered.to_lower()):
+			HeardNames.note(numbered)
 			return numbered
 	return ""
 

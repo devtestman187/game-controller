@@ -95,14 +95,14 @@ func _answer_key(key: String, yes: bool) -> Error:
 	var held := _held()
 	var answer: String = YES if yes else NO
 	held[key] = answer
-	changes += 1
 	var failed := SavedJson.write(path, VERSION, held)
-	if failed == OK or yes:
-		return failed
 	# A no that could not be saved must not leave an older yes readable.
-	var removed := SavedJson.remove(path)
-	if removed != OK:
-		return removed
+	if failed != OK and not yes:
+		var removed := SavedJson.remove(path)
+		if removed != OK:
+			failed = removed
+	# Counted once the file holds the answer: a reader on another thread that saw the count must not have read the old one.
+	changes += 1
 	return failed
 
 

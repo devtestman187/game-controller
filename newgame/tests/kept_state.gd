@@ -20,6 +20,7 @@ const WorkerMeshes := preload("res://scripts/shape/worker_meshes.gd")
 const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
+const HeardNames := preload("res://scripts/stats/heard_names.gd")
 
 var _stores: Array[Dictionary] = []
 var _held: Array[Dictionary] = []
@@ -33,7 +34,7 @@ var _later: bool = SharingGate.later_said
 
 func _init() -> void:
 	_stores = [HouseStatue._data, Faces._built, Head._jobs, DollHead._wings, TrayFit._scales, TownToy._trunks,
-		HeadMesh._tops, Heads._kept, HouseFree._foundations, HouseSight._kept]
+		HeadMesh._tops, Heads._kept, HouseFree._foundations, HouseSight._kept, HeardNames._names]
 	for store in _limited():
 		_stores.append_array([store._values, store._costs] as Array[Dictionary])
 	for store in _stores:

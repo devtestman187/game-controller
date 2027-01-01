@@ -35,7 +35,7 @@ func put(text: String) -> Error:
 
 ## As put(), but a text that could not take its place stays in the second file, for a reader that looks there too.
 func put_or_leave(text: String) -> Error:
-	var file := FileAccess.open(path + SECOND_SUFFIX, FileAccess.WRITE)
+	var file := _open(path + SECOND_SUFFIX, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	var stored := _fill(file, text)
@@ -43,6 +43,25 @@ func put_or_leave(text: String) -> Error:
 	if stored != OK:
 		return stored
 	return DirAccess.rename_absolute(path + SECOND_SUFFIX, path)
+
+
+## Adds one line at the end, in place, for a file that another app reads and empties. Opened and closed each time.
+## Says whether it did; it prints nothing, as the error notes use it.
+static func add_line(file_path: String, line: String) -> bool:
+	# READ_WRITE keeps what is there, and needs the file to be there.
+	var mode := FileAccess.READ_WRITE if FileAccess.file_exists(file_path) else FileAccess.WRITE
+	var file := _open(file_path, mode)
+	if file == null:
+		return false
+	file.seek_end()
+	file.store_line(line)
+	file.close()
+	return true
+
+
+## The one place that opens a file to write.
+static func _open(file_path: String, mode: FileAccess.ModeFlags) -> FileAccess:
+	return FileAccess.open(file_path, mode)
 
 
 ## Removes what a write that was cut off left beside the file.
