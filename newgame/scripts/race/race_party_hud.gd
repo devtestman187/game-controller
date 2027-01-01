@@ -150,9 +150,7 @@ func _start_over(session: RaceSession) -> void:
 	card.hide()
 	_faces.clear()
 	var happy_faces: Dictionary[String, Texture2D] = {}
-	var ids: Array[String] = []
-	ids.assign(session.sim.cars.keys())
-	for look in Cars.looks_for(ids, session.players):
+	for look in Cars.looks_in(session):
 		var drawn := HeadLook.new(look.animal, look.face, look.hat)
 		_faces[look.id] = HeadPicture.paint(look.ink(), drawn)
 		happy_faces[look.id] = HeadPicture.paint(look.ink(), drawn, true)

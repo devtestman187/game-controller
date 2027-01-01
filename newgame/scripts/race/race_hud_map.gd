@@ -157,9 +157,7 @@ func _take_looks(session: RaceSession) -> void:
 	_session = session
 	_colors.clear()
 	_heads.clear()
-	var ids: Array[String] = []
-	ids.assign(session.sim.cars.keys())
-	for look in RaceCars.looks_for(ids, session.players):
+	for look in RaceCars.looks_in(session):
 		_colors[look.id] = look.color
 		_heads[look.id] = HeadPicture.paint(look.ink(), HeadLook.new(look.animal, look.face, look.hat))
 
