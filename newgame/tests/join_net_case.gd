@@ -12,6 +12,7 @@ const TICK_MS := 5
 ## One picture at 60 a second, the most often a page sends.
 const PICTURE_MS := 17
 const MAX_TICKS := 400
+const LATE_TICKS := 4000
 ## Numbers tried for udp_holder(); another program holds few of the thousands there are.
 const HOLDER_TRIES := 16
 
@@ -60,13 +61,29 @@ func tick(delta_ms: int) -> void:
 	OS.delay_msec(1)
 
 
-## True once `done` answers true; false after the bounded number of turns.
+## True once `done` answers true; false after the bounded number of turns. A busy PC's line can be slower than the step
+## time fed here, so the last turns let only the line go on.
 func until(done: Callable) -> bool:
-	for i in MAX_TICKS:
+	for i in MAX_TICKS + LATE_TICKS:
 		if done.call():
 			return true
-		tick(TICK_MS)
+		tick(TICK_MS if i < MAX_TICKS else 0)
 	return done.call()
+
+
+## Lets the line go on, with no time passing at either end, until each of these phones that plays has been told the
+## party's phase and turn: what a test gives the line in real time can be too short on a busy PC.
+func until_told(phones: Array[NetClient], party: PartyRules) -> void:
+	for i in MAX_TICKS:
+		if phones.all(_is_told.bind(party)):
+			return
+		tick(0)
+
+
+func _is_told(phone: NetClient, party: PartyRules) -> bool:
+	var told := phone.party()
+	return phone.state() != NetClient.State.PLAYING or told == null \
+		or (told.turn == party.turn and told.phase == Message.PARTY_PHASES[party.phase])
 
 
 ## A client with its WebSocket handshake done.

@@ -16,8 +16,7 @@ const FRAME_MS := 100
 const HEARD_PICTURES := 3
 ## Long enough for a packet to cross the loopback.
 const LINE_MS := 20
-## Far past the end of a one-lap race with its card and count.
-const MOST_PICTURES := 1200
+const MOST_PICTURES := RACE_MOST_PICTURES
 ## 1.6 s, past the moment's 1.5 s without a press.
 const MOMENT_DEAF_PICTURES := 16
 
@@ -42,7 +41,7 @@ func unmount() -> void:
 
 func tick(delta_ms: int) -> void:
 	if big != null and big.host != null:
-		big.host.picture(delta_ms if big_step_ms == 0 else big_step_ms)
+		big.host.picture(delta_ms if big_step_ms == 0 or delta_ms == 0 else big_step_ms)
 	for phone in phones:
 		if not away.has(phone) and joining(phone).phone != null:
 			joining(phone).phone.player.picture(delta_ms)
@@ -62,6 +61,12 @@ func pictures(count: int) -> void:
 func heard() -> void:
 	OS.delay_msec(LINE_MS)
 	pictures(HEARD_PICTURES)
+	if big != null and big.host != null and party() != null:
+		var fed: Array[JoinClient] = []
+		for phone in phones:
+			if not away.has(phone) and joining(phone).phone != null:
+				fed.append(joining(phone).phone.player.client)
+		until_told(fed, party())
 	await settle()
 
 
@@ -83,8 +88,7 @@ func open_big(kind := Page.Kind.BIG) -> void:
 		big.title.main.pressed.emit()
 		await settle()
 	big.host.set_process(false)
-	big.host.party_host.options.laps = 1
-	big.host.party_host.options.car_speed = 5.0
+	one_quick_lap(big.host)
 
 
 ## A new phone: title, Join, the found host, its code typed, Join.

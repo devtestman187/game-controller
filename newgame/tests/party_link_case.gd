@@ -59,6 +59,8 @@ func settle(pictures := SETTLE_PICTURES) -> void:
 	OS.delay_msec(LINE_MS)
 	for i in pictures:
 		picture()
+	if hosting.party != null:
+		until_told(phones, hosting.party)
 
 
 ## The moment after a won game, watched until it ends by itself.
