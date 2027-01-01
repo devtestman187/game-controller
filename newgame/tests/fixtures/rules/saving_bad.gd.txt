@@ -1,0 +1,20 @@
+## Planted: writes in place, adds to a file, writes over more than one line and opens in a way that cannot be seen.
+
+
+func in_place(path: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("a")
+
+
+func both_ways(path: String) -> void:
+	var file := FileAccess.open(path.path_join("b"), FileAccess.READ_WRITE)
+	file.store_string("b")
+
+
+func over_lines(path: String) -> void:
+	var file := FileAccess.open_compressed(
+		path, FileAccess.WRITE_READ)
+	file.store_string("c")
+func by_a_name(path: String, way: FileAccess.ModeFlags) -> void:
+	var file := FileAccess.open(path, way)
+	file.close()

@@ -1,0 +1,33 @@
+## The scripts' texts as the checks of the coding rules read them: every file once, without its comments or its strings.
+extends RefCounted
+
+const Rules := preload("res://tests/code_rules.gd")
+## A probe of whoever runs this project; git does not know it.
+const PROBE := "test_zz"
+const STRING := "\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'"
+
+static var _comment := RegEx.create_from_string("(" + STRING + ")|#[^\\n]*")
+static var _string := RegEx.create_from_string(STRING)
+
+
+## Path and text of every script under the folder, as it stands in the file.
+static func read(folder: String) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	for path in Rules.scripts(folder):
+		if not path.get_file().begins_with(PROBE):
+			out[path] = FileAccess.get_file_as_string(path).replace("\r", "")
+	return out
+
+
+## The lines keep their numbers; what strings hold stays, a "#" in one too.
+static func without_comments(text: String) -> String:
+	return _comment.sub(text, "$1", true) if text.contains("#") else text
+
+
+## Of a text without comments: every string is an empty one.
+static func without_strings(text: String) -> String:
+	return _string.sub(text, "\"\"", true)
+
+
+static func line_of(text: String, at: int) -> int:
+	return text.left(at).count("\n") + 1

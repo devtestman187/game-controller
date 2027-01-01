@@ -1,0 +1,10 @@
+## Planted: reads, and saves as the rule wants it. FileAccess.open(path, FileAccess.WRITE) stands in this comment only.
+
+
+func read(path: String) -> String:
+	var file := FileAccess.open(path.path_join("a (1)"), FileAccess.READ)
+	return file.get_as_text()
+
+
+func save(path: String) -> void:
+	TextFile.new(path).write("FileAccess.WRITE")
