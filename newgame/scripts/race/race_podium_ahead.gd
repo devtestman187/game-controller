@@ -12,6 +12,7 @@ const Look := preload("res://scripts/race/race_podium_look.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const TownLoopB := preload("res://scripts/race/race_town_loop_b.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const PlayerColors := preload("res://scripts/player_colors.gd")
 
 ## The town's repeated things that wear the ending's town paint.
 const TOWN: Array[String] = ["Houses*", "Trees", "Bushes", "PoolBushes"]
@@ -47,6 +48,8 @@ var _all_trees: MultiMesh
 var _view: Node
 var _scene: Node3D
 var _session: RaceSession
+## The cars and color set this was begun for.
+var _made_for: Array[String] = []
 var _fov: float
 ## What is made, then what is first drawn under the ground.
 var _todo: Array[Callable] = []
@@ -60,6 +63,8 @@ func _init(view: Node, scene: Node3D, session: RaceSession, fov: float) -> void:
 	_view = view
 	_scene = scene
 	_session = session
+	# Kept from now: the color set may change before the race takes this up.
+	_made_for = _made_for_of(session)
 	_fov = fov
 	_todo = [_make_stage, _make_camera, _make_sky, _make_confetti, _find_town]
 	_warm = [_warm_on]
@@ -130,9 +135,9 @@ func finish() -> void:
 
 
 ## Takes over what was built for a stand-in of `session`, under the ending's view. False, with nothing taken, when the
-## real race's cars are not the ones it was built for.
+## real race's cars or colors are not the ones it was built for.
 func adopt(view: Node, session: RaceSession) -> bool:
-	if _looks_of(session) != _looks_of(_session):
+	if _made_for_of(session) != _made_for:
 		return false
 	_view = view
 	_session = session
@@ -141,13 +146,15 @@ func adopt(view: Node, session: RaceSession) -> bool:
 	return true
 
 
-static func _looks_of(session: RaceSession) -> Array[String]:
+# The color set in use and each car with its look: what the toys and vehicles are made from.
+static func _made_for_of(session: RaceSession) -> Array[String]:
 	var ids: Array[String] = []
 	ids.assign(session.sim.cars.keys())
 	var out: Array[String] = []
 	for look in Cars.looks_for(ids, session.players):
 		out.append("%s %s %s %s %s" % [look.id, look.paint_key(), look.hat, look.animal, look.face])
 	out.sort()
+	out.append(str(PlayerColors.active()))
 	return out
 
 
