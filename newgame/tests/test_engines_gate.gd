@@ -10,6 +10,8 @@ const RaceOptions := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
+const EngineList := preload("res://scripts/sound/engine_list.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
 
 
 func _init() -> void:
@@ -68,6 +70,24 @@ func test_the_loops_are_asked_for_with_the_lobby_and_not_on_the_title() -> void:
 	page.title.main.pressed.emit()
 	await settle()
 	eq(loader.asked.size(), 48, "with the lobby")
+
+
+# A phone's party has its owner in it from its first picture: their animal's 6 loops come first.
+func test_the_engine_of_who_is_there_as_the_party_opens_is_asked_for_first() -> void:
+	NameFile.new().keep("Mia")
+	_save = HostPage.default_save_path
+	HostPage.default_save_path = run_path("engines_first.json")
+	# Another animal than the first of the list, whose engine comes first when nobody is there.
+	eq(JoinParty.new().wish(5, "none", Callable(), "dino"), OK, "the look kept")
+	await _open_page(Page.Kind.PHONE, SCREENS[0])
+	await _press(page.title, "Play")
+	await _press(page, "Done")
+	await settle()
+	eq(_party().players.size(), 1, "in the party")
+	eq(_party().players[0].look.animal, "dino", "the animal")
+	var loader := _engines().loader as EngineTest.NamedLoader
+	eq(loader.asked.slice(0, 6), EngineList.paths("jet"), "asked for first")
+	eq(loader.asked.size(), 48, "and the rest after them")
 
 
 func test_each_person_s_car_has_its_engine_from_the_count_on() -> void:

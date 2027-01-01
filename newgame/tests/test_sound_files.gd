@@ -7,6 +7,8 @@ const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const EngineList := preload("res://scripts/sound/engine_list.gd")
 const Line := preload("res://scripts/sound/hosts_line.gd")
 const Limits := preload("res://scripts/limits.gd")
+const Engines := preload("res://scripts/sound/engine_sounds.gd")
+const PlayerLook := preload("res://scripts/player_look.gd")
 
 
 ## Files are being read until the test says they are in.
@@ -59,6 +61,19 @@ func test_a_picture_looks_at_the_oldest_four_only() -> void:
 	eq(_came, paths, "all in: all come in one picture, in their order")
 
 
+# 20 files, the first 6 never come. The 14 behind them are in, and 2 looks a picture go round those: all in 7 pictures.
+func test_files_that_are_in_do_not_wait_behind_older_ones() -> void:
+	var files := _files()
+	var paths: Array[String] = []
+	for i in 20:
+		paths.append("file-%d" % i)
+	files.ask(paths)
+	_loader.ready.assign(paths.slice(6))
+	for picture in 7:
+		files.next_picture()
+	eq(_came, paths.slice(6), "come")
+
+
 func test_a_file_nobody_has_is_not_asked_for() -> void:
 	var files := _files(func(path: String) -> bool: return path != "b")
 	files.ask(["a", "b"] as Array[String])
@@ -70,6 +85,26 @@ func test_every_car_of_a_race_has_an_engine_pitch_of_its_own() -> void:
 	for pitch in EngineList.SEAT_PITCH:
 		pitches[pitch] = true
 	eq(pitches.size(), Limits.RACE_CARS, "pitches")
+
+
+func test_every_animal_a_player_can_pick_has_an_engine() -> void:
+	var with_engine: Array[String] = []
+	with_engine.assign(EngineList.TYPE_OF.keys())
+	with_engine.sort()
+	var animals := PlayerLook.ANIMALS.duplicate()
+	animals.sort()
+	eq(with_engine, animals, "animals with an engine")
+
+
+# A list that lags behind the game's animals costs that animal its own engine, not everybody theirs.
+func test_an_animal_the_engines_do_not_know_has_the_car_s_and_all_still_load() -> void:
+	var engines := Engines.new()
+	var fake := SlowLoader.new()
+	engines.loader = fake
+	engines.load_ahead(["unicorn", "frog"] as Array[String])
+	eq(fake.asked.slice(0, 12), EngineList.paths("car") + EngineList.paths("boat"), "asked for first")
+	eq(fake.asked.size(), 48, "all 8 engines of 6 loops")
+	engines.free()
 
 
 func test_every_player_color_has_a_word_for_the_hosts() -> void:

@@ -2,7 +2,7 @@
 extends RefCounted
 
 const Same := preload("res://scripts/rally/rally_rabbit.gd")
-const Rules :=preload("res://scripts/rally/rally_rules.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 ## When crossing 0 begins.
 var first_start_s: float

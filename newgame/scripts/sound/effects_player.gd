@@ -300,7 +300,7 @@ func _may_start_short(kind: StringName) -> bool:
 	return _limit.allows(kind, of_kind, in_all, _crowded)
 
 
-## The engine makes something anew at each volume it is given, so it is given only a new one.
+## The engine is told of a volume only when it is a new one.
 func _show(voice: Voice) -> void:
 	var db := voice.level_db + List.voices_db(voice.kind, _voices_on, _talk)
 	var volume := voice.share * db_to_linear(db)

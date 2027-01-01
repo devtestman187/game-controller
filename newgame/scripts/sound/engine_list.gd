@@ -8,6 +8,8 @@ const TYPE_OF: Dictionary[String, String] = {
 	"bear": "truck", "cat": "electric", "bunny": "f1", "dog": "car", "frog": "boat", "elephant": "tractor",
 	"lion": "moto", "dino": "jet",
 }
+## An animal this list does not know has this one.
+const ANY_TYPE := "car"
 ## Where the six loops stand: 0 standing, 1 cruising, 2 boosting.
 const STEPS: Array[float] = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 1.5, 2.0]
 ## Each engine's revs at its six steps, 1 at cruising.
@@ -34,7 +36,7 @@ const STARTS_A_PICTURE := 2
 
 
 static func type_of(animal: String) -> String:
-	return TYPE_OF[animal]
+	return TYPE_OF.get(animal, ANY_TYPE)
 
 
 static func paths(type: String) -> Array[String]:

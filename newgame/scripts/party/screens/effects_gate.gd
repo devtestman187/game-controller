@@ -78,7 +78,8 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 	if not _listening:
 		return
 	if volume > 0 and not _loading:
-		# The engines of who is here come first.
+		# The engines of who is here come first. A big screen's party starts empty, but all are asked for within its
+		# first half second, before anybody can join.
 		var animals: Array[String] = []
 		for one in party.players:
 			animals.append(one.look.animal)

@@ -23,10 +23,13 @@ const NAME_PICTURES := 40
 
 var page: Page
 var made: Array[FakeWorld] = []
+## Put back after each test, also one that stops in its middle.
+var _real_grab := TitleName.grab
 
 
 func unmount() -> void:
 	page = null
+	TitleName.grab = _real_grab
 	super()
 
 
@@ -224,10 +227,10 @@ func test_a_new_color_set_builds_the_toys_again() -> void:
 ## The name's picture here is one color, the set's first at the moment it is read back: the picture shown tells its set.
 func test_a_new_color_set_makes_the_name_again() -> void:
 	_make_streets()
-	# What the tests before left half made, with nothing to read back here, is done by then and is not to be used.
+	# What the tests before left half made, with nothing to read back here, is done by then and is not to be used: the
+	# game never forgets a name's picture, so its store is emptied from here.
 	await _pictures(NAME_PICTURES)
 	TitleName._kept.clear()
-	var real := TitleName.grab
 	TitleName.grab = func(view: SubViewport) -> Image:
 		var image := Image.create_empty(view.size.x, view.size.y, false, Image.FORMAT_RGBA8)
 		image.fill(PlayerColors.of(0))
@@ -239,7 +242,6 @@ func test_a_new_color_set_makes_the_name_again() -> void:
 	PlayerColors.use(1)
 	page.go_back()
 	await _pictures(NAME_PICTURES)
-	TitleName.grab = real
 	eq(_name_color(), PlayerColors.of_set(1, 0).to_html(false), "the name in the new colors")
 
 

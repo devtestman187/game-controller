@@ -5,9 +5,9 @@ extends RefCounted
 const MusicLoader := preload("res://scripts/sound/music_loader.gd")
 const AskAhead := preload("res://scripts/sound/ask_ahead.gd")
 
-## A picture looks at the oldest requests until this many of them are still being read: those after them were asked for
-## later. Each look asks the engine.
-const LOADING_MOST := 4
+## A picture looks at the oldest requests until this many of them are still being read, and then at the later ones until
+## as many again are, going on where the last picture stopped: a slow file holds nobody back. Each look asks the engine.
+const LOADING_MOST := 2
 
 var loader := MusicLoader.new()
 
@@ -18,6 +18,8 @@ var _wanted: Callable
 var _ahead: AskAhead
 ## Asked for and not come yet, the oldest first.
 var _waiting: Array[String] = []
+## The place in it where the next picture goes on.
+var _next := 0
 
 
 func _init(arrived: Callable, wanted := Callable()) -> void:
@@ -44,19 +46,25 @@ func forget_asked() -> void:
 ## Call once a picture.
 func next_picture() -> void:
 	_ahead.next_picture()
-	var loading := 0
-	while loading < _waiting.size() and loading < LOADING_MOST:
-		# Those before it are still being read.
-		var path := _waiting[loading]
+	var after_oldest := _take_from(0)
+	_next = _take_from(after_oldest if _next >= _waiting.size() else maxi(_next, after_oldest))
+
+
+## Takes what has come from place `from` on, until LOADING_MOST are still being read; returns the place after those.
+func _take_from(from: int) -> int:
+	var at := from
+	while at < _waiting.size() and at - from < LOADING_MOST:
+		var path := _waiting[at]
 		var state := loader.state(path)
 		if state == MusicLoader.State.LOADING:
-			loading += 1
+			at += 1
 			continue
-		_waiting.remove_at(loading)
+		_waiting.remove_at(at)
 		if state == MusicLoader.State.FAILED:
 			push_warning("cannot load the sound " + path)
 		else:
 			_arrived.call(path, loader.take(path))
+	return at
 
 
 func _start(path: String) -> void:
