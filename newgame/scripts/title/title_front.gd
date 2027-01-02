@@ -16,7 +16,7 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 const Device := preload("res://scripts/device.gd")
 const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
-const JoinParty := preload("res://scripts/join/join_party.gd")
+const SavedLook := preload("res://scripts/join/saved_look.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
 const TitleName := preload("res://scripts/title/title_name.gd")
@@ -351,7 +351,7 @@ func _name_sign() -> TitleName:
 
 # A phone's own toy waves: the color and hat its player wished.
 func _own_look() -> PlayerLook:
-	var wish: Message = JoinParty.saved_look() if kind == Kind.PHONE else null
+	var wish: Message = SavedLook.read() if kind == Kind.PHONE else null
 	return null if wish == null else wish.own_look()
 
 

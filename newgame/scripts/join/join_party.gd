@@ -4,19 +4,16 @@ extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 const Codec := preload("res://scripts/join/codec.gd")
-const Checks := preload("res://scripts/join/party_checks.gd")
 const Names := preload("res://scripts/party/party_names.gd")
-const SavedJson := preload("res://scripts/party/saved_json.gd")
+const SavedLook := preload("res://scripts/join/saved_look.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 
-const LOOK_VERSION := 1
-const COLOR_KEY := "color"
-const HAT_KEY := "hat"
-const ANIMAL_KEY := "animal"
-const FACE_KEY := "face"
-
-## Where the wished look outlives the app; tests replace it, so none touches the player's file.
-static var default_look_path := "user://party_look.json"
+## Where the wished look outlives the app: the saved look's path, kept under its old name for the tests.
+static var default_look_path: String:
+	get:
+		return SavedLook.path
+	set(value):
+		SavedLook.path = value
 
 ## The host's last word on the party; null before the first one since the welcome.
 var last: Message
@@ -78,12 +75,7 @@ func welcomed(send: Callable, number_name: String) -> void:
 ## The wish kept on this device; null when there is none with a color that can be read. An older or damaged file's
 ## other parts fall back one by one (PlayerLook.read).
 static func saved_look() -> Message:
-	var held := SavedJson.read(default_look_path, LOOK_VERSION)
-	var color: Variant = held.get(COLOR_KEY)
-	if not Checks.is_valid(COLOR_KEY, color):
-		return null
-	var number: float = color
-	return Message.look(PlayerLook.read(int(number), held.get(HAT_KEY), held.get(ANIMAL_KEY), held.get(FACE_KEY)))
+	return SavedLook.read()
 
 
 ## Keeps the wish, sends it through `send` when one is given, and saves it. ERR_INVALID_PARAMETER for a wish nobody can
@@ -95,8 +87,7 @@ func wish(color: int, hat: String, send: Callable, animal := "", face := "") -> 
 	_wished = Message.look(look)
 	if send.is_valid():
 		send.call(_wished)
-	return SavedJson.write(default_look_path, LOOK_VERSION,
-		{COLOR_KEY: color, HAT_KEY: hat, ANIMAL_KEY: look.animal, FACE_KEY: look.face})
+	return SavedLook.write(color, hat, look)
 
 
 ## Null for an ask the host could not read: it would take that for a bad message and drop the player.

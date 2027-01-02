@@ -16,12 +16,13 @@ const PARTY_ALLOWED: Array[String] = [
 ]
 ## Pages and games, wherever they lie.
 const NEVER := "/scripts/rally/|/race/race_(world|scene|party_view)|/shape/shape_(scene|reveal|view)|_page\\.gd$"
-## The scripts the title brings in by preload, in bytes: 463 KB measured (a TV reads about 180 KB a second). The
-## loading screen's four animal faces are nine scripts, about 31 KB. What only the toys, the drivers and a cup car's
+## The scripts the title brings in by preload, in bytes: 445 KB measured (a TV reads about 180 KB a second). It was 471
+## while the saved look was in join_party.gd, which brings in all that checks a message. The loading screen's four
+## animal faces are nine scripts, about 31 KB. What only the toys, the drivers and a cup car's
 ## head need (about 78 KB) is not among them: title_ahead.gd reads it on a thread while the street is built. On a PC,
 ## mobile renderer 1920x1080, five runs each against the version before the animals: first picture 385 ms against 407,
 ## title 1,852 ms after it against 1,938 (medians).
-const MOST_BYTES := 470 * 1024
+const MOST_BYTES := 460 * 1024
 
 ## Each path found, and the one that brought it first.
 var _from: Dictionary[String, String] = {}
@@ -32,6 +33,8 @@ func test_the_way_to_the_title_and_a_press_brings_in_no_page_or_game() -> void:
 	for path in TitleList.PATHS:
 		_walk(path, "title_list")
 	check(_from.has(TitleList.FRONT), "the front is on the list")
+	check(not _from.has("res://scripts/join/codec.gd"), "codec.gd is not brought in")
+	check(not _from.has("res://scripts/join/join_party.gd"), "join_party.gd is not brought in")
 	var never := RegEx.create_from_string(NEVER)
 	var bytes := 0
 	for path: String in _from:

@@ -5,6 +5,7 @@ const PlayerColors := preload("res://scripts/player_colors.gd")
 const CarParts := preload("res://scripts/car_hats_and_places.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const Limits := preload("res://scripts/limits.gd")
+const Values := preload("res://scripts/join/value_checks.gd")
 
 ## The animals and faces a player can pick. A new toy's animal is the one in its color's place.
 const ANIMALS: Array[String] = ["bear", "cat", "bunny", "dog", "frog", "elephant", "lion", "dino"]
@@ -57,6 +58,11 @@ func is_pickable() -> bool:
 
 static func animal_of(color_index: int) -> String:
 	return ANIMALS[posmod(color_index, ANIMALS.size())]
+
+
+## The one home of the color range a look may have: a whole number from 0 to the last color (Limits).
+static func is_color(value: Variant) -> bool:
+	return Values.is_whole(value, 0, Limits.PLAYER_COLORS - 1)
 
 
 ## A look from things that may be old, missing or unknown (a file, a message): each falls back on its own, and the

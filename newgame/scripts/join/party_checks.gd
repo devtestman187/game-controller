@@ -72,7 +72,7 @@ static func is_valid(field: String, value: Variant) -> bool:
 static func _is_valid_town(field: String, value: Variant) -> bool:
 	match field:
 		"color":
-			return Values.is_whole(value, 0, Limits.PLAYER_COLORS - 1)
+			return PlayerLook.is_color(value)
 		"hat":
 			return typeof(value) == TYPE_STRING and CarParts.PICKABLE_HATS.has(value)
 		"animal":
@@ -109,7 +109,7 @@ static func _are_marks(value: Variant, size: int) -> bool:
 static func fall_back(kind: String, data: Dictionary) -> void:
 	if kind != Message.LOOK and kind != Message.LOOKS:
 		return
-	if not Values.is_whole(data.get("color"), 0, Limits.PLAYER_COLORS - 1):
+	if not PlayerLook.is_color(data.get("color")):
 		return
 	var color: float = data["color"]
 	var read := PlayerLook.read(int(color), data.get("hat"), data.get("animal"), data.get("face"))
