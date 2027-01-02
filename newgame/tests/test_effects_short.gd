@@ -45,11 +45,11 @@ func test_each_short_kind_has_its_level_and_leaves_the_music() -> void:
 		_end(player)
 
 
-# 2 bumps, 1 hedge, take-off and landing, 2 boosts, 2 bolts, 1 count and 1 go: 11, beside the 26 from before.
+# 2 bumps, 1 hedge, take-off and landing, 2 boosts, 2 bolts, 1 count and 1 go: 11, beside the 31 from before.
 func test_the_files_are_there_and_credited() -> void:
 	var player := _player()
 	var asked := (player.loader as Effects.FakeLoader).asked
-	eq(asked.size(), 37, "files asked for")
+	eq(asked.size(), 42, "files asked for")
 	for path: String in asked:
 		check(ResourceLoader.exists(path), path)
 	_end(player)

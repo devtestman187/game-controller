@@ -24,6 +24,8 @@ const PlayerLook := preload("res://scripts/player_look.gd")
 ## it; for their sounds.
 var crown_seen := false
 var fireworks_seen := false
+## The fireworks' own clock in the picture last posed: seconds since the crown sat.
+var fireworks_s := 0.0
 
 ## A toy's meta: the pose this show last gave it.
 const POSED := &"end_pose"
@@ -119,11 +121,12 @@ func play(seconds: float) -> void:
 			_toys.pose(toy, _bare(_lots[i].look) if wins else _lots[i].look, wins, not _lots[i].here)
 			toy.set_meta(POSED, str(wins))
 	_place_crowns(HouseEnd.down(seconds))
-	_play_fireworks(seconds - HouseEnd.SITS_S)
+	fireworks_s = seconds - HouseEnd.SITS_S
+	_play_fireworks(fireworks_s)
 	crown_seen = sits and not _winners.is_empty() and _view.toy_of(_winners[0]) != null
 	# Placed only once every toy stands, and hidden where no sky is free for them.
 	fireworks_seen = crown_seen and not _placed_for.is_empty() and _fireworks.visible \
-		and seconds - HouseEnd.SITS_S < Finale.LASTS_S
+		and fireworks_s < Finale.LASTS_S
 
 
 func _all_toys_stand() -> bool:

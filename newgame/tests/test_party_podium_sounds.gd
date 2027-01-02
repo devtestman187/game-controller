@@ -1,11 +1,11 @@
 ## A Rally's ending with everything on, from the line to the results: what is heard, in which order and
-## when. The times are the ending's clock (6 s, its first firework at 2.1 s); a picture is 100 ms.
+## when. The times are the ending's clock (6 s, its rockets leave at 1.48, 2.1 and 2.72 s); a picture is 100 ms.
 extends "res://tests/party_sounds_case.gd"
 
 const Words := preload("res://scripts/party/screens/hosts_rally_words.gd")
 
-## The first burst of the ending opens at 2.1 s.
-const BURST_MS := 2100
+## The pictures that first show each rocket: a burst opens at 2.1, 2.72 and 3.34 s and its rocket climbs 0.62 s.
+const ROCKETS: Array[Array] = [["firework", 1500], ["firework_crackle", 2100], ["firework_rain", 2800]]
 ## An engine fades in 0.4 s; one picture more.
 const ENGINES_GONE_MS := 500
 
@@ -48,7 +48,7 @@ func _pictures_on(count: int) -> void:
 
 
 func _fireworks() -> int:
-	return _after.filter(func(entry: Array) -> bool: return entry[0] == "firework").size()
+	return _after.filter(func(entry: Array) -> bool: return String(entry[0]).begins_with("firework")).size()
 
 
 func _engines() -> int:
@@ -103,7 +103,7 @@ func test_from_the_line_to_the_results() -> void:
 		await _picture()
 	eq(pieces.keys(), [_rally_piece()], "the race's piece plays on to the podium's end, no gap and no other")
 	eq(_gate().player.playing_path().get_file(), "town-1.ogg", "then the results' own (the owner's choice, Jan 1)")
-	eq(_after, [["firework", BURST_MS]], "one firework, with the first burst, and nothing of the race")
+	eq(_after, ROCKETS, "each rocket as it leaves, and nothing of the race")
 	eq(_sounds.get(EffectsList.FINISH, 0), 1, "the finish crowd at the line, once")
 	eq(_wins(), 1, "one winner's line: %s" % [_said])
 	var later: Array = _said.slice(said_at_line).filter(
@@ -111,30 +111,39 @@ func test_from_the_line_to_the_results() -> void:
 	eq(later, [], "no race line once the podium stands")
 
 
-func test_skipped_before_the_burst_there_is_no_firework() -> void:
+func test_skipped_before_the_first_rocket_there_is_no_firework() -> void:
 	await _to_the_line(PLAYERS)
-	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	await _until(func() -> bool: return _clock_ms() >= 1300, "the ending")
 	check(page.host.party_host.podium.press(), "skipped")
 	await _in_phase(Party.Phase.RESULTS)
 	await _pictures_on(30)
-	eq(_fireworks(), 0, "no burst was seen")
+	eq(_fireworks(), 0, "no rocket was seen")
 
 
-func test_a_pause_holds_the_firework_and_it_comes_once() -> void:
+func test_skipped_with_a_rocket_in_the_air_no_other_leaves() -> void:
 	await _to_the_line(PLAYERS)
-	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	await _until(func() -> bool: return _clock_ms() >= 1600, "the first rocket")
+	check(page.host.party_host.podium.press(), "skipped")
+	await _in_phase(Party.Phase.RESULTS)
+	await _pictures_on(30)
+	eq(_fireworks(), 1, "only the one that had left")
+
+
+func test_a_pause_holds_the_rockets_and_each_comes_once() -> void:
+	await _to_the_line(PLAYERS)
+	await _until(func() -> bool: return _clock_ms() >= 1300, "the ending")
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.PAUSE, _party().turn), "paused")
 	await _pictures_on(40)
 	eq(_fireworks(), 0, "paused")
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.GO_ON, _party().turn), "on")
 	await _in_phase(Party.Phase.RESULTS)
 	await _pictures_on(30)
-	eq(_fireworks(), 1, "once")
+	eq(_fireworks(), 3, "each once")
 
 
-func test_ended_or_left_before_the_burst_there_is_no_firework() -> void:
+func test_ended_or_left_before_the_first_rocket_there_is_no_firework() -> void:
 	await _to_the_line(PLAYERS)
-	await _until(func() -> bool: return _clock_ms() >= 1500, "the ending")
+	await _until(func() -> bool: return _clock_ms() >= 1300, "the ending")
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.PAUSE, _party().turn), "paused")
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.END, _party().turn), "ended")
 	await _pictures_on(30)
@@ -146,7 +155,7 @@ func test_ended_or_left_before_the_burst_there_is_no_firework() -> void:
 
 
 ## What bursts is heard, a computer car's win too; the results, which then name nobody, add none.
-func test_a_computer_car_s_win_has_its_burst_heard() -> void:
+func test_a_computer_car_s_win_has_its_rockets_heard() -> void:
 	await _to_the_line(1)
 	await _until(func() -> bool: return _clock_ms() >= 500, "the ending")
 	var places: Array[int] = _party().ending.places
@@ -154,7 +163,7 @@ func test_a_computer_car_s_win_has_its_burst_heard() -> void:
 	places.push_front(0)
 	await _in_phase(Party.Phase.RESULTS)
 	await _pictures_on(30)
-	eq(_fireworks(), 1, "once, with the burst")
+	eq(_fireworks(), 3, "with the bursts")
 
 
 func test_a_rally_without_an_ending_has_the_firework_at_the_results() -> void:

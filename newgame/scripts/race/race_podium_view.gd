@@ -4,8 +4,8 @@
 ## picture is as before. It only reads the clock.
 extends Node
 
-## The first firework opens: the page's sound belongs here.
-signal burst
+## The sky with its fireworks is drawn at `t_s` of the ending: their sounds follow it. `view` names this picture.
+signal sky(view: int, t_s: float)
 
 const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 const Clock := preload("res://scripts/race/race_podium_clock.gd")
@@ -26,7 +26,6 @@ const AWAY := 25.6
 const LOOK_AT := Vector3(0, 6.35, 0)
 const GO_S := 1.0
 const BACK_FROM_S := 5.0
-const BURST_S := 2.1
 ## The fireworks and confetti show once the camera has gone this share of its way, and until it is that near again.
 const SKY_FROM := 0.4
 ## The evening's light comes from the front, so that faces and numbers are lit.
@@ -54,7 +53,6 @@ var _sun_front := Basis.looking_at(FRONT_LIGHT.normalized())
 var _race_camera: Camera3D
 var _hidden: Array[Node] = []
 var _session: RaceSession
-var _burst_sent := false
 ## What the get-ready card built of the ending, until the first picture takes it up.
 var _given: Ahead
 ## The page came from a card that built the race: what that card had no room for waits until after "Go".
@@ -151,7 +149,6 @@ func _build_ahead() -> void:
 
 func _begin() -> void:
 	showing = true
-	_burst_sent = false
 	var scene := _scene()
 	if _ahead == null:
 		_build_ahead()
@@ -212,9 +209,7 @@ func _pose() -> void:
 	_ahead.sky.visible = there > SKY_FROM
 	if _ahead.sky.visible:
 		_ahead.sky.pose(t, size.x / size.y)
-	if t >= BURST_S and not _burst_sent:
-		_burst_sent = true
-		burst.emit()
+		sky.emit(get_instance_id(), t)
 
 
 func _pond(size: Vector2) -> Transform3D:

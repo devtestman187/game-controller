@@ -17,11 +17,14 @@ const RaceEar := preload("res://scripts/party/screens/race_ear.gd")
 const RaceEngines := preload("res://scripts/party/screens/race_engines.gd")
 const Engines := preload("res://scripts/sound/engine_sounds.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const RocketEar := preload("res://scripts/party/screens/rocket_ear.gd")
+const ShapeEnd := preload("res://scripts/party/screens/shape_page_end.gd")
 
 ## How long a moment's sound takes to go once its page is left.
 const MOMENT_FADE_S := 0.3
 ## The sounds that belong to what is on the screen.
-const MOMENTS: Array[StringName] = [List.FINISH, List.FIREWORK, List.TROPHY, List.CROWN, List.SHOW]
+const MOMENTS: Array[StringName] = [List.FINISH, List.FIREWORK, List.CRACKLE,
+	List.RAIN, List.FINALE, List.TROPHY, List.CROWN]
 
 ## Tests replace it, so that none reads the sound files.
 static var default_loader: Callable = func() -> MusicLoader: return MusicLoader.new()
@@ -36,8 +39,9 @@ var _sample_due := false
 var _race := RaceSounds.new(player)
 var _ear := RaceEar.new(_race.hear, _hear_race)
 var _race_engines := RaceEngines.new(engines)
-## The host whose podium's burst is heard.
-var _burst_host: HostPage
+var _rockets := RocketEar.new(player.play)
+## The host whose podium's sky is heard.
+var _sky_host: HostPage
 ## Whether this screen plays anything of the party.
 var _listening := false
 var _finger := false
@@ -46,12 +50,11 @@ var _scene := Party.Phase.LOBBY
 ## What has had its sound: a Shape Race's match, a Rally's result, a moment's result and a party's end.
 var _cheered_match: Match
 var _cheered_result: Result
-## The race that had an ending: its firework is the ending's burst, heard or not, and none follows at the results.
+## The race that had an ending: its fireworks are the ending's, heard or not, and none follows at the results.
 var _ended_race: RaceSession
 var _prized: Result
 var _ending: Party
 var _crowned := false
-var _shown := false
 
 
 func _init() -> void:
@@ -81,6 +84,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 		_race_engines.stop_all()
 		_cheered_match = null
 		_ended_race = null
+		_rockets.forget()
 	_sample(joined, volume)
 	if not _listening:
 		return
@@ -92,7 +96,7 @@ func follow(host: HostPage, joined: bool, finger: bool, volume: int, pages: Poin
 			animals.append(one.look.animal)
 		_load(animals)
 	_finger = finger
-	_listen_for_burst(host)
+	_listen_for_sky(host)
 	player.pause_short(party.paused)
 	_leave_scene(party.phase)
 	if _ear.follow(host):
@@ -123,19 +127,19 @@ func _sample(joined: bool, loudness: int) -> void:
 		_sample_due = not player.play(List.BOLT)
 
 
-func _listen_for_burst(host: HostPage) -> void:
-	if _burst_host == host:
+func _listen_for_sky(host: HostPage) -> void:
+	if _sky_host == host:
 		return
-	_burst_host = host
+	_sky_host = host
 	# A host that comes back is still connected.
-	if not host.podium_burst.is_connected(_hear_burst):
-		host.podium_burst.connect(_hear_burst)
+	if not host.podium_sky.is_connected(_hear_sky):
+		host.podium_sky.connect(_hear_sky)
 
 
-# The ending's first firework is heard as it is seen, whoever won.
-func _hear_burst() -> void:
+# The ending's rockets are heard as they are seen, whoever won.
+func _hear_sky(view: int, t_s: float) -> void:
 	if _listening and not player.held():
-		player.play(List.FIREWORK)
+		_rockets.podium(view, t_s)
 
 
 func _hear_race(host: HostPage) -> void:
@@ -160,8 +164,8 @@ func _leave_scene(phase: Party.Phase) -> void:
 		player.fade_out(kind, MOMENT_FADE_S)
 
 
-# One firework a game: a Shape Race's as its match is won, a Rally's with its ending's burst, or, without an ending, as
-# the results show the winner.
+# A game's fireworks: rocket by rocket where a picture shows them (the Rally's ending, a celebrated Shape Race), else
+# one as a Shape Race's match is won or as a Rally's results show the winner.
 func _follow_winners(host: HostPage, party: Party) -> void:
 	var session := host.party_host.race.session
 	# "Play here" has no Shape Race at all.
@@ -177,8 +181,14 @@ func _follow_winners(host: HostPage, party: Party) -> void:
 	if player.held():
 		return
 	# party.kind() is the next game's from the results on.
-	if party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE and game_match != null \
-			and game_match != _cheered_match and game_match.phase == Match.Phase.OVER \
+	var shaping := party.phase == Party.Phase.GAME and party.kind() == Result.Game.SHAPE_RACE and game_match != null
+	# After a skip no time is left and nothing new starts.
+	if shaping and ShapeEnd.celebrates(game_match) and shape.ending_left_ms > 0:
+		_rockets.shape(game_match.get_instance_id(), ShapeEnd.clock_s(shape.ending_left_ms))
+	else:
+		_rockets.shape_unseen()
+	if shaping and game_match != _cheered_match and not ShapeEnd.celebrates(game_match) \
+			and game_match.phase == Match.Phase.OVER \
 			and (game_match.winner != Match.NOBODY or game_match.why == Match.Why.FULL_BOARD):
 		_cheered_match = game_match
 		player.play(List.FIREWORK)
@@ -210,15 +220,17 @@ func _follow_end(party: Party, pages: PointsGate) -> void:
 	if party.phase != Party.Phase.END or party != _ending:
 		_ending = party
 		_crowned = false
-		_shown = false
+		_rockets.end_over()
 	if party.phase != Party.Phase.END or pages == null or pages.ending == null:
+		_rockets.end_unseen()
 		return
 	if pages.ending.crown_seen and not _crowned:
 		_crowned = true
 		player.play(List.CROWN)
-	if pages.ending.fireworks_seen and not _shown:
-		_shown = true
-		player.play(List.SHOW)
+	if pages.ending.fireworks_seen:
+		_rockets.party_end(party.get_instance_id(), pages.ending.fireworks_s)
+	else:
+		_rockets.end_unseen()
 
 
 ## The hosts' switch, and 1 while somebody talks (0 when not): the sounds and engines make room.

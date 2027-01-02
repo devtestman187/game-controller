@@ -93,10 +93,10 @@ func test_nothing_is_loaded_on_the_title_and_everything_with_the_lobby() -> void
 	eq(loader.asked.size(), 0, "on the title")
 	page.title.main.pressed.emit()
 	await settle()
-	# 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds and the race's 11 short ones.
-	eq(loader.asked.size(), 37, "with the lobby")
+	# 8 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds and the race's 11 short ones.
+	eq(loader.asked.size(), 42, "with the lobby")
 	await settle()
-	eq(loader.asked.size(), 37, "asked once")
+	eq(loader.asked.size(), 42, "asked once")
 
 
 func test_the_race_s_start_plays_the_opening_crowd_once_and_it_is_gone_after_go() -> void:
@@ -333,7 +333,7 @@ func test_a_host_that_comes_back_is_heard_through_one_connection() -> void:
 	other.set_process(false)
 	for host: HostPage in [page.host, other, page.host]:
 		gate.follow(host, false, true, 60)
-	var heard := page.host.podium_burst.get_connections().filter(
+	var heard := page.host.podium_sky.get_connections().filter(
 		func(one: Dictionary) -> bool:
 			var callable: Callable = one["callable"]
 			return callable.get_object() == gate)

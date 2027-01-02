@@ -43,16 +43,27 @@ func show(game_match: Match, ahead: Ahead, ink: Color, left_ms: int) -> void:
 	if not _told:
 		_told = true
 		ahead.view.end(game_match.winner)
-	if game_match.why != Match.Why.FULL_BOARD or game_match.winner == Match.NOBODY:
+	if not celebrates(game_match):
 		return
 	if ahead.celebration.reveal == null:
 		_begin(game_match, ahead, ink)
-	var since_s := (ShapeGame.ALIVE_MS - left_ms) / 1000.0
+	var since_s := clock_s(left_ms)
 	ahead.celebration.reveal.pose(since_s)
 	var dusk := Evening.dark_at(since_s) > 0.0
 	if int(dusk) != _painted_for:
 		_painted_for = int(dusk)
 		_keep_by_day(ahead.view, game_match.winner, dusk)
+
+
+## The ending's own clock, with `left_ms` of the game's time before the results; the fireworks' sounds read it too.
+static func clock_s(left_ms: int) -> float:
+	return (ShapeGame.ALIVE_MS - left_ms) / 1000.0
+
+
+## Whether a match ends in the celebration, with its fireworks.
+static func celebrates(game_match: Match) -> bool:
+	return game_match.phase == Match.Phase.OVER and game_match.why == Match.Why.FULL_BOARD \
+		and game_match.winner != Match.NOBODY
 
 
 # There is one sun and one sky, so the dusk falls on both boards. The other board and every toy are drawn without

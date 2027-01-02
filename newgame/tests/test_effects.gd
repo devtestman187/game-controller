@@ -74,8 +74,8 @@ func test_the_bag_gives_each_once_and_never_the_same_twice_in_a_row() -> void:
 
 
 func test_each_kind_plays_once_on_the_effects_bus() -> void:
-	for kind: StringName in [&"firework", &"show", &"crowd_crown", &"crowd_trophy", &"crowd_finish",
-			&"crowd_opening"]:
+	for kind: StringName in [&"firework", &"firework_crackle", &"firework_rain", &"firework_finale",
+			&"crowd_crown", &"crowd_trophy", &"crowd_finish", &"crowd_opening"]:
 		var player := _player()
 		player.play(kind)
 		var voices := player.sounding(kind)
@@ -90,7 +90,8 @@ func test_each_kind_plays_once_on_the_effects_bus() -> void:
 # Beside the music's 60%: fireworks and the crown's crowd as loud, other crowds 6 dB, tires 10, gravel 20 lower.
 func test_the_levels() -> void:
 	var player := _player()
-	var wanted: Dictionary[StringName, float] = {&"firework": 0.0, &"show": 0.0, &"crowd_crown": 0.0,
+	var wanted: Dictionary[StringName, float] = {&"firework": 0.0, &"firework_crackle": 0.0,
+		&"firework_rain": 0.0, &"firework_finale": 0.0, &"crowd_crown": 0.0,
 		&"crowd_trophy": -6.0, &"crowd_finish": -6.0, &"crowd_opening": -6.0}
 	for kind in wanted:
 		player.play(kind)
@@ -236,16 +237,16 @@ func test_a_file_that_is_not_there_is_left_out() -> void:
 	player.gravel(true)
 	player.step(0.1)
 	eq(player.sounding(&"firework").size(), 0, "nothing")
-	eq((player.loader as FakeLoader).asked.size(), 37, "all 37 files were asked for")
+	eq((player.loader as FakeLoader).asked.size(), 42, "all 42 files were asked for")
 	_end(player)
 
 
-# The real files, by the briefs: 3 fireworks, 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds, and the race's 11 short ones.
+# The real files, by the briefs: 8 fireworks (3 balls, 2 crackles, 2 rains, 1 finale), 3 tires, 2 gravels, 4 + 6 + 4 + 4 crowds, and the race's 11 short ones.
 func test_the_sounds_and_their_credits_go_into_both_exports() -> void:
 	var player := _player()
 	for path: String in (player.loader as FakeLoader).asked:
 		check(ResourceLoader.exists(path), path)
-	eq((player.loader as FakeLoader).asked.size(), 37, "files")
+	eq((player.loader as FakeLoader).asked.size(), 42, "files")
 	_end(player)
 	var presets := ConfigFile.new()
 	eq(presets.load("res://export_presets.cfg"), OK, "read")
@@ -302,8 +303,8 @@ func test_each_start_is_told_with_its_file() -> void:
 	var told: Array[String] = []
 	player.started.connect(func(kind: StringName, path: String) -> void:
 		told.append("%s %s" % [kind, path.get_file()]))
-	player.play(&"show")
-	eq(told, ["show firework-3.ogg"] as Array[String], "told")
+	player.play(&"firework_finale")
+	eq(told, ["firework_finale firework-finale-1.ogg"] as Array[String], "told")
 	_end(player)
 
 
