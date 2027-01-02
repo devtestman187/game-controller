@@ -171,6 +171,11 @@ func glide() -> void:
 		set_process(true)
 
 
+## Whether the camera has still to get to the top of the house; a house without floors has no way to go.
+func gliding() -> bool:
+	return _glide_s < GLIDE_S and not (is_standing() and view.floors.is_empty())
+
+
 ## Whether the new floor is still coming in.
 func dropping() -> bool:
 	return _fall != null and not _fall.over()

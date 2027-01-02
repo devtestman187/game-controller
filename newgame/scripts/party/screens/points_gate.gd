@@ -21,6 +21,9 @@ const RewardPage := preload("res://scripts/party/screens/reward_page.gd")
 const GoalPage := preload("res://scripts/party/screens/goal_page.gd")
 const RewardAhead := preload("res://scripts/party/screens/reward_ahead.gd")
 const Pages := preload("res://scripts/party/screens/shell_pages.gd")
+const AloneHost := preload("res://scripts/party/screens/alone_host.gd")
+const PartyAlone := preload("res://scripts/party/party_alone.gd")
+const FunAsk := preload("res://scripts/stats/fun_ask.gd")
 
 ## Each null unless it is on the screen.
 var board: BoardPage
@@ -34,6 +37,8 @@ var _shell: Control
 var _town: TownGate
 var _ahead := RewardAhead.new()
 var _area := Rect2()
+## "Was that fun?" of a party alone, there with its end page; a hosted party's big screen has none.
+var _fun: FunAsk
 
 
 func _init(shell: Control) -> void:
@@ -128,12 +133,27 @@ func _follow_end(host: HostPage, town: TownGate) -> void:
 		ending.fresh_chosen.connect(_ask.bind(Asks.What.FRESH))
 		ending.town_changed.connect(town_changed.emit)
 		Pages.open(_shell, ending)
+		if host.party_host is PartyAlone:
+			_ask_fun(host as AloneHost)
 		added.emit()
 		ending.show_host(host, town)
 
 
+# After the end page, so that the question stands over it.
+func _ask_fun(host: AloneHost) -> void:
+	var page := ending
+	_fun = FunAsk.new(_shell, func() -> bool: return page.is_visible_in_tree() and page.sat)
+	_fun.answered.connect(host.say_fun)
+	_fun.left.connect(page.again.grab_focus)
+	_shell.add_child(_fun)
+
+
 ## Nothing to do where no end page is up.
 func close_end() -> void:
+	if _fun != null:
+		_fun.new_party()
+		Pages.close(_fun)
+		_fun = null
 	if ending != null:
 		Pages.close(ending)
 		ending = null
@@ -141,7 +161,7 @@ func close_end() -> void:
 
 ## The page a press would land on; null where none of these is seen.
 func front_page() -> Control:
-	return Pages.in_front([ending, reward, goal, board])
+	return Pages.in_front([_fun.page if _fun != null else null, ending, reward, goal, board])
 
 
 ## Whether one of these pages is open, so that the lobby is covered.
@@ -202,6 +222,8 @@ func lay_out(area: Rect2) -> void:
 		goal.lay_out(area)
 	if ending != null:
 		ending.lay_out(area)
+	if _fun != null:
+		_fun.lay_out(area)
 
 
 func _ask(turn: int, what: Asks.What) -> void:

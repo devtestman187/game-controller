@@ -203,8 +203,13 @@ func _on_shown() -> void:
 		# The same gain as last game's writes nothing, and still pops in as the page comes.
 		if _kind == Kind.RESULTS:
 			_gain.pop()
-		if _main.visible:
-			_main.grab_focus()
+		take_focus()
+
+
+## The main button, where this phone has one, takes the focus.
+func take_focus() -> void:
+	if _main.visible:
+		_main.grab_focus()
 
 
 func _show_head(texture: Texture2D) -> void:

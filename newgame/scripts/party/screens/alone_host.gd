@@ -2,6 +2,9 @@
 ## remote and pad as the race alone does, and hands the steer to the party before each step.
 extends "res://scripts/party/screens/host_page.gd"
 
+## "Was that fun?" was answered, 1 to 3, by the one who plays here: for the party's record.
+signal fun_said(value: int)
+
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const Party := preload("res://scripts/party/party.gd")
 const RaceInput := preload("res://scripts/race/race_input.gd")
@@ -21,6 +24,10 @@ var last_puzzle := ""
 func next_puzzle() -> String:
 	last_puzzle = PartyPuzzles.pick(SetupFile.new().puzzles(), last_puzzle, rng)
 	return last_puzzle
+
+
+func say_fun(value: int) -> void:
+	fun_said.emit(value)
 
 
 ## The Shape Race's round is over, and its ending begins.
