@@ -1,19 +1,33 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'crash_reporter.dart';
 import 'scrub.dart';
 
+/// The user every report names: the same on every device.
+const _everybody = 'player';
+
 /// The real reporter (design sentry-consent.md): Sentry, started only when the
 /// instance answered yes to crash reports and its build has a DSN.
 ///
-/// Reports carry the release and the environment, never the user or an IP, and
-/// pass through [scrubEvent] on the way out so no player name is sent.
+/// Reports carry the release and the environment, never a person or an IP, and
+/// those made in Dart pass through [scrubEvent] on the way out so no player
+/// name is sent.
 class SentryCrashReporter implements CrashReporter {
   /// [dsn] comes from the app's build (`--dart-define`); an empty one means
   /// the build has no Sentry project and [enable] does nothing.
-  SentryCrashReporter({required this.dsn, required this.release, required this.environment});
+  SentryCrashReporter({
+    required this.dsn,
+    required this.release,
+    required this.environment,
+    @visibleForTesting this._start = _startSentry,
+    @visibleForTesting this._scope = _onScope,
+  });
+
+  final Future<void> Function(FlutterOptionsConfiguration) _start;
+  final Future<void> Function(ScopeCallback) _scope;
 
   /// The Sentry project's address; never a secret in the repo.
   final String dsn;
@@ -32,7 +46,7 @@ class SentryCrashReporter implements CrashReporter {
   @override
   Future<void> enable() async {
     if (dsn.isEmpty || _isEnabled) return;
-    await SentryFlutter.init((options) {
+    await _start((options) {
       options
         ..dsn = dsn
         ..release = release
@@ -44,9 +58,18 @@ class SentryCrashReporter implements CrashReporter {
         ..attachViewHierarchy = false
         ..enableUserInteractionBreadcrumbs = false
         ..tracesSampleRate = null
+        ..enableAutoPerformanceTracing = false
+        // A session and a client report are sent without an error, and the
+        // library's own sessions name the installation.
+        ..enableAutoSessionTracking = false
+        ..sendClientReports = false
         ..beforeSend = _scrubBeforeSend
         ..beforeBreadcrumb = _scrubBeforeBreadcrumb;
     });
+    // Without a user id, the library puts its own installation id on the
+    // events its native code makes, which the scrubber never sees. One id for
+    // everybody gives it no reason to.
+    await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
     _isEnabled = true;
   }
 
@@ -70,6 +93,12 @@ class SentryCrashReporter implements CrashReporter {
       ),
     );
   }
+}
+
+Future<void> _startSentry(FlutterOptionsConfiguration configure) => SentryFlutter.init(configure);
+
+Future<void> _onScope(ScopeCallback callback) async {
+  await Sentry.configureScope(callback);
 }
 
 /// Scrubs a report just before it leaves the device. A report that cannot be
