@@ -46,10 +46,31 @@ void main() {
   });
 
   test('the stats answer given before M14 carries over to this instance', () async {
-    final container = await consentContainer(saved: {'statsConsent': true, 'crashConsent': false});
+    final container = await consentContainer(saved: {'statsConsent': true, 'crashConsent2': false});
     final consent = container.read(consentProvider);
     expect(consent.stats, isTrue, reason: 'the old statsConsent key is this instance\'s stats answer');
     expect(consent.crash, isFalse);
+  });
+
+  for (final old in [true, false]) {
+    test('a crash answer of $old given under the old words counts as not asked, stats kept', () async {
+      final container = await consentContainer(saved: {'crashConsent': old, 'statsConsent': true});
+      expect(container.read(consentProvider).crash, isNull);
+      expect(container.read(consentProvider).stats, isTrue);
+      expect(crash.enableCount, 0);
+    });
+  }
+
+  test('a new yes is still there after a restart, and the old answer is gone', () async {
+    final container = await consentContainer(saved: {'crashConsent': false, 'statsConsent': false});
+    await container.read(consentProvider.notifier).setCrash(true);
+    final prefs = container.read(prefsProvider);
+    expect(prefs.containsKey('crashConsent'), isFalse);
+
+    final restarted = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+    addTearDown(restarted.dispose);
+    expect(restarted.read(consentProvider).crash, isTrue);
+    expect(restarted.read(consentProvider).stats, isFalse);
   });
 
   test('setStats saves the answer and tells the running host\'s stats', () async {
@@ -82,14 +103,14 @@ void main() {
     final consent = container.read(consentProvider.notifier);
 
     await consent.setCrash(true);
-    expect(container.read(prefsProvider).getBool('crashConsent'), isTrue);
+    expect(container.read(prefsProvider).getBool('crashConsent2'), isTrue);
     expect(crash.enableCount, 1);
     expect(crash.enabled, isTrue);
     CrashReports.capture(StateError('on'), null, where: 'test');
     expect(crash.captures, hasLength(1));
 
     await consent.setCrash(false);
-    expect(container.read(prefsProvider).getBool('crashConsent'), isFalse);
+    expect(container.read(prefsProvider).getBool('crashConsent2'), isFalse);
     expect(crash.disableCount, 1);
     expect(crash.enabled, isFalse);
     CrashReports.capture(StateError('off'), null, where: 'test');
@@ -104,7 +125,7 @@ void main() {
 
     // The switch shows the person's answer; the next start tries again.
     expect(container.read(consentProvider).crash, isTrue);
-    expect(container.read(prefsProvider).getBool('crashConsent'), isTrue);
+    expect(container.read(prefsProvider).getBool('crashConsent2'), isTrue);
     expect(crash.enabled, isFalse);
   });
 

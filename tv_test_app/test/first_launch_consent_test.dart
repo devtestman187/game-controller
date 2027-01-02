@@ -102,6 +102,22 @@ void main() {
     expect(find.byKey(const Key('consentDialog')), findsNothing);
   });
 
+  testWidgets('a crash answer to the old words is asked again, the sharing answer is kept', (tester) async {
+    for (final old in [true, false]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpApp(
+        tester,
+        consent: null,
+        crashAvailable: true,
+        keptPrefs: {'crashConsent': old, statsConsentKey: true},
+      );
+      expect(find.byKey(const Key('crashConsentDialog')), findsOneWidget, reason: 'old answer $old');
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('consentDialog')), findsNothing, reason: 'stats stay answered');
+    }
+  });
+
   testWidgets('with only crash reports answered, only the sharing question is asked', (tester) async {
     await pumpApp(tester, consent: null, crashAvailable: true, keptPrefs: {crashConsentKey: false});
     expect(find.byKey(const Key('crashConsentDialog')), findsNothing);

@@ -42,6 +42,18 @@ void main() {
   /// Every `href` and `src` on the page, in the order they appear.
   List<String> links() => [for (final m in RegExp(r'\b(?:href|src)="([^"]*)"').allMatches(page)) m.group(1)!];
 
+  test('the privacy page names the device details of a crash report, with its new date', () {
+    final privacy = File('$siteDir/privacy.html').readAsStringSync();
+    expect(
+      privacy,
+      contains(
+        'It also includes technical details about the device that help find the cause, such as memory, storage, '
+        'battery level, screen size, processor and kind of connection (Wi-Fi or not).',
+      ),
+    );
+    expect(privacy, contains('Last updated January 1, 2027'));
+  });
+
   test('every link opens a page in site/ or an address the docs name', () {
     expect(links(), isNotEmpty);
     for (final link in links()) {

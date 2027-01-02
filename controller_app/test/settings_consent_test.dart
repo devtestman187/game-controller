@@ -29,6 +29,18 @@ void main() {
     expect(find.byKey(const Key('settingsCrashReports')), findsNothing);
   });
 
+  testWidgets('a yes to the old words shows the crash switch off', (tester) async {
+    await pumpApp(
+      tester,
+      paired: true,
+      saved: {'crashConsent': true},
+      extra: [party.crashAvailableProvider.overrideWithValue(true)],
+    );
+    await openSettings(tester);
+    await scrollTo(tester, find.byKey(const Key('settingsCrashReports')));
+    expect(_switch(tester, 'settingsCrashReports').value, isFalse);
+  });
+
   testWidgets('the crash switch records the answer and turns reports on and off at once', (tester) async {
     final reports = party_test.FakeCrashReporter();
     final app = await pumpApp(
@@ -46,13 +58,13 @@ void main() {
     await tester.tap(find.byKey(const Key('settingsCrashReports')));
     await settle(tester);
     expect(_switch(tester, 'settingsCrashReports').value, isTrue);
-    expect(app.prefs.getBool('crashConsent'), isTrue);
+    expect(app.prefs.getBool('crashConsent2'), isTrue);
     expect(reports.enableCount, 1);
     expect(reports.enabled, isTrue);
 
     await tester.tap(find.byKey(const Key('settingsCrashReports')));
     await settle(tester);
-    expect(app.prefs.getBool('crashConsent'), isFalse);
+    expect(app.prefs.getBool('crashConsent2'), isFalse);
     expect(reports.disableCount, 1);
     expect(reports.enabled, isFalse);
   });

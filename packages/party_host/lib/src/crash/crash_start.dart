@@ -9,7 +9,10 @@ import 'sentry_reporter.dart';
 /// The preferences key that holds this instance's answer to the crash
 /// question: true (yes), false (no), or absent (not asked yet). The consent
 /// notifier is the only writer (design sentry-consent.md).
-const crashConsentKey = 'crashConsent';
+///
+/// The number is the version of the question's words: words that name anything
+/// new get a new key, so that an answer to the old ones is asked again.
+const crashConsentKey = 'crashConsent2';
 
 /// The tag a Flutter framework error is reported with.
 const _whereFlutterError = 'flutterError';

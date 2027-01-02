@@ -26,8 +26,8 @@ void main() {
     CrashReports.use(fake);
   });
 
-  Future<FakeCrashReporter> startCrash({bool? consent, String dsn = _dsn}) async {
-    SharedPreferences.setMockInitialValues({'crashConsent': ?consent});
+  Future<FakeCrashReporter> startCrash({bool? consent, bool? oldConsent, String dsn = _dsn}) async {
+    SharedPreferences.setMockInitialValues({'crashConsent2': ?consent, 'crashConsent': ?oldConsent});
     final prefs = await SharedPreferences.getInstance();
     final reporter = FakeCrashReporter();
     await startCrashReporting(
@@ -122,6 +122,12 @@ void main() {
 
     test('leaves reports off when nobody answered yet', () async {
       final reporter = await startCrash();
+      expect(reporter.enabled, isFalse);
+      expect(reporter.enableCount, 0);
+    });
+
+    test('starts nothing on a yes given under the old words', () async {
+      final reporter = await startCrash(oldConsent: true);
       expect(reporter.enabled, isFalse);
       expect(reporter.enableCount, 0);
     });

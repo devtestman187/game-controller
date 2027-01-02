@@ -44,9 +44,24 @@ void main() {
 
     await tester.tap(find.byKey(const Key('consentYes')));
     await settle(tester);
-    expect(app.prefs.getBool('crashConsent'), isTrue);
+    expect(app.prefs.getBool('crashConsent2'), isTrue);
     expect(app.prefs.getBool('statsConsent'), isTrue);
     expect(app.client.statsShares.last, isTrue, reason: 'the answer reaches the TV');
+  });
+
+  testWidgets('a crash answer to the old words is asked again, and only that one', (tester) async {
+    for (final old in [true, false]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpApp(
+        tester,
+        saved: {'crashConsent': old, 'statsConsent': true},
+        extra: [launchConsentAskProvider.overrideWithValue(true), party.crashAvailableProvider.overrideWithValue(true)],
+      );
+      expect(find.byKey(const Key('crashConsentDialog')), findsOneWidget, reason: 'old answer $old');
+      await tester.tap(find.byKey(const Key('crashNo')));
+      await settle(tester);
+      expect(find.byKey(const Key('consentDialog')), findsNothing, reason: 'stats stay answered');
+    }
   });
 
   testWidgets('a launch asks once: the connect screen opened again asks nothing', (tester) async {
