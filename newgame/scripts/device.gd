@@ -4,9 +4,9 @@ extends RefCounted
 
 const TV_FEATURE := "android.software.leanback"
 
-## Whether "Test pages" stands in the title's Settings and not on the title, where children tap it: on an iPhone. TV
-## and tablet test apps keep it on the title. The one place that decides it; tests replace it.
-static var test_pages_in_settings: Callable = func() -> bool: return OS.get_name() == "iOS"
+## Whether "Test pages" stands in the title's Settings and not on the title, where children tap it: on an iPhone and
+## in the release Android apps. The test apps keep it on the title. The one place that decides it; tests replace it.
+static var test_pages_in_settings: Callable = func() -> bool: return OS.get_name() == "iOS" or is_release_app()
 
 
 ## The activity the released phone, tablet and TV apps run the game in; the test apps' activities have other names.

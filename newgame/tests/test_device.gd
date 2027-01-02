@@ -105,6 +105,12 @@ func test_a_refused_move_quits_as_before() -> void:
 	eq(_quits, 1, "quits")
 
 
+func test_test_pages_stand_in_settings_in_the_release_app_only() -> void:
+	for activity_class: String in [RELEASE, STEP0, HOSTED]:
+		_in_app(activity_class)
+		eq(Device.test_pages_in_settings.call(), activity_class == RELEASE, activity_class)
+
+
 func test_back_with_nothing_behind_puts_the_release_app_in_the_background() -> void:
 	var activity := _in_app(RELEASE)
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()

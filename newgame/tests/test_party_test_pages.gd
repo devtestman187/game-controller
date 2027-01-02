@@ -155,6 +155,17 @@ func test_in_settings_the_arrows_reach_it_only_on_purpose() -> void:
 	eq(str(entry.get_node(entry.focus_next).name), "Back", "Tab after it")
 
 
+## The TV app has it in Settings too: a remote gets there from the first focus and away again.
+func test_on_a_tv_a_remote_reaches_it_in_settings_and_leaves_it() -> void:
+	var page := await _party(true, Page.Kind.TV, SCREENS[5])
+	await _open_settings(page)
+	var start := str(page.get_viewport().gui_get_focus_owner().name)
+	check(_reached(page, start).has("TestPages"), "not reached from " + start)
+	var entry := _seen(page, "TestPages")
+	if entry != null:
+		check(_reached(page, "TestPages").has(start), "no way back to " + start)
+
+
 func test_it_is_large_enough_and_apart_and_moves_nothing_at_the_usual_sizes() -> void:
 	for screen: Array in SCREENS:
 		for kind: Page.Kind in [Page.Kind.PHONE, Page.Kind.BIG]:
