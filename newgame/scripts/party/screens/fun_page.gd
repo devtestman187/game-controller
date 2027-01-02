@@ -15,11 +15,10 @@ const TITLE_WORDS := "Was that fun?"
 const TIMEOUT_S := 20.0
 ## Seconds the chosen face hops before the page goes.
 const HOP_S := 0.5
-## Face sizes are shares of the safe area: at most 42 % of its height, 20 % of its width and 240 px (a TV). At 390 px
-## high a face is 164 px, above the 120 px floor on a phone.
+## Face sizes are shares of the safe area: at most 42 % of its height and 20 % of its width, so they grow with a TV
+## or an iPad. At 390 px high a face is 164 px, above the 120 px floor on a phone.
 const FACE_HIGH := 0.42
 const FACE_WIDE := 0.2
-const FACE_MAX_PX := 240.0
 const FACE_GAP := 0.04
 const FACES_TOP := 0.24
 const TITLE_TOP := 0.05
@@ -98,12 +97,14 @@ func lay_out(area: Rect2) -> void:
 	if is_inside_tree():
 		_paper.size = get_viewport_rect().size
 	Parts.place_line(_title, area, TITLE_TOP, roundi(area.size.y * TITLE_TEXT))
-	var side := minf(minf(area.size.y * FACE_HIGH, area.size.x * FACE_WIDE), FACE_MAX_PX)
+	var side := minf(area.size.y * FACE_HIGH, area.size.x * FACE_WIDE)
+	# A face the width holds back stands lower, so the row stays in the middle of the place kept for it.
+	var top := area.size.y * FACES_TOP + (area.size.y * FACE_HIGH - side) / 2.0
 	var gap := area.size.x * FACE_GAP
 	var row := side * float(VALUES.size()) + gap * float(VALUES.size() - 1)
 	var left := area.position.x + (area.size.x - row) / 2.0
 	for i in _faces.size():
-		_faces[i].position = Vector2(left + (side + gap) * i, area.position.y + area.size.y * FACES_TOP)
+		_faces[i].position = Vector2(left + (side + gap) * i, area.position.y + top)
 		_faces[i].size = Vector2(side, side)
 	Parts.place(_skip, Parts.flat_rect(area), Parts.FLAT_TEXT, area)
 

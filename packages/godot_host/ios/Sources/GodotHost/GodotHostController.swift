@@ -75,8 +75,7 @@ public final class GodotHostController {
         case GodotHostNames.open:
             return launch(arguments, newGame: true)
         case GodotHostNames.opensOld:
-            // Only an iPhone opens the new game.
-            return .ok(oldGameAsked || UIDevice.current.userInterfaceIdiom != .phone ? "yes" : "no")
+            return .ok(oldGameAsked ? "yes" : "no")
         case GodotHostNames.front:
             if started { showFull() }
             return .ok("ok")
@@ -235,6 +234,7 @@ public final class GodotHostController {
         }
         runLog?.line("view", note: "turn guard \(godot_shim_turn_guard()) side \(godot_shim_screen_side())")
         started = true
+        if newGame { GodotWindowSize.keepWide() }
         parkFull()
         arm()
         if let kind = testKind { armTest(kind) }

@@ -58,9 +58,19 @@ final class GodotCoverView {
         picture.addSubview(wheel)
 
         let safe = root.safeAreaLayoutGuide
+        // Upright (an iPad only), the page is laid out in a landscape band in the middle (safe_area.gd).
+        if root.bounds.height > root.bounds.width {
+            NSLayoutConstraint.activate([
+                picture.heightAnchor.constraint(equalTo: safe.widthAnchor, multiplier: 0.625),
+                picture.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
+            ])
+        } else {
+            NSLayoutConstraint.activate([
+                picture.topAnchor.constraint(equalTo: safe.topAnchor),
+                picture.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            ])
+        }
         NSLayoutConstraint.activate([
-            picture.topAnchor.constraint(equalTo: safe.topAnchor),
-            picture.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
             picture.widthAnchor.constraint(equalTo: picture.heightAnchor),
             picture.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
             wheel.centerXAnchor.constraint(equalTo: picture.centerXAnchor),

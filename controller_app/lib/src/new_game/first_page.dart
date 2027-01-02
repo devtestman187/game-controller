@@ -10,10 +10,10 @@ import 'not_started_page.dart';
 /// The new game's paper (PAPER in newgame/scripts/style.gd), which the launch picture and the cover have too.
 const gamePaper = Color(0xFFFFF6E4);
 
-/// Whether this phone opens the new game: an iPhone does, an iPad and Android do not yet.
-final opensNewGameProvider = Provider<bool>((ref) => ref.watch(isIOSProvider) && !ref.watch(isTabletProvider));
+/// Whether this device opens the new game: an iPhone and an iPad do, Android does not here.
+final opensNewGameProvider = Provider<bool>((ref) => ref.watch(isIOSProvider));
 
-/// The app's first page. An iPhone goes from it straight into the new game: bare paper, under which the engine starts,
+/// The app's first page. On iOS it goes straight into the new game: bare paper, under which the engine starts,
 /// with nothing of the old game built. Everywhere else, and when it is asked for, it is the old game.
 class FirstPage extends ConsumerStatefulWidget {
   const FirstPage({super.key, required this.oldGame});

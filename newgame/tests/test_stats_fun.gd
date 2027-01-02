@@ -5,7 +5,9 @@ extends "res://tests/case.gd"
 const Page := preload("res://scripts/party/screens/fun_page.gd")
 const Device := preload("res://scripts/device.gd")
 
-const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector2i(1280, 800)]
+## The last six: iPad, iPad Pro 13 and iPad mini, in points and in their own pixels (twice that).
+const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1180, 820),
+	Vector2i(1366, 1024), Vector2i(1133, 744), Vector2i(2360, 1640), Vector2i(2732, 2048), Vector2i(2266, 1488)]
 ## A face is at least this many px across on a phone (brief: 120 px).
 const FACE_MIN_PX := 120.0
 ## The page goes by itself after 20 s with nothing pressed (brief).
@@ -114,6 +116,18 @@ func test_faces_are_big_and_apart_inside_the_area() -> void:
 			check(not f.intersects(skip), "%s face %d does not cover Skip" % [screen, i])
 			for j in range(i + 1, faces.size()):
 				check(not f.intersects(faces[j]), "%s faces %d and %d do not overlap" % [screen, i, j])
+
+
+func test_faces_grow_with_a_big_page_and_stay_in_its_middle() -> void:
+	# A side is the smaller of 42 % of the height and 20 % of the width; the row stands 24 % down, and lower by half of
+	# what a width-limited face leaves of the 42 %. TV: 0.2 * 1920 = 384; 259.2 + (453.6 - 384) / 2 = 294.
+	# iPad Pro pixels: 0.2 * 2732 = 546.4; 491.52 + (860.16 - 546.4) / 2 = 648.4.
+	# Phone, height-limited: 0.42 * 440 = 184.8; 0.24 * 440 = 105.6, as before.
+	for want: Array in [[Vector2i(1920, 1080), 384.0, 294.0], [Vector2i(2732, 2048), 546.4, 648.4],
+			[Vector2i(956, 440), 184.8, 105.6]]:
+		var face := _rect(_open(want[0]), "Face_3")
+		check(absf(face.size.x - float(want[1])) < 0.1, "%s: side %s, want %s" % [want[0], face.size.x, want[1]])
+		check(absf(face.position.y - float(want[2])) < 0.1, "%s: top %s, want %s" % [want[0], face.position.y, want[2]])
 
 
 func test_the_words_and_skip_are_fully_visible() -> void:

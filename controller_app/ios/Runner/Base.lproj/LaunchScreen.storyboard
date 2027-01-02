@@ -16,7 +16,7 @@
                     </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <!-- One plain color, no image, as Apple asks. Assets.xcassets/LaunchColor has it: the new game's paper (FFF6E4) on an iPhone, else the city's day grass green (7ACB5A). -->
+                        <!-- One plain color, no image, as Apple asks. Assets.xcassets/LaunchColor has it: the new game's paper (FFF6E4), on an iPhone and an iPad. -->
                         <color key="backgroundColor" name="LaunchColor"/>
                     </view>
                 </viewController>

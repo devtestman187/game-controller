@@ -2,7 +2,7 @@ import Flutter
 import GodotHost
 import UIKit
 
-/// On an iPhone the app opens the new game; holding its icon offers the old one.
+/// On an iPhone and an iPad the app opens the new game; holding its icon offers the old one.
 class SceneDelegate: FlutterSceneDelegate {
   private static let oldGame = "old-game"
 
@@ -16,12 +16,10 @@ class SceneDelegate: FlutterSceneDelegate {
     if connectionOptions.shortcutItem?.type == SceneDelegate.oldGame {
       GodotHostController.shared.oldGameAsked = true
     }
-    // Set here and not in Info.plist, which would offer it on an iPad too. iOS keeps it from the first start on.
-    if UIDevice.current.userInterfaceIdiom == .phone {
-      UIApplication.shared.shortcutItems = [
-        UIApplicationShortcutItem(type: SceneDelegate.oldGame, localizedTitle: "Old game")
-      ]
-    }
+    // iOS keeps it from the first start on.
+    UIApplication.shared.shortcutItems = [
+      UIApplicationShortcutItem(type: SceneDelegate.oldGame, localizedTitle: "Old game")
+    ]
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
 }

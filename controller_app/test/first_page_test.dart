@@ -102,10 +102,16 @@ void main() {
     expect(door.opened, 1);
   });
 
-  testWidgets('an iPad and an Android phone start the old game at once and never open the door', (tester) async {
-    for (final (iPhone, tablet) in [(true, true), (false, false), (false, true)]) {
-      final (door, starts) = await _open(tester, iPhone: iPhone, tablet: tablet);
-      expect(starts, ['old game'], reason: 'iOS $iPhone, tablet $tablet');
+  testWidgets('an iPad opens the new game as an iPhone does', (tester) async {
+    final (door, starts) = await _open(tester, tablet: true);
+    expect(door.opened, 1);
+    expect(starts, isEmpty);
+  });
+
+  testWidgets('an Android phone and tablet start the old game at once and never open the door', (tester) async {
+    for (final tablet in [false, true]) {
+      final (door, starts) = await _open(tester, iPhone: false, tablet: tablet);
+      expect(starts, ['old game'], reason: 'Android, tablet $tablet');
       expect(door.opened, 0);
       await tester.pumpWidget(const SizedBox.shrink());
     }

@@ -46,14 +46,27 @@ void main() {
     expect('engineIsSetUp()'.allMatches(swift), hasLength(1));
   });
 
-  test('the icon offers the old game on an iPhone only, and the app knows before its first page asks', () {
+  test('the icon offers the old game on iPhone and iPad, and the app knows before its first page asks', () {
     expect(scene, contains('localizedTitle: "Old game"'));
-    expect(scene, contains('userInterfaceIdiom == .phone'));
+    expect(scene, isNot(contains('userInterfaceIdiom')));
     final asked = scene.indexOf('GodotHostController.shared.oldGameAsked = true');
     expect(asked, greaterThan(0));
     expect(scene.indexOf('super.scene('), greaterThan(asked));
-    // The phone's own side says no to the new game on an iPad, whatever the app's first page took it for.
-    expect(swift, contains('oldGameAsked || UIDevice.current.userInterfaceIdiom != .phone ? "yes" : "no"'));
+    // Only the icon's "Old game" keeps the new game shut: the kind of device does not.
+    expect(swift, contains('.ok(oldGameAsked ? "yes" : "no")'));
+  });
+
+  test('the new game asks for a window at least 800 x 500 points, the old map does not', () {
+    expect(swift, contains('if newGame { GodotWindowSize.keepWide() }'));
+    final size = code('ios/Sources/GodotHost/GodotWindowSize.swift');
+    expect(size, contains('sizeRestrictions?.minimumSize = CGSize(width: 800, height: 500)'));
+  });
+
+  test("in an upright window the cover's picture keeps to the loading page's landscape band", () {
+    // safe_area.gd: upright, the page is 5 high for 8 wide, in the middle; 5 / 8 = 0.625.
+    expect(cover, contains('root.bounds.height > root.bounds.width'));
+    expect(cover, contains('picture.heightAnchor.constraint(equalTo: safe.widthAnchor, multiplier: 0.625)'));
+    expect(cover, contains('picture.centerYAnchor.constraint(equalTo: safe.centerYAnchor)'));
   });
 
   test("the cover has the game's paper, and its picture from the app's own assets", () {
