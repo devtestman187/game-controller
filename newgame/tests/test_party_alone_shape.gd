@@ -186,7 +186,7 @@ func test_the_shape_race_counts_at_once_with_no_choice_and_no_rally() -> void:
 		return
 	eq(_shape().flow.screen, Flow.Screen.COUNT, "straight to the count")
 	check(not _shape().choice.visible, "no choice")
-	eq(page.host.party_host.race.session, null, "no Rally under it")
+	eq([page.host.party_host.race.session, page.host.party_host.get("shape_scene")], [null, _shape()], "no Rally")
 
 
 func test_a_puzzle_is_of_the_picked_level_and_never_the_last_one() -> void:

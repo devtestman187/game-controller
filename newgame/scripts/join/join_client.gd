@@ -2,14 +2,13 @@
 ## host and comes back to the same seat with the secret, and asks again by itself while a party is on. Call step() with
 ## each frame's time. The host is another device, so everything from it goes through the codec. Nothing here is logged:
 ## the code, the secret and names pass through.
-extends "res://scripts/join/join_heard.gd"
+extends "res://scripts/join/join_says.gd"
 
-const Codec := preload("res://scripts/join/codec.gd")
+const PhoneStats := preload("res://scripts/stats/phone_stats.gd")
 const JoinLine := preload("res://scripts/join/join_line.gd")
 const JoinClaim := preload("res://scripts/join/join_claim.gd")
 const JoinRetries := preload("res://scripts/join/join_retries.gd")
 const SecretFile := preload("res://scripts/join/secret_file.gd")
-const Names := preload("res://scripts/party/party_names.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED, WAITING }
 
@@ -41,6 +40,8 @@ var secret_file: SecretFile:
 
 ## The host's count of the inputs it got, as of the newest state.
 var inputs_got := 0
+## What this phone counts about its play, sent only with a yes.
+var phone_stats := PhoneStats.new()
 
 var _line := JoinLine.new()
 var _claim := JoinClaim.new()
@@ -48,7 +49,6 @@ var _retries := JoinRetries.new()
 var _state := State.IDLE
 var _seat := 0
 var _problem := ""
-var _input_seq := 0
 var _state_seq := 0
 ## The claim's secret under the client's own name: a test reads it, to prove it is never printed.
 var _secret: String:
@@ -65,6 +65,8 @@ func _init() -> void:
 	_line.binary_read.connect(_fail.bind(Message.BAD_MESSAGE))
 	_line.closed.connect(_on_closed)
 	_line.went_silent.connect(_drop)
+	phone_stats.say = _send
+	party_received.connect(phone_stats.heard_party)
 
 
 func state() -> State:
@@ -81,38 +83,6 @@ func problem() -> String:
 	return _problem
 
 
-## The name said to the host after every welcome, and at once when it changes while seated. None is said before one
-## is set; an empty one is none. False for a name the rules refuse, which changes nothing.
-func set_player_name(text: String) -> bool:
-	var before := wire_name()
-	if not _party.rename(text):
-		return false
-	if _state == State.PLAYING and wire_name() != before:
-		_send(Message.hello(wire_name()))
-	return true
-
-
-## The name this player is shown by, in its wire form: the one set, else the seat's number name. "" without either.
-func wire_name() -> String:
-	var said := super()
-	return said if said != "" or seat() < 1 else _number_name(seat())
-
-
-static func _number_name(number: int) -> String:
-	return Names.to_wire(Names.nameless(number))
-
-
-## A request in the party's turn, one of Message.WHATS. False when nothing was sent.
-func ask(what: String, turn: int) -> bool:
-	var message := JoinParty.ask(what, turn)
-	return _state == State.PLAYING and message != null and _send(message)
-
-
-## The look wished: kept, said after every welcome and at once while seated. See JoinParty.wish.
-func wish_look(color: int, hat: String, animal := "", face := "") -> Error:
-	return _party.wish(color, hat, _send if _state == State.PLAYING else Callable(), animal, face)
-
-
 ## `address` is an IP address. Without a code, and without a seat on this host from before, the state becomes
 ## NEEDS_CODE once connected.
 func start(address: String, port: int, code := "") -> Error:
@@ -123,6 +93,7 @@ func start(address: String, port: int, code := "") -> Error:
 	_claim.code = code
 	_problem = ""
 	_retries.reset()
+	phone_stats.new_join()
 	_open()
 	return OK
 
@@ -170,21 +141,13 @@ func submit_code(code: String) -> bool:
 	return true
 
 
-## Sticks are -1 to 1. Returns the number the input was sent with, which a state's ack answers, or 0 when nothing was
-## sent: not playing, or the line is too far behind to take more.
-func send_input(x: float, y: float, buttons: int) -> int:
-	if _state != State.PLAYING:
-		return 0
-	_input_seq += 1
-	return _input_seq if _send(Message.input(_input_seq, _axis(x), _axis(y), buttons & Codec.MAX_BUTTONS)) else 0
-
-
 func step(delta_ms: int) -> void:
 	if _away:
 		return
 	if _stale_time:
 		_stale_time = false
 		delta_ms = 0
+	phone_stats.step(delta_ms, _state == State.PLAYING, not _state in [State.IDLE, State.FAILED])
 	# Counted before the line is read: a loss found on this step starts at 0, and a welcome on it ends the looking.
 	_retries.pass_look(delta_ms)
 	if _state == State.RECONNECTING or (_state == State.WAITING and not _line.exists()):
@@ -240,6 +203,7 @@ func _exit_tree() -> void:
 
 
 func _open() -> void:
+	phone_stats.tried()
 	if not _line.open(_claim.url):
 		_drop()
 		return
@@ -278,7 +242,9 @@ func _join() -> void:
 func _receive(packet: PackedByteArray) -> void:
 	var decoded := Codec.decode(packet)
 	if decoded.message == null:
-		_fail(Message.WRONG_VERSION if decoded.bad_field == "v" else Message.BAD_MESSAGE)
+		var why := Message.WRONG_VERSION if decoded.bad_field == "v" else Message.BAD_MESSAGE
+		phone_stats.failed(why)
+		_fail(why)
 		return
 	var message := decoded.message
 	match message.type:
@@ -304,7 +270,10 @@ func _receive(packet: PackedByteArray) -> void:
 		# The host ends the party on purpose, so there is nothing to look for.
 		Message.BYE when _state == State.PLAYING:
 			_fail(message.reason)
-		Message.PING, Message.BYE:
+		Message.PING:
+			if message.reply:
+				phone_stats.ping_answered(_line.round_trip_ms(message.id))
+		Message.BYE:
 			pass
 		_:
 			# A message only a player sends, or one nobody asked for.
@@ -321,9 +290,12 @@ func _welcome(message: Message) -> void:
 	# Ahead of the signal, so an ask made on it reaches a host that knows the name.
 	_party.welcomed(_send, _number_name(_seat))
 	_set_state(State.PLAYING)
+	# After the name, so the host's first words to it are about a known player.
+	phone_stats.welcomed()
 
 
 func _refused(reason: String) -> void:
+	phone_stats.failed(reason)
 	if reason == Message.PARTY_ON:
 		_wait_for_the_party()
 		return
@@ -363,6 +335,7 @@ func _send_the_typed_code() -> void:
 
 ## The connection is lost: try again after a wait, for as long as step() allows.
 func _drop() -> void:
+	phone_stats.failed(LOST)
 	_hang_up()
 	_problem = ""
 	_retries.next_try()
@@ -382,10 +355,6 @@ func _hang_up() -> void:
 
 func _send(message: Message) -> bool:
 	return _line.send(message)
-
-
-static func _axis(value: float) -> float:
-	return clampf(value, -1.0, 1.0) if is_finite(value) else 0.0
 
 
 func _set_state(next: State) -> void:

@@ -68,7 +68,7 @@ func test_input_counts_from_the_start_again_after_coming_back() -> void:
 func test_a_ping_is_answered_and_an_answer_is_not() -> void:
 	start()
 	open(1)
-	eq(send(1, Message.ping(7, false)), ['send 1 {"v":6,"t":"ping","id":7,"reply":true}'] as Array[String], "ping")
+	eq(send(1, Message.ping(7, false)), ['send 1 {"v":7,"t":"ping","id":7,"reply":true}'] as Array[String], "ping")
 	eq(send(1, Message.ping(7, true)), NONE, "answer")
 
 

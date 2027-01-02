@@ -17,6 +17,8 @@ const ColorHelp := preload("res://scripts/party/color_help.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
 const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
 const TitleWorld := preload("res://scripts/title/title_world.gd")
+const SharingFile := preload("res://scripts/stats/sharing_file.gd")
+const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
 
 ## The phone's part: the gate, its page and the join page under it.
 const PHONE_PART: Array[String] = [
@@ -81,3 +83,6 @@ func _keep_off_the_players_files() -> void:
 	HostPage.default_addresses = func() -> PackedStringArray: return PackedStringArray()
 	HostPage.default_port = 0
 	HostPage.default_save_path = at.call("hosted_party.json")
+	SharingFile.default_path = at.call("data_sharing.json")
+	# As after "Later": this probe is not about "Data sharing".
+	SharingGate.later_said = true

@@ -31,7 +31,12 @@ class _FirstPageState extends ConsumerState<FirstPage> {
   @override
   void initState() {
     super.initState();
-    if (_shown == DoorEnd.oldGame) return;
+    if (_shown == DoorEnd.oldGame) {
+      // The start-up asked which game this is before the app had a screen. Should it have been wrong, the old game
+      // still gets its own crash answer here; otherwise this changes nothing.
+      unawaited(ref.read(appLinkProvider).oldGame());
+      return;
+    }
     // After the first picture: the paper stands before the engine holds the app up.
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_open()));
   }

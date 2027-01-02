@@ -60,7 +60,7 @@ const WRONG_NUMBER: Array = [[0, "cup"], [1, ""], [3, "cup,car"], [2, "cup,car,c
 
 
 func _bytes(kind: String, changes: Dictionary = {}, dropped := "") -> PackedByteArray:
-	var data: Dictionary = {"v": 6, "t": kind}
+	var data: Dictionary = {"v": 7, "t": kind}
 	data.merge(GOOD[kind])
 	data.merge(changes, true)
 	if dropped != "":
@@ -81,13 +81,13 @@ func _round_trip(message: Message, want: String) -> Message:
 
 func test_look() -> void:
 	var read := _round_trip(Message.look(PlayerLook.new(7, "antenna")),
-			'{"v":6,"t":"look","color":7,"hat":"antenna","animal":"dino","face":"smile"}')
+			'{"v":7,"t":"look","color":7,"hat":"antenna","animal":"dino","face":"smile"}')
 	eq([read.type, read.color, read.hat], ["look", 7, "antenna"], "look")
 
 
 func test_looks() -> void:
 	var read := _round_trip(Message.looks(PlayerLook.new(2, "cap"), HEADS, "0-1----3"),
-			'{"v":6,"t":"looks","color":2,"hat":"cap","animal":"bunny","face":"smile","heads":"0-5----1",'
+			'{"v":7,"t":"looks","color":2,"hat":"cap","animal":"bunny","face":"smile","heads":"0-5----1",'
 			+ '"animals":"--------","faces":"--------","picks":"0-1----3"}')
 	eq([read.type, read.color, read.hat, read.heads, read.picks], ["looks", 2, "cap", HEADS, "0-1----3"], "looks")
 
@@ -99,7 +99,7 @@ func test_looks_without_picks_says_that_nobody_picked() -> void:
 func test_lot() -> void:
 	var floors := "lighthouse3,-1,castle2,-3,boat1,-2,rocket3x"
 	var read := _round_trip(Message.lot(6, "statue:lighthouse,cup,car,cup", floors),
-			'{"v":6,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
+			'{"v":7,"t":"lot","count":6,"won":"statue:lighthouse,cup,car,cup","floors":"%s","group":0}' % floors)
 	eq([read.type, read.count, read.won, read.floors], ["lot", 6, "statue:lighthouse,cup,car,cup", floors], "lot")
 
 
@@ -177,7 +177,7 @@ func test_there_are_as_many_colors_as_the_messages_take() -> void:
 
 
 func test_the_party_has_the_phase_reward() -> void:
-	var text := ('{"v":6,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
+	var text := ('{"v":7,"t":"party","turn":1,"phase":"reward","paused":false,"lead":false,"ready":false,'
 			+ '"can_start":false,"game":1,"games":3,"kind":"rally","place":1,"points":4,"gain":0,"who":"",'
 			+ '"wc":-1,"ws":0,"colors":0}')
 	eq(_refused_on(text.to_utf8_buffer()), "", "phase reward")

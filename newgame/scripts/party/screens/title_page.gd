@@ -13,6 +13,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const StickLatch := preload("res://scripts/stick_latch.gd")
 const TitleName := preload("res://scripts/title/title_name.gd")
+const TitleSeen := preload("res://scripts/stats/title_seen.gd")
 
 ## The approved words and node names of the ways in.
 const WORDS: Dictionary[StringName, String] = {&"join": "Join a party", &"play": "Play here", &"host": "Host a party"}
@@ -83,6 +84,7 @@ func build(main_choice: StringName, other_choices: Array[StringName]) -> void:
 		_others.append(_way_in(choice, Parts.button(NAMES[choice], WORDS[choice])))
 	main = _way_in(main_choice, Parts.main_button(NAMES[main_choice], WORDS[main_choice]))
 	_link_focus()
+	TitleSeen.page = self
 
 
 ## The top left button, after build().

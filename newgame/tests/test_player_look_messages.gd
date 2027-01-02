@@ -14,27 +14,27 @@ func _decoded(data: Dictionary) -> Message:
 
 
 func _look_data(changes: Dictionary) -> Dictionary:
-	var data := {"v": 6, "t": "look", "color": 5, "hat": "cap", "animal": "frog", "face": "wink"}
+	var data := {"v": 7, "t": "look", "color": 5, "hat": "cap", "animal": "frog", "face": "wink"}
 	data.merge(changes, true)
 	return data
 
 
 func _looks_data(changes: Dictionary) -> Dictionary:
-	var data := {"v": 6, "t": "looks", "color": 2, "hat": "cap", "animal": "bunny", "face": "smile",
+	var data := {"v": 7, "t": "looks", "color": 2, "hat": "cap", "animal": "bunny", "face": "smile",
 		"heads": "0-5----1", "animals": "4-2----7", "faces": "1-0----3", "picks": "--------"}
 	data.merge(changes, true)
 	return data
 
 
 func test_the_version_is_6() -> void:
-	eq(Codec.VERSION, 6, "version")
+	eq(Codec.VERSION, 7, "version")
 	var old := Codec.decode('{"v":5,"t":"ping","id":1,"reply":false}'.to_utf8_buffer())
 	eq(old.bad_field, "v", "version 5 is refused for its version")
 
 
 func test_a_look_carries_animal_and_face() -> void:
 	var message := Message.look(PlayerLook.new(7, "antenna", "frog", "wink"))
-	var want := '{"v":6,"t":"look","color":7,"hat":"antenna","animal":"frog","face":"wink"}'
+	var want := '{"v":7,"t":"look","color":7,"hat":"antenna","animal":"frog","face":"wink"}'
 	eq(JSON.parse_string(Codec.encode(message)), JSON.parse_string(want), "wire")
 	var back := _decoded(JSON.parse_string(want))
 	eq([back.color, back.hat, back.animal, back.face], [7, "antenna", "frog", "wink"], "read back")
@@ -72,7 +72,7 @@ func test_a_look_of_the_wrong_length_is_still_refused() -> void:
 
 
 ## The longest of each: "antenna", "elephant", "tongue" (6 letters, as "googly"), and all eight colors held. By hand:
-## {"v":6, 7; "t":"looks", 12; "color":7, 10; "hat":"antenna", 16; "animal":"elephant", 20; "face":"tongue", 16;
+## {"v":7, 7; "t":"looks", 12; "color":7, 10; "hat":"antenna", 16; "animal":"elephant", 20; "face":"tongue", 16;
 ## "heads", 19; "animals", 21; "faces", 19; "picks"} 19.
 func test_the_longest_looks_are_159_bytes() -> void:
 	var own := PlayerLook.new(7, "antenna", "elephant", "tongue")
@@ -85,7 +85,7 @@ func test_the_longest_looks_are_159_bytes() -> void:
 
 ## "ws" is the seat of the player "who" names.
 func test_who_seat_is_a_seat_or_nobody() -> void:
-	var data := {"v": 6, "t": "party", "turn": 1, "phase": "card", "paused": true, "lead": false, "ready": false,
+	var data := {"v": 7, "t": "party", "turn": 1, "phase": "card", "paused": true, "lead": false, "ready": false,
 		"can_start": false, "game": 1, "games": 3, "kind": "rally", "place": 0, "points": 0, "gain": 0, "who": "",
 		"wc": -1, "ws": 8, "colors": 0}
 	eq(_decoded(data).ws, 8, "the last seat")

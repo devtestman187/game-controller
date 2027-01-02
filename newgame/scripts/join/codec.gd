@@ -1,15 +1,17 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":6,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":7,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
-## and booleans: the engine's object decoders are never used. The party's fields are checked in party_checks.gd.
+## and booleans, and for a tally one flat dictionary of those: the engine's object decoders are never used. The party's
+## fields are checked in party_checks.gd, the play stats' in stats_checks.gd.
 extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 const Decoded := preload("res://scripts/join/decoded.gd")
 const Values := preload("res://scripts/join/value_checks.gd")
 const Party := preload("res://scripts/join/party_checks.gd")
+const Stats := preload("res://scripts/join/stats_checks.gd")
 const Limits := preload("res://scripts/limits.gd")
 
-const VERSION := 6
+const VERSION := 7
 ## Every message is under this (a party's is the longest); checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := Limits.SEATS
@@ -57,6 +59,8 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.LOOKS: ["color", "hat", "animal", "face", "heads", "animals", "faces", "picks"],
 	Message.LOT: ["count", "won", "floors", "group"],
 	Message.HAND: ["phase", "holding", "side", "rgb", "heavy"],
+	Message.SHARE: ["yes"],
+	Message.TALLY: ["n", "part", "mode", "data"],
 }
 
 
@@ -112,6 +116,8 @@ static func _read(kind: String, data: Dictionary) -> Decoded:
 static func _out_of_order(kind: String, message: Message) -> String:
 	if Party.TYPES.has(kind):
 		return Party.out_of_order(message)
+	if Stats.TYPES.has(kind):
+		return Stats.out_of_order(message)
 	if kind != Message.RACE:
 		return ""
 	if message.place > message.of:
@@ -123,6 +129,16 @@ static func _out_of_order(kind: String, message: Message) -> String:
 
 static func _fields(kind: String, by_secret: bool) -> Array:
 	return ["secret"] if kind == Message.JOIN and by_secret else FIELDS[kind]
+
+
+## Whether the packet starts as this version's share or tally does, so that a wrong one can be dropped without ending
+## the connection. Only the start is looked at: it may be too long or no message at all.
+static func is_stats(packet: PackedByteArray) -> bool:
+	for kind: String in Stats.TYPES:
+		var start := ('{"v":%d,"t":"%s",' % [VERSION, kind]).to_ascii_buffer()
+		if packet.slice(0, start.size()) == start:
+			return true
+	return false
 
 
 ## True when the packet is safe to hand to the parser.
@@ -137,6 +153,8 @@ static func is_plain(packet: PackedByteArray) -> bool:
 static func _is_valid(kind: String, field: String, value: Variant) -> bool:
 	if Party.TYPES.has(kind):
 		return Party.is_valid(field, value)
+	if Stats.TYPES.has(kind):
+		return Stats.is_valid(field, value)
 	match field:
 		"seat":
 			return Values.is_whole(value, 1, SEATS)

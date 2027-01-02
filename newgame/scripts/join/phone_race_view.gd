@@ -12,6 +12,7 @@ const Words := preload("res://scripts/race/race_words.gd")
 const Half := preload("res://scripts/join/phone_race_half.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
+const ControlCounts := preload("res://scripts/stats/control_counts.gd")
 
 ## The marks' text and places, as shares of the area's height. A child must read them: at least 5%.
 const CHIP_FONT_SHARE := 0.07
@@ -31,6 +32,8 @@ signal driving_changed
 var below: Control
 ## What this page covers, hidden while it shows so that nothing is read through or twice.
 var covers: Control
+## The play stats' counts of this phone, which this page gives the pictures' time; null counts nothing.
+var counts: ControlCounts
 
 var _paper := ColorRect.new()
 var _left := Half.new(-1)
@@ -171,13 +174,33 @@ func _input(event: InputEvent) -> void:
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
+	var on_below := touch != null and below != null and below.get_global_rect().has_point(touch.position)
+	if _counting() and not (on_below and touch.pressed):
+		counts.event(event)
 	if touch != null and not touch.pressed:
 		_fingers.erase(touch.index)
-	elif touch != null and (below == null or not below.get_global_rect().has_point(touch.position)):
+	elif touch != null and not on_below:
 		_fingers[touch.index] = _side_of(touch.position)
 	elif drag != null and _fingers.has(drag.index):
 		_fingers[drag.index] = _side_of(drag.position)
 	_show_held()
+
+
+func _process(delta: float) -> void:
+	if counts != null:
+		_counting()
+		counts.step(delta)
+
+
+## Whether the two halves are counted; their count begins once they steer.
+func _counting() -> bool:
+	if counts == null:
+		return false
+	if not counts.running() and driving() and is_visible_in_tree():
+		var screen := get_viewport_rect().size
+		var half := Vector2(screen.x / 2.0, screen.y)
+		counts.begin(screen, {"left": Rect2(Vector2.ZERO, half), "right": Rect2(Vector2(half.x, 0), half)})
+	return counts.running("left")
 
 
 func _side_of(at: Vector2) -> int:
@@ -214,8 +237,13 @@ func _place_card() -> void:
 
 
 func _show_held() -> void:
-	_left.show_held(_fingers.values().has(-1))
-	_right.show_held(_fingers.values().has(1))
+	var left := _fingers.values().has(-1)
+	var right := _fingers.values().has(1)
+	_left.show_held(left)
+	_right.show_held(right)
+	if counts != null:
+		counts.held("left", left)
+		counts.held("right", right)
 
 
 # In one row, in the middle of the area's top. Where the middle would reach the corner's Back it moves left, and a row

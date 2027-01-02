@@ -25,8 +25,14 @@ const STEP_WIDE := 0.3
 ## The most of an equal share a choice's word takes before the widths follow the words.
 const WORD_WIDE := 0.85
 
+## The least room between a fitted word and each side of its button, as a share of the button's width.
+const WORD_ROOM := 0.045
+
 ## The choices left to right, or minus and plus.
 var buttons: Array[Button] = []
+## Set before laying out where the words are not ours to choose (a player's name): one text size for all the row's
+## choices, small enough that each keeps its room.
+var fits_words := false
 
 var _texts: PackedStringArray
 var _name: Label
@@ -34,6 +40,9 @@ var _name: Label
 var _value: Label
 var _index := -1
 var _high := 0.0
+## The last lay_out() of choices, for words that come after it.
+var _room := Rect2()
+var _area := Rect2()
 
 
 func _init(key: String, words: String, texts: PackedStringArray, with_steps: bool) -> void:
@@ -72,6 +81,15 @@ func put(index: int) -> bool:
 	return true
 
 
+## New words on a choice, such as a player's name: the widths follow them.
+func set_words(index: int, words: String) -> void:
+	if buttons[index].text == words:
+		return
+	buttons[index].text = words
+	if _high > 0.0:
+		_lay_out_choices(_room, _area)
+
+
 ## The button a remote starts on: the chosen one.
 func chosen() -> Button:
 	return buttons[0] if _value != null else buttons[maxi(_index, 0)]
@@ -97,18 +115,57 @@ func lay_out(rect: Rect2, area: Rect2) -> void:
 	if _value != null:
 		_lay_out_steps(room, area)
 	else:
+		_room = room
+		_area = area
 		_lay_out_choices(room, area)
 	_show()
 
 
 func _lay_out_choices(room: Rect2, area: Rect2) -> void:
 	var gap := size.x * GAP
-	var wides := _choice_wides(room.size.x - gap * (buttons.size() - 1), area)
+	var free := room.size.x - gap * (buttons.size() - 1)
+	var px := _fitted_px(free, area) if fits_words else 0
+	var wides := _fitted_wides(free, px) if fits_words else _choice_wides(free, area)
 	var left := room.position.x
 	for i in buttons.size():
-		var at := Vector2(left, room.position.y)
-		Parts.place(buttons[i], Rect2(at, Vector2(wides[i], room.size.y)), CHOICE_TEXT, area)
+		var box := Rect2(left, room.position.y, wides[i], room.size.y)
+		Parts.place(buttons[i], box, CHOICE_TEXT, area)
+		if fits_words:
+			buttons[i].add_theme_font_size_override("font_size", px)
+			# The larger text may have held it wider than its room.
+			buttons[i].size = box.size
 		left += wides[i] + gap
+
+
+## How wide a button has to be for its word at that text size.
+func _word_need(b: Button, px: int) -> float:
+	var font := Style.title_font()
+	return font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / (1.0 - WORD_ROOM * 2.0)
+
+
+func _words_need(px: int) -> float:
+	var sum := 0.0
+	for b in buttons:
+		sum += _word_need(b, px)
+	return sum
+
+
+func _fitted_px(free: float, area: Rect2) -> int:
+	var px := int(area.size.y * CHOICE_TEXT)
+	while px > 1 and _words_need(px) > free:
+		px -= 1
+	return px
+
+
+## Equal widths, unless a word needs more than its equal share.
+func _fitted_wides(free: float, px: int) -> PackedFloat32Array:
+	var needs := PackedFloat32Array()
+	var equal := free / buttons.size()
+	var spare := (free - _words_need(px)) / buttons.size()
+	var tight := buttons.any(func(b: Button) -> bool: return _word_need(b, px) > equal)
+	for b in buttons:
+		needs.append(_word_need(b, px) + spare if tight else equal)
+	return needs
 
 
 ## Equal widths, unless a word would fill its button: then each button is as wide as its word needs, plus an equal

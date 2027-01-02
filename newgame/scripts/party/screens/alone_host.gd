@@ -2,6 +2,9 @@
 ## remote and pad as the race alone does, and hands the steer to the party before each step.
 extends "res://scripts/party/screens/host_page.gd"
 
+## "Was that fun?" was answered, 1 to 3, by the one who plays here: for the party's record.
+signal fun_said(value: int)
+
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const Party := preload("res://scripts/party/party.gd")
 const RaceInput := preload("res://scripts/race/race_input.gd")
@@ -9,7 +12,10 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const PartyPuzzles := preload("res://scripts/party/party_puzzles.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const HostCounts := preload("res://scripts/stats/host_counts.gd")
 
+## The play stats' counts of this device's player, from open_party() on.
+var device_counts: HostCounts
 ## The race's corner button, or null: a press on it is its own and must not steer as well.
 var corner: Button
 var input := RaceInput.new()
@@ -21,6 +27,10 @@ var last_puzzle := ""
 func next_puzzle() -> String:
 	last_puzzle = PartyPuzzles.pick(SetupFile.new().puzzles(), last_puzzle, rng)
 	return last_puzzle
+
+
+func say_fun(value: int) -> void:
+	fun_said.emit(value)
 
 
 ## The Shape Race's round is over, and its ending begins.
@@ -63,6 +73,7 @@ func start() -> bool:
 func open_party() -> void:
 	var alone: PartyAlone = party_host
 	alone.open_alone(NameFile.new().saved())
+	device_counts = HostCounts.new(server.stats, input, PartyAlone.SEAT)
 	set_process(true)
 
 
@@ -74,12 +85,16 @@ func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
 	else:
 		input.release_all()
 	super(delta_ms, exact_s)
+	device_counts.step(passed_s, party_host.party, get_viewport().get_visible_rect().size)
 
 
 # Ahead of the GUI, which would otherwise keep the arrow keys for its focus.
 func _input(event: InputEvent) -> void:
 	if _racing() and not _presses_corner(event):
 		input.take(event, get_viewport().get_visible_rect().size.x)
+		device_counts.took(event)
+	elif device_counts != null:
+		device_counts.lifted(event)
 
 
 func _notification(what: int) -> void:

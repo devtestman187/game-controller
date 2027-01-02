@@ -164,7 +164,8 @@ func _ready() -> void:
 	var others: Array[StringName] = []
 	others.assign(OTHER_WAYS[kind])
 	title.build(MAIN_WAY[kind], others)
-	graphics = settings.offer(title, kind == Kind.PHONE or _finger(), graphics, safe, race_file)
+	settings.sharing.tv = kind == Kind.TV
+	graphics = settings.offer(title,kind == Kind.PHONE or _finger(), graphics, safe, race_file)
 	# The town behind the pages is drawn on the shell's own screen; claimed for as long as the shell is, never between.
 	graphics.keep(get_viewport())
 	joining = JoinGate.of(self, kind == Kind.TV, graphics)
@@ -203,6 +204,7 @@ func _exit_tree() -> void:
 ## smoothly, and none during the title's show. The card sees to the rest.
 func _process(delta: float) -> void:
 	_street.step(delta)
+	settings.sharing.follow(_street.show_over())
 	_music.follow(host, joining.is_open(), _game.finger, _points, _game.shapes)
 	# With a party, its host's pictures are the pages' time; before one, the engine's.
 	if host == null or not host.runs_party():
@@ -279,10 +281,11 @@ func _connect_gates() -> void:
 	_pause.asked.connect(_ask)
 	joining.added.connect(_layout)
 	joining.left.connect(_show_title)
+	settings.sharing.resumed.connect(asked.emit)
 
 
 func _on_asked(choice: StringName) -> void:
-	if host != null or joining.is_open():
+	if host != null or joining.is_open() or settings.sharing.holds(choice):
 		return
 	title.visible = false
 	if choice == &"join":
@@ -325,21 +328,13 @@ func _follow() -> void:
 	_game.follow_results(host)
 	_points.follow(host, town)
 	_game.follow_card(host)
-	var covered := _game.up() or settings.page != null or setup != null
-	covered = covered or goal != null or reward != null or board != null or ending != null
+	var covered := _game.up() or settings.page != null or setup != null or _points.up()
 	_hosting.stand_behind(covered, rally)
 	# From get ready on, what the town still had to build is given up, not only put off.
 	if town != null and (phase == Party.Phase.CARD or phase == Party.Phase.GAME):
 		town.cancel()
 	_show_paper()
-	var behind := _game.behind()
-	if goal != null:
-		behind = goal.go_on
-	elif reward != null:
-		behind = reward.go_on
-	elif board != null:
-		behind = board.next
-	_pause.follow(host, behind)
+	_pause.follow(host, _points.behind(_game.behind()))
 	_game.cover(pause != null)
 	_points.cover(pause != null)
 
@@ -351,9 +346,7 @@ func _street_gone() -> bool:
 
 ## The paper is under every page but a game, a page with the town and a title with its street.
 func _show_paper() -> void:
-	var town_shown := (lobby != null and lobby.shows_town) or (board != null and board.shows_town) \
-		or (goal != null and goal.shows_town) \
-		or (reward != null and reward.shows_town) or (ending != null and ending.shows_town)
+	var town_shown := (lobby != null and lobby.shows_town) or _points.shows_town()
 	_paper.visible = not _game.playing() and not town_shown and not _street.uncovers()
 
 

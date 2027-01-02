@@ -53,6 +53,7 @@ func _init() -> void:
 ## Once: the page whose client says what the hand holds and which sends what the fingers do.
 func setup(player: PlayerPage) -> void:
 	_player = player
+	pad.counts = player.client.phone_stats.counts
 	player.client.hand_received.connect(refresh.unbind(1))
 
 

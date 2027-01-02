@@ -19,6 +19,7 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PhoneGoal := preload("res://scripts/party/screens/phone_goal.gd")
 const PhoneTeams := preload("res://scripts/party/screens/phone_teams.gd")
 const PhoneShape := preload("res://scripts/party/screens/phone_shape.gd")
+const FunAsk := preload("res://scripts/stats/fun_ask.gd")
 
 ## The phases whose page stands on this player's lot.
 const LOT_PHASES: Array[String] = [Message.PARTY_LOBBY, Message.PARTY_GOAL, Message.PARTY_REWARD, Message.PARTY_BOARD,
@@ -48,6 +49,8 @@ var teams := PhoneTeams.new()
 var shape := PhoneShape.new()
 ## This player's own lot, behind the lobby, the reward, the board and the end.
 var lot := PhoneLot.new()
+## "Was that fun?", over the end page once the camera is up the house.
+var fun := FunAsk.new(self, func() -> bool: return ended.is_visible_in_tree() and not lot.gliding())
 
 ## The pages with buttons of their own, asked at every picture which one shows.
 var _pressed: Array[Control] = [lobby, goal, teams, card, results, reward, board, ended]
@@ -69,6 +72,8 @@ func _init() -> void:
 	for page: Control in [lot, lobby, goal, teams, card, shape, game, results, reward, board, ended, pause]:
 		page.visible = false
 		add_child(page)
+	add_child(fun)
+	fun.left.connect(ended.take_focus)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
 	card.corner.visible = false
 	# Away until a page over it shows, so nothing of the house is built before that.
@@ -85,6 +90,7 @@ func setup(player: PlayerPage) -> void:
 	lobby.client = player.client
 	game.client = player.client
 	shape.setup(player)
+	player.race.counts = player.client.phone_stats.counts
 	for page: PhoneScore in [results, board, ended]:
 		page.client = player.client
 	reward.client = player.client
@@ -93,10 +99,13 @@ func setup(player: PlayerPage) -> void:
 	player.client.lot_received.connect(_on_lot)
 	lot.celebrate.connect(_on_celebrate)
 	player.client.state_changed.connect(_on_state)
+	fun.answered.connect(player.client.phone_stats.say_fun)
 
 
 func show_told(message: Message) -> void:
 	_phase = message.phase
+	if _phase != Message.PARTY_END:
+		fun.new_party()
 	if _phase != _seen_phase:
 		_drop_due = _phase == Message.PARTY_REWARD and _seen_phase == Message.PARTY_RESULTS
 		_drop_missed = _drop_due and message.paused
@@ -227,6 +236,8 @@ func refresh() -> void:
 
 ## The page a press would land on; null in the game, whose race controls take every press.
 func front() -> Control:
+	if fun.page != null:
+		return fun.page
 	if pause.visible:
 		# "End this party?" is a page of its own, told apart by its "No".
 		return pause.no if pause.questioning else pause
@@ -239,7 +250,9 @@ func front() -> Control:
 ## A system Back after Start: Pause's own Back while it shows, else asks for pause, except at the end, where there is
 ## nothing to pause.
 func back() -> void:
-	if pause.visible:
+	if fun.page != null:
+		fun.dismiss()
+	elif pause.visible:
 		pause.back()
 	elif _phase != Message.PARTY_END:
 		game.ask_pause()
@@ -271,6 +284,7 @@ func lay_out(area: Rect2) -> void:
 	board.lay_out(area)
 	ended.lay_out(area)
 	pause.lay_out(area)
+	fun.lay_out(Rect2(position + area.position, area.size))
 
 
 ## Whether the game page is up, over the race controls; a Shape Race has its own.

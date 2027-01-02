@@ -5,10 +5,10 @@ const Message := preload("res://scripts/join/message.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 
 ## A race message that every field accepts. Each test changes or drops one field of it.
-const GOOD: Dictionary = {"v": 6, "t": "race", "phase": "race", "place": 2, "of": 3, "lap": 1, "laps": 3, "bolts": 4, "color": 1}
-const GOOD_TEXT := '{"v":6,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
+const GOOD: Dictionary = {"v": 7, "t": "race", "phase": "race", "place": 2, "of": 3, "lap": 1, "laps": 3, "bolts": 4, "color": 1}
+const GOOD_TEXT := '{"v":7,"t":"race","phase":"race","place":2,"of":3,"lap":1,"laps":3,"bolts":4,"color":1}'
 ## Every field at its largest value: 8 places, 99 laps, 6 bolts a lap for 99 laps is 594 bolts, seat color 7.
-const LARGEST_TEXT := '{"v":6,"t":"race","phase":"race","place":8,"of":8,"lap":99,"laps":99,"bolts":594,"color":7}'
+const LARGEST_TEXT := '{"v":7,"t":"race","phase":"race","place":8,"of":8,"lap":99,"laps":99,"bolts":594,"color":7}'
 const FIELD_NAMES: Array[String] = ["phase", "place", "of", "lap", "laps", "bolts", "color"]
 ## Each field with a value of the wrong JSON type.
 const WRONG_TYPE: Dictionary = {"phase": 1, "place": "2", "of": "3", "lap": true, "laps": "3", "bolts": [4], "color": null}

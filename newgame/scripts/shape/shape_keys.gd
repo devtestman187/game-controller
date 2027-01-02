@@ -38,9 +38,13 @@ var _tapped: bool = false
 ## While the round is paused no press counts: OK neither grabs nor drops, whether pressed or let go then. An OK held
 ## all through it goes on as it was, and held arrows and turn buttons act again once it is over.
 var paused := false
+## The Role a key or button newly pressed in the last take(), -1 for any other event and while paused; for the play
+## stats.
+var pressed_now := -1
 
 
 func take(event: InputEvent) -> void:
+	pressed_now = -1
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
 	var motion := event as InputEventJoypadMotion
@@ -121,6 +125,8 @@ func _left_sticks() -> Vector2:
 func _set_down(source: Vector2i, role: Role, down: bool) -> void:
 	var was_ok := _down.values().has(Role.OK)
 	if down:
+		if not paused and not _down.has(source):
+			pressed_now = role
 		_down[source] = role
 	else:
 		_down.erase(source)

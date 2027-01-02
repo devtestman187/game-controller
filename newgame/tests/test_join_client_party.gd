@@ -2,13 +2,13 @@
 extends "res://tests/join_client_case.gd"
 
 ## "Zoë" is 5A 6F C3 AB in UTF-8; "Max" is 4D 61 78. Their base64, worked out by hand.
-const ZOE_HELLO := '{"v":6,"t":"hello","name":"Wm/Dqw=="}'
-const MAX_HELLO := '{"v":6,"t":"hello","name":"TWF4"}'
+const ZOE_HELLO := '{"v":7,"t":"hello","name":"Wm/Dqw=="}'
+const MAX_HELLO := '{"v":7,"t":"hello","name":"TWF4"}'
 ## "O'Neil" with the straight apostrophe is 4F 27 4E 65 69 6C in UTF-8; its base64, worked out by hand.
-const O_NEIL_HELLO := '{"v":6,"t":"hello","name":"TydOZWls"}'
+const O_NEIL_HELLO := '{"v":7,"t":"hello","name":"TydOZWls"}'
 ## "Player 1" is 50 6C 61 79 65 72 20 31; its base64, worked out by hand.
 const PLAYER_1 := "UGxheWVyIDE="
-const PLAYER_1_HELLO := '{"v":6,"t":"hello","name":"UGxheWVyIDE="}'
+const PLAYER_1_HELLO := '{"v":7,"t":"hello","name":"UGxheWVyIDE="}'
 
 
 func _welcomed(player: JoinClient) -> void:
@@ -16,13 +16,13 @@ func _welcomed(player: JoinClient) -> void:
 	check(reaches(player, JoinClient.State.PLAYING), "seated")
 
 
-## What the fake host heard, joins and pings aside, after the line has been quiet a moment.
+## What the fake host heard, joins, pings and the share (test_stats_phone.gd's) aside, after the line has been quiet a moment.
 func _said() -> Array[String]:
 	for i in 40:
 		tick(5)
 	var said: Array[String] = []
 	for packet in fake.heard:
-		if not packet.contains('"t":"join"') and not packet.contains('"t":"ping"'):
+		if not ['"t":"join"', '"t":"ping"', '"t":"share"'].any(func(t: String) -> bool: return packet.contains(t)):
 			said.append(packet)
 	return said
 
@@ -117,7 +117,7 @@ func test_asks_while_seated() -> void:
 	check(not player.ask("ready", 7), "not seated yet")
 	_welcomed(player)
 	check(player.ask("ready", 7), "asked")
-	eq(_said(), ['{"v":6,"t":"ask","what":"ready","turn":7}'] as Array[String], "heard")
+	eq(_said(), ['{"v":7,"t":"ask","what":"ready","turn":7}'] as Array[String], "heard")
 
 
 ## The host takes an ask it cannot read as a bad message and drops the player, so none is sent.

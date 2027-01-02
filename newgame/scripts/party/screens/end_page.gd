@@ -46,6 +46,10 @@ var writes := 0
 var shows_town: bool:
 	get:
 		return _lawn.shows
+## Whether the crown's way is over, winner or not.
+var sat: bool:
+	get:
+		return _sat
 ## Whether a crown sits on a winner's toy, and whether the fireworks are up behind the houses.
 var crown_seen: bool:
 	get:

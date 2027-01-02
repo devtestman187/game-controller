@@ -20,6 +20,8 @@ var turning: bool = false
 var last: Happening = Happening.NONE
 ## Grows with every happening, so that the same one twice is seen twice.
 var happenings: int = 0
+## Grows with every press of Grab that found no piece in reach; only the play stats read it.
+var empty_grabs: int = 0
 ## true: the player is gone; the hand does nothing until they are back.
 var away: bool = false
 ## The index of the target to light up for the piece in hand, or -1.

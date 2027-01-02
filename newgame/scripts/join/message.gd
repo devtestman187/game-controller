@@ -23,6 +23,9 @@ const LOOKS := "looks"
 const LOT := "lot"
 ## A hand, for a phone that has one in a Shape Race: the host says it when it changed.
 const HAND := "hand"
+## Play stats, from a phone only: whether its player shares, and with a yes what it counted, in pieces.
+const SHARE := "share"
+const TALLY := "tally"
 ## A hand's side, and how heavy the piece it holds is.
 const SIDE_LEFT := 0
 const SIDE_RIGHT := 1
@@ -186,6 +189,13 @@ var won := ""
 var floors := ""
 ## Which group of stars the phone's own floor falls in on the big screen, 0 the first; 0 without a moment.
 var group := 0
+## A share says yes or no. A tally has its number `n` (so that a double counts once), which part of the counts it is,
+## the game's kind (KIND_*, "" for a part that belongs to no game) and that part's entries (stats_checks.gd).
+var yes := false
+var n := 0
+var part := ""
+var mode := ""
+var data: Dictionary = {}
 
 
 ## The Result.Game of a party message's kind; -1 for none.
@@ -313,6 +323,21 @@ static func lot(how_many: int, newest: String, all_floors := "", star_group := 0
 	message.won = newest
 	message.floors = all_floors
 	message.group = star_group
+	return message
+
+
+static func share(says_yes: bool) -> Message:
+	var message := _of(SHARE)
+	message.yes = says_yes
+	return message
+
+
+static func tally(number: int, of_part: String, game_kind: String, entries: Dictionary) -> Message:
+	var message := _of(TALLY)
+	message.n = number
+	message.part = of_part
+	message.mode = game_kind
+	message.data = entries
 	return message
 
 
