@@ -60,6 +60,26 @@ void main() {
     );
   });
 
+  test('the privacy page says what the new game adds to the play stats, in the approved words', () {
+    // The page's words alone: the sentences are approved as words, not as markup.
+    final words = File('$siteDir/privacy.html')
+        .readAsStringSync()
+        .replaceAll(RegExp('<[^>]+>'), '')
+        .replaceAll(RegExp(r'\s+'), ' ');
+    for (final sentence in [
+      'What the new game adds. In the new game, the apps also count how each Rally and Shape Race goes (for example '
+          'laps, bumps, wrong drops, and which puzzle was solved), which characters, faces, hats and settings are '
+          'picked, how long each page is open, which scenes are skipped, how long it takes to start and to join, why '
+          'joining failed, and how many errors the game had. After a party, they add the answer to "Was that fun?".',
+      'Wi-Fi or network details, or advertising IDs, or whether colorblind mode is on.',
+      'The new game keeps a summary only until it has been sent, and none once usage stats are turned off.',
+      'In the new game, the answer is under Settings → Data sharing on every device.',
+      'In the new game, open Settings → Data sharing. The Controller ID is at the bottom.',
+    ]) {
+      expect(words, contains(sentence));
+    }
+  });
+
   test('every link opens a page in site/ or an address the docs name', () {
     expect(links(), isNotEmpty);
     for (final link in links()) {
