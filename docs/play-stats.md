@@ -48,6 +48,7 @@ A record over 60,000 bytes leaves out the lap times first, then the time buttons
 | `each` | one entry per player |
 | `leads` | changes of first place |
 | `gapS` | seconds between the first and second player at the finish |
+| `newDrift` | 1 with the new drift, 0 with the old |
 
 ## Shape Race: each player
 

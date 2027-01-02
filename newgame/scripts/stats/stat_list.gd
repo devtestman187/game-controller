@@ -21,6 +21,7 @@ const _ROUND: Dictionary[String, String] = {
 }
 const _RALLY_ROUND: Dictionary[String, String] = {
 	"leads": "changes of first place", "gapS": "seconds between the first and second player at the finish",
+	"newDrift": "1 with the new drift, 0 with the old",
 }
 const _SHAPE_ROUND: Dictionary[String, String] = {
 	"puzzle": "which puzzle", "done": "the puzzle was finished", "leftS": "seconds left",

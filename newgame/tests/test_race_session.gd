@@ -243,5 +243,5 @@ func test_the_start_line_names_every_setting() -> void:
 	options.laps = 3
 	eq(RaceSession.new(options, 11).start_line(),
 			"race: track loop_b, seed 11, laps 3, ramps on, hazards off, countdown on, car speed 2.00, "
-			+ "car size 1.00, jump length 1.50, driver strength 0.25, steering help off, drift normal, "
+			+ "car size 1.00, jump length 1.50, driver strength 0.25, steering help off, drift normal, new drift off, "
 			+ "timer scale 1.00", "start line")

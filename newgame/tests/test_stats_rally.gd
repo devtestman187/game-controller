@@ -110,3 +110,15 @@ func test_place_laps_and_bolts_come_from_the_cars() -> void:
 	count.finish(null)
 	var kept: Dictionary = count.each.get(1, {})
 	eq(kept.get("place"), 2, "place is kept after the finish")
+
+
+## A host may change the setting between two races of a party, so each round says which drift it was driven with.
+func test_each_round_says_which_drift_it_had() -> void:
+	for drift: int in [0, 1]:
+		var options := Options.new()
+		options.drift = drift
+		var seats: Array[RacePlayer] = [RacePlayer.new("you"), RacePlayer.new("mate")]
+		var session := RaceSession.new(options, 1, seats)
+		eq(_counter(session).round_values.get("newDrift"), drift, "the round's drift")
+		var words := "new drift on" if drift == 1 else "new drift off"
+		check(session.start_line().contains(words), "log line: %s" % session.start_line())

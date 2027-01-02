@@ -16,6 +16,7 @@
 ## standInS: the race's time in which the computer drove for the player (car.stand_in).
 ## The round: leads, changes of first place among all cars after the first second, each held 0.5 s; gapS, the seconds
 ## between the first and second player over the line, left out when fewer than two came.
+## newDrift: 1 for a race with the "New" drift, which a host can change between two races of a party.
 ## Gravel, items and stand-in stop counting when the car has finished.
 extends "res://scripts/stats/round_count.gd"
 
@@ -154,6 +155,7 @@ func _start_session(session: RaceSession) -> void:
 		var id: String = _car_of[number]
 		if id != "" and session.sim.cars.has(id):
 			_seen.append(_seen_of(session, id, each[number]))
+	round_values["newDrift"] = int(session.sim.settings.new_drift)
 	if not round_values.has("leads"):
 		round_values["leads"] = 0
 

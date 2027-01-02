@@ -309,6 +309,7 @@ func start_line() -> String:
 		"driver strength %.2f" % _strength,
 		"steering help %s" % str(SteeringHelp.Help.find_key(rules.help)).to_lower(),
 		"drift %s" % str(DriftTiming.Timing.find_key(rules.drift)).to_lower(),
+		"new drift %s" % _on_off(rules.new_drift),
 		"timer scale %.2f" % rules.timer_scale,
 	])
 	return "race: " + ", ".join(words)
