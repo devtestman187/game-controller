@@ -88,6 +88,7 @@ func step(delta_ms: int, seated: bool, trying: bool) -> void:
 ## A game runs from the party's first word of it to the first word of another phase.
 func heard_party(message: Message) -> void:
 	_paused = message.paused
+	counts.paused = message.paused
 	if message.phase == Message.PARTY_GAME and message.kind != "":
 		# A count begun since the last game's end belongs to no game.
 		if _game == "":

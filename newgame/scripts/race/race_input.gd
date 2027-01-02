@@ -24,11 +24,15 @@ const BUTTONS: Dictionary[JoyButton, Steer.Kind] = {JOY_BUTTON_DPAD_LEFT: Steer.
 const FOCUS_LOSSES: Array[int] = [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT,
 	Node.NOTIFICATION_APPLICATION_PAUSED]
 
+## The side a key, pad or mouse newly pressed in the last take(), NONE for any other event; for the play stats.
+var tapped := Steer.Kind.NONE
+
 ## What is held now, by (device, code).
 var _held: Dictionary[Vector2i, Steer.Kind] = {}
 
 
 func take(event: InputEvent, screen_width_px: float) -> void:
+	tapped = Steer.Kind.NONE
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag
 	var key := event as InputEventKey
@@ -59,6 +63,14 @@ func steer() -> Steer.Kind:
 	if left == sides.has(Steer.Kind.RIGHT):
 		return Steer.Kind.NONE
 	return Steer.Kind.LEFT if left else Steer.Kind.RIGHT
+
+
+## Whether a finger holds this side.
+func finger_on(side: Steer.Kind) -> bool:
+	for source: Vector2i in _held:
+		if source.x == TOUCH_DEVICE and _held[source] == side:
+			return true
+	return false
 
 
 func release_all() -> void:
@@ -97,6 +109,9 @@ static func _half(x_px: float, screen_width_px: float) -> Steer.Kind:
 
 func _set_held(source: Vector2i, side: Steer.Kind, down: bool) -> void:
 	if down:
+		# A stick held over says so again and again: only a new side is a new press.
+		if source.x != TOUCH_DEVICE and _held.get(source, Steer.Kind.NONE) != side:
+			tapped = side
 		_held[source] = side
 	else:
 		_held.erase(source)

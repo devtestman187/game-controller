@@ -7,6 +7,11 @@ const TouchCount := preload("res://scripts/stats/touch_count.gd")
 
 const MM_PER_INCH := 25.4
 
+## While paused no time passes, so a pause is no play time.
+var paused := false
+## Without the player's yes: no count begins.
+var off := false
+
 var _count: TouchCount
 ## Only asked for its names.
 var _buttons: Dictionary[String, Rect2] = {}
@@ -17,6 +22,8 @@ var _deflection := 0.0
 
 ## Counting starts with these buttons, the one on top last; a count that ran is dropped.
 func begin(area: Vector2, buttons: Dictionary[String, Rect2]) -> void:
+	if off:
+		return
 	_count = TouchCount.new(area.x, area.y, DisplayServer.screen_get_dpi() / MM_PER_INCH)
 	_buttons = buttons
 	for button: String in buttons:
@@ -62,6 +69,12 @@ func held(button: String, down: bool) -> void:
 		_count.release(button, _now_s)
 
 
+## A key's or a gamepad's press: counted, with no time held. Not for a button a finger holds: it would let it go.
+func tap(button: String) -> void:
+	held(button, true)
+	held(button, false)
+
+
 ## The stick as it is from now on: whether a finger is on it, and how far out, 0 to 1.
 func stick(on: bool, deflection: float) -> void:
 	_stick_held = on
@@ -70,7 +83,7 @@ func stick(on: bool, deflection: float) -> void:
 
 ## One picture's time.
 func step(delta_s: float) -> void:
-	if _count == null:
+	if _count == null or paused:
 		return
 	_now_s += delta_s
 	if _stick_held:

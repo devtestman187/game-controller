@@ -125,6 +125,25 @@ func _input(event: InputEvent) -> void:
 	if _counting():
 		counts.event(event)
 	_show_down()
+	if keys.pressed_now >= 0 and _counting():
+		_count_key(keys.pressed_now)
+
+
+# The arrows move as the stick does. A button a finger holds is counted already.
+func _count_key(role: int) -> void:
+	match role:
+		Keys.Role.OK:
+			if not touch.is_down(Touch.Role.GRAB):
+				counts.tap("grab")
+		Keys.Role.TURN_CCW:
+			if not touch.is_down(Touch.Role.TURN_CCW):
+				counts.tap("turn_left")
+		Keys.Role.TURN_CW:
+			if not touch.is_down(Touch.Role.TURN_CW):
+				counts.tap("turn_right")
+		_:
+			if not touch.stick_held():
+				counts.tap("stick")
 
 
 ## A finger, key or button lifted while the app is away is never reported.
@@ -143,7 +162,8 @@ func _on_pad_changed(device: int, connected: bool) -> void:
 
 ## Whether these controls are counted; their count begins once they show, and lifts are told to it also after.
 func _counting() -> bool:
-	if counts == null:
+	# Off first: this runs on every picture, and begin() would be handed a new list each time.
+	if counts == null or counts.off:
 		return false
 	if not counts.running("grab") and _layout != null and is_visible_in_tree():
 		# The one on top last, as a press is taken.
