@@ -19,7 +19,7 @@ const Graphics := preload("res://scripts/graphics.gd")
 
 const ALL_INTERFACES := "*"
 ## The least height a finger can hit.
-const MIN_TOUCH_PX := preload("res://scripts/limits.gd").MIN_TOUCH_PX
+static var MIN_TOUCH_PX: float = preload("res://scripts/limits.gd").MIN_TOUCH_PX
 
 @warning_ignore("unused_signal")
 signal finished

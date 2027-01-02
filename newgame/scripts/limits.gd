@@ -17,7 +17,14 @@ const MOST_GAMES := 7
 const LOBBY_KEPT_MS := 30000
 ## A connection that sends nothing for longer than this is gone, on both of its ends; each answers the other's pings.
 const SILENCE_MS := 4000
-## The least height a finger can hit, in px.
-const MIN_TOUCH_PX := 48.0
+## The least height a finger can hit, in points (dp on Android).
+const MIN_TOUCH_PT := 48.0
+## The same in the screen's own px, which the pages are laid out in on iOS and Android. Read once, as the game starts.
+static var MIN_TOUCH_PX: float = touch_floor_px(DisplayServer.screen_get_scale())
+
+
+## The floor on a screen with `scale` px to the point. A screen that does not know its scale counts as 1.
+static func touch_floor_px(scale: float) -> float:
+	return MIN_TOUCH_PT * maxf(scale, 1.0)
 ## The rules' step: one picture at 60 pictures a second, in seconds. The rules run at this step whatever the screen's rate.
 const STEP_S := 1.0 / 60.0
