@@ -11,6 +11,8 @@ import io.sentry.Sentry;
 import io.sentry.SentryEnvelope;
 import io.sentry.SentryEvent;
 import io.sentry.SentryOptions;
+import io.sentry.hints.Backfillable;
+import io.sentry.util.HintUtils;
 import io.sentry.protocol.App;
 import io.sentry.protocol.Device;
 import io.sentry.protocol.OperatingSystem;
@@ -206,6 +208,29 @@ public class CrashFilterTest {
         CrashFilter.install();
         start(null);
         assertFiltered(capture());
+    }
+
+    /** ANR and exit reports skip the global scope's processors, so only an armed filter reaches them. */
+    @Test
+    public void aReportThatSkipsTheScopeIsFilteredOnceArmed() {
+        CrashFilter.install();
+        start(null);
+        CrashFilter.arm();
+        SentryEvent event = new SentryEvent();
+        fill(event);
+        Sentry.captureEvent(event, HintUtils.createWithTypeCheckHint(new Backfillable() {
+            @Override
+            public boolean shouldEnrich() {
+                return false;
+            }
+        }));
+        assertEquals(1, sent.size());
+        assertFiltered(sent.remove(0));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void armingWithoutARunningLibraryIsAnError() {
+        CrashFilter.arm();
     }
 
     @Test

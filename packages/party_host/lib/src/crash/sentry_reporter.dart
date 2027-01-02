@@ -26,6 +26,8 @@ class SentryCrashReporter implements CrashReporter {
     required this.environment,
     this.filesFolder,
     @visibleForTesting this._crashFilter = _installCrashFilter,
+    @visibleForTesting this._armFilter = _armCrashFilter,
+    @visibleForTesting this._nativeContexts = _loadNativeContexts,
     @visibleForTesting this._start = _startSentry,
     @visibleForTesting this._scope = sentryScope,
     @visibleForTesting this._close = Sentry.close,
@@ -33,6 +35,9 @@ class SentryCrashReporter implements CrashReporter {
 
   /// Puts CrashFilter.java in front of the Android library's own reports.
   final Future<void> Function() _crashFilter;
+
+  final Future<void> Function() _armFilter;
+  final Future<Map<String, Object?>?> Function() _nativeContexts;
 
   /// The app's files folder (`getApplicationSupportDirectory`), which the app
   /// hands in; an Android build without it does not start.
@@ -85,16 +90,21 @@ class SentryCrashReporter implements CrashReporter {
         ..sendClientReports = false
         ..beforeSend = _scrubBeforeSend
         ..beforeBreadcrumb = _scrubBeforeBreadcrumb;
+      // The iPhone library adds the time zone and language to a hang report as it captures it, which
+      // nothing on the Dart side can take out again.
+      if (defaultTargetPlatform == TargetPlatform.iOS) options.enableAppHangTracking = false;
     });
     // Without a user id, the library puts its own installation id on the
     // events its native code makes, which the scrubber never sees. One id for
     // everybody gives it no reason to.
     try {
+      if (defaultTargetPlatform == TargetPlatform.android) await _armFilter();
       await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
       // The iPhone library's app block carries a hash of the vendor id, native
       // crashes included. A new block with only the version replaces it.
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         await _scope((scope) => scope.setContexts(SentryApp.type, SentryApp(version: release)));
+        await _keepOfTheDevice();
       }
     } on Object {
       // Not left running without it, where disable() would not reach it.
@@ -110,6 +120,19 @@ class SentryCrashReporter implements CrashReporter {
     final folder = filesFolder;
     if (folder == null) throw StateError('No files folder, so no crash reports.');
     await File('${(await folder()).path}/INSTALLATION').writeAsString(_everybody, flush: true);
+  }
+
+  /// The iPhone library's native reports carry its own device block, the language included. One set
+  /// here replaces it as a whole, so it is read first and its listed details are set back. With none
+  /// to set back there is no start: an empty block would lose the model, no block keeps the language.
+  Future<void> _keepOfTheDevice() async {
+    final answer = await _nativeContexts();
+    final device = switch (answer?['contexts']) {
+      {'device': final Map<Object?, Object?> block} => keptDevice(Map<String, Object?>.from(block)),
+      _ => const <String, Object?>{},
+    };
+    if (device.isEmpty) throw StateError('No device details from the library, so no crash reports.');
+    await _scope((scope) => scope.setContexts(SentryDevice.type, SentryDevice.fromJson(device)));
   }
 
   @override
@@ -138,6 +161,14 @@ Future<void> _startSentry(FlutterOptionsConfiguration configure) => SentryFlutte
 
 /// Answered by each app's MainActivity.
 Future<void> _installCrashFilter() => const MethodChannel('com.thumbparty/crash_filter').invokeMethod<void>('install');
+
+/// Answered by each app's MainActivity.
+Future<void> _armCrashFilter() => const MethodChannel('com.thumbparty/crash_filter').invokeMethod<void>('arm');
+
+/// The plugin's own channel and method, as its Dart side calls them on iPhone and iPad. The library
+/// keeps the call internal, so it is made here by name.
+Future<Map<String, Object?>?> _loadNativeContexts() =>
+    const MethodChannel('sentry_flutter').invokeMapMethod<String, Object?>('loadContexts');
 
 /// The library only logs what [callback] throws, and does nothing at all when
 /// it is not running. Both are errors here, so the reporter closes it.

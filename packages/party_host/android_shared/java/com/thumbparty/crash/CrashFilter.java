@@ -53,6 +53,15 @@ public final class CrashFilter {
         Sentry.getGlobalScope().addEventProcessor(WRAPPER);
     }
 
+    /**
+     * Call right after every start. ANR and exit reports skip the global scope's processors, so one of
+     * them could otherwise leave before anything had put the wrapper in.
+     */
+    public static void arm() {
+        if (!Sentry.isEnabled()) throw new IllegalStateException("The library is not running.");
+        wrap(ScopesAdapter.getInstance().getOptions());
+    }
+
     private static synchronized void wrap(SentryOptions options) {
         SentryOptions.BeforeSendCallback own = options.getBeforeSend();
         if (!(own instanceof Filtered)) options.setBeforeSend(new Filtered(own));

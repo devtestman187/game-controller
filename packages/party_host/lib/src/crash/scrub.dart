@@ -103,6 +103,9 @@ Map<String, Object?> scrubEvent(Map<String, Object?> event, Set<String> names) {
   return scrubbed;
 }
 
+/// The listed details of a device block in Sentry's JSON shape.
+Map<String, Object?> keptDevice(Map<String, Object?> device) => _only(device, _contextKeys['device']!);
+
 /// Scrubs one breadcrumb in Sentry's JSON shape, or null when it is not one a
 /// report keeps: the app going to the front or back, low memory and the
 /// battery level.
