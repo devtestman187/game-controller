@@ -28,6 +28,8 @@ const MAY_PRELOAD: Array[String] = [
 	"res://scripts/party/screens/player_heads.gd", "res://scripts/player_look.gd",
 	"res://scripts/car_hats_and_places.gd", "res://scripts/speed_kit.gd",
 	"res://scripts/join/message.gd", "res://scripts/models.gd", "res://scripts/track.gd",
+	# 20 lines: how a saved look's words are checked.
+	"res://scripts/join/value_checks.gd",
 	# The head's painter, what it keeps its pictures in, and the step it gives a page that builds ahead.
 	"res://scripts/kept_few.gd",
 	"res://scripts/toys/head_picture.gd", "res://scripts/toys/head_picture_look.gd",
