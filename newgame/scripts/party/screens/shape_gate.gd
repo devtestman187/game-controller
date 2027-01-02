@@ -138,7 +138,9 @@ func _open_scene(alone: AloneHost, graphics: Graphics, finger: bool, safe: Varia
 	scene.graphics = graphics
 	scene.finger = finger
 	scene.safe = safe
-	scene.pad.counts = alone.device_counts.counts
+	# There from open_party() on; without it nothing is counted.
+	if alone.device_counts != null:
+		scene.pad.counts = alone.device_counts.counts
 	scene.pause_asked.connect(pause.emit)
 	scene.party_decided.connect(alone.shape_decided)
 	scene.party_over.connect(alone.shape_done)

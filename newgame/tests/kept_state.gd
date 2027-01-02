@@ -54,8 +54,9 @@ func restore() -> void:
 	TownCrown._built = _crown
 	SharingGate.later_said = _later
 	StatsGate.current = _stats_gate
-	TitleSeen.page = _title_seen
-	TitleSeen.setup = _setup_seen
+	# A page kept here may have been freed since.
+	TitleSeen.page = _title_seen if is_instance_valid(_title_seen) else null
+	TitleSeen.setup = _setup_seen if is_instance_valid(_setup_seen) else null
 	for i in _stores.size():
 		_stores[i].clear()
 		_stores[i].merge(_held[i])
