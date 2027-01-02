@@ -19,7 +19,7 @@ const TILT_STEP_DEG := 5.0
 const RANGE_SLACK := 1e-6
 
 
-## Every setting, saved and on the panel, in order: the left column of five, then the right of four.
+## Every setting, saved and on the panel, in order: the left column of five, then the right of five.
 static func every() -> Array[SliderRow]:
 	var speeds := _steps(Options.CAR_SPEED_MIN, Options.CAR_SPEED_MAX, CAR_SPEED_STEP)
 	var bumps := _steps(Options.BUMP_STRENGTH_MIN, Options.BUMP_STRENGTH_MAX, BUMP_STEP)
@@ -37,6 +37,7 @@ static func every() -> Array[SliderRow]:
 		_laps_row(),
 		_camera_row(),
 		_tilt_row(),
+		_drift_row(),
 	]
 
 
@@ -87,6 +88,12 @@ static func _laps_row() -> SliderRow:
 static func _camera_row() -> SliderRow:
 	var views := PackedFloat64Array([CameraAbove.View.NEAR, CameraAbove.View.FAR, CameraAbove.View.BEHIND])
 	var row := SliderRow.new("camera_view", "Camera", views, PackedStringArray(["Near", "Far", "Behind"]))
+	row.picks_only = true
+	return row
+
+
+static func _drift_row() -> SliderRow:
+	var row := SliderRow.new("drift", "Drift", PackedFloat64Array([0, 1]), PackedStringArray(["Old", "New"]))
 	row.picks_only = true
 	return row
 

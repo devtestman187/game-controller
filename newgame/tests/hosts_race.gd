@@ -25,8 +25,8 @@ func countdown_left_s() -> float:
 func place_at(id: String, tiles: float) -> void:
 	var car: RallyCar = sim.cars[id]
 	# Written here: the rules get a car this far only by thousands of steps.
-	car._is_tracked = true
-	car._tracked = tiles
+	car.lap.is_tracked = true
+	car.lap.tracked = tiles
 	car.laps_completed = maxi(0, floori(tiles / sim.track.length()))
 
 

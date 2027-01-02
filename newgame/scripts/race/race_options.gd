@@ -32,6 +32,8 @@ var car_size := CAR_SIZE_MAX
 var jump_tiles := 1.0
 var driver_strength := DRIVER_STRENGTH_DEFAULT
 var help := SteeringHelp.Help.LIGHT
+## 0 is today's drift ("Old"), 1 the "New" one.
+var drift := 0
 var laps := Rules.LAPS_NORMAL
 ## The view of the race for one, and the tilt of the two views from above. They change the picture, never the rules.
 var camera_view := CameraAbove.View.NEAR

@@ -34,6 +34,42 @@ const DRIFT_BOOST_TIER_2_S := 1.2
 ## How far the nose points into the turn while drifting.
 const DRIFT_NOSE_DEG := 25.0
 
+## The "New" drift (rally_new_drift.gd). Its cars' base speed is this many times today's; they turn the same radii.
+const NEW_BASE_SPEED_FACTOR := 1.2
+## The share of the speed a car keeps at full turning, and in a drift.
+const NEW_TURN_SPEED_SHARE := 0.8
+const NEW_DRIFT_SPEED_SHARE := 0.95
+## The turning is what the heading really did over this long; full turning is a bend of this radius or tighter.
+const NEW_TURN_AVERAGE_S := 0.3
+const NEW_FULL_LOSS_RADIUS_TILES := 1.7
+## The speed falls to the full loss within this long, and comes back within this long.
+const NEW_TURN_FALL_S := 0.4
+const NEW_TURN_BACK_S := 0.6
+## A bend to drift in turns this much; the road bends where it turns more than this per tile, read at every sample, and
+## bends of one side with less than this between them are one.
+const NEW_BEND_LEAST_DEG := 60.0
+const NEW_BEND_CURVE_RAD_PER_TILE := 0.1
+const NEW_BEND_SAMPLE_TILES := 0.05
+const NEW_BEND_JOIN_TILES := 0.3
+## A hold starts a drift when pressed from this long before the bend to this long into it.
+const NEW_PRESS_EARLY_S := 0.5
+const NEW_PRESS_LATE_S := 0.8
+## Letting go pays with at most this much of the bend left.
+const NEW_PAY_LEFT_DEG := 20.0
+## The pay for a whole bend, how long it lasts, and the share of it lost by a drift that started at the bend's end.
+const NEW_PAY_FACTOR := 1.25
+const NEW_PAY_S := 0.6
+const NEW_PAY_LATE_LOSS := 0.5
+## After a bend's end the held button does nothing for this long.
+const NEW_AFTER_END_S := 0.8
+## No drift starts this long after gravel, a wall hit or a take-off.
+const NEW_LOCK_S := 0.3
+## A drifting car is pulled to the road's middle by this at the most.
+const NEW_PULL_TILES_PER_S := 0.3
+## The share of the speed left while leaning on a wall with the button held, and how long after the last touch.
+const NEW_LEAN_SPEED_SHARE := 0.7
+const NEW_LEAN_S := 0.3
+
 ## Share of the speed lost after touching a wall.
 const WALL_SPEED_LOSS := 0.15
 ## How long the wall speed loss lasts.

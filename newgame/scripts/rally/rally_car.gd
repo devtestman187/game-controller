@@ -7,7 +7,11 @@ const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const CarLap := preload("res://scripts/rally/rally_car_lap.gd")
 const CarEdges := preload("res://scripts/rally/rally_car_edges.gd")
+const CarHelp := preload("res://scripts/rally/rally_car_help.gd")
+const NewDrift := preload("res://scripts/rally/rally_new_drift.gd")
+const Turns := preload("res://scripts/rally/rally_turns.gd")
 ## Float slack, in tiles, when a jump is meant to end exactly on a step.
 const JUMP_SLACK_TILES := 1e-9
 
@@ -46,6 +50,8 @@ var bumped := false
 var jumps := 0
 ## Grass and wall of loop_b: what the look reads (on grass and which side, wall hits).
 var edges := CarEdges.new()
+## The "New" drift; null in a race with today's.
+var new_drift: NewDrift = null
 # The place and nose handed to the edges and taken back.
 var _pose := CarEdges.Pose.new()
 
@@ -60,10 +66,7 @@ var _wall_slow_remaining := 0.0
 # Jump: its whole length and what is left of it, in tiles of travel; nothing left on the ground.
 var _jump_length := 0.0
 var _jump_left := 0.0
-# Distance followed along the loop, with no wrap at the line.
-var _is_tracked := false
-var _tracked := 0.0
-var _max_tracked := 0.0
+var lap := CarLap.new()
 # Events of the current step.
 var _events: Array[Event] = []
 
@@ -77,56 +80,45 @@ func _init(car_id: String, at_x: float, at_y: float, facing: float, cruise_facto
 	speed = cruise
 
 
-## Progress plus whole laps. Once track_distance has run it is the followed distance; before that, a car behind the
-## line counts as negative progress, not almost a full lap.
+## Gives the car the new drift, on the track with these bends.
+func use_new_drift(turns: Array[Turns.Turn]) -> void:
+	new_drift = NewDrift.new(turns, cruise / Rules.CRUISE_TILES_PER_S)
+	cruise *= Rules.NEW_BASE_SPEED_FACTOR
+	speed = cruise
+
+
+## Progress plus whole laps; a car behind the line counts as negative until track_distance has run.
 func race_distance(track: RallyTrack) -> float:
-	if _is_tracked:
-		return _tracked
-	var p := track.nearest_progress(x, y)
-	if laps_completed == 0 and p > track.length() / 2.0:
-		p -= track.length()
-	return p + laps_completed * track.length()
+	return lap.distance(track, x, y, laps_completed)
 
 
-## Follows the car along the loop and counts laps by the farthest distance reached, so going back and forth over the
-## line never counts twice. Returns how many laps this call added.
+## Follows the car along the loop. Returns how many laps this call added.
 func track_distance(track: RallyTrack) -> int:
-	var first := not _is_tracked
-	var next := race_distance(track)
-	var length := track.length()
-	if not first:
-		var delta := track.nearest_progress(x, y) - fposmod(_tracked, length)
-		if delta > length / 2.0:
-			delta -= length
-		if delta < -length / 2.0:
-			delta += length
-		next = _tracked + delta
-	_is_tracked = true
-	_tracked = next
-	if first or next > _max_tracked:
-		_max_tracked = next
-	var laps := maxi(0, floori(_max_tracked / length))
+	var first := not lap.is_tracked
+	var laps := lap.follow(track, x, y, laps_completed)
 	var added := 0 if first else laps - laps_completed
 	laps_completed = laps
 	return added
 
 
 func drifting() -> bool:
-	return _drift_dir != Steer.Kind.NONE
+	return new_drift.drifting() if new_drift != null else _drift_dir != Steer.Kind.NONE
 
 
 func drift_direction() -> Steer.Kind:
-	return _drift_dir
+	return _drift_dir if drifting() else Steer.Kind.NONE
 
 
 func drift_seconds() -> float:
-	return _drift_s
+	return _drift_s if drifting() else 0.0
 
 
 ## 0 before level 1, then 1 and 2.
 func drift_tier() -> int:
 	if not drifting():
 		return 0
+	if new_drift != null:
+		return new_drift.tier()
 	if _drift_s >= Rules.DRIFT_TIER_2_S:
 		return 2
 	return 1 if _drift_s >= DriftTiming.tier_1_s(drift_timing) else 0
@@ -134,12 +126,14 @@ func drift_tier() -> int:
 
 ## 0 at drift start, rising with the drift time to 1 at level 2; 0 when not drifting.
 func drift_charge() -> float:
+	if new_drift != null:
+		return new_drift.charge() if drifting() else 0.0
 	return minf(1.0, _drift_s / Rules.DRIFT_TIER_2_S) if drifting() else 0.0
 
 
 ## How far the nose points into the corner while drifting.
 func drift_nose_offset_rad() -> float:
-	return Steer.sign_of(_drift_dir) * deg_to_rad(Rules.DRIFT_NOSE_DEG)
+	return Steer.sign_of(drift_direction()) * deg_to_rad(Rules.DRIFT_NOSE_DEG)
 
 
 ## Share of the full turn rate the car would use this step if told `steer`.
@@ -175,6 +169,8 @@ func take_off(length: float, flown: float) -> void:
 	_drift_s = 0.0
 	_held = Steer.Kind.NONE
 	_held_s = 0.0
+	if new_drift != null:
+		new_drift.broken()
 
 
 ## Puts an airborne car on the ground where it is.
@@ -201,13 +197,19 @@ func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 	var bumped_last := bumped
 	_start_step(dt)
 	var tier_before := drift_tier()
-	_update_held(steer)
+	var heading_before := heading
+	if new_drift == null:
+		_update_held(steer)
+	else:
+		_update_new_held(steer, track)
 	_update_speed()
 	if help != SteeringHelp.Help.OFF:
 		_apply_help(dt, steer, track, help, bumped_last)
-	_apply_steering(dt, steer)
+	_apply_steering(dt, steer, track)
 	_note_drift_tiers(tier_before)
 	_advance(dt, track, steer)
+	if new_drift != null:
+		_after_new_move(dt, angle_difference(heading_before, heading), track)
 	computer_steered = false
 	return _events.duplicate()
 
@@ -221,6 +223,8 @@ func _start_step(dt: float) -> void:
 	if _wall_slow_remaining > 0.0:
 		_wall_slow_remaining = maxf(0.0, _wall_slow_remaining - dt)
 	edges.tick(dt)
+	if new_drift != null:
+		new_drift.tick(dt, drift_charge_factor)
 
 
 # Moves along the heading and takes the edges: loop_b's grass and walls, else today's wall.
@@ -230,7 +234,10 @@ func _advance(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
 		return
 	x += cos(heading) * speed * dt
 	y += sin(heading) * speed * dt
-	_handle_walls(track)
+	_pose.take(x, y, heading)
+	bumped = CarEdges.push_back(_pose, track)
+	x = _pose.x
+	y = _pose.y
 	if bumped:
 		_events.append(Event.WALL_BUMP)
 		_wall_slow_remaining = Rules.WALL_SLOW_S
@@ -239,7 +246,7 @@ func _advance(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
 
 
 func _advance_between_edges(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
-	_take_pose()
+	_pose.take(x, y, heading)
 	edges.before_move(_pose, dt, steer, track)
 	_pose.x += cos(_pose.heading) * speed * dt
 	_pose.y += sin(_pose.heading) * speed * dt
@@ -254,15 +261,11 @@ func _advance_between_edges(dt: float, track: RallyTrack, steer: Steer.Kind) -> 
 	_update_speed()
 
 
-func _take_pose() -> void:
-	_pose.x = x
-	_pose.y = y
-	_pose.heading = heading
-
-
 func _end_drift() -> void:
 	_drift_dir = Steer.Kind.NONE
 	_drift_s = 0.0
+	if new_drift != null:
+		new_drift.broken()
 
 
 func _note_drift_tiers(tier_before: int) -> void:
@@ -283,6 +286,24 @@ func _update_held(steer: Steer.Kind) -> void:
 	_held_s = 0.0
 
 
+# The new drift's press: a changed steer may pay, and looks for its bend.
+func _update_new_held(steer: Steer.Kind, track: RallyTrack) -> void:
+	if steer == _held:
+		return
+	_held = steer
+	_held_s = 0.0
+	if new_drift.press(Steer.sign_of(steer), track.nearest_progress(x, y), track.length(), speed):
+		_events.append(Event.RELEASE_BOOST)
+
+
+func _after_new_move(dt: float, turned: float, track: RallyTrack) -> void:
+	new_drift.note_turning(dt, turned, speed)
+	if _held != Steer.Kind.NONE and (bumped or edges.against_wall()):
+		new_drift.leaned()
+	if new_drift.after_move(dt, track.nearest_progress(x, y), track.length()):
+		_events.append(Event.RELEASE_BOOST)
+
+
 func _end_drift_with_boost() -> void:
 	var tier := drift_tier()
 	_drift_dir = Steer.Kind.NONE
@@ -293,8 +314,15 @@ func _end_drift_with_boost() -> void:
 	_events.append(Event.RELEASE_BOOST)
 
 
-func _apply_steering(dt: float, steer: Steer.Kind) -> void:
+func _apply_steering(dt: float, steer: Steer.Kind, track: RallyTrack) -> void:
 	if steer == Steer.Kind.NONE:
+		return
+	if new_drift != null and new_drift.following():
+		_pose.take(x, y, heading)
+		heading = NewDrift.follow_heading(_pose, track, speed, Rules.STEER_RATE_RAD_PER_S * _turn_scale() * dt)
+		new_drift.look(track.nearest_progress(x, y), track.length())
+		if drifting():
+			_drift_s += dt
 		return
 	var factor := steer_factor(steer)
 	var drift := 1.0
@@ -304,7 +332,12 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 	if drifting():
 		_drift_s += dt * _turn_scale() * drift_charge_factor
 	_held_s += dt * _turn_scale()
-	if (not drifting() and _held_s >= DriftTiming.hold_s(drift_timing)
+	if new_drift != null:
+		var fast := speed > cruise * Rules.DRIFT_MIN_SPEED_FACTOR
+		if new_drift.hold(dt, DriftTiming.hold_s(drift_timing), track.nearest_progress(x, y), track.length(), fast):
+			_drift_dir = steer
+			_drift_s = 0.0
+	elif (not drifting() and _held_s >= DriftTiming.hold_s(drift_timing)
 			and speed > cruise * Rules.DRIFT_MIN_SPEED_FACTOR):
 		_drift_dir = steer
 		_drift_s = 0.0
@@ -312,24 +345,10 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 
 # Light and Strong: ease the heading toward the road.
 func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
-	var rate := 0.0
-	if bumped_last or CarEdges.near_edge(track, x, y):
-		rate = Rules.WALL_TURN_RATE_RAD_PER_S
-		# On the grass it beats a held stick by that whole rate, so the car is soon along the road again.
-		if edges.on_grass() and steer != Steer.Kind.NONE:
-			rate += Rules.STEER_RATE_RAD_PER_S
-	elif help == SteeringHelp.Help.STRONG and steer == Steer.Kind.NONE:
-		rate = Rules.STRONG_ALIGN_RATE_RAD_PER_S
-	else:
-		return
-	var along := track.tangent_at(track.nearest_progress(x, y))
-	# On the grass the way back leads toward the road, not only along it (grass_side is 0 elsewhere).
-	var back := edges.grass_side * deg_to_rad(Rules.EDGE_GRASS_HELP_IN_DEG)
-	var error := fposmod(atan2(along.y, along.x) - back - heading, TAU)
-	if error > PI:
-		error -= TAU
-	var max_turn := rate * _turn_scale() * dt
-	heading += clampf(error, -max_turn, max_turn)
+	var rate := CarHelp.rate(bumped_last or CarEdges.near_edge(track, x, y), help, steer != Steer.Kind.NONE, edges.on_grass())
+	if rate > 0.0:
+		_pose.take(x, y, heading)
+		heading = CarHelp.eased(_pose, track, edges.grass_side, rate * _turn_scale() * dt)
 
 
 # Turn rates grow with the speed setting, so corners keep their shape (1 at the usual speed).
@@ -339,20 +358,13 @@ func _turn_scale() -> float:
 
 func _update_speed() -> void:
 	var s := cruise * speed_scale * hit_scale
-	if boost_remaining > 0.0:
-		s *= boost_factor
+	var boost := boost_factor if boost_remaining > 0.0 else 1.0
+	if new_drift != null:
+		# A drift's pay never stacks with a pad or bolt boost: the larger one wins.
+		boost = maxf(boost, new_drift.pay_factor())
+	s *= boost
 	if _wall_slow_remaining > 0.0:
 		s *= 1.0 - Rules.WALL_SPEED_LOSS
 	speed = s * edges.speed_share()
-
-
-# Pushes a car that left the road back to the road edge.
-func _handle_walls(track: RallyTrack) -> void:
-	if track.is_on_road(x, y):
-		return
-	var edge := track.at_distance(x, y, track.road_width / 2.0)
-	if edge == null:
-		return
-	x = edge.x
-	y = edge.y
-	bumped = true
+	if new_drift != null:
+		speed *= new_drift.speed_share()

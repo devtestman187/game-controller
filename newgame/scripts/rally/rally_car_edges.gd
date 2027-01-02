@@ -15,6 +15,11 @@ class Pose extends RefCounted:
 	var y: float
 	var heading: float
 
+	func take(at_x: float, at_y: float, facing: float) -> void:
+		x = at_x
+		y = at_y
+		heading = facing
+
 
 ## -1 or 1 while the car's middle is past the road's edge on the ground, else 0.
 var grass_side := 0.0
@@ -56,6 +61,23 @@ static func near_edge(track: RallyTrack, x: float, y: float) -> bool:
 ## True on the grass and for a moment after the return.
 func slowed_by_grass() -> bool:
 	return _grass_left_s > SLACK_TILES
+
+
+## A track without edges (today's wall): puts a car that left the road back to the road's edge. True if it did.
+static func push_back(pose: Pose, track: RallyTrack) -> bool:
+	if track.is_on_road(pose.x, pose.y):
+		return false
+	var edge := track.at_distance(pose.x, pose.y, track.road_width / 2.0)
+	if edge == null:
+		return false
+	pose.x = edge.x
+	pose.y = edge.y
+	return true
+
+
+## True while the car touches a wall, or the end of the grass, or is held into one.
+func against_wall() -> bool:
+	return _against != 0.0
 
 
 ## The share of the speed the edges leave the car.

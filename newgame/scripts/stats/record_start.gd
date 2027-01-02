@@ -40,7 +40,7 @@ static func _settings(host: PartyHost, party: Party) -> Dictionary:
 	var options := host.options
 	return {
 		"laps": options.laps, "speed": snappedf(options.car_speed, 0.01),
-		"bump": snappedf(options.bump_strength, 0.01), "puzzles": setup.puzzles(),
+		"bump": snappedf(options.bump_strength, 0.01), "drift": options.drift, "puzzles": setup.puzzles(),
 		"puzzleTimeS": setup.puzzle_time_s(), "games": setup.game_choice(), "oneTeam": party.one_team,
 		"music": sound.volume, "sounds": sound.sounds, "voices": sound.voices,
 	}

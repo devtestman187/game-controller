@@ -11,6 +11,8 @@ var race_round := 0
 var help := SteeringHelp.Help.LIGHT
 ## How soon drifts start and reach level 1.
 var drift := DriftTiming.Timing.NORMAL
+## The "New" drift (rally_new_drift.gd) for every car, and with it the faster base speed and the cost of turning.
+var new_drift := false
 ## Laps a car must run to finish.
 var laps := Rules.LAPS_NORMAL
 ## Multiplies the hard stop (a slower night gets a longer race).

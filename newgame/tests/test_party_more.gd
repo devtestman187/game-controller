@@ -35,6 +35,14 @@ func _bump() -> String:
 	return label.text if label != null else "(none)"
 
 
+func test_drift_new_is_picked_on_the_page_and_defaults_sets_it_to_old() -> void:
+	await _more(false, '{}')
+	await _press("drift_1")
+	eq(_saved().drift, 1, "New saved")
+	await _press("Normal")
+	eq(_saved().drift, 0, "Old again")
+
+
 func test_bump_strength_steps_on_the_page_and_defaults_sets_it_to_one_and_a_half() -> void:
 	await _more(false, '{"bump_strength":1.75}')
 	eq(_bump(), "1.75", "shown as saved")
@@ -68,14 +76,14 @@ func test_the_row_stands_right_under_car_speed() -> void:
 func test_a_party_has_the_four_race_rows_and_only_the_approved_words() -> void:
 	await _more(false)
 	var want: Array[String] = ["+", "+", "-", "-", "1.5", "10", "2", "3", "5", "7", "Back", "Bump strength", "Car speed",
-			"Defaults", "Laps", "Light", "More", "Off", "Steering help", "Strong"]
+			"Defaults", "Drift", "Laps", "Light", "More", "New", "Off", "Old", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
 
 func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
 	var want: Array[String] = ["+", "+", "-", "-", "1.5", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
-			"Both", "Bump strength", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off",
+			"Both", "Bump strength", "Car speed", "Defaults", "Drift", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "New", "Off", "Old",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
@@ -83,7 +91,7 @@ func test_playing_alone_adds_the_shape_rows() -> void:
 func test_the_page_shows_what_the_races_file_holds() -> void:
 	await _more(false, '{"laps":7,"help":0,"car_speed":3.25}')
 	# Laps 3, 5, 7, 10: 7 is the third. Help Off, Light, Strong: 0 is the first.
-	eq(_marked(), ["help_0", "laps_2"] as Array[String], "marked")
+	eq(_marked(), ["drift_0", "help_0", "laps_2"] as Array[String], "marked")
 	eq(_speed(), "3.25", "speed")
 
 
@@ -94,7 +102,7 @@ func test_no_file_and_a_broken_one_mean_the_defaults() -> void:
 		out.close()
 		await _more(true, content, SCREENS[PHONE], true)
 		# Both games, 5 laps, help Light, Mixed puzzles, 2:00.
-		eq(_marked(), ["games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "marked for " + content)
+		eq(_marked(), ["drift_0", "games_0", "help_1", "laps_1", "puzzles_1", "time_1"] as Array[String], "marked for " + content)
 		eq(_speed(), "2", "speed for " + content)
 		unmount()
 
@@ -112,7 +120,7 @@ func test_a_press_saves_to_the_races_file_and_keeps_the_rest() -> void:
 	await _press("car_speed_minus")
 	eq(_saved().car_speed, 1.75, "two steps down")
 	eq(_speed(), "1.75", "shown")
-	eq(_marked(), ["help_2", "laps_3"] as Array[String], "marked")
+	eq(_marked(), ["drift_0", "help_2", "laps_3"] as Array[String], "marked")
 
 
 ## Once to change it, and once to show what was really kept.
@@ -213,7 +221,8 @@ func test_a_remote_walks_a_partys_rows() -> void:
 func test_a_remote_crosses_between_the_two_columns_playing_alone() -> void:
 	await _more(true)
 	for step: Array in [[KEY_RIGHT, "games_1"], [KEY_RIGHT, "games_2"], [KEY_RIGHT, "laps_0"], [KEY_LEFT, "games_2"],
-			[KEY_DOWN, "puzzles_2"], [KEY_DOWN, "time_2"], [KEY_DOWN, "Normal"], [KEY_UP, "time_0"],
+			[KEY_DOWN, "puzzles_2"], [KEY_DOWN, "time_2"], [KEY_DOWN, "drift_1"], [KEY_DOWN, "Normal"], [KEY_UP, "drift_0"],
+			[KEY_UP, "time_0"],
 			[KEY_UP, "puzzles_0"], [KEY_UP, "games_0"], [KEY_UP, "Back"], [KEY_DOWN, "games_0"]]:
 		await _key(more, step[0])
 		eq(_focused(more), step[1], "after key %d" % step[0])
@@ -247,7 +256,7 @@ func test_the_page_reads_and_fits_at_every_screen() -> void:
 			var r: Dictionary = Readability.check(more.get_parent(), Vector2(size))
 			eq(r.faults, [] as Array[String], "readability " + at)
 			# Title, Back, Defaults, four rows of 5, 4, 4 and 4 texts; alone three rows of 4 more.
-			eq(r.seen, 32 if alone else 20, "texts seen " + at)
+			eq(r.seen, 35 if alone else 23, "texts seen " + at)
 			_check_boxes(screen[1], at)
 			unmount()
 

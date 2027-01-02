@@ -50,8 +50,8 @@ func _put(session: RaceSession, progress: float) -> void:
 	car.x = at.x
 	car.y = at.y
 	car.heading = atan2(along.y, along.x)
-	car._is_tracked = true
-	car._tracked = p
+	car.lap.is_tracked = true
+	car.lap.tracked = p
 
 
 # The sign's world points: the red triangle's, or the dark "!"'s above the post.

@@ -102,7 +102,7 @@ func _largest_party(rally: int) -> Dictionary:
 			"device": {"kind": "tablet", "model": "m".repeat(40), "screen": "9999x9999"}, "battery": 100},
 		"party": {"length": GAMES, "played": GAMES, "ended": "closed", "endedIn": "results", "resumed": false,
 			"afterS": 600, "way": "screen", "players": PLAYERS,
-			"settings": {"laps": LAPS, "speed": SECONDS, "bump": false, "puzzles": "q".repeat(12), "puzzleTimeS": 999,
+			"settings": {"laps": LAPS, "speed": SECONDS, "bump": false, "drift": 1, "puzzles": "q".repeat(12), "puzzleTimeS": 999,
 				"games": "g".repeat(12), "oneTeam": false, "music": false, "sounds": false, "voices": false}},
 		"players": _players(), "rounds": rounds}
 

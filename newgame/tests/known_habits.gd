@@ -87,7 +87,6 @@ const UNCALLED: Array[String] = [
 	"res://scripts/race/race_scene.gd use_options",
 	"res://scripts/race/race_world.gd scenery_spots",
 	"res://scripts/rally/rally_car.gd drift_charge",
-	"res://scripts/rally/rally_car.gd drift_direction",
 	"res://scripts/rally/rally_car.gd drift_seconds",
 	"res://scripts/rally/rally_car_items.gd slow_remaining",
 	"res://scripts/rally/rally_edges.gd depth_for",

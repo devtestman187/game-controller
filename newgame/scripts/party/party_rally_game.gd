@@ -117,3 +117,4 @@ func read_choices() -> void:
 	options.car_speed = saved.car_speed
 	options.bump_strength = saved.bump_strength
 	options.help = saved.help
+	options.drift = saved.drift

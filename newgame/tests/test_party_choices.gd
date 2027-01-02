@@ -2,6 +2,7 @@
 ## from the running race. They are read as a party begins, so a change during one counts from the next.
 extends "res://tests/join_net_case.gd"
 
+const RecordStart := preload("res://scripts/stats/record_start.gd")
 const Page := preload("res://scripts/party/screens/party_page.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
@@ -147,6 +148,17 @@ func test_the_bump_strength_picked_in_more_is_what_the_race_runs_with() -> void:
 	await _press(page.setup, "Start")
 	await _raced()
 	eq(_kick(), 1.75, "kick strength")
+
+
+func test_the_drift_picked_in_more_is_what_the_race_runs_with() -> void:
+	_forget()
+	await _shell()
+	await _choose(["drift_1"] as Array[String])
+	await _press(page.setup, "Start")
+	await _raced()
+	eq(page.host.party_host.race.session.sim.settings.new_drift, true, "the race's rules")
+	var record := RecordStart.of(page.host.party_host, _party(), false, "", {})
+	eq(record.party.settings.drift, 1, "the play stats")
 
 
 # As More saves: it writes the file and the host reads its choices again.

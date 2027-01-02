@@ -5,6 +5,7 @@ extends RefCounted
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyItems := preload("res://scripts/rally/rally_items.gd")
+const RallyTurns := preload("res://scripts/rally/rally_turns.gd")
 const RallyCarItems := preload("res://scripts/rally/rally_car_items.gd")
 const RallyRabbit := preload("res://scripts/rally/rally_rabbit.gd")
 const RallyRanking := preload("res://scripts/rally/rally_ranking.gd")
@@ -72,9 +73,14 @@ func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, 
 	# A grid of one car a row reaches back over the rabbit's path.
 	if _slots.any(func(s: RallySlot) -> bool: return s.start_row != RallySlot.IN_PAIRS):
 		rabbit.keep_away()
+	var turns: Array[RallyTurns.Turn] = []
+	if rules.new_drift:
+		turns = RallyTurns.of(track)
 	for slot in _slots.size():
 		var id := _slots[slot].id
 		cars[id] = _spawn(id, slot)
+		if rules.new_drift:
+			cars[id].use_new_drift(turns)
 		car_items[id] = RallyCarItems.new(cars[id], world)
 	_contact = RallyBump.new(track, settings)
 

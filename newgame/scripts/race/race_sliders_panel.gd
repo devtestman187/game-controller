@@ -188,21 +188,29 @@ func _link_focus() -> void:
 		var line: Array[Button] = []
 		for i: int in [r, r + ROWS]:
 			for column: Array[Button] in [minus, plus]:
-				# The right column is a row short.
-				var b: Button = column[i] if i < column.size() else null
-				line.append(null if b == null or b.disabled else b)
+				var b: Button = column[i]
+				line.append(null if b.disabled else b)
 		lines.append(line)
 	for r in ROWS:
 		for c in lines[r].size():
 			var b: Button = lines[r][c]
 			if b == null:
 				continue
-			var up: Button = lines[r - 1][c] if r > 0 else (reset if c < 2 else back)
-			var down: Button = lines[r + 1][c] if r < ROWS - 1 else null
-			_link(b, _beside(lines[r], c, -1), up, _beside(lines[r], c, 1), down if down != null else b)
+			var up := _along(lines, Vector2i(c, r), -1, reset if c < 2 else back)
+			_link(b, _beside(lines[r], c, -1), up, _beside(lines[r], c, 1), _along(lines, Vector2i(c, r), 1, b))
 	_link(reset, reset, reset, back, minus[0])
 	_link(back, reset, back, back, plus[ROWS])
 	_link_tabs()
+
+
+# The next button up (-1) or down (1) from `at` (place in the line, line), passing a dimmed row, or `past`.
+func _along(lines: Array[Array], at: Vector2i, way: int, past: Button) -> Button:
+	var r := at.y + way
+	while r >= 0 and r < lines.size():
+		if lines[r][at.x] != null:
+			return lines[r][at.x]
+		r += way
+	return past
 
 
 # The next button of the line that way, or the one at `from` when there is none.

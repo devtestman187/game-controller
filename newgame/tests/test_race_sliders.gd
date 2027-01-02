@@ -62,8 +62,8 @@ func test_an_empty_file_gives_the_defaults() -> void:
 
 func test_each_row_has_its_limits_and_steps() -> void:
 	var rows: Array[SliderRow] = Sliders.every()
-	eq(rows.size(), 9, "rows")
-	if rows.size() != 9:
+	eq(rows.size(), 10, "rows")
+	if rows.size() != 10:
 		return
 	# (5-1)/0.25+1, (2-0)/0.25+1, (1-0.5)/0.1+1, (2-0.5)/0.25+1, (1-0)/0.25+1, Off Light Strong.
 	var want: Array[Array] = [[17, 1.0, 5.0], [9, 0.0, 2.0], [6, 0.5, 1.0], [7, 0.5, 2.0], [5, 0.0, 1.0],
@@ -262,8 +262,8 @@ func _check_fits(scene: RaceScene, size: Vector2i, safe: Rect2, what: String) ->
 	var r: Dictionary = Readability.check(scene.sliders, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults %s" % what)
 	var all := _targets(scene.sliders)
-	# The title, Reset, Back, and nine names, values, minus and plus.
-	eq(all.size(), 39, "things %s" % what)
+	# The title, Reset, Back, and ten names, values, minus and plus.
+	eq(all.size(), 43, "things %s" % what)
 	for i in all.size():
 		check(safe.grow(0.5).encloses(all[i].get_global_rect()), "%s outside %s" % [all[i].name, what])
 		if all[i] is Button:

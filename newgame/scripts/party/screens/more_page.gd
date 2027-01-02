@@ -1,4 +1,4 @@
-## More, off setup: laps, steering help, car speed and bump strength are the race's own rows, kept in the race's own file, so there is
+## More, off setup: laps, steering help, car speed, bump strength and drift are the race's own rows, kept in the race's own file, so there is
 ## one truth. The rows about Shape Race are kept in the party's choices.
 ## Back at the top left, "Defaults" at the bottom left. A hidden page is not refreshed, and only what changed is
 ## written.
@@ -54,6 +54,7 @@ var _laps: Row
 var _help: Row
 var _speed: Row
 var _bump: Row
+var _drift: Row
 var _games: Row
 var _puzzles: Row
 var _time: Row
@@ -82,6 +83,7 @@ func _init() -> void:
 	_help = _add_race_row("help", false)
 	_speed = _add_race_row("car_speed", true)
 	_bump = _add_race_row("bump_strength", true)
+	_drift = _add_race_row("drift", false)
 	_normal.pressed.connect(_back_to_normal)
 	add_child(_normal)
 	_one_team.pressed.connect(_turn_one_team)
@@ -122,7 +124,7 @@ func refresh() -> void:
 		return
 	refreshes += 1
 	var options := Sliders.load_from(race_file)
-	for pair: Array in [[_laps, "laps"], [_help, "help"], [_speed, "car_speed"], [_bump, "bump_strength"]]:
+	for pair: Array in [[_laps, "laps"], [_help, "help"], [_speed, "car_speed"], [_bump, "bump_strength"], [_drift, "drift"]]:
 		var row: Row = pair[0]
 		_put(row, _race_rows[pair[1]].index_in(options))
 	if _shape_rows():
@@ -206,6 +208,7 @@ func _back_to_normal() -> void:
 	options.help = fresh.help
 	options.car_speed = fresh.car_speed
 	options.bump_strength = fresh.bump_strength
+	options.drift = fresh.drift
 	Sliders.save(options, race_file)
 	race_saved.emit()
 	if _shape_rows():
@@ -233,8 +236,12 @@ static func _time_texts() -> PackedStringArray:
 func _columns() -> Array[Array]:
 	var out: Array[Array] = []
 	if _shape_rows():
-		out.append([_games, _puzzles, _time])
-	out.append([_laps, _help, _speed, _bump])
+		# "Drift" stands beside "Bump strength": with both columns of four, no row is too low for a finger.
+		out.append([_games, _puzzles, _time, _drift])
+		out.append([_laps, _help, _speed, _bump])
+	else:
+		out.append([_laps, _help, _speed, _bump])
+		out.append([_drift])
 	return out
 
 

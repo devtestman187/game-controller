@@ -49,7 +49,7 @@ func _race(saved := "", size := PHONE, safe: Variant = PHONE_SAFE) -> RaceScene:
 func _open(scene: RaceScene) -> Panel_:
 	scene.start_card.sliders_pressed.emit()
 	await settle()
-	eq(scene.sliders.minus.size(), 9, "rows in the panel")
+	eq(scene.sliders.minus.size(), 10, "rows in the panel")
 	return scene.sliders if scene.sliders.minus.size() == 9 else null
 
 

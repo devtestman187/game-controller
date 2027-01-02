@@ -53,5 +53,5 @@ static func _before_the_line(sim: RallySim, id: String) -> void:
 	car.y = at.y
 	car.heading = atan2(along.y, along.x)
 	# Written here: the rules get a car this far only by the thousands of steps that are saved.
-	car._is_tracked = true
-	car._tracked = sim.settings.laps * track.length() - BEFORE_LINE_TILES
+	car.lap.is_tracked = true
+	car.lap.tracked = sim.settings.laps * track.length() - BEFORE_LINE_TILES

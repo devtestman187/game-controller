@@ -131,6 +131,7 @@ static func _settings_from(options: Options) -> RallySettings:
 	rules.kick_strength = clampf(options.bump_strength, Options.BUMP_STRENGTH_MIN, Options.BUMP_STRENGTH_MAX)
 	rules.jump_tiles = clampf(options.jump_tiles, Rules.JUMP_TILES_MIN, Rules.JUMP_TILES_MAX)
 	rules.help = options.help
+	rules.new_drift = options.drift == 1
 	return rules
 
 

@@ -109,7 +109,7 @@ func test_back_to_normal_turns_it_off_only_where_it_is_shown() -> void:
 func test_the_arrow_keys_reach_the_switch_beside_back_to_normal() -> void:
 	phone_rows = true
 	await _more(false)
-	for step: Array in [[KEY_DOWN, "puzzles_0"], [KEY_DOWN, "time_0"], [KEY_DOWN, "Normal"], [KEY_RIGHT, "OneTeam"],
+	for step: Array in [[KEY_DOWN, "puzzles_0"], [KEY_DOWN, "time_0"], [KEY_DOWN, "drift_0"], [KEY_DOWN, "Normal"], [KEY_RIGHT, "OneTeam"],
 			[KEY_UP, "bump_strength_minus"], [KEY_DOWN, "OneTeam"], [KEY_DOWN, "OneTeam"], [KEY_RIGHT, "OneTeam"],
 			[KEY_LEFT, "Normal"], [KEY_RIGHT, "OneTeam"]]:
 		await _key(more, step[0])
@@ -123,7 +123,7 @@ func test_the_focus_walk_leaves_a_hidden_switch_out_and_takes_it_back() -> void:
 	await _more(false)
 	await _press("games_1")
 	_button("games_1").grab_focus()
-	for step: Array in [[KEY_DOWN, "puzzles_1"], [KEY_DOWN, "time_1"], [KEY_DOWN, "Normal"]]:
+	for step: Array in [[KEY_DOWN, "puzzles_1"], [KEY_DOWN, "time_1"], [KEY_DOWN, "drift_1"], [KEY_DOWN, "Normal"]]:
 		await _key(more, step[0])
 		eq(_focused(more), step[1], "after key %d" % step[0])
 	await _key(more, KEY_RIGHT)

@@ -29,18 +29,18 @@ func test_the_start_values_are_five_laps_near_and_fifty_degrees() -> void:
 	eq(_loaded(""), [5.0, 0.0, 50.0] as Array[float], "no file")
 
 
-func test_the_nine_rows_stand_left_column_then_right() -> void:
+func test_the_ten_rows_stand_left_column_then_right() -> void:
 	var keys: Array[String] = []
 	for row in Sliders.every():
 		keys.append(row.key)
 	eq(keys, ["car_speed", "bump_strength", "car_size", "jump_tiles", "driver_strength", "help", "laps", "camera_view",
-		"camera_tilt_deg"] as Array[String], "rows")
+		"camera_tilt_deg", "drift"] as Array[String], "rows")
 
 
 func test_laps_camera_and_tilt_have_their_words_and_choices() -> void:
 	var rows: Array[SliderRow] = Sliders.every()
-	eq(rows.size(), 9, "rows")
-	if rows.size() != 9:
+	eq(rows.size(), 10, "rows")
+	if rows.size() != 10:
 		return
 	var got: Array = []
 	for row: SliderRow in rows.slice(6):
@@ -51,6 +51,7 @@ func test_laps_camera_and_tilt_have_their_words_and_choices() -> void:
 		["Camera", [0.0, 1.0, 2.0], ["Near", "Far", "Behind"]],
 		["Camera tilt", [45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0],
 			["45°", "50°", "55°", "60°", "65°", "70°", "75°", "80°"]],
+		["Drift", [0.0, 1.0], ["Old", "New"]],
 	], "words and choices")
 
 
