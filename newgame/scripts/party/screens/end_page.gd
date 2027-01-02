@@ -57,6 +57,9 @@ var crown_seen: bool:
 var fireworks_seen: bool:
 	get:
 		return _show != null and _show.fireworks_seen
+var fireworks_s: float:
+	get:
+		return 0.0 if _show == null else _show.fireworks_s
 var again := Parts.main_button("Again", "Play again")
 var new_party := Parts.button("NewParty", "New party")
 

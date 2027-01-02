@@ -2,9 +2,11 @@
 extends RefCounted
 
 const FOLDER := "res://assets/sounds"
+## The fireworks, by what is seen: a ball, one with crackle, hanging golden trails, and the four of the finale.
 const FIREWORK := &"firework"
-## The whole show, for the party's end.
-const SHOW := &"show"
+const CRACKLE := &"firework_crackle"
+const RAIN := &"firework_rain"
+const FINALE := &"firework_finale"
 const CROWN := &"crowd_crown"
 const TROPHY := &"crowd_trophy"
 const FINISH := &"crowd_finish"
@@ -67,16 +69,18 @@ const TIRE_REST_S := 0.6
 
 ## By kind: the files' numbers, first and last; 0 for a file with none.
 const FILES: Dictionary[StringName, Array] = {
-	FIREWORK: ["firework", 1, 2], SHOW: ["firework", 3, 3], CROWN: ["crowd-crown", 1, 4],
+	FIREWORK: ["firework-ball", 1, 3], CRACKLE: ["firework-crackle", 1, 2],
+	RAIN: ["firework-rain", 1, 2], FINALE: ["firework-finale", 1, 1], CROWN: ["crowd-crown", 1, 4],
 	TROPHY: ["crowd-trophy", 1, 6], FINISH: ["crowd-finish", 1, 4], OPENING: ["crowd-opening", 1, 4],
 	TIRE: ["tire", 1, 3], GRAVEL: ["gravel", 1, 2], BUMP: ["bump", 1, 2], HEDGE: ["hedge", 1, 1],
 	TAKEOFF: ["takeoff", 1, 1], LANDING: ["landing", 1, 1], BOOST: ["boost", 1, 2], BOLT: ["bolt", 1, 2],
 	COUNT: ["count", 1, 1], GO: ["go", 1, 1],
 }
 const LEVELS_DB: Dictionary[StringName, float] = {
-	FIREWORK: FIREWORK_DB, SHOW: FIREWORK_DB, CROWN: CROWN_DB, TROPHY: CROWD_DB, FINISH: CROWD_DB,
-	OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB, BUMP: BUMP_DB, HEDGE: HEDGE_DB, TAKEOFF: TAKEOFF_DB,
-	LANDING: LANDING_DB, BOOST: BOOST_DB, BOLT: BOLT_DB, COUNT: COUNT_DB, GO: GO_DB,
+	FIREWORK: FIREWORK_DB, CRACKLE: FIREWORK_DB, RAIN: FIREWORK_DB, FINALE: FIREWORK_DB,
+	CROWN: CROWN_DB, TROPHY: CROWD_DB, FINISH: CROWD_DB, OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB,
+	BUMP: BUMP_DB, HEDGE: HEDGE_DB, TAKEOFF: TAKEOFF_DB, LANDING: LANDING_DB,
+	BOOST: BOOST_DB, BOLT: BOLT_DB, COUNT: COUNT_DB, GO: GO_DB,
 }
 
 
@@ -90,7 +94,7 @@ static func paths(kind: StringName) -> Array[String]:
 	return out
 
 
-## Whether this file's sound can start while cars drive, and so must start at no cost. The crowds and fireworks start once.
+## Whether this file's sound can start while cars drive, and so must start at no cost. Crowds and fireworks cannot.
 static func starts_while_driving(path: String) -> bool:
 	for kind: StringName in FILES:
 		if (kind in SHORT or moves_with_cars(kind)) and path in paths(kind):
@@ -104,7 +108,7 @@ static func engine_trim_db(type: String, step: int) -> float:
 
 ## Fireworks and crowds: the music makes room for them.
 static func dips_music(kind: StringName) -> bool:
-	return kind in [FIREWORK, SHOW, CROWN, TROPHY, FINISH, OPENING]
+	return kind in [FIREWORK, CRACKLE, RAIN, FINALE, CROWN, TROPHY, FINISH, OPENING]
 
 
 ## What sounds while cars move: a race that stands has none of it.

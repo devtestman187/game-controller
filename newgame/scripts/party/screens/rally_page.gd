@@ -110,7 +110,7 @@ func show_host(host: HostPage) -> void:
 	_place_away()
 	_ending = PodiumView.new(self, ending_built, after_card and _picture is PartyPicture)
 	add_child(_ending)
-	_ending.burst.connect(host.podium_burst.emit)
+	_ending.sky.connect(host.podium_sky.emit)
 
 
 ## For the ending (race_podium_view.gd): the race, its ending's clock and whether the party waits.

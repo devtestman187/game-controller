@@ -76,6 +76,11 @@ func set_quiet(quiet: bool) -> void:
 		_set_bus()
 
 
+## The bus is every player's: another one that came up has set it.
+func set_bus_again() -> void:
+	_set_bus()
+
+
 func set_away(away: bool) -> void:
 	if away == _away:
 		return

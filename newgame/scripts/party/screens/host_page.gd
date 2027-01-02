@@ -19,8 +19,8 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 ## The server's name for every network the device is on.
 const ALL_INTERFACES := "*"
 
-## The first firework of the Rally's ending opens on the page over this host; the sounds listen.
-signal podium_burst
+## The sky of the Rally's ending is drawn on the page over this host (race_podium_view.gd); the sounds listen.
+signal podium_sky(view: int, t_s: float)
 
 ## After each picture's step, for a page that is shown to read what changed.
 signal stepped

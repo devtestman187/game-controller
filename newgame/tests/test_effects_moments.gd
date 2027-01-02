@@ -7,6 +7,8 @@ const Match := preload("res://scripts/shape/shape_match.gd")
 const Entry := preload("res://scripts/party/party_entry.gd")
 const TownState := preload("res://tests/town_state.gd")
 const RallyEnd := preload("res://tests/rally_end.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
+const ShapeGame := preload("res://scripts/party/party_shape_game.gd")
 
 ## Each sound's kind, in the order the sounds started.
 var _told: Array[String] = []
@@ -107,6 +109,16 @@ func _advance(seconds: float) -> void:
 	await settle()
 
 
+## The end page drawn for `seconds`, a picture every 100 ms, as a screen would.
+func _watch(seconds: float) -> void:
+	for i in roundi(seconds / 0.1):
+		await _advance(0.1)
+
+
+func _rockets() -> int:
+	return _times("firework") + _times("firework_finale")
+
+
 func test_a_rally_s_winner_has_one_firework() -> void:
 	await _in_game(1, [Result.Game.RALLY, Result.Game.SHAPE_RACE] as Array[int])
 	eq(_times("firework"), 0, "still driving")
@@ -114,7 +126,7 @@ func test_a_rally_s_winner_has_one_firework() -> void:
 	eq(_times("firework"), 1, "the winner is shown")
 	await _pictures(5)
 	eq(_times("firework"), 1, "once")
-	eq(_times("show"), 0, "no show")
+	eq(_times("firework_finale"), 0, "no finale")
 
 
 ## The results name nobody then.
@@ -227,47 +239,48 @@ func test_a_moment_nobody_won_has_no_trophy_crowd() -> void:
 	eq(_times("crowd_trophy"), 0, "no prize")
 
 
-func test_the_crown_s_crowd_and_the_show_come_as_the_crown_sits_and_once() -> void:
+func test_the_crown_s_crowd_comes_as_the_crown_sits_and_the_rockets_after_it() -> void:
 	await _to_end([5, 2] as Array[int])
 	# The crown sits at 0.6 + 1.2 = 1.8 s, and the first rocket leaves then.
-	await _advance(1.6)
-	eq(_times("crowd_crown") + _times("show"), 0, "the crown is on its way")
-	await _advance(0.3)
+	await _watch(1.6)
+	eq(_times("crowd_crown") + _rockets(), 0, "the crown is on its way")
+	await _watch(0.3)
 	eq(_times("crowd_crown"), 1, "it sits")
-	eq(_times("show"), 1, "the fireworks are up")
-	await _advance(3.0)
-	eq([_times("crowd_crown"), _times("show"), _times("firework")], [1, 1, 0], "once each")
+	eq(_rockets(), 1, "the first rocket leaves")
+	# The others leave 0.4, 1.3, 2.5 and 2.9 s after it, and the four of the finale at 3.9 s.
+	await _watch(5.0)
+	eq([_times("crowd_crown"), _times("firework"), _times("firework_finale")], [1, 5, 1], "once each")
 
 
 func test_an_end_page_opened_again_does_not_play_them_again() -> void:
 	await _to_end([5, 2] as Array[int])
-	await _advance(2.0)
+	await _watch(6.0)
 	# Nothing the game does reopens it within one end; the page is taken down by hand.
 	page._points.close_end()
 	await _pictures(1)
 	page.ending.set_process(false)
 	TownState.run(page.town.view)
-	await _advance(2.0)
-	eq([_times("crowd_crown"), _times("show")], [1, 1], "once for this end")
+	await _watch(6.0)
+	eq([_times("crowd_crown"), _rockets()], [1, 6], "once for this end")
 
 
 func test_the_next_party_s_end_plays_them_again() -> void:
 	await _to_end([5, 2] as Array[int])
-	await _advance(2.0)
+	await _watch(6.0)
 	check(Asks.take(_party(), Party.SCREEN, Asks.What.AGAIN, _party().turn), "again")
 	await _pictures(1)
-	eq(_left(&"crowd_crown") + _left(&"show"), 0, "gone with the page")
+	eq(_left(&"crowd_crown") + _left(&"firework") + _left(&"firework_finale"), 0, "gone with the page")
 	_party().player(1).points = 5
 	await _end_again()
-	await _advance(2.0)
-	eq([_times("crowd_crown"), _times("show")], [2, 2], "the next end")
+	await _watch(6.0)
+	eq([_times("crowd_crown"), _rockets()], [2, 12], "the next end")
 
 
 ## Alone, a tower that did not reach the crown's height gets neither.
 func test_an_end_without_a_crown_has_neither() -> void:
 	await _to_end([0] as Array[int], 0)
-	await _advance(4.0)
-	eq(_times("crowd_crown") + _times("show"), 0, "no crown, no fireworks")
+	await _watch(4.0)
+	eq(_times("crowd_crown") + _rockets(), 0, "no crown, no fireworks")
 
 
 func test_leaving_the_results_takes_the_firework_along() -> void:
@@ -280,12 +293,12 @@ func test_leaving_the_results_takes_the_firework_along() -> void:
 
 func test_leaving_the_party_stops_the_moment_s_sounds() -> void:
 	await _to_end([5, 2] as Array[int])
-	await _advance(2.0)
-	eq(_effects().player.sounding(&"show").size(), 1, "sounding")
+	await _watch(2.0)
+	check(not _effects().player.sounding(&"firework").is_empty(), "sounding")
 	page.go_back()
 	await settle()
 	check(page.host == null, "on the title")
-	eq(_effects().player.sounding(&"show").size() + _effects().player.sounding(&"crowd_crown").size(), 0, "stopped")
+	eq(_effects().player.sounding(&"firework").size() + _effects().player.sounding(&"crowd_crown").size(), 0, "stopped")
 
 
 func test_a_phone_that_joined_and_sounds_at_nothing_hear_no_moment() -> void:
@@ -303,6 +316,33 @@ func test_results_without_a_result_are_no_crash() -> void:
 	_effects().follow(page.host, false, true, 60)
 	var piece := MusicGate.piece_of(_party(), Choices.current(), MusicList.shared())
 	check(piece != null, "a piece still plays")
+
+
+## A finished picture brings the celebration, whose rockets leave 1.48, 2.1 and 2.72 s into it.
+func test_a_celebrated_shape_race_is_heard_rocket_by_rocket() -> void:
+	await _in_game(2, [Result.Game.SHAPE_RACE] as Array[int])
+	var shape: ShapeGame = page.host.party_host.shape
+	var board := shape.game_match.boards[0]
+	for i in board.lies.size():
+		board.lies[i].state = Lie.State.LOCKED
+		board.lies[i].slot = i
+		board.lies[i].pos = board.target_at(i)
+		board.lies[i].angle_deg = board.puzzle.pieces[i].target_angle_deg
+		board.placed_order.append(i)
+	# The match sees it on its first step, once the count has run out.
+	for i in MOST_PICTURES:
+		if shape.game_match.phase == Match.Phase.OVER:
+			break
+		# No phone is connected: without this the match waits for its sides and ends them as gone.
+		shape.game_match.come_back(0)
+		shape.game_match.come_back(1)
+		await _pictures(1)
+	eq([shape.game_match.why, _times("firework")], [Match.Why.FULL_BOARD, 0], "finished, no rocket yet")
+	# One at a time: the sounds follow once a frame, and several pictures to a frame are a stall.
+	for i in 35:
+		await _pictures(1)
+	eq(_told.filter(func(kind: String) -> bool: return kind.begins_with("firework")),
+		["firework", "firework_crackle", "firework_rain"] as Array[String], "the three, in order")
 
 
 ## Won while the sounds are held: the firework comes after the pause, once, with the finished match still on the screen.

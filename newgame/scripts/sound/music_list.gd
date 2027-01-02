@@ -4,6 +4,8 @@ extends RefCounted
 
 const Same := preload("res://scripts/sound/music_list.gd")
 const LIST_FILE := "list.json"
+## The title's and the get-ready card's piece, which the title starts before the party's pages are read.
+const PAGE_FILE := "dance-c.ogg"
 
 
 ## The drum and tick layer of a piece's busier version, and the piece's beats: x is where a run of beats begins and y

@@ -206,7 +206,8 @@ func _whole_party(sounds: int, music: int, voices: bool) -> void:
 func _watch_the_end() -> void:
 	page.ending.set_process(false)
 	TownState.run(page.town.view)
-	for i in 10:
+	# The crown sits at 1.8 s and the finale's rocket leaves 3.9 s after it.
+	for i in 12:
 		page.ending.advance(0.5)
 		await _picture()
 
