@@ -24,6 +24,107 @@ void main() {
     });
   });
 
+  group('scrubEvent install folder', () {
+    const installed = '/data/app/~~Rnd0m_Fo1der-A==/com.example.game-0therRandom_x==';
+
+    test('a debug image keeps only the file name of an app path, its ids stay', () {
+      final scrubbed = scrubEvent({
+        'debug_meta': {
+          'images': [
+            {
+              'type': 'elf',
+              'code_file': '$installed/lib/arm64/libapp.so',
+              'debug_file': '$installed/lib/arm64/libapp.so',
+              'debug_id': 'debug-1',
+              'code_id': 'code-1',
+              'image_addr': '0x7000',
+              'image_size': 4096,
+            },
+            {'code_file': '$installed/base.apk'},
+            {'code_file': '/system/lib64/libc.so'},
+            {'code_file': '/apex/com.android.art/lib64/libart.so'},
+            {'code_file': '/vendor/lib64/egl/libGLES.so'},
+          ],
+        },
+      }, {});
+      expect(scrubbed['debug_meta'], {
+        'images': [
+          {
+            'type': 'elf',
+            'code_file': 'libapp.so',
+            'debug_file': 'libapp.so',
+            'debug_id': 'debug-1',
+            'code_id': 'code-1',
+            'image_addr': '0x7000',
+            'image_size': 4096,
+          },
+          {'code_file': 'base.apk'},
+          {'code_file': '/system/lib64/libc.so'},
+          {'code_file': '/apex/com.android.art/lib64/libart.so'},
+          {'code_file': '/vendor/lib64/egl/libGLES.so'},
+        ],
+      });
+    });
+
+    test('stack frames and error texts lose it too', () {
+      final scrubbed = scrubEvent({
+        'exception': {
+          'values': [
+            {
+              'value': 'dlopen failed: "$installed/lib/arm64/libx.so" not found, see $installed',
+              'stacktrace': {
+                'frames': [
+                  {'package': '$installed/base.apk!libflutter.so (offset f18000)'},
+                  {'package': '$installed/base.apk!/lib/x86_64/libflutter.so'},
+                  {'abs_path': 'file://$installed/lib/arm64/libx.so', 'filename': '$installed/base.apk'},
+                  {'abs_path': 'package:example/src/data/game.dart', 'filename': 'src/data/game.dart'},
+                ],
+              },
+            },
+          ],
+        },
+      }, {});
+      expect(scrubbed['exception'], {
+        'values': [
+          {
+            'value': 'dlopen failed: "libx.so" not found, see com.example.game',
+            'stacktrace': {
+              'frames': [
+                {'package': 'base.apk!libflutter.so (offset f18000)'},
+                {'package': 'libflutter.so'},
+                {'abs_path': 'file://libx.so', 'filename': 'base.apk'},
+                {'abs_path': 'package:example/src/data/game.dart', 'filename': 'src/data/game.dart'},
+              ],
+            },
+          },
+        ],
+      });
+    });
+
+    test('an iPhone path keeps what follows the app folder, or the file name', () {
+      const id = '0A1B2C3D-1111-2222-3333-444455556666';
+      final scrubbed = scrubEvent({
+        'threads': [
+          '/private/var/containers/Bundle/Application/$id/Runner.app/Frameworks/App.framework/App',
+          '/var/containers/Bundle/Application/$id/Runner.app/Runner',
+          '/private/var/mobile/Containers/Data/Application/$id/Documents/save.json',
+          '/usr/lib/system/libsystem_c.dylib',
+        ],
+      }, {});
+      expect(scrubbed['threads'], [
+        'Frameworks/App.framework/App',
+        'Runner',
+        'save.json',
+        '/usr/lib/system/libsystem_c.dylib',
+      ]);
+    });
+
+    test('a player name that is part of the path does not keep the folder', () {
+      final scrubbed = scrubEvent({'message': '$installed/base.apk'}, {'app'});
+      expect(scrubbed['message'], 'base.apk');
+    });
+  });
+
   group('scrubEvent', () {
     test('drops the user block, the server name and every ip address', () {
       final scrubbed = scrubEvent({

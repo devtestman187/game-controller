@@ -14,9 +14,16 @@ import io.sentry.SentryOptions;
 import io.sentry.hints.Backfillable;
 import io.sentry.util.HintUtils;
 import io.sentry.protocol.App;
+import io.sentry.protocol.DebugImage;
+import io.sentry.protocol.DebugMeta;
 import io.sentry.protocol.Device;
 import io.sentry.protocol.OperatingSystem;
+import io.sentry.protocol.SentryException;
 import io.sentry.protocol.SentryId;
+import io.sentry.protocol.SentryStackFrame;
+import io.sentry.protocol.SentryStackTrace;
+import io.sentry.protocol.SentryThread;
+import java.util.Arrays;
 import io.sentry.transport.ITransport;
 import io.sentry.transport.RateLimiter;
 import java.nio.charset.StandardCharsets;
@@ -226,6 +233,65 @@ public class CrashFilterTest {
         }));
         assertEquals(1, sent.size());
         assertFiltered(sent.remove(0));
+    }
+
+    private static final String INSTALLED =
+            "/data/app/~~Rnd0m_Fo1der-A==/com.example.game-0therRandom_x==";
+
+    @Test
+    public void noPathKeepsTheRandomInstallFolder() {
+        CrashFilter.install();
+        start(null);
+
+        SentryStackFrame frame = new SentryStackFrame();
+        frame.setPackage(INSTALLED + "/base.apk!libflutter.so (offset f18000)");
+        frame.setAbsPath(INSTALLED + "/lib/arm64/libx.so");
+        frame.setFilename(INSTALLED + "/base.apk");
+        SentryStackFrame system = new SentryStackFrame();
+        system.setPackage("/apex/com.android.art/lib64/libart.so");
+        system.setFilename("ActivityThread.java");
+        SentryException exception = new SentryException();
+        exception.setValue("dlopen failed: \"" + INSTALLED + "/lib/arm64/libx.so\" not found, see " + INSTALLED);
+        exception.setStacktrace(new SentryStackTrace(Arrays.asList(frame, system)));
+
+        SentryStackFrame inThread = new SentryStackFrame();
+        inThread.setPackage(INSTALLED + "/base.apk!/lib/x86_64/libflutter.so");
+        SentryThread thread = new SentryThread();
+        thread.setStacktrace(new SentryStackTrace(Arrays.asList(inThread)));
+
+        DebugImage image = new DebugImage();
+        image.setType("elf");
+        image.setCodeFile(INSTALLED + "/lib/arm64/libapp.so");
+        image.setDebugId("debug-1");
+        image.setCodeId("code-1");
+        image.setImageAddr("0x7000");
+        image.setImageSize(4096L);
+        DebugMeta meta = new DebugMeta();
+        meta.setImages(Arrays.asList(image));
+
+        SentryEvent event = new SentryEvent();
+        event.setExceptions(Arrays.asList(exception));
+        event.setThreads(Arrays.asList(thread));
+        event.setDebugMeta(meta);
+        Sentry.captureEvent(event);
+        assertEquals(1, sent.size());
+        SentryEvent out = sent.remove(0);
+
+        SentryException error = out.getExceptions().get(0);
+        assertEquals("dlopen failed: \"libx.so\" not found, see com.example.game", error.getValue());
+        List<SentryStackFrame> frames = error.getStacktrace().getFrames();
+        assertEquals("base.apk!libflutter.so (offset f18000)", frames.get(0).getPackage());
+        assertEquals("libx.so", frames.get(0).getAbsPath());
+        assertEquals("base.apk", frames.get(0).getFilename());
+        assertEquals("/apex/com.android.art/lib64/libart.so", frames.get(1).getPackage());
+        assertEquals("ActivityThread.java", frames.get(1).getFilename());
+        assertEquals("libflutter.so", out.getThreads().get(0).getStacktrace().getFrames().get(0).getPackage());
+        DebugImage kept = out.getDebugMeta().getImages().get(0);
+        assertEquals("libapp.so", kept.getCodeFile());
+        assertEquals("debug-1", kept.getDebugId());
+        assertEquals("code-1", kept.getCodeId());
+        assertEquals("0x7000", kept.getImageAddr());
+        assertEquals(Long.valueOf(4096), kept.getImageSize());
     }
 
     @Test(expected = IllegalStateException.class)

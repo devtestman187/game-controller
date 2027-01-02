@@ -9,8 +9,15 @@ import io.sentry.SentryEvent;
 import io.sentry.SentryOptions;
 import io.sentry.protocol.App;
 import io.sentry.protocol.Contexts;
+import io.sentry.protocol.DebugImage;
+import io.sentry.protocol.DebugMeta;
 import io.sentry.protocol.Device;
+import io.sentry.protocol.Message;
 import io.sentry.protocol.OperatingSystem;
+import io.sentry.protocol.SentryException;
+import io.sentry.protocol.SentryStackFrame;
+import io.sentry.protocol.SentryStackTrace;
+import io.sentry.protocol.SentryThread;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Keeps only the listed details on the reports the Android library makes (Java and native crashes).
@@ -86,7 +95,74 @@ public final class CrashFilter {
         }
     }
 
+    /**
+     * A path under /data/, where an app is installed and keeps its files. Part of it is random for each
+     * installation, so it would link one installation's reports. System libraries are elsewhere.
+     */
+    private static final Pattern INSTALL_PATH =
+            Pattern.compile("(?<![\\w.\\-~=@])/data/[^\\s\"'()\\[\\]<>,:;]*");
+
+    /** Cuts every such path down to the file's own name. Symbols are found by the ids, not the path. */
+    private static String plain(String text) {
+        if (text == null) return null;
+        Matcher match = INSTALL_PATH.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (match.find()) match.appendReplacement(out, Matcher.quoteReplacement(fileOnly(match.group())));
+        match.appendTail(out);
+        return out.toString();
+    }
+
+    private static String fileOnly(String found) {
+        int end = found.length();
+        while (end > 0 && (found.charAt(end - 1) == '.' || found.charAt(end - 1) == '/')) end--;
+        String path = found.substring(0, end);
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        // Compiled code is named after the whole path, with @ for /.
+        if (name.startsWith("data@")) name = name.substring(name.lastIndexOf('@') + 1);
+        // The folders themselves: random, or the app id followed by a random end.
+        if (name.startsWith("~~")) {
+            name = "";
+        } else if (name.endsWith("==") && name.indexOf('-') >= 0) {
+            name = name.substring(0, name.indexOf('-'));
+        }
+        return name + found.substring(end);
+    }
+
+    private static void plainPaths(SentryStackTrace trace) {
+        if (trace == null || trace.getFrames() == null) return;
+        for (SentryStackFrame frame : trace.getFrames()) {
+            frame.setPackage(plain(frame.getPackage()));
+            frame.setAbsPath(plain(frame.getAbsPath()));
+            frame.setFilename(plain(frame.getFilename()));
+        }
+    }
+
+    private static void plainPaths(SentryEvent event) {
+        if (event.getExceptions() != null) {
+            for (SentryException exception : event.getExceptions()) {
+                exception.setValue(plain(exception.getValue()));
+                plainPaths(exception.getStacktrace());
+            }
+        }
+        if (event.getThreads() != null) {
+            for (SentryThread thread : event.getThreads()) plainPaths(thread.getStacktrace());
+        }
+        Message message = event.getMessage();
+        if (message != null) {
+            message.setMessage(plain(message.getMessage()));
+            message.setFormatted(plain(message.getFormatted()));
+        }
+        DebugMeta meta = event.getDebugMeta();
+        if (meta != null && meta.getImages() != null) {
+            for (DebugImage image : meta.getImages()) {
+                image.setCodeFile(plain(image.getCodeFile()));
+                image.setDebugFile(plain(image.getDebugFile()));
+            }
+        }
+    }
+
     private static void filter(SentryEvent event) {
+        plainPaths(event);
         filterContexts(event.getContexts());
         Map<String, String> tags = event.getTags();
         if (tags != null) {

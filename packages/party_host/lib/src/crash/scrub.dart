@@ -61,6 +61,34 @@ const _serverNameKey = 'server_name';
 /// Sentry's JSON key for an IP address on a breadcrumb's data.
 const _ipAddressKey = 'ip_address';
 
+/// A path into the folder an app is installed or keeps data in: Android's
+/// `/data/`, iPhone's app and data containers. Part of it is random for each
+/// installation, so it would link one installation's reports. CrashFilter.java
+/// has the Android half.
+final _installPath = RegExp(
+  r'''(?<![\w.\-~=@])(?:/data/|(?:/private)?/var/(?:containers|mobile/Containers)/)[^\s"'()\[\]<>,:;]*''',
+);
+final _uuid = RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$');
+
+/// The part of an [_installPath] match that is the same on every installation:
+/// what follows the iPhone's `.app/`, or the file's own name.
+String _fileOnly(Match match) {
+  final path = match[0]!.replaceFirst(RegExp(r'[./]+$'), '');
+  final rest = match[0]!.substring(path.length);
+  final app = path.indexOf('.app/');
+  if (!path.startsWith('/data/') && app >= 0) return '${path.substring(app + '.app/'.length)}$rest';
+  var name = path.substring(path.lastIndexOf('/') + 1);
+  // Compiled code is named after the whole path, with @ for /.
+  if (name.startsWith('data@')) name = name.substring(name.lastIndexOf('@') + 1);
+  // The folders themselves: random, or the app id followed by a random end.
+  if (name.startsWith('~~') || _uuid.hasMatch(name)) {
+    name = '';
+  } else if (name.endsWith('==') && name.contains('-')) {
+    name = name.substring(0, name.indexOf('-'));
+  }
+  return '$name$rest';
+}
+
 /// Replaces every name in [names] that appears in [text] with [scrubbedName],
 /// ignoring case; the longest name goes first so a name inside a longer one
 /// leaves nothing behind. Empty names are ignored.
@@ -79,8 +107,9 @@ String scrubText(String text, Set<String> names) {
 /// Scrubs a report in Sentry's JSON shape: drops the `user` block, the
 /// `server_name` and every `ip_address` key, replaces the player names in
 /// every string it holds (the message, exception values, breadcrumb messages
-/// and data, and the extra data), and keeps only the listed contexts, tags and
-/// breadcrumbs.
+/// and data, and the extra data), cuts every install path in them down to what
+/// is the same on every installation, and keeps only the listed contexts, tags
+/// and breadcrumbs.
 ///
 /// Returns a new map; the report it is given is left as it was.
 Map<String, Object?> scrubEvent(Map<String, Object?> event, Set<String> names) {
@@ -157,7 +186,8 @@ Map<String, Object?> _scrubMap(Map<String, Object?> map, Set<String> names) {
 
 /// Scrubs a JSON value: strings are replaced, maps and lists are rebuilt.
 Object? _scrubValue(Object? value, Set<String> names) => switch (value) {
-  final String text => scrubText(text, names),
+  // Paths first: a player name found inside one would hide it.
+  final String text => scrubText(text.replaceAllMapped(_installPath, _fileOnly), names),
   final Map<String, Object?> map => _scrubMap(map, names),
   final List<Object?> list => [for (final item in list) _scrubValue(item, names)],
   _ => value,
