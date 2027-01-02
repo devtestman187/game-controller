@@ -39,7 +39,7 @@ check-summary-test.sh | * packages/party_host/test/systest packages/protocol/pub
 claude-worker-test.sh | docs/worker-extract.md | the worker's page
 coverage-excerpt-test.sh | packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | the packages' existence (coverage.sh's fixed list)
 debug-leftovers-test.sh | - | its own fixtures
-godot-app-test.sh | packages/godot_host/android controller_app/android newgame/project.godot | the module's and the phone app's manifests and build scripts, and the paper color
+godot-app-test.sh | packages/godot_host/android controller_app/android tv_test_app/android newgame/project.godot | the module's and both apps' manifests and build scripts, and the paper color
 emu-night-lock-test.sh | controller_app/integration_test | the integration tests the night runs
 emu-night-test.sh | controller_app/integration_test tv_test_app/integration_test/city_night_emu_test.dart | the integration tests the night runs
 emulator-sh-test.sh | - | stubs

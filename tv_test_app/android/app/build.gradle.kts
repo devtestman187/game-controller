@@ -18,6 +18,21 @@ val keyProperties = Properties().apply {
     if (keyPropertiesFile.exists()) FileInputStream(keyPropertiesFile).use { load(it) }
 }
 
+// A test build of the Godot map: godotTest=true, or GODOT_TEST=true in the environment. On Windows, Flutter
+// upper-cases the names of the variables it passes on, so ORG_GRADLE_PROJECT_godotTest never reaches Gradle there.
+val godotTest = providers.gradleProperty("godotTest").orNull == "true" ||
+    providers.environmentVariable("GODOT_TEST").orNull == "true"
+
+// STEP0=true, with godotTest (newgame/tools/build-android.sh): the step 0 speed test apk.
+val step0 = godotTest && providers.environmentVariable("STEP0").orNull == "true"
+
+// For a device test beside the store's app: THUMB_ID_SUFFIX (for example ".trial") ends the app id, and the name
+// says " test". Unset or empty changes nothing.
+val thumbIdSuffix = providers.environmentVariable("THUMB_ID_SUFFIX").orNull.orEmpty()
+require(thumbIdSuffix.isEmpty() || thumbIdSuffix.matches(Regex("\\.[a-z][a-z0-9_]*"))) {
+    "THUMB_ID_SUFFIX must be a dot and a lower-case name, like .trial (got: $thumbIdSuffix)."
+}
+
 android {
     namespace = "com.thumbparty.tv"
     compileSdk = flutter.compileSdkVersion
@@ -40,6 +55,16 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The test builds install beside the TV's real app.
+        var idEnd = thumbIdSuffix
+        if (godotTest) idEnd = (if (step0) ".step0" else ".godottest") + idEnd
+        if (idEnd.isNotEmpty()) applicationIdSuffix = idEnd
+        manifestPlaceholders["thumbLabelEnd"] = if (thumbIdSuffix.isEmpty()) "" else " test"
+    }
+
+    // Godot maps res:// onto the APK assets and reads the pack from there directly, so it is stored uncompressed.
+    androidResources {
+        noCompress += "pck"
     }
 
     signingConfigs {
@@ -74,19 +99,15 @@ flutter {
     source = "../.."
 }
 
-// The Godot test module, only for a build made with godotTest=true.
-// (GODOT_TEST=true in the environment is the same switch; see settings.gradle.kts.)
-if (providers.gradleProperty("godotTest").orNull == "true" ||
-    providers.environmentVariable("GODOT_TEST").orNull == "true"
-) {
-    dependencies {
-        implementation(project(":godot_host"))
-    }
-    // Godot maps res:// onto the APK assets, and it reads the pack from there
-    // directly, so the pack must be stored uncompressed.
+// The Godot module is in every build: its GameActivity is the new game.
+dependencies {
+    implementation(project(":godot_host"))
+}
+
+if (godotTest) {
+    // The test build has no game pack, so MainActivity stays its launcher.
     // STEP0=true (newgame/tools/build-android.sh): the step 0 speed test apk. It has its own id and label, the one
     // CPU type named by STEP0_ABI, and a Godot test activity that can be started from outside (with step0_args).
-    val step0 = providers.environmentVariable("STEP0").orNull == "true"
     val step0Abi = providers.environmentVariable("STEP0_ABI").orNull
     if (step0 && step0Abi != "armeabi-v7a" && step0Abi != "arm64-v8a") {
         throw GradleException("STEP0=true needs STEP0_ABI to be armeabi-v7a or arm64-v8a (got: ${step0Abi ?: "unset"}).")
@@ -100,11 +121,7 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     android {
         // The shared host channel handler (packages/godot_host/android/wiring) joins the app only here.
         sourceSets.getByName("main").java.srcDir("../../../packages/godot_host/android/wiring")
-        // The test build installs beside the TV's real app, and is 32-bit only
-        // (build it with --target-platform android-arm).
-        defaultConfig {
-            applicationIdSuffix = if (step0) ".step0" else ".godottest"
-        }
+        // The test build is 32-bit only (build it with --target-platform android-arm).
         packaging {
             jniLibs {
                 excludes += listOf("armeabi-v7a", "arm64-v8a", "x86_64", "x86")
@@ -112,8 +129,23 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
                     .map { "lib/$it/**" }
             }
         }
-        androidResources {
-            noCompress += "pck"
+    }
+} else {
+    // Release: the TV's home screen starts the new game, on ARM devices only. Debug builds keep x86_64 for the
+    // emulators.
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.sources.manifests.addStaticManifestFile("src/godot/AndroidManifest.xml")
+            variant.packaging.jniLibs.excludes.addAll("lib/x86/**", "lib/x86_64/**")
+        }
+    }
+}
+
+// A build with an id suffix is for a device only, never for the store.
+if (thumbIdSuffix.isNotEmpty()) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.project == project && it.name == "bundleRelease" }) {
+            throw GradleException("THUMB_ID_SUFFIX is for a test apk only: unset it to build the app bundle.")
         }
     }
 }

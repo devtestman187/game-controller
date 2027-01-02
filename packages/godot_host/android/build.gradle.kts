@@ -62,6 +62,8 @@ val checkGodotPack by tasks.registering {
 val copyGodotPack by tasks.registering(Sync::class) {
     dependsOn(checkGodotPack)
     packSource?.let { from(it) }
+    // Gradle does not see what rename does: without this, a changed name alone leaves the old file.
+    inputs.property("packName", packName)
     rename { packName }
     into(layout.buildDirectory.dir("generated/godotAssets"))
 }

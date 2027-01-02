@@ -24,14 +24,14 @@ plugins {
 }
 
 include(":app")
-// The Godot test module is part of a build only with ORG_GRADLE_PROJECT_godotTest=true.
-// On Windows, Flutter upper-cases the names of the variables it passes on, so
-// that spelling never reaches Gradle; GODOT_TEST=true is the same switch there.
+// The Godot module: the new game every build has, and the activities of the test builds.
+include(":godot_host")
+project(":godot_host").projectDir = file("../../packages/godot_host/android")
+// A test build is made with godotTest=true, or GODOT_TEST=true in the environment (on Windows, Flutter upper-cases
+// the names of the variables it passes on, so ORG_GRADLE_PROJECT_godotTest never reaches Gradle there).
 if (providers.gradleProperty("godotTest").orNull == "true" ||
     providers.environmentVariable("GODOT_TEST").orNull == "true"
 ) {
-    include(":godot_host")
-    project(":godot_host").projectDir = file("../../packages/godot_host/android")
     // The step 0 test apk is built offline: a missing part fails the build instead of being fetched.
     if (providers.environmentVariable("STEP0").orNull == "true") gradle.startParameter.isOffline = true
 }

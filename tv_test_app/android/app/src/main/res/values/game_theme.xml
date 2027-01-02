@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The game's paper color: the background of its start picture (newgame/project.godot). -->
+    <color name="game_paper">#FFF6E4</color>
+    <!-- GameActivity's theme: from the first picture on, paper, full screen and no title bar. -->
+    <style name="GameTheme" parent="@android:style/Theme.Light.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/game_paper</item>
+        <item name="android:windowSplashScreenBackground">@color/game_paper</item>
+    </style>
+</resources>

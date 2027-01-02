@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks, by reading the sources of packages/godot_host/android, the rules every app that starts the new game gets
-# from that module: its game activity, the keep rules and the game pack. Then, by reading the phone app's sources, that
-# its release build starts that activity. When a release build of the phone app is there, its merged manifest and R8
-# map are read too. This script builds nothing and needs no device or network.
+# from that module: its game activity, the keep rules and the game pack. Then, by reading the sources of the phone app
+# and of the TV app, that their release builds start that activity. When a release build of an app is there, its merged
+# manifest and R8 map are read too. This script builds nothing and needs no device or network.
 #
 #   bash tools/tests/godot-app-test.sh
 #
@@ -72,16 +72,11 @@ verdict keep-our-classes "$(has "$keep" '-keep class com.thumbparty.godothost.**
 
 verdict pack-from-iphone-file "$(has "$build" '../../../controller_app/ios/GodotMap/Runner.pck')$(has "$build" '"game.pck"')"
 verdict pack-missing-says-why "$(has "$build" 'The game pack is missing')"
+verdict pack-name-is-an-input "$(has "$build" 'inputs.property("packName", packName)')"
 verdict test-builds-keep-their-pack "$(has "$build" 'GODOT_TEST_PCK')$(has "$build" '"godot-test.pck"')$(has "$build" 'gradleProperty("godotTest")')$(has "$build" 'environmentVariable("GODOT_TEST")')"
 
-# ---- The phone app: the shipped (release) build starts the new game from its icon. ----
+# ---- The phone app and the TV app: the shipped (release) build starts the new game from its icon. ----
 
-phone="$root/controller_app/android"
-app_gradle="$(code "$phone/app/build.gradle.kts")"
-settings="$(code "$phone/settings.gradle.kts")"
-app_manifest="$(code "$phone/app/src/main/AndroidManifest.xml")"
-release_manifest="$(code "$phone/app/src/godot/AndroidManifest.xml")"
-theme="$(code "$phone/app/src/main/res/values/game_theme.xml")"
 game=com.thumbparty.godothost.GameActivity
 
 # The <activity> element with this android:name, its children included.
@@ -101,54 +96,9 @@ top_block() { # <text> <pattern of the first line>
     on { print; if (/^}/) on = 0 }' <<<"$1"
 }
 
-test_only="$(top_block "$app_gradle" '^if [(]godotTest[)]')"
-shipped="$(top_block "$app_gradle" '^[}] else [{]')"
-
-verdict app-module-always-in "$(grep -qx 'include(":godot_host")' <<<"$settings" || echo 'want include(":godot_host") outside any condition; ')$(has "$(top_block "$app_gradle" '^dependencies')" 'implementation(project(":godot_host"))')"
-verdict app-release-manifest-added "$(has "$shipped" 'withBuildType("release")')$(has "$shipped" 'addStaticManifestFile("src/godot/AndroidManifest.xml")')$(lacks "$test_only" 'addStaticManifestFile')"
-
-element="$(activity_of "$release_manifest" "$game")"
-verdict app-launcher-is-game "$(has "$element" 'android.intent.action.MAIN')$(has "$element" 'android.intent.category.LAUNCHER')$(has "$element" 'android:exported="true"')$(has "$element" 'tools:replace="android:exported,android:theme"')$(lacks "$element" 'android:process')"
-element="$(activity_of "$release_manifest" .MainActivity)"
-verdict app-old-activity-hidden "$(has "$element" 'android:exported="false"')$(has "$element" 'tools:node="removeAll"')$(lacks "$element" 'android.intent.category.LAUNCHER')"
-# flutter run and the integration tests start the app through the launcher entry of the main manifest.
-verdict app-test-builds-launch-flutter "$(has "$(activity_of "$app_manifest" .MainActivity)" 'android.intent.category.LAUNCHER')$(lacks "$app_manifest" 'GameActivity')"
-
-verdict app-release-arm-only "$(has "$shipped" '"lib/x86/**", "lib/x86_64/**"')$(lacks "$shipped" 'lib/armeabi-v7a')$(lacks "$shipped" 'lib/arm64-v8a')"
-verdict app-test-build-abis "$(has "$test_only" '"lib/armeabi-v7a/**", "lib/x86/**"')$(has "$app_gradle" '".godottest"')"
-verdict app-pack-uncompressed "$(has "$(top_block "$app_gradle" '^android')" 'noCompress += "pck"')"
-verdict app-name-and-icon "$(has "$app_manifest" 'android:label="Thumb Party${thumbLabelEnd}"')$(has "$app_manifest" 'android:icon="@mipmap/ic_launcher"')"
-
-# The first picture: the game's paper color (the engine's start picture), no title bar.
-verdict app-paper-first-picture "$(has "$(cat "$root/newgame/project.godot")" 'boot_splash/bg_color=Color(1, 0.9647059, 0.89411765, 1)')$(has "$theme" '<color name="game_paper">#FFF6E4</color>')$(has "$theme" 'parent="@android:style/Theme.Light.NoTitleBar.Fullscreen"')$(has "$theme" '"android:windowBackground">@color/game_paper<')$(has "$theme" '"android:windowSplashScreenBackground">@color/game_paper<')$(has "$(activity_of "$release_manifest" "$game")" 'android:theme="@style/GameTheme"')"
-
-verdict app-id-suffix "$(has "$app_gradle" 'environmentVariable("THUMB_ID_SUFFIX")')$(has "$app_gradle" 'manifestPlaceholders["thumbLabelEnd"]')$(has "$app_gradle" 'it.name == "bundleRelease"')"
-loose="$(grep -F '.godottest' <<<"$app_gradle" | grep -vF 'if (godotTest)')"
-verdict app-plain-build-no-test-id "$(has "$app_gradle" '.godottest')${loose:+\".godottest\" outside the godotTest condition: $loose}"
-verdict app-no-machine-settings "$(lacks "$(code "$phone/gradle.properties")" 'org.gradle.workers')$(lacks "$(code "$phone/gradle.properties")" 'org.gradle.daemon')$(lacks "$settings" 'isOffline')"
-
-# ---- A release build that is already there: its merged manifest and the renaming map of R8. ----
-
-built="$root/controller_app/build/app"
-merged="$built/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
-mapping="$built/outputs/mapping/release/mapping.txt"
-
-if [ -f "$merged" ]; then
-  xml="$(code "$merged")"
-  element="$(activity_of "$xml" "$game")"
-  verdict built-launcher-is-game "$(has "$element" 'android.intent.category.LAUNCHER')$(has "$element" 'android:exported="true"')$(has "$element" 'android:launchMode="singleTask"')$(lacks "$element" 'android:process')"
-  launchers="$(grep -cF 'android.intent.category.LAUNCHER' <<<"$xml")"
-  verdict built-one-launcher "$([ "$launchers" = 1 ] || echo "want 1 launcher entry, got $launchers; ")"
-  element="$(activity_of "$xml" com.thumbparty.app.MainActivity)"
-  verdict built-old-activity-hidden "$(has "$element" 'android:exported="false"')$(lacks "$element" 'android.intent.category.LAUNCHER')"
-  verdict built-no-test-id "$(lacks "$xml" '.godottest')"
-else
-  echo "SKIP built manifest: no release build in controller_app/build"
-fi
-
-if [ -f "$mapping" ]; then
-  # Class lines start a section; the engine looks these six Godot methods up by name.
-  wrong="$(awk '
+# Class lines of an R8 map start a section; the engine looks these six Godot methods up by name.
+renamed_in() { # <mapping file>
+  awk '
     { sub(/\r$/, "") }
     /^[^ #]/ {
       name = $1; to = $3; sub(/:$/, "", to)
@@ -169,10 +119,94 @@ if [ -f "$mapping" ]; then
       if (!godot) printf "org.godotengine.godot.Godot not kept; "
       if (!activity) printf "GameActivity not kept; "
       if (methods != "") printf "methods renamed:%s; ", methods
-    }' "$mapping")"
-  verdict built-keep-rules "$wrong"
-else
-  echo "SKIP built mapping: no release build in controller_app/build"
+    }' "$1"
+}
+
+# What both apps must have. Sets app_gradle, app_manifest, settings, test_only and release_manifest for the rules
+# that differ, which follow each call.
+app_rules() { # <case prefix> <app folder> <app name>
+  local pre="$1" dir="$root/$2/android" name="$3" element theme loose offline
+  app_gradle="$(code "$dir/app/build.gradle.kts")"
+  settings="$(code "$dir/settings.gradle.kts")"
+  app_manifest="$(code "$dir/app/src/main/AndroidManifest.xml")"
+  release_manifest="$(code "$dir/app/src/godot/AndroidManifest.xml")"
+  theme="$(code "$dir/app/src/main/res/values/game_theme.xml")"
+  test_only="$(top_block "$app_gradle" '^if [(]godotTest[)]')"
+  local shipped
+  shipped="$(top_block "$app_gradle" '^[}] else [{]')"
+
+  verdict "$pre-module-always-in" "$(grep -qx 'include(":godot_host")' <<<"$settings" || echo 'want include(":godot_host") outside any condition; ')$(has "$(top_block "$app_gradle" '^dependencies')" 'implementation(project(":godot_host"))')"
+  verdict "$pre-release-manifest-added" "$(has "$shipped" 'withBuildType("release")')$(has "$shipped" 'addStaticManifestFile("src/godot/AndroidManifest.xml")')$(lacks "$test_only" 'addStaticManifestFile("src/godot/')"
+
+  element="$(activity_of "$release_manifest" "$game")"
+  verdict "$pre-launcher-is-game" "$(has "$element" 'android.intent.action.MAIN')$(has "$element" 'android.intent.category.LAUNCHER')$(has "$element" 'android:exported="true"')$(has "$element" 'tools:replace="android:exported,android:theme"')$(lacks "$element" 'android:process')"
+  element="$(activity_of "$release_manifest" .MainActivity)"
+  verdict "$pre-old-activity-hidden" "$(has "$element" 'android:exported="false"')$(has "$element" 'tools:node="removeAll"')$(lacks "$element" 'android.intent.category.')"
+  # flutter run and the integration tests start the app through the launcher entry of the main manifest.
+  verdict "$pre-test-builds-launch-flutter" "$(has "$(activity_of "$app_manifest" .MainActivity)" 'android.intent.category.LAUNCHER')$(lacks "$app_manifest" 'GameActivity')"
+
+  verdict "$pre-release-arm-only" "$(has "$shipped" '"lib/x86/**", "lib/x86_64/**"')$(lacks "$shipped" 'lib/armeabi-v7a')$(lacks "$shipped" 'lib/arm64-v8a')"
+  verdict "$pre-pack-uncompressed" "$(has "$(top_block "$app_gradle" '^android')" 'noCompress += "pck"')"
+  verdict "$pre-name-and-icon" "$(has "$app_manifest" "android:label=\"$name"'${thumbLabelEnd}"')$(has "$app_manifest" 'android:icon="@mipmap/ic_launcher"')"
+
+  # The first picture: the game's paper color (the engine's start picture), no title bar.
+  verdict "$pre-paper-first-picture" "$(has "$(cat "$root/newgame/project.godot")" 'boot_splash/bg_color=Color(1, 0.9647059, 0.89411765, 1)')$(has "$theme" '<color name="game_paper">#FFF6E4</color>')$(has "$theme" 'parent="@android:style/Theme.Light.NoTitleBar.Fullscreen"')$(has "$theme" '"android:windowBackground">@color/game_paper<')$(has "$theme" '"android:windowSplashScreenBackground">@color/game_paper<')$(has "$(activity_of "$release_manifest" "$game")" 'android:theme="@style/GameTheme"')"
+
+  verdict "$pre-id-suffix" "$(has "$app_gradle" 'environmentVariable("THUMB_ID_SUFFIX")')$(has "$app_gradle" 'manifestPlaceholders["thumbLabelEnd"]')$(has "$app_gradle" 'it.name == "bundleRelease"')"
+  loose="$(grep -F '.godottest' <<<"$app_gradle" | grep -vF 'if (godotTest)')"
+  verdict "$pre-plain-build-no-test-id" "$(has "$app_gradle" '.godottest')${loose:+\".godottest\" outside the godotTest condition: $loose}"
+  # Only the step 0 speed test is built offline.
+  offline="$(grep -F 'isOffline' <<<"$settings" | grep -vF 'environmentVariable("STEP0")')"
+  verdict "$pre-no-machine-settings" "$(lacks "$(code "$dir/gradle.properties")" 'org.gradle.workers')$(lacks "$(code "$dir/gradle.properties")" 'org.gradle.daemon')$(lacks "$(code "$dir/gradle.properties")" 'kotlin.compiler.execution')${offline:+offline outside step 0: $offline}"
+}
+
+# A release build that is already there: its merged manifest and the renaming map of R8.
+built_rules() { # <case prefix> <app folder> <app id>
+  local pre="$1" built="$root/$2/build/app" merged mapping xml element launchers
+  merged="$built/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+  mapping="$built/outputs/mapping/release/mapping.txt"
+  if [ -f "$merged" ]; then
+    xml="$(code "$merged")"
+    element="$(activity_of "$xml" "$game")"
+    verdict "$pre-launcher-is-game" "$(has "$element" 'android.intent.category.LAUNCHER')$(has "$element" 'android:exported="true"')$(has "$element" 'android:launchMode="singleTask"')$(lacks "$element" 'android:process')"
+    launchers="$(grep -cF 'android.intent.category.LAUNCHER' <<<"$xml")"
+    verdict "$pre-one-launcher" "$([ "$launchers" = 1 ] || echo "want 1 launcher entry, got $launchers; ")"
+    element="$(activity_of "$xml" "$3.MainActivity")"
+    verdict "$pre-old-activity-hidden" "$(has "$element" 'android:exported="false"')$(lacks "$element" 'android.intent.category.')"
+    verdict "$pre-no-test-id" "$(lacks "$xml" '.godottest')"
+  else
+    echo "SKIP $pre manifest: no release build in $2/build"
+  fi
+  if [ -f "$mapping" ]; then
+    verdict "$pre-keep-rules" "$(renamed_in "$mapping")"
+  else
+    echo "SKIP $pre mapping: no release build in $2/build"
+  fi
+}
+
+app_rules app controller_app "Thumb Party"
+verdict app-test-build-abis "$(has "$test_only" '"lib/armeabi-v7a/**", "lib/x86/**"')$(has "$app_gradle" '".godottest"')"
+built_rules built controller_app com.thumbparty.app
+
+# The TV app: the same, and what a TV adds. Its test builds keep one CPU type, and step 0 keeps its own id.
+app_rules tv tv_test_app "Thumb Party TV"
+verdict tv-test-build-abis "$(has "$test_only" '"armeabi-v7a", "arm64-v8a", "x86_64", "x86"')$(has "$test_only" 'it != keptAbi')$(has "$test_only" 'if (step0) step0Abi else "armeabi-v7a"')$(has "$app_gradle" 'if (godotTest) idEnd = (if (step0) ".step0" else ".godottest") + idEnd')$(has "$test_only" 'addStaticManifestFile("src/step0/AndroidManifest.xml")')"
+verdict tv-leanback-launcher "$(has "$(activity_of "$release_manifest" "$game")" 'android.intent.category.LEANBACK_LAUNCHER')"
+verdict tv-banner-kept "$(has "$app_manifest" 'android:banner="@drawable/tv_banner"')"
+verdict tv-needs-a-tv-not-touch "$(has "$app_manifest" 'android:name="android.hardware.touchscreen" android:required="false"')$(has "$app_manifest" 'android:name="android.software.leanback" android:required="true"')"
+built_rules tv-built tv_test_app com.thumbparty.tv
+
+# The TV's merged manifest, for what only a TV has.
+tv_merged="$root/tv_test_app/build/app/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+if [ -f "$tv_merged" ]; then
+  xml="$(code "$tv_merged")"
+  features="$(awk '
+    /<uses-feature/ { block = ""; open = 1 }
+    open { block = block " " $0 }
+    open && /\/>/ { gsub(/[[:space:]]+/, " ", block); print block; open = 0 }' <<<"$xml")"
+  verdict tv-built-leanback-launcher "$(has "$(activity_of "$xml" "$game")" 'android.intent.category.LEANBACK_LAUNCHER')"
+  verdict tv-built-banner "$(has "$xml" 'android:banner="@drawable/tv_banner"')"
+  verdict tv-built-features "$(has "$features" 'android:name="android.hardware.touchscreen" android:required="false"')$(has "$features" 'android:name="android.software.leanback" android:required="true"')"
 fi
 
 exit "$bad"
