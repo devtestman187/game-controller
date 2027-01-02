@@ -24,11 +24,14 @@ class Record:
 	var others: Dictionary = {}
 
 
-## Called before a party's counts go, and after a player's no, for who keeps a record of them.
+## Called before a party's counts go, for who keeps a record of them. `withdrawn`, with the player's number, is called
+## at a no and at a yes after a no: what is kept of that player until then is to go.
 var before_clear: Callable
 var withdrawn: Callable
 
 var _yes: Dictionary[int, bool] = {}
+## Who has said no, until they say yes; it outlasts a party.
+var _no: Dictionary[int, bool] = {}
 var _records: Dictionary[int, Record] = {}
 
 
@@ -90,6 +93,7 @@ func new_party() -> void:
 ## For a new server: nobody has said anything.
 func clear() -> void:
 	_yes.clear()
+	_no.clear()
 	_records.clear()
 
 
@@ -97,10 +101,18 @@ func _take_share(player: int, yes: bool) -> void:
 	if not yes:
 		_yes.erase(player)
 		_records.erase(player)
-		if withdrawn.is_valid():
-			withdrawn.call()
+		if _no.size() < MAX_PLAYERS:
+			_no[player] = true
+		_withdraw(player)
 	elif _yes.size() < MAX_PLAYERS:
 		_yes[player] = true
+		if _no.erase(player):
+			_withdraw(player)
+
+
+func _withdraw(player: int) -> void:
+	if withdrawn.is_valid():
+		withdrawn.call(player)
 
 
 func _take_tally(player: int, message: Message) -> void:

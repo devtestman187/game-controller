@@ -23,6 +23,24 @@ var _time_ms := 0
 var _drawn := 0
 var _late := 0
 var _worst_ms := 0
+## Players whose own numbers of this round go.
+var _gone: Array[int] = []
+
+
+## Nothing of this player's own goes into the round's entry.
+func without(number: int) -> void:
+	_gone.append(number)
+
+
+## Takes one player's entry and win out of a round's entry; how many played stays.
+static func drop(held: Dictionary, number: int) -> void:
+	if held.get("winner") == number:
+		held.erase("winner")
+	if held.has("winners"):
+		var winners: Array = held["winners"]
+		held["winners"] = winners.filter(func(other: Variant) -> bool: return other != number)
+	var each: Array = held.get("each", [])
+	held["each"] = each.filter(func(entry: Dictionary) -> bool: return entry["player"] != number)
 
 
 func _init(host: PartyHost, numbers: PackedInt32Array) -> void:
@@ -65,6 +83,8 @@ func done(host: PartyHost) -> Dictionary:
 		_add(entry, count.each.get(number, {}))
 		each.append(entry)
 	out["each"] = each
+	for number in _gone:
+		drop(out, number)
 	return out
 
 

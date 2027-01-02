@@ -32,6 +32,16 @@ func step(party: Party, delta_ms: int, at_ms: int) -> void:
 		look["hat"] = player.look.hat
 
 
+## One player's counts start anew.
+func reset(number: int) -> void:
+	var held: Dictionary = state.get(str(number), {})
+	if held.is_empty():
+		return
+	held["connected_ms"] = 0
+	held["drops"] = 0
+	held["left_ms"] = -1
+
+
 func numbers() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for key: String in state:

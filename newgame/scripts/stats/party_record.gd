@@ -9,9 +9,7 @@ const PartyHost := preload("res://scripts/party/party_host.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
 const Party := preload("res://scripts/party/party.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
-const Tuning := preload("res://scripts/shape/shape_tuning.gd")
-const MusicChoices := preload("res://scripts/sound/music_choices.gd")
-const TextFile := preload("res://scripts/text_file.gd")
+const RecordStart := preload("res://scripts/stats/record_start.gd")
 const Store := preload("res://scripts/stats/record_store.gd")
 const Players := preload("res://scripts/stats/record_players.gd")
 const Round := preload("res://scripts/stats/record_round.gd")
@@ -61,7 +59,7 @@ var _unmet := false
 var times_shared := false
 ## Handed in: called before the record is saved or handed over, to say what is known of the players.
 var gather: Callable
-## When the last party here ended, in memory only: without a yes it goes to no file.
+## When the last party with the host's yes ended here; one without a yes leaves none.
 var _ended_at := -1.0
 
 
@@ -96,6 +94,18 @@ func collect() -> void:
 func save_again() -> void:
 	if not _record.is_empty() and not _unmet:
 		_save()
+
+
+## A player takes their yes back, or gives it after a no: what was handed in and counted of them until now is gone.
+func withdraw(number: int) -> void:
+	_handed.erase(number)
+	_players.reset(number)
+	if _round != null:
+		_round.without(number)
+	var rounds: Array = _record.get("rounds", [])
+	for held: Dictionary in rounds:
+		Round.drop(held, number)
+	save_again()
 
 
 ## The record at hand is dropped, and nothing of it is handed over.
@@ -255,27 +265,17 @@ func _begin(party: Party) -> void:
 	_phase = Party.Phase.LOBBY
 	_held = {
 		"seed": party.party_seed, "allowed": typeof(yes) == TYPE_BOOL and yes == true, "alone": alone, "closed": false,
-		"own": _own_settings(),
+		"own": RecordStart.own_settings(_host, tuning_path),
 	}
-	var phone: bool = _host.is_phone.call()
-	var info := {
-		"length": party.length, "played": party.games_played, "way": "alone" if alone else "phone" if phone else "screen",
-		"players": party.players.size(), "settings": _settings(party),
-	}
-	var now: float = clock.call()
 	var last := Store.read(folder, Store.LAST)
 	var ended: float = last.get("ended", _ended_at)
+	var now: float = clock.call()
+	_record = RecordStart.of(_host, party, alone, host_type, device)
+	_record["schema"] = SCHEMA
+	_record["date"] = Time.get_date_string_from_unix_time(int(now))
 	if ended >= 0.0:
+		var info: Dictionary = _record["party"]
 		info["afterS"] = clampi(int(now - ended), 0, MOST_AFTER_S)
-	var on := {"type": host_type if host_type != "" else "phone" if phone else "pc",
-		"app": "new %s" % ProjectSettings.get_setting("application/config/version", "")}
-	if not device.is_empty():
-		on["device"] = device
-	_record = {
-		"schema": SCHEMA, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
-		"date": Time.get_date_string_from_unix_time(int(now)), "durationS": 0, "host": on,
-		"party": info, "rounds": [],
-	}
 
 
 func _changed(party: Party) -> void:
@@ -311,8 +311,8 @@ func _close(ended: String, before := Party.Phase.LOBBY) -> void:
 	var name: String = Party.Phase.find_key(from)
 	info["endedIn"] = name.to_lower()
 	_record["durationS"] = snappedf(_at_ms / 1000.0, 0.01)
-	_ended_at = clock.call()
 	if _may_write():
+		_ended_at = clock.call()
 		Store.write(folder, Store.LAST, {"ended": _ended_at})
 	_save()
 
@@ -347,23 +347,3 @@ func _listen() -> void:
 	if shape != null and not shape.events.is_empty():
 		_round.count.shape_events(shape.events, shape.event_sides)
 
-
-func _settings(party: Party) -> Dictionary:
-	var setup := _host.setup
-	var sound := MusicChoices.load_from(MusicChoices.default_path)
-	var options := _host.options
-	return {
-		"laps": options.laps, "speed": snappedf(options.car_speed, 0.01),
-		"bump": snappedf(options.bump_strength, 0.01), "puzzles": setup.puzzles(),
-		"puzzleTimeS": setup.puzzle_time_s(), "games": setup.game_choice(), "oneTeam": party.one_team,
-		"music": sound.volume, "sounds": sound.sounds, "voices": sound.voices,
-	}
-
-
-# The settings of the players on this device.
-func _own_settings() -> Dictionary:
-	var tuning := Tuning.from_text(TextFile.new(tuning_path).read())
-	return {
-		"camera": _host.options.camera_view, "tilt": snappedf(_host.options.camera_tilt_deg, 0.01),
-		"stick": snappedf(tuning.stick_size, 0.01), "floating": tuning.floating_stick,
-	}

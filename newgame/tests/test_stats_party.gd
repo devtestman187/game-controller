@@ -265,22 +265,23 @@ func test_a_continued_party_goes_on_in_the_same_record() -> void:
 func test_the_next_party_says_how_long_after_and_what_was_allowed() -> void:
 	_fresh_files()
 	_mount()
-	_recorder.allowed = func() -> int: return 1
 	_start(1, 3)
 	_host.party.end_party()
 	_recorder.step(0)
 	_recorder.hand_over()
 	_now += 900.0
-	_recorder.allowed = func() -> bool: return true
-	_host.party.fresh()
-	_recorder.step(0)
-	_host.party.start()
-	_recorder.step(0)
-	_host.party.end_party()
-	_recorder.step(0)
-	_recorder.hand_over()
-	eq(_allowed, [false, true] as Array[bool], "allowed at start")
-	var next: Dictionary = _out[1]["party"] if _out.size() > 1 else {}
+	# The middle party has no plain yes, so it leaves no end time of its own.
+	for yes: Variant in [1, true]:
+		_recorder.allowed = func() -> Variant: return yes
+		_host.party.fresh()
+		_recorder.step(0)
+		_host.party.start()
+		_recorder.step(0)
+		_host.party.end_party()
+		_recorder.step(0)
+		_recorder.hand_over()
+	eq(_allowed, [true, false, true] as Array[bool], "allowed at start")
+	var next: Dictionary = _out[2]["party"] if _out.size() > 2 else {}
 	eq(next.get("afterS"), 600, "after")
 	_drop()
 

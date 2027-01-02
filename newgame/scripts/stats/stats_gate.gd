@@ -100,7 +100,7 @@ func _join(page: Node) -> void:
 	record.gather = _gather.bind(record, stats)
 	record.finished.connect(outbox.add)
 	stats.before_clear = record.collect
-	stats.withdrawn = record.save_again
+	stats.withdrawn = record.withdraw
 	if page.has_signal("fun_said"):
 		page.connect("fun_said", func(value: int) -> void: record.set_player(PartyAlone.SEAT, {"fun": value}))
 
