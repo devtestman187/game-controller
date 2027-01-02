@@ -119,6 +119,28 @@ void main() {
       ]);
     });
 
+    test('a path on adopted storage is cut like one under /data/', () {
+      const volume = '/mnt/expand/0A1B2C3D-1111-2222-3333-444455556666';
+      final scrubbed = scrubEvent({
+        'threads': [
+          '$volume/app/~~Rnd0m_Fo1der-A==/com.example.game-0therRandom_x==/lib/arm64/libx.so',
+          '$volume/app/~~Rnd0m_Fo1der-A==/com.example.app/base.apk',
+          '$volume/app/~~Rnd0m_Fo1der-A==/com.example.game-0therRandom_x==',
+          '$volume/user/0/com.example.game/files/save.json',
+          '$volume/user_de/0/com.example.game/files/boot.json',
+          '/mnt/expand/notes.txt',
+        ],
+      }, {});
+      expect(scrubbed['threads'], [
+        'libx.so',
+        'base.apk',
+        'com.example.game',
+        'save.json',
+        'boot.json',
+        '/mnt/expand/notes.txt',
+      ]);
+    });
+
     test('a player name that is part of the path does not keep the folder', () {
       final scrubbed = scrubEvent({'message': '$installed/base.apk'}, {'app'});
       expect(scrubbed['message'], 'base.apk');

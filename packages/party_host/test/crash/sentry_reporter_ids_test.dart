@@ -19,6 +19,7 @@ void main() {
   String? heldAtStart;
 
   setUp(() {
+    SentryCrashReporter.forgetLibrary();
     folder = Directory.systemTemp.createTempSync('crash_ids');
     installation = File('${folder.path}/INSTALLATION');
     options = SentryFlutterOptions();

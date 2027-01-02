@@ -18,6 +18,7 @@ import io.sentry.protocol.SentryException;
 import io.sentry.protocol.SentryStackFrame;
 import io.sentry.protocol.SentryStackTrace;
 import io.sentry.protocol.SentryThread;
+import io.sentry.protocol.User;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -96,11 +97,13 @@ public final class CrashFilter {
     }
 
     /**
-     * A path under /data/, where an app is installed and keeps its files. Part of it is random for each
-     * installation, so it would link one installation's reports. System libraries are elsewhere.
+     * A path under /data/, or /mnt/expand/&lt;volume&gt;/ on adopted storage, where an app is installed and
+     * keeps its files. Part of it is random for each installation or card, so it would link one
+     * installation's reports. System libraries are elsewhere.
      */
-    private static final Pattern INSTALL_PATH =
-            Pattern.compile("(?<![\\w.\\-~=@])/data/[^\\s\"'()\\[\\]<>,:;]*");
+    private static final Pattern INSTALL_PATH = Pattern.compile("(?<![\\w.\\-~=@])"
+            + "(?:/data/|/mnt/expand/[^/\\s\"'()\\[\\]<>,:;]+/(?:app|user|user_de)/)"
+            + "[^\\s\"'()\\[\\]<>,:;]*");
 
     /** Cuts every such path down to the file's own name. Symbols are found by the ids, not the path. */
     private static String plain(String text) {
@@ -163,6 +166,14 @@ public final class CrashFilter {
 
     private static void filter(SentryEvent event) {
         plainPaths(event);
+        // No person and no machine: the user is the id that is the same everywhere, nothing else.
+        if (event.getUser() != null) {
+            User everybody = new User();
+            everybody.setId("player");
+            event.setUser(everybody);
+        }
+        event.setServerName(null);
+        event.setExtras(null);
         filterContexts(event.getContexts());
         Map<String, String> tags = event.getTags();
         if (tags != null) {

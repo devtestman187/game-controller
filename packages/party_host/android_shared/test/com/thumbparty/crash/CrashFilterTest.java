@@ -23,6 +23,7 @@ import io.sentry.protocol.SentryId;
 import io.sentry.protocol.SentryStackFrame;
 import io.sentry.protocol.SentryStackTrace;
 import io.sentry.protocol.SentryThread;
+import io.sentry.protocol.User;
 import java.util.Arrays;
 import io.sentry.transport.ITransport;
 import io.sentry.transport.RateLimiter;
@@ -292,6 +293,76 @@ public class CrashFilterTest {
         assertEquals("code-1", kept.getCodeId());
         assertEquals("0x7000", kept.getImageAddr());
         assertEquals(Long.valueOf(4096), kept.getImageSize());
+    }
+
+    @Test
+    public void noPathKeepsTheVolumeOrFolderOnAdoptedStorage() {
+        CrashFilter.install();
+        start(null);
+        String volume = "/mnt/expand/0A1B2C3D-1111-2222-3333-444455556666";
+        SentryException exception = new SentryException();
+        exception.setValue(volume + "/app/~~Rnd0m_Fo1der-A==/com.example.game-0therRandom_x==/lib/arm64/libx.so, "
+                + volume + "/user/0/com.example.game/files/save.json, "
+                + volume + "/user_de/0/com.example.game/files/boot.json");
+        SentryEvent event = new SentryEvent();
+        event.setExceptions(Arrays.asList(exception));
+        Sentry.captureEvent(event);
+        assertEquals(1, sent.size());
+        assertEquals("libx.so, save.json, boot.json", sent.remove(0).getExceptions().get(0).getValue());
+    }
+
+    /** What the library fills today is the id alone; these are set here as a later version might. */
+    private SentryEvent captureWithAPerson() {
+        CrashFilter.install();
+        start(null);
+        User user = new User();
+        user.setId("0f8fad5b-d9cb-469f-a165-70867728950e");
+        user.setIpAddress("192.168.1.20");
+        user.setName("Made Up Name");
+        user.setEmail("made up mail");
+        user.setUsername("madeup");
+        SentryEvent event = new SentryEvent();
+        event.setUser(user);
+        event.setServerName("living-room-pc");
+        event.setExtra("note", "Made Up Name");
+        Sentry.captureEvent(event);
+        assertEquals(1, sent.size());
+        return sent.remove(0);
+    }
+
+    @Test
+    public void theUserIdIsTheCommonOne() {
+        assertEquals("player", captureWithAPerson().getUser().getId());
+    }
+
+    @Test
+    public void noIpAddress() {
+        assertNull(captureWithAPerson().getUser().getIpAddress());
+    }
+
+    @Test
+    public void noUserName() {
+        assertNull(captureWithAPerson().getUser().getName());
+    }
+
+    @Test
+    public void noUserMail() {
+        assertNull(captureWithAPerson().getUser().getEmail());
+    }
+
+    @Test
+    public void noUsername() {
+        assertNull(captureWithAPerson().getUser().getUsername());
+    }
+
+    @Test
+    public void noServerName() {
+        assertNull(captureWithAPerson().getServerName());
+    }
+
+    @Test
+    public void noExtras() {
+        assertNull(captureWithAPerson().getExtra("note"));
     }
 
     @Test(expected = IllegalStateException.class)

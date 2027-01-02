@@ -16,6 +16,7 @@ void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   setUp(() async {
+    SentryCrashReporter.forgetLibrary();
     options = SentryFlutterOptions();
     scope = Scope(options);
     calls = [];
@@ -36,6 +37,7 @@ void main() {
   });
 
   test('a library that cannot take the user is closed again', () async {
+    SentryCrashReporter.forgetLibrary(); // setUp left one running.
     var closed = 0;
     final reporter = SentryCrashReporter(
       dsn: 'https://made-up@127.0.0.1/1',

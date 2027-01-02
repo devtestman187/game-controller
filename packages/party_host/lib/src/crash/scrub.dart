@@ -62,12 +62,14 @@ const _serverNameKey = 'server_name';
 const _ipAddressKey = 'ip_address';
 
 /// A path into the folder an app is installed or keeps data in: Android's
-/// `/data/`, iPhone's app and data containers. Part of it is random for each
-/// installation, so it would link one installation's reports. CrashFilter.java
-/// has the Android half.
+/// `/data/`, or `/mnt/expand/<volume>/` on adopted storage, and iPhone's app and
+/// data containers. Part of it is random for each installation or card, so it
+/// would link one installation's reports. CrashFilter.java has the Android half.
 final _installPath = RegExp(
-  r'''(?<![\w.\-~=@])(?:/data/|(?:/private)?/var/(?:containers|mobile/Containers)/)[^\s"'()\[\]<>,:;]*''',
+  r'''(?<![\w.\-~=@])(?:/data/|/mnt/expand/[^/\s"'()\[\]<>,:;]+/(?:app|user|user_de)/|'''
+  r'''(?:/private)?/var/(?:containers|mobile/Containers)/)[^\s"'()\[\]<>,:;]*''',
 );
+final _applePath = RegExp(r'^(?:/private)?/var/');
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$');
 
 /// The part of an [_installPath] match that is the same on every installation:
@@ -76,7 +78,7 @@ String _fileOnly(Match match) {
   final path = match[0]!.replaceFirst(RegExp(r'[./]+$'), '');
   final rest = match[0]!.substring(path.length);
   final app = path.indexOf('.app/');
-  if (!path.startsWith('/data/') && app >= 0) return '${path.substring(app + '.app/'.length)}$rest';
+  if (path.startsWith(_applePath) && app >= 0) return '${path.substring(app + '.app/'.length)}$rest';
   var name = path.substring(path.lastIndexOf('/') + 1);
   // Compiled code is named after the whole path, with @ for /.
   if (name.startsWith('data@')) name = name.substring(name.lastIndexOf('@') + 1);

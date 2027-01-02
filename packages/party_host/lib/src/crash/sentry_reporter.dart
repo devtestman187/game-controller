@@ -57,47 +57,72 @@ class SentryCrashReporter implements CrashReporter {
   /// `debug` or `production`, as the app's build decides.
   final String environment;
 
-  bool _isEnabled = false;
+  // The library is one for the whole app, so what is known about it is shared by every reporter.
+  static bool _running = false;
+
+  /// The start and the stop under way, set before their first wait.
+  static Future<void>? _starting;
+  static Future<void>? _stopping;
+
+  /// The last word was no: a start under way ends closed.
+  static bool _refused = false;
+
+  /// Lets a test begin with no library running.
+  @visibleForTesting
+  static void forgetLibrary() {
+    _running = false;
+    _starting = null;
+    _stopping = null;
+    _refused = false;
+  }
 
   @override
-  bool get enabled => _isEnabled;
+  bool get enabled => _running && dsn.isNotEmpty;
 
   @override
-  Future<void> enable() async {
-    if (dsn.isEmpty || _isEnabled) return;
+  Future<void> enable() {
+    if (dsn.isEmpty) return Future.value();
+    _refused = false;
+    return _starting ??= _open().whenComplete(() => _starting = null);
+  }
+
+  Future<void> _open() async {
+    // A failed stop is its caller's to hear of.
+    await _stopping?.then((_) {}, onError: (_) {});
+    if (_running) return;
     if (defaultTargetPlatform == TargetPlatform.android) {
       await _nameTheInstallation();
       // Without the filter the library's reports would carry the time zone and
       // more, so a failure here means no start.
       await _crashFilter();
     }
-    await _start((options) {
-      options
-        ..dsn = dsn
-        ..release = release
-        ..environment = environment
-        // No personal data, no pictures of the screen, no tracing: a report
-        // says what went wrong, not who was playing (design sentry-consent.md).
-        ..sendDefaultPii = false
-        ..attachScreenshot = false
-        ..attachViewHierarchy = false
-        ..enableUserInteractionBreadcrumbs = false
-        ..tracesSampleRate = null
-        ..enableAutoPerformanceTracing = false
-        // A session and a client report are sent without an error, and the
-        // library's own sessions name the installation.
-        ..enableAutoSessionTracking = false
-        ..sendClientReports = false
-        ..beforeSend = _scrubBeforeSend
-        ..beforeBreadcrumb = _scrubBeforeBreadcrumb;
-      // The iPhone library adds the time zone and language to a hang report as it captures it, which
-      // nothing on the Dart side can take out again.
-      if (defaultTargetPlatform == TargetPlatform.iOS) options.enableAppHangTracking = false;
-    });
-    // Without a user id, the library puts its own installation id on the
-    // events its native code makes, which the scrubber never sees. One id for
-    // everybody gives it no reason to.
     try {
+      await _start((options) {
+        options
+          ..dsn = dsn
+          ..release = release
+          ..environment = environment
+          // No personal data, no pictures of the screen, no tracing: a report
+          // says what went wrong, not who was playing (design sentry-consent.md).
+          ..sendDefaultPii = false
+          ..attachScreenshot = false
+          ..attachViewHierarchy = false
+          ..enableUserInteractionBreadcrumbs = false
+          ..tracesSampleRate = null
+          ..enableAutoPerformanceTracing = false
+          // A session and a client report are sent without an error, and the
+          // library's own sessions name the installation.
+          ..enableAutoSessionTracking = false
+          ..sendClientReports = false
+          ..beforeSend = _scrubBeforeSend
+          ..beforeBreadcrumb = _scrubBeforeBreadcrumb;
+        // The iPhone library adds the time zone and language to a hang report as it captures it, which
+        // nothing on the Dart side can take out again.
+        if (defaultTargetPlatform == TargetPlatform.iOS) options.enableAppHangTracking = false;
+      });
+      // Without a user id, the library puts its own installation id on the
+      // events its native code makes, which the scrubber never sees. One id for
+      // everybody gives it no reason to.
       if (defaultTargetPlatform == TargetPlatform.android) await _armFilter();
       await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
       // The iPhone library's app block carries a hash of the vendor id, native
@@ -107,11 +132,15 @@ class SentryCrashReporter implements CrashReporter {
         await _keepOfTheDevice();
       }
     } on Object {
-      // Not left running without it, where disable() would not reach it.
+      // Not left running half set up, where disable() would not reach it.
       await _close();
       rethrow;
     }
-    _isEnabled = true;
+    if (_refused) {
+      await _close();
+    } else {
+      _running = true;
+    }
   }
 
   /// The Android library reads its installation id from this file and puts it
@@ -136,15 +165,23 @@ class SentryCrashReporter implements CrashReporter {
   }
 
   @override
-  Future<void> disable() async {
-    if (!_isEnabled) return;
+  Future<void> disable() {
+    _refused = true;
+    // A start under way closes itself; a failed one has closed already.
+    if (_starting case final start?) return start.then((_) {}, onError: (_) {});
+    if (_stopping case final stop?) return stop;
+    if (!_running) return Future.value();
+    return _stopping = _shut().whenComplete(() => _stopping = null);
+  }
+
+  Future<void> _shut() async {
     await _close();
-    _isEnabled = false;
+    _running = false;
   }
 
   @override
   void capture(Object error, StackTrace? stack, {String? where}) {
-    if (!_isEnabled) return;
+    if (!enabled) return;
     unawaited(
       Sentry.captureException(
         error,
