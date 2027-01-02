@@ -1,6 +1,8 @@
 package com.thumbparty.godothost;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.WindowManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +17,16 @@ import org.godotengine.godot.GodotActivity;
  */
 public class GameActivity extends GodotActivity {
     private static final String PACK_ASSET = "game.pck";
+    private static final long REWRITE_MS = 60_000;
+
+    private final Handler minute = new Handler(Looper.getMainLooper());
+    private final Runnable rewrite = new Runnable() {
+        @Override
+        public void run() {
+            AppFacts.write(GameActivity.this);
+            minute.postDelayed(this, REWRITE_MS);
+        }
+    };
 
     @Override
     public List<String> getCommandLine() {
@@ -29,9 +41,24 @@ public class GameActivity extends GodotActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Before the engine starts: the game reads the file as soon as it runs.
+        AppFacts.write(this);
         super.onCreate(savedInstanceState);
         // Players watch and wait without touching for longer than a screen timeout.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    // While in front the file is written again once a minute, for its battery and heat.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        minute.postDelayed(rewrite, REWRITE_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        minute.removeCallbacks(rewrite);
+        super.onPause();
     }
 
     @Override
