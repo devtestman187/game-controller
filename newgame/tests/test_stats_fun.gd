@@ -3,6 +3,7 @@
 extends "res://tests/case.gd"
 
 const Page := preload("res://scripts/party/screens/fun_page.gd")
+const Device := preload("res://scripts/device.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector2i(1280, 800)]
 ## A face is at least this many px across on a phone (brief: 120 px).
@@ -136,3 +137,102 @@ func test_the_words_and_skip_are_fully_visible() -> void:
 			var need := c.get_combined_minimum_size()
 			check(need.x <= c.size.x and need.y <= c.size.y, "%s: %s words fit, need %s, have %s"
 				% [screen, node_name, need, c.size])
+
+
+func _send(page: Page, event: InputEvent) -> void:
+	page.get_viewport().push_input(event)
+
+
+func _key(page: Page, code: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		_send(page, event)
+
+
+func _pad(page: Page, button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = down
+		_send(page, event)
+
+
+## A push of the left stick, and back to rest.
+func _stick(page: Page, axis: JoyAxis, way: float) -> void:
+	for value: float in [way, 0.0]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = axis
+		event.axis_value = value
+		_send(page, event)
+
+
+func _marked(page: Page) -> String:
+	var owner := page.get_viewport().gui_get_focus_owner()
+	return "" if owner == null else str(owner.name)
+
+
+func test_it_comes_with_nothing_marked() -> void:
+	var page := _open()
+	eq(_marked(page), "", "no face is marked")
+
+
+func test_it_takes_the_mark_from_what_it_covers() -> void:
+	var under := Button.new()
+	mount(under, Vector2i(844, 390))
+	under.grab_focus()
+	var page := Page.new()
+	under.get_parent().add_child(page)
+	page.show_page()
+	eq(_marked(page), "", "the covered button is let go")
+
+
+func test_ok_before_the_first_arrow_does_nothing() -> void:
+	Device.add_remote_ok()
+	var page := _open()
+	var answers: Array[int] = []
+	var gone: Array[int] = []
+	page.answered.connect(func(v: int) -> void: answers.append(v))
+	page.gone.connect(func() -> void: gone.append(1))
+	_key(page, KEY_ENTER)
+	_key(page, KEY_SPACE)
+	_pad(page, JOY_BUTTON_A)
+	eq(answers, [] as Array[int], "no answer")
+	eq(gone.size(), 0, "and it stays")
+	eq(_marked(page), "", "nothing marked")
+
+
+func test_the_first_arrow_pad_or_stick_press_marks_the_middle_face() -> void:
+	var presses: Dictionary[String, Callable] = {}
+	for code: Key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		presses["key %d" % code] = _key.bind(code)
+	for button: JoyButton in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP,
+			JOY_BUTTON_DPAD_DOWN]:
+		presses["pad %d" % button] = _pad.bind(button)
+	for way: float in [-1.0, 1.0]:
+		presses["stick x %d" % way] = _stick.bind(JOY_AXIS_LEFT_X, way)
+		presses["stick y %d" % way] = _stick.bind(JOY_AXIS_LEFT_Y, way)
+	for press: String in presses:
+		var page := _open()
+		var answers: Array[int] = []
+		page.answered.connect(func(v: int) -> void: answers.append(v))
+		presses[press].call(page)
+		eq(_marked(page), "Face_2", "the middle face after " + press)
+		eq(answers, [] as Array[int], "no answer from " + press)
+		unmount()
+
+
+func test_from_the_middle_the_arrows_and_ok_work_as_before() -> void:
+	var page := _open()
+	var answers: Array[int] = []
+	page.answered.connect(func(v: int) -> void: answers.append(v))
+	_key(page, KEY_LEFT)
+	_key(page, KEY_LEFT)
+	eq(_marked(page), "Face_3", "the next press moves on")
+	_key(page, KEY_DOWN)
+	eq(_marked(page), "Skip", "Skip is reached")
+	_key(page, KEY_UP)
+	_key(page, KEY_ENTER)
+	eq(answers.size(), 1, "OK on a marked face answers")

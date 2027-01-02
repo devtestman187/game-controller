@@ -44,8 +44,11 @@ const FACE_POINTS := 64
 const SMILE_POINTS := 24
 ## Fill by value minus one: plain, small smile, big smile.
 const FILLS: Array[Color] = [Color("d9cdf0"), Color("8fd3ff"), Color("ffd45c")]
-## The faces from left to right: the big smile first, as the focus starts there.
+## The faces from left to right, the big smile first.
 const VALUES: Array[int] = [3, 2, 1]
+## The face a remote or pad starts from, by its place in VALUES: the one that leans neither way.
+const MIDDLE := 1
+const FIRST_WAYS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down"]
 
 var _paper := Parts.paper()
 var _title := Parts.line("Title", TITLE_WORDS)
@@ -72,10 +75,23 @@ func _init() -> void:
 	PageStick.new(self)
 
 
-## Once, in the tree and laid out. The focus starts on the big smile.
+## Once, in the tree and laid out. Nothing is marked, so that no answer is pushed; what the page covers lets go too.
 func show_page() -> void:
 	_link_focus()
-	_faces[0].grab_focus()
+	get_viewport().gui_release_focus()
+
+
+## The first arrow, pad or stick press marks the middle face and does no more: the engine's own move would jump to
+## whatever it found. Heard after the page's stick latch, so that a held stick stays there.
+func _input(event: InputEvent) -> void:
+	var marked := get_viewport().gui_get_focus_owner()
+	if marked != null and is_ancestor_of(marked):
+		return
+	for way: StringName in FIRST_WAYS:
+		if event.is_action_pressed(way, true):
+			_faces[MIDDLE].grab_focus()
+			get_viewport().set_input_as_handled()
+			return
 
 
 func lay_out(area: Rect2) -> void:
