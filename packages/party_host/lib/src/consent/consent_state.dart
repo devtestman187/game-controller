@@ -10,6 +10,10 @@ import '../providers.dart';
 /// given before M14 is this instance's answer (design sentry-consent.md).
 const statsConsentKey = 'statsConsent';
 
+/// The crash answer to the words before [crashConsentKey]'s, removed once a new
+/// answer is saved.
+const _oldCrashConsentKey = 'crashConsent';
+
 /// This app instance's two consent answers (design sentry-consent.md): crash
 /// reports and usage stats. Each is true (yes), false (no), or null (not asked
 /// yet), and one device's answer never decides for another.
@@ -71,9 +75,16 @@ class ConsentNotifier extends Notifier<InstanceConsent> {
   Future<void> setCrash(bool send) async {
     state = state.withCrash(send);
     await ref.read(prefsProvider).setBool(crashConsentKey, send);
+    await ref.read(prefsProvider).remove(_oldCrashConsentKey);
     final reporter = ref.read(crashReporterProvider);
     if (send) {
-      await reporter.enable();
+      // A reporter that cannot start leaves reports off; the answer stays as
+      // given, and the next launch tries again.
+      try {
+        await reporter.enable();
+      } on Object catch (_) {
+        // Reports stay off; nothing to do.
+      }
     } else {
       await reporter.disable();
     }

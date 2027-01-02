@@ -43,7 +43,7 @@ void main() {
     await tester.tap(find.byKey(const Key('consentNo')));
     await settle(tester);
     expect(find.byKey(const Key('consentDialog')), findsNothing);
-    expect(app.prefs.getBool('crashConsent'), isTrue, reason: 'the crash answer is recorded');
+    expect(app.prefs.getBool('crashConsent2'), isTrue, reason: 'the crash answer is recorded');
     expect(app.prefs.getBool('statsConsent'), isFalse, reason: 'the stats answer is recorded');
   });
 

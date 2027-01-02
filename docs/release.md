@@ -77,7 +77,7 @@ Every host keeps its sessions' stats on the device either way: the TV app, and a
 7. The store forms change with M9: see "M9: stats" in [store-listing.md](store-listing.md) and the check in [families-check.md](families-check.md). Update them before the M9 builds go to testers.
 
 ### 8. Sentry crash reports (you, sentry1, optional)
-Crash reports go to Sentry only after the adult on that device says yes, and the answer can be changed later: in Settings on the phone, on the Stats screen on the TV. The app sends no user id, name, email, IP address, screenshot or view hierarchy, and removes player names from what it reports. **An empty or missing DSN turns crash reporting off in that build**, which is what dev builds, local builds and tests get.
+Crash reports go to Sentry only after the adult on that device says yes, and the answer can be changed later: in Settings on the phone, on the Stats screen on the TV. The app sends no name, email, screenshot or view hierarchy and adds no IP address, and removes player names from what it reports. Where Sentry's library would put an id of the user or the installation, every device sends the same word, `player`. File paths in a report can hold the folder name the system picked for that install. **An empty or missing DSN turns crash reporting off in that build**, which is what dev builds, local builds and tests get.
 
 Two Sentry projects, one per app: `thumbparty-phone` (the phone and tablet app) and `thumbparty-tv` (the TV app, Android TV and Windows). Both in the US region, as in [sentry-consent.md](design/sentry-consent.md).
 1. Create both projects at https://sentry.io.

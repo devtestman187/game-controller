@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,12 @@ const _dsn = 'https://example-public-key@example.invalid/1';
 const _release = '1.0.0+1';
 const _environment = 'test';
 
+/// Never asked for: the reporter here is a stand-in.
+Future<Directory> _noFolder() async => throw StateError('no folder');
+
+/// A cache folder with nothing stored in it.
+Future<Directory> _emptyCache() async => Directory('no-such-cache');
+
 void main() {
   late FakeCrashReporter fake;
 
@@ -22,11 +29,19 @@ void main() {
     CrashReports.use(fake);
   });
 
-  Future<FakeCrashReporter> startCrash({bool? consent, String dsn = _dsn}) async {
-    SharedPreferences.setMockInitialValues({'crashConsent': ?consent});
+  Future<FakeCrashReporter> startCrash({bool? consent, bool? oldConsent, String dsn = _dsn}) async {
+    SharedPreferences.setMockInitialValues({'crashConsent2': ?consent, 'crashConsent': ?oldConsent});
     final prefs = await SharedPreferences.getInstance();
     final reporter = FakeCrashReporter();
-    await startCrashReporting(prefs: prefs, dsn: dsn, release: _release, environment: _environment, reporter: reporter);
+    await startCrashReporting(
+      prefs: prefs,
+      dsn: dsn,
+      release: _release,
+      environment: _environment,
+      filesFolder: _noFolder,
+      cacheFolder: _emptyCache,
+      reporter: reporter,
+    );
     return reporter;
   }
 
@@ -111,6 +126,12 @@ void main() {
 
     test('leaves reports off when nobody answered yet', () async {
       final reporter = await startCrash();
+      expect(reporter.enabled, isFalse);
+      expect(reporter.enableCount, 0);
+    });
+
+    test('starts nothing on a yes given under the old words', () async {
+      final reporter = await startCrash(oldConsent: true);
       expect(reporter.enabled, isFalse);
       expect(reporter.enableCount, 0);
     });

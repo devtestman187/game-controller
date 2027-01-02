@@ -37,6 +37,10 @@ rc=$?
 ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: ' "$out" && grep -qx held "$fake/lock-seen" && [ ! -d "$MACHINE_LOCK_DIR" ] && ok=1
 verdict lock-gone-after-fail-exit "$ok"
+# emu-night-test.sh runs beside this one: a shared log mixes their lines and fails either of them by chance.
+ok=0
+grep -qF "(log $dir/night/emu-night.log)" "$out" && ok=1
+verdict log-in-the-tests-own-folder "$ok"
 
 # A lock held by a live process (this test's own pid) makes the night wait; the cap clock starts after the wait.
 # The releaser holds the lock 15 s. The 100 s cap never trips. N < 15 needs the night's own work under 15 s

@@ -12,7 +12,9 @@ abstract final class ConsentText {
       'Thumb Party can send crash reports to its developer through Sentry, so bugs get fixed. Nothing is '
       'sent until someone says yes.\n\n'
       'A report holds the error, where in the app it happened, the app version, the platform and operating '
-      'system version, and the device model. No names, email addresses or account IDs are sent.\n\n'
+      'system version, and the device model. It also includes technical details about the device that help find '
+      'the cause, such as memory, storage, battery level, screen size, processor and kind of connection (Wi-Fi or '
+      'not). No names, email addresses or account IDs are sent.\n\n'
       'Sentry stores the reports for the developer in the United States. You can change this at any time in '
       'settings (on the screen, on the Stats screen). The privacy policy explains it in full.';
 

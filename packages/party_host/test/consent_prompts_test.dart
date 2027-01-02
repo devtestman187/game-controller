@@ -21,6 +21,17 @@ void main() {
   ProviderContainer consentContainer(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byKey(const Key('ask'))));
 
+  test('the crash prompt names the device details a report holds', () {
+    expect(
+      ConsentText.crashBody,
+      contains(
+        'and the device model. It also includes technical details about the device that help find the cause, '
+        'such as memory, storage, battery level, screen size, processor and kind of connection (Wi-Fi or not). '
+        'No names',
+      ),
+    );
+  });
+
   testWidgets('with no DSN in the build, the launch asks only about stats', (tester) async {
     final fake = await pumpHost(tester, screen: const _AskScreen());
     await tester.tap(find.byKey(const Key('ask')));
@@ -33,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     final container = consentContainer(tester);
     expect(container.read(prefsProvider).getBool('statsConsent'), isTrue);
-    expect(container.read(prefsProvider).getBool('crashConsent'), isNull);
+    expect(container.read(prefsProvider).getBool('crashConsent2'), isNull);
     expect(fake.stats.consents, [true], reason: 'the running host\'s stats follow the answer');
 
     // Both questions are answered now (the crash one was never asked), so the
@@ -64,7 +75,7 @@ void main() {
     final container = consentContainer(tester);
     expect(container.read(consentProvider).crash, isTrue);
     expect(container.read(consentProvider).stats, isFalse);
-    expect(container.read(prefsProvider).getBool('crashConsent'), isTrue);
+    expect(container.read(prefsProvider).getBool('crashConsent2'), isTrue);
     expect(container.read(prefsProvider).getBool('statsConsent'), isFalse);
     expect(crash.enabled, isTrue, reason: 'the yes turns reports on at once');
     expect(fake.stats.consents, [false]);
@@ -107,7 +118,7 @@ void main() {
   /// saved, and the reporter never touched.
   void expectUnanswered(ProviderContainer ref) {
     expect(ref.read(consentProvider).crash, isNull, reason: 'the question is still open');
-    expect(ref.read(prefsProvider).getBool('crashConsent'), isNull, reason: 'nothing was saved');
+    expect(ref.read(prefsProvider).getBool('crashConsent2'), isNull, reason: 'nothing was saved');
     expect(crash.enableCount, 0);
     expect(crash.disableCount, 0, reason: 'the reporter was left as it was');
   }
@@ -120,7 +131,7 @@ void main() {
 
     expect(find.byKey(const Key('crashConsentDialog')), findsNothing, reason: 'the answer closes the prompt');
     expect(ref.read(consentProvider).crash, isFalse);
-    expect(ref.read(prefsProvider).getBool('crashConsent'), isFalse);
+    expect(ref.read(prefsProvider).getBool('crashConsent2'), isFalse);
     expect(crash.disableCount, 1, reason: 'the answer reaches the reporter once');
     expect(crash.enableCount, 0, reason: 'no never starts reports');
     expect(crash.enabled, isFalse);

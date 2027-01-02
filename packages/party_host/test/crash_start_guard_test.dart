@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
@@ -9,6 +11,12 @@ class _FailingReporter extends FakeCrashReporter {
   @override
   Future<void> enable() async => throw StateError('cannot start');
 }
+
+/// Never asked for: the reporters here are stand-ins.
+Future<Directory> _noFolder() async => throw StateError('no folder');
+
+/// A cache folder with nothing stored in it.
+Future<Directory> _emptyCache() async => Directory('no-such-cache');
 
 void main() {
   late FlutterExceptionHandler? savedOnError;
@@ -26,7 +34,15 @@ void main() {
     SharedPreferences.setMockInitialValues({'crashConsent': true});
     final prefs = await SharedPreferences.getInstance();
     final reporter = _FailingReporter();
-    await startCrashReporting(prefs: prefs, dsn: 'x', release: '1', environment: 'test', reporter: reporter);
+    await startCrashReporting(
+      prefs: prefs,
+      dsn: 'x',
+      release: '1',
+      environment: 'test',
+      filesFolder: _noFolder,
+      cacheFolder: _emptyCache,
+      reporter: reporter,
+    );
     expect(reporter.enabled, isFalse);
   });
 
@@ -34,7 +50,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     FlutterError.onError = null;
-    await startCrashReporting(prefs: prefs, dsn: '', release: '1', environment: 'test', reporter: FakeCrashReporter());
+    await startCrashReporting(
+      prefs: prefs,
+      dsn: '',
+      release: '1',
+      environment: 'test',
+      filesFolder: _noFolder,
+      cacheFolder: _emptyCache,
+      reporter: FakeCrashReporter(),
+    );
     final presented = <FlutterErrorDetails>[];
     final presentErrorBefore = FlutterError.presentError;
     FlutterError.presentError = presented.add;

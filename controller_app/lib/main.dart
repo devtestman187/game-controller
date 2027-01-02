@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/app_info.dart';
@@ -86,6 +87,7 @@ bool _opensNewGame() {
 /// question, and the crash reporter is made — off until this phone says yes,
 /// and only a build with a DSN can send a report. Returns the reporter, which
 /// the root scope provides so the Settings switch turns it on and off live.
+@visibleForTesting
 Future<party.CrashReporter> consentAtStartup(
   SharedPreferences prefs, {
   required bool opensNewGame,
@@ -101,6 +103,8 @@ Future<party.CrashReporter> consentAtStartup(
     environment: kDebugMode ? 'debug' : 'production',
     // A phone that goes to the new game stays off here: its answers are the game's own (AppLink).
     start: !opensNewGame,
+    filesFolder: getApplicationSupportDirectory,
+    cacheFolder: getTemporaryDirectory,
   );
 }
 
