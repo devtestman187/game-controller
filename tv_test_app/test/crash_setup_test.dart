@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
@@ -42,6 +44,11 @@ void main() {
     // path_provider's support folder is Android's filesDir, where the library
     // keeps its installation file.
     expect(started.filesFolder, getApplicationSupportDirectory);
+  });
+
+  test('the Android library keeps no network breadcrumbs', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, matches(RegExp(r'"io\.sentry\.breadcrumbs\.network-events"\s+android:value="false"')));
   });
 
   test('a build with no DSN sends nothing even after a yes', () async {

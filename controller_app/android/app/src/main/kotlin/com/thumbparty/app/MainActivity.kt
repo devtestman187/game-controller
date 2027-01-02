@@ -6,6 +6,7 @@ import android.view.Surface
 import android.os.BatteryManager
 import android.os.PowerManager
 import android.os.Process
+import com.thumbparty.crash.CrashFilter
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +14,16 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Asked for by party_host right before it starts the crash library.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.thumbparty/crash_filter")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "install") {
+                    CrashFilter.install()
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         // The one native channel: haptics (ticks and the TV's events, lib/src/haptics.dart) and
         // the device status for Diagnostics (lib/src/device_status.dart).
         val haptics = Haptics(applicationContext)

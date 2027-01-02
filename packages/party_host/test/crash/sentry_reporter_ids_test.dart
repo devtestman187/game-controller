@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/crash/sentry_reporter.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -31,13 +32,18 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  SentryCrashReporter reporterWith(Future<Directory> Function()? filesFolder, {int? failsAt}) {
+  SentryCrashReporter reporterWith(
+    Future<Directory> Function()? filesFolder, {
+    int? failsAt,
+    Future<void> Function()? crashFilter,
+  }) {
     var scopes = 0;
     return SentryCrashReporter(
       dsn: 'https://made-up@127.0.0.1/1',
       release: '1.2.3',
       environment: 'debug',
       filesFolder: filesFolder,
+      crashFilter: crashFilter ?? () async => calls.add('filter'),
       start: (configure) async {
         calls.add('start');
         if (installation.existsSync()) heldAtStart = installation.readAsStringSync();
@@ -89,6 +95,57 @@ void main() {
       expect(reporter.enabled, isFalse);
     });
 
+    test('the report filter is put in before the start', () async {
+      await reporterWith(() async => folder).enable();
+      expect(calls.take(2), ['filter', 'start']);
+    });
+
+    test('no start when the filter cannot be put in', () async {
+      final reporter = reporterWith(() async => folder, crashFilter: () async => throw StateError('made up'));
+      await expectLater(reporter.enable(), throwsStateError);
+      expect(calls, isEmpty);
+      expect(reporter.enabled, isFalse);
+    });
+
+    test('the filter is asked for on the channel the apps answer', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('com.thumbparty/crash_filter');
+      final methods = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        methods.add(call.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final reporter = SentryCrashReporter(
+        dsn: 'https://made-up@127.0.0.1/1',
+        release: '1.2.3',
+        environment: 'debug',
+        filesFolder: () async => folder,
+        start: (configure) async => configure(options),
+        scope: (callback) async => callback(scope),
+      );
+      await reporter.enable();
+      expect(methods, ['install']);
+    });
+
+    test('a breadcrumb outside the list is not kept at all', () async {
+      await reporterWith(() async => folder).enable();
+      final keep = options.beforeBreadcrumb!;
+      expect(keep(Breadcrumb(category: 'network.event'), Hint()), isNull);
+      expect(keep(Breadcrumb(category: 'app.lifecycle', data: {'state': 'background'}), Hint()), isNotNull);
+    });
+
+    test('a Dart report leaves without the boot time and the culture block', () async {
+      await reporterWith(() async => folder).enable();
+      final event = SentryEvent()
+        ..contexts.device = SentryDevice(model: 'Made Up 1', bootTime: DateTime.utc(2027))
+        ..contexts.culture = SentryCulture(locale: 'en');
+      final sent = await options.beforeSend!(event, Hint());
+      expect(sent!.contexts.device!.toJson(), {'model': 'Made Up 1'});
+      expect(sent.contexts.culture, isNull);
+    });
+
     test('the app context is left alone', () async {
       await reporterWith(() async => folder).enable();
       expect(scope.contexts['app'], isNull);
@@ -102,6 +159,7 @@ void main() {
       await reporter.enable();
       expect(reporter.enabled, isTrue);
       expect(folder.listSync(), isEmpty);
+      expect(calls, isNot(contains('filter')));
     });
   }
 

@@ -1,0 +1,244 @@
+package com.thumbparty.crash;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+import io.sentry.Breadcrumb;
+import io.sentry.EventProcessor;
+import io.sentry.Hint;
+import io.sentry.Sentry;
+import io.sentry.SentryEnvelope;
+import io.sentry.SentryEvent;
+import io.sentry.SentryOptions;
+import io.sentry.protocol.App;
+import io.sentry.protocol.Device;
+import io.sentry.protocol.OperatingSystem;
+import io.sentry.protocol.SentryId;
+import io.sentry.transport.ITransport;
+import io.sentry.transport.RateLimiter;
+import java.nio.charset.StandardCharsets;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import org.junit.After;
+import org.junit.Test;
+
+/**
+ * An event goes through the library's real client. A plain JVM test: javac this and CrashFilter against
+ * the sentry jar and junit. No Android classes are used.
+ *
+ * The event processor in the options stands in for the Android library's own, which fills the device
+ * block after the global scope's processors have run.
+ */
+public class CrashFilterTest {
+    private final List<SentryEvent> sent = new ArrayList<>();
+
+    @After
+    public void close() {
+        Sentry.close();
+    }
+
+    private void start(SentryOptions.BeforeSendCallback own) {
+        Sentry.init(options -> {
+            options.setDsn("http://key@127.0.0.1:9/1");
+            options.setEnableExternalConfiguration(false);
+            options.setShutdownTimeoutMillis(0);
+            options.setBeforeSend((event, hint) -> {
+                SentryEvent result = own == null ? event : own.execute(event, hint);
+                if (result != null) sent.add(result);
+                return result;
+            });
+            options.addEventProcessor(new EventProcessor() {
+                @Override
+                public SentryEvent process(SentryEvent event, Hint hint) {
+                    fill(event);
+                    return event;
+                }
+            });
+            options.setTransportFactory((o, details) -> new ITransport() {
+                public void send(SentryEnvelope envelope, Hint hint) {}
+                public void flush(long timeout) {}
+                public RateLimiter getRateLimiter() { return null; }
+                public void close(boolean isRestarting) {}
+                public void close() {}
+            });
+        });
+    }
+
+    private static void fill(SentryEvent event) {
+        Device device = new Device();
+        device.setManufacturer("Maker");
+        device.setModel("Made Up 1");
+        device.setMemorySize(10L);
+        device.setFreeMemory(5L);
+        device.setLowMemory(true);
+        device.setBatteryLevel(88f);
+        device.setConnectionType("wifi");
+        device.setId("player");
+        device.setName("Ann's tablet");
+        device.setTimezone(TimeZone.getTimeZone("UTC"));
+        device.setLocale("en_US");
+        device.setBootTime(new Date(0));
+        device.setBatteryTemperature(27f);
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("a_new_key", 1);
+        device.setUnknown(extra);
+        event.getContexts().setDevice(device);
+
+        App app = new App();
+        app.setAppName("A");
+        app.setAppVersion("1.0");
+        app.setAppBuild("1");
+        app.setInForeground(true);
+        app.setAppStartTime(new Date(0));
+        app.setPermissions(Collections.singletonMap("x", "granted"));
+        app.setSplitApks(true);
+        event.getContexts().setApp(app);
+
+        OperatingSystem os = new OperatingSystem();
+        os.setName("Android");
+        os.setVersion("12");
+        os.setBuild("b");
+        os.setKernelVersion("k");
+        os.setRooted(false);
+        event.getContexts().setOperatingSystem(os);
+        Map<String, Object> linux = new HashMap<>();
+        linux.put("name", "Linux");
+        linux.put("a_new_key", 1);
+        event.getContexts().put("os_linux", linux);
+        event.getContexts().put("culture", Collections.singletonMap("timezone", "UTC"));
+
+        event.setTag("event.origin", "android");
+        event.setTag("isSideLoaded", "true");
+        event.setTag("installerStore", "s");
+
+        event.setBreadcrumbs(new ArrayList<>());
+        event.addBreadcrumb(crumb("app.lifecycle", "state", "foreground"));
+        event.addBreadcrumb(crumb("network.event", "signal_strength", -61));
+        event.addBreadcrumb(crumb("device.event", "action", "DOCK_EVENT"));
+        event.addBreadcrumb(crumb("device.event", "action", "LOW_MEMORY"));
+        Breadcrumb battery = crumb("device.event", "action", "BATTERY_CHANGED");
+        battery.setData("level", 88);
+        battery.setData("charging", false);
+        battery.setData("a_new_key", 1);
+        event.addBreadcrumb(battery);
+    }
+
+    private static Breadcrumb crumb(String category, String key, Object value) {
+        Breadcrumb crumb = new Breadcrumb();
+        crumb.setCategory(category);
+        crumb.setData(key, value);
+        return crumb;
+    }
+
+    private SentryEvent capture() {
+        Sentry.captureEvent(new SentryEvent());
+        assertEquals(1, sent.size());
+        return sent.remove(0);
+    }
+
+    private static void assertFiltered(SentryEvent event) {
+        Device device = event.getContexts().getDevice();
+        assertEquals("Maker", device.getManufacturer());
+        assertEquals("Made Up 1", device.getModel());
+        assertEquals(Long.valueOf(10), device.getMemorySize());
+        assertEquals(Long.valueOf(5), device.getFreeMemory());
+        assertEquals(Boolean.TRUE, device.isLowMemory());
+        assertEquals(Float.valueOf(88), device.getBatteryLevel());
+        assertEquals("wifi", device.getConnectionType());
+        assertEquals("player", device.getId());
+        assertNull(device.getName());
+        assertNull(device.getTimezone());
+        assertNull(device.getLocale());
+        assertNull(device.getBootTime());
+        assertNull(device.getBatteryTemperature());
+        assertNull(device.getUnknown());
+
+        App app = event.getContexts().getApp();
+        assertEquals("A", app.getAppName());
+        assertEquals("1.0", app.getAppVersion());
+        assertEquals("1", app.getAppBuild());
+        assertEquals(Boolean.TRUE, app.getInForeground());
+        assertNotNull(app.getAppStartTime());
+        assertNull(app.getPermissions());
+        assertNull(app.getSplitApks());
+
+        OperatingSystem os = event.getContexts().getOperatingSystem();
+        assertEquals("Android", os.getName());
+        assertEquals("12", os.getVersion());
+        assertEquals("b", os.getBuild());
+        assertEquals("k", os.getKernelVersion());
+        assertEquals(Boolean.FALSE, os.isRooted());
+        assertEquals(Collections.singletonMap("name", "Linux"), event.getContexts().get("os_linux"));
+        assertNull(event.getContexts().get("culture"));
+
+        assertEquals(Collections.singletonMap("event.origin", "android"), event.getTags());
+
+        List<Breadcrumb> crumbs = event.getBreadcrumbs();
+        assertEquals(3, crumbs.size());
+        assertEquals("foreground", crumbs.get(0).getData("state"));
+        assertEquals("LOW_MEMORY", crumbs.get(1).getData("action"));
+        assertEquals(88, crumbs.get(2).getData("level"));
+        assertEquals(false, crumbs.get(2).getData("charging"));
+        assertNull(crumbs.get(2).getData("a_new_key"));
+    }
+
+    @Test
+    public void whatTheLibraryAddsAfterTheScopeIsFiltered() {
+        CrashFilter.install();
+        start(null);
+        assertFiltered(capture());
+    }
+
+    @Test
+    public void aSecondStartAfterAStopStillFilters() {
+        CrashFilter.install();
+        start(null);
+        capture();
+        Sentry.close();
+        CrashFilter.install();
+        start(null);
+        assertFiltered(capture());
+    }
+
+    @Test
+    public void installingTwiceDoesNotWrapTwice() {
+        int[] calls = {0};
+        CrashFilter.install();
+        CrashFilter.install();
+        start((event, hint) -> {
+            calls[0]++;
+            return event;
+        });
+        capture();
+        capture();
+        assertEquals(2, calls[0]);
+        assertEquals(CrashFilter.Filtered.class, Sentry.getCurrentScopes().getOptions().getBeforeSend().getClass());
+        CrashFilter.Filtered filtered = (CrashFilter.Filtered) Sentry.getCurrentScopes().getOptions().getBeforeSend();
+        assertEquals(false, filtered.own instanceof CrashFilter.Filtered);
+    }
+
+    @Test
+    public void theLibrarysOwnCallbackRunsFirstAndMayDrop() {
+        CrashFilter.install();
+        start((event, hint) -> null);
+        SentryId id = Sentry.captureEvent(new SentryEvent());
+        assertEquals(SentryId.EMPTY_ID, id);
+    }
+
+    @Test
+    public void aFailureInsideDropsTheReport() {
+        CrashFilter.install();
+        start((event, hint) -> {
+            throw new IllegalStateException("made up");
+        });
+        assertEquals(SentryId.EMPTY_ID, Sentry.captureEvent(new SentryEvent()));
+    }
+}

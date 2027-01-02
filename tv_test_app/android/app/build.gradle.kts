@@ -23,6 +23,9 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    // CrashFilter, shared by every app (party_host calls it before crash reports start).
+    sourceSets.getByName("main").java.srcDir("../../../packages/party_host/android_shared/java")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

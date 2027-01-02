@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'crash_reporter.dart';
@@ -24,10 +25,14 @@ class SentryCrashReporter implements CrashReporter {
     required this.release,
     required this.environment,
     this.filesFolder,
+    @visibleForTesting this._crashFilter = _installCrashFilter,
     @visibleForTesting this._start = _startSentry,
     @visibleForTesting this._scope = sentryScope,
     @visibleForTesting this._close = Sentry.close,
   });
+
+  /// Puts CrashFilter.java in front of the Android library's own reports.
+  final Future<void> Function() _crashFilter;
 
   /// The app's files folder (`getApplicationSupportDirectory`), which the app
   /// hands in; an Android build without it does not start.
@@ -55,7 +60,12 @@ class SentryCrashReporter implements CrashReporter {
   @override
   Future<void> enable() async {
     if (dsn.isEmpty || _isEnabled) return;
-    if (defaultTargetPlatform == TargetPlatform.android) await _nameTheInstallation();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _nameTheInstallation();
+      // Without the filter the library's reports would carry the time zone and
+      // more, so a failure here means no start.
+      await _crashFilter();
+    }
     await _start((options) {
       options
         ..dsn = dsn
@@ -126,6 +136,9 @@ class SentryCrashReporter implements CrashReporter {
 
 Future<void> _startSentry(FlutterOptionsConfiguration configure) => SentryFlutter.init(configure);
 
+/// Answered by each app's MainActivity.
+Future<void> _installCrashFilter() => const MethodChannel('com.thumbparty/crash_filter').invokeMethod<void>('install');
+
 /// The library only logs what [callback] throws, and does nothing at all when
 /// it is not running. Both are errors here, so the reporter closes it.
 @visibleForTesting
@@ -160,7 +173,8 @@ SentryEvent? _scrubBeforeSend(SentryEvent event, Hint hint) {
 Breadcrumb? _scrubBeforeBreadcrumb(Breadcrumb? breadcrumb, Hint hint) {
   if (breadcrumb == null) return null;
   try {
-    return Breadcrumb.fromJson(scrubEvent(breadcrumb.toJson(), CrashReports.playerNames));
+    final kept = scrubBreadcrumb(breadcrumb.toJson(), CrashReports.playerNames);
+    return kept == null ? null : Breadcrumb.fromJson(kept);
   } on Object {
     return null;
   }

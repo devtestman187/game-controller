@@ -47,14 +47,13 @@ void main() {
               {'type': 'StateError', 'value': 'Ann sent a bad move'},
             ],
           },
-          'breadcrumbs': {
-            'values': [
-              {
-                'message': 'Ann joined',
-                'data': {'player': 'Ann', 'round': 2},
-              },
-            ],
-          },
+          'breadcrumbs': [
+            {
+              'category': 'app.lifecycle',
+              'message': 'Ann joined',
+              'data': {'state': 'Ann'},
+            },
+          ],
         },
         {'Ann'},
       );
@@ -65,14 +64,142 @@ void main() {
             {'type': 'StateError', 'value': '[name] sent a bad move'},
           ],
         },
-        'breadcrumbs': {
-          'values': [
-            {
-              'message': '[name] joined',
-              'data': {'player': '[name]', 'round': 2},
-            },
-          ],
+        'breadcrumbs': [
+          {
+            'category': 'app.lifecycle',
+            'message': '[name] joined',
+            'data': {'state': '[name]'},
+          },
+        ],
+      });
+    });
+
+    test('a device block keeps only the listed keys, a new one is dropped', () {
+      final kept = <String, Object?>{
+        'manufacturer': 'Maker',
+        'model': 'Made Up 1',
+        'brand': 'made',
+        'family': 'Made',
+        'model_id': 'B1',
+        'archs': ['arm64-v8a'],
+        'chipset': 'Chip',
+        'processor_count': 8,
+        'processor_frequency': 2000.0,
+        'simulator': false,
+        'memory_size': 10,
+        'free_memory': 5,
+        'low_memory': true,
+        'storage_size': 20,
+        'free_storage': 7,
+        'battery_level': 88.0,
+        'charging': false,
+        'screen_width_pixels': 100,
+        'screen_height_pixels': 50,
+        'screen_density': 2.0,
+        'screen_dpi': 320,
+        'orientation': 'landscape',
+        'connection_type': 'wifi',
+        'online': true,
+      };
+      final scrubbed = scrubEvent({
+        'contexts': {
+          'device': {
+            ...kept,
+            'id': 'player',
+            'name': "Ann's tablet",
+            'timezone': 'Made/Up',
+            'locale': 'en_US',
+            'boot_time': '2027-01-01T00:00:00Z',
+            'battery_temperature': 27.6,
+            'a_new_key': 1,
+          },
         },
+      }, {});
+      expect(scrubbed, {
+        'contexts': {'device': kept},
+      });
+    });
+
+    test('app, os, context names, tags are allow-listed', () {
+      final scrubbed = scrubEvent({
+        'contexts': {
+          'app': {
+            'app_name': 'A',
+            'app_version': '1.2.3',
+            'in_foreground': true,
+            'app_start_time': '2027-01-01T00:00:00Z',
+            'permissions': {'x': 'granted'},
+            'is_split_apks': true,
+          },
+          'os': {
+            'name': 'Android',
+            'version': '12',
+            'build': 'b',
+            'kernel_version': 'k',
+            'rooted': false,
+            'a_new_key': 1,
+          },
+          'trace': {'trace_id': 't'},
+          'culture': {'timezone': 'Made/Up', 'locale': 'en'},
+          'accessibility': {'bold_text': true},
+          'flutter_context': {'x': 1},
+          'dart_context': {'x': 1},
+        },
+        'tags': {
+          'event.origin': 'android',
+          'event.environment': 'java',
+          'where': 'flutterError',
+          'isSideLoaded': 'true',
+          'installerStore': 's',
+        },
+      }, {});
+      expect(scrubbed, {
+        'contexts': {
+          'app': {
+            'app_name': 'A',
+            'app_version': '1.2.3',
+            'in_foreground': true,
+            'app_start_time': '2027-01-01T00:00:00Z',
+          },
+          'os': {'name': 'Android', 'version': '12', 'build': 'b', 'kernel_version': 'k', 'rooted': false},
+          'trace': {'trace_id': 't'},
+        },
+        'tags': {'event.origin': 'android', 'event.environment': 'java', 'where': 'flutterError'},
+      });
+    });
+
+    test('only app front and back, low memory and battery breadcrumbs stay', () {
+      final front = {
+        'category': 'app.lifecycle',
+        'data': {'state': 'foreground'},
+      };
+      final low = {
+        'category': 'device.event',
+        'message': 'Low memory',
+        'data': {'action': 'LOW_MEMORY'},
+      };
+      final battery = {
+        'category': 'device.event',
+        'data': {'action': 'BATTERY_CHANGED', 'level': 88, 'charging': false},
+      };
+      final scrubbed = scrubEvent({
+        'breadcrumbs': [
+          front,
+          {
+            'category': 'network.event',
+            'data': {'signal_strength': -61},
+          },
+          {
+            'category': 'device.event',
+            'data': {'action': 'DOCK_EVENT'},
+          },
+          {'category': 'device.screen', 'message': 'Screen size changed'},
+          low,
+          battery,
+        ],
+      }, {});
+      expect(scrubbed, {
+        'breadcrumbs': [front, low, battery],
       });
     });
 
