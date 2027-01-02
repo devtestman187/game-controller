@@ -2,6 +2,11 @@
 ## record, the outbox and a made-up store.
 extends "res://tests/stats_wired_case.gd"
 
+const Codec := preload("res://scripts/join/codec.gd")
+const AppFile := preload("res://scripts/stats/app_file.gd")
+const NameFile := preload("res://scripts/party/name_file.gd")
+const TextFile := preload("res://scripts/text_file.gd")
+
 ## Everything a phone hands in, as its keys in a record's player entry.
 const HANDED: Array[String] = ["install", "device", "join", "errors", "fun", "ping", "settings"]
 
@@ -137,3 +142,105 @@ func test_a_party_without_a_yes_leaves_no_end_time_behind() -> void:
 		check(not info.is_empty(), "the second party is kept")
 		check(not info.has("afterS"), "afterS after a party with answer '%s': %s" % [first, info.get("afterS")])
 		_close()
+
+
+## A tally as any program on the line could write it: through the codec, and to the host only if it passes.
+func _send_raw(player: int, part: String, mode: String, data: Dictionary) -> void:
+	var text := JSON.stringify({"v": Codec.VERSION, "t": "tally", "n": _next_n, "part": part, "mode": mode, "data": data})
+	_next_n += 1
+	var decoded := Codec.decode(text.to_utf8_buffer())
+	if decoded.message != null:
+		_page.server.stats.take(player, decoded.message)
+
+
+## Every part once with something that is not on the list, and once with something that is.
+func _send_unlisted(player: int) -> void:
+	for part: String in ["pr", "nm", "so", "rp", "hs", "hm"]:
+		_send_raw(player, part, "rally", {"left": 2, "alice": 3})
+		_send_raw(player, part, "rally", {"empty": 1, "anna_meier": 1})
+		_send_raw(player, part, "rally", {"right": 1.0e12})
+		_send_raw(player, part, "rally", {"right": "bobby"})
+	_send_raw(player, "play", "rally", {"t": 3, "carol": 1})
+	_send_raw(player, "play", "rally", {"t": 1.0e12})
+	_send_raw(player, "device", "", {"kind": "phone", "name": "carol"})
+	_send_raw(player, "device", "", {"camera": 1.0e9})
+	_send_raw(player, "device", "", {"tilt": "carol"})
+	_send_raw(player, "join", "", {"tries": 1.0e12})
+	_send_raw(player, "join", "", {"tookS": "carol"})
+	_send_raw(player, "join", "", {"tries": 2})
+	_send_raw(player, "fail", "", {"carol": 1})
+	_send_raw(player, "more", "", {"errors": 1.0e12})
+	_send_raw(player, "more", "", {"fun": 9})
+	_send_raw(player, "more", "", {"fun": "carol"})
+	_send_raw(player, "more", "", {"mood": 1})
+
+
+func test_only_listed_names_and_plain_numbers_reach_a_record() -> void:
+	_fresh_files()
+	_answer("yes")
+	_open_app(1)
+	_page.server.stats.take(1, Wire.Message.share(true))
+	_send_unlisted(1)
+	_whole_party()
+	var text := _kept_text()
+	for word: String in ["alice", "anna_meier", "bobby", "carol", "mood", "000000000"]:
+		check(not text.contains(word), "'%s' is in the record" % word)
+	var entry := _entry(_kept_record(), 1)
+	var rally := _in(_in(entry, "touch"), "rally")
+	for part: String in ["pr", "nm", "so", "rp", "hs", "hm"]:
+		var buttons := _in(rally, part).keys()
+		buttons.sort()
+		eq(buttons, ["empty", "left"], "buttons of '%s'" % part)
+	eq(_in(entry, "join"), {"tries": 2.0}, "join")
+	check(not entry.has("errors") and not entry.has("fun"), "no errors nor fun out of range")
+	_close()
+
+
+func test_a_phone_that_says_no_or_nothing_is_nowhere() -> void:
+	_fresh_files()
+	_answer("yes")
+	_open_app(3)
+	# 1 wins every game: they agreed, handed things in, and then said no. 3 never answers.
+	_say_all(1)
+	_page.server.stats.take(1, Wire.Message.share(false))
+	_page.server.stats.take(2, Wire.Message.share(true))
+	for silent: int in [1, 3]:
+		_send_raw(silent, "device", "", {"model": "Made-up"})
+		_send_raw(silent, "more", "", {"errors": 7, "fun": 3})
+	_whole_party()
+	await _until(func() -> bool: return _requests.size() >= 1)
+	var record := _kept_record()
+	eq(_numbers_of(record.get("players", [])), [2], "players in the record")
+	var rounds: Array = record.get("rounds", [])
+	eq(rounds.size(), 3, "rounds")
+	for held: Dictionary in rounds:
+		eq(_numbers_of(held.get("each", [])), [2], "entries of a round")
+		for key: String in ["winner", "winners", "leads", "gapS"]:
+			check(not held.has(key), "a round holds '%s'" % key)
+	eq(_requests.size(), 1, "requests")
+	for text: String in [_kept_text()] + _requests:
+		check(not text.contains("Made-up"), "what they handed in is there")
+	_close()
+
+
+func test_no_players_name_and_no_devices_own_name_goes_out() -> void:
+	var app := AppFile.default_path
+	_fresh_files()
+	_answer("yes")
+	AppFile.default_path = FOLDER.path_join("from_app.json")
+	TextFile.new(AppFile.default_path).put(JSON.stringify({"version": AppFile.VERSION,
+		"device": {"kind": "phone", "model": "Made-up", "name": "Quillon's phone", "owner": "Quillon"}}))
+	NameFile.new().keep("Quillon")
+	_open_app(3)
+	for player in _party_now().players:
+		player.name = "Zebedee%d" % player.number
+		_page.server.stats.take(player.number, Wire.Message.share(true))
+	_whole_party()
+	await _until(func() -> bool: return _requests.size() >= 1)
+	check(_kept_text().contains("Made-up"), "the device's facts are read")
+	eq(_requests.size(), 1, "requests")
+	for text: String in [_kept_text()] + _requests:
+		for word: String in ["Zebedee", "Quillon"]:
+			check(not text.contains(word), "'%s' goes out" % word)
+	_close()
+	AppFile.default_path = app

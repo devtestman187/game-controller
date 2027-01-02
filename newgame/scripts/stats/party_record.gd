@@ -195,6 +195,10 @@ func hand_over() -> void:
 		out["start"] = start
 	if install != "":
 		out["install"] = install
+	# Known only as the players are asked for, so the party's beginning may have gone without it.
+	if not device.is_empty():
+		var on: Dictionary = out["host"]
+		on["device"] = device
 	out.merge(extra, true)
 	var yes: bool = _held["allowed"]
 	_record = {}

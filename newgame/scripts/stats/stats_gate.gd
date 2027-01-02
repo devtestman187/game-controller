@@ -16,6 +16,7 @@ const PageTimes := preload("res://scripts/stats/page_times.gd")
 const PhoneStats := preload("res://scripts/stats/phone_stats.gd")
 const HostStats := preload("res://scripts/stats/host_stats.gd")
 const TitleSeen := preload("res://scripts/stats/title_seen.gd")
+const HandedCut := preload("res://scripts/stats/handed_cut.gd")
 
 ## After the recorder (100), so that a record handed over in this picture is in the outbox when the lobby sends.
 const AFTER_THE_RECORDER := 200
@@ -117,7 +118,7 @@ func _gather(record: PartyRecord, stats: HostStats) -> void:
 			var value: Variant = said[key]
 			# After the host has cleared a party's counts, the empty ones must not replace what was collected.
 			if typeof(value) != TYPE_DICTIONARY or value != {}:
-				handed[key] = value
+				handed[key] = HandedCut.touch(value) if key == "touch" else value
 		record.set_player(number, handed)
 
 
