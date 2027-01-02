@@ -11,6 +11,9 @@ const SavedJson := preload("res://scripts/party/saved_json.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 const Readability := preload("res://tests/readability.gd")
+const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
+const TitleGate := preload("res://scripts/party/screens/title_gate.gd")
+const FakeWorld := preload("res://tests/title_fake_world.gd")
 
 const QUESTION := "Continue your party?"
 const PHONE := Vector2i(844, 390)
@@ -192,6 +195,58 @@ func test_a_tv_asks_at_start_and_the_remotes_ok_goes_on_without_pressing_the_boa
 	for i in 3:
 		page.host.picture(PICTURE_MS)
 		await tree.process_frame
+	_on_the_board_with_all_away()
+
+
+## A start of the app with a saved party and nothing answered about data sharing, the title's show still playing.
+func _open_unanswered(kind: Page.Kind) -> FakeWorld:
+	var world := FakeWorld.new()
+	world.over = false
+	TitleGate.default_world = func() -> FakeWorld: return world
+	SharingGate.later_said = false
+	await _open(kind)
+	return world
+
+
+## "Data sharing" is all there is: no host, so no server or network, no question, and the save is untouched.
+func _only_data_sharing(save: PackedByteArray) -> void:
+	check(_seen("SharingPage") != null, "the page Data sharing is up")
+	eq(page.host, null, "no host behind it")
+	eq(_words("GoOnTitle"), "", "no question behind it")
+	eq(FileAccess.get_file_as_bytes(HostPage.default_save_path), save, "the save is untouched")
+
+
+func test_a_tv_asks_about_data_sharing_before_its_saved_party() -> void:
+	_save_a_party()
+	var save := FileAccess.get_file_as_bytes(HostPage.default_save_path)
+	var world := await _open_unanswered(Page.Kind.TV)
+	eq(_seen("SharingPage"), null, "not while the show plays")
+	eq(page.host, null, "and no party yet")
+	world.over = true
+	await settle()
+	_only_data_sharing(save)
+	await _tap("Later")
+	if not _asked():
+		return
+	await _key(KEY_ENTER)
+	_on_the_board_with_all_away()
+
+
+func test_a_phone_asks_about_data_sharing_before_its_saved_party() -> void:
+	_save_a_party()
+	var save := FileAccess.get_file_as_bytes(HostPage.default_save_path)
+	var world := await _open_unanswered(Page.Kind.PHONE)
+	await _tap("Host")
+	_only_data_sharing(save)
+	world.over = true
+	await _tap("Crash_yes")
+	await _tap("Stats_no")
+	await _tap("Done")
+	eq(page.host, null, "the title again")
+	await _tap("Host")
+	if not _asked():
+		return
+	await _tap("GoOn")
 	_on_the_board_with_all_away()
 
 

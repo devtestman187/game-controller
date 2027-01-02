@@ -155,12 +155,13 @@ func test_never_over_a_join() -> void:
 	check(page.joining.is_open() and not _up(page), "no page over a join")
 
 
-func test_never_before_a_saved_party_goes_on() -> void:
+func test_a_saved_party_file_does_not_skip_the_page() -> void:
 	var file := FileAccess.open(HostPage.default_save_path, FileAccess.WRITE)
 	file.store_string("{}")
 	file.close()
 	var page := await _start(Page.Kind.TV)
-	check(not _up(page) and page.host != null, "a TV with a saved party goes straight on")
+	check(_up(page), "the page at the start of a TV with a saved party")
+	_nowhere(page, "before the answer")
 
 
 func test_settings_has_the_button_and_back_returns() -> void:

@@ -7,7 +7,6 @@ signal added
 ## The way in that waited for the answer, to be asked for again.
 signal resumed(way: StringName)
 
-const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Pages := preload("res://scripts/party/screens/shell_pages.gd")
 const SharingPage := preload("res://scripts/party/screens/sharing_page.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
@@ -51,9 +50,6 @@ func holds(way: StringName) -> bool:
 	if not tv:
 		_open_first()
 		return true
-	# A saved party goes on first: never a page between it and its players.
-	if FileAccess.file_exists(HostPage.default_save_path):
-		return false
 	_way = way
 	return true
 
