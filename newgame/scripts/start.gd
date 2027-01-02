@@ -259,7 +259,7 @@ func _is_party() -> bool:
 ## Inside the phone app the engine must never quit, so there this does nothing.
 func _leave() -> void:
 	if not flags.embedded:
-		quit_app.call()
+		preload("res://scripts/device.gd").leave(quit_app)
 
 
 func _notification(what: int) -> void:
