@@ -13,8 +13,8 @@ const CAR_SPEED_DEFAULT := 2.0
 ## The bump strength setting's range: 0 is today's bump, 1 the strong kick.
 const BUMP_STRENGTH_MIN := 0.0
 const BUMP_STRENGTH_MAX := 2.0
-## Where a player starts: the strong kick.
-const BUMP_STRENGTH_DEFAULT := 1.0
+## Where a player starts: between the strong kick, which players hardly notice, and the strongest.
+const BUMP_STRENGTH_DEFAULT := 1.5
 ## The lap counts a host can choose.
 const LAP_CHOICES: Array[int] = [3, 5, 7, 10]
 ## The car size setting's range, as a share of the model as drawn. It changes the picture, never the rules.

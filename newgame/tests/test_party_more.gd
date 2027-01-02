@@ -35,7 +35,7 @@ func _bump() -> String:
 	return label.text if label != null else "(none)"
 
 
-func test_bump_strength_steps_on_the_page_and_defaults_sets_it_to_one() -> void:
+func test_bump_strength_steps_on_the_page_and_defaults_sets_it_to_one_and_a_half() -> void:
 	await _more(false, '{"bump_strength":1.75}')
 	eq(_bump(), "1.75", "shown as saved")
 	await _press("bump_strength_plus")
@@ -45,9 +45,11 @@ func test_bump_strength_steps_on_the_page_and_defaults_sets_it_to_one() -> void:
 	await _press("bump_strength_minus")
 	await _press("bump_strength_minus")
 	eq(_saved().bump_strength, 1.5, "two steps down")
+	await _press("bump_strength_minus")
+	eq(_saved().bump_strength, 1.25, "under the start value")
 	await _press("Normal")
-	eq(_saved().bump_strength, 1.0, "Defaults")
-	eq(_bump(), "1", "shown")
+	eq(_saved().bump_strength, 1.5, "Defaults")
+	eq(_bump(), "1.5", "shown")
 
 
 func test_the_row_stands_right_under_car_speed() -> void:
@@ -65,14 +67,14 @@ func test_the_row_stands_right_under_car_speed() -> void:
 
 func test_a_party_has_the_four_race_rows_and_only_the_approved_words() -> void:
 	await _more(false)
-	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "2", "3", "5", "7", "Back", "Bump strength", "Car speed",
+	var want: Array[String] = ["+", "+", "-", "-", "1.5", "10", "2", "3", "5", "7", "Back", "Bump strength", "Car speed",
 			"Defaults", "Laps", "Light", "More", "Off", "Steering help", "Strong"]
 	eq(_texts(), want, "words")
 
 
 func test_playing_alone_adds_the_shape_rows() -> void:
 	await _more(true)
-	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+	var want: Array[String] = ["+", "+", "-", "-", "1.5", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
 			"Both", "Bump strength", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")

@@ -33,10 +33,10 @@ func test_the_rules_have_no_kick_unless_a_race_asks() -> void:
 	eq(RallySettings.new().kick_strength, 0.0, "the rules' default")
 
 
-func test_a_new_player_and_a_file_from_before_start_at_one() -> void:
-	eq(Options.new().bump_strength, 1.0, "a new race")
-	eq(_loaded(""), 1.0, "no file")
-	eq(_loaded('{"car_speed": 3, "car_size": 0.6, "help": 2, "laps": 7}'), 1.0, "saved before this setting")
+func test_a_new_player_and_a_file_from_before_start_at_one_and_a_half() -> void:
+	eq(Options.new().bump_strength, 1.5, "a new race")
+	eq(_loaded(""), 1.5, "no file")
+	eq(_loaded('{"car_speed": 3, "car_size": 0.6, "help": 2, "laps": 7}'), 1.5, "saved before this setting")
 
 
 func test_the_row_is_under_car_speed_from_zero_to_two_in_quarters() -> void:
@@ -58,9 +58,9 @@ func test_the_choice_is_saved_and_comes_back() -> void:
 	eq(_loaded('{"bump_strength": 0}'), 0.0, "none at all is a choice")
 
 
-func test_a_broken_value_means_one() -> void:
+func test_a_broken_value_means_the_start_value() -> void:
 	for value: String in ['"2"', "true", "null", "2.25", "-0.25", "[1]"]:
-		eq(_loaded('{"bump_strength": %s, "laps": 7}' % value), 1.0, "from " + value)
+		eq(_loaded('{"bump_strength": %s, "laps": 7}' % value), 1.5, "from " + value)
 
 
 func test_the_race_takes_the_strength_and_clamps_it() -> void:
@@ -74,7 +74,7 @@ func test_the_race_takes_the_strength_and_clamps_it() -> void:
 		eq(scene.session.sim.settings.kick_strength, spec[1], "from %s" % spec[0])
 
 
-func test_the_panels_row_steps_and_reset_brings_one_back() -> void:
+func test_the_panels_row_steps_and_reset_brings_the_start_value_back() -> void:
 	var scene := await _race('{"bump_strength": 0.5}')
 	scene.start_card.sliders_pressed.emit()
 	await settle()
@@ -83,8 +83,8 @@ func test_the_panels_row_steps_and_reset_brings_one_back() -> void:
 	panel.plus[ROW].pressed.emit()
 	eq(Sliders.load_from(scene.race_file).bump_strength, 0.75, "one step, saved")
 	panel.reset.pressed.emit()
-	eq(panel.shown[ROW].text, "1", "shown after Reset")
-	eq(Sliders.load_from(scene.race_file).bump_strength, 1.0, "saved after Reset")
+	eq(panel.shown[ROW].text, "1.5", "shown after Reset")
+	eq(Sliders.load_from(scene.race_file).bump_strength, 1.5, "saved after Reset")
 	panel.back.pressed.emit()
 	scene.start_card.start_pressed.emit()
-	eq(scene.session.sim.settings.kick_strength, 1.0, "the next race")
+	eq(scene.session.sim.settings.kick_strength, 1.5, "the next race")

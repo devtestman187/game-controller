@@ -45,7 +45,7 @@ func test_a_party_with_phones_has_the_shape_rows_as_the_page_is_made() -> void:
 func test_a_party_with_phones_has_the_shape_rows_and_only_the_approved_words() -> void:
 	phone_rows = true
 	await _more(false)
-	var want: Array[String] = ["+", "+", "-", "-", "1", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
+	var want: Array[String] = ["+", "+", "-", "-", "1.5", "10", "1:30", "2", "2:00", "3", "3:00", "5", "7", "Back",
 			"Both", "Bump strength", "Car speed", "Defaults", "Easy", "Games","Hard", "Laps", "Light", "Mixed", "More", "Off", "One team",
 			"Puzzle time", "Puzzles", "Rally", "Shape Race", "Steering help", "Strong"]
 	eq(_texts(), want, "words")

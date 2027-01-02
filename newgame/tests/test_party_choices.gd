@@ -142,11 +142,11 @@ func _kick() -> float:
 func test_the_bump_strength_picked_in_more_is_what_the_race_runs_with() -> void:
 	_forget()
 	await _shell()
-	# Start value 1, two steps of 0.25 up.
-	await _choose(["bump_strength_plus", "bump_strength_plus"] as Array[String])
+	# Start value 1.5, one step of 0.25 up.
+	await _choose(["bump_strength_plus"] as Array[String])
 	await _press(page.setup, "Start")
 	await _raced()
-	eq(_kick(), 1.5, "kick strength")
+	eq(_kick(), 1.75, "kick strength")
 
 
 # As More saves: it writes the file and the host reads its choices again.
@@ -156,7 +156,7 @@ func test_a_bump_strength_saved_by_more_reaches_the_same_partys_next_race() -> v
 	await _press(page.lobby, "Start")
 	await _press(page.setup, "Start")
 	await _raced()
-	eq(_kick(), 1.0, "the first race, at the start value")
+	eq(_kick(), 1.5, "the first race, at the start value")
 	var other := Options.new()
 	other.bump_strength = 0.25
 	Sliders.save(other, page.race_file)
