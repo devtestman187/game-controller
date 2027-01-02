@@ -14,7 +14,7 @@ const STEP_S := 0.016
 ## The effects' files by kind (2 firework, 1 show, 4 + 6 + 4 + 4 crowds, 3 tire, 2 gravel, 2 bump, 1 hedge, 1 takeoff,
 ## 1 landing, 2 boost, 2 bolt, 1 count, 1 go), the engines' 8 types of 6 loops and the Rally's 66 lines with 3 numbered
 ## takes each.
-const EFFECT_FILES := 37
+const EFFECT_FILES := 42
 const ENGINE_FILES := 48
 const RALLY_LINES := 66
 const SHAPE_LINES := 23
