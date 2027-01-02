@@ -1,5 +1,6 @@
 ## "Settings": it adds the title's button, opens the page over the hidden title or lobby, and the name page from there.
-## "Data sharing" is its own gate's (sharing_gate.gd), reached from here, as are its Back and its place. Every screen has something to set: "Colorblind mode" if nothing else.
+## "Data sharing" is its own gate's (sharing_gate.gd), reached from here, as are its Back and its place. "Credits" and
+## its "Licenses" open from here too. Every screen has something to set: "Colorblind mode" if nothing else.
 extends RefCounted
 
 const Device := preload("res://scripts/device.gd")
@@ -10,6 +11,8 @@ const Title := preload("res://scripts/party/screens/title_page.gd")
 const SettingsPage := preload("res://scripts/party/screens/settings_page.gd")
 const NamePage := preload("res://scripts/party/screens/name_page.gd")
 const MusicPage := preload("res://scripts/party/screens/music_page.gd")
+const CreditsPage := preload("res://scripts/party/screens/credits_page.gd")
+const LicensesPage := preload("res://scripts/party/screens/licenses_page.gd")
 const NameFile := preload("res://scripts/party/name_file.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const PartyAlone := preload("res://scripts/party/party_alone.gd")
@@ -27,6 +30,8 @@ static var default_graphics_path := "user://graphics.json"
 var page: SettingsPage
 var namer: NamePage
 var music: MusicPage
+var credits: CreditsPage
+var licenses: LicensesPage
 ## "Data sharing", also the one of the first start.
 var sharing: SharingGate
 
@@ -60,8 +65,9 @@ func offer(title: Title, phone: bool, graphics: Graphics, safe: Variant, race: R
 	return _graphics
 
 
-## One step back: from the typed name to the list, from the name page, "Sound" or "Data sharing" to Settings, from
-## Settings to the page under it; at the first start "Data sharing" to the title. False when none of them is open.
+## One step back: from the typed name to the list, from "Licenses" to "Credits", from the name page, "Sound", "Credits"
+## or "Data sharing" to Settings, from Settings to the page under it; at the first start "Data sharing" to the title.
+## False when none of them is open.
 func go_back() -> bool:
 	if sharing.go_back():
 		return true
@@ -69,6 +75,10 @@ func go_back() -> bool:
 		namer.go_back()
 	elif music != null:
 		_close_music()
+	elif licenses != null:
+		_close_licenses()
+	elif credits != null:
+		_close_credits()
 	elif page != null:
 		_close()
 	else:
@@ -78,7 +88,7 @@ func go_back() -> bool:
 
 ## The page a press would land on; null where Settings is not open.
 func front_page() -> Control:
-	return Pages.in_front([sharing.page, namer, music, page])
+	return Pages.in_front([sharing.page, namer, music, licenses, credits, page])
 
 
 func open_over(behind: Control, refocus: Callable) -> void:
@@ -89,6 +99,7 @@ func open_over(behind: Control, refocus: Callable) -> void:
 	page.back_chosen.connect(_close)
 	page.name_chosen.connect(_open_namer)
 	page.music_chosen.connect(_open_music)
+	page.credits_chosen.connect(_open_credits)
 	page.sharing_chosen.connect(func() -> void: sharing.open(page, page.focus_sharing, true))
 	# The test pages take the place of the party's page: over a lobby they would send everybody home.
 	var title := behind as Title
@@ -106,6 +117,10 @@ func drop() -> void:
 		_drop_namer()
 	if music != null:
 		_drop_music()
+	if licenses != null:
+		_drop_licenses()
+	if credits != null:
+		_drop_credits()
 	if page != null:
 		_drop_page()
 
@@ -173,9 +188,54 @@ func _drop_music() -> void:
 	music = null
 
 
+func _open_credits() -> void:
+	credits = CreditsPage.new()
+	credits.back_chosen.connect(_close_credits)
+	credits.licenses_chosen.connect(_open_licenses)
+	page.visible = false
+	Pages.open(_shell, credits)
+	_lay_out()
+	credits.show_page()
+
+
+func _close_credits() -> void:
+	_drop_credits()
+	page.visible = true
+	page.focus_credits()
+
+
+func _drop_credits() -> void:
+	Pages.close(credits)
+	credits = null
+
+
+func _open_licenses() -> void:
+	licenses = LicensesPage.new()
+	licenses.back_chosen.connect(_close_licenses)
+	credits.visible = false
+	Pages.open(_shell, licenses)
+	_lay_out()
+	licenses.show_page()
+
+
+func _close_licenses() -> void:
+	_drop_licenses()
+	credits.visible = true
+	credits.focus_licenses()
+
+
+func _drop_licenses() -> void:
+	Pages.close(licenses)
+	licenses = null
+
+
 func _lay_out() -> void:
 	var area := SafeArea.of(_shell.get_viewport(), _safe)
 	sharing.lay_out(area)
+	if credits != null:
+		credits.lay_out(area)
+	if licenses != null:
+		licenses.lay_out(area)
 	if music != null:
 		music.lay_out(area)
 	if page != null:

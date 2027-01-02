@@ -35,10 +35,13 @@ func _look(root: Control, screen: Array, page_name: String) -> void:
 	await _frames()
 	var size: Vector2i = screen[0]
 	_walked.append(page_name)
-	for fault in Checks.faults(root, Vector2(size), screen[1]):
+	var faults := Checks.faults(root, Vector2(size), screen[1])
+	for fault in faults:
 		# The race's ranking has no panel by design: its contrast is measured on the real picture, as in
 		# test_race_party_hud.gd.
 		if fault.begins_with("Rank") and fault.ends_with("no background panel over 3D"):
+			continue
+		if fault.begins_with("LicenseText") and _is_scrolled_past(fault, faults):
 			continue
 		_found.append("%s %dx%d %s" % [page_name, size.x, size.y, fault])
 	for arg in OS.get_cmdline_user_args():
@@ -50,6 +53,15 @@ func _look(root: Control, screen: Array, page_name: String) -> void:
 			await RenderingServer.frame_post_draw
 			var image := view.get_texture().get_image()
 			image.save_png("%s/%s-%d.png" % [arg.substr(8), page_name, size.x])
+
+
+## The licenses scroll: by design their text is cut at the view's edges, runs past two lines and off the screen, and a
+## block that runs off the screen has no paper behind all of it, so its contrast is the other blocks' to show.
+func _is_scrolled_past(fault: String, faults: Array[String]) -> bool:
+	if fault.ends_with("clipped") or fault.ends_with(" lines") or fault.contains(": off screen"):
+		return true
+	var off := fault.get_slice(":", 0) + ": off screen"
+	return fault.contains(": contrast") and faults.any(func(other: String) -> bool: return other.begins_with(off))
 
 
 ## Says every fault in a line of its own, and fails once per walk.

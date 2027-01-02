@@ -51,10 +51,19 @@ func _steps(count: int) -> void:
 	await _frames()
 
 
-## Settings and its data sharing page, over the title.
+## Settings, its credits and licenses and its data sharing page, over the title.
 func _settings(root: Shell, screen: Array, who: String) -> void:
 	(root.title.settings as Button).pressed.emit()
 	await _look(root, screen, who + "-settings")
+	var credits := root.find_child("Credits", true, false) as Button
+	check(credits != null, "the Credits button")
+	if credits != null:
+		credits.pressed.emit()
+		await _look(root, screen, who + "-credits")
+		root.settings.credits.licenses_chosen.emit()
+		await _look(root, screen, who + "-licenses")
+		check(root.go_back() and root.go_back(), "back to Settings")
+		await _frames()
 	var sharing := root.find_child("DataSharing", true, false) as Button
 	check(sharing != null, "the data sharing button")
 	if sharing != null:

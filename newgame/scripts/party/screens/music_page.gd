@@ -10,10 +10,11 @@ const Focus := preload("res://scripts/party/screens/party_focus.gd")
 const MusicRow := preload("res://scripts/party/screens/music_row.gd")
 const Choices := preload("res://scripts/sound/music_choices.gd")
 const PageStick := preload("res://scripts/party/screens/page_stick.gd")
+const CreditWords := preload("res://scripts/party/screens/credit_words.gd")
 
 const TITLE_WORDS := "Sound"
-const CREDIT_WORDS := "Music made with ACE Music - acemusic.ai"
-const VOICES_CREDIT_WORDS := "Hosts' voices made with AI: Qwen3-TTS and dots.tts"
+const CREDIT_WORDS := CreditWords.MUSIC
+const VOICES_CREDIT_WORDS := CreditWords.VOICES
 ## The left column's rows, whose choices are short; the others stand in the right one, names over their buttons.
 const LEFT: Array[String] = [Choices.VOLUME_KEY, Choices.SOUNDS_KEY, Choices.VOICES_KEY]
 ## Buttons here are at least this high and wide.

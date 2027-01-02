@@ -1,6 +1,7 @@
 ## "Settings": on a phone the name, Shape Race's stick, the race's camera and tilt, "Colorblind mode" and the picture
 ## switches this machine offers; on a big screen "Colorblind mode" and the switches. It writes the same files as the
-## trial pages, with their own code, and only when a value changes. "Sound" in the other corner leads to its own page.
+## trial pages, with their own code, and only when a value changes. "Sound" in the other corner and "Credits" at the end
+## of the foot lead to their own pages.
 ## An iPhone's has "Test pages" too, quiet on the top line, away from all that a child sets here.
 extends Control
 
@@ -8,6 +9,7 @@ signal back_chosen
 signal name_chosen
 signal music_chosen
 signal sharing_chosen
+signal credits_chosen
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -26,6 +28,7 @@ const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const Knob := preload("res://scripts/shape/shape_knob.gd")
 const PageStick := preload("res://scripts/party/screens/page_stick.gd")
 const SharingPage := preload("res://scripts/party/screens/sharing_page.gd")
+const Foot := preload("res://scripts/party/screens/settings_foot.gd")
 
 const STICK_KEY := "stick_size"
 const NAME_WORDS := "Your name"
@@ -41,17 +44,12 @@ const SIDE := 0.03
 const COLUMN_GAP := 0.03
 const SWITCH_HIGH := 0.16
 const SWITCH_HIGH_UNDER_CARDS := 0.13
-const SWITCH_TEXT := 0.05
 ## Under cards, the "Colorblind mode" line's height in card lines: more than one, so that its dots are large enough to
 ## point at. Less where the other cards would lose their finger's room.
 const COLOR_LINES := 1.25
-## The least room between a switch's words and each of its sides, as a share of its width.
-const SWITCH_ROOM := 0.04
 const FLOATING_WORDS := "Floating stick"
 const MOTION_WORDS := "Extra smooth"
 const UPSCALE_WORDS := "Sharper picture"
-## A switch alone on a big screen: its share of the safe width.
-const SWITCH_WIDE := 0.4
 ## "Test pages" between the page's name and "Sound": its gap to each as a share of the safe width, its least height for
 ## a finger and the most its text takes of the safe height.
 const TEST_GAP := 0.025
@@ -69,6 +67,7 @@ var music_button := Parts.button("Sound", "Sound")
 var _floating := Parts.button("FloatingStick", "")
 var _motion := Parts.button("Motion", "")
 var _upscale := Parts.button("Upscale", "")
+var _credits := Parts.button("Credits", "Credits")
 ## A big screen's, with the switches; a phone's is in the name's card. Null where there is nothing to ask.
 var _sharing: Button
 ## Null where the page does not offer it.
@@ -111,6 +110,8 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 		_sharing = Parts.button("DataSharing", SHARING_WORDS)
 		_sharing.pressed.connect(sharing_chosen.emit)
 		add_child(_sharing)
+	_credits.pressed.connect(credits_chosen.emit)
+	add_child(_credits)
 	_floating.visible = phone
 	_motion.visible = graphics.offers_high()
 	_upscale.visible = graphics.offers_upscale()
@@ -120,6 +121,11 @@ func _init(phone: bool, graphics: Graphics, race: RaceFile, tuning: GraphicsFile
 ## Back from "Data sharing".
 func focus_sharing() -> void:
 	(find_child("DataSharing", true, false) as Button).grab_focus()
+
+
+## Back from "Credits".
+func focus_credits() -> void:
+	_credits.grab_focus()
 
 
 ## Before the page is laid out.
@@ -294,46 +300,34 @@ func _lay_out_test_pages(area: Rect2, corner: Rect2) -> void:
 		_test_pages.add_theme_stylebox_override(state, flat)
 
 
+func _foot_rows() -> Array[Array]:
+	return Foot.rows(_switches(), _sharing, _credits, _phone)
+
+
 ## A big screen: the switches stand along the foot, and "Colorblind mode" in the middle of the room over them, as high
 ## as its pictures at their widest, or all that room.
 func _lay_out_big(area: Rect2, top: float, bottom: float, high: float) -> void:
-	var count := Parts.switch_rows(_switches(), _sharing, _phone).size()
+	var count := _foot_rows().size()
 	var gap := area.size.y * GAP
-	var block := high * count + gap * maxi(count - 1, 0)
+	var block := high * count + gap * (count - 1)
 	_lay_out_switches(area, bottom - block, high)
-	var under := bottom - block - gap if count > 0 else bottom
+	var under := bottom - block - gap
 	var wide := area.size.x * (1.0 - SIDE * 2.0)
 	var size := Vector2(wide, minf(under - top, _colors.high_for(wide, area)))
 	var at := Vector2(area.position.x + area.size.x * SIDE, (top + under - size.y) / 2.0)
 	_colors.lay_out(Rect2(at, size), area, false)
 
 
-## A phone's switches share one line along the foot; a big screen's rows stand one under another from `top`, each centered.
+## The buttons along the foot, with one text size that fits each switch in its longer state.
 func _lay_out_switches(area: Rect2, top: float, high: float) -> void:
-	var gap := area.size.x * COLUMN_GAP
-	var step := high + area.size.y * GAP
-	var rows := Parts.switch_rows(_switches(), _sharing, _phone)
-	for i in rows.size():
-		var row: Array = rows[i]
-		var wide := (area.size.x * (1.0 - SIDE * 2.0) - gap * (row.size() - 1)) / maxi(row.size(), 1) if _phone \
-			else area.size.x * SWITCH_WIDE
-		var left := area.get_center().x - (wide * row.size() + gap * (row.size() - 1)) / 2.0
-		for j in row.size():
-			Parts.place(row[j], Rect2(Vector2(left + (wide + gap) * j, top + step * i), Vector2(wide, high)), SWITCH_TEXT, area)
-	_fit_switches(_switches(), int(area.size.y * SWITCH_TEXT))
-
-
-## One text size for all the switches: the largest, up to px, that leaves every one its room in its longer state.
-func _fit_switches(shown: Array[Button], px: int) -> void:
+	Foot.lay_out(_foot_rows(), _credits, area, Vector2(top, high), _phone)
+	var shown := _switches()
+	shown.append(_credits)
+	var longest := PackedStringArray()
 	for b in shown:
-		var longest: String = b.text if b == _sharing else \
-			{_floating: FLOATING_WORDS, _motion: MOTION_WORDS, _upscale: UPSCALE_WORDS}[b] + ": Off"
-		var font := b.get_theme_font("font")
-		while px > 1 and font.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
-				> b.size.x * (1.0 - SWITCH_ROOM * 2.0):
-			px -= 1
-	for b in shown:
-		b.add_theme_font_size_override("font_size", px)
+		longest.append(b.text if b == _sharing or b == _credits else \
+			{_floating: FLOATING_WORDS, _motion: MOTION_WORDS, _upscale: UPSCALE_WORDS}[b] + ": Off")
+	Foot.fit(shown, longest, int(area.size.y * Foot.TEXT))
 
 
 func _lay_out_cards(area: Rect2, top: float, bottom: float) -> void:
@@ -358,7 +352,7 @@ func _lines() -> Array[Array]:
 	for i in range(0, _cards.size(), 2):
 		out.append(_cards[i].buttons + _cards[i + 1].buttons)
 	out.append(_colors.buttons)
-	out.append_array(Parts.switch_rows(_switches(), _sharing, _phone))
+	out.append_array(_foot_rows())
 	return out
 
 
