@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,15 +41,19 @@ void installCrashHandlers() {
 /// and sends reports only when this instance said yes and [dsn] is not empty.
 ///
 /// [prefs] holds the instance's answer, [release] and [environment] describe
-/// the build, and the returned reporter is the one now in use.
+/// the build, [filesFolder] gives the app's files folder (see
+/// [SentryCrashReporter.filesFolder]), and the returned reporter is the one now
+/// in use.
 Future<CrashReporter> startCrashReporting({
   required SharedPreferences prefs,
   required String dsn,
   required String release,
   required String environment,
+  required Future<Directory> Function() filesFolder,
   CrashReporter? reporter,
 }) async {
-  final chosen = reporter ?? SentryCrashReporter(dsn: dsn, release: release, environment: environment);
+  final chosen =
+      reporter ?? SentryCrashReporter(dsn: dsn, release: release, environment: environment, filesFolder: filesFolder);
   CrashReports.use(chosen);
   installCrashHandlers();
   if (prefs.getBool(crashConsentKey) == true && dsn.isNotEmpty) {

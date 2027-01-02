@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/testing.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tvtest/src/app_info.dart';
 import 'package:tvtest/src/tv_host_setup.dart';
@@ -33,6 +34,14 @@ void main() {
     // only thing a test can read, and they are what the reports carry.
     expect(sentry.release, appWithBuild(appVersion, buildNumber), reason: 'the phone\'s "version+build" format');
     expect(sentry.environment, 'debug', reason: 'flutter test runs a debug build');
+  });
+
+  test('the app hands the crash reporter its files folder', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final started = await tvStartCrashReporting(prefs) as SentryCrashReporter;
+    // path_provider's support folder is Android's filesDir, where the library
+    // keeps its installation file.
+    expect(started.filesFolder, getApplicationSupportDirectory);
   });
 
   test('a build with no DSN sends nothing even after a yes', () async {

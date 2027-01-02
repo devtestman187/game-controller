@@ -97,5 +97,6 @@ Future<CrashReporter> tvStartCrashReporting(SharedPreferences prefs, {CrashRepor
   release: appWithBuild(appVersion, buildNumber),
   // A debug build says so in its reports; every other build is a store one.
   environment: kDebugMode ? 'debug' : 'production',
+  filesFolder: getApplicationSupportDirectory,
   reporter: reporter,
 );

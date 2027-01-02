@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/app_info.dart';
@@ -22,7 +23,7 @@ Future<void> main() async {
   // Full screen, so the status bar doesn't take room from the pad.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final prefs = await SharedPreferences.getInstance();
-  final crashReporter = await _consentAtStartup(prefs);
+  final crashReporter = await consentAtStartup(prefs);
   // The look's shader, loaded before the first screen (M13 design section 6):
   // a slow device shows its splash a little longer rather than a stalled first
   // menu, and the Canvas fallback draws everything if it doesn't arrive.
@@ -70,13 +71,15 @@ Future<void> main() async {
 /// question, and the crash reporter is made — off until this phone says yes,
 /// and only a build with a DSN can send a report. Returns the reporter, which
 /// the root scope provides so the Settings switch turns it on and off live.
-Future<party.CrashReporter> _consentAtStartup(SharedPreferences prefs) async {
+@visibleForTesting
+Future<party.CrashReporter> consentAtStartup(SharedPreferences prefs) async {
   await migrateLegacyStats(prefs);
   return party.startCrashReporting(
     prefs: prefs,
     dsn: sentryDsn,
     release: appWithBuild(appVersion, buildNumber),
     environment: kDebugMode ? 'debug' : 'production',
+    filesFolder: getApplicationSupportDirectory,
   );
 }
 

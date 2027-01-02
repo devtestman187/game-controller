@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,9 @@ const _dsn = 'https://example-public-key@example.invalid/1';
 const _release = '1.0.0+1';
 const _environment = 'test';
 
+/// Never asked for: the reporter here is a stand-in.
+Future<Directory> _noFolder() async => throw StateError('no folder');
+
 void main() {
   late FakeCrashReporter fake;
 
@@ -26,7 +30,14 @@ void main() {
     SharedPreferences.setMockInitialValues({'crashConsent': ?consent});
     final prefs = await SharedPreferences.getInstance();
     final reporter = FakeCrashReporter();
-    await startCrashReporting(prefs: prefs, dsn: dsn, release: _release, environment: _environment, reporter: reporter);
+    await startCrashReporting(
+      prefs: prefs,
+      dsn: dsn,
+      release: _release,
+      environment: _environment,
+      filesFolder: _noFolder,
+      reporter: reporter,
+    );
     return reporter;
   }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -22,9 +23,17 @@ class SentryCrashReporter implements CrashReporter {
     required this.dsn,
     required this.release,
     required this.environment,
+    this.filesFolder,
     @visibleForTesting this._start = _startSentry,
     @visibleForTesting this._scope = _onScope,
+    @visibleForTesting this._close = Sentry.close,
   });
+
+  /// The app's files folder (`getApplicationSupportDirectory`), which the app
+  /// hands in; an Android build without it does not start.
+  final Future<Directory> Function()? filesFolder;
+
+  final Future<void> Function() _close;
 
   final Future<void> Function(FlutterOptionsConfiguration) _start;
   final Future<void> Function(ScopeCallback) _scope;
@@ -46,6 +55,7 @@ class SentryCrashReporter implements CrashReporter {
   @override
   Future<void> enable() async {
     if (dsn.isEmpty || _isEnabled) return;
+    if (defaultTargetPlatform == TargetPlatform.android) await _nameTheInstallation();
     await _start((options) {
       options
         ..dsn = dsn
@@ -69,14 +79,33 @@ class SentryCrashReporter implements CrashReporter {
     // Without a user id, the library puts its own installation id on the
     // events its native code makes, which the scrubber never sees. One id for
     // everybody gives it no reason to.
-    await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
+    try {
+      await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
+      // The iPhone library's app block carries a hash of the vendor id, native
+      // crashes included. A new block with only the version replaces it.
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await _scope((scope) => scope.setContexts(SentryApp.type, SentryApp(version: release)));
+      }
+    } on Object {
+      // Not left running without it, where disable() would not reach it.
+      await _close();
+      rethrow;
+    }
     _isEnabled = true;
+  }
+
+  /// The Android library reads its installation id from this file and puts it
+  /// on reports. The same word on every device names no installation.
+  Future<void> _nameTheInstallation() async {
+    final folder = filesFolder;
+    if (folder == null) throw StateError('No files folder, so no crash reports.');
+    await File('${(await folder()).path}/INSTALLATION').writeAsString(_everybody, flush: true);
   }
 
   @override
   Future<void> disable() async {
     if (!_isEnabled) return;
-    await Sentry.close();
+    await _close();
     _isEnabled = false;
   }
 
