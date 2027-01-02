@@ -41,6 +41,7 @@ coverage-excerpt-test.sh | packages/game_kit/pubspec.yaml packages/test_game/pub
 debug-leftovers-test.sh | - | its own fixtures
 godot-app-test.sh | packages/godot_host/android controller_app/android tv_test_app/android newgame/project.godot | the module's and both apps' manifests and build scripts, and the paper color
 godot-keys-test.sh | packages/godot_host/android | compiles and runs AppFile.java; reads the module's build script and activity
+godot-crash-test.sh | packages/godot_host/android packages/party_host/android_shared controller_app/android tv_test_app/android | compiles and runs the module's crash classes with the shared CrashFilter.java; reads the module's sources and both apps' build scripts
 emu-night-lock-test.sh | controller_app/integration_test | the integration tests the night runs
 emu-night-test.sh | controller_app/integration_test tv_test_app/integration_test/city_night_emu_test.dart | the integration tests the night runs
 emulator-sh-test.sh | - | stubs
