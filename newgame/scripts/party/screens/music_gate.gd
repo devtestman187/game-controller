@@ -20,7 +20,7 @@ const SettingsGate := preload("res://scripts/party/screens/settings_gate.gd")
 
 ## The title and the get-ready card; the lobby, the teams and Settings; the goal, the results and the board; the
 ## winners' moment and the party's end.
-const PAGE_FILE := "dance-c.ogg"
+const PAGE_FILE := MusicList.PAGE_FILE
 const CALM_FILE := "calm-1.ogg"
 const TOWN_FILE := "town-1.ogg"
 const WIN_FILE := "pop-a.ogg"
@@ -64,6 +64,19 @@ func _init(settings: SettingsGate) -> void:
 	add_child(player)
 	add_child(effects)
 	add_child(hosts)
+
+
+## The title's player goes on as this gate's own, where it hangs: taken out of the tree it would stop.
+func take_over(held: MusicPlayer) -> void:
+	player.free()
+	player = held
+	# The player just freed had set the bus silent as it came up.
+	held.set_bus_again()
+
+
+func _exit_tree() -> void:
+	if player.get_parent() != self:
+		player.queue_free()
 
 
 ## Call every picture. `joined`: this device is somebody else's controller. `finger`: this screen can be touched.

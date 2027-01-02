@@ -12,6 +12,8 @@ const PATHS: Array[String] = [
 	"res://scripts/title/title_world.gd",
 	FRONT,
 ]
+## The title's music, read on a thread once the title stands; not in PATHS, which are read before it.
+const MUSIC := "res://scripts/title/title_music.gd"
 ## The two buttons of the title that are no way in: what the front says when one was pressed before the game was in.
 const SETTINGS := &"settings"
 const TEST_PAGES := &"test_pages"

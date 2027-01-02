@@ -88,6 +88,11 @@ var _handed := false
 var _held: Dictionary[String, bool] = {}
 var _bar: Panel = null
 var _fill: Panel = null
+## The title's music (title_music.gd), a child of the start page until the party's page takes it over; and what reads
+## its file, once the title stands.
+var _music: Node = null
+var _music_reader: CodeAhead = null
+var _away := false
 
 
 func _ready() -> void:
@@ -109,6 +114,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if reader != null:
 		reader.stop()
+	if _music_reader != null:
+		_music_reader.stop()
+	# Still here: no party page took it over.
+	if _music != null:
+		_music.queue_free()
 	# Handed over, the party's page holds the claim.
 	if not _handed:
 		graphics.release()
@@ -118,6 +128,8 @@ func _process(delta: float) -> void:
 	if reader == null:
 		_build()
 		return
+	# The title's first picture has been drawn by now.
+	_start_music()
 	_read(delta)
 	if _gone:
 		return
@@ -143,6 +155,11 @@ func _notification(what: int) -> void:
 	# A release that happens while the app is away is never heard.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_held.clear()
+	# A player made while the app is away has heard nothing of it; one that is there hears it itself.
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_away = true
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_away = false
 
 
 ## Back takes a waiting choice away, and does nothing once the party's page is on its way. False when nothing waits:
@@ -167,6 +184,10 @@ func given() -> Dictionary:
 
 ## The party's page has just been added over this one.
 func hand_to(page: Node) -> void:
+	var gate := page.find_child("MusicGate", false, false)
+	if _music != null and gate != null:
+		gate.call("take_over", _music)
+		_music = null
 	var page_title: Control = page.get("title")
 	if _choice == TitleList.SETTINGS:
 		var settings: Button = page_title.get("settings")
@@ -229,6 +250,19 @@ func _read(delta: float) -> void:
 	if not _code_in and _read_s >= READ_LIMIT_S:
 		push_warning("the title gave up reading at %d %%" % int(reader.share() * 100.0))
 		_code_in = true
+
+
+func _start_music() -> void:
+	if _music != null:
+		return
+	if _music_reader == null:
+		var paths: Array[String] = [TitleList.MUSIC]
+		_music_reader = CodeAhead.new(paths)
+	if not _music_reader.poll():
+		return
+	_music = (load(TitleList.MUSIC) as GDScript).new()
+	get_parent().add_child(_music, false, Node.INTERNAL_MODE_BACK)
+	_music.call("set_away", _away)
 
 
 func _ready_to_go() -> bool:
