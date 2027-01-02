@@ -35,6 +35,9 @@ const ANSWER_HIGH := 0.62
 const QUESTION_TEXT := 0.058
 const WORDS_TEXT := 0.044
 const SMALL_TEXT := 0.03
+## The words under a question are at most this share of the safe width, so that they stay at two lines on an iPad's
+## tall shape, where their share of the height alone makes them too wide.
+const WORDS_OF_WIDTH := 0.027
 ## The floor on a phone, where SMALL_TEXT of the height would be under it.
 const SMALL_LEAST_PX := 14
 
@@ -244,7 +247,8 @@ func _lay_out_cards(top: float, bottom: float) -> void:
 			Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
 		var wide := size.x - pad * 4.0 - answer.x * 2.0
 		_place_text(_heads[i], Rect2(pad, 0.0, wide, size.y * 0.36), QUESTION_TEXT)
-		_place_text(_bodies[i], Rect2(pad, size.y * 0.36, wide, size.y * 0.62), WORDS_TEXT)
+		_place_text(_bodies[i], Rect2(pad, size.y * 0.36, wide, size.y * 0.62),
+			minf(WORDS_TEXT, _area.size.x * WORDS_OF_WIDTH / high))
 		for c in 2:
 			var at := Vector2(size.x - pad - answer.x * (2 - c) - pad * (1 - c), (size.y - answer.y) / 2.0)
 			var b: Button = _answers[i][c]
