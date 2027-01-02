@@ -97,7 +97,7 @@ public final class Check {
         return CrashFiles.saidYes(folder);
     }
 
-    static final class Library implements CrashWatch.Reporter {
+    static class Library implements CrashWatch.Reporter {
         final List<String> calls = new ArrayList<>();
 
         public void start() {
@@ -206,6 +206,20 @@ public final class Check {
         new CrashWatch(unsent, true, quiet).look();
         same("no-sends-nothing", "[stop]", quiet.calls);
         same("no-empties-too", "", get(unsent, "errors.jsonl"));
+
+        File broken = folder();
+        put(broken, "data_sharing.json", YES);
+        put(broken, "errors.jsonl", "{\"text\":\"Made up\",\"script\":\"res://a.gd\",\"line\":7}\n");
+        Library cannot = new Library() {
+            public void start() {
+                super.start();
+                throw new NoClassDefFoundError("made up");
+            }
+        };
+        CrashWatch failing = new CrashWatch(broken, true, cannot);
+        failing.look();
+        failing.look();
+        same("failed-start-closes-and-stays-off", "[start, stop]", cannot.calls);
 
         put(unsent, "data_sharing.json", YES);
         Library none = new Library();
@@ -322,6 +336,7 @@ at() { grep -nF -- "$2" <<<"$1" | head -n 1 | cut -d: -f1; }
 order="$(at "$sender" 'CrashFilter.install()') $(at "$sender" 'SentryAndroid.init(') $(at "$sender" 'CrashFilter.arm()')"
 read -r install init arm <<<"$order"
 verdict filter-around-the-start "$([ -n "${arm:-}" ] && [ "$install" -lt "$init" ] && [ "$init" -lt "$arm" ] || echo "want install, init, arm; got lines $order")"
+verdict closed-after-a-failed-start "$([ "$(at "$sender" "started = true")" -lt "$(at "$sender" "SentryAndroid.init(")" ] || echo "started is set after the start")"
 
 printed="$(grep -nE 'Log\.|System\.(out|err)|printStackTrace|println|logger\.' <<<"$sender
 $(code "$src/CrashFiles.java")

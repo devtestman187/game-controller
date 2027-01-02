@@ -53,6 +53,8 @@ final class CrashSender implements CrashWatch.Reporter {
         String release = release();
         boolean debug = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         on = true;
+        // Before the start, so that a start that fails half way is closed too.
+        started = true;
         // The same filter the apps' own start gets: before the start, and armed right after it.
         CrashFilter.install();
         SentryAndroid.init(context, options -> {
@@ -76,7 +78,6 @@ final class CrashSender implements CrashWatch.Reporter {
         User everybody = new User();
         everybody.setId(CrashFiles.EVERYBODY);
         Sentry.setUser(everybody);
-        started = true;
     }
 
     @Override

@@ -19,6 +19,8 @@ public final class CrashWatch {
     private final Reporter reporter;
     // Null until the first look, so that a no at the start deletes what an earlier run stored.
     private Boolean on;
+    // The library could not start: it stays off until the app runs again.
+    private boolean broken;
 
     public CrashWatch(File folder, boolean hasAddress, Reporter reporter) {
         this.folder = folder;
@@ -29,9 +31,9 @@ public final class CrashWatch {
     /** Follows the answers and hands the game's errors on. Never throws. */
     public void look() {
         try {
-            boolean yes = hasAddress && CrashFiles.saidYes(folder);
+            boolean yes = hasAddress && !broken && CrashFiles.saidYes(folder);
             if (on == null || on != yes) {
-                if (yes) reporter.start();
+                if (yes) yes = started();
                 else reporter.stop();
                 on = yes;
             }
@@ -39,7 +41,20 @@ public final class CrashWatch {
                 if (yes) reporter.send(error.text, error.script, error.line);
             }
         } catch (RuntimeException failed) {
-            // A reporter that cannot start or stop never stops the game; the next look tries again.
+            // A reporter that cannot stop never stops the game; the next look tries again.
+        }
+    }
+
+    // Anything can go wrong in a library's start, a missing class too. Half started is closed again, so that no report
+    // leaves without its filter.
+    private boolean started() {
+        try {
+            reporter.start();
+            return true;
+        } catch (Throwable failed) {
+            broken = true;
+            reporter.stop();
+            return false;
         }
     }
 }
