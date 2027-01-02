@@ -40,6 +40,11 @@ Map<String, Object?> scrubEvent(Map<String, Object?> event, Set<String> names) {
   final scrubbed = _scrubMap(event, names)
     ..remove(_userKey)
     ..remove(_serverNameKey);
+  // The library's own device and app blocks name the installation.
+  if (scrubbed['contexts'] case final Map<String, Object?> contexts) {
+    if (contexts['device'] case final Map<String, Object?> device) device.remove('id');
+    if (contexts['app'] case final Map<String, Object?> app) app.remove('device_app_hash');
+  }
   return scrubbed;
 }
 

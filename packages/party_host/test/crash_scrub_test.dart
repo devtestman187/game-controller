@@ -76,6 +76,23 @@ void main() {
       });
     });
 
+    test('drops the installation ids a device context carries', () {
+      final report = <String, Object?>{
+        'contexts': {
+          'device': {'id': 'made-up-random-id', 'model': 'Made Up 1'},
+          'app': {'device_app_hash': 'made-up-hash', 'app_version': '1.2.3'},
+        },
+        'extra': {'id': 'kept'},
+      };
+      expect(scrubEvent(report, {}), {
+        'contexts': {
+          'device': {'model': 'Made Up 1'},
+          'app': {'app_version': '1.2.3'},
+        },
+        'extra': {'id': 'kept'},
+      });
+    });
+
     test('leaves a report with no player names as it was', () {
       final report = <String, Object?>{
         'message': 'P1 lost the game',

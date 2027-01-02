@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application>
+        <!-- Crash reports. The library starts only from code, after a yes: none of its providers runs at app start. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
+        <provider
+            android:name="io.sentry.android.core.SentryInitProvider"
+            android:authorities="${applicationId}.SentryInitProvider"
+            tools:node="remove" />
+        <provider
+            android:name="io.sentry.android.core.SentryPerformanceProvider"
+            android:authorities="${applicationId}.SentryPerformanceProvider"
+            tools:node="remove" />
+        <provider
+            android:name="io.sentry.ndk.SentryNdkPreloadProvider"
+            android:authorities="${applicationId}.SentryNdkPreloadProvider"
+            tools:node="remove" />
+        <provider
+            android:name="com.thumbparty.godothost.NoIdProvider"
+            android:authorities="${applicationId}.NoIdProvider"
+            android:exported="false"
+            android:initOrder="300" />
         <!-- Godot runs in its own process, so a Godot crash or exit cannot take
              the Flutter app down. Landscape like the TV app. -->
         <activity

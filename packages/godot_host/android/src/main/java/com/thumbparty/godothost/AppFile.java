@@ -21,10 +21,10 @@ public final class AppFile {
 
     /**
      * project64 and key64 are the store's values as the manifest holds them (base64, may be null). What is not known
-     * (null or empty) is left out. No crash reporter is in this build yet, so can_crash is false.
+     * (null or empty) is left out. canCrash is whether this build can send crash reports.
      */
     public static String text(String project64, String key64, Map<String, Object> device, Map<String, Object> app,
-            String id, Map<String, Object> battery) {
+            String id, Map<String, Object> battery, boolean canCrash) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("version", VERSION);
         put(out, "project", decoded(project64));
@@ -32,7 +32,7 @@ public final class AppFile {
         out.put("device", known(device));
         out.put("app", known(app));
         put(out, "id", id);
-        out.put("can_crash", false);
+        out.put("can_crash", canCrash);
         if (!battery.isEmpty()) out.put("battery", known(battery));
         StringBuilder json = new StringBuilder();
         append(json, out);
@@ -47,7 +47,7 @@ public final class AppFile {
                 StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
-    private static String decoded(String base64) {
+    static String decoded(String base64) {
         if (base64 == null) return null;
         try {
             return new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);

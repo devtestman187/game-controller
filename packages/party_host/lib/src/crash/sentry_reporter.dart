@@ -24,7 +24,10 @@ class SentryCrashReporter implements CrashReporter {
     required this.environment,
     @visibleForTesting this._start = _startSentry,
     @visibleForTesting this._scope = _onScope,
+    @visibleForTesting this._close = Sentry.close,
   });
+
+  final Future<void> Function() _close;
 
   final Future<void> Function(FlutterOptionsConfiguration) _start;
   final Future<void> Function(ScopeCallback) _scope;
@@ -69,14 +72,20 @@ class SentryCrashReporter implements CrashReporter {
     // Without a user id, the library puts its own installation id on the
     // events its native code makes, which the scrubber never sees. One id for
     // everybody gives it no reason to.
-    await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
+    try {
+      await _scope((scope) => scope.setUser(SentryUser(id: _everybody)));
+    } on Object {
+      // Not left running without it, where disable() would not reach it.
+      await _close();
+      rethrow;
+    }
     _isEnabled = true;
   }
 
   @override
   Future<void> disable() async {
     if (!_isEnabled) return;
-    await Sentry.close();
+    await _close();
     _isEnabled = false;
   }
 

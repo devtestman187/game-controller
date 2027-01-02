@@ -41,7 +41,8 @@ final class AppFacts {
                     device(context),
                     app(packages.getPackageInfo(context.getPackageName(), 0)),
                     id,
-                    battery(context)));
+                    battery(context),
+                    CrashSender.address(context) != null));
         } catch (PackageManager.NameNotFoundException | IOException | RuntimeException failed) {
             // The game takes a missing file; nothing is said here, as the values must not reach a log.
         }

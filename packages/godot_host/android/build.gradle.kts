@@ -37,6 +37,8 @@ dependencies {
     // The Godot POM lists fragment as runtime only; the host activity's
     // supertype chain needs it at compile time.
     api("androidx.fragment:fragment:1.8.6")
+    // The new game's crash reports. The same version as sentry_flutter brings; change both together.
+    implementation("io.sentry:sentry-android:8.64.0")
 }
 
 // The store's project and key and the crash address reach the app's manifest as meta-data, from the dart-defines the

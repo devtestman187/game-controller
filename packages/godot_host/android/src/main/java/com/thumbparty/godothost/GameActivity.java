@@ -19,7 +19,18 @@ public class GameActivity extends GodotActivity {
     private static final String PACK_ASSET = "game.pck";
     private static final long REWRITE_MS = 60_000;
 
+    // How often the game's answers and errors are looked at while in front, as on the iPhone.
+    private static final long LOOK_MS = 2_000;
+
+    private CrashWatch crashes;
     private final Handler minute = new Handler(Looper.getMainLooper());
+    private final Runnable look = new Runnable() {
+        @Override
+        public void run() {
+            crashes.look();
+            minute.postDelayed(this, LOOK_MS);
+        }
+    };
     private final Runnable rewrite = new Runnable() {
         @Override
         public void run() {
@@ -43,6 +54,9 @@ public class GameActivity extends GodotActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Before the engine starts: the game reads the file as soon as it runs.
         AppFacts.write(this);
+        // So that a crash while the engine starts is reported, with a yes from before.
+        crashes = CrashSender.watch(this);
+        crashes.look();
         super.onCreate(savedInstanceState);
         // Players watch and wait without touching for longer than a screen timeout.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -53,11 +67,15 @@ public class GameActivity extends GodotActivity {
     protected void onResume() {
         super.onResume();
         minute.postDelayed(rewrite, REWRITE_MS);
+        minute.post(look);
     }
 
     @Override
     protected void onPause() {
         minute.removeCallbacks(rewrite);
+        minute.removeCallbacks(look);
+        // An answer given just before leaving holds at once.
+        crashes.look();
         super.onPause();
     }
 

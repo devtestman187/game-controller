@@ -98,25 +98,25 @@ public final class Check {
         String full = AppFile.text("bWFkZS11cC1wcm9qZWN0", "bWFkZS11cC1rZXk=",
                 map("kind", "tablet", "model", "Made Up 1", "os", "Android 99", "screen", "2000x1000"),
                 map("version", "1.2.3", "build", "45"), "0123456789abcdef0123456789abcdef",
-                map("level", 80, "charging", true, "low_power", false, "heat", "fair"));
+                map("level", 80, "charging", true, "low_power", false, "heat", "fair"), false);
         same("full-file", "{\"version\":1,\"project\":\"made-up-project\",\"key\":\"made-up-key\","
                 + "\"device\":{\"kind\":\"tablet\",\"model\":\"Made Up 1\",\"os\":\"Android 99\",\"screen\":\"2000x1000\"},"
                 + "\"app\":{\"version\":\"1.2.3\",\"build\":\"45\"},\"id\":\"0123456789abcdef0123456789abcdef\","
                 + "\"can_crash\":false,"
                 + "\"battery\":{\"level\":80,\"charging\":true,\"low_power\":false,\"heat\":\"fair\"}}", full);
 
-        same("nothing-known", "{\"version\":1,\"device\":{\"kind\":\"phone\"},\"app\":{},\"can_crash\":false}",
-                AppFile.text(null, null, map("kind", "phone", "model", null, "os", ""), map(), null, map()));
+        same("nothing-known", "{\"version\":1,\"device\":{\"kind\":\"phone\"},\"app\":{},\"can_crash\":true}",
+                AppFile.text(null, null, map("kind", "phone", "model", null, "os", ""), map(), null, map(), true));
 
         // A value that is not base64, and an empty one, are left out.
         same("unreadable-values", "{\"version\":1,\"device\":{},\"app\":{},\"can_crash\":false}",
-                AppFile.text("%%%", "", map(), map(), "", map()));
+                AppFile.text("%%%", "", map(), map(), "", map(), false));
 
         // The game reads only printable ASCII: quote, backslash, line break, e acute, a smiley (two units), no NUL.
         // base64 of the UTF-8 bytes of: a"b\c<LF>d<e acute><U+1F600><NUL>e
         same("escaped", "{\"version\":1,\"key\":\"a\\\"b\\\\c\\u000ad\\u00e9\\ud83d\\ude00e\",\"device\":{},"
                 + "\"app\":{},\"can_crash\":false}",
-                AppFile.text(null, "YSJiXGMKZMOp8J+YgABl", map(), map(), null, map()));
+                AppFile.text(null, "YSJiXGMKZMOp8J+YgABl", map(), map(), null, map(), false));
 
         File folder = new File(args[0], "files");
         folder.mkdir();
