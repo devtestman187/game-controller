@@ -115,6 +115,21 @@ func test_one_player_races_three_computer_cars_which_are_0() -> void:
 	eq([result.kind, result.teams], [Result.Game.RALLY, Result.Teams.NONE], "a Rally, each for themself")
 
 
+func test_a_race_of_four_with_the_new_drift_gives_a_result() -> void:
+	var options := _options()
+	options.drift = 1
+	options.car_speed = 2.0
+	if not _start(1, options):
+		check(false, "started")
+		return
+	_picture()
+	eq(race.session.sim.settings.new_drift, true, "the new drift")
+	_to_the_end()
+	check(result != null, "a result")
+	if result != null:
+		eq(result.places.size(), 4, "places")
+
+
 func test_the_winner_whose_phone_sleeps_after_the_finish_keeps_the_win() -> void:
 	if not _start(2):
 		check(false, "started")

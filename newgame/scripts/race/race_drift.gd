@@ -118,10 +118,11 @@ func _beside(session: RaceSession, now: float) -> void:
 	var count := 0
 	for at in _cars.size():
 		var car := _cars[at]
-		if car == null or car.boost_remaining <= 0.0 or car.airborne():
+		var boost_s := 0.0 if car == null else _boost_left_s(car)
+		if boost_s <= 0.0 or car.airborne():
 			continue
 		var beat := 1.0 + FLICKER * sin(now * FLICKER_RAD_PER_S + at * 2.0)
-		var left := minf(1.0, car.boost_remaining / FLAME_OUT_S)
+		var left := minf(1.0, boost_s / FLAME_OUT_S)
 		var size := Vector3(left, left, left * beat)
 		var placed := _bodies[at].transform * Transform3D(Basis.from_scale(size), FLAME_AT)
 		var turned := placed.basis.transposed()
@@ -133,6 +134,12 @@ func _beside(session: RaceSession, now: float) -> void:
 	_show_flames(count)
 	if count > 0:
 		flames.multimesh.buffer = _flame_rows.to_byte_array().to_float32_array()
+
+
+# Seconds left of the extra speed a flame shows: a pad's or bolt's boost, or the new drift's pay.
+static func _boost_left_s(car: RallyCar) -> float:
+	var drift_s := 0.0 if car.new_drift == null else car.new_drift.pay_left_s()
+	return maxf(car.boost_remaining, drift_s)
 
 
 func _show_flames(count: int) -> void:

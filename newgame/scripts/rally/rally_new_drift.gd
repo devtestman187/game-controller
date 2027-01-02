@@ -50,6 +50,16 @@ func following() -> bool:
 	return _phase != Phase.NONE
 
 
+## The bends of the track, for the computer driver: a player sees them on the road.
+func bends() -> Array[Turns.Turn]:
+	return _turns
+
+
+## Seconds a paid drift's extra speed still lasts.
+func pay_left_s() -> float:
+	return _pay_left_s if _pay_left_s > SLACK_S else 0.0
+
+
 ## 1 in a drift, 2 once letting go would pay.
 func tier() -> int:
 	return 2 if _ready else 1

@@ -10,6 +10,7 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const Turns := preload("res://scripts/rally/rally_turns.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 
 const STEP_S := 1.0 / 60.0
@@ -221,6 +222,16 @@ func test_a_pause_freezes_it_and_a_new_race_starts_clean() -> void:
 		check(view._drift.pools()[i].multimesh.buffer == before[i], "%s moved in a pause" % view._drift.pools()[i].name)
 	view.show_session(_session())
 	eq(_counts(view), [0, 0, 0, 0, 0] as Array[int], "in a new race")
+
+
+func test_the_pay_of_the_new_drift_shows_the_flame() -> void:
+	var view := await _view()
+	var car: RallyCar = view._session.sim.cars["p0"]
+	car.use_new_drift(Turns.of(view._session.sim.track))
+	car.new_drift._pay = 1.25
+	car.new_drift._pay_left_s = 0.6
+	_pictures(view, 2)
+	eq(_counts(view)[FLAMES], 1, "flames")
 
 
 func test_it_takes_five_draws_and_makes_no_node_while_racing() -> void:

@@ -10,6 +10,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Plan := preload("res://scripts/rally/rally_driver_plan.gd")
 const Line := preload("res://scripts/rally/rally_driver_line.gd")
+const Bends := preload("res://scripts/rally/rally_driver_bend.gd")
 
 ## How far ahead the driver aims, at strength 0 and 1.
 const LOOK_WEAK_TILES := 0.75
@@ -55,6 +56,8 @@ var strength: float
 var _rng := RandomNumberGenerator.new()
 var _plan: Plan
 var _line: Line
+# The big bends, with the new drift.
+var _bends: Bends
 # Decisions waiting out the reaction delay, oldest first: when made and what.
 var _queue_s: Array[float] = []
 var _queue: Array[Steer.Kind] = []
@@ -77,6 +80,7 @@ func _init(of_car: String, how_strong: float, driver_seed: int) -> void:
 	strength = clampf(how_strong, 0.0, 1.0)
 	_rng.seed = driver_seed
 	_line = Line.new(driver_seed)
+	_bends = Bends.new(strength, driver_seed)
 	_plan = Plan.new(strength, _rng, _line)
 
 
@@ -90,6 +94,7 @@ func wait(sim: RallySim) -> void:
 	_lapse_until_s = 0.0
 	_back_turn = Steer.Kind.NONE
 	_drift_corner = null
+	_bends.drop()
 	_stuck_from_s = 0.0
 
 
@@ -111,11 +116,22 @@ func steer(sim: RallySim) -> Steer.Kind:
 		_queue.clear()
 		_queue_s.clear()
 		_drift_corner = null
+		_bends.drop()
 		_out = turning_back
 		if _out == Steer.Kind.NONE:
 			_out = _toward(car, sim.track.point_at(progress + LOOK_MIN_TILES), 0.0)
 		return _without_drift(car, _out)
-	var wanted := _drift_steer(sim, car, progress, pace)
+	var wanted := Steer.Kind.NONE
+	if car.new_drift == null:
+		wanted = _drift_steer(sim, car, progress, pace)
+	else:
+		var held := _bends.steer(car, sim.track, progress, step_s)
+		if _bends.busy:
+			# The press at a bend has its own lateness: only a lapse comes on top of it.
+			_queue.clear()
+			_queue_s.clear()
+			_out = _lapsed(held, step_s, pace)
+			return _out
 	if wanted == Steer.Kind.NONE:
 		wanted = _line_steer(sim, car, progress)
 	if wanted == Steer.Kind.NONE and _minds_the_side(sim):
