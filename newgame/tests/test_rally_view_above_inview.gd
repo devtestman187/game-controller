@@ -5,6 +5,7 @@ extends "res://tests/above_view_case.gd"
 const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 const RallyDriver := preload("res://scripts/rally/rally_driver.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 
 const FRAME_S := 1.0 / 60.0
 const TILTS: Array[float] = [45.0, 50.0, 80.0]
@@ -34,7 +35,7 @@ func _judge_edges(world: RaceWorld, what: String, faults: Dictionary) -> void:
 func _check_lap(speed: float) -> void:
 	var world := RaceWorld.new()
 	await mount(world, SCREENS[0])
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.car_speed = speed
 	# A seed whose lap from the grid takes a ramp (3; with 2 the car passes both on the other half at speed 1).
 	var session := RaceSession.new(options, 3)

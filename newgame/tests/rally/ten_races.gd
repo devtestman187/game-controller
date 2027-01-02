@@ -7,7 +7,7 @@ extends RefCounted
 const FieldRace := preload("res://tests/rally/field_race.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallySim := preload("res://scripts/rally/rally_sim.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
@@ -117,7 +117,7 @@ static func record(index: int) -> Dictionary:
 
 
 static func _new_session(row: Array) -> Seen:
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.track_id = row[1]
 	options.laps = row[4]
 	options.driver_strength = row[5]

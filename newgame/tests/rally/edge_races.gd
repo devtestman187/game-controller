@@ -4,7 +4,7 @@
 extends RefCounted
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 
@@ -28,7 +28,7 @@ class Result extends RefCounted:
 
 
 static func run(car_speed: float, race_seed: int) -> Result:
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.track_id = "loop_b"
 	options.laps = LAPS
 	options.car_speed = car_speed

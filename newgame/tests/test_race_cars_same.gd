@@ -6,7 +6,7 @@ extends "res://tests/case.gd"
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const RaceWorld := preload("res://scripts/race/race_world.gd")
 const OldSpread := preload("res://tests/old_spread.gd")
@@ -76,7 +76,7 @@ func _lone() -> Array:
 
 
 static func _race(seats: int) -> RaceSession:
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = 100
 	var players: Array[RacePlayer] = []
 	for i in seats:

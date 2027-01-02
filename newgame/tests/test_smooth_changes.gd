@@ -6,7 +6,7 @@ const RaceWorld := preload("res://scripts/race/race_world.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const SIZE := Vector2i(956, 440)
@@ -22,7 +22,7 @@ func _world() -> RaceWorld:
 
 func _party() -> RaceSession:
 	var players: Array[RacePlayer] = [RacePlayer.new("s0", 0), RacePlayer.new("s1", 1)]
-	return RaceSession.new(Options.new(), 1, players)
+	return RaceSession.new(RecordedOptions.make(), 1, players)
 
 
 # Stands for one rule step that changes the race, drawn half way through: the caller then updates the picture.
@@ -35,7 +35,7 @@ func _half_way(session: RaceSession, change: Callable) -> void:
 
 func test_a_landing_is_drawn_between_the_air_and_the_ground() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := RaceSession.new(RecordedOptions.make(), 1)
 	var car: RallyCar = session.sim.cars["you"]
 	# Half way through a jump, on the flat grid: 1.6 * 0.5 + 4 * 2.2 * 0.25 = 3.0 units up.
 	car.take_off(1.0, 0.5)
@@ -51,7 +51,7 @@ func test_a_landing_is_drawn_between_the_air_and_the_ground() -> void:
 
 # A race for one run on until a car has been drawn with its nose turned into a corner.
 func _leave_a_drift_drawn(world: RaceWorld) -> void:
-	var session := RaceSession.new(Options.new(), 11)
+	var session := RaceSession.new(RecordedOptions.make(), 11)
 	session.set_away("you", true)
 	for i in 3600:
 		session.run_for(STEP_S)
@@ -66,7 +66,7 @@ func test_a_second_race_in_the_same_world_starts_as_a_first_one_does() -> void:
 	var used := await _world()
 	var fresh := await _world()
 	_leave_a_drift_drawn(used)
-	var sessions: Array[RaceSession] = [RaceSession.new(Options.new(), 2), RaceSession.new(Options.new(), 2)]
+	var sessions: Array[RaceSession] = [RaceSession.new(RecordedOptions.make(), 2), RaceSession.new(RecordedOptions.make(), 2)]
 	for picture in 3:
 		sessions[0].run_for(STEP_S / 2.0)
 		sessions[1].run_for(STEP_S / 2.0)
@@ -132,7 +132,7 @@ func test_the_big_screen_draws_its_cars_between_two_steps() -> void:
 func test_a_car_taken_over_and_given_back_is_drawn_without_a_leap() -> void:
 	for speed: float in [1.0, 2.0]:
 		var world := await _world()
-		var options := Options.new()
+		var options := RecordedOptions.make()
 		options.car_speed = speed
 		var session := RaceSession.new(options, 1)
 		while session.countdown_left_s() > 0.0:

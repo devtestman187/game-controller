@@ -6,7 +6,7 @@ extends RefCounted
 const HostRace := preload("res://scripts/join/host_race.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 
 const PATH := "res://tests/traces/race_messages.txt"
 const PAUSE_PATH := "res://tests/traces/race_messages_pause.txt"
@@ -48,7 +48,7 @@ static func record() -> PackedStringArray:
 	for seat: int in [1, 2, 3, 4, 5]:
 		race.joined(seat, seat)
 	script.pictures(40)
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = 2
 	options.car_speed = 5.0
 	race.start(options, SEED)
@@ -83,7 +83,7 @@ static func record_with_a_pause() -> PackedStringArray:
 	var race := script.race
 	for seat: int in [1, 2, 3, 4]:
 		race.joined(seat, seat)
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = 1
 	options.car_speed = 5.0
 	race.start(options, SEED)

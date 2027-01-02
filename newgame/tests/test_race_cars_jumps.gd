@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const OldSpread := preload("res://tests/old_spread.gd")
 const NoHitLook := preload("res://tests/no_hit_look.gd")
@@ -63,7 +63,7 @@ static func _near(session: RaceSession, at: Vector2) -> bool:
 
 
 static func _race() -> RaceSession:
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = 100
 	var players: Array[RacePlayer] = []
 	for i in RaceSession.MAX_PLAYERS:

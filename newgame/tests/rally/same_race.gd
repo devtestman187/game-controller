@@ -4,7 +4,7 @@ extends RefCounted
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
@@ -25,7 +25,7 @@ const STEER_SEED := 7
 
 ## {"hashes": one a second, "events": how many of each kind, "right_of_16": steps with a car there}.
 static func record() -> Dictionary:
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = LAPS
 	var seats: Array[RacePlayer] = []
 	for i in SEATS:

@@ -6,7 +6,7 @@ extends RefCounted
 const HostRace := preload("res://scripts/join/host_race.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
-const Options := preload("res://scripts/race/race_options.gd")
+const RecordedOptions := preload("res://tests/recorded_options.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 
 const PATH := "res://tests/traces/place_messages.txt"
@@ -57,7 +57,7 @@ static func record() -> PackedStringArray:
 	var race := script.race
 	for seat in SEATS:
 		race.joined(seat, seat)
-	var options := Options.new()
+	var options := RecordedOptions.make()
 	options.laps = 2
 	options.help = SteeringHelp.Help.STRONG
 	race.start(options, SEED)
