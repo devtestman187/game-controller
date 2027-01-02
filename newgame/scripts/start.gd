@@ -160,7 +160,6 @@ func _draw_effects(_choice: StringName = &"") -> void:
 		return
 	_effects_due = false
 	var cover: LoadingScreen = LoadingScreen.under_paper(safe)
-	cover.done.connect(cover.queue_free)
 	add_child(cover)
 
 

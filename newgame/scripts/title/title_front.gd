@@ -284,6 +284,8 @@ func _leave() -> void:
 	cover.done.connect(func() -> void:
 		drew_effects = true
 		world.visible = true
+		# It fades over the lobby, and so must not be freed with this title.
+		cover.reparent(get_parent())
 		_go())
 	world.visible = false
 	add_child(cover)

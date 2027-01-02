@@ -2,6 +2,8 @@
 ## (code_ahead.gd), then one entry of effects_ahead.gd is drawn a picture. The title's faces are there from the first
 ## picture, as on the engine's start picture before it; a bar joins them when it takes a while and fills by what is done.
 ## Nothing on it moves by itself, as a first draw may stop the picture for a moment. No words.
+## A plain one is bare paper at a change of page while the drawing is quick, and goes at once. A slow one (a first
+## start, when every shader is made anew) shows the faces and the bar, and fades over the page that stands behind it.
 ## It preloads nothing of the game: it must be on the screen before the game is read.
 extends Control
 
@@ -16,6 +18,8 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 
 ## The bar shows only when it takes longer than this.
 const SHOWN_AFTER_MS := 300
+## A plain one shows faces and bar only past this; every later start draws in less.
+const PLAIN_SLOW_MS := 400
 ## Past this the app goes on with what is read, and then past this again with what is drawn.
 const LIMIT_MS := 10000
 ## How long it takes to fade over the title.
@@ -46,7 +50,7 @@ var entries: Array[Entry] = []
 var reader := CodeAhead.new()
 ## Set to draw the game's own list (effects_ahead.gd) after `entries`; its script is then read by the reader.
 var draws_the_game := false
-## Set for paper alone, no faces and no bar: a cover for drawing the game's list at a change of page.
+## Set for a cover for drawing the game's list at a change of page: paper alone unless that is slow.
 var plain := false
 ## The safe area (safe_area.gd).
 var safe: Variant = null
@@ -83,6 +87,7 @@ static func under_paper(safe_rect: Variant) -> Control:
 ## Fades away over what stands behind it, which takes presses from now on.
 func leave() -> void:
 	name = "Leaving"
+	set_process_input(false)
 	var all: Array[Node] = find_children("*", "Control", true, false)
 	all.append(self)
 	for node: Node in all:
@@ -108,6 +113,14 @@ func _ready() -> void:
 	_layout()
 	_from_ms = clock.call()
 	_phase_from_ms = _from_ms
+	set_process_input(plain)
+
+
+# An OK would press a button the paper hides. A release goes through: its press was made before. Back is no press
+# of a button and goes its step as ever.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept", true):
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
@@ -124,9 +137,25 @@ func _process(_delta: float) -> void:
 			push_warning("loading gave up after %d of %d" % [_next, entries.size()])
 		set_process(false)
 		_give_back()
+		if plain:
+			fill_bar(_bar, _fill, 1.0)
 		done.emit()
+		if plain:
+			_go_from_the_page()
 		return
 	_draw_next()
+
+
+# `done` has put the next page up. Quick paper goes in the same picture; faces fade over that page, which may have
+# been added above them, and take the drawing's own light with them first.
+func _go_from_the_page() -> void:
+	if not _faces.visible:
+		queue_free()
+		return
+	if _stage != null:
+		_stage.queue_free()
+	move_to_front()
+	leave()
 
 
 # The screen goes back to the camera from before, unless a page has come meanwhile with its own.
@@ -175,7 +204,9 @@ func _draw_next() -> void:
 
 # Every path and every entry before the next one is done.
 func _show_progress(waited: int) -> void:
-	_bar.visible = not plain and waited >= SHOWN_AFTER_MS
+	if plain and waited >= PLAIN_SLOW_MS and _next < entries.size():
+		_faces.visible = true
+	_bar.visible = _faces.visible and waited >= SHOWN_AFTER_MS
 	var code := CODE_SHARE if _reads else 0.0
 	var drawn := float(_next) / maxi(entries.size(), 1)
 	fill_bar(_bar, _fill, code * reader.share() + (1.0 - code) * drawn)
