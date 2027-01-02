@@ -7,6 +7,11 @@ const Style := preload("res://scripts/style.gd")
 ## The arrow's disc, as shares of the area's height: its radius, and how far down its middle is.
 const DISC_RADIUS_SHARE := 0.2
 const DISC_TOP_SHARE := 0.56
+## A screen whose width is under this many heights is an iPad's shape (1.52 at most; a tablet's 16:10 is 1.6). Hands
+## hold it at its lower half, so the disc stands lower, and its outer edge this share of the width from the side.
+const TALL_SCREEN := 1.55
+const TALL_TOP_SHARE := 0.68
+const TALL_SIDE_GAP := 0.05
 ## The arrow's tip and base from the disc's middle, and half its base, as shares of the radius.
 const TIP := 0.6
 const BASE := 0.35
@@ -37,7 +42,12 @@ func lay_out(screen: Rect2, area: Rect2) -> void:
 	_radius = area.size.y * DISC_RADIUS_SHARE
 	_edge = area.size.y * EDGE_SHARE
 	var across := area.position.x + area.size.x * (0.5 + 0.25 * side)
-	_middle = Vector2(across, area.position.y + area.size.y * DISC_TOP_SHARE) - position
+	var down := DISC_TOP_SHARE
+	if screen.size.x * 2.0 < screen.size.y * TALL_SCREEN:
+		var inset := area.size.x * TALL_SIDE_GAP + _radius
+		across = area.position.x + inset if side < 0 else area.end.x - inset
+		down = TALL_TOP_SHARE
+	_middle = Vector2(across, area.position.y + area.size.y * down) - position
 	queue_redraw()
 
 

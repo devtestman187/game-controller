@@ -38,8 +38,8 @@ const SMALL_TEXT := 0.03
 ## The words under a question are at most this share of the safe width, so that they stay at two lines on an iPad's
 ## tall shape, where their share of the height alone makes them too wide.
 const WORDS_OF_WIDTH := 0.027
-## The floor on a phone, where SMALL_TEXT of the height would be under it.
-const SMALL_LEAST_PX := 14
+## The floor in points, where SMALL_TEXT of the height would be under it (a phone).
+const SMALL_LEAST_PT := 14.0
 
 ## Whether this build can send crash reports, and play stats; whoever wires the sending replaces them.
 static var can_crash: Callable = func() -> bool: return false
@@ -223,12 +223,18 @@ func _show_privacy() -> void:
 	_title.visible = not _address.visible
 
 
+## The text is its share of the height, but not under its floor in points; where that takes more than two lines it gets
+## smaller, down to the floor.
 func _place_text(l: Label, rect: Rect2, share := SMALL_TEXT) -> void:
-	l.add_theme_font_size_override("font_size", maxi(int(_area.size.y * share), SMALL_LEAST_PX))
+	var least := ceili(SMALL_LEAST_PT * Parts.Limits.MIN_TOUCH_PX / Parts.Limits.MIN_TOUCH_PT)
+	var px := maxi(int(_area.size.y * share), least)
 	l.position = rect.position
+	l.add_theme_font_size_override("font_size", px)
 	# A wrapping label keeps the height its old width asked for until its lines are counted at the new one.
 	l.size = Vector2(rect.size.x, 0.0)
-	l.get_line_count()
+	while l.get_line_count() > 2 and px > least:
+		px -= 1
+		l.add_theme_font_size_override("font_size", px)
 	l.update_minimum_size()
 	l.size = rect.size
 

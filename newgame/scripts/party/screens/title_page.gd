@@ -31,6 +31,8 @@ const SIDE_WIDE := 0.26
 const SIDE_HIGH := 0.17
 const SIDE_GAP := 0.015
 const SIDE_TEXT := 0.065
+## The most of a side button's width its words take, so that they stand clear of its frame on an iPad's tall shape.
+const SIDE_WORDS := 0.9
 ## The soft shadow that lifts a button off the street, as a share of the safe height; a button that is down has none.
 const SHADOW_SHARE := 0.012
 const SHADOW_ALPHA := 0.35
@@ -199,6 +201,14 @@ func _place_row(area: Rect2) -> void:
 	for i in _others.size():
 		var left := main_box.position.x - gap - side.x if i == 0 else main_box.end.x + gap
 		_place(_others[i], Rect2(Vector2(left, top), side), SIDE_TEXT, area)
+		_fit_words(_others[i])
+
+
+func _fit_words(b: Button) -> void:
+	var px := b.get_theme_font_size("font_size")
+	var wide := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if wide > b.size.x * SIDE_WORDS:
+		b.add_theme_font_size_override("font_size", floori(px * b.size.x * SIDE_WORDS / wide))
 
 
 ## On its rectangle with the page's frames, and a shadow under it while it is up.
