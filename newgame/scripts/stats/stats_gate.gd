@@ -111,6 +111,7 @@ func _gather(record: PartyRecord, stats: HostStats) -> void:
 	if _may():
 		record.install = SharingFile.new().install()
 		record.device = AppFile.device()
+		record.host_facts = _host_facts()
 	for number in record.numbers():
 		var said := stats.of(number)
 		var handed := {}
@@ -120,6 +121,18 @@ func _gather(record: PartyRecord, stats: HostStats) -> void:
 			if typeof(value) != TYPE_DICTIONARY or value != {}:
 				handed[key] = HandedCut.touch(value) if key == "touch" else value
 		record.set_player(number, handed)
+
+
+## The app's build, and the battery's level in percent.
+static func _host_facts() -> Dictionary:
+	var out := {}
+	var app := AppFile.app()
+	if app.has("build"):
+		out["build"] = app["build"]
+	var battery := AppFile.battery()
+	if battery.has("level"):
+		out["battery"] = battery["level"]
+	return out
 
 
 func _follow_party() -> void:

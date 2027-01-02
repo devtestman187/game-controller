@@ -35,6 +35,7 @@ var _later: bool = SharingGate.later_said
 ## The app's stats gate; none unless the app or a test made one.
 var _stats_gate: Node = StatsGate.current
 var _title_seen: Control = TitleSeen.page if is_instance_valid(TitleSeen.page) else null
+var _setup_seen: Control = TitleSeen.setup if is_instance_valid(TitleSeen.setup) else null
 
 
 func _init() -> void:
@@ -54,6 +55,7 @@ func restore() -> void:
 	SharingGate.later_said = _later
 	StatsGate.current = _stats_gate
 	TitleSeen.page = _title_seen
+	TitleSeen.setup = _setup_seen
 	for i in _stores.size():
 		_stores[i].clear()
 		_stores[i].merge(_held[i])

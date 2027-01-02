@@ -19,6 +19,7 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const PlayerLook := preload("res://scripts/player_look.gd")
 const AloneToy := preload("res://scripts/party/screens/alone_toy.gd")
 const PageStick := preload("res://scripts/party/screens/page_stick.gd")
+const TitleSeen := preload("res://scripts/stats/title_seen.gd")
 
 ## The cards' names and words, in the order of Party.LENGTHS.
 const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
@@ -66,6 +67,8 @@ func _init() -> void:
 	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
 	add_child(_start)
 	visibility_changed.connect(refresh)
+	visibility_changed.connect(_say_shown)
+	tree_entered.connect(_say_shown)
 	PageStick.new(self)
 
 
@@ -135,6 +138,12 @@ func _add_toy() -> void:
 func _lay_out_toy() -> void:
 	if _toy != null and _area.has_area():
 		AloneToy.place(_toy, _area)
+
+
+# Several shells may each have built one: the play stats read the one that came on screen last.
+func _say_shown() -> void:
+	if is_visible_in_tree():
+		TitleSeen.setup = self
 
 
 func _chosen() -> Button:

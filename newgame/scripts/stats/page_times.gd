@@ -6,6 +6,7 @@ extends RefCounted
 const Party := preload("res://scripts/party/party.gd")
 const HouseEnd := preload("res://scripts/house/house_end.gd")
 const StatList := preload("res://scripts/stats/stat_list.gd")
+const TitleSeen := preload("res://scripts/stats/title_seen.gd")
 
 var _page := ""
 ## Milliseconds per page, and {shown, skipped} per scene; a key appears once it has any time or any count.
@@ -31,7 +32,8 @@ static func page_of(party: Object) -> String:
 		return "pause"
 	var phase := int(party.get("phase"))
 	if phase == Party.Phase.LOBBY:
-		return "lobby"
+		var setup := is_instance_valid(TitleSeen.setup) and TitleSeen.setup.is_visible_in_tree()
+		return "setup" if setup else "lobby"
 	if phase == Party.Phase.TEAMS:
 		return "setup"
 	if phase == Party.Phase.GOAL:

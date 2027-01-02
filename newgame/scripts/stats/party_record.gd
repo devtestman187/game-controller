@@ -32,6 +32,8 @@ var clock: Callable = Time.get_unix_time_from_system
 var allowed: Callable
 var install := ""
 var device: Dictionary = {}
+## Handed in with them: build and battery, as far as the app has said them.
+var host_facts: Dictionary = {}
 ## "tv", "phone", "tablet" or "pc"; "" leaves it to the screen.
 var host_type := ""
 ## Further keys of the record (pages, scenes, start, errors), put in as it is handed over.
@@ -196,9 +198,10 @@ func hand_over() -> void:
 	if install != "":
 		out["install"] = install
 	# Known only as the players are asked for, so the party's beginning may have gone without it.
+	var on: Dictionary = out["host"]
 	if not device.is_empty():
-		var on: Dictionary = out["host"]
 		on["device"] = device
+	on.merge(host_facts, true)
 	out.merge(extra, true)
 	var yes: bool = _held["allowed"]
 	_record = {}
