@@ -64,6 +64,13 @@ func _next() -> void:
 		return
 
 
+## Stops a request in flight: for when the answer turns to no.
+func cancel() -> void:
+	if _http != null:
+		_http.cancel_request()
+	_current = ""
+
+
 ## Asked before every request. A false answer empties the outbox; a missing or any other answer only sends nothing.
 func _allowed_now() -> bool:
 	if not allowed.is_valid():

@@ -15,6 +15,7 @@ signal town_changed
 
 const Asks := preload("res://scripts/party/party_asks.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const StatsGate := preload("res://scripts/stats/stats_gate.gd")
 const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
 const Setup := preload("res://scripts/party/screens/setup_page.gd")
 const More := preload("res://scripts/party/screens/more_page.gd")
@@ -54,6 +55,8 @@ func _init(shell: Control) -> void:
 
 ## Hosts a new party and opens its lobby; with a saved party it asks first.
 func open(tv: bool) -> void:
+	if StatsGate.current != null:
+		StatsGate.current.set("tv", tv)
 	_open_host(HostPage.new(), true)
 	if host.problem() == "" and host.party_host.party == null:
 		_open_question(tv)
@@ -134,7 +137,9 @@ func _open_host(page: HostPage, ask := false) -> void:
 	host = page
 	host.race_file = race_file
 	_shell.add_child(host)
-	if host.start() and not (ask and host.has_saved()):
+	var started := host.start()
+	StatsGate.join(host)
+	if started and not (ask and host.has_saved()):
 		host.open_party()
 
 

@@ -16,6 +16,8 @@ const Store := preload("res://scripts/stats/record_store.gd")
 const Players := preload("res://scripts/stats/record_players.gd")
 const Round := preload("res://scripts/stats/record_round.gd")
 const SizeTrim := preload("res://scripts/stats/size_trim.gd")
+const SharedPart := preload("res://scripts/stats/shared_part.gd")
+const OpenPart := preload("res://scripts/stats/open_part.gd")
 const PageTimes := preload("res://scripts/stats/page_times.gd")
 
 const SCHEMA := 2
@@ -55,6 +57,12 @@ var _at_ms := 0
 var _loaded := false
 ## The record is the run before's and may still be continued: nothing is counted into it.
 var _unmet := false
+## `times` is the app's own, so a saved record's page times are not taken back into it.
+var times_shared := false
+## Handed in: called before the record is saved or handed over, to say what is known of the players.
+var gather: Callable
+## When the last party here ended, in memory only: without a yes it goes to no file.
+var _ended_at := -1.0
 
 
 ## The one call that wires it in.
@@ -71,6 +79,34 @@ static func attach(host: PartyHost) -> Node:
 func set_player(number: int, handed: Dictionary) -> void:
 	var held: Dictionary = _handed.get_or_add(number, {})
 	held.merge(handed, true)
+
+
+## The players the record at hand has seen.
+func numbers() -> PackedInt32Array:
+	return _players.numbers()
+
+
+## Asks for what is known of the players now, before the host clears it.
+func collect() -> void:
+	if not _record.is_empty() and gather.is_valid():
+		gather.call()
+
+
+## The unfinished record is saved anew, as when a player takes their yes back.
+func save_again() -> void:
+	if not _record.is_empty() and not _unmet:
+		_save()
+
+
+## The record at hand is dropped, and nothing of it is handed over.
+func forget() -> void:
+	_record = {}
+	_held = {}
+	_handed.clear()
+	_players = Players.new()
+	_round = null
+	_unmet = false
+	_ended_at = -1.0
 
 
 func _ready() -> void:
@@ -136,6 +172,7 @@ func hand_over() -> void:
 		return
 	if not _held["closed"]:
 		_close("left")
+	collect()
 	var out := _record.duplicate(true)
 	var own: Dictionary = _held["own"]
 	out["players"] = _players.entries(_handed, _held["alone"], _held["allowed"], own)
@@ -161,13 +198,18 @@ func _load() -> void:
 	if _loaded:
 		return
 	_loaded = true
+	if not _yes_now():
+		Store.remove(folder, Store.OPEN)
+		Store.remove(folder, Store.LAST)
+		return
 	var saved := Store.read(folder, Store.OPEN)
 	if not saved.has_all(["record", "held", "players", "handed", "at_ms", "played", "phase", "times"]):
 		return
 	_record = saved["record"]
 	_held = saved["held"]
 	_players.state = saved["players"]
-	times.set_state(saved["times"])
+	if not times_shared:
+		times.set_state(saved["times"])
 	var handed: Dictionary = saved["handed"]
 	for key: String in handed:
 		_handed[key.to_int()] = handed[key]
@@ -222,8 +264,8 @@ func _begin(party: Party) -> void:
 	}
 	var now: float = clock.call()
 	var last := Store.read(folder, Store.LAST)
-	if last.has("ended"):
-		var ended: float = last["ended"]
+	var ended: float = last.get("ended", _ended_at)
+	if ended >= 0.0:
 		info["afterS"] = clampi(int(now - ended), 0, MOST_AFTER_S)
 	var on := {"type": host_type if host_type != "" else "phone" if phone else "pc",
 		"app": "new %s" % ProjectSettings.get_setting("application/config/version", "")}
@@ -269,15 +311,29 @@ func _close(ended: String, before := Party.Phase.LOBBY) -> void:
 	var name: String = Party.Phase.find_key(from)
 	info["endedIn"] = name.to_lower()
 	_record["durationS"] = snappedf(_at_ms / 1000.0, 0.01)
-	Store.write(folder, Store.LAST, {"ended": clock.call()})
+	_ended_at = clock.call()
+	if _may_write():
+		Store.write(folder, Store.LAST, {"ended": _ended_at})
 	_save()
 
 
+func _yes_now() -> bool:
+	return allowed.is_valid() and SharedPart.is_yes(allowed.call())
+
+
+## Disk only for a party that began with a yes and still has it.
+func _may_write() -> bool:
+	return SharedPart.is_yes(_held.get("allowed")) and _yes_now()
+
+
+# Of a player without a yes nothing is written: no tally, nothing handed in, no entry in a round.
 func _save() -> void:
-	Store.write(folder, Store.OPEN, {
-		"record": _record, "held": _held, "players": _players.state, "handed": _handed, "at_ms": _at_ms,
-		"played": _played, "phase": _phase, "times": times.state(),
-	})
+	if not _may_write():
+		return
+	collect()
+	var saved := OpenPart.of(_record, _players.state, _handed, _held["alone"])
+	saved.merge({"held": _held, "at_ms": _at_ms, "played": _played, "phase": _phase, "times": times.state()})
+	Store.write(folder, Store.OPEN, saved)
 
 
 func _on_happened(events: Array[RallySimEvent]) -> void:

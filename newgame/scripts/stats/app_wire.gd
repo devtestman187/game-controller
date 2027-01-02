@@ -6,6 +6,7 @@ const NameFile := preload("res://scripts/party/name_file.gd")
 const AppFile := preload("res://scripts/stats/app_file.gd")
 const ErrorNotes := preload("res://scripts/stats/error_notes.gd")
 const PhoneStats := preload("res://scripts/stats/phone_stats.gd")
+const StatsGate := preload("res://scripts/stats/stats_gate.gd")
 
 ## The run's one logger, or null.
 static var notes: ErrorNotes = null
@@ -13,7 +14,9 @@ static var notes: ErrorNotes = null
 
 ## What begin() does. The test runner replaces it (case.gd), so that a test that opens the app's main scene reads no
 ## file of the player's and registers no logger.
-static var opener: Callable = func() -> void: wire(AppFile.start())
+static var opener: Callable = func() -> void:
+	wire(AppFile.start())
+	StatsGate.begin()
 
 
 static func begin() -> void:

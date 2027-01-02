@@ -24,6 +24,10 @@ class Record:
 	var others: Dictionary = {}
 
 
+## Called before a party's counts go, and after a player's no, for who keeps a record of them.
+var before_clear: Callable
+var withdrawn: Callable
+
 var _yes: Dictionary[int, bool] = {}
 var _records: Dictionary[int, Record] = {}
 
@@ -78,6 +82,8 @@ static func _part_of(record: Record, part: String) -> Dictionary:
 
 ## The counts of the party before are gone; who said yes has still said it.
 func new_party() -> void:
+	if before_clear.is_valid():
+		before_clear.call()
 	_records.clear()
 
 
@@ -91,6 +97,8 @@ func _take_share(player: int, yes: bool) -> void:
 	if not yes:
 		_yes.erase(player)
 		_records.erase(player)
+		if withdrawn.is_valid():
+			withdrawn.call()
 	elif _yes.size() < MAX_PLAYERS:
 		_yes[player] = true
 

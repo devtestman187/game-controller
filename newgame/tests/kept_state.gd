@@ -21,6 +21,8 @@ const TrayFit := preload("res://scripts/shape/shape_tray_fit.gd")
 const KeptFew := preload("res://scripts/kept_few.gd")
 const SharingGate := preload("res://scripts/party/screens/sharing_gate.gd")
 const HeardNames := preload("res://scripts/stats/heard_names.gd")
+const StatsGate := preload("res://scripts/stats/stats_gate.gd")
+const TitleSeen := preload("res://scripts/stats/title_seen.gd")
 
 var _stores: Array[Dictionary] = []
 var _held: Array[Dictionary] = []
@@ -30,6 +32,9 @@ var _unmeasured: Array[HousePrize] = []
 var _crown: ArrayMesh = TownCrown._built
 ## "Later" to "Data sharing", which lasts for the run.
 var _later: bool = SharingGate.later_said
+## The app's stats gate; none unless the app or a test made one.
+var _stats_gate: Node = StatsGate.current
+var _title_seen: Control = TitleSeen.page if is_instance_valid(TitleSeen.page) else null
 
 
 func _init() -> void:
@@ -47,6 +52,8 @@ func _init() -> void:
 func restore() -> void:
 	TownCrown._built = _crown
 	SharingGate.later_said = _later
+	StatsGate.current = _stats_gate
+	TitleSeen.page = _title_seen
 	for i in _stores.size():
 		_stores[i].clear()
 		_stores[i].merge(_held[i])

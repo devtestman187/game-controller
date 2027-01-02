@@ -33,6 +33,11 @@ static func _said_yes(player: Dictionary) -> bool:
 	return typeof(player.get("share")) == TYPE_BOOL and player.get("share") == true
 
 
+## Only a true that is a bool is a yes.
+static func is_yes(value: Variant) -> bool:
+	return typeof(value) == TYPE_BOOL and value == true
+
+
 ## The numbers of the players who share. A number that also stands on an entry without a yes is not among them.
 static func _sharing(players: Variant) -> Dictionary[int, bool]:
 	var yes: Dictionary[int, bool] = {}
