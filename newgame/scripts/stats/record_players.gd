@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Party := preload("res://scripts/party/party.gd")
+const TouchNames := preload("res://scripts/stats/touch_names.gd")
 
 ## Handed-in keys that go into the record as they are. "share" and "local" are judged; anything else is dropped.
 const PASSED: Array[String] = ["install", "device", "touch", "join", "errors", "fun", "ping", "settings"]
@@ -70,6 +71,9 @@ func entries(handed: Dictionary[int, Dictionary], all_local: bool, allowed: bool
 		for key in PASSED:
 			if given.has(key):
 				entry[key] = given[key]
+		# Converted here only: `handed` (and so open.json) keeps the short keys.
+		var touch: Dictionary = entry["touch"]
+		entry["touch"] = TouchNames.of(touch)
 		out.append(entry)
 	return out
 

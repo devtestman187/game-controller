@@ -187,7 +187,8 @@ func test_only_listed_names_and_plain_numbers_reach_a_record() -> void:
 		check(not text.contains(word), "'%s' is in the record" % word)
 	var entry := _entry(_kept_record(), 1)
 	var rally := _in(_in(entry, "touch"), "rally")
-	for part: String in ["pr", "nm", "so", "rp", "hs", "hm"]:
+	# The record's names for them (docs/play-stats.md).
+	for part: String in ["presses", "near", "slide", "rapid", "pressMs", "pressMaxMs"]:
 		var buttons := _in(rally, part).keys()
 		buttons.sort()
 		eq(buttons, ["empty", "left"], "buttons of '%s'" % part)
