@@ -4,6 +4,12 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A reporter whose start fails, as one that cannot write its file does.
+class _CannotStart extends FakeCrashReporter {
+  @override
+  Future<void> enable() async => throw StateError('made up');
+}
+
 /// This app instance's two consent answers (design sentry-consent.md): the
 /// answers it reads at startup, the one given before M14 carrying over, and
 /// what each answer does as soon as it is given.
@@ -88,6 +94,18 @@ void main() {
     expect(crash.enabled, isFalse);
     CrashReports.capture(StateError('off'), null, where: 'test');
     expect(crash.captures, hasLength(1), reason: 'reports stay off while the answer is no');
+  });
+
+  test('a reporter that cannot start leaves the yes saved and throws nothing', () async {
+    crash = _CannotStart();
+    final container = await consentContainer();
+
+    await container.read(consentProvider.notifier).setCrash(true);
+
+    // The switch shows the person's answer; the next start tries again.
+    expect(container.read(consentProvider).crash, isTrue);
+    expect(container.read(prefsProvider).getBool('crashConsent'), isTrue);
+    expect(crash.enabled, isFalse);
   });
 
   test('crash reports are not available until an app\'s build says it can send them', () async {

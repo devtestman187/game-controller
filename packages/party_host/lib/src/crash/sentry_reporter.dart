@@ -25,7 +25,7 @@ class SentryCrashReporter implements CrashReporter {
     required this.environment,
     this.filesFolder,
     @visibleForTesting this._start = _startSentry,
-    @visibleForTesting this._scope = _onScope,
+    @visibleForTesting this._scope = sentryScope,
     @visibleForTesting this._close = Sentry.close,
   });
 
@@ -126,8 +126,24 @@ class SentryCrashReporter implements CrashReporter {
 
 Future<void> _startSentry(FlutterOptionsConfiguration configure) => SentryFlutter.init(configure);
 
-Future<void> _onScope(ScopeCallback callback) async {
-  await Sentry.configureScope(callback);
+/// The library only logs what [callback] throws, and does nothing at all when
+/// it is not running. Both are errors here, so the reporter closes it.
+@visibleForTesting
+Future<void> sentryScope(ScopeCallback callback) async {
+  var ran = false;
+  Object? failure;
+  StackTrace? at;
+  await Sentry.configureScope((scope) async {
+    ran = true;
+    try {
+      await callback(scope);
+    } on Object catch (error, stack) {
+      failure = error;
+      at = stack;
+    }
+  });
+  if (!ran) throw StateError('The library is not running, so no crash reports.');
+  if (failure case final error?) Error.throwWithStackTrace(error, at!);
 }
 
 /// Scrubs a report just before it leaves the device. A report that cannot be

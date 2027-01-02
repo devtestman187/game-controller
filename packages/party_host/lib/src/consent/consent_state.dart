@@ -73,7 +73,13 @@ class ConsentNotifier extends Notifier<InstanceConsent> {
     await ref.read(prefsProvider).setBool(crashConsentKey, send);
     final reporter = ref.read(crashReporterProvider);
     if (send) {
-      await reporter.enable();
+      // A reporter that cannot start leaves reports off; the answer stays as
+      // given, and the next launch tries again.
+      try {
+        await reporter.enable();
+      } on Object catch (_) {
+        // Reports stay off; nothing to do.
+      }
     } else {
       await reporter.disable();
     }
