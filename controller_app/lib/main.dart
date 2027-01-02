@@ -80,6 +80,7 @@ Future<party.CrashReporter> consentAtStartup(SharedPreferences prefs) async {
     release: appWithBuild(appVersion, buildNumber),
     environment: kDebugMode ? 'debug' : 'production',
     filesFolder: getApplicationSupportDirectory,
+    cacheFolder: getTemporaryDirectory,
   );
 }
 

@@ -101,7 +101,7 @@ public final class CrashFilter {
      * keeps its files. Part of it is random for each installation or card, so it would link one
      * installation's reports. System libraries are elsewhere.
      */
-    private static final Pattern INSTALL_PATH = Pattern.compile("(?<![\\w.\\-~=@])"
+    private static final Pattern INSTALL_PATH = Pattern.compile("(?<![\\w.\\-~@])"
             + "(?:/data/|/mnt/expand/[^/\\s\"'()\\[\\]<>,:;]+/(?:app|user|user_de)/)"
             + "[^\\s\"'()\\[\\]<>,:;]*");
 

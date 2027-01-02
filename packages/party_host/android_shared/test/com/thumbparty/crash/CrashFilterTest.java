@@ -311,6 +311,19 @@ public class CrashFilterTest {
         assertEquals("libx.so, save.json, boot.json", sent.remove(0).getExceptions().get(0).getValue());
     }
 
+    @Test
+    public void aPathRightAfterAnEqualsSignIsCutToo() {
+        CrashFilter.install();
+        start(null);
+        SentryException exception = new SentryException();
+        exception.setValue("open failed, path=" + INSTALLED + "/base.apk");
+        SentryEvent event = new SentryEvent();
+        event.setExceptions(Arrays.asList(exception));
+        Sentry.captureEvent(event);
+        assertEquals(1, sent.size());
+        assertEquals("open failed, path=base.apk", sent.remove(0).getExceptions().get(0).getValue());
+    }
+
     /** What the library fills today is the id alone; these are set here as a later version might. */
     private SentryEvent captureWithAPerson() {
         CrashFilter.install();

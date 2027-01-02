@@ -141,6 +141,11 @@ void main() {
       ]);
     });
 
+    test('a path right after an equals sign is cut too', () {
+      final scrubbed = scrubEvent({'message': 'open failed, path=$installed/base.apk'}, {});
+      expect(scrubbed['message'], 'open failed, path=base.apk');
+    });
+
     test('a player name that is part of the path does not keep the folder', () {
       final scrubbed = scrubEvent({'message': '$installed/base.apk'}, {'app'});
       expect(scrubbed['message'], 'base.apk');

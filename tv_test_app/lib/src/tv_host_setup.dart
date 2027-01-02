@@ -98,5 +98,6 @@ Future<CrashReporter> tvStartCrashReporting(SharedPreferences prefs, {CrashRepor
   // A debug build says so in its reports; every other build is a store one.
   environment: kDebugMode ? 'debug' : 'production',
   filesFolder: getApplicationSupportDirectory,
+  cacheFolder: getTemporaryDirectory,
   reporter: reporter,
 );

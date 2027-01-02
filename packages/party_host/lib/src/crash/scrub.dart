@@ -66,7 +66,7 @@ const _ipAddressKey = 'ip_address';
 /// data containers. Part of it is random for each installation or card, so it
 /// would link one installation's reports. CrashFilter.java has the Android half.
 final _installPath = RegExp(
-  r'''(?<![\w.\-~=@])(?:/data/|/mnt/expand/[^/\s"'()\[\]<>,:;]+/(?:app|user|user_de)/|'''
+  r'''(?<![\w.\-~@])(?:/data/|/mnt/expand/[^/\s"'()\[\]<>,:;]+/(?:app|user|user_de)/|'''
   r'''(?:/private)?/var/(?:containers|mobile/Containers)/)[^\s"'()\[\]<>,:;]*''',
 );
 final _applePath = RegExp(r'^(?:/private)?/var/');

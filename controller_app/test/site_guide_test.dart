@@ -51,7 +51,13 @@ void main() {
         'battery level, screen size, processor and kind of connection (Wi-Fi or not).',
       ),
     );
-    expect(privacy, contains('Last updated January 1, 2027'));
+    expect(
+      privacy,
+      contains(
+        'Last updated January 1, 2027 (applies from the next release). The previous version, from November 16, 2026, '
+        'did not list the technical details in crash reports.',
+      ),
+    );
   });
 
   test('every link opens a page in site/ or an address the docs name', () {

@@ -18,6 +18,9 @@ const _environment = 'test';
 /// Never asked for: the reporter here is a stand-in.
 Future<Directory> _noFolder() async => throw StateError('no folder');
 
+/// A cache folder with nothing stored in it.
+Future<Directory> _emptyCache() async => Directory('no-such-cache');
+
 void main() {
   late FakeCrashReporter fake;
 
@@ -36,6 +39,7 @@ void main() {
       release: _release,
       environment: _environment,
       filesFolder: _noFolder,
+      cacheFolder: _emptyCache,
       reporter: reporter,
     );
     return reporter;

@@ -38,6 +38,26 @@ void installCrashHandlers() {
   };
 }
 
+/// The preferences key for the reports stored before the new words: absent (not
+/// looked yet), false (still to be thrown away), true (done with).
+const _oldReportsGoneKey = 'crashOldReportsGone';
+
+/// Throws away, once, the reports an older version left unsent on an Android
+/// device: they would go out as they were stored, with details the words asked
+/// about now do not name. A device that has answered those words keeps its own.
+Future<void> _dropOldReports(SharedPreferences prefs, Future<Directory> Function() cacheFolder) async {
+  final gone = prefs.getBool(_oldReportsGoneKey);
+  if (gone == true) return;
+  if (gone == false || prefs.getBool(crashConsentKey) == null) {
+    await prefs.setBool(_oldReportsGoneKey, false);
+    // The Android library's own folder: `sentry` in the app's cache folder
+    // (AndroidOptionsInitializer.getCacheDir).
+    final stored = Directory('${(await cacheFolder()).path}/sentry');
+    if (await stored.exists()) await stored.delete(recursive: true);
+  }
+  await prefs.setBool(_oldReportsGoneKey, true);
+}
+
 /// Starts crash reporting for this app instance at startup (design
 /// sentry-consent.md): makes [reporter] (or a [SentryCrashReporter] for this
 /// build) the one [CrashReports] reports through, installs the error handlers,
@@ -45,18 +65,27 @@ void installCrashHandlers() {
 ///
 /// [prefs] holds the instance's answer, [release] and [environment] describe
 /// the build, [filesFolder] gives the app's files folder (see
-/// [SentryCrashReporter.filesFolder]), and the returned reporter is the one now
-/// in use.
+/// [SentryCrashReporter.filesFolder]), [cacheFolder] its cache folder
+/// (`getTemporaryDirectory`), and the returned reporter is the one now in use.
 Future<CrashReporter> startCrashReporting({
   required SharedPreferences prefs,
   required String dsn,
   required String release,
   required String environment,
   required Future<Directory> Function() filesFolder,
+  required Future<Directory> Function() cacheFolder,
   CrashReporter? reporter,
 }) async {
-  final chosen =
+  var chosen =
       reporter ?? SentryCrashReporter(dsn: dsn, release: release, environment: environment, filesFolder: filesFolder);
+  if (dsn.isNotEmpty && defaultTargetPlatform == TargetPlatform.android) {
+    // Until the old reports are gone the library must not start, not even on a yes given in this run.
+    try {
+      await _dropOldReports(prefs, cacheFolder);
+    } on Object catch (_) {
+      chosen = const NoopCrashReporter();
+    }
+  }
   CrashReports.use(chosen);
   installCrashHandlers();
   if (prefs.getBool(crashConsentKey) == true && dsn.isNotEmpty) {
