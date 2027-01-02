@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:godot_host/new_game.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The phone's side. It writes down every call; the answers are set by the test.
 class _FakeSurface implements NewGameSurface {
@@ -232,6 +233,19 @@ void main() {
       asked ? {'test': 'noready'} : <String, Object?>{},
     ]);
     expect(end, asked ? DoorEnd.notStarted : DoorEnd.newGame);
+  });
+
+  // The words asked about now name more than the old ones did, so a yes to the old words is not carried over.
+  test('the new game takes a yes to the crash words of today from the old app, never one to the old words', () async {
+    Future<bool> yesWith(Map<String, Object> saved) async {
+      SharedPreferences.setMockInitialValues(saved);
+      return oldAppCrashYes(await SharedPreferences.getInstance());
+    }
+
+    expect(await yesWith({'crashConsent': true}), isFalse);
+    expect(await yesWith({'crashConsent2': true}), isTrue);
+    expect(await yesWith({'crashConsent2': false}), isFalse);
+    expect(await yesWith({}), isFalse);
   });
 
   testWidgets('an engine that says it does not run leaves the way to the old game', (tester) async {

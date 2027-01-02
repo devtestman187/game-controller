@@ -9,6 +9,10 @@ android {
     namespace = "com.thumbparty.godothost"
     compileSdk = 36
 
+    // CrashFilter, the one allow-list for crash reports. Every app builds this module, so the apps' channel
+    // (party_host calls it before crash reports start) and the new game's sender share this one copy.
+    sourceSets.getByName("main").java.srcDir("../../party_host/android_shared/java")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -1,5 +1,6 @@
 package com.thumbparty.godothost;
 
+import com.thumbparty.crash.CrashFilter;
 import io.sentry.SentryEvent;
 import io.sentry.SentryOptions;
 import io.sentry.protocol.Device;
@@ -35,8 +36,8 @@ public final class CrashClean {
 
     private static SentryEvent clean(SentryEvent event) {
         event.setUser(null);
-        event.setServerName(null);
         event.setBreadcrumbs(null);
+        CrashFilter.keepListed(event);
         Device device = event.getContexts().getDevice();
         if (device != null) device.setId(null);
         return event;

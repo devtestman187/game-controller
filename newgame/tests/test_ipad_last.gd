@@ -102,6 +102,51 @@ func _check_sharing(screen: Array, pt_px: float, line_px: float, id_px: float) -
 				check(not (card as Panel).get_global_rect().intersects(box), "%s %s: on a box" % [what, node_name])
 
 
+## The crash card's three texts stay whole, at two lines and over their floor, inside the card and off its buttons.
+func _check_crash_card(screen: Array, pt_px: float, least_px: float) -> void:
+	_at_ipad_floor()
+	Parts.Limits.MIN_TOUCH_PX = Parts.Limits.touch_floor_px(pt_px)
+	var page := SharingPage.new()
+	await mount(page, screen[0])
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.lay_out(screen[1])
+	page.show_page()
+	await _frames()
+	var card := page.find_child("Crash_card", true, false) as Panel
+	check(card != null, "%s: a crash card" % [screen[0]])
+	if card == null:
+		return
+	var texts: Array[Label] = []
+	for node_name: String in ["Crash_question", "Crash_words", "Crash_details"]:
+		var label := page.find_child(node_name, true, false) as Label
+		check(label != null, "%s: %s is there" % [screen[0], node_name])
+		if label == null:
+			continue
+		var what := "%s %s" % [screen[0], node_name]
+		var px := label.get_theme_font_size("font_size")
+		check(px >= least_px, "%s: %d px under %.0f" % [what, px, least_px])
+		check(label.get_line_count() <= 2, "%s: %d lines" % [what, label.get_line_count()])
+		check(label.get_minimum_size().y <= label.size.y + 0.5, "%s: taller than its room" % what)
+		var box := label.get_global_rect()
+		check(card.get_global_rect().grow(0.5).encloses(box), "%s: leaves its card" % what)
+		for other: Label in texts:
+			check(not other.get_global_rect().intersects(box), "%s: on %s" % [what, other.name])
+		for answer: String in ["Crash_no", "Crash_yes"]:
+			check(not (page.find_child(answer, true, false) as Button).get_global_rect().intersects(box),
+				"%s: on %s" % [what, answer])
+		texts.append(label)
+
+
+func test_the_crash_card_is_readable_on_ipads_an_iphone_and_a_tv() -> void:
+	for screen: Array in IPADS:
+		# 13 pt at 2 px a point.
+		await _check_crash_card(screen, 2.0, 26.0)
+	# 14 pt at 3 px a point.
+	await _check_crash_card(IPHONE, 3.0, 42.0)
+	# 2.5 % of 1080.
+	await _check_crash_card(TV, 1.0, 27.0)
+
+
 func test_the_sharing_words_are_15_and_13_points_on_an_ipad() -> void:
 	for screen: Array in IPADS:
 		# 15 pt and 13 pt at 2 px a point.

@@ -21,6 +21,10 @@ const QUESTIONS: Dictionary[String, Array] = {
 	CRASH: ["Send crash reports?", "If the game breaks, it sends what went wrong and on which device. No names."],
 	STATS: ["Share play stats?", "How games go, how buttons get used, and on which device. No names, no ads."],
 }
+## What a crash report holds about the device, word for word as in the old apps' crash words (consent_text.dart). It
+## takes the whole width of its card, under the words, to stay at two lines.
+const CRASH_DETAILS := "It also includes technical details about the device that help find the cause, such as memory, " \
+	+ "storage, battery level, screen size, processor and kind of connection (Wi-Fi or not)."
 const ADULT_WORDS := "For an adult to answer. Change it any time in Settings."
 const ID_WORDS := "Controller ID"
 const PICKED_MARK := "✓ "
@@ -40,6 +44,8 @@ const SMALL_TEXT := 0.03
 const WORDS_OF_WIDTH := 0.027
 ## The floor in points, where SMALL_TEXT of the height would be under it (a phone).
 const SMALL_LEAST_PT := 14.0
+## The crash card's share of the two cards' height: it holds three texts, the other card two.
+const CRASH_SHARE := 0.59
 
 ## Whether this build can send crash reports, and play stats; whoever wires the sending replaces them.
 static var can_crash: Callable = func() -> bool: return false
@@ -66,6 +72,8 @@ var _keys: Array[String] = []
 var _cards: Array[Panel] = []
 var _heads: Array[Label] = []
 var _bodies: Array[Label] = []
+## The crash card's line under its words; none in a build that sends no crash reports.
+var _details: Label
 var _answers: Array[Array] = []
 
 
@@ -164,6 +172,10 @@ func _add_card(key: String) -> void:
 	for l: Label in [head, body]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(l)
+	if key == CRASH:
+		_details = _text(key + "_details", CRASH_DETAILS)
+		_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.add_child(_details)
 	var pair: Array[Button] = []
 	for yes: bool in [false, true]:
 		var b := Parts.button("%s_%s" % [key, "yes" if yes else "no"], "Yes" if yes else "No")
@@ -242,23 +254,56 @@ func _place_text(l: Label, rect: Rect2, share := SMALL_TEXT) -> void:
 func _lay_out_cards(top: float, bottom: float) -> void:
 	var high := _area.size.y
 	var gap := high * GAP
-	# As high as with two questions, also where one stands alone.
-	var size := Vector2(_area.size.x * (1.0 - SIDE * 2.0), (bottom - top - gap) / 2.0)
-	var pad := _area.size.x * PAD
-	var answer := Vector2(_area.size.x * ANSWER_WIDE, maxf(size.y * ANSWER_HIGH, Parts.Limits.MIN_TOUCH_PX))
+	var y := top
 	for i in _cards.size():
-		_cards[i].position = Vector2(_area.position.x + _area.size.x * SIDE, top + (size.y + gap) * i)
+		# As high as with two questions, also where one stands alone.
+		var share := CRASH_SHARE if _keys[i] == CRASH else 1.0 - CRASH_SHARE
+		var size := Vector2(_area.size.x * (1.0 - SIDE * 2.0), (bottom - top - gap) * share)
+		_cards[i].position = Vector2(_area.position.x + _area.size.x * SIDE, y)
 		_cards[i].size = size
 		_cards[i].add_theme_stylebox_override("panel",
 			Parts.box(Style.CARD, Style.INK, Parts.edge_px(high), high))
+		var pad := _area.size.x * PAD
+		var answer := Vector2(_area.size.x * ANSWER_WIDE, 0.0)
 		var wide := size.x - pad * 4.0 - answer.x * 2.0
-		_place_text(_heads[i], Rect2(pad, 0.0, wide, size.y * 0.36), QUESTION_TEXT)
-		_place_text(_bodies[i], Rect2(pad, size.y * 0.36, wide, size.y * 0.62),
-			minf(WORDS_TEXT, _area.size.x * WORDS_OF_WIDTH / high))
+		# The height beside which the answers stand: the card, or what is over the details line.
+		var over := Vector2(0.0, size.y)
+		if _keys[i] == CRASH:
+			over = _stack_crash(i, size, Vector2(pad, wide))
+		else:
+			_place_text(_heads[i], Rect2(pad, 0.0, wide, size.y * 0.36), QUESTION_TEXT)
+			_place_text(_bodies[i], Rect2(pad, size.y * 0.36, wide, size.y * 0.62), _words_text())
+		answer.y = maxf(over.y * ANSWER_HIGH, Parts.Limits.MIN_TOUCH_PX)
 		for c in 2:
-			var at := Vector2(size.x - pad - answer.x * (2 - c) - pad * (1 - c), (size.y - answer.y) / 2.0)
+			var at := Vector2(size.x - pad - answer.x * (2 - c) - pad * (1 - c), over.x + (over.y - answer.y) / 2.0)
 			var b: Button = _answers[i][c]
 			Parts.place(b, Rect2(at, answer), Parts.CORNER_TEXT, _area)
+		y += size.y + gap
+
+
+func _words_text() -> float:
+	return minf(WORDS_TEXT, _area.size.x * WORDS_OF_WIDTH / _area.size.y)
+
+
+## The crash card's three texts under each other, as high as their lines, the room left over spread between them.
+## `inner` is the side room and the width beside the answers. Returns the top and height of question and words.
+func _stack_crash(i: int, size: Vector2, inner: Vector2) -> Vector2:
+	var labels: Array[Label] = [_heads[i], _bodies[i], _details]
+	var widths: Array[float] = [inner.y, inner.y, size.x - inner.x * 2.0]
+	var shares: Array[float] = [QUESTION_TEXT, _words_text(), _words_text()]
+	var highs: Array[float] = []
+	var free := size.y
+	for n in labels.size():
+		_place_text(labels[n], Rect2(inner.x, 0.0, widths[n], 0.0), shares[n])
+		highs.append(labels[n].get_minimum_size().y)
+		free -= highs[n]
+	var between := maxf(free / (labels.size() + 1), 0.0)
+	var y := between
+	for n in labels.size():
+		labels[n].position = Vector2(inner.x, y)
+		labels[n].size = Vector2(widths[n], highs[n])
+		y += highs[n] + between
+	return Vector2(between, highs[0] + between + highs[1])
 
 
 ## The top line, one line a question, the button at the foot: left and right stop at a line's ends, up and down keep

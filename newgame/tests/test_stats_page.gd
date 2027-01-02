@@ -47,6 +47,28 @@ func test_first_look_has_the_words_and_nothing_picked() -> void:
 	check(not words.has("Done"), "no Done before an answer")
 
 
+## The approved sentence of the crash consent words (consent_text.dart), word for word.
+const DETAILS := "It also includes technical details about the device that help find the cause, such as memory, " \
+	+ "storage, battery level, screen size, processor and kind of connection (Wi-Fi or not)."
+
+
+func test_the_crash_question_names_the_technical_details_in_two_lines() -> void:
+	for screen in SCREENS:
+		var page := _open(screen)
+		await tree.process_frame
+		var details := page.find_child("Crash_details", true, false) as Label
+		check(details != null and details.text == DETAILS, "%s: the sentence is on the page" % screen)
+		if details == null:
+			continue
+		var card := (details.get_parent() as Control).get_global_rect()
+		check(card.grow(0.5).encloses(details.get_global_rect()), "%s: the sentence %s leaves its card %s" % [screen, details.get_global_rect(), card])
+		for node_name: String in ["Crash_words", "Crash_no", "Crash_yes"]:
+			var other := page.find_child(node_name, true, false) as Control
+			check(not other.get_global_rect().intersects(details.get_global_rect()),
+				"%s: the sentence is on %s" % [screen, node_name])
+		check(page.find_child("Stats_details", true, false) == null, "%s: only the crash question" % screen)
+
+
 func test_an_answer_counts_at_once_and_done_waits_for_both() -> void:
 	var page := _open()
 	_button(page, "Crash_yes").pressed.emit()

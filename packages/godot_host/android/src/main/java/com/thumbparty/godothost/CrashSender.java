@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import com.thumbparty.crash.CrashFilter;
 import io.sentry.Sentry;
 import io.sentry.android.core.SentryAndroid;
 import io.sentry.protocol.User;
@@ -52,6 +53,8 @@ final class CrashSender implements CrashWatch.Reporter {
         String release = release();
         boolean debug = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         on = true;
+        // The same filter the apps' own start gets: before the start, and armed right after it.
+        CrashFilter.install();
         SentryAndroid.init(context, options -> {
             CrashClean.options(options, address, release, debug ? "debug" : "production", () -> on);
             options.setCacheDirPath(stored.getPath());
@@ -68,6 +71,7 @@ final class CrashSender implements CrashWatch.Reporter {
             options.setEnableNdk(true);
             options.setAnrEnabled(true);
         });
+        CrashFilter.arm();
         // Native crashes are written past beforeSend, with the scope's user.
         User everybody = new User();
         everybody.setId(CrashFiles.EVERYBODY);

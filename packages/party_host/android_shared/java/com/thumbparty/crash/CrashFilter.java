@@ -58,6 +58,11 @@ public final class CrashFilter {
 
     private CrashFilter() {}
 
+    /** Takes out of the report everything the lists do not name, for a sender with its own beforeSend. */
+    public static void keepListed(SentryEvent event) {
+        filter(event);
+    }
+
     /** Call before every start of the library: closing it empties the global scope. */
     public static void install() {
         Sentry.getGlobalScope().addEventProcessor(WRAPPER);

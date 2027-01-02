@@ -12,6 +12,7 @@ set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)" || exit 2
 module="$root/packages/godot_host/android"
 src="$module/src/main/java/com/thumbparty/godothost"
+shared="$root/packages/party_host/android_shared/java"
 version=8.64.0
 bad=0
 
@@ -45,13 +46,18 @@ import io.sentry.Hint;
 import io.sentry.SentryEvent;
 import io.sentry.SentryOptions;
 import io.sentry.protocol.Device;
+import io.sentry.protocol.OperatingSystem;
+import io.sentry.protocol.SentryException;
 import io.sentry.protocol.User;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.TimeZone;
 
 public final class Check {
     static int bad;
@@ -105,6 +111,56 @@ public final class Check {
         public void send(String text, String script, int line) {
             calls.add(text + "|" + script + "|" + line);
         }
+    }
+
+    // The same lists as the old apps' CrashFilter: what helps stays, the rest goes, new keys too.
+    static void listedDetailsOnly(SentryOptions options) throws Exception {
+        SentryEvent event = new SentryEvent();
+        Device device = new Device();
+        device.setModel("Made Up 1");
+        device.setMemorySize(2000L);
+        device.setFreeStorage(3000L);
+        device.setBatteryLevel(40f);
+        device.setScreenWidthPixels(1920);
+        device.setProcessorCount(4);
+        device.setConnectionType("wifi");
+        device.setTimezone(TimeZone.getTimeZone("Europe/Paris"));
+        device.setLocale("fr_FR");
+        device.setBootTime(new Date(1000));
+        device.setBatteryTemperature(30f);
+        event.getContexts().setDevice(device);
+        OperatingSystem os = new OperatingSystem();
+        os.setName("Android");
+        event.getContexts().setOperatingSystem(os);
+        event.getContexts().put("culture", Collections.singletonMap("timezone", "Europe/Paris"));
+        event.setExtra("new-key", "made up");
+        event.setTag("side-loaded", "true");
+        event.setTag("where", "new game");
+        SentryEvent out = options.getBeforeSend().execute(event, new Hint());
+        Device kept = out.getContexts().getDevice();
+        same("memory-kept", 2000L, kept.getMemorySize());
+        same("storage-kept", 3000L, kept.getFreeStorage());
+        same("battery-kept", 40f, kept.getBatteryLevel());
+        same("screen-kept", 1920, kept.getScreenWidthPixels());
+        same("processor-kept", 4, kept.getProcessorCount());
+        same("connection-kept", "wifi", kept.getConnectionType());
+        same("os-kept", "Android", out.getContexts().getOperatingSystem().getName());
+        same("time-zone-dropped", null, kept.getTimezone());
+        same("locale-dropped", null, kept.getLocale());
+        same("boot-time-dropped", null, kept.getBootTime());
+        same("battery-temperature-dropped", null, kept.getBatteryTemperature());
+        same("culture-dropped", null, out.getContexts().get("culture"));
+        same("extras-dropped", null, out.getExtras());
+        same("only-listed-tags", "{where=new game}", out.getTags());
+    }
+
+    static void installPathsCut(SentryOptions options) {
+        SentryEvent event = options.getBeforeSend().execute(
+                CrashClean.gameError("open path=/data/user/0/made.up/files/save.json", "/data/app/x/made.gd", 3),
+                new Hint());
+        SentryException error = event.getExceptions().get(0);
+        same("path-after-equals-cut", "open path=save.json (made.gd:3)", error.getValue());
+        same("frame-path-cut", "made.gd", error.getStacktrace().getFrames().get(0).getFilename());
     }
 
     public static void main(String[] args) throws Exception {
@@ -191,6 +247,8 @@ public final class Check {
         same("no-trail", null, cleaned.getBreadcrumbs());
         same("no-device-id", null, cleaned.getContexts().getDevice().getId());
         same("model-kept", "Made Up 1", cleaned.getContexts().getDevice().getModel());
+        listedDetailsOnly(options);
+        installPathsCut(options);
         on[0] = false;
         same("nothing-after-a-no", null, options.getBeforeSend().execute(new SentryEvent(), new Hint()));
 
@@ -203,12 +261,12 @@ public final class Check {
 }
 JAVA
   out="$work"
-  files=("$src/CrashFiles.java" "$src/CrashWatch.java" "$src/CrashClean.java")
+  files=("$src/CrashFiles.java" "$src/CrashWatch.java" "$src/CrashClean.java" "$shared/com/thumbparty/crash/CrashFilter.java")
   sep=:
   if command -v cygpath >/dev/null 2>&1; then
     out="$(cygpath -m "$work")"
     jar="$(cygpath -m "$jar")"
-    files=("$(cygpath -m "${files[0]}")" "$(cygpath -m "${files[1]}")" "$(cygpath -m "${files[2]}")")
+    for i in "${!files[@]}"; do files[i]="$(cygpath -m "${files[i]}")"; done
     sep=';'
   fi
   if "$javac" -encoding UTF-8 -cp "$jar" -d "$out" "${files[@]}" "$out/Check.java"; then
@@ -254,6 +312,16 @@ for provider in io.sentry.android.core.SentryPerformanceProvider io.sentry.ndk.S
 done
 verdict no-auto-init "$(grep -qE 'io\.sentry\.auto-init"[^>]*android:value="false"' <<<"$manifest" || echo 'want io.sentry.auto-init false')"
 verdict no-id-at-app-start "$(has "$manifest" 'com.thumbparty.godothost.NoIdProvider')$(has "$(code "$src/NoIdProvider.java")" 'CrashFiles.noId(')"
+
+# The one CrashFilter is compiled by this module, which both apps build, so no app lists it a second time.
+verdict shared-filter-in-the-module "$(has "$gradle" 'java.srcDir("../../party_host/android_shared/java")')"
+apps="$(code "$root/controller_app/android/app/build.gradle.kts")$(code "$root/tv_test_app/android/app/build.gradle.kts")"
+verdict shared-filter-once "$(! grep -q 'android_shared' <<<"$apps" || echo 'an app lists android_shared too')"
+
+at() { grep -nF -- "$2" <<<"$1" | head -n 1 | cut -d: -f1; }
+order="$(at "$sender" 'CrashFilter.install()') $(at "$sender" 'SentryAndroid.init(') $(at "$sender" 'CrashFilter.arm()')"
+read -r install init arm <<<"$order"
+verdict filter-around-the-start "$([ -n "${arm:-}" ] && [ "$install" -lt "$init" ] && [ "$init" -lt "$arm" ] || echo "want install, init, arm; got lines $order")"
 
 printed="$(grep -nE 'Log\.|System\.(out|err)|printStackTrace|println|logger\.' <<<"$sender
 $(code "$src/CrashFiles.java")

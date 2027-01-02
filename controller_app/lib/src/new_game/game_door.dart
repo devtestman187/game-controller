@@ -8,6 +8,7 @@ import 'package:godot_host/new_game.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:path_provider/path_provider.dart';
 import 'package:protocol/protocol.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_info.dart';
 import '../host/phone_host_setup.dart';
@@ -167,7 +168,7 @@ final appLinkProvider = Provider<AppLink>((ref) {
     },
     status: () => ref.read(deviceStatusSourceProvider).read(),
     reporter: () => ref.read(party.crashReporterProvider),
-    oldYes: () => ref.read(prefsProvider).getBool(party.crashConsentKey) == true,
+    oldYes: () => oldAppCrashYes(ref.read(prefsProvider)),
     log: (line) => ref.read(logProvider).add('new game', line),
     dsn: sentryDsn,
     project: firestoreProject,
@@ -178,6 +179,10 @@ final appLinkProvider = Provider<AppLink>((ref) {
   ref.onDispose(link.stop);
   return link;
 });
+
+/// Whether the old app has a yes to today's crash words. [party.crashConsentKey] changes with the words, so a yes
+/// to older ones does not count.
+bool oldAppCrashYes(SharedPreferences prefs) => prefs.getBool(party.crashConsentKey) == true;
 
 String? _screenPixels() {
   final size = WidgetsBinding.instance.platformDispatcher.displays.firstOrNull?.size;
