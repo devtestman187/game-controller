@@ -42,18 +42,31 @@ void installCrashHandlers() {
 /// looked yet), false (still to be thrown away), true (done with).
 const _oldReportsGoneKey = 'crashOldReportsGone';
 
-/// Throws away, once, the reports an older version left unsent on an Android
-/// device: they would go out as they were stored, with details the words asked
-/// about now do not name. A device that has answered those words keeps its own.
-Future<void> _dropOldReports(SharedPreferences prefs, Future<Directory> Function() cacheFolder) async {
+/// The library's own folders for unsent reports, in the app's cache folder:
+/// Android's `getCacheDir` (AndroidOptionsInitializer); on iOS the envelopes
+/// (SentryFileManagerHelper) and the native crashes (SentryCrash, install).
+const _storedReportFolders = {
+  TargetPlatform.android: ['sentry'],
+  TargetPlatform.iOS: ['io.sentry', 'SentryCrash'],
+};
+
+/// Throws away, once, the reports an older version left unsent in [folders]:
+/// they would go out as they were stored, with details the words asked about
+/// now do not name. A device that has answered those words keeps its own.
+Future<void> _dropOldReports(
+  SharedPreferences prefs,
+  Future<Directory> Function() cacheFolder,
+  List<String> folders,
+) async {
   final gone = prefs.getBool(_oldReportsGoneKey);
   if (gone == true) return;
   if (gone == false || prefs.getBool(crashConsentKey) == null) {
     await prefs.setBool(_oldReportsGoneKey, false);
-    // The Android library's own folder: `sentry` in the app's cache folder
-    // (AndroidOptionsInitializer.getCacheDir).
-    final stored = Directory('${(await cacheFolder()).path}/sentry');
-    if (await stored.exists()) await stored.delete(recursive: true);
+    final cache = (await cacheFolder()).path;
+    for (final folder in folders) {
+      final stored = Directory('$cache/$folder');
+      if (await stored.exists()) await stored.delete(recursive: true);
+    }
   }
   await prefs.setBool(_oldReportsGoneKey, true);
 }
@@ -78,10 +91,11 @@ Future<CrashReporter> startCrashReporting({
 }) async {
   var chosen =
       reporter ?? SentryCrashReporter(dsn: dsn, release: release, environment: environment, filesFolder: filesFolder);
-  if (dsn.isNotEmpty && defaultTargetPlatform == TargetPlatform.android) {
+  final folders = _storedReportFolders[defaultTargetPlatform];
+  if (dsn.isNotEmpty && folders != null) {
     // Until the old reports are gone the library must not start, not even on a yes given in this run.
     try {
-      await _dropOldReports(prefs, cacheFolder);
+      await _dropOldReports(prefs, cacheFolder, folders);
     } on Object catch (_) {
       chosen = const NoopCrashReporter();
     }

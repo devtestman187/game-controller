@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Reports an older version left on the device never go out after a yes to the
 /// new words. The library is a stand-in that sends, at its start, what is
-/// stored in its folder (`sentry` in the app's cache folder on Android).
+/// stored in its folders in the app's cache folder: `sentry` on Android,
+/// `io.sentry` and `SentryCrash` on an iPhone or iPad.
 void main() {
   late Directory cache;
   late List<String> sent;
@@ -33,10 +34,13 @@ void main() {
     ..writeAsStringSync('made up');
 
   List<String> stored() {
-    final library = Directory('${cache.path}/sentry');
-    if (!library.existsSync()) return [];
-    return [for (final entry in library.listSync(recursive: true).whereType<File>()) entry.uri.pathSegments.last]
-      ..sort();
+    final folders = [
+      for (final name in ['sentry', 'io.sentry', 'SentryCrash']) Directory('${cache.path}/$name'),
+    ].where((folder) => folder.existsSync());
+    return [
+      for (final folder in folders)
+        for (final entry in folder.listSync(recursive: true).whereType<File>()) entry.uri.pathSegments.last,
+    ]..sort();
   }
 
   /// One run of the app: what main does before its first screen.
@@ -143,13 +147,29 @@ void main() {
     expect(next.enabled, isTrue);
   });
 
-  test('an iPhone keeps its cache folder as it is', () async {
+  test('an iPhone throws away both kinds of stored reports, once, and nothing else', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final file = store('sentry/outbox/old.envelope');
-    final prefs = await saved({});
+    store('io.sentry/0a1b/envelopes/old.json');
+    store('SentryCrash/Runner/Reports/old-native.json');
+    final other = store('pictures/kept.bin');
+    final prefs = await saved({'crashConsent': true});
 
+    await sayYes(prefs, await launch(prefs));
+    expect(sent, isEmpty);
+    expect(other.existsSync(), isTrue);
+
+    store('SentryCrash/Runner/Reports/new-native.json');
     await launch(prefs);
+    expect(sent, ['new-native.json']);
+  });
 
-    expect(file.existsSync(), isTrue);
+  test('when an iPhone cannot throw them away, nothing is sent', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    store('io.sentry/0a1b/envelopes/old.json');
+    final prefs = await saved({'crashConsent': true});
+
+    await sayYes(prefs, await launch(prefs, cacheFolder: () async => throw const FileSystemException('made up')));
+
+    expect(sent, isEmpty);
   });
 }
