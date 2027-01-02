@@ -77,9 +77,10 @@ const FILES: Dictionary[StringName, Array] = {
 	COUNT: ["count", 1, 1], GO: ["go", 1, 1],
 }
 const LEVELS_DB: Dictionary[StringName, float] = {
-	FIREWORK: FIREWORK_DB, CRACKLE: FIREWORK_DB, RAIN: FIREWORK_DB, FINALE: FIREWORK_DB, CROWN: CROWN_DB, TROPHY: CROWD_DB, FINISH: CROWD_DB,
-	OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB, BUMP: BUMP_DB, HEDGE: HEDGE_DB, TAKEOFF: TAKEOFF_DB,
-	LANDING: LANDING_DB, BOOST: BOOST_DB, BOLT: BOLT_DB, COUNT: COUNT_DB, GO: GO_DB,
+	FIREWORK: FIREWORK_DB, CRACKLE: FIREWORK_DB, RAIN: FIREWORK_DB, FINALE: FIREWORK_DB,
+	CROWN: CROWN_DB, TROPHY: CROWD_DB, FINISH: CROWD_DB, OPENING: CROWD_DB, TIRE: TIRE_DB, GRAVEL: GRAVEL_DB,
+	BUMP: BUMP_DB, HEDGE: HEDGE_DB, TAKEOFF: TAKEOFF_DB, LANDING: LANDING_DB,
+	BOOST: BOOST_DB, BOLT: BOLT_DB, COUNT: COUNT_DB, GO: GO_DB,
 }
 
 
@@ -93,7 +94,7 @@ static func paths(kind: StringName) -> Array[String]:
 	return out
 
 
-## Whether this file's sound can start while cars drive, and so must start at no cost. The crowds and fireworks start once.
+## Whether this file's sound can start while cars drive, and so must start at no cost. Crowds and fireworks cannot.
 static func starts_while_driving(path: String) -> bool:
 	for kind: StringName in FILES:
 		if (kind in SHORT or moves_with_cars(kind)) and path in paths(kind):
